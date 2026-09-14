@@ -115,5 +115,11 @@ A web ticket is not done until all of these are true and were checked by
 Public share pages with OG cards; Blizzard character import to pre-fill
 level and spec; addon-pack generation; template contributions with review;
 Discord bot (paste in Discord, get validation back); per-spec "what people
-run" descriptive lane from public forum posts, labelled as such. None of
-these ship before the wizard's first paste works for a levelling character.
+run" descriptive lane from public forum posts, labelled as such; importing
+a plain WoW macro (not a GSE string) and decomposing it into GSE blocks,
+the way WLM's GSE Builder does (`docs/COMPETITIVE_LANDSCAPE.md`, M0-05);
+guild- or supporter-gated private sharing of a creation, the way gse.tools
+locks content to Patreon supporters (`docs/COMPETITIVE_LANDSCAPE.md`,
+M0-05) — ours would need its own honesty and consent design, not a copy of
+theirs. None of these ship before the wizard's first paste works for a
+levelling character.
