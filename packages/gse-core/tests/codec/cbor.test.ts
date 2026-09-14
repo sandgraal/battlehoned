@@ -97,27 +97,24 @@ const ASCII = {
 // ---------------------------------------------------------------------------
 
 describe("CBOR integer map keys are major type 0 on the wire", () => {
-  it.fails("encodes a number map key as an unsigned integer, not a string (M1-02)", () => {
+  it("encodes a number map key as an unsigned integer, not a string (M1-02)", () => {
     // a1 = map(1); 01 = uint 1; 41 61 = bytes "a"
     expect(hex(encodeCbor(m([1, "a"])))).toBe("a1 01 41 61");
   });
 
-  it.fails('encodes the string key "1" as a byte string and never coerces it (M1-02)', () => {
+  it('encodes the string key "1" as a byte string and never coerces it (M1-02)', () => {
     // The codec does not guess; the model → Map conversion (toIntegerKeyMap) decides.
     expect(hex(encodeCbor(m(["1", "a"])))).toBe("a1 41 31 41 61");
   });
 
-  it.fails(
-    "encodes a Loop block's integer children as major 0 beside string config keys (M1-02)",
-    () => {
-      const loop = m([1, "a"], [2, "b"], ["Type", "Loop"], ["Repeat", 2]);
-      expect(hex(encodeCbor(loop))).toBe(
-        `a4 01 41 61 02 41 62 44 ${ASCII.Type} 44 ${ASCII.Loop} 46 ${ASCII.Repeat} 02`,
-      );
-    },
-  );
+  it("encodes a Loop block's integer children as major 0 beside string config keys (M1-02)", () => {
+    const loop = m([1, "a"], [2, "b"], ["Type", "Loop"], ["Repeat", 2]);
+    expect(hex(encodeCbor(loop))).toBe(
+      `a4 01 41 61 02 41 62 44 ${ASCII.Type} 44 ${ASCII.Loop} 46 ${ASCII.Repeat} 02`,
+    );
+  });
 
-  it.fails("encodes Versions[1] with an integer key inside a sequence-shaped map (M1-02)", () => {
+  it("encodes Versions[1] with an integer key inside a sequence-shaped map (M1-02)", () => {
     const sequence = m(
       ["Versions", m([1, m(["Actions", [m(["Type", "Action"], ["macro", "/cast 1"])]])])],
       ["Default", 1],
@@ -142,7 +139,7 @@ describe("CBOR integer map keys are major type 0 on the wire", () => {
     expect((out[11] ?? 0xff) & 0x1f).toBe(1); // value 1
   });
 
-  it.fails.each([
+  it.each([
     [0, "a1 00 f6"],
     [23, "a1 17 f6"],
     [24, "a1 18 18 f6"],
@@ -153,7 +150,7 @@ describe("CBOR integer map keys are major type 0 on the wire", () => {
     expect(hex(encodeCbor(m([key, null])))).toBe(expected);
   });
 
-  it.fails("decodes a major-0 map key as a number key (M1-02)", () => {
+  it("decodes a major-0 map key as a number key (M1-02)", () => {
     const decoded = decodeCbor(bytes("a1 01 41 61"));
     expect(decoded).toBeInstanceOf(Map);
     const keys = [...(decoded as Map<CborKey, CborValue>).keys()];
@@ -161,21 +158,21 @@ describe("CBOR integer map keys are major type 0 on the wire", () => {
     expect(typeof keys[0]).toBe("number");
   });
 
-  it.fails('decodes 1 and "1" as two different keys in the same map (M1-02)', () => {
+  it('decodes 1 and "1" as two different keys in the same map (M1-02)', () => {
     const decoded = decodeCbor(bytes("a2 01 41 61 41 31 41 62")) as Map<CborKey, CborValue>;
     expect(decoded.size).toBe(2);
     expect(decoded.get(1)).toBe("a");
     expect(decoded.get("1")).toBe("b");
   });
 
-  it.fails("round-trips its own integer-keyed bytes byte for byte (M1-02)", () => {
+  it("round-trips its own integer-keyed bytes byte for byte (M1-02)", () => {
     const loopBytes = `a4 01 41 61 02 41 62 44 ${ASCII.Type} 44 ${ASCII.Loop} 46 ${ASCII.Repeat} 02`;
     expect(hex(encodeCbor(decodeCbor(bytes(loopBytes))))).toBe(loopBytes);
   });
 });
 
 describe("CBOR arrays versus maps", () => {
-  it.fails.each([
+  it.each([
     [[], "80"],
     [["a", "b"], "82 41 61 41 62"],
     [[1, [2, 3], [4, 5]], "83 01 82 02 03 82 04 05"], // RFC 8949 Appendix A
@@ -186,7 +183,7 @@ describe("CBOR arrays versus maps", () => {
     },
   );
 
-  it.fails.each([
+  it.each([
     [23, "97"],
     [24, "98 18"],
     [255, "98 ff"],
@@ -198,55 +195,55 @@ describe("CBOR arrays versus maps", () => {
     expect(out.length).toBe(headerLength + n);
   });
 
-  it.fails("encodes sparse Versions {1, 3} as a major-5 map with integer keys (M1-02)", () => {
+  it("encodes sparse Versions {1, 3} as a major-5 map with integer keys (M1-02)", () => {
     expect(hex(encodeCbor(m([1, "x"], [3, "y"])))).toBe("a2 01 41 78 03 41 79");
   });
 
-  it.fails("keeps a Map with gapless integer keys {1, 2} a map, never an array (M1-02)", () => {
+  it("keeps a Map with gapless integer keys {1, 2} a map, never an array (M1-02)", () => {
     // docs/GSE_FORMAT.md §8: emit Versions as a map always.
     expect(hex(encodeCbor(m([1, "x"], [2, "y"])))).toBe("a2 01 41 78 02 41 79");
   });
 
-  it.fails("keeps a single-version Versions {1} a map (M1-02)", () => {
+  it("keeps a single-version Versions {1} a map (M1-02)", () => {
     expect(hex(encodeCbor(m([1, "x"])))).toBe("a1 01 41 78");
   });
 
-  it.fails("encodes a 24-entry map with a one-byte length argument (M1-02)", () => {
+  it("encodes a 24-entry map with a one-byte length argument (M1-02)", () => {
     const map = m(...Array.from({ length: 24 }, (_, i) => [i + 1, null] as [CborKey, CborValue]));
     const out = encodeCbor(map);
     expect(hex(out.subarray(0, 4))).toBe("b8 18 01 f6");
   });
 
-  it.fails("decodes a major-4 array to a JS array (M1-02)", () => {
+  it("decodes a major-4 array to a JS array (M1-02)", () => {
     const decoded = decodeCbor(bytes("82 41 61 41 62"));
     expect(Array.isArray(decoded)).toBe(true);
     expect(decoded).toStrictEqual(["a", "b"]);
   });
 
-  it.fails("decodes a gapless integer-keyed map to a Map, not an array (M1-02)", () => {
+  it("decodes a gapless integer-keyed map to a Map, not an array (M1-02)", () => {
     const decoded = decodeCbor(bytes("a2 01 41 61 02 41 62"));
     expect(Array.isArray(decoded)).toBe(false);
     expect(decoded).toStrictEqual(m([1, "a"], [2, "b"]));
   });
 
-  it.fails("decodes a sparse integer-keyed map with its gaps intact (M1-02)", () => {
+  it("decodes a sparse integer-keyed map with its gaps intact (M1-02)", () => {
     const decoded = decodeCbor(bytes("a2 01 41 61 03 41 62")) as Map<CborKey, CborValue>;
     expect([...decoded.keys()]).toStrictEqual([1, 3]);
   });
 
-  it.fails("emits map keys in insertion order, unsorted (M1-02)", () => {
+  it("emits map keys in insertion order, unsorted (M1-02)", () => {
     expect(hex(encodeCbor(m([3, "x"], [1, "y"])))).toBe("a2 03 41 78 01 41 79");
     expect(hex(encodeCbor(m(["b", 1], ["a", 2])))).toBe("a2 41 62 01 41 61 02");
   });
 
-  it.fails("decodes map keys in wire order (M1-02)", () => {
+  it("decodes map keys in wire order (M1-02)", () => {
     const decoded = decodeCbor(bytes("a3 41 62 01 03 02 41 61 03")) as Map<CborKey, CborValue>;
     expect([...decoded.keys()]).toStrictEqual(["b", 3, "a"]);
   });
 });
 
 describe("CBOR strings are emitted as major-2 byte strings", () => {
-  it.fails.each([
+  it.each([
     ["", "40"],
     ["a", "41 61"],
     ["IETF", "44 49 45 54 46"],
@@ -257,7 +254,7 @@ describe("CBOR strings are emitted as major-2 byte strings", () => {
     expect(hex(encodeCbor(value))).toBe(expected);
   });
 
-  it.fails.each([
+  it.each([
     [23, "57"],
     [24, "58 18"],
     [255, "58 ff"],
@@ -271,14 +268,14 @@ describe("CBOR strings are emitted as major-2 byte strings", () => {
     expect(out.length).toBe(headerLength + n);
   });
 
-  it.fails("encodes string map keys as byte strings too (M1-02)", () => {
+  it("encodes string map keys as byte strings too (M1-02)", () => {
     // docs/GSE_FORMAT.md §8: byte strings for keys and values.
     expect(hex(encodeCbor(m(["a", 1])))).toBe("a1 41 61 01");
   });
 });
 
 describe("the CBOR decoder accepts major-3 text strings", () => {
-  it.fails.each([
+  it.each([
     ["60", ""],
     ["61 61", "a"],
     ["64 49 45 54 46", "IETF"],
@@ -288,7 +285,7 @@ describe("the CBOR decoder accepts major-3 text strings", () => {
     expect(decodeCbor(bytes(input))).toBe(expected);
   });
 
-  it.fails.each([
+  it.each([
     ["40", ""],
     ["41 61", "a"],
     ["44 49 45 54 46", "IETF"],
@@ -297,7 +294,7 @@ describe("the CBOR decoder accepts major-3 text strings", () => {
     expect(decodeCbor(bytes(input))).toBe(expected);
   });
 
-  it.fails("treats a major-3 map key like a major-2 key and re-emits it as major 2 (M1-02)", () => {
+  it("treats a major-3 map key like a major-2 key and re-emits it as major 2 (M1-02)", () => {
     const fromText = decodeCbor(bytes("a1 61 61 01"));
     expect(fromText).toStrictEqual(decodeCbor(bytes("a1 41 61 01")));
     expect(hex(encodeCbor(fromText))).toBe("a1 41 61 01");
@@ -333,29 +330,29 @@ describe("CBOR numbers and simple values", () => {
     [-1000, "39 03 e7"],
   ];
 
-  it.fails.each(integers)("encodes integer %i in preferred form (M1-02)", (value, expected) => {
+  it.each(integers)("encodes integer %i in preferred form (M1-02)", (value, expected) => {
     expect(hex(encodeCbor(value))).toBe(expected);
   });
 
-  it.fails.each(integers)("decodes integer %i (M1-02)", (value, input) => {
+  it.each(integers)("decodes integer %i (M1-02)", (value, input) => {
     expect(decodeCbor(bytes(input))).toBe(value);
   });
 
-  it.fails.each([["18 01"], ["19 00 01"], ["1a 00 00 00 01"], ["1b 00 00 00 00 00 00 00 01"]])(
+  it.each([["18 01"], ["19 00 01"], ["1a 00 00 00 01"], ["1b 00 00 00 00 00 00 00 01"]])(
     "decodes the non-preferred integer encoding %s as 1 (M1-02)",
     (input) => {
       expect(decodeCbor(bytes(input))).toBe(1);
     },
   );
 
-  it.fails("decodes a non-preferred integer map key as the number key (M1-02)", () => {
+  it("decodes a non-preferred integer map key as the number key (M1-02)", () => {
     expect(decodeCbor(bytes("a1 18 01 41 78"))).toStrictEqual(m([1, "x"]));
   });
 
   // SerializeCBOR uses preferred serialization for numbers, NaN and ±Infinity
   // included (wiki); vectors from RFC 8949 Appendix A except 100000.5, which is
   // the hand-derived float32 0x47c35040.
-  it.fails.each([
+  it.each([
     [1.5, "f9 3e 00"],
     [1.1, "fb 3f f1 99 99 99 99 99 9a"],
     [-4.1, "fb c0 10 66 66 66 66 66 66"],
@@ -368,20 +365,20 @@ describe("CBOR numbers and simple values", () => {
     expect(hex(encodeCbor(value))).toBe(expected);
   });
 
-  it.fails.each([["f9 3e 00"], ["fa 3f c0 00 00"], ["fb 3f f8 00 00 00 00 00 00"]])(
+  it.each([["f9 3e 00"], ["fa 3f c0 00 00"], ["fb 3f f8 00 00 00 00 00 00"]])(
     "decodes %s as 1.5 (M1-02)",
     (input) => {
       expect(decodeCbor(bytes(input))).toBe(1.5);
     },
   );
 
-  it.fails("decodes half-precision Infinity, -Infinity and NaN (M1-02)", () => {
+  it("decodes half-precision Infinity, -Infinity and NaN (M1-02)", () => {
     expect(decodeCbor(bytes("f9 7c 00"))).toBe(Infinity);
     expect(decodeCbor(bytes("f9 fc 00"))).toBe(-Infinity);
     expect(Number.isNaN(decodeCbor(bytes("f9 7e 00")))).toBe(true);
   });
 
-  it.fails.each([
+  it.each([
     [false, "f4"],
     [true, "f5"],
     [null, "f6"],
@@ -392,7 +389,7 @@ describe("CBOR numbers and simple values", () => {
 });
 
 describe("malformed or unsupported CBOR raises CborDecodeError", () => {
-  it.fails.each([
+  it.each([
     ["empty input", ""],
     ["truncated byte string", "44 61 62"],
     ["truncated array", "83 01 02"],
@@ -415,116 +412,107 @@ describe("malformed or unsupported CBOR raises CborDecodeError", () => {
 });
 
 describe("CBOR nesting depth is capped at 100", () => {
-  it.fails.each([[1], [99], [100]])("decodes %i nested arrays (M1-02)", (levels) => {
+  it.each([[1], [99], [100]])("decodes %i nested arrays (M1-02)", (levels) => {
     const input = bytes(`${times("81", levels - 1)} 80`);
     expect(arrayDepth(decodeCbor(input))).toBe(levels);
   });
 
-  it.fails("rejects 101 nested arrays with CborDepthError(limit 100) (M1-02)", () => {
+  it("rejects 101 nested arrays with CborDepthError(limit 100) (M1-02)", () => {
     const error = thrown(() => decodeCbor(bytes(`${times("81", 100)} 80`)));
     expect(error).toBeInstanceOf(CborDepthError);
     expect((error as CborDepthError).limit).toBe(100);
   });
 
-  it.fails("decodes 100 nested integer-keyed maps (M1-02)", () => {
+  it("decodes 100 nested integer-keyed maps (M1-02)", () => {
     expect(decodeCbor(bytes(`${times("a1 01", 99)} a0`))).toBeInstanceOf(Map);
   });
 
-  it.fails("rejects 101 nested integer-keyed maps with CborDepthError (M1-02)", () => {
+  it("rejects 101 nested integer-keyed maps with CborDepthError (M1-02)", () => {
     const error = thrown(() => decodeCbor(bytes(`${times("a1 01", 100)} a0`)));
     expect(error).toBeInstanceOf(CborDepthError);
     expect((error as CborDepthError).limit).toBe(100);
   });
 
-  it.fails(
-    "rejects hostile 100 000-deep input with CborDepthError, not a stack overflow (M1-02)",
-    () => {
-      const input = new Uint8Array(100_001).fill(0x81);
-      input[100_000] = 0x80;
-      const error = thrown(() => decodeCbor(input));
-      expect(error).not.toBeInstanceOf(RangeError);
-      expect(error).toBeInstanceOf(CborDepthError);
-    },
-  );
+  it("rejects hostile 100 000-deep input with CborDepthError, not a stack overflow (M1-02)", () => {
+    const input = new Uint8Array(100_001).fill(0x81);
+    input[100_000] = 0x80;
+    const error = thrown(() => decodeCbor(input));
+    expect(error).not.toBeInstanceOf(RangeError);
+    expect(error).toBeInstanceOf(CborDepthError);
+  });
 
-  it.fails("encodes 100 nested arrays (M1-02)", () => {
+  it("encodes 100 nested arrays (M1-02)", () => {
     expect(hex(encodeCbor(nestedArrays(100)))).toBe(`${times("81", 99)} 80`);
   });
 
-  it.fails("refuses to encode 101 nested arrays with CborDepthError(limit 100) (M1-02)", () => {
+  it("refuses to encode 101 nested arrays with CborDepthError(limit 100) (M1-02)", () => {
     const error = thrown(() => encodeCbor(nestedArrays(101)));
     expect(error).toBeInstanceOf(CborDepthError);
     expect((error as CborDepthError).limit).toBe(100);
   });
 
-  it.fails(
-    "refuses a self-referencing value with a CborError, not a stack overflow (M1-02)",
-    () => {
-      // SerializeCBOR errors on recursive table references (wiki).
-      const cyclic: CborValue[] = [];
-      cyclic.push(cyclic);
-      const error = thrown(() => encodeCbor(cyclic));
-      expect(error).not.toBeInstanceOf(RangeError);
-      expect(error).toBeInstanceOf(CborError);
-    },
-  );
+  it("refuses a self-referencing value with a CborError, not a stack overflow (M1-02)", () => {
+    // SerializeCBOR errors on recursive table references (wiki).
+    const cyclic: CborValue[] = [];
+    cyclic.push(cyclic);
+    const error = thrown(() => encodeCbor(cyclic));
+    expect(error).not.toBeInstanceOf(RangeError);
+    expect(error).toBeInstanceOf(CborError);
+  });
 });
 
 describe("CBOR size caps", () => {
-  it.fails("decodes input of exactly maxBytes (M1-02)", () => {
+  it("decodes input of exactly maxBytes (M1-02)", () => {
     expect(decodeCbor(bytes("45 61 62 63 64 65"), { maxBytes: 6 })).toBe("abcde");
   });
 
-  it.fails("rejects input one byte over maxBytes with CborSizeError (M1-02)", () => {
+  it("rejects input one byte over maxBytes with CborSizeError (M1-02)", () => {
     const error = thrown(() => decodeCbor(bytes("45 61 62 63 64 65"), { maxBytes: 5 }));
     expect(error).toBeInstanceOf(CborSizeError);
     expect((error as CborSizeError).limit).toBe(5);
   });
 
-  it.fails("encodes output of exactly maxBytes (M1-02)", () => {
+  it("encodes output of exactly maxBytes (M1-02)", () => {
     expect(hex(encodeCbor("abcde", { maxBytes: 6 }))).toBe("45 61 62 63 64 65");
   });
 
-  it.fails("refuses output one byte over maxBytes with CborSizeError (M1-02)", () => {
+  it("refuses output one byte over maxBytes with CborSizeError (M1-02)", () => {
     const error = thrown(() => encodeCbor("abcde", { maxBytes: 5 }));
     expect(error).toBeInstanceOf(CborSizeError);
     expect((error as CborSizeError).limit).toBe(5);
   });
 
-  it.fails(
-    "defaults maxBytes to DEFAULT_CBOR_MAX_BYTES = 4 MiB for decode and encode (M1-02)",
-    () => {
-      expect(DEFAULT_CBOR_MAX_BYTES).toBe(4 * 1024 * 1024);
+  it("defaults maxBytes to DEFAULT_CBOR_MAX_BYTES = 4 MiB for decode and encode (M1-02)", () => {
+    expect(DEFAULT_CBOR_MAX_BYTES).toBe(4 * 1024 * 1024);
 
-      // Exactly at the limit: 5a 00 3f ff fb = byte string with a four-byte
-      // length 0x3ffffb = 4 194 299; 5 header bytes + 4 194 299 = 4 194 304.
-      const atLimit = new Uint8Array(4_194_304).fill(0x61);
-      atLimit.set([0x5a, 0x00, 0x3f, 0xff, 0xfb]);
-      const decoded = decodeCbor(atLimit);
-      expect(typeof decoded).toBe("string");
-      expect((decoded as string).length).toBe(4_194_299);
+    // Exactly at the limit: 5a 00 3f ff fb = byte string with a four-byte
+    // length 0x3ffffb = 4 194 299; 5 header bytes + 4 194 299 = 4 194 304.
+    const atLimit = new Uint8Array(4_194_304).fill(0x61);
+    atLimit.set([0x5a, 0x00, 0x3f, 0xff, 0xfb]);
+    const decoded = decodeCbor(atLimit);
+    expect(typeof decoded).toBe("string");
+    expect((decoded as string).length).toBe(4_194_299);
 
-      // One byte over: length 0x3ffffc = 4 194 300; 5 + 4 194 300 = 4 194 305.
-      const overLimit = new Uint8Array(4_194_305).fill(0x61);
-      overLimit.set([0x5a, 0x00, 0x3f, 0xff, 0xfc]);
-      const decodeError = thrown(() => decodeCbor(overLimit));
-      expect(decodeError).toBeInstanceOf(CborSizeError);
-      expect((decodeError as CborSizeError).limit).toBe(4_194_304);
+    // One byte over: length 0x3ffffc = 4 194 300; 5 + 4 194 300 = 4 194 305.
+    const overLimit = new Uint8Array(4_194_305).fill(0x61);
+    overLimit.set([0x5a, 0x00, 0x3f, 0xff, 0xfc]);
+    const decodeError = thrown(() => decodeCbor(overLimit));
+    expect(decodeError).toBeInstanceOf(CborSizeError);
+    expect((decodeError as CborSizeError).limit).toBe(4_194_304);
 
-      const encoded = encodeCbor("a".repeat(4_194_299));
-      expect(encoded.length).toBe(4_194_304);
-      expect(hex(encoded.subarray(0, 5))).toBe("5a 00 3f ff fb");
+    const encoded = encodeCbor("a".repeat(4_194_299));
+    expect(encoded.length).toBe(4_194_304);
+    expect(hex(encoded.subarray(0, 5))).toBe("5a 00 3f ff fb");
 
-      const encodeError = thrown(() => encodeCbor("a".repeat(4_194_300)));
-      expect(encodeError).toBeInstanceOf(CborSizeError);
-      expect((encodeError as CborSizeError).limit).toBe(4_194_304);
-    },
-  );
+    const encodeError = thrown(() => encodeCbor("a".repeat(4_194_300)));
+    expect(encodeError).toBeInstanceOf(CborSizeError);
+    expect((encodeError as CborSizeError).limit).toBe(4_194_304);
+  });
 
   // A declared length or count is never trusted for allocation. With default
   // options these must fail fast with a typed error (size or truncation),
   // never a RangeError or an out-of-memory.
-  it.fails.each([
+  it.each([
     ["byte string of 2^53-1 bytes", "5b 00 1f ff ff ff ff ff ff"],
     ["byte string of 2^32-1 bytes", "5a ff ff ff ff"],
     ["array of 2^53-1 items", "9b 00 1f ff ff ff ff ff ff"],
@@ -545,14 +533,14 @@ function payloadBytes(name: string): Uint8Array {
 }
 
 describe("hand-authored synthetic payloads (RFC 8949)", () => {
-  it.fails.each(SYNTHETIC_CBOR_PAYLOADS)(
+  it.each(SYNTHETIC_CBOR_PAYLOADS)(
     "decodes $name to its hand-decoded value (M1-02)",
     ({ hex: input, expected }) => {
       expect(decodeCbor(bytes(input))).toStrictEqual(expected);
     },
   );
 
-  it.fails.each(SYNTHETIC_CBOR_PAYLOADS)(
+  it.each(SYNTHETIC_CBOR_PAYLOADS)(
     "round-trips $name: decode → encode → decode is structurally equal (M1-02)",
     ({ hex: input, expected }) => {
       expect(decodeCbor(encodeCbor(decodeCbor(bytes(input))))).toStrictEqual(expected);
@@ -561,25 +549,22 @@ describe("hand-authored synthetic payloads (RFC 8949)", () => {
 
   // Re-encoded bytes are hand-written in the payload file: strings as major 2,
   // numbers in preferred form, keys in input order, integer keys still major 0/1.
-  it.fails.each(SYNTHETIC_CBOR_PAYLOADS)(
+  it.each(SYNTHETIC_CBOR_PAYLOADS)(
     "re-encodes $name to its hand-written bytes (M1-02)",
     ({ hex: input, reencoded }) => {
       expect(hex(encodeCbor(decodeCbor(bytes(input))))).toBe(hex(bytes(reencoded ?? input)));
     },
   );
 
-  it.fails(
-    "decodes gapless_versions_map's Versions {1, 2} as a Map with number keys (M1-02)",
-    () => {
-      const decoded = decodeCbor(payloadBytes("gapless_versions_map")) as Map<CborKey, CborValue>;
-      const versions = decoded.get("Versions");
-      expect(Array.isArray(versions)).toBe(false);
-      expect(versions).toBeInstanceOf(Map);
-      expect([...(versions as Map<CborKey, CborValue>).keys()]).toStrictEqual([1, 2]);
-    },
-  );
+  it("decodes gapless_versions_map's Versions {1, 2} as a Map with number keys (M1-02)", () => {
+    const decoded = decodeCbor(payloadBytes("gapless_versions_map")) as Map<CborKey, CborValue>;
+    const versions = decoded.get("Versions");
+    expect(Array.isArray(versions)).toBe(false);
+    expect(versions).toBeInstanceOf(Map);
+    expect([...(versions as Map<CborKey, CborValue>).keys()]).toStrictEqual([1, 2]);
+  });
 
-  it.fails("keeps loop_block's interleaved integer and string keys in wire order (M1-02)", () => {
+  it("keeps loop_block's interleaved integer and string keys in wire order (M1-02)", () => {
     const decoded = decodeCbor(payloadBytes("loop_block")) as Map<CborKey, CborValue>;
     expect([...decoded.keys()]).toStrictEqual(["Type", 1, "StepFunction", 2, "Repeat"]);
   });
