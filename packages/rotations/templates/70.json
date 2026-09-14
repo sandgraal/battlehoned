@@ -1,0 +1,64 @@
+{
+  "specId": 70,
+  "gameVersion": "12.1.0",
+  "author": "scaffold",
+  "sources": [],
+  "status": "placeholder",
+  "clickRate": 250,
+  "notes": "PLACEHOLDER, not a rotation. It exists so the template schema, the loader and their tests have something real to parse from the scaffold onwards. Every line is provenance `verify`: nothing here has been checked against a source, no spell id has been confirmed against a game build, and the ordering is not a priority. M3-03 hand-authors the real Retribution template from the GSE sample macros and replaces this file wholesale. Do not ship a bundle built from it.",
+  "everyClick": [
+    {
+      "line": "/startattack",
+      "provenance": "verify",
+      "note": "Placeholder. Auto-attack on every click is a habit setting, not a template default."
+    }
+  ],
+  "priority": [
+    {
+      "spellId": 85256,
+      "role": "spender",
+      "tags": ["st"],
+      "provenance": "verify",
+      "note": "Templar's Verdict — unverified id, unverified position."
+    },
+    {
+      "spellId": 35395,
+      "role": "builder",
+      "tags": ["st"],
+      "provenance": "verify",
+      "note": "Crusader Strike — unverified id, unverified position."
+    },
+    {
+      "spellId": 20271,
+      "role": "builder",
+      "tags": ["st"],
+      "provenance": "verify",
+      "note": "Judgment — unverified id, unverified position."
+    }
+  ],
+  "aoe": [
+    {
+      "spellId": 53385,
+      "role": "spender",
+      "provenance": "verify",
+      "swapFor": 85256,
+      "note": "Divine Storm — unverified id."
+    }
+  ],
+  "cooldowns": [
+    {
+      "spellId": 31884,
+      "provenance": "verify",
+      "gate": "mod:alt",
+      "toggle": true,
+      "reason": "Placeholder. A gate is a key the player holds. GSE cannot read cooldown state, so nothing here fires 'when ready'."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 96231,
+      "why": "Interrupt. Never put an interrupt in a one-button sequence: the player has to choose when it fires."
+    }
+  ],
+  "opener": null
+}

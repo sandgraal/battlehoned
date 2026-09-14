@@ -1,0 +1,14 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+# `.claude/worktrees/` holds gitignored copies of this repository. It is not
+# globbed above on purpose: pnpm would try to link a second copy of every
+# workspace package from inside every worktree.
+
+# pnpm 12 refuses to run a dependency's install scripts unless it is named
+# here. Every entry is a deliberate decision, not a convenience.
+allowBuilds:
+  # Native resolver used by eslint-import-resolver-typescript, which
+  # eslint-config-next pulls in. Without its postinstall the lint job cannot
+  # resolve workspace imports.
+  unrs-resolver: true

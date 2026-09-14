@@ -1,0 +1,5 @@
+{
+  "extends": "@gse/typescript-config/base.json",
+  "include": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts", "vitest.config.ts"],
+  "exclude": ["node_modules", "dist", ".turbo", "coverage", ".cache", "**/.claude/worktrees/**"]
+}

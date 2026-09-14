@@ -1,0 +1,24 @@
+{
+  "name": "@gse/wow-data",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Versioned World of Warcraft game data: classes, specs, spells, unlock levels, icons.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./specs": "./src/specs.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "fetch": "node scripts/build-from-wago.ts"
+  },
+  "devDependencies": {
+    "@gse/eslint-config": "workspace:*",
+    "@gse/typescript-config": "workspace:*",
+    "eslint": "^9.39.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.10"
+  }
+}
