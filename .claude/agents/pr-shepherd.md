@@ -26,7 +26,8 @@ create it as a draft now:
 Body, from the reports the conductor gave you: ticket id; acceptance
 criteria with the command and one-line result that proved each; judgment
 calls flagged as claims for reviewers; `Reviewed by: code-reviewer
-<CLEAN|findings fixed in sha>` and any other reviewer verdicts; a footer
+<CLEAN|blockers fixed in sha>` and any other reviewer verdicts; a
+`Follow-ups (non-blocking)` section with the reviewers' follow-ups; a footer
 `session: <conductor session id>` and
 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 Mark ready (`gh pr ready`) once the reviewer verdicts are clean.
@@ -65,7 +66,10 @@ Handle, in order:
   and report `NEEDS_IMPLEMENTER:` with thread URLs. Wrong or not applicable
   → reply citing the plan section or ADR. Every thread gets a reply
   (`addPullRequestReviewThreadReply`) before `resolveReviewThread`. Never
-  resolve silently. **At most two fix rounds**; a third is `BLOCKED:`.
+  resolve silently. Fix only what blocks (a failing check, or a thread
+  showing a real defect); answer the rest with a reply and add it to the PR
+  body's follow-ups. **One fix round**, a second only for a blocker still
+  open; a third is `BLOCKED:`.
 - **`mergeable: CONFLICTING`** → `git fetch origin && git rebase origin/main`.
   For `pnpm-lock.yaml` conflicts, never hand-merge: take `origin/main`'s
   copy (`git checkout origin/main -- pnpm-lock.yaml`), then
@@ -93,5 +97,5 @@ result: MERGED <sha> | BLOCKED: <reason> | NEEDS_IMPLEMENTER: <thread urls>
 threads: <n> resolved (<n> fixed, <n> answered), <n> open
 checks: all required green @ <sha> | <which failed and why>
 rebases: <n>   lockfile regenerations: <n>
-follow-ups worth a ticket: <bullets, or none>
+follow-ups (non-blocking, in the PR body): <bullets, or none>
 ```

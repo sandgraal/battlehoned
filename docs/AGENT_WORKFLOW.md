@@ -11,7 +11,7 @@ sibling project (Bronze / `wowlab`) and adapted for a TypeScript workspace.
 | **Owner** (human) | — | ADR status, credentials, real fixtures, product calls | everything |
 | **Conductor** (main Claude session) | `/conduct` skill | harness, docs, backlog ticks, handoffs | backlog frontier |
 | **implementer** | `.claude/agents/implementer.md` | one ticket, own worktree | ticket, plan sections, rules |
-| **test-writer** | `.claude/agents/test-writer.md` | graders before the implementation exists | plan, format reference, conventions, fixtures |
+| **test-writer** | `.claude/agents/test-writer.md` | graders, as the first commits on the ticket branch | plan, format reference, conventions, fixtures |
 | **code-reviewer** | `.claude/agents/code-reviewer.md` | probe tests under `tests/review/` only | invariants, then diff |
 | **domain-reviewer** | `.claude/agents/domain-reviewer.md` | nothing | glossary, PRODUCT.md, format + conventions, then diff |
 | **security-reviewer** | `.claude/agents/security-reviewer.md` | nothing | AI routes, Supabase, workflows, then diff |
@@ -19,10 +19,13 @@ sibling project (Bronze / `wowlab`) and adapted for a TypeScript workspace.
 | **Automated review** | `.github/workflows/claude-review.yml` | PR comments | `AGENTS.md`, diff |
 
 Every writer is graded by someone who did not write the thing. For
-`packages/gse-core/src/**` and migrations that separation is enforced at
-the ticket level: a `[TEST]` ticket lands graders on `main` as Vitest
-`it.fails(...)` tests before the `[IMPL]` ticket starts; the implementer
-activates each by changing `it.fails(` to `it(` and nothing else.
+`packages/gse-core/src/**` and migrations that separation is enforced
+within one PR: a `test-writer` pushes graders as Vitest `it.fails(...)`
+tests as the first commits on the ticket branch, then a different
+`implementer` builds on them and activates each by changing `it.fails(` to
+`it(` and nothing else. `code-reviewer` checks the flip against the last
+grader commit. (M1-01T…M1-06T predate this and landed on `main` as
+separate PRs.)
 
 ## Ticket lifecycle
 
@@ -32,13 +35,19 @@ docs/BACKLOG.md  ──frontier──▶  conductor dispatches (parallel, worktr
                  ┌─────────────────────┼──────────────────────┐
                  ▼                     ▼                      ▼
           test-writer            implementer            implementer
-          (load-bearing)         (ticket B)             (ticket C)
+          (load-bearing:         (ticket B)             (ticket C)
+           graders first)              │                      │
+                 ▼                     │                      │
+          implementer                  │                      │
+          (same branch)                │                      │
                  │                     │                      │
         push + draft PR + report   push + draft PR + report   push + draft PR + report
                  │                     │                      │
                  ▼                     ▼                      ▼
      code-reviewer (+ domain-reviewer / security-reviewer by path)
-                 │  findings → same implementer, ≤2 rounds
+                 │  blockers → same author; re-review reads the fix diff
+                 │  (a second fix round only for a blocker still open)
+                 │  follow-ups → PR body, not tickets
                  │  conductor waits on CI in the background meanwhile
                  ▼
             pr-shepherd: threads → ready → merge (squash)
@@ -46,16 +55,25 @@ docs/BACKLOG.md  ──frontier──▶  conductor dispatches (parallel, worktr
                  ▼
      conductor: verify on main, remove worktree, recompute frontier,
                 dispatch newly unblocked tickets in the same turn,
-                batch backlog ticks into one docs(backlog) PR per session
+                batch backlog ticks and rulings into one docs PR per session
 ```
 
 **Frontier** = tickets whose heading is `## [ ] …`, that no merged PR title
 names in parentheses, and whose `Depends on` list is entirely done. The
 SessionStart hook prints it; `/conduct` recomputes it after every merge.
 
+**Review gate.** A reviewer's verdict counts blockers only: a broken hard
+invariant or anti-pattern, an unmet acceptance criterion, or a defect a
+probe reproduces with a realistic input. Hardening ideas, extra boundary
+rows and edge cases nobody would produce are follow-ups listed in the PR
+body. A re-review reads only the fix diff. `security-reviewer` looks at
+running code where the threat model puts risk (server routes, auth, RLS,
+secrets, workflow permissions, the import decoders), not at grader-only
+branches or the shell-guard tripwire.
+
 ## Conventions
 
-- **Branch:** `m<milestone>/<nn>-<slug>`; graders: `…-tests`.
+- **Branch:** `m<milestone>/<nn>-<slug>`; graders go on the ticket's own branch.
 - **Commit:** `type(scope): summary (M1-03)` — `feat`, `fix`, `test`, `docs`, `chore`, `ci`, `refactor`.
 - **PR title:** same as the squash commit. The ticket id in parentheses is
   how the frontier knows the ticket is done, so it is not optional.
@@ -67,10 +85,12 @@ SessionStart hook prints it; `/conduct` recomputes it after every merge.
 - **Reports:** every agent ends with the structured block its definition
   specifies. The conductor routes on those fields, not on prose.
 - **Model routing:** every agent definition pins its model and effort; the
-  conductor overrides `model` per dispatch only to escalate, and records
-  one row per completed dispatch — model, effort, tokens, tool uses,
-  outcome — in `docs/handoffs/dispatch-log.md` (`/conduct` skill, "Model
-  routing"). Routing decisions are revised from that log, not from opinion.
+  conductor overrides `model` per dispatch only to escalate, and at end of
+  session appends one row per completed dispatch — model, tokens, tool
+  uses, active minutes, outcome — to `docs/handoffs/dispatch-log.md` from
+  `python3 scripts/dispatch_stats.py --session <id> --rows` (`/conduct`
+  skill, "Model routing"). Routing decisions are revised from that log, not
+  from opinion.
 - **One conductor per checkout:** `/conduct` writes an advisory
   `.claude/conductor.lock` (gitignored) at orient and removes it at end of
   session; the SessionStart hook prints it so a second session checks
@@ -84,7 +104,8 @@ provenance row; any change to `packages/gse-core/src/**` has `make
 test-core` green and graders activated by the `it.fails` → `it` flip only;
 schema changes ship as a migration with a passing live RLS test; anything
 contradicting an ADR ships with a superseding ADR (`Proposed`) rather than
-a silent deviation; review threads all replied to and resolved.
+a silent deviation; no open review blockers, with follow-ups listed in the
+PR body; review threads all replied to and resolved.
 
 ## Stop-and-ask
 
@@ -125,8 +146,10 @@ accidental and obvious forbidden writes and git operations, but a parser
 over bash cannot be complete. Protection that cannot be bypassed comes from
 the Edit/Write path guard, CI, and the branch ruleset with owner review on
 `.claude/**`, `AGENTS.md` and `CLAUDE.md` (M0-03). Guard changes are merged
-when they introduce no regression against main; a newly found bypass trick
-is filed as a ticket rather than fixed in the same PR.
+when they introduce no regression against main. A newly found bypass trick
+is recorded under "Known hook gaps" in `CLAUDE.md` as a known limit; it
+becomes a ticket only when an agent trips over it in real work. Harness
+PRs get `code-reviewer` alone.
 
 What the shell guard does see: redirects in every spelling, `tee`, `sed`
 in place, copy/move/link/rsync/dd/patch targets including directory

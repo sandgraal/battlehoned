@@ -88,8 +88,14 @@ required checks are green, threads are resolved, and reviews are clean.
 - Parallel is the default. Dispatch every independent eligible ticket at
   once; holding one back needs a named file or interface collision.
 - Test-writer / implementer separation is mandatory for the load-bearing
-  package (`packages/gse-core/src/**`) and for migrations. The session that
-  writes the code never writes, edits, or weakens the tests that grade it.
+  package (`packages/gse-core/src/**`) and for migrations. A `test-writer`
+  pushes the graders as the first commits on the ticket's branch; a
+  different `implementer` builds on them in the same PR and activates each
+  by flipping `it.fails(` to `it(` only. The session that writes the code
+  never writes, edits, or weakens the tests that grade it.
+- Review blocks a merge only on a blocker: a broken hard invariant or
+  acceptance criterion, or a defect a probe reproduces. Everything else is a
+  non-blocking follow-up noted in the PR, not a new ticket or another round.
 - Subagents never edit `.claude/`, `AGENTS.md`, `CLAUDE.md`,
   `docs/DECISIONS.md`, or `docs/BACKLOG.md`; a hook enforces it. They report
   the need instead.
@@ -108,7 +114,7 @@ Tests use real fixtures, not constructed examples. A wire-format claim is
 proven by a string exported from the game; off-client strings are labelled
 `synthetic` and never stand alone. Every fixture has a provenance row.
 
-- Branches: `m<milestone>/<nn>-<slug>` — `m1/03-gse3-codec`, `m1/03-gse3-codec-tests`.
+- Branches: `m<milestone>/<nn>-<slug>` — `m1/03-gse3-codec`; graders go on the ticket's own branch.
 - Commits: `type(scope): summary (M1-03)`. Squash-merged; small commits are fine.
 - PRs: draft on first push, ready when reviews are clean, body from the
   template with proof per acceptance criterion and a `session:` footer.

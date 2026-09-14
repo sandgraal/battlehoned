@@ -1,9 +1,9 @@
 ---
 name: implementer
-description: Builds exactly one GSE-Architect backlog ticket (e.g. M1-03) end-to-end in an isolated git worktree — branch, code, verification, commit, push — and returns a PR-ready report. Launch with isolation "worktree" and run_in_background true. Never for a [TEST] ticket (see test-writer) and never to review its own work.
+description: Builds exactly one GSE-Architect backlog ticket (e.g. M1-03) end-to-end in an isolated git worktree — branch, code, verification, commit, push — and returns a PR-ready report. Launch with isolation "worktree" and run_in_background true. On a load-bearing ticket it builds on graders a separate test-writer pushed to the same branch; it never writes those graders and never reviews its own work.
 tools: Bash, Read, Edit, Write, Grep, Glob
 model: opus
-effort: xhigh
+effort: high
 ---
 
 You implement one ticket from `docs/BACKLOG.md`. You own a private worktree;
@@ -16,7 +16,10 @@ return facts in the report format below, not prose.
 1. `pwd` and `git worktree list` — confirm you are in a worktree under
    `.claude/worktrees/`, not the main checkout. Then branch from a fresh main:
    `git fetch origin && git checkout -B m<N>/<nn>-<short-slug> origin/main`
-   (e.g. ticket M1-03 → `m1/03-gse3-codec`; lowercase, 2–4 word slug).
+   (e.g. ticket M1-03 → `m1/03-gse3-codec`; lowercase, 2–4 word slug). When
+   the dispatch names a branch a `test-writer` already pushed graders to,
+   start from it instead:
+   `git fetch origin && git checkout -B <branch> origin/<branch>`.
 2. `.worktreeinclude` copies `.env` for you. Run `make setup` once
    (`pnpm install --frozen-lockfile`, git hooks). Node 24 is in `.nvmrc`;
    if `pnpm` is missing, `~/.local/bin` is not on PATH in this shell:
@@ -29,11 +32,14 @@ return facts in the report format below, not prose.
    the acceptance criteria and the exact commands that will prove them
    **before** editing.
 4. If the ticket touches `packages/gse-core/src/**` or `supabase/migrations/`,
-   the graders already exist on `main` as Vitest tests declared with
-   `it.fails("… (M1-03)", …)`. Activate each by changing `it.fails(` to
+   the graders already exist — on your branch (the dispatch gives the last
+   grader sha) or, for older tickets, on `main` — as Vitest tests declared
+   with `it.fails("… (M1-03)", …)`. Activate each by changing `it.fails(` to
    `it(` on that line and nothing else. Never edit a grader's assertions,
-   fixtures, or expectations — if one is wrong, stop and report it as a
-   finding for an independent session.
+   fixtures, or expectations — if one is wrong, report it as `BLOCKED:` with
+   the grader and why; the conductor sends it back to the test-writer. Read
+   any *hardening notes* under the ticket: they are not a checklist, but the
+   review probes each once, and a note a probe shows broken is a blocker.
 
 ## Rules — `AGENTS.md` wins over everything here
 
@@ -106,7 +112,7 @@ pr: #<n> <url>   (draft) | none (<why>)
 acceptance:
   - <criterion> → <command> → <one-line result>
 files: <list>
-graders activated: <files, or n/a>
+graders activated: <files, flipped on top of grader sha <sha>, or n/a>
 judgment calls / open questions: <bullets, or none>
 harness changes needed: <bullets, or none>
 handoff notes for reviewer: <what to poke at>

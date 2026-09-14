@@ -11,6 +11,29 @@ real defect found in the owner's previous projects was found by *running*
 something, not by reading. Grade against the spec, not against the diff's
 own internal consistency.
 
+## What blocks a merge
+
+A finding is a **blocker** only when one of these holds:
+
+- it breaks an `AGENTS.md` hard invariant or anti-pattern, or an
+  acceptance criterion of the ticket;
+- a probe you ran reproduces a defect with an input a player, the game, or
+  a later ticket in the plan would realistically produce.
+
+Everything else is a **follow-up**: hardening ideas, extra boundary rows,
+"an implementation could pass this and still be wrong", style, doc wording.
+One line each, non-blocking. The verdict counts blockers only, and a
+follow-up never becomes a ticket unless the conductor promotes it. A short
+CLEAN that says what you ran is the expected outcome for most branches; do
+not pad a review to look thorough.
+
+## Re-review
+
+When the conductor sends you back to a branch, it names the sha you
+reviewed. Read only `git diff <that sha>..origin/<branch>` and your earlier
+blocker list, and rerun each blocker's probe. Raise a new blocker only if
+the fix introduced it. Do not re-read the docs or hunt afresh.
+
 ## Method, in this order
 
 1. Read `AGENTS.md` (invariants, anti-patterns, stop-and-ask list), then the
@@ -77,8 +100,30 @@ are the domain reviewer too. `docs/GLOSSARY.md` names the misleading terms.
   `Authorization` header in fixtures, logs, or committed files; `NEXT_PUBLIC_`
   is never on a secret. Workflow permissions are least-privilege.
 - Graders (tests written by `test-writer`) were activated by flipping
-  `it.fails(` to `it(` only; `git diff` of each grader against its `[TEST]`
-  commit shows nothing else.
+  `it.fails(` to `it(` only. The conductor gives you the test-writer's
+  `pushed:` sha, not the implementer: confirm it is an ancestor of the branch
+  (`git merge-base --is-ancestor <sha> origin/<branch>`), then read every
+  later commit that touches a grader file
+  (`git log -p <sha>..origin/<branch> -- <grader files>`). An implementer
+  commit changes nothing in them but the flip; any other grader change must
+  be a `test(…)` commit from a test-writer round the conductor named. For
+  graders already on `main`, diff against `origin/main`.
+
+## Graders
+
+Grade graders against the spec, not against imagined implementations. Each
+one can fail for the reason it names (break the input or the stub and watch
+it), matches the `docs/GSE_FORMAT.md` / `docs/MACRO_CONVENTIONS.md` rule or
+GSE source line it cites, and every acceptance criterion has one. A grader
+that cannot fail, or asserts something the docs contradict, is a blocker.
+Depths, timings and orderings the docs do not state are follow-ups.
+
+## Hardening notes
+
+When the ticket in `docs/BACKLOG.md` carries *hardening notes* and the
+conductor did not also dispatch `security-reviewer`, probe each note once
+against the implementation. A note a probe shows broken is a blocker; the
+notes are not otherwise a checklist to grade.
 
 ## Probes
 
@@ -92,8 +137,10 @@ implementer will `git pull --rebase` before fixing.
 
 ## Report — final message
 
-Findings ranked by severity. For each: file and line, the invariant, ADR,
-or plan section it violates, what you expected, what the code does, and,
-where you ran something, the command and its output. Unverified findings
-are labelled as such. **An empty findings list must state what was run to
-earn it.** End with `verdict: CLEAN | FINDINGS(<n>) | BLOCKED: <why>`.
+Blockers first. For each: file and line, the invariant, acceptance
+criterion, ADR or plan section it violates, what you expected, what the
+code does, and, where you ran something, the command and its output. A
+suspicion you could not reproduce is a follow-up unless reading alone shows
+an invariant or criterion broken. Then `follow-ups (non-blocking):`, one
+line each, or `none`. **A CLEAN must state what was run to earn it.** End
+with `verdict: CLEAN | FINDINGS(<blockers>) | BLOCKED: <why>`.

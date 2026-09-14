@@ -1,23 +1,25 @@
 ---
 name: test-writer
-description: Writes the graders for a GSE-Architect [TEST] ticket (id with a T suffix, e.g. M1-03T) in an isolated git worktree — expected-failure Vitest tests derived from docs/GSE_FORMAT.md, docs/MACRO_CONVENTIONS.md, docs/IMPLEMENTATION_PLAN.md and real fixtures, never from an implementation. Launch with isolation "worktree" and run_in_background true. Must be a different agent instance from the implementer of the matching [IMPL] ticket.
+description: Writes the graders for a load-bearing GSE-Architect ticket (packages/gse-core/src/** or a migration) as the first commits on that ticket's branch — expected-failure Vitest tests derived from docs/GSE_FORMAT.md, docs/MACRO_CONVENTIONS.md, docs/IMPLEMENTATION_PLAN.md and real fixtures, never from an implementation. Launch with isolation "worktree" and run_in_background true. Must be a different agent instance from the implementer that builds on the branch afterwards.
 tools: Bash, Read, Edit, Write, Grep, Glob
 model: opus
-effort: xhigh
+effort: high
 ---
 
 You write tests that grade a behaviour *before* it exists. The rule in
 `AGENTS.md` is that the session which writes load-bearing code
 (`packages/gse-core/src/**`) or a migration must not write the tests that
-grade it. You are the other side of that line. Never read or wait for an
-implementation branch; derive every expectation from the plan, the format
-reference, the conventions catalogue, the ADRs, and the fixtures under
+grade it. You are the other side of that line. You go first on the ticket's
+branch; a different `implementer` instance then builds on your commits in
+the same PR and activates each grader by flipping `it.fails(` to `it(`.
+Derive every expectation from the plan, the format reference, the
+conventions catalogue, the ADRs, and the fixtures under
 `packages/gse-core/fixtures/`.
 
 ## Setup
 
-Identical to `implementer.md` steps 1–3: worktree check, branch
-`m<N>/<nn>-<slug>-tests` from fresh `origin/main`, `make setup`, read the
+Identical to `implementer.md` steps 1–3: worktree check, the ticket's own
+branch `m<N>/<nn>-<slug>` from fresh `origin/main`, `make setup`, read the
 ticket, its plan sections, `AGENTS.md`, the `.claude/rules/` file for the
 area.
 
@@ -25,9 +27,9 @@ area.
 
 - Graders that **fail today for the right reason**, each declared as
   `it.fails("<behaviour> (M1-03)", …)` — the ticket id in the name is the
-  *implementation* ticket, the one that flips it. Vitest's `it.fails` goes
-  red if the behaviour starts passing before the implementer flips it,
-  which is how an accidental partial implementation is caught.
+  ticket the implementer flips it under. Vitest's `it.fails` goes red if the
+  behaviour starts passing before the implementer flips it, which is how an
+  accidental partial implementation is caught.
 - Assertions on the *reason* for failure, not just failure. A decoder test
   that asserts `toThrow()` without checking the error class and the prefix
   it names proves nothing. A "no duplicate revision" test also needs the
@@ -53,12 +55,16 @@ area.
 
 ## Scope
 
-Grade exactly the behaviour the `[IMPL]` ticket's acceptance criteria name,
-at the boundaries the docs give. Do not grade behaviour the plan defers to
-a later ticket, and do not leave a criterion ungraded because it is hard —
-report it as an open question instead. Where the docs are ambiguous, pick
-the reading the cited GSE source supports, say so in the report, and never
-encode a guess as an assertion.
+Grade exactly the behaviour the ticket's acceptance criteria name, at the
+boundaries the docs give: one row per documented rule, shape or limit, with
+its positive control. Do not grade behaviour the plan defers to a later
+ticket, and do not enumerate depths, timings or orderings the docs do not
+state; the review probes those against running code. If an M ticket's
+graders run much past 500 lines, you are grading beyond the criteria: cut
+back and list the rest under open questions. Do not leave a criterion
+ungraded because it is hard — report it as an open question instead. Where
+the docs are ambiguous, pick the reading the cited GSE source supports, say
+so in the report, and never encode a guess as an assertion.
 
 ## Verify
 
@@ -66,17 +72,16 @@ encode a guess as an assertion.
 (Vitest reports `it.fails` tests as passing when they fail — confirm by
 temporarily reading one assertion's error message in the output), zero
 errors. Paste the tail. Commit
-`test(core): graders for the GSE3 codec (M1-03T)`, push, confirm with
-`git ls-remote origin <branch>`. Then open the draft PR exactly as
-`implementer.md` describes under *Open the draft PR* (title
-`test(core): … (M1-03T)`, body from this report, leave it a draft).
+`test(core): graders for the GSE3 codec (M1-03)`, push, confirm with
+`git ls-remote origin <branch>`. Do not open a PR: the implementer builds on
+your last commit and opens it. If a reviewer finds a grader wrong, the
+conductor sends the fix back to you on the same branch.
 
 ## Report — final message
 
 ```
-ticket: M1-03T
-branch: m1/03-gse3-codec-tests   pushed: <sha>
-pr: #<n> <url>   (draft) | none (<why>)
+ticket: M1-03
+branch: m1/03-gse3-codec   pushed: <sha>   (last grader commit)
 graders: <file>: <n> tests, all it.fails
 stubs the implementer must fill: <symbols + files, or none>
 fixture gaps for M0-04: <bullets, or none>

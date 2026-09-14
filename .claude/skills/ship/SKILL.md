@@ -14,7 +14,9 @@ Ship the current branch.
    as hooks; never bypass them.
 4. `git push -u origin <branch>` then `git ls-remote origin <branch>` to
    confirm the sha landed.
-5. `gh pr create --draft --base main` (or push to update). Body: ticket id,
+5. A test-writer stops after step 4 and reports the pushed sha; the
+   implementer opens the PR. Otherwise `gh pr create --draft --base main`
+   (or push to update). Body: ticket id,
    each acceptance criterion with the command and one-line result that
    proved it, judgment calls flagged as claims for the reviewer, and the
    footers `session: <id>` and

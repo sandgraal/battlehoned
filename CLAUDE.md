@@ -31,6 +31,10 @@ Claude Code in this repository.
   (`.claude/conductor.lock`, gitignored; `/conduct` writes and removes it,
   the hook only reports it). Hooks run on the system `python3` (3.9+) and
   must stay stdlib-only.
+- `python3 scripts/dispatch_stats.py [--session ID] [--since YYYY-MM-DD]
+  [--rows]` summarises subagent tokens, tool uses, active minutes and
+  verdicts per dispatch and per role from this machine's transcripts; the
+  conductor appends its `--rows` output to `docs/handoffs/dispatch-log.md`.
 - Worktrees live under `.claude/worktrees/` (gitignored).
   `.worktreeinclude` copies `.env` into each; never `node_modules`. Run
   `make setup` in a new worktree.
@@ -60,7 +64,11 @@ determined command can always get past a parser (and `python -c` or a
 heredoc-fed interpreter bypasses it by design). The hard boundaries are
 the Edit/Write path guard, CI, and the owner-applied branch ruleset with
 owner review on harness paths. Fixes to the guard block only on
-regressions; newly found bypass tricks become tickets.
+regressions. Newly found bypass tricks are recorded here as known limits,
+not tickets, unless an agent trips over one in real work (H-01 tracks the
+ones already filed). Known limit: an empty expansion in front of the
+command word (`$@git …`, `$X rm …`) hides the command from the guard
+(PR #25 security review, 2026-09-14).
 
 The shell guard inspects redirects, `tee`, `sed -i`, `cp`, `mv`, `rm`,
 `git rm`/`mv`/`checkout`/`restore`, and `install`, including inside `$(…)`

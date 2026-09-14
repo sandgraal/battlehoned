@@ -50,18 +50,22 @@ dependency order and the harness's concurrency limit. Holding one back
 needs a stated collision ("M1-05 reads the block schema M1-01 is still
 defining"), not "might conflict".
 
-- Load-bearing code (`packages/gse-core/src/**`) and migrations: dispatch
-  `test-writer` first; the `implementer` starts only after the `[TEST]` PR
-  is **merged**.
+- Load-bearing code (`packages/gse-core/src/**`) and migrations: one branch,
+  one PR, two authors. Dispatch `test-writer` on the ticket's branch; when
+  it reports `pushed`, dispatch a *different* `implementer` on that same
+  branch with the last grader sha in the prompt. Nothing is reviewed until
+  the implementer reports.
 - Everything else: `Agent(subagent_type: "implementer", isolation: "worktree", run_in_background: true)`.
 - Prompt = ticket id + the verbatim ticket text + the plan sections it cites
   + the path of any `docs/handoffs/<ticket>.md` + your session id (for the
   PR footer) + "report in the format your agent definition specifies".
   Nothing else; the agent reads the docs. Brief once, precisely; do not
   launch, wait, and re-brief.
-- The implementer / test-writer opens its own **draft PR** at push time, so
-  CI runs during the review pass; its report carries `pr: #<n>`. If the
-  report says `pr: none`, `pr-shepherd` opens it later.
+- The implementer opens its own **draft PR** at push time, so CI runs
+  during the review pass; its report carries `pr: #<n>`. If the report says
+  `pr: none`, `pr-shepherd` opens it later. A test-writer never opens a PR:
+  keep its `pushed:` sha and pass it to the implementer and, later, to
+  code-reviewer as the grader base.
 - Subagents multiply cost: each re-establishes context, explores, and
   reports, and you re-read the report. Never spawn one for work you can
   finish in a few tool calls (reading a report, checking a PR's state,
@@ -76,23 +80,25 @@ so a dispatch that passes no `model` never silently inherits the conductor's
 model (which may be `fable` at twice the per-token cost of `opus`). Pass
 `model:` on the `Agent` call only to escalate; `effort` is frontmatter-only
 and travels with the agent whatever model it runs on. Record one line per
-dispatch (`M1-03 -> implementer -> fable/xhigh (codec, load-bearing)`), and
-when the agent completes, append a row to `docs/handoffs/dispatch-log.md`
-from the `Agent` result's usage block (`subagent_tokens`, `tool_uses`,
-`duration_ms`) and the report's verdict or outcome. That log is the only
-evidence this table is right; revise the table from it, not from opinion.
+dispatch (`M1-03 -> implementer -> fable/high (codec, load-bearing)`). At
+end of session, `python3 scripts/dispatch_stats.py --session <your session
+id> --rows` prints one `docs/handoffs/dispatch-log.md` row per completed
+dispatch (tokens, tool uses, active minutes, verdict) from the transcripts;
+add the note column and commit them. That log is the evidence this table
+is right; revise the table from it, not from opinion.
 
 | Role | Pinned default | Effort |
 |---|---|---|
-| implementer, test-writer | `opus` | `xhigh` |
-| code-reviewer, domain-reviewer, security-reviewer | `opus` | `high` |
+| implementer, test-writer | `opus` | `high` |
+| code-reviewer | `opus` | `high` |
+| domain-reviewer, security-reviewer | `opus` | `medium` |
 | pr-shepherd | `sonnet` | `low` |
 
 Escalate to the strongest model available to the session (`fable` when
 offered, else `opus`) by passing `model:` on the dispatch when any of these
 applies: a `packages/gse-core` codec, compiler or validator ticket, **for
-both the `[TEST]` grader and the `[IMPL]` build** (a wrong grader poisons
-every implementer that follows it); `supabase/migrations`, auth or RLS;
+both the test-writer and the implementer** (a wrong grader misleads the
+implementer that builds on it); `supabase/migrations`, auth or RLS;
 anything under `.github/`; an AI prompt or tool-use route; a phase-closing
 review; acceptance criteria whose ambiguity can change the deliverable; two
 failed fix rounds. Reviewers read the most input and write the least output,
@@ -104,17 +110,20 @@ a behavioural review finding; route it to the original implementer.
 
 Cost per completed ticket is the measure, not cost per token: `fable` at
 lower effort often finishes in fewer turns than `opus` at `xhigh`. Effort
-cannot be set per dispatch, so an escalated `fable` run inherits the
-implementer's pinned `xhigh` — the most expensive corner. Once the dispatch
-log holds a handful of `fable/xhigh` and `opus/xhigh` rows for comparable
-tickets, and `fable` shows no fewer fix rounds or findings for its extra
-tokens, lower the implementer's and test-writer's pinned effort to `high`
-in one harness PR and keep logging.
+cannot be set per dispatch, so an escalated run inherits the pinned effort.
+The pins above were lowered on 2026-09-14 from transcript evidence: on
+2026-09-13/14 graders and review took most of the subagent output while no
+`gse-core` implementation merged. Escalate by `model:`, not by raising a
+pin; raise a pin only when `scripts/dispatch_stats.py` shows a role at the
+lower effort needing more fix rounds.
 
 ## 2. Route each completion
 
-- implementer / test-writer done → in the same turn: (a) `code-reviewer`
-  (background) on that branch with the report attached, and (b) start
+- test-writer done (`pushed`) → dispatch the implementer on that branch
+  (§1). No review and no CI wait yet.
+- implementer done → in the same turn: (a) `code-reviewer`
+  (background) on that branch with the report attached (on a load-bearing
+  ticket, also the test-writer's `pushed:` sha as the grader base), and (b) start
   waiting on CI without an agent: `Bash(gh pr checks <n> --watch
   --fail-fast, run_in_background: true)` — the harness wakes you when it
   exits — or, for the one PR the app's PR bar tracks, bind it and let the
@@ -124,14 +133,29 @@ in one harness PR and keep logging.
   origin/main...origin/<branch>` decides: add `domain-reviewer` when the
   diff touches `packages/rotations/`, the wizard, player-facing UI or copy
   under `apps/web/`, or player-facing docs; add `security-reviewer` when it
-  touches AI routes, `supabase/`, auth, secrets, import parsers, or
-  `.github/`. Codec, compiler and validator diffs get `code-reviewer` alone
-  — it carries the format and limit checks — plus `domain-reviewer` only
-  for a phase-closing review or when code-reviewer's report raises a format
-  question. Reviewers run concurrently.
-- Findings → `SendMessage` to the *same* implementer (its context is intact):
-  "pull --rebase, fix, re-verify, push, report". At most two rounds; a
-  third is a stop condition.
+  touches AI routes, `supabase/`, auth, secrets, or `.github/workflows`
+  permissions, and on the decoder implementation tickets (M1-02, M1-03,
+  M1-04) — never on grader-only work, `.claude/hooks/**`,
+  `tests/harness/**` or docs (the shell guard is a tripwire, not a
+  boundary). Codec, compiler and validator diffs otherwise get
+  `code-reviewer` alone — it carries the format and limit checks — plus
+  `domain-reviewer` only for a phase-closing review or when code-reviewer's
+  report raises a format question. Harness and docs PRs get `code-reviewer`
+  alone. Reviewers run concurrently.
+- Verdicts count **blockers** only (the reviewer definitions say what
+  blocks). Blockers → `SendMessage` to the *same* author (the implementer,
+  or the test-writer when the blocker is in a grader; its context is
+  intact): "pull --rebase, fix, re-verify, push, report". Then send the
+  reviewer back with the sha it reviewed; it checks the fix diff only. A
+  second fix round only for a blocker still open; a third is a stop
+  condition.
+- Follow-ups (non-blocking) go to the shepherd for the PR body under
+  "Follow-ups". They never become tickets and never extend a PR, unless you
+  promote one in the end-of-session docs PR with a one-line reason (a
+  player would hit it, or a later ticket needs it).
+- A review that needs a spec ruling: decide it, tell the agent, and add it
+  to the end-of-session docs PR. Do not open a PR per ruling. Only a ruling
+  that changes an ADR gets `/adr amend`, in that same PR.
 - All verdicts clean **and** the CI wait has returned → `pr-shepherd`
   (background, in that worktree) with all reports and the check result; it
   updates the body, handles threads and any red check, marks the PR ready
@@ -153,7 +177,8 @@ genuinely empty, at ≥5-minute intervals.
 ## 3. Stop and surface (keep everything else moving)
 
 - Reviewer and implementer still disagree after two rounds.
-- A grader on `main` looks wrong (goes to an independent session).
+- A grader on `main` looks wrong (goes to an independent session). A grader
+  on the ticket branch goes back to its test-writer as a blocker instead.
 - Spec ambiguity that changes a deliverable; anything on the `AGENTS.md`
   stop-and-ask list (an unknown `!GSE…` prefix, a real export our decoder
   rejects, gse.tools accounts or protected content, game-asset licensing,
@@ -170,7 +195,9 @@ ticket's PR (open a draft PR for the branch if none exists).
 ## 4. End of session
 
 Open one `docs(backlog): tick <ids>` PR with the merged tickets' boxes
-checked and the session's rows appended to `docs/handoffs/dispatch-log.md`.
+checked, the session's rulings (format, conventions, data-source and ADR
+amendment text), and the rows from `python3 scripts/dispatch_stats.py
+--session <id> --rows` appended to `docs/handoffs/dispatch-log.md`.
 Update project memory (harness state, frontier, owner TODOs). Delete
 `.claude/conductor.lock`. Report per ticket: id, PR, merged sha or state,
 threads resolved, deferred follow-ups; then the next eligible ticket ids
