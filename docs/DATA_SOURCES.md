@@ -180,6 +180,21 @@ Given `SpecID` S (e.g. `70` = Retribution):
    sort by effective level, and filter by `level <= N` for "spells
    available at level N". Spells with no fixed level are a separate
    bucket (talent choices), not part of a strict by-level list.
+9. **Talent-tree join (found 2026-09-14, M3-03, PR #27).** Steps 1–8 miss
+   most rotational spells. In build 12.1.0.69814, Blade of Justice, Divine
+   Storm, Bloodthirst, Rampage, Recklessness, Pyroblast, Combustion and
+   Scorch have no `SkillLineAbility` or `SpecializationSpells` row: they
+   are nodes of the class TraitTree. Join `SkillLineXTraitTree` →
+   `TraitNode` → node entry → `TraitDefinition.SpellID`, and read spec
+   visibility from `TraitCond` with `CondType 1` through `SpecSetMember`.
+   Talent rows have no learn level (`level: null`). "No learn level" does
+   not mean "talent": some class-baseline rows also have none (Hammer of
+   Wrath 24275, Avenging Wrath 31884, Blessing of Protection 1022), so
+   fixtures record the row's origin (`class-baseline`, `spec`, `talent`,
+   `hero-talent`). Reference implementation:
+   `packages/rotations/scripts/extract_spell_fixture.py`, which imports the
+   step 1–6 functions unchanged; M3-01 moves the join into the wow-data
+   generator.
 
 A full reference implementation of steps 1–6, reading only from
 `packages/wow-data/.cache/`, is
@@ -496,9 +511,12 @@ until M3-02 adds a resolution rule for duplicate names.
   - **Fire (63):** `engine/class_modules/apl/mage.cpp`, function `void
     fire( player_t* p )` at line 145 (`//fire_apl_start` line 144).
   - Citation format for M3-03 lines: `simc-apl:
-    engine/class_modules/apl/apl_paladin.cpp@c0157204` (function
+    engine/class_modules/apl/apl_paladin.cpp@<sha>` (function
     `retribution`), etc. — re-resolve the line numbers at whatever sha is
-    actually cited, since these will drift.
+    actually cited, since these will drift. The M3-03 templates cite
+    `midnight` HEAD `f8352efc` (2026-09-14), with line numbers re-resolved
+    there and checked by the M3-03 code review; the level cap 90 is
+    `engine/config.hpp@f8352efc#L176` (`MAX_LEVEL`).
 - **Caveat:** APLs assume state GSE cannot read; only the ordering is
   reused, and the template author decides what survives.
 
