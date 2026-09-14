@@ -10,7 +10,7 @@ until the repository owner flips it to `Accepted`; no agent does.
 
 ## ADR-0001 — Agent operating model: conductor, roles, independent review, autonomous merge
 
-**Status:** Proposed (2026-09-13)
+**Status:** Accepted (2026-09-14)
 
 **Context:** The owner runs the same model in two sibling repositories. The main Claude session has the most context and the least isolation; feature code written there is neither reviewed independently nor reproducible. Tickets are small and parallelisable.
 
