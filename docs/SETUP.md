@@ -82,6 +82,29 @@ The ruleset's required checks are the six job names in
 `.github/rulesets/main.json`; they exist once M0-02's `ci.yml` has run on
 `main`.
 
+### GitHub Pages preview
+
+`.github/workflows/pages.yml` publishes `apps/web` as a static export to
+<https://sandgraal.github.io/GSE-Architect/> on every push to `main`. Pages
+serves static files only — the AI routes from M5 need Vercel.
+
+The first successful run enables Pages itself (`actions/configure-pages` with
+`enablement: true`), so there is nothing to click. Two things can stop that:
+
+- **Plan.** A *private* repository needs GitHub Pro or better to serve Pages.
+  On the Free plan the enable call fails and there is no preview until the
+  repository is public or the plan changes.
+- **Permission.** If the workflow's call is rejected, run
+  `scripts/bootstrap-github.sh` as the owner: it posts the same
+  `build_type=workflow` setting (Settings → Pages → Source: GitHub Actions
+  does it by hand).
+
+`GITHUB_PAGES=true` is what switches `apps/web/next.config.ts` to
+`output: "export"` with the `/GSE-Architect` base path. Local builds,
+`next dev`, Playwright and Vercel never set it and are unaffected; to
+reproduce the Pages build locally run
+`GITHUB_PAGES=true pnpm --filter web build` and serve `apps/web/out`.
+
 ## `CLAUDE.local.md` template
 
 ```markdown

@@ -1,0 +1,70 @@
+name: Deploy to GitHub Pages
+
+# Publishes `apps/web` as a static export so the app can be looked at without
+# a server. Pages hosts static files only: the AI routes M5 adds need Vercel.
+on:
+  push:
+    branches: [main]
+
+# One deployment at a time, and never cancel one in flight — a cancelled
+# `deploy-pages` can leave the Pages site pointing at a half-uploaded
+# artifact.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Static export
+    runs-on: ubuntu-latest
+    # `pages: write` is needed only by configure-pages' `enablement: true`.
+    # No `id-token: write` here: nothing in this job mints an OIDC token —
+    # only `deploy-pages`, in the job below, does.
+    permissions:
+      contents: read
+      pages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      # `enablement: true` turns Pages on the first time this runs, so the
+      # owner does not have to click through Settings. On a private repo it
+      # needs GitHub Pro or better; if it fails, the same call is in
+      # `scripts/bootstrap-github.sh` for the owner to run.
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+        with:
+          enablement: true
+      # GITHUB_PAGES=true is the only thing that switches next.config.ts to
+      # `output: "export"` with the /GSE-Architect basePath.
+      - name: Build static export
+        run: pnpm --filter web build
+        env:
+          GITHUB_PAGES: "true"
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: apps/web/out
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: deployment

@@ -2,6 +2,8 @@
 
 A web tool for World of Warcraft players who use **Gnome Sequencer Enhanced (GSE 3.x)**: build, validate, simulate, store and export GSE Collections, Sequences, Variables and Macros; generate an All-In-One rotation from class, spec and level with a wizard that knows what unlocks when; keep every version; refine with AI that respects what GSE can and cannot do.
 
+**Preview:** <https://sandgraal.github.io/GSE-Architect/> — GitHub Pages hosts the static export of the app only; the AI routes added in M5 need a server (Vercel).
+
 **Status:** M0 · foundation. The harness, spec and backlog are in place; the code scaffold is the first ticket agents pick up.
 
 ## What makes it different

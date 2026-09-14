@@ -40,6 +40,19 @@ for spec in "ticket:0e8a16:agent-sized unit of work" "bug:d73a4a:something is wr
   gh label create "$name" --repo "$REPO" --color "$color" --description "$desc" --force >/dev/null
 done
 
+echo "→ GitHub Pages: build from the 'Deploy to GitHub Pages' workflow"
+# Normally unnecessary: .github/workflows/pages.yml enables Pages itself via
+# actions/configure-pages `enablement: true`. This is the owner fallback for
+# when that call lacks permission. A *private* repository needs GitHub Pro or
+# better to serve Pages at all; on the Free plan both calls fail and the
+# preview simply does not exist until the repo is public or the plan changes.
+if gh api -X POST "repos/$REPO/pages" --silent -f build_type=workflow; then
+  echo "   enabled Pages (workflow build)"
+elif gh api -X PUT "repos/$REPO/pages" --silent -f build_type=workflow; then
+  echo "   Pages already enabled; build type set to workflow"
+else
+  echo "   could not configure Pages; see the GitHub API errors above (a private repo on the Free plan needs GitHub Pro or better)" >&2
+fi
 echo "→ read-back"
 gh api "repos/$REPO/rulesets" --jq '.[] | "   ruleset \(.name) enforcement=\(.enforcement)"'
 gh repo view "$REPO" --json squashMergeAllowed,mergeCommitAllowed,rebaseMergeAllowed,deleteBranchOnMerge \
