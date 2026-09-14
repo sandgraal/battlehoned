@@ -45,6 +45,10 @@ Claude Code in this repository.
 - Node 24 via `.nvmrc` (nvm); pnpm 12 via corepack or `~/.local/bin`.
 - System `python3` is 3.9.6; `uv` provides 3.12 for the hook test matrix:
   `make hooks-test`.
+- `rm` is aliased to `rm -i` in the owner's shell profile and Claude Code's
+  Bash inherits it: a bare `rm -r dir` prompts and silently deletes nothing
+  in a non-interactive shell. Use `rm -rf` on build and scratch directories
+  (the guard allows them) or `mv` to the scratchpad; never `yes | rm -r`.
 - Container runtime is colima, not Docker Desktop: `colima start` before
   `supabase start` (M6 onward).
 

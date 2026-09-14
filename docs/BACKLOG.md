@@ -21,7 +21,7 @@ Estimates assume one agent per ticket. `S` = under half a day, `M` = about a day
 
 ---
 
-## [ ] M0-02 — Workspace scaffold and CI
+## [x] M0-02 — Workspace scaffold and CI
 **Size:** L · **Depends on:** M0-01
 
 pnpm workspace + Turborepo per `docs/IMPLEMENTATION_PLAN.md` §11: root `package.json` (pnpm 12, node ≥ 24, scripts `dev|build|lint|typecheck|test|format|format:check`), `pnpm-workspace.yaml`, `turbo.json`, `.prettierrc`, `.env.example`, `Makefile` with `setup lint format typecheck test test-core hooks-test ci` (wrapping pnpm and the two `uv run … pytest tests/harness` lines; `make lint` also runs `uvx ruff check .claude/hooks tests/harness` and `uvx mypy --python-version 3.10 --strict .claude/hooks`). `packages/typescript-config`, `packages/eslint-config`. `packages/gse-core` with Zod schemas for the GSE3 model from `docs/GSE_FORMAT.md` §2 (passthrough, `Type`/`type` distinct, integer-keyed `Map`s), `src/index.ts` exporting `decode`, `encode`, `compile`, `validate`, `simulate`, `scanDependencies`, `contentHash` as `NotImplementedError("M1-xx")` stubs, one passing schema test, `tests/review/README.md`, `fixtures/README.md` with the index table header. `packages/wow-data` with `src/specs.ts` (the 40-entry spec → class table) and a test. `packages/rotations` with the template schema (Zod) and one placeholder. `packages/ui-tokens` with class colours and a contrast test. `apps/web` Next.js App Router, Tailwind 4, dark tokens, a landing page rendering the spec table from `@gse/wow-data`, one Vitest test, one Playwright smoke test. `.github/workflows/ci.yml` jobs named exactly as `.github/rulesets/main.json` requires. Vitest/ESLint/tsc exclude `.claude/worktrees`.
@@ -48,7 +48,16 @@ From a current GSE (3.3.x) client: export at least one Sequence containing every
 
 ---
 
-## [ ] M0-06 — GitHub Pages static preview of the web app
+## [ ] M0-07 — Pages workflow hygiene
+**Size:** S · **Depends on:** M0-06
+
+Follow-ups from the M0-06 review that were not in the merged PR (Pages is live, so none is urgent): drop `enablement: true` and the `pages: write` grant from the `build` job of `.github/workflows/pages.yml` (the site exists now, and `configure-pages` documents that enablement needs a token other than `GITHUB_TOKEN`); add `include-hidden-files: true` to `upload-pages-artifact` so the tracked `apps/web/public/.nojekyll` actually ships, or delete that file and say why in `docs/SETUP.md`; derive the base path from `configure-pages`' `base_path` output instead of repeating `/GSE-Architect` in three places; add `out` to `apps/web/tsconfig.json` `exclude`. Keep `workflow_dispatch` removed (owner decision, PR #10). Reword the `scripts/bootstrap-github.sh` Pages comment so the script is the primary enable path.
+
+**Acceptance:** `actionlint` clean; `GITHUB_PAGES=true pnpm --filter web build` unchanged; the next push to `main` deploys green and `https://sandgraal.github.io/GSE-Architect/.nojekyll` returns 200.
+
+---
+
+## [x] M0-06 — GitHub Pages static preview of the web app
 **Size:** S · **Depends on:** M0-02
 
 Publish `apps/web` as a static export to GitHub Pages on every push to `main`, so the landing page (and, through M4, the whole local-first app) can be viewed without a server. `next.config.ts`: `output: "export"`, `images.unoptimized`, and `basePath`/`assetPrefix` `/GSE-Architect` **only when** `GITHUB_PAGES=true` (local dev, Playwright and Vercel stay unaffected); `trailingSlash: true` so nested routes resolve on Pages. `.github/workflows/pages.yml`: trigger on `push` to `main` and `workflow_dispatch`; job permissions `contents: read`, `pages: write`, `id-token: write`; steps: checkout (SHA-pinned), pnpm + node from `.nvmrc`, `pnpm install --frozen-lockfile`, `GITHUB_PAGES=true pnpm --filter web build`, `actions/configure-pages` with `enablement: true`, `actions/upload-pages-artifact` from `apps/web/out`, `actions/deploy-pages`; `concurrency: pages` with `cancel-in-progress: false`. Add a Pages-enable call (`build_type: workflow`) to `scripts/bootstrap-github.sh` as the owner fallback if `enablement: true` lacks permission. `.nojekyll` in the export. README gains the preview URL and a one-line note that Pages hosts the static preview only (AI routes from M5 need Vercel). `docs/SETUP.md` notes the private-repo plan requirement.
