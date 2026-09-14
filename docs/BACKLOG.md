@@ -306,6 +306,14 @@ Non-blocking findings from the final M3-03 reviews (PR #27):
 
    It remains a tripwire; human review reads all prose.
 7. **Levelling-order test.** Stop depending on the exact `<DB2 name> (level n)` note wording, so a DB2 rename cannot break it.
+8. **Macro-line scanner edge cases** (M3-03 final code verification). These pass the schema without a name check:
+   - malformed slash lines: `/ cast <name>`, `//cast <name>`
+   - `=` variable lines: `=<name>`, `=/cast <name>`
+   - `--` comment lines that contain `/cast <name>`
+   - `#show1003` and `#show_<name>`
+   - gates holding blank characters that are not Cf (U+3164, NBSP)
+
+   Check the command word against the §1 whitelist, or confirm and test that the validator's export gate (`E_UNKNOWN_COMMAND`, `E_UNKNOWN_CONDITIONAL`) refuses each one.
 
 **Acceptance:** each item has a test or a documented decision; `make ci` green.
 
