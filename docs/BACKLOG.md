@@ -30,7 +30,7 @@ pnpm workspace + Turborepo per `docs/IMPLEMENTATION_PLAN.md` §11: root `package
 
 ---
 
-## [ ] M0-03 — Repository settings, required checks, secrets
+## [x] M0-03 — Repository settings, required checks, secrets
 **Size:** S · **Depends on:** M0-02 · **owner** (repo admin, API key)
 
 Run `scripts/bootstrap-github.sh` (squash-only, ruleset from `.github/rulesets/main.json`, secret scanning and push protection, Dependabot, labels). Add the `ANTHROPIC_API_KEY` repository secret so `claude.yml` and `claude-review.yml` run.
@@ -77,7 +77,7 @@ Open `tools.wowlazymacros.com/gse-builder` and `gse.tools` in a browser; record 
 
 # M1 — gse-core (load-bearing)
 
-## [ ] M1-01T — Graders: schema and lossless round-trip [TEST]
+## [x] M1-01T — Graders: schema and lossless round-trip [TEST]
 **Size:** M · **Depends on:** M0-02
 
 Vitest `it.fails` graders for `packages/gse-core/src/schema/`: every object in `docs/GSE_FORMAT.md` §2–4 parses from the documented Lua shapes; unknown keys at every level survive parse → serialise; `Type`/`type` distinct; `Versions` sparse-map preserved; block union discriminates on `Type`; MetaData context keys typed as version numbers; invalid `SpecID` rejected with `E_SPECID_INVALID`.
@@ -115,7 +115,7 @@ Implement the schemas and model helpers to flip every M1-01T grader.
 
 ---
 
-## [ ] M1-02T — Graders: CBOR codec [TEST]
+## [x] M1-02T — Graders: CBOR codec [TEST]
 **Size:** M · **Depends on:** M0-02
 
 Graders for `codec/cbor.ts`: integer map keys encoded as major-0 (byte inspection); JS arrays encode as CBOR arrays and `Map`s always as maps, including gapless integer keys (array normalisation is M1-03's job, `docs/GSE_FORMAT.md` §8); strings as major-2 byte strings; decoder accepts major-3; depth limit 100 rejects deeper with a typed error; size caps; the §9 decode rules (item cap, trailing bytes, duplicate and invalid keys, forbidden items, truncation, views, encoder refusals); round-trips of hand-authored synthetic payloads. GSE's own `spec/seqdelta_cbor_fixtures.lua` is cited as structural evidence only and never copied (the repository is All Rights Reserved). *Text corrected 2026-09-14 to match the rulings in #18 and #28.*
@@ -136,7 +136,7 @@ Graders for `codec/cbor.ts`: integer map keys encoded as major-0 (byte inspectio
 
 ---
 
-## [ ] M1-03T — Graders: `!GSE3!` codec [TEST]
+## [x] M1-03T — Graders: `!GSE3!` codec [TEST]
 **Size:** M · **Depends on:** M0-02
 
 Graders for `codec/gse3.ts`: `decode` strips exactly six prefix chars; raw DEFLATE (no zlib header) accepted and produced; standard padded Base64; every fixture in `fixtures/` (real and synthetic) decodes → encodes → decodes to structural equality; `!GSE3!+` throws `ProtectedContentError` and is never re-emitted; `!GSE9!` throws `UnknownPrefixError` naming the prefix; a legacy-looking string with no prefix routes to the legacy decoder or throws when that is not yet implemented; emitted `GSEVersion` is numeric `> 3200`; `Checksum` never emitted; `Dependencies` populated and sorted; input size and inflated size caps.
@@ -159,7 +159,7 @@ Graders for `codec/gse3.ts`: `decode` strips exactly six prefix chars; raw DEFLA
 
 ---
 
-## [ ] M1-04T — Graders: legacy decoder [TEST]
+## [x] M1-04T — Graders: legacy decoder [TEST]
 **Size:** M · **Depends on:** M0-02
 
 Graders for `codec/legacy/`: 6-bit alphabet decode (index 0 = `a`, `(`/`)` at 62/63 **verify**); LibCompress method byte dispatch (`\001` store, `\002` LZW, `\003` Huffman) with output caps; AceSerializer-3.0 token parser (`^1`, `^S`, `^N`, `^T`, `^t`, `^B`, `^b`, `^Z`, `^^`) round-tripping the GSE2 sample macros' structure; a GSE2 `MacroVersions` record decodes and is reported as `legacy-gse2` with a conversion hint, not silently promoted.
@@ -184,7 +184,7 @@ Graders for `codec/legacy/`: 6-bit alphabet decode (index 0 = `a`, `(`/`)` at 62
 
 ---
 
-## [ ] M1-05T — Graders: compiler simulator [TEST]
+## [x] M1-05T — Graders: compiler simulator [TEST]
 **Size:** M · **Depends on:** M0-02
 
 Hand-written expected step lists (not computed), mirroring current GSE `Storage.lua@942d137` (except Pause `MS`, where the primary result is `ceil(MS / clickRate)` and the upstream result is reported alongside): Sequential 4 children × Repeat 2; Priority 4 children = 10 steps in the documented order; ReversePriority; Random yields a permutation per cycle (Repeat > 1 emits nothing after the first repetition, `W_RANDOM_REPEAT`); Repeat Interval 3 injected every `Interval + 1` compiled steps (positions 1, 5, 9) and into a child Loop but not the parent; Pause 2000 ms at 250 ms = 8 click steps, at 100 ms = 20; `Clicks` honoured, a one-click Pause emits nothing (`W_PAUSE_NOOP`); `GCD` at 0 haste = 6 clicks at 250 ms, fractional clicks floored; `Disabled` blocks take no step and no slot; nested Loop expansion; If reports both branches statically; Embed resolves via a provided lookup and fails with a typed error when missing; implicit outer Loop; block character lengths; `E_STEPS_255` at 256 and not at 255; Priority over [A, Pause{Clicks=4}, B, C, D] = 27 steps (the maintainer's "38" in discussion #1466 does not reproduce from current source). *Text corrected 2026-09-14 to match the rulings in #26.*
@@ -198,7 +198,7 @@ Hand-written expected step lists (not computed), mirroring current GSE `Storage.
 
 ---
 
-## [ ] M1-06T — Graders: validator rule catalogue [TEST]
+## [x] M1-06T — Graders: validator rule catalogue [TEST]
 **Size:** M · **Depends on:** M0-02
 
 One `it.each` row per rule id in `docs/MACRO_CONVENTIONS.md` §4 with a minimal failing model and a passing control; findings carry `ruleId`, `severity`, `blockPath`, `message`, `fix`; unknown-level context yields no `E_CASTSEQ_UNKNOWN_SPELL` but a warning that level context is missing; the report's `stepCount` and `blockLengths` come from the compiler.
@@ -286,7 +286,7 @@ Resolve every **verify** tag in `docs/DATA_SOURCES.md` and the column/join detai
 ## [ ] M3-02 — Spells-by-spec-by-level and resolver implementation
 **Size:** M · **Depends on:** M3-01, M1-07
 
-## [ ] M3-03 — Template schema and three hand-authored specs
+## [x] M3-03 — Template schema and three hand-authored specs
 **Size:** M · **Depends on:** M0-02
 
 Retribution (70), Fury (72), Fire (63) from the GSE sample macros with provenance per line.
