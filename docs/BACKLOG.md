@@ -91,6 +91,23 @@ Follow-up graders from the M1-01T security re-review (PR #14, findings L-B and L
 
 **Acceptance:** `make test-core` shows the new graders as expected failures, 0 errors; report lists stubs.
 
+## [ ] H-01 — Shell guard tripwire gaps and harness review boundary
+**Size:** S · **Depends on:** M0-03 (owner)
+
+The shell guard is a tripwire, not a security boundary (owner decision, 2026-09-14, PR #25). The PR #25 security review found these gaps; main has them too:
+- `python -c`, `node -e`, `perl -e` and heredoc-fed interpreters can write any path;
+- `awk 'BEGIN{print > "AGENTS.md"}'` redirections are not inspected;
+- `xargs -I{} cp {} AGENTS.md` puts the write target in the replacement string.
+
+For each, either refuse the known interpreters when their script names a protected path, or document the gap as accepted.
+
+**Owner steps (the real boundary):**
+- apply the branch ruleset (`scripts/bootstrap-github.sh`, M0-03);
+- add CODEOWNERS entries requiring owner review on `.claude/**`, `AGENTS.md`, `CLAUDE.md`, `docs/DECISIONS.md` and `docs/BACKLOG.md`;
+- enable "require review from Code Owners" in the ruleset.
+
+**Acceptance:** each gap has a test or a documented decision in `CLAUDE.md` "Known hook gaps"; the ruleset and CODEOWNERS are applied by the owner.
+
 ## [ ] M1-01 — Schema and lossless model [IMPL]
 **Size:** M · **Depends on:** M1-01T (graders merged), M1-01T2 (graders merged)
 
