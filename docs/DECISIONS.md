@@ -125,3 +125,17 @@ until the repository owner flips it to `Accepted`; no agent does.
 **Decision:** Generated and edited lines use spell ids; the editor shows the name and icon from `@gse/wow-data` at the creation's game version and offers the `$$` absolute-reference form when a base-spell substitution would be wrong. Imported name-based lines are kept as-is and flagged `W_SPELL_NAME`.
 
 **Consequences:** The name↔id table must exist per game version before the editor can display names (M1-07 interface, M3-01 data).
+
+---
+
+## ADR-0011 — Prototype-pollution keys are dropped visibly or rejected, never preserved
+
+**Status:** Proposed (2026-09-13)
+
+**Context:** The lossless invariant ("unknown fields are preserved, not dropped") was first read to require keeping an own `__proto__` key at every level of the model (conductor ruling on M1-01T). The security review of PR #14 showed that zod 4 strips `__proto__` on purpose, that no real GSE export has been shown to carry such a key at a structural level (the only source is a crafted string), and that a model carrying one is a working prototype-pollution payload for downstream code: `Object.assign`, for-in copies and JSX prop spreads replace the copy's prototype, and a hand-written recursive merge pollutes the global `Object.prototype`. The model flows into IndexedDB (M2), AI proposals and their accept/diff (M5), and shared revisions (M6).
+
+**Decision:** At structural levels (MetaData, Version, every block kind including Loop/If children, Variable, Macro, Collection payload) an own `__proto__` key is dropped from the parsed model and reported as `W_PROTO_KEY_DROPPED` with its path; it is never dropped silently. In name-keyed records, a Collection member named `__proto__`, `constructor` or `prototype` is rejected with `E_RESERVED_NAME`; a `Versions` key that is not a canonical integer (including `__proto__`) is rejected as today. `constructor` and `prototype` keys at structural levels remain own data properties (zod keeps them). Parsed models are ordinary objects whose prototype is `Object.prototype`; Loop and If children are rebuilt from parsed output, never returned as references to the caller's input. `packages/gse-core` carries pollution guardrail tests (JSON and `structuredClone` round trips leave `Object.prototype` untouched), and ticket M1-09 adds a lint ban on unsafe copy patterns for model objects across `apps/web` and `packages/**`.
+
+**Consequences:** A crafted string with a `__proto__` field still imports, minus that key, with a visible warning. A player who names a sequence `__proto__`, `constructor` or `prototype` gets a clear import error; no such name has been observed. Every future clone, merge or diff helper in `@gse/core` inherits the guardrail tests. The lossless invariant now explicitly excludes these three reserved names.
+
+**Supersedes:** the 2026-09-13 conductor ruling on M1-01T that `__proto__` be preserved as an own data property (never an ADR).

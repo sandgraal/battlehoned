@@ -181,6 +181,15 @@ Collections per `docs/GSE_FORMAT.md` §3 (name-keyed raw tables, `ElementCount`,
 
 ---
 
+## [ ] M1-09 — Lint guardrails against prototype-pollution copy patterns
+**Size:** S · **Depends on:** M0-02
+
+ADR-0011 consequence. Add ESLint rules (in `packages/eslint-config`, applied to `apps/web` and `packages/**`) that forbid, for GSE model objects, the copy patterns the M1-01T security review showed replace a prototype or pollute `Object.prototype`: `Object.assign` with a `{}` target, `for…in` key copies into a fresh object, deep-merge libraries (`lodash.merge`, `deepmerge`, `merge-deep` via `no-restricted-imports`), and JSX spread of a whole model object. Allow object spread, `Object.fromEntries`, `structuredClone`, and `Object.defineProperty`. Each rule message cites ADR-0011 and names the safe alternative.
+
+**Acceptance:** a fixture file under `packages/eslint-config/tests/` containing each forbidden pattern produces exactly one error per pattern and the allowed patterns produce none (`pnpm exec eslint` on the fixture, output pasted); `make lint` green on the whole workspace.
+
+---
+
 # M2 — Editor
 
 ## [ ] M2-01 — Local-first store and Revision model

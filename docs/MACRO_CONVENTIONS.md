@@ -102,6 +102,7 @@ Errors (block export):
 | `E_SPECID_INVALID` | `SpecID` missing, `null`, or not 0, 1–13, or a known spec id. Reported by the validator (`checkSpecId`), never by the schema: `decode()` must not refuse a string the game produced with a spec id added in a later patch (decided 2026-09-13, M1-01T) |
 | `E_GSEVERSION` | `GSEVersion` missing, non-numeric or ≤ 3200 |
 | `E_EMPTY_VERSION` | a version has no actions after compilation |
+| `E_RESERVED_NAME` | a Collection member (Sequences, Variables or Macros) is named `__proto__`, `constructor` or `prototype` (ADR-0011) |
 
 Warnings (shown, export allowed):
 
@@ -129,6 +130,7 @@ Warnings (shown, export allowed):
 | `W_UNKNOWN_BLOCK_TYPE` | a block whose `Type` is not one of the six known kinds (preserved verbatim, not compiled; a GSE release may have added it — see `/patch-day gse`) |
 | `W_UNKNOWN_SECURE_TYPE` | an Action/Repeat `type` outside `macro|spell|item|pet|toy` (preserved verbatim) |
 | `W_UNKNOWN_STEP_FUNCTION` | a `StepFunction` outside the four known values (preserved verbatim; compiled as `Sequential` with the warning shown) |
+| `W_PROTO_KEY_DROPPED` | an own `__proto__` key at a structural level of the imported model was dropped (ADR-0011); the path names where |
 
 ## 5. Building patterns
 
