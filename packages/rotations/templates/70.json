@@ -199,6 +199,12 @@
       "provenance": "author",
       "source": "Storage.lua@942d137#L2873-L2880",
       "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    },
+    {
+      "text": "The Alt-gated cooldowns in this sequence sit at the lowest priority in the loop, so with GSE's Alt pause turned off you may hold Alt for up to 45 clicks (about 11 seconds at a 250 ms click rate) before the loop reaches them. Hold Alt across the pull rather than tapping it.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2450-L2520",
+      "note": "The 45 is the Default route's Priority-loop step count with the cooldown setting on (9 children, 9x10/2), the step where the lowest-priority child first appears; the Priority step expansion is Storage.lua@942d137 L2450-L2520 (docs/GSE_FORMAT.md 2.4). The click count is the Priority-loop count and does not yet include the Repeat block's injected /startattack steps; once M1-05 computes Repeat injection it is the compiled total, per the item-2 decision in templates/README.md."
     }
   ]
 }

@@ -249,6 +249,17 @@ come on top of the Priority counts above; the compiler (M1-05) reports the
 total the player sees. `tests/template-content.test.ts` recomputes this table
 from the templates.
 
+**Decision (M3-03F, item 2; 2026-09-14).** The count a player is shown — the
+step count in M1-06's validation report and the block lengths and totals M4-02
+prints in the activation guide — is the **compiled total**: the Priority-loop
+count above plus the Repeat block's injected steps, as `compileVersion`
+(M1-05) returns it, never the Priority-loop count alone. The table above is the
+Priority-loop count because M1-05 does not exist yet; once it lands, M1-05 and
+M4-02 report `compileVersion`'s total and this table is recomputed to match.
+The Alt-hold latency figure in the activation guide (below) follows the same
+rule: it is the Priority-loop count today and becomes the compiled total once
+Repeat injection is computed.
+
 ## The stub
 
 `stub` lines are the optional stub `/macro` of `docs/MACRO_CONVENTIONS.md` §5.2:
@@ -281,6 +292,22 @@ on, a click presses nothing while Alt is held, so Alt-gated sequence lines
 (Retribution, Fury) never press; changing the option needs a reload
 (L2756-L2763). Fire's Alt lines are stub lines: the pause options do not affect
 stub lines, and with Alt pause on the sequence itself skips that press.
+
+**Alt-hold latency (M3-03F, item 1).** A template whose gated cooldowns are
+sequence lines (Retribution, Fury) carries a second `activationNotes` entry
+telling the player how long Alt may be held before a gated cooldown fires. The
+`behindCooldownSetting` cooldowns are appended after the body, so a gated
+cooldown at the lowest priority appears only in the loop's final Priority step:
+with the cooldown setting on that is the route's Priority-loop step count (45
+for both, per the step-count table). At the template's `clickRate` (250 ms)
+that is about 11 seconds. The note states both figures so the player holds Alt
+across the pull rather than tapping it — the alternative, moving the off-GCD
+cooldown into the Repeat block, would fire it every few clicks and spend it
+without the player picking the target. `tests/template-content.test.ts`
+recomputes the click count and seconds and checks the note matches. The figure
+follows the item-2 decision under "Step counts" once Repeat injection is
+computed. Fire's Alt lines are stub lines, pressed by the modifier directly, so
+they have no loop latency and carry no such note.
 
 ## Openers
 

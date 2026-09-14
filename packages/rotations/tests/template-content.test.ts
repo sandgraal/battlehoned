@@ -569,6 +569,43 @@ describe.each(HAND_AUTHORED)("template %i", (specId) => {
     }
   });
 
+  it("tells the player how many clicks Alt may be held before a gated cooldown fires (M3-03F item 1)", () => {
+    const altCooldowns = template.cooldowns.filter((line) => /\bmod:alt\b/.test(line.gate ?? ""));
+    // A latency note names a click count: a digit immediately before "clicks".
+    const latencyNote = (entry: { text: string }): boolean =>
+      /\bAlt\b/.test(entry.text) && /\b\d+\s+clicks?\b/.test(entry.text);
+    // Fire's Alt lines are stub lines, pressed by the modifier directly, so
+    // there is no loop latency and no such note is required.
+    if (altCooldowns.length === 0) {
+      expect(
+        template.activationNotes.find(latencyNote),
+        "a stub-only template needs no Alt-hold latency note",
+      ).toBeUndefined();
+      return;
+    }
+    // A behindCooldownSetting cooldown at the lowest priority appears only in
+    // the loop's final Priority step, so its worst-case latency is the route's
+    // Priority-loop step count with the cooldown setting on (the max over
+    // routes). Computed here independently of PUBLISHED_STEPS.
+    const always = template.cooldowns.filter((line) => !line.behindCooldownSetting).length;
+    const setting = template.cooldowns.filter((line) => line.behindCooldownSetting).length;
+    const worstClicks = Math.max(
+      ...Object.values(routeChildren(template)).map((children) =>
+        priorityLoopSteps(children + always + setting),
+      ),
+    );
+    const seconds = Math.round((worstClicks * template.clickRate) / 1000);
+    const note = template.activationNotes.find(latencyNote);
+    expect(note, "an activation note states the Alt-hold latency in clicks").toBeDefined();
+    expect(note?.text, "the note names the worst-case click count").toContain(
+      `${worstClicks} clicks`,
+    );
+    expect(note?.text, "the note gives the latency in seconds").toMatch(
+      new RegExp(`about ${seconds} second`),
+    );
+    expect(note?.verify, "the latency note is not itself unverified").not.toBe(true);
+  });
+
   it("keeps the floor at 10 with a body line a character can press within 10 levels", () => {
     expect(template.minTemplateLevel).toBe(MIN_TEMPLATE_LEVEL);
     const floor = template.minTemplateLevel ?? MIN_TEMPLATE_LEVEL;
