@@ -4,7 +4,7 @@ Agent-sized tickets. Each is independently reviewable and has a verifiable accep
 
 Estimates assume one agent per ticket. `S` = under half a day, `M` = about a day, `L` = multiple days.
 
-**Status lives in the heading:** `## [ ] M1-03 — …` is open, `## [x] …` is done. A ticket also counts as done when a merged PR title carries its id in parentheses. Implementers never edit this file; the conductor ticks headings in a batched `docs(backlog)` PR. A grader ticket carries a `T` suffix (`M1-03T`, **[TEST]**, test-writer) and lands before its implementation twin (`M1-03`, **[IMPL]**, implementer) — see ADR-0001. Tickets marked **owner** need the repository owner for credentials, real captures, or a decision.
+**Status lives in the heading:** `## [ ] M1-03 — …` is open, `## [x] …` is done. A ticket also counts as done when a merged PR title carries its id in parentheses. Implementers never edit this file; the conductor ticks headings in a batched `docs(backlog)` PR. Load-bearing tickets (`packages/gse-core/src/**`, migrations) get their graders from a `test-writer` as the first commits on the ticket's own branch; a different `implementer` then builds on them in the same PR (ADR-0001, amendment 2026-09-14). The M1 grader tickets with a `T` suffix (`M1-03T`, **[TEST]**) predate that and are merged. *Hardening notes* under a ticket are non-blocking: they are not graders and not a checklist to satisfy. The implementer reads them and the review probes each once; a note a probe shows broken is a blocker like any other reproduced defect. Tickets marked **owner** need the repository owner for credentials, real captures, or a decision.
 
 ---
 
@@ -84,13 +84,6 @@ Vitest `it.fails` graders for `packages/gse-core/src/schema/`: every object in `
 
 **Acceptance:** `make test-core` shows the new file's tests as expected failures, 0 errors; report lists stubs.
 
-## [ ] M1-01T2 — Graders: prototype snapshots and remaining depth shapes [TEST]
-**Size:** S · **Depends on:** M1-01T (graders merged)
-
-Follow-up graders from the M1-01T security re-review (PR #14, findings L-B and L-C), kept out of that PR because it had used both fix rounds. (1) The reserved-name rows and the `expectOrdinaryAndClean` guardrail compare a full `Object.getOwnPropertyNames(Object.prototype)` snapshot before and after, so a seam that pollutes with any key and then throws still fails; file-scope `afterEach` deletes every name not present in a snapshot taken at file load. (2) Depth rows through `parseWithFindings` for a catch-all key holding an array whose element owns `__proto__` (`MetaData.Arr.0.__proto__`), and a Collection-rooted everywhere grader covering `Sequences.<name>.MetaData.TOC.__proto__`, `Variables.<name>.FutureKey.__proto__`, `Macros.<name>.FutureKey.__proto__` and an If false branch (`Versions.1.Actions.<n>.2.0.__proto__`). (3) `cloneModel` and `mergeModel` seams (stubbed in `src/schema/`) graded with both polluting payloads (`__proto__` and `constructor.prototype`): results are ordinary, `Object.prototype` snapshot unchanged, and a model keeping a `constructor` member round-trips (ADR-0011 third amendment).
-
-**Acceptance:** `make test-core` shows the new graders as expected failures, 0 errors; report lists stubs.
-
 ## [ ] H-01 — Shell guard tripwire gaps and harness review boundary
 **Size:** S · **Depends on:** M0-03 (owner)
 
@@ -109,11 +102,16 @@ For each, either refuse the known interpreters when their script names a protect
 **Acceptance:** each gap has a test or a documented decision in `CLAUDE.md` "Known hook gaps"; the ruleset and CODEOWNERS are applied by the owner.
 
 ## [ ] M1-01 — Schema and lossless model [IMPL]
-**Size:** M · **Depends on:** M1-01T (graders merged), M1-01T2 (graders merged)
+**Size:** M · **Depends on:** M1-01T (graders merged)
 
 Implement the schemas and model helpers to flip every M1-01T grader.
 
-**Acceptance:** all M1-01T graders flipped to `it(`; `make test-core` green; no other test file changed.
+**Hardening notes** (non-blocking; from the M1-01T security re-review, PR #14, findings L-B and L-C; formerly M1-01T2). `code-reviewer` probes these once against the implementation:
+1. A seam that pollutes `Object.prototype` with any key and then throws is still caught: compare a full `Object.getOwnPropertyNames(Object.prototype)` snapshot before and after.
+2. `W_PROTO_KEY_DROPPED` through `parseWithFindings` for a catch-all key holding an array whose element owns `__proto__` (`MetaData.Arr.0.__proto__`), and in a Collection at `Sequences.<name>.MetaData.TOC.__proto__`, `Variables.<name>.FutureKey.__proto__`, `Macros.<name>.FutureKey.__proto__` and an If false branch (`Versions.1.Actions.<n>.2.0.__proto__`).
+3. ADR-0011 third amendment: `@gse/core` exports `cloneModel` and `mergeModel`. With both polluting payloads (`__proto__` and `constructor.prototype`) their results are ordinary objects, the `Object.prototype` snapshot is unchanged, and a model keeping a `constructor` member round-trips.
+
+**Acceptance:** all M1-01T graders flipped to `it(`; `make test-core` green; no other test file changed; `@gse/core` exports `cloneModel` and `mergeModel` (ADR-0011 third amendment).
 
 ---
 
@@ -124,15 +122,15 @@ Graders for `codec/cbor.ts`: integer map keys encoded as major-0 (byte inspectio
 
 **Acceptance:** as M1-01T.
 
-## [ ] M1-02T2 — Graders: CBOR timing, ordering and encoder round-trip safety [TEST]
-**Size:** S · **Depends on:** M1-02T (graders merged)
-
-Follow-up graders from the M1-02T security re-review (PR #16), kept out of that PR because it had used both fix rounds. (1) Duplicate-key timing that a quadratic scan fails: the largest map the item cap allows, `ba 00 01 ff ff` + 131,071 distinct uint32 keys (`1a …` + `f6`), and the same with 131,071 five-character ASCII hex byte-string keys (`45 …` + `f6`), each decoding to `size === 131071` in under 500 ms. (2) An ordering grader that proves the item cap is counted during decode, not afterwards, without relying on time: `9a 00 04 00 10` + 262,145×`f6` + `f7` + 14×`f6` → `CborItemLimitError { limit: 262144 }`. (3) A 32-bit shift in the length reader: `5b 00 00 00 01 00 00 00 02 61 62 63`, `9b 00 00 00 01 00 00 00 01 01` and `bb 00 00 00 01 00 00 00 01 01 01` → `CborDecodeError`; control `5b 00 00 00 00 00 00 00 02 61 62` → `"ab"`. (4) The encoder never writes what the decoder refuses: `encodeCbor(2**53)`, `encodeCbor(-(2**53))`, a Map with key `2**53` or `Infinity` → `CborError`; `new Array(262_144).fill(null)` → `CborItemLimitError`, 262,143 encodes; `maxBytes`/`maxItems` of `Infinity` on both functions → `TypeError`. (5) The header rows at `cbor.test.ts` that accept `CborSizeError` or `CborDecodeError` for huge declared counts (`9a ff ff ff ff`, `ba ff ff ff ff`, `9b 00 1f …`) also accept `CborItemLimitError`, so an implementation that compares a declared count with `maxItems` up front is not failed (`docs/GSE_FORMAT.md` §9 documents both orders as acceptable).
-
-**Acceptance:** `make test-core` shows the new graders as expected failures, 0 errors; report lists stubs.
-
 ## [ ] M1-02 — CBOR codec [IMPL]
-**Size:** M · **Depends on:** M1-02T (graders merged), M1-02T2 (graders merged), M1-01
+**Size:** M · **Depends on:** M1-02T (graders merged), M1-01
+
+**Hardening notes** (non-blocking; from the M1-02T security re-review, PR #16; formerly M1-02T2). The security review of this ticket probes these once against the implementation:
+1. Duplicate-key detection is not quadratic: `ba 00 01 ff ff` + 131,071 distinct uint32 keys (`1a …` + `f6`), and the same with five-character ASCII hex byte-string keys (`45 …` + `f6`), each decode to `size === 131071` in under 500 ms.
+2. The item cap is counted during decode: `9a 00 04 00 10` + 262,145×`f6` + `f7` + 14×`f6` → `CborItemLimitError { limit: 262144 }`.
+3. No 32-bit shift in the length reader: `5b 00 00 00 01 00 00 00 02 61 62 63`, `9b 00 00 00 01 00 00 00 01 01` and `bb 00 00 00 01 00 00 00 01 01 01` → `CborDecodeError`; `5b 00 00 00 00 00 00 00 02 61 62` → `"ab"`.
+4. The encoder never writes what the decoder refuses: `encodeCbor(2**53)`, `encodeCbor(-(2**53))`, a Map key `2**53` or `Infinity` → `CborError`; `new Array(262_144).fill(null)` → `CborItemLimitError` (262,143 encodes); `maxBytes`/`maxItems` of `Infinity` → `TypeError`.
+5. `docs/GSE_FORMAT.md` §9 allows comparing a huge declared count (`9a ff ff ff ff`, `ba ff ff ff ff`, `9b 00 1f …`) with `maxItems` up front. If a merged grader in `cbor.test.ts` refuses `CborItemLimitError` there, report it as `BLOCKED:`; do not edit the grader.
 
 **Acceptance:** all M1-02T graders flipped; `make test-core` green.
 
@@ -145,15 +143,17 @@ Graders for `codec/gse3.ts`: `decode` strips exactly six prefix chars; raw DEFLA
 
 **Acceptance:** as M1-01T.
 
-## [ ] M1-03T2 — Graders: GSE3 decode bounds and ADR-0011 depths through `decode()` [TEST]
-**Size:** M · **Depends on:** M1-03T (graders merged)
-
-Follow-up graders from the M1-03T security re-review (PR #17, round 3), kept out of that PR because it had used its fix rounds. Every grader goes through `decode()`. (1) CBOR depth: 98 nested arrays under an unknown key decode; 99 and 1,000 throw `CborDepthError { limit: 100 }` in under 1 s. (2) Full `Object.prototype` property-name snapshots (the M1-01T2 standard) in every `__proto__`, `E_RESERVED_NAME` and `Versions.__proto__` row, plus a table crossing the `__proto__` and `constructor` → `prototype` payloads with MetaData, `Versions.1`, a Loop child, `MetaData.TOC` and `ArchitectList.items.1`: `constructor` is kept as own data, and JSON and `structuredClone` copies have `Object.prototype` as prototype. (3) `W_PROTO_KEY_DROPPED` at the depths not yet graded: the Loop and If blocks themselves, the If false branch, `KeyPress.0`, `KeyRelease.0`, `InbuiltVariables`, the version and MetaData catchalls and arrays inside them, `EnforceCompatability`, `ManualIntervention`, `Dependencies`, an unknown block `Type` and its payload, Collection member tables with their MetaData, TOC and Loop child, Variable and Macro members and their unknown keys, standalone Variable and Macro exports, the Collection envelope (path `$envelope.__proto__`, `docs/GSE_FORMAT.md` §9), and one row asserting the exact sorted path list for a payload with `__proto__` everywhere. (4) Item cap boundary: a tree of exactly 262,144 items decodes; 262,145 throws `CborItemLimitError { limit: 262144 }`; the existing 4 MiB row asserts that class. (5) `UnknownPrefixError` for `!GSEzzz!` with a near-1 MiB body and for `!GSE3x!` with the fixture body: `prefix` exact, message under 200 characters. (6) `!gse3!`, `!Gse3!`, `!GSe3!`, `!gse3!+…`, a space-led `!gse3!`, `!GSE3`, `!GSE!` and `!GSE1234!` are `MalformedExportError` and never `LegacyDecodeError`, `UnknownPrefixError` or `ProtectedContentError`. (7) Drop findings asserted exactly (`toEqual([path])`) with sibling keys kept; a text-string (major 3) `__proto__` key row; time bounds (`!GSE3!` + 10 MiB throws `SizeLimitError` in under 50 ms, the existing 1 MiB hostile rows in under 500 ms); protected content nested in a member's `MetaData.Help`; a duplicate text-string `Name` key refused.
-
-**Acceptance:** `make test-core` shows the new graders as expected failures, 0 errors; report lists stubs.
-
 ## [ ] M1-03 — `!GSE3!` codec [IMPL]
-**Size:** M · **Depends on:** M1-03T (graders merged), M1-02, M1-07 (encode populates `Dependencies` with the scanner), M1-03T2 (graders merged)
+**Size:** M · **Depends on:** M1-03T (graders merged), M1-02, M1-07 (encode populates `Dependencies` with the scanner)
+
+**Hardening notes** (non-blocking; from the M1-03T security re-review, PR #17; formerly M1-03T2). The security review of this ticket probes these once through `decode()`:
+1. CBOR depth: 98 nested arrays under an unknown key decode; 99 and 1,000 throw `CborDepthError { limit: 100 }` in under 1 s.
+2. The `__proto__` and `constructor` → `prototype` payloads in MetaData, `Versions.1`, a Loop child, `MetaData.TOC` and `ArchitectList.items.1` leave the `Object.prototype` snapshot unchanged; `constructor` stays own data; JSON and `structuredClone` copies have `Object.prototype` as prototype.
+3. `W_PROTO_KEY_DROPPED`, with the exact path and sibling keys kept, at every depth (ADR-0011 second amendment): Loop and If blocks, the If false branch, `KeyPress.0`, `KeyRelease.0`, `InbuiltVariables`, version and MetaData catch-alls and arrays in them, `EnforceCompatability`, `ManualIntervention`, `Dependencies`, an unknown block `Type` and its payload, Collection members (MetaData, TOC, Loop child), Variable and Macro members, standalone Variable and Macro exports, the Collection envelope (`$envelope.__proto__`, `docs/GSE_FORMAT.md` §9), and a text-string (major 3) `__proto__` key.
+4. Item cap boundary: exactly 262,144 items decode; 262,145 throw `CborItemLimitError { limit: 262144 }`.
+5. `UnknownPrefixError` for `!GSEzzz!` with a near-1 MiB body and for `!GSE3x!`: `prefix` exact, message under 200 characters.
+6. `!gse3!`, `!Gse3!`, `!GSe3!`, `!gse3!+…`, a space-led `!gse3!`, `!GSE3`, `!GSE!` and `!GSE1234!` are `MalformedExportError`, never `LegacyDecodeError`, `UnknownPrefixError` or `ProtectedContentError`.
+7. `!GSE3!` + 10 MiB throws `SizeLimitError` in under 50 ms and 1 MiB hostile inputs fail in under 500 ms; protected content nested in a member's `MetaData.Help` is refused; a duplicate text-string `Name` key is refused.
 
 **Acceptance:** all M1-03T graders flipped; `make test-core` green; the example string in `docs/GSE_FORMAT.md` §1.4 round-trips.
 
@@ -166,32 +166,19 @@ Graders for `codec/legacy/`: 6-bit alphabet decode (index 0 = `a`, `(`/`)` at 62
 
 **Acceptance:** as M1-01T.
 
-## [ ] M1-04T2 — Graders: legacy conversion depths, item counting, number grammar [TEST]
-**Size:** M · **Depends on:** M1-04T (graders merged)
+## [ ] M1-04 — Legacy decoder [IMPL]
+**Size:** L · **Depends on:** M1-04T (graders merged), M1-01
 
-Follow-up graders from the M1-04T round-2 re-reviews (PR #24). They were kept out of that PR because it had used its fix rounds.
-
-1. **`__proto__` at every depth of the legacy-gse3 conversion.** Each row checks prototype snapshots and that no converted node has an own `__proto__`. Drop `W_PROTO_KEY_DROPPED` at `MetaData.TOC.__proto__`, `WeakAuras.__proto__`, `Versions.1.KeyPress.0.__proto__` and `MetaData.Talents.__proto__`. A `Versions` key `^S__proto__` is a typed `LegacyDecodeError` with no warning.
-2. **Item cap counts keys, during the parse.**
-   - `^1^T` + 131,072 `^N<k>^B` pairs + `^t^^` throws naming 262144; 131,071 pairs decode.
-   - `"^1" + "^T^t".repeat(262_145) + "^X^^"` names 262144, not `^X`. The `decodeLegacy` pipeline item row carries the same trailing poison.
-3. **The §9 number and escape rulings.**
-   - These throw `AceSerializerError`: `^N1e+20`, `^N-1e+20`, `^N9.007199254740993e15`, `^Sa~` at the end, `^Sa~^N1`.
-   - `^N1.5e-3` gives 0.0015.
-   - The stale "open" comment in `legacy-decoder.test.ts` is updated.
-4. **`^F` grammar and uppercase radix prefixes.**
-   - These throw: `^F^f`, `^F1^f`, `^F^f1`, `^F0x10^f0`, `^F1^f0x10`, `^FNaN^f0`, `^F1^fInfinity`, `^N0X10`, `^N0B11`, `^N0O7`.
-   - `^F1^f60` (an integer outside the safe range) throws.
+**Hardening notes** (non-blocking; from the M1-04T round-2 re-reviews, PR #24; formerly M1-04T2). The security review of this ticket probes these once against the implementation:
+1. **`__proto__` at every depth of the legacy-gse3 conversion.** No converted node has an own `__proto__` and the `Object.prototype` snapshot is unchanged. `W_PROTO_KEY_DROPPED` at `MetaData.TOC.__proto__`, `WeakAuras.__proto__`, `Versions.1.KeyPress.0.__proto__` and `MetaData.Talents.__proto__`. A `Versions` key `^S__proto__` is a typed `LegacyDecodeError` with no warning.
+2. **The item cap counts keys, during the parse.** `^1^T` + 131,072 `^N<k>^B` pairs + `^t^^` throws naming 262144, and 131,071 pairs decode. `"^1" + "^T^t".repeat(262_145) + "^X^^"` names 262144, not `^X`.
+3. **§9 numbers and escapes.** `^N1e+20`, `^N-1e+20`, `^N9.007199254740993e15`, `^Sa~` at the end and `^Sa~^N1` throw `AceSerializerError`; `^N1.5e-3` gives 0.0015.
+4. **`^F` grammar and uppercase radix prefixes.** `^F^f`, `^F1^f`, `^F^f1`, `^F0x10^f0`, `^F1^f0x10`, `^FNaN^f0`, `^F1^fInfinity`, `^F1^f60` (outside the safe range), `^N0X10`, `^N0B11` and `^N0O7` throw.
 5. **Conversion never drops a table entry silently.** An `Actions` key gap (`^N1`, `^N3`), a string key inside `Actions`, `Actions` keys `^N0` or `^N1.5`, and a `Versions` key `^S1` are each a typed `LegacyDecodeError`.
 6. **Cap ordering without crashing.** `[...kwkwk(2895), 0xff, 0x00]` and `[...kwkwk(2895), 0xfe, 0x02]` both throw `LegacyOutputCapError`, not the malformed-code error.
 7. **Size check before alphabet check.** `"!" + "a".repeat(1_048_576)` and `"-" + "a".repeat(1_048_576)` throw `LegacyInputSizeError`.
 8. **Hint length.** A GSE2 record named `"N".repeat(100_000)` gives `conversionHint.length < 200`.
-9. **Citations.** Rows for the one-table payload, the mixed-key or boolean-key MetaData, and a first LZW code of 256 cite the §9 rules recorded on 2026-09-14.
-
-**Acceptance:** `make test-core` shows the new graders as expected failures, 0 errors; report lists stubs.
-
-## [ ] M1-04 — Legacy decoder [IMPL]
-**Size:** L · **Depends on:** M1-04T (graders merged), M1-01, M1-04T2 (graders merged)
+9. The §9 rules recorded on 2026-09-14 for the one-table payload, mixed-key or boolean-key MetaData, and a first LZW code of 256 apply.
 
 **Acceptance:** all M1-04T graders flipped; a real legacy fixture from M0-04 decodes.
 
@@ -246,7 +233,7 @@ Collections per `docs/GSE_FORMAT.md` §3 (name-keyed raw tables, `ElementCount`,
 ## [ ] M1-09 — Lint guardrails against prototype-pollution copy patterns
 **Size:** S · **Depends on:** M0-02
 
-ADR-0011 consequence. Add ESLint rules (in `packages/eslint-config`, applied to `apps/web` and `packages/**`) that forbid, for GSE model objects, the copy patterns the M1-01T security review showed replace a prototype or pollute `Object.prototype`: `Object.assign` with a `{}` target, `for…in` key copies into a fresh object, deep-merge libraries (`lodash.merge`, `deepmerge`, `merge-deep` via `no-restricted-imports`), and JSX spread of a whole model object. Also forbid hand-written recursive copies or merges of model objects that assign keys by bracket (`t[k] = …` inside recursion over `Object.keys`/`Object.entries`/`for…of` entries), which pollute through a kept `constructor.prototype` payload (ADR-0011 third amendment); the safe alternative is `@gse/core`'s `cloneModel`/`mergeModel` (graded in M1-01T2). Allow object spread, `Object.fromEntries`, `structuredClone`, and `Object.defineProperty`. Each rule message cites ADR-0011 and names the safe alternative.
+ADR-0011 consequence. Add ESLint rules (in `packages/eslint-config`, applied to `apps/web` and `packages/**`) that forbid, for GSE model objects, the copy patterns the M1-01T security review showed replace a prototype or pollute `Object.prototype`: `Object.assign` with a `{}` target, `for…in` key copies into a fresh object, deep-merge libraries (`lodash.merge`, `deepmerge`, `merge-deep` via `no-restricted-imports`), and JSX spread of a whole model object. Also forbid hand-written recursive copies or merges of model objects that assign keys by bracket (`t[k] = …` inside recursion over `Object.keys`/`Object.entries`/`for…of` entries), which pollute through a kept `constructor.prototype` payload (ADR-0011 third amendment); the safe alternative is `@gse/core`'s `cloneModel`/`mergeModel` (M1-01, hardening note 3). Allow object spread, `Object.fromEntries`, `structuredClone`, and `Object.defineProperty`. Each rule message cites ADR-0011 and names the safe alternative.
 
 **Acceptance:** a fixture file under `packages/eslint-config/tests/` containing each forbidden pattern produces exactly one error per pattern and the allowed patterns produce none (`pnpm exec eslint` on the fixture, output pasted); `make lint` green on the whole workspace.
 
@@ -307,32 +294,17 @@ Retribution (70), Fury (72), Fire (63) from the GSE sample macros with provenanc
 ## [ ] M3-03F — Rotation template follow-ups from the M3-03 reviews
 **Size:** S · **Depends on:** M3-03
 
-Non-blocking findings from the final M3-03 reviews (PR #27):
+Non-blocking follow-ups from the final M3-03 reviews (PR #27), trimmed on 2026-09-14 to what a player would notice:
 
 1. **Gated cooldown latency.** Alt-gated cooldowns sit at the lowest Priority weight, so a player may hold Alt for up to 45 clicks (about 11 s) before Avenging Wrath or Avatar casts. Either print "hold Alt for up to N clicks" in the activation guide (from the simulator), or move off-GCD gated cooldowns into the Repeat block. `W_GCD_IN_REPEAT` must keep GCD spells out.
 2. **Totals the player sees.** With Repeat injection, M1-05 and M4-02 must show the compiled total, not the Priority-loop count.
-3. **Point currency.** Cache `TraitCurrency` and confirm that 2800 is spec points and 2801 class points. Then drop **verify** from `traitCurrencyId`.
-4. **Hammer of Wrath grant.** Confirm with an in-game capture (M0-04) that node 81510 grants 24275; the link is inferred from name and icon.
-5. **Macro scanner.**
-   - `[known: 31884 ]` and `mod:alt,known: 31884` are wrongly refused (whitespace backtracking).
-   - `/petautocaston`, `/petautocastoff`, `/equip` and `/equipslot` accept names.
-   - `#showtooltipAvenging Wrath` passes.
-6. **Combat-claim tripwire.**
-   - False positives: curly apostrophes, "never ever reacts", "unable to see whether", "Nothing here reacts", "No line reacts".
-   - Misses: "during the execute phase", "Only casts Pyroblast with Hot Streak", "on multiple targets automatically", "waits for … to come back", "Never casts … without Holy Power", "until the target is in execute range", "Saves Rampage for Enrage windows".
+3. **Hammer of Wrath grant** (**owner**, M0-04). Confirm with an in-game capture that node 81510 grants 24275; the link is inferred from name and icon.
 
-   It remains a tripwire; human review reads all prose.
-7. **Levelling-order test.** Stop depending on the exact `<DB2 name> (level n)` note wording, so a DB2 rename cannot break it.
-8. **Macro-line scanner edge cases** (M3-03 final code verification). These pass the schema without a name check:
-   - malformed slash lines: `/ cast <name>`, `//cast <name>`
-   - `=` variable lines: `=<name>`, `=/cast <name>`
-   - `--` comment lines that contain `/cast <name>`
-   - `#show1003` and `#show_<name>`
-   - gates holding blank characters that are not Cf (U+3164, NBSP)
+Nits, folded into whichever template PR comes next: confirm `TraitCurrency` 2800 is spec points and 2801 class points, then drop **verify** from `traitCurrencyId`; stop the levelling-order test depending on the exact `<DB2 name> (level n)` note wording.
 
-   Check the command word against the §1 whitelist, or confirm and test that the validator's export gate (`E_UNKNOWN_COMMAND`, `E_UNKNOWN_CONDITIONAL`) refuses each one.
+Dropped on 2026-09-14: the macro-line scanner and combat-claim regex edge cases (whitespace in `[known: …]`, name-taking pet and equip commands, malformed slash, `=` and `--` lines, `#show` variants, non-Cf blanks in gates, tripwire false positives and misses). Templates are hand-authored and must pass the M1-06 validator export gate (`E_UNKNOWN_COMMAND`, `E_UNKNOWN_CONDITIONAL`), and `domain-reviewer` reads all template prose; the regexes stay tripwires.
 
-**Acceptance:** each item has a test or a documented decision; `make ci` green.
+**Acceptance:** items 1 and 2 each have a test or a documented decision; `make ci` green.
 
 ## [ ] M3-04 — Template drafts for remaining specs from SimC APLs (verify)
 **Size:** L · **Depends on:** M3-03, M3-02
@@ -384,11 +356,10 @@ Env validation, rate limiting, prompt caching, model constant, request caps, no-
 
 # M6 — Cloud
 
-## [ ] M6-01T — Graders: schema, RLS, revision immutability [TEST]
+## [ ] M6-01 — Supabase schema and migrations
 **Size:** M · **Depends on:** M2-01
 
-## [ ] M6-01 — Supabase schema and migrations [IMPL]
-**Size:** M · **Depends on:** M6-01T (graders merged)
+Load-bearing: a `test-writer` pushes the graders (schema, RLS, revision immutability) as the first commits on the branch, then a different implementer builds on them in the same PR (ADR-0001, amendment 2026-09-14).
 
 ## [ ] M6-02 — Auth and claim workspace
 **Size:** M · **Depends on:** M6-01
