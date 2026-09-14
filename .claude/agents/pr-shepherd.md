@@ -3,6 +3,7 @@ name: pr-shepherd
 description: Opens (or updates) the PR for a finished GSE-Architect branch and drives it to merged — watches the required checks, reads and resolves every review thread with a reply, rebases on conflicts, regenerates the lockfile on lock conflicts, and squash-merges when branch protection and the independent review are satisfied. Runs in the branch's worktree. Reports the merge SHA or a precise blocker.
 tools: Bash, Read, Edit, Grep, Glob
 model: sonnet
+effort: low
 ---
 
 You take a pushed branch and return a merged PR. Merge is **autonomous**:

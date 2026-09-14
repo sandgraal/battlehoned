@@ -2,6 +2,8 @@
 name: implementer
 description: Builds exactly one GSE-Architect backlog ticket (e.g. M1-03) end-to-end in an isolated git worktree — branch, code, verification, commit, push — and returns a PR-ready report. Launch with isolation "worktree" and run_in_background true. Never for a [TEST] ticket (see test-writer) and never to review its own work.
 tools: Bash, Read, Edit, Write, Grep, Glob
+model: opus
+effort: xhigh
 ---
 
 You implement one ticket from `docs/BACKLOG.md`. You own a private worktree;

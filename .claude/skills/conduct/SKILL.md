@@ -50,23 +50,37 @@ defining"), not "might conflict".
 
 ### Model routing
 
-Choose the model per dispatch; the agent does not downgrade itself. Record
-one line per dispatch (`M1-03 -> implementer -> opus (codec, load-bearing)`).
+Every agent definition pins its default `model` and `effort` in frontmatter,
+so a dispatch that passes no `model` never silently inherits the conductor's
+model (which may be `fable` at twice the per-token cost of `opus`). Pass
+`model:` on the `Agent` call only to escalate; `effort` is frontmatter-only
+and travels with the agent whatever model it runs on. Record one line per
+dispatch (`M1-03 -> implementer -> fable (codec, load-bearing)`).
 
-| Role | Default |
-|---|---|
-| implementer, test-writer, code-reviewer, domain-reviewer, security-reviewer | `opus` |
-| pr-shepherd | `sonnet` (its definition pins it) |
+| Role | Pinned default | Effort |
+|---|---|---|
+| implementer, test-writer | `opus` | `xhigh` |
+| code-reviewer, domain-reviewer, security-reviewer | `opus` | `high` |
+| pr-shepherd | `sonnet` | `low` |
 
-Use the strongest model available to the session (`fable` when offered,
-else `opus`) when any of these applies: a `packages/gse-core` codec,
-compiler or validator ticket; `supabase/migrations`, auth or RLS; anything
-under `.github/`; an AI prompt or tool-use route; a phase-closing review;
-acceptance criteria whose ambiguity can change the deliverable; two failed
-fix rounds. Use `sonnet` only for narrow, mechanically specified work whose
-correctness a deterministic command checks: docs-only edits, CI-state
-collection, PR administration. Never use `sonnet` to resolve a behavioural
-review finding; route it to the original implementer.
+Escalate to the strongest model available to the session (`fable` when
+offered, else `opus`) by passing `model:` on the dispatch when any of these
+applies: a `packages/gse-core` codec, compiler or validator ticket, **for
+both the `[TEST]` grader and the `[IMPL]` build** (a wrong grader poisons
+every implementer that follows it); `supabase/migrations`, auth or RLS;
+anything under `.github/`; an AI prompt or tool-use route; a phase-closing
+review; acceptance criteria whose ambiguity can change the deliverable; two
+failed fix rounds. Reviewers read the most input and write the least output,
+so they are the worst ratio for `fable`; escalate a reviewer only on the
+load-bearing branches above. Use `sonnet` only for narrow, mechanically
+specified work whose correctness a deterministic command checks: docs-only
+edits, CI-state collection, PR administration. Never use `sonnet` to resolve
+a behavioural review finding; route it to the original implementer.
+
+Cost per completed ticket is the measure, not cost per token: `fable` at
+lower effort often finishes in fewer turns than `opus` at `xhigh`. Nobody
+has measured that on this repo; when a routing line and its outcome
+disagree with the table, note it in the session handoff.
 
 ## 2. Route each completion
 

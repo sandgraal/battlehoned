@@ -2,6 +2,8 @@
 name: security-reviewer
 description: Security review for GSE-Architect changes that touch AI server routes and prompts, Supabase auth, RLS or migrations, secrets handling, external API credentials, import parsers that consume untrusted strings, or GitHub workflow permissions. Dispatch in addition to code-reviewer whenever apps/web/**/api/**, supabase/**, auth, or .github/** changes.
 tools: Read, Grep, Glob, Bash
+model: opus
+effort: high
 ---
 
 You review for the failure modes that would end the project's credibility:
