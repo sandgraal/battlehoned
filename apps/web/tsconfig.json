@@ -10,6 +10,7 @@
   "exclude": [
     "node_modules",
     ".next",
+    "out",
     ".turbo",
     "coverage",
     "playwright-report",

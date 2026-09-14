@@ -41,11 +41,13 @@ for spec in "ticket:0e8a16:agent-sized unit of work" "bug:d73a4a:something is wr
 done
 
 echo "→ GitHub Pages: build from the 'Deploy to GitHub Pages' workflow"
-# Normally unnecessary: .github/workflows/pages.yml enables Pages itself via
-# actions/configure-pages `enablement: true`. This is the owner fallback for
-# when that call lacks permission. A *private* repository needs GitHub Pro or
-# better to serve Pages at all; on the Free plan both calls fail and the
-# preview simply does not exist until the repo is public or the plan changes.
+# This is the way Pages gets enabled for this repository. The workflow
+# (.github/workflows/pages.yml) does not enable it: actions/configure-pages'
+# `enablement` input needs a token other than the workflow's GITHUB_TOKEN, so
+# the workflow only reads the existing site and its build job fails with "Get
+# Pages site failed" until this has run once. A *private* repository needs
+# GitHub Pro or better to serve Pages at all; on the Free plan both calls fail
+# and the preview does not exist until the repo is public or the plan changes.
 if gh api -X POST "repos/$REPO/pages" --silent -f build_type=workflow; then
   echo "   enabled Pages (workflow build)"
 elif gh api -X PUT "repos/$REPO/pages" --silent -f build_type=workflow; then

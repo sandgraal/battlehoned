@@ -88,22 +88,30 @@ The ruleset's required checks are the six job names in
 <https://sandgraal.github.io/GSE-Architect/> on every push to `main`. Pages
 serves static files only — the AI routes from M5 need Vercel.
 
-The first successful run enables Pages itself (`actions/configure-pages` with
-`enablement: true`), so there is nothing to click. Two things can stop that:
+Pages is enabled once, by `scripts/bootstrap-github.sh`: it posts
+`build_type=workflow` (Settings → Pages → Source: GitHub Actions does the same
+by hand). The workflow does not enable Pages itself, because
+`actions/configure-pages`' `enablement` input needs a token other than the
+workflow's `GITHUB_TOKEN`; its build job only reads the existing site
+(`pages: read`) and fails with "Get Pages site failed" until the script has
+run.
 
 - **Plan.** A *private* repository needs GitHub Pro or better to serve Pages.
   On the Free plan the enable call fails and there is no preview until the
   repository is public or the plan changes.
-- **Permission.** If the workflow's call is rejected, run
-  `scripts/bootstrap-github.sh` as the owner: it posts the same
-  `build_type=workflow` setting (Settings → Pages → Source: GitHub Actions
-  does it by hand).
 
 `GITHUB_PAGES=true` is what switches `apps/web/next.config.ts` to
-`output: "export"` with the `/GSE-Architect` base path. Local builds,
-`next dev`, Playwright and Vercel never set it and are unaffected; to
-reproduce the Pages build locally run
+`output: "export"`. The base path is not written into the workflow: it passes
+`configure-pages`' `base_path` output to the build as `NEXT_BASE_PATH`, and
+when that is unset `next.config.ts` falls back to this repository's
+project-site path, so a hand-run build matches the deployed one. Local builds,
+`next dev`, Playwright and Vercel never set `GITHUB_PAGES` and are unaffected;
+to reproduce the Pages build locally run
 `GITHUB_PAGES=true pnpm --filter web build` and serve `apps/web/out`.
+
+The export includes `apps/web/public/.nojekyll`: the upload step sets
+`include-hidden-files: true`, without which `upload-pages-artifact` leaves
+every dot-file out of the deployed site.
 
 ## `CLAUDE.local.md` template
 
