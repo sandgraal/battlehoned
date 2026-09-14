@@ -102,9 +102,9 @@ The GSE model itself (`Sequence`, `MetaData`, `Version`, `Block` union, `Variabl
 | `codec/cbor.ts` | Encode/decode RFC 8949 subset: integer map keys, byte strings, arrays vs maps per `docs/GSE_FORMAT.md` §1.1 | integer keys; depth ≤ 100; size caps |
 | `codec/deflate.ts` | raw DEFLATE via `CompressionStream('deflate-raw')` with a `pako` fallback | inflate size cap; `packages/gse-core/src` compiles with `lib: ["ES2023", "DOM"]` and `types: []` (no Node globals); tests use `tsconfig.test.json` with Node types (decided 2026-09-13, M1-03T) |
 | `codec/base64.ts` | RFC 4648 standard with padding | — |
-| `codec/gse3.ts` | `encode(kind, value) → "!GSE3!…"`, `decode(string) → {kind, value}`; typed `UnknownPrefixError`, `ProtectedContentError` | never emits `!GSE3!+`; strips 6 chars |
+| `codec/gse3.ts` | `encode(kind, value) → "!GSE3!…"`, `decode(string) → {kind, value, findings}`; typed `UnknownPrefixError`, `ProtectedContentError` | never emits `!GSE3!+`; strips 6 chars |
 | `codec/legacy/` | AceSerializer parser; LibCompress store/LZW/Huffman; 6-bit b64 | decode only; output caps |
-| `compiler/` | `compile(version, {clickRate}) → Step[]` mirroring `Storage.lua processAction`: implicit outer loop, step functions, Repeat injection, Pause expansion, Embed resolution (by lookup), If evaluation (static: both branches reported) | step math per `docs/GSE_FORMAT.md` §2.4 |
+| `compiler/` | `compile(version, {clickRate, versionKey?}) → Step[]` mirroring `Storage.lua processAction`: implicit outer loop, step functions, Repeat injection, Pause expansion, Embed resolution (by lookup), If evaluation (static: both branches reported) | step math per `docs/GSE_FORMAT.md` §2.4 |
 | `validator/` | `validate(model, ctx) → ValidationReport` with the rule ids in `docs/MACRO_CONVENTIONS.md` §4; `ctx` carries game version, level, known spells, click rate | every rule id documented |
 | `analysis/` | `simulate(compiled, {level, knownSpells, clicks}) → per-click attempted lines`; export length vs Discord limits | says what it does not model |
 | `translate/` | `SpellResolver` interface (id ↔ name ↔ icon at a game version), implemented by `@gse/wow-data` | ids in emitted lines |

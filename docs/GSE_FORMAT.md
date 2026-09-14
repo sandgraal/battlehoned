@@ -368,6 +368,8 @@ with `noExport` or a `!GSE3!+` prefix is refused.
 | Inflated payload, enforced during inflate | 4 MiB (4,194,304 bytes) | typed inflate-size error naming the limit |
 | CBOR decode/encode default `maxBytes` | 4 MiB | `CborSizeError { limit }` |
 | CBOR nesting depth | 100 | `CborDepthError { limit }` |
+| CBOR decoded items (`maxItems`, map keys included) | 262,144 | `CborItemLimitError { limit }` |
+| Encoded output | 1 MiB (1,048,576 chars) | `SizeLimitError { limit: "encoded" }` |
 
 Pasted-string normalisation (decided 2026-09-13, M1-03T): the size cap is
 checked on the raw pasted string; then leading and trailing whitespace is
@@ -376,6 +378,53 @@ the Base64 body, because players paste wrapped strings. Any other character
 outside the standard alphabet, or missing `=` padding, is a
 `MalformedExportError`. GSE's own decoder skips non-alphabet bytes; we are
 stricter on purpose so a corrupted paste fails loudly.
+
+### Decode rules (decided 2026-09-13, from the M1-02T and M1-03T security reviews)
+
+**Input and prefix.** Trim is ASCII whitespace only (space, tab, CR, LF, FF,
+VT): a leading BOM, U+00A0 or U+200B is not stripped and makes the input
+malformed. Whitespace inside the body is removed *before* the protected-content
+check, so `!GSE3! +…` is protected content. A prefix matches
+`^!GSE[0-9A-Za-z]{1,3}!`; anything else starting with `!` is malformed and is
+never routed to the legacy decoder. `UnknownPrefixError.prefix` is at most
+8 characters and error messages are under 200 characters, so attacker text is
+never echoed at length.
+
+**Base64.** Standard alphabet, `=` padding required, padding bits must be zero
+(RFC 4648 §3.5), nothing after the padding; any violation is
+`MalformedExportError`.
+
+**DEFLATE.** Exactly one raw DEFLATE stream (no zlib or gzip header) with no
+bytes after its final block and no second stream. The 4 MiB inflated cap is
+enforced while inflating, never after full allocation. Any DEFLATE failure is
+`MalformedExportError`.
+
+**CBOR.** Exactly one top-level item, no trailing bytes. At most 262,144
+decoded items per input (`maxItems`, counting map keys; `CborItemLimitError`).
+Integers outside the JavaScript safe-integer range are rejected. Map keys are
+integers or strings only; duplicate keys (the same Lua key, including the same
+integer in different widths or equal byte and text strings) are rejected.
+Indefinite lengths, tags, `undefined`, simple values and reserved additional
+information 28–30 are rejected. Size and item options must be positive
+integers (`TypeError`).
+
+**Protected content and nesting.** A `!GSE3!+` string anywhere in a decoded
+Collection payload is `ProtectedContentError`; nested export strings are kept
+as strings, never decoded recursively. Whether a plain `!GSE3!` export whose
+`MetaData.noExport` is Lua-truthy is refused on import is an **owner decision,
+pending** (protected content, AGENTS.md stop-and-ask).
+
+**Result shape.** `decode()` returns `{ kind, value, findings }`; ADR-0011
+warnings (`W_PROTO_KEY_DROPPED`) and other decode-time findings travel in
+`findings`, never silently.
+
+**Encoder.** `encode()` refuses (`ProtectedContentError`) any `!GSE3!+` string
+anywhere in the model and any Collection member whose `MetaData.noExport` is
+Lua-truthy; drops `Checksum` at every level; refuses output longer than
+1,048,576 characters (`SizeLimitError { limit: "encoded" }`) so every emitted
+export decodes. `-0` encodes as `f9 80 00`; lone surrogates, sparse arrays,
+`undefined`, `bigint`, plain objects in Map positions and non-integer or
+non-string Map keys are `CborError`.
 
 Real exports are kilobytes (Discord caps a paste at 2,000–4,000 characters);
 the limits exist to stop a hostile string, not to constrain addon packs.
