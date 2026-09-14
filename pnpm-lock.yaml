@@ -136,6 +136,9 @@ importers:
       react-dom:
         specifier: ^19.2.0
         version: 19.3.0(react@19.3.0)
+      zod:
+        specifier: ^4.1.12
+        version: 4.6.4
     devDependencies:
       '@gse/eslint-config':
         specifier: workspace:*
