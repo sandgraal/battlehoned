@@ -5,3 +5,5 @@ export * from "./sequence";
 export * from "./variable";
 export * from "./macro";
 export * from "./collection";
+export * from "./spec-id";
+export * from "./findings";
