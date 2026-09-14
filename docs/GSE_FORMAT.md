@@ -436,7 +436,13 @@ supported and must be finite. `^S` escapes follow AceSerializer-3.0@88e0a173
 exactly, and an escape outside its table or producing a code outside
 0 to 127 is refused. Duplicate table keys, after numeric normalisation (`0` and
 `-0`, `1` and `1.0`), and tables used as keys are refused. Error messages stay
-under 200 characters. The Ace layer returns `Map`s, so `__proto__`,
+under 200 characters. `^N` in exponent form is refused when its value is an integer outside the
+safe-integer range (`^N1e+20`); a finite non-integer is accepted. A lone
+trailing `~` in `^S` is an escape outside the table and is refused
+(decided 2026-09-14, M1-04T round 2). Not yet decided, and left to M1-04
+with a citation to GSE's own upgrade code: whether a GSE 3.2.27 record's
+`Macros` becomes `Versions` on conversion, where the record name goes, and
+whether conversion reports findings beyond ADR-0011's. The Ace layer returns `Map`s, so `__proto__`,
 `constructor` and `prototype` are ordinary entries there; ADR-0011 applies when
 a legacy value becomes the GSE model (`W_PROTO_KEY_DROPPED` at the §9 path, and
 `E_RESERVED_NAME` for a record named `__proto__`, including GSE2 records at
