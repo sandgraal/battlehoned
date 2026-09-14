@@ -287,6 +287,28 @@ Resolve every **verify** tag in `docs/DATA_SOURCES.md` and the column/join detai
 
 Retribution (70), Fury (72), Fire (63) from the GSE sample macros with provenance per line.
 
+## [ ] M3-03F — Rotation template follow-ups from the M3-03 reviews
+**Size:** S · **Depends on:** M3-03
+
+Non-blocking findings from the final M3-03 reviews (PR #27):
+
+1. **Gated cooldown latency.** Alt-gated cooldowns sit at the lowest Priority weight, so a player may hold Alt for up to 45 clicks (about 11 s) before Avenging Wrath or Avatar casts. Either print "hold Alt for up to N clicks" in the activation guide (from the simulator), or move off-GCD gated cooldowns into the Repeat block. `W_GCD_IN_REPEAT` must keep GCD spells out.
+2. **Totals the player sees.** With Repeat injection, M1-05 and M4-02 must show the compiled total, not the Priority-loop count.
+3. **Point currency.** Cache `TraitCurrency` and confirm that 2800 is spec points and 2801 class points. Then drop **verify** from `traitCurrencyId`.
+4. **Hammer of Wrath grant.** Confirm with an in-game capture (M0-04) that node 81510 grants 24275; the link is inferred from name and icon.
+5. **Macro scanner.**
+   - `[known: 31884 ]` and `mod:alt,known: 31884` are wrongly refused (whitespace backtracking).
+   - `/petautocaston`, `/petautocastoff`, `/equip` and `/equipslot` accept names.
+   - `#showtooltipAvenging Wrath` passes.
+6. **Combat-claim tripwire.**
+   - False positives: curly apostrophes, "never ever reacts", "unable to see whether", "Nothing here reacts", "No line reacts".
+   - Misses: "during the execute phase", "Only casts Pyroblast with Hot Streak", "on multiple targets automatically", "waits for … to come back", "Never casts … without Holy Power", "until the target is in execute range", "Saves Rampage for Enrage windows".
+
+   It remains a tripwire; human review reads all prose.
+7. **Levelling-order test.** Stop depending on the exact `<DB2 name> (level n)` note wording, so a DB2 rename cannot break it.
+
+**Acceptance:** each item has a test or a documented decision; `make ci` green.
+
 ## [ ] M3-04 — Template drafts for remaining specs from SimC APLs (verify)
 **Size:** L · **Depends on:** M3-03, M3-02
 
