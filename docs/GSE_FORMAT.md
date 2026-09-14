@@ -121,8 +121,9 @@ a tamper warning. **We omit it.** **source** `GSE/API/Checksum.lua`,
 `MetaData.GSEVersion` must be a **number** `> 3200` and `≤` the player's GSE
 version, else "not compatible with this version of the game". Encoding
 `major*1000 + minor*100 + patch` (`3.3.07` → `3307`). **We emit the lowest
-number that accepts our output; currently `3300`** (**verify** the exact
-floor against a real import once M0-04 lands). **source** `Init.lua:61`,
+number that accepts our output; currently `3300`, always, including when
+re-encoding a model that carried a higher value** (decided 2026-09-13,
+M1-03T; **verify** the exact floor against a real import once M0-04 lands). **source** `Init.lua:61`,
 `Utils.lua` import path.
 
 ## 2. Sequence data model
@@ -362,6 +363,14 @@ with `noExport` or a `!GSE3!+` prefix is refused.
 | Inflated payload, enforced during inflate | 4 MiB (4,194,304 bytes) | typed inflate-size error naming the limit |
 | CBOR decode/encode default `maxBytes` | 4 MiB | `CborSizeError { limit }` |
 | CBOR nesting depth | 100 | `CborDepthError { limit }` |
+
+Pasted-string normalisation (decided 2026-09-13, M1-03T): the size cap is
+checked on the raw pasted string; then leading and trailing whitespace is
+trimmed and internal ASCII whitespace (space, tab, CR, LF) is removed from
+the Base64 body, because players paste wrapped strings. Any other character
+outside the standard alphabet, or missing `=` padding, is a
+`MalformedExportError`. GSE's own decoder skips non-alphabet bytes; we are
+stricter on purpose so a corrupted paste fails loudly.
 
 Real exports are kilobytes (Discord caps a paste at 2,000–4,000 characters);
 the limits exist to stop a hostile string, not to constrain addon packs.

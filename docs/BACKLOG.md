@@ -115,7 +115,7 @@ Graders for `codec/gse3.ts`: `decode` strips exactly six prefix chars; raw DEFLA
 **Acceptance:** as M1-01T.
 
 ## [ ] M1-03 — `!GSE3!` codec [IMPL]
-**Size:** M · **Depends on:** M1-03T (graders merged), M1-02
+**Size:** M · **Depends on:** M1-03T (graders merged), M1-02, M1-07 (encode populates `Dependencies` with the scanner)
 
 **Acceptance:** all M1-03T graders flipped; `make test-core` green; the example string in `docs/GSE_FORMAT.md` §1.4 round-trips.
 
