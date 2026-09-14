@@ -128,8 +128,15 @@ Graders for `codec/gse3.ts`: `decode` strips exactly six prefix chars; raw DEFLA
 
 **Acceptance:** as M1-01T.
 
+## [ ] M1-03T2 — Graders: GSE3 decode bounds and ADR-0011 depths through `decode()` [TEST]
+**Size:** M · **Depends on:** M1-03T (graders merged)
+
+Follow-up graders from the M1-03T security re-review (PR #17, round 3), kept out of that PR because it had used its fix rounds. Every grader goes through `decode()`. (1) CBOR depth: 98 nested arrays under an unknown key decode; 99 and 1,000 throw `CborDepthError { limit: 100 }` in under 1 s. (2) Full `Object.prototype` property-name snapshots (the M1-01T2 standard) in every `__proto__`, `E_RESERVED_NAME` and `Versions.__proto__` row, plus a table crossing the `__proto__` and `constructor` → `prototype` payloads with MetaData, `Versions.1`, a Loop child, `MetaData.TOC` and `ArchitectList.items.1`: `constructor` is kept as own data, and JSON and `structuredClone` copies have `Object.prototype` as prototype. (3) `W_PROTO_KEY_DROPPED` at the depths not yet graded: the Loop and If blocks themselves, the If false branch, `KeyPress.0`, `KeyRelease.0`, `InbuiltVariables`, the version and MetaData catchalls and arrays inside them, `EnforceCompatability`, `ManualIntervention`, `Dependencies`, an unknown block `Type` and its payload, Collection member tables with their MetaData, TOC and Loop child, Variable and Macro members and their unknown keys, standalone Variable and Macro exports, the Collection envelope (path `$envelope.__proto__`, `docs/GSE_FORMAT.md` §9), and one row asserting the exact sorted path list for a payload with `__proto__` everywhere. (4) Item cap boundary: a tree of exactly 262,144 items decodes; 262,145 throws `CborItemLimitError { limit: 262144 }`; the existing 4 MiB row asserts that class. (5) `UnknownPrefixError` for `!GSEzzz!` with a near-1 MiB body and for `!GSE3x!` with the fixture body: `prefix` exact, message under 200 characters. (6) `!gse3!`, `!Gse3!`, `!GSe3!`, `!gse3!+…`, a space-led `!gse3!`, `!GSE3`, `!GSE!` and `!GSE1234!` are `MalformedExportError` and never `LegacyDecodeError`, `UnknownPrefixError` or `ProtectedContentError`. (7) Drop findings asserted exactly (`toEqual([path])`) with sibling keys kept; a text-string (major 3) `__proto__` key row; time bounds (`!GSE3!` + 10 MiB throws `SizeLimitError` in under 50 ms, the existing 1 MiB hostile rows in under 500 ms); protected content nested in a member's `MetaData.Help`; a duplicate text-string `Name` key refused.
+
+**Acceptance:** `make test-core` shows the new graders as expected failures, 0 errors; report lists stubs.
+
 ## [ ] M1-03 — `!GSE3!` codec [IMPL]
-**Size:** M · **Depends on:** M1-03T (graders merged), M1-02, M1-07 (encode populates `Dependencies` with the scanner)
+**Size:** M · **Depends on:** M1-03T (graders merged), M1-02, M1-07 (encode populates `Dependencies` with the scanner), M1-03T2 (graders merged)
 
 **Acceptance:** all M1-03T graders flipped; `make test-core` green; the example string in `docs/GSE_FORMAT.md` §1.4 round-trips.
 

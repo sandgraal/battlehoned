@@ -418,6 +418,35 @@ as strings, never decoded recursively. Whether a plain `!GSE3!` export whose
 `MetaData.noExport` is Lua-truthy is refused on import is an **owner decision,
 pending** (protected content, AGENTS.md stop-and-ask).
 
+**Legacy decode rules (decided 2026-09-14, M1-04T security review).** The
+legacy path obeys the same bounds as `!GSE3!`. Raw input over 1,048,576
+characters is refused before 6-bit decoding. Input beginning with `!` is
+refused by `decodeLegacy` itself. The 6-bit alphabet is strict after the
+whitespace normalisation above: a character outside it, a length of 1 mod 4,
+or non-zero leftover bits is refused. Store, LZW and Huffman decompression
+enforce a default 4 MiB output cap while decoding, never after allocation; a
+Huffman header that declares more is refused before any output, and
+`maxOutputBytes` must be a positive integer (`TypeError`). LZW accepts only a
+code already in the dictionary or equal to the next index; any other code, a
+truncated code, or a zero-length Huffman code is a typed `LegacyDecodeError`.
+AceSerializer nesting is capped at depth 100 and at 262,144 items, counted as
+in CBOR (every key, value and table is one item). `^N` accepts only finite
+decimal numbers, with integers inside the safe-integer range; `^F<m>^f<e>` is
+supported and must be finite. `^S` escapes follow AceSerializer-3.0@88e0a173
+exactly, and an escape outside its table or producing a code outside
+0 to 127 is refused. Duplicate table keys, after numeric normalisation (`0` and
+`-0`, `1` and `1.0`), and tables used as keys are refused. Error messages stay
+under 200 characters. The Ace layer returns `Map`s, so `__proto__`,
+`constructor` and `prototype` are ordinary entries there; ADR-0011 applies when
+a legacy value becomes the GSE model (`W_PROTO_KEY_DROPPED` at the §9 path, and
+`E_RESERVED_NAME` for a record named `__proto__`, including GSE2 records at
+`decodeLegacy`).
+
+**Collection envelope (decided 2026-09-14, M1-03T security review).** A
+`__proto__` key on the Collection `{type, payload}` envelope, which is outside
+the decoded value, is dropped and reported as `W_PROTO_KEY_DROPPED` at path
+`$envelope.__proto__`.
+
 **Result shape.** `decode()` returns `{ kind, value, findings }`; ADR-0011
 warnings (`W_PROTO_KEY_DROPPED`) and other decode-time findings travel in
 `findings`, never silently. **Finding paths (decided 2026-09-14, M1-01T/M1-03T):**
