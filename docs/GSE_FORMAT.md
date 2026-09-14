@@ -196,7 +196,8 @@ case-significant keys.** **source** `Statics.lua:268, 439`.
 -- other keys: unit (non-macro types), target, Icon, IconUserSelected, Disabled, Interval (promotes to Repeat)
 -- a `macro` value that does not start with "/", "#" or "=" names an in-game /macro, not macrotext (Utils.lua:1027)
 
--- Repeat: re-injected every Interval steps into children, not parents. Interval defaults 2; legacy key `Repeat` migrates to `Interval`.
+-- Repeat: re-injected into children, not parents. Interval defaults 2; legacy key `Repeat` migrates to `Interval`.
+-- Correction 2026-09-13 (M1-05T): current GSE injects every `Interval + 1` compiled steps (Storage.lua:2456@942d137, since #1611, 2024-09-10), so Interval 3 lands at compiled positions 1, 5, 9. GSE 3.1.x had no +1.
 { Type="Repeat", type="macro", macro="/cast 34026", Interval=3 }
 
 -- Pause: expands to N {type="click"} no-op steps
@@ -226,10 +227,14 @@ and stripped.
 | `Sequential` | 1, 2, …, n (× `Repeat`) |
 | `Priority` | {1}, {1,2}, {1,2,3}, … {1..n} — `n(n+1)/2` steps; each step is a stack of `/cast` lines, WoW fires the first castable GCD ability |
 | `ReversePriority` | {1}, {2,1}, {3,2,1}, … |
-| `Random` | shuffle without replacement per cycle |
+| `Random` | shuffle without replacement; with `Repeat` > 1 current GSE empties the list in the first repetition, so later repetitions emit nothing (`W_RANDOM_REPEAT`) |
 
 Pause → `ceil(MS / msClickRate)` steps (`GSEOptions.msClickRate` default
-**250**). Limits: **255 characters per block** (WoW macrotext), **255
+**250**); upstream a Pause of one click emits nothing (`W_PAUSE_NOOP`), GCD
+clicks are floored, and a version-level `StepFunction` is ignored
+(`W_VERSION_STEPFUNCTION_IGNORED`). The simulator mirrors current GSE
+(`Storage.lua@942d137`) except Pause `MS`, where the documented intent is
+primary and the upstream 1000 ms result is reported alongside (`W_PAUSE_MS`). Limits: **255 characters per block** (WoW macrotext), **255
 compiled steps** (Lua "function or expression too complex" beyond).
 **source** `Storage.lua:2450-2520`, `CharacterFunctions.lua:201`,
 GitHub discussion #1466 (maintainer's worked example: 4-step priority = 10

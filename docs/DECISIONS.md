@@ -139,3 +139,5 @@ until the repository owner flips it to `Accepted`; no agent does.
 **Consequences:** A crafted string with a `__proto__` field still imports, minus that key, with a visible warning. A player who names a sequence `__proto__`, `constructor` or `prototype` gets a clear import error; no such name has been observed. Every future clone, merge or diff helper in `@gse/core` inherits the guardrail tests. The lossless invariant now explicitly excludes these three reserved names.
 
 **Supersedes:** the 2026-09-13 conductor ruling on M1-01T that `__proto__` be preserved as an own data property (never an ADR).
+
+**Amendment (2026-09-13):** `E_RESERVED_NAME` applies to a Collection member named `__proto__` only. GSE lets a player name a sequence, variable or macro `constructor` or `prototype`, so refusing those would refuse strings the game produced (AGENTS.md stop-and-ask); as own data properties on an ordinary object they carry no pollution by themselves, and the pollution guardrail tests cover the merge risk. Members named `constructor` or `prototype` are kept.

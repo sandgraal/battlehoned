@@ -69,10 +69,15 @@ or duration, health, mana, resources, combo points, enemy count, DoT timers.
 
 - `E_BLOCK_255`: a compiled block's macro text exceeds 255 characters.
 - `E_STEPS_255`: compiled step count exceeds 255. Priority loop of n
-  children = `n(n+1)/2` steps; a Pause of `k` clicks adds `k` steps per
-  occurrence; Repeat injection and nested loops multiply. Beyond ~220 the
-  in-game error is "function or expression too complex". **source** GSE
-  discussion #1466.
+  children = `n(n+1)/2` steps; a Pause counts as one child of its loop and
+  expands to its clicks where it lands; Repeat injection and nested loops
+  multiply. Beyond ~220 the in-game error is "function or expression too
+  complex". **Correction (2026-09-13, M1-05T):** the maintainer's worked
+  example in GSE discussion #1466 ("4-step priority + 4-click pause at step 2 =
+  38 steps") does not reproduce from any GSE source version; current
+  `Storage.lua@942d137` gives 27 for Priority over [A, Pause{Clicks=4}, B, C, D]
+  and 19 when the Pause replaces step 2. The simulator grades the current
+  source.
 - Pause expansion: `clicks = ceil(MS / clickRate)`; default click rate 250
   ms; the practical band is 100–250 ms; below ~100 ms spells are skipped.
   The GSE "MS Click Rate" must match the player's key repeater or pauses
@@ -102,7 +107,7 @@ Errors (block export):
 | `E_SPECID_INVALID` | `SpecID` missing, `null`, or not 0, 1–13, or a known spec id. Reported by the validator (`checkSpecId`), never by the schema: `decode()` must not refuse a string the game produced with a spec id added in a later patch (decided 2026-09-13, M1-01T) |
 | `E_GSEVERSION` | `GSEVersion` missing, non-numeric or ≤ 3200 |
 | `E_EMPTY_VERSION` | a version has no actions after compilation |
-| `E_RESERVED_NAME` | a Collection member (Sequences, Variables or Macros) is named `__proto__`, `constructor` or `prototype` (ADR-0011) |
+| `E_RESERVED_NAME` | a Collection member (Sequences, Variables or Macros) is named `__proto__` (ADR-0011 as amended 2026-09-13: `constructor` and `prototype` are valid names GSE allows and are kept as own data properties) |
 
 Warnings (shown, export allowed):
 
@@ -130,6 +135,10 @@ Warnings (shown, export allowed):
 | `W_UNKNOWN_BLOCK_TYPE` | a block whose `Type` is not one of the six known kinds (preserved verbatim, not compiled; a GSE release may have added it — see `/patch-day gse`) |
 | `W_UNKNOWN_SECURE_TYPE` | an Action/Repeat `type` outside `macro|spell|item|pet|toy` (preserved verbatim) |
 | `W_UNKNOWN_STEP_FUNCTION` | a `StepFunction` outside the four known values (preserved verbatim; compiled as `Sequential` with the warning shown) |
+| `W_RANDOM_REPEAT` | a `Random` loop with `Repeat` > 1: GSE empties the child list during the first repetition, so later repetitions emit nothing (`Storage.lua:2534-2539@942d137`); the simulator mirrors it |
+| `W_PAUSE_NOOP` | a Pause that expands to one click (`Clicks: 1`, or `ceil(MS / clickRate) = 1`) emits no steps in GSE (`clicks > 1`, `Storage.lua:2559@942d137`) |
+| `W_VERSION_STEPFUNCTION_IGNORED` | a version-level `StepFunction` is ignored by `CompileTemplate` (`Storage.lua:2703-2704@942d137`); set it on a Loop instead |
+| `W_NO_LEVEL_CONTEXT` | validation ran without a character level, so level-dependent rules (`E_CASTSEQ_UNKNOWN_SPELL`, unlock-level checks) were skipped rather than passed (decided 2026-09-13, M1-06T) |
 | `W_PROTO_KEY_DROPPED` | an own `__proto__` key at a structural level of the imported model was dropped (ADR-0011); the path names where |
 
 ## 5. Building patterns
