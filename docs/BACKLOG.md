@@ -48,7 +48,7 @@ From a current GSE (3.3.x) client: export at least one Sequence containing every
 
 ---
 
-## [ ] M0-07 — Pages workflow hygiene
+## [x] M0-07 — Pages workflow hygiene
 **Size:** S · **Depends on:** M0-06
 
 Follow-ups from the M0-06 review that were not in the merged PR (Pages is live, so none is urgent): drop `enablement: true` and the `pages: write` grant from the `build` job of `.github/workflows/pages.yml` (the site exists now, and `configure-pages` documents that enablement needs a token other than `GITHUB_TOKEN`); add `include-hidden-files: true` to `upload-pages-artifact` so the tracked `apps/web/public/.nojekyll` actually ships, or delete that file and say why in `docs/SETUP.md`; derive the base path from `configure-pages`' `base_path` output instead of repeating `/GSE-Architect` in three places; add `out` to `apps/web/tsconfig.json` `exclude`. Keep `workflow_dispatch` removed (owner decision, PR #10). Reword the `scripts/bootstrap-github.sh` Pages comment so the script is the primary enable path.
@@ -96,7 +96,7 @@ Implement the schemas and model helpers to flip every M1-01T grader.
 ## [ ] M1-02T — Graders: CBOR codec [TEST]
 **Size:** M · **Depends on:** M0-02
 
-Graders for `codec/cbor.ts`: integer map keys encoded as major-0 (byte inspection); gapless integer tables → arrays, sparse → maps; strings as major-2 byte strings; decoder accepts major-3; depth limit 100 rejects deeper with a typed error; size caps; round-trip of the GSE `spec/seqdelta_cbor_fixtures.lua` payloads (labelled synthetic).
+Graders for `codec/cbor.ts`: integer map keys encoded as major-0 (byte inspection); JS arrays encode as CBOR arrays and `Map`s always as maps, including gapless integer keys (array normalisation is M1-03's job, `docs/GSE_FORMAT.md` §8); strings as major-2 byte strings; decoder accepts major-3; depth limit 100 rejects deeper with a typed error; size caps; the §9 decode rules (item cap, trailing bytes, duplicate and invalid keys, forbidden items, truncation, views, encoder refusals); round-trips of hand-authored synthetic payloads. GSE's own `spec/seqdelta_cbor_fixtures.lua` is cited as structural evidence only and never copied (the repository is All Rights Reserved). *Text corrected 2026-09-14 to match the rulings in #18 and #28.*
 
 **Acceptance:** as M1-01T.
 
@@ -138,7 +138,7 @@ Graders for `codec/legacy/`: 6-bit alphabet decode (index 0 = `a`, `(`/`)` at 62
 ## [ ] M1-05T — Graders: compiler simulator [TEST]
 **Size:** M · **Depends on:** M0-02
 
-Hand-written expected step lists (not computed): Sequential 4 children × Repeat 2; Priority 4 children = 10 steps in the documented order; ReversePriority; Random yields a permutation per cycle; Repeat Interval 3 injected at positions 1, 4, 7 and into a child Loop but not the parent; Pause 2000 ms at 250 ms = 8 click steps, at 100 ms = 20; `Clicks` honoured; `GCD` at 0 haste = 6 clicks at 250 ms; nested Loop expansion; If reports both branches statically; Embed resolves via a provided lookup and fails with a typed error when missing; implicit outer Loop; block character lengths; `E_STEPS_255` at 256 and not at 255; the maintainer's worked example (4-step priority + 4-click pause at step 2 = 38 steps).
+Hand-written expected step lists (not computed), mirroring current GSE `Storage.lua@942d137` (except Pause `MS`, where the primary result is `ceil(MS / clickRate)` and the upstream result is reported alongside): Sequential 4 children × Repeat 2; Priority 4 children = 10 steps in the documented order; ReversePriority; Random yields a permutation per cycle (Repeat > 1 emits nothing after the first repetition, `W_RANDOM_REPEAT`); Repeat Interval 3 injected every `Interval + 1` compiled steps (positions 1, 5, 9) and into a child Loop but not the parent; Pause 2000 ms at 250 ms = 8 click steps, at 100 ms = 20; `Clicks` honoured, a one-click Pause emits nothing (`W_PAUSE_NOOP`); `GCD` at 0 haste = 6 clicks at 250 ms, fractional clicks floored; `Disabled` blocks take no step and no slot; nested Loop expansion; If reports both branches statically; Embed resolves via a provided lookup and fails with a typed error when missing; implicit outer Loop; block character lengths; `E_STEPS_255` at 256 and not at 255; Priority over [A, Pause{Clicks=4}, B, C, D] = 27 steps (the maintainer's "38" in discussion #1466 does not reproduce from current source). *Text corrected 2026-09-14 to match the rulings in #26.*
 
 **Acceptance:** as M1-01T.
 

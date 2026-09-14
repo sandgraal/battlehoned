@@ -416,7 +416,18 @@ pending** (protected content, AGENTS.md stop-and-ask).
 
 **Result shape.** `decode()` returns `{ kind, value, findings }`; ADR-0011
 warnings (`W_PROTO_KEY_DROPPED`) and other decode-time findings travel in
-`findings`, never silently.
+`findings`, never silently. **Finding paths (decided 2026-09-14, M1-01T/M1-03T):**
+a model finding (from `parseWithFindings` or `decode()`) carries `path`: the
+JSON property path into the decoded value, object keys verbatim, array indices
+0-based, dot-separated, root `""` (e.g. `Versions.1.KeyPress.0.__proto__`,
+where `1` is the `Versions` key). `blockPath` is reserved for GSE block paths
+(1-based, as the validator and compiler use them) and is not used for model
+findings.
+
+**Prefix case.** `!gse3!` (any case other than the grammar) is
+`MalformedExportError`, not `UnknownPrefixError`: only strings matching
+`^!GSE[0-9A-Za-z]{1,3}!` are candidate prefixes. A `Versions` key that is not a
+canonical integer, including `__proto__`, is `MalformedExportError`.
 
 **Encoder.** `encode()` refuses (`ProtectedContentError`) any `!GSE3!+` string
 anywhere in the model and any Collection member whose `MetaData.noExport` is
