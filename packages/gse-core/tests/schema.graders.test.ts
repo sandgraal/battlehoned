@@ -211,12 +211,12 @@ describe("an own __proto__ key is dropped and reported at structural levels (ADR
     schemaDropsProto,
   );
 
-  it.fails.each(SCHEMA_KEEPS_TODAY)(
+  it.each(SCHEMA_KEEPS_TODAY)(
     "schema parse drops __proto__ at %s and keeps its sibling (M1-01)",
     schemaDropsProto,
   );
 
-  it.fails.each(LEVELS)(
+  it.each(LEVELS)(
     "parseWithFindings drops __proto__ at %s and reports W_PROTO_KEY_DROPPED at that path (M1-01)",
     (_level, schema, template, path) => {
       const { value, findings } = parseWithFindings(schema, fill(template, PROTO_AND_SIBLING));
@@ -304,7 +304,7 @@ describe("parsing never pollutes a prototype and yields ordinary objects", () =>
     },
   );
 
-  it.fails.each(POLLUTION_ROWS)(
+  it.each(POLLUTION_ROWS)(
     "parseWithFindings of %s at %s stays ordinary through JSON and structuredClone, no pollution (M1-01)",
     (_label, _level, schema, template, path) => {
       const { value } = parseWithFindings(schema, fill(template, '"FutureGseKey":1'));
@@ -467,7 +467,7 @@ describe("__proto__ is dropped and reported at every depth (ADR-0011)", () => {
     },
   );
 
-  it.fails.each(DEPTH_ROWS)(
+  it.each(DEPTH_ROWS)(
     "parseWithFindings drops __proto__ in %s, keeps the sibling, and reports W_PROTO_KEY_DROPPED at the exact path (M1-01)",
     (_title, schema, json, path) => {
       const { value, findings } = parseWithFindings(schema, JSON.parse(json));
@@ -494,19 +494,16 @@ describe("__proto__ is dropped and reported at every depth (ADR-0011)", () => {
     expect(SequenceSchema.safeParse(input).success).toBe(true);
   });
 
-  it.fails(
-    "parseWithFindings leaves no own __proto__ anywhere in value, only ordinary objects, and reports every drop (M1-01)",
-    () => {
-      const { value, findings } = parseWithFindings(SequenceSchema, JSON.parse(EVERYWHERE_JSON));
-      const walked = walkModel(value);
-      expect(walked.protoPaths).toEqual([]);
-      expect(walked.extraordinary).toEqual([]);
-      const reported = findings
-        .filter((finding) => finding.ruleId === "W_PROTO_KEY_DROPPED")
-        .map((finding) => finding.path);
-      expect(new Set(reported)).toEqual(new Set(EVERYWHERE_PATHS));
-    },
-  );
+  it("parseWithFindings leaves no own __proto__ anywhere in value, only ordinary objects, and reports every drop (M1-01)", () => {
+    const { value, findings } = parseWithFindings(SequenceSchema, JSON.parse(EVERYWHERE_JSON));
+    const walked = walkModel(value);
+    expect(walked.protoPaths).toEqual([]);
+    expect(walked.extraordinary).toEqual([]);
+    const reported = findings
+      .filter((finding) => finding.ruleId === "W_PROTO_KEY_DROPPED")
+      .map((finding) => finding.path);
+    expect(new Set(reported)).toEqual(new Set(EVERYWHERE_PATHS));
+  });
 });
 
 describe("Loop children are rebuilt from parsed output, not the caller's input", () => {
@@ -536,7 +533,7 @@ describe("Loop children are rebuilt from parsed output, not the caller's input",
     );
   });
 
-  it.fails.each(LOOP_ROWS)(
+  it.each(LOOP_ROWS)(
     "a %s in the parsed model is a copy: mutating it leaves the input untouched (M1-01)",
     childIsACopy,
   );
@@ -587,7 +584,7 @@ describe("name-keyed records: __proto__ is refused, constructor and prototype ar
     },
   );
 
-  it.fails.each(RESERVED_MEMBER_ROWS)(
+  it.each(RESERVED_MEMBER_ROWS)(
     "a Collection %s member named %s is refused with E_RESERVED_NAME naming the member (M1-01)",
     (record, name, member) => {
       let thrown: unknown;
@@ -614,7 +611,7 @@ describe("name-keyed records: __proto__ is refused, constructor and prototype ar
     },
   );
 
-  it.fails.each(GAME_LEGAL_MEMBER_ROWS)(
+  it.each(GAME_LEGAL_MEMBER_ROWS)(
     "parseWithFindings carries a %s member named %s as an own data property, no E_RESERVED_NAME, Object.prototype unchanged (M1-01)",
     (record, name, member) => {
       const before = prototypeSnapshot();
@@ -647,7 +644,7 @@ describe("name-keyed records: __proto__ is refused, constructor and prototype ar
     },
   );
 
-  it.fails("Versions key __proto__ is refused with an issue at Versions.__proto__ (M1-01)", () => {
+  it("Versions key __proto__ is refused with an issue at Versions.__proto__ (M1-01)", () => {
     const { success, paths } = pathsOf(
       SequenceSchema,
       JSON.parse('{"MetaData":{},"Versions":{"__proto__":{}}}'),
@@ -818,7 +815,7 @@ describe("block union discriminates on Type", () => {
     expect(BlockSchema.safeParse(input).success).toBe(false);
   });
 
-  it.fails.each(MALFORMED)(
+  it.each(MALFORMED)(
     "a %s reports its failure at %s, never at a valid Type (M1-01)",
     (_block, field, input) => {
       const { success, paths } = pathsOf(BlockSchema, input);
@@ -865,7 +862,7 @@ describe("MetaData context keys are typed as version numbers", () => {
     },
   );
 
-  it.fails.each(ROUTE_ROWS)(
+  it.each(ROUTE_ROWS)(
     "MetaData.%s rejects %o as a version number, reported at that key (M1-01)",
     (key, value) => {
       const { success, paths } = pathsOf(MetaDataSchema, { [key]: value });
@@ -950,14 +947,11 @@ describe("SpecID identity (E_SPECID_INVALID)", () => {
     },
   );
 
-  it.fails.each([0, ...CLASS_IDS, ...SPEC_IDS])(
-    "checkSpecId accepts SpecID %o (M1-01)",
-    (specId) => {
-      expect(checkSpecId(specId)).toBeNull();
-    },
-  );
+  it.each([0, ...CLASS_IDS, ...SPEC_IDS])("checkSpecId accepts SpecID %o (M1-01)", (specId) => {
+    expect(checkSpecId(specId)).toBeNull();
+  });
 
-  it.fails.each(INVALID_SPEC_IDS)(
+  it.each(INVALID_SPEC_IDS)(
     "checkSpecId rejects SpecID %o with E_SPECID_INVALID naming the value (M1-01)",
     (specId) => {
       const finding = checkSpecId(specId);

@@ -1,5 +1,7 @@
 export * from "./statics";
 export * from "./integer-keys";
+export * from "./proto-key";
+export * from "./model";
 export * from "./blocks";
 export * from "./sequence";
 export * from "./variable";

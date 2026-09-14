@@ -1,10 +1,12 @@
 import type { ZodType } from "zod";
 
-import { NotImplementedError } from "../errors";
+import { CollectionSchema } from "./collection";
+import { copyModelValue, dottedPath, type ModelPath } from "./model";
+import { PROTO_KEY } from "./proto-key";
 
 /**
  * Parse with reported findings — the seam for ADR-0011 (Proposed, amended
- * twice on 2026-09-13).
+ * three times).
  *
  * - An own `__proto__` key is dropped from the parsed model and reported as
  *   `W_PROTO_KEY_DROPPED`, never silently, at **every depth** of the imported
@@ -21,7 +23,11 @@ import { NotImplementedError } from "../errors";
  * - The parsed model is made of ordinary objects (prototype `Object.prototype`)
  *   and never shares objects with the caller's input.
  *
- * Seams stubbed by M1-01T; implemented by M1-01.
+ * How: the input is deep-copied by `copyModelValue` first, which builds
+ * ordinary objects, drops each own `__proto__` and reports its path; the
+ * schema then parses the copy. The drop happens before zod sees the value, so
+ * it is the same at a modelled level, inside a `z.unknown()` field and inside
+ * an unknown key.
  */
 
 /** A finding raised while parsing, e.g. `W_PROTO_KEY_DROPPED`. */
@@ -57,12 +63,42 @@ export class ReservedNameError extends Error {
   }
 }
 
+/** The name-keyed records of a Collection payload (`docs/GSE_FORMAT.md` §3). */
+const COLLECTION_MEMBER_RECORDS: readonly string[] = ["Sequences", "Variables", "Macros"];
+
+/** `Sequences.__proto__`, `Variables.__proto__`, `Macros.__proto__` — a member name, not a structural key. */
+function isReservedMemberPath(schema: ZodType, path: ModelPath): boolean {
+  return (
+    schema === (CollectionSchema as ZodType) &&
+    path.length === 2 &&
+    COLLECTION_MEMBER_RECORDS.includes(String(path[0]))
+  );
+}
+
 /**
  * Parse `input` with `schema`, returning the model and every finding raised.
  *
  * @throws ReservedNameError for a Collection member named `__proto__`.
- * @throws NotImplementedError until M1-01.
+ * @throws ZodError when the sanitised input does not match `schema`.
  */
-export function parseWithFindings<T>(_schema: ZodType<T>, _input: unknown): ParsedWithFindings<T> {
-  throw new NotImplementedError("M1-01", "parseWithFindings()");
+export function parseWithFindings<T>(schema: ZodType<T>, input: unknown): ParsedWithFindings<T> {
+  const findings: SchemaFinding[] = [];
+  const sanitised = copyModelValue(input, [], {
+    onProtoKey: (path) => {
+      const dotted = dottedPath(path);
+      if (isReservedMemberPath(schema, path)) {
+        throw new ReservedNameError(
+          dotted,
+          `E_RESERVED_NAME: a Collection member cannot be named "${PROTO_KEY}" (${dotted})`,
+        );
+      }
+      findings.push({
+        ruleId: "W_PROTO_KEY_DROPPED",
+        severity: "warning",
+        path: dotted,
+        message: `Dropped the own "${PROTO_KEY}" key at ${dotted}: a GSE model never carries one (ADR-0011)`,
+      });
+    },
+  });
+  return { value: schema.parse(sanitised), findings };
 }

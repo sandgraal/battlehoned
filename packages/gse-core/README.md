@@ -88,12 +88,32 @@ is deliberately open where the vocabulary is:
 | Secure button `type` | any string     | `SECURE_BUTTON_TYPES` (5)       | `isKnownSecureButtonType`  | `W_UNKNOWN_SECURE_TYPE`   |
 | `StepFunction`       | any string     | `STEP_FUNCTIONS` (4)            | `isKnownStepFunction`      | `W_UNKNOWN_STEP_FUNCTION` |
 
-`BlockSchema` is `KnownBlockSchema` (a discriminated union over the six
-documented kinds) unioned with `UnknownBlockSchema`, a loose passthrough that
-is *refused* when `Type` is one of the six. That refusal is the important
-half: an `If` block missing its true branch fails the known schema and must
-fail the catch-all too, rather than sliding through as an "unknown" block and
-losing its error.
+`BlockSchema` dispatches on `Type`: one of the six documented kinds is parsed
+by `KnownBlockSchema` (a discriminated union), anything else by
+`UnknownBlockSchema`, a loose passthrough. The dispatch is explicit rather
+than a `z.union` so a malformed known block reports its own schema's issue at
+the offending field (`Clicks`, `1.Clicks`) and never a union-level complaint
+about a `Type` that was valid: an `If` block missing its true branch fails
+with `1`, rather than sliding through as an "unknown" block and losing its
+error. A Loop block is rebuilt from its parsed children, so the model never
+holds a reference into the caller's input.
+
+## Design note: `__proto__` is dropped visibly, never carried (ADR-0011)
+
+`parseWithFindings(schema, input)` is the seam every import goes through. It
+deep-copies the input into ordinary objects first — dropping an own
+`__proto__` key at any depth and reporting each as `W_PROTO_KEY_DROPPED` with
+its dotted path — and parses the copy. A Collection member named `__proto__`
+is refused with `ReservedNameError` (`E_RESERVED_NAME`); `constructor` and
+`prototype` are names GSE lets a player use and are carried as own data
+properties. A `Versions` key that is not a canonical integer, `__proto__`
+included, is refused at `Versions.<key>`.
+
+Copy or update a model only through `cloneModel` and `mergeModel`. Both build
+objects with `Object.fromEntries`, never assign through a prototype chain, and
+are graded against the `__proto__` and `constructor.prototype` payloads; a
+hand-written recursive copy that assigns keys by bracket pollutes
+`Object.prototype` through a kept `constructor` member (M1-09 lints for it).
 
 TypeScript cannot express "a string that is not one of these six", so
 narrowing a `GseBlock` on `Type` leaves `UnknownBlock` in the union. The

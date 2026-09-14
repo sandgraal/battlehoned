@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { ActionsSchema } from "./blocks";
 import { integerKeyedRecord } from "./integer-keys";
+import { refusingOwnProtoKey } from "./proto-key";
 import { CONTEXT_KEYS, StepFunctionSchema } from "./statics";
 
 /**
@@ -9,9 +10,16 @@ import { CONTEXT_KEYS, StepFunctionSchema } from "./statics";
  * Every object is loose: unknown keys ride along and are re-emitted.
  */
 
+/**
+ * A `Versions` key: a non-negative integer (`Storage.lua:1218
+ * contextVersionPriority` reads these straight into `Versions[n]`). Never
+ * fractional, never negative; any value is accepted, sparse maps are legal.
+ */
+const VersionNumberSchema = z.number().int().nonnegative();
+
 const contextVersionKeys = Object.fromEntries(
-  CONTEXT_KEYS.map((key) => [key, z.number().optional()]),
-) as Record<(typeof CONTEXT_KEYS)[number], z.ZodOptional<z.ZodNumber>>;
+  CONTEXT_KEYS.map((key) => [key, VersionNumberSchema.optional()]),
+) as Record<(typeof CONTEXT_KEYS)[number], z.ZodOptional<typeof VersionNumberSchema>>;
 
 /**
  * `MetaData` (§2.1).
@@ -27,7 +35,7 @@ export const MetaDataSchema = z.looseObject({
   /** A spec id, a class id 1–13, or 0 for Global. See `@gse/wow-data`. */
   SpecID: z.number().optional(),
   /** The version used when no context matches. */
-  Default: z.number().optional(),
+  Default: VersionNumberSchema.optional(),
   GSEVersion: z.number().optional(),
   Help: z.string().optional(),
   /** Markdown, written by gse.tools only. When present, `Help` is read-only in game. */
@@ -91,11 +99,16 @@ export type Version = z.infer<typeof VersionSchema>;
  * `Versions` is a CBOR map with unsigned-integer keys and may be sparse. It is
  * modelled as a record keyed by the canonical decimal spelling of the integer;
  * see `src/schema/integer-keys.ts` and the package README for why, and for the
- * helper that converts back at the codec boundary.
+ * helper that converts back at the codec boundary. A key that is not a
+ * canonical integer — `"1.5"`, `"constructor"`, `"__proto__"` — is refused
+ * with an issue at `Versions.<key>` (ADR-0011).
  */
 export const SequenceSchema = z.looseObject({
   MetaData: MetaDataSchema,
-  Versions: integerKeyedRecord(VersionSchema),
+  Versions: refusingOwnProtoKey(
+    integerKeyedRecord(VersionSchema),
+    "GSE integer-map keys must be canonical non-negative integers",
+  ),
   /** Defaulted to `{}` by GSE and never populated by the addon. */
   WeakAuras: z.unknown().optional(),
   /** Observed in delta fixtures; preserved verbatim. */

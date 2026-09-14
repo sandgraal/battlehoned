@@ -190,24 +190,6 @@ export const EmbedBlockSchema = z.looseObject({
   Sequence: z.string().optional(),
 });
 
-/**
- * A Loop block's integer keys are its children; its string keys are config.
- * The object schema cannot express that, so the children are validated here.
- */
-function checkLoopChildren(block: Record<string, unknown>, ctx: z.RefinementCtx): void {
-  if (block["Type"] !== "Loop") return;
-  for (const key of integerKeys(block)) {
-    const result = BlockSchema.safeParse(block[String(key)]);
-    if (!result.success) {
-      ctx.addIssue({
-        code: "custom",
-        path: [String(key)],
-        message: `Loop child [${key}] is not a valid GSE block`,
-      });
-    }
-  }
-}
-
 /** The six documented kinds, discriminated on `Type`. */
 export const KnownBlockSchema = z.discriminatedUnion("Type", [
   ActionBlockSchema,
@@ -222,6 +204,8 @@ export const KnownBlockSchema = z.discriminatedUnion("Type", [
  * The catch-all. The refinement is what keeps it from swallowing a *malformed*
  * known block: an `If` missing its true branch fails `KnownBlockSchema` and
  * must fail here too, or the error would disappear into a passthrough.
+ * `AnyBlockSchema` never routes a known `Type` here, so the refinement guards
+ * direct users of this schema.
  */
 export const UnknownBlockSchema = z
   .looseObject({ Type: z.string() })
@@ -229,9 +213,63 @@ export const UnknownBlockSchema = z
     message: "block has a known Type and must match that type's schema",
   });
 
-const AnyBlockSchema = z
-  .union([KnownBlockSchema, UnknownBlockSchema])
-  .superRefine(checkLoopChildren);
+const blockTypeOf = (input: unknown): unknown =>
+  input !== null && typeof input === "object" ? (input as { Type?: unknown }).Type : undefined;
+
+/** Re-raise an inner schema's issue on the outer context, its path prefixed by `prefix`. */
+function reissue(ctx: z.RefinementCtx, issue: z.core.$ZodIssue, prefix: PropertyKey[]): void {
+  ctx.addIssue({ ...issue, path: [...prefix, ...issue.path] });
+}
+
+/**
+ * A Loop block's integer keys are its children; its string keys are config.
+ * The object schema cannot express that, so the children are parsed here and
+ * the block is rebuilt from the parsed children — never from the caller's
+ * input, so the model shares nothing with it and every child has been through
+ * `BlockSchema` (an own `__proto__` dropped, a malformed child refused with
+ * its issue at `<key>.<field>`).
+ */
+function rebuildLoop(
+  input: Record<string, unknown>,
+  parsed: Record<string, unknown>,
+  ctx: z.RefinementCtx,
+): GseBlock {
+  const children = new Map<string, GseBlock>();
+  let failed = false;
+  for (const key of integerKeys(input)) {
+    const child = BlockSchema.safeParse(input[String(key)]);
+    if (child.success) {
+      children.set(String(key), child.data);
+      continue;
+    }
+    failed = true;
+    for (const issue of child.error.issues) reissue(ctx, issue, [String(key)]);
+  }
+  if (failed) return z.NEVER;
+  return Object.fromEntries(
+    Object.entries(parsed).map(([key, value]) =>
+      children.has(key) ? [key, children.get(key)] : [key, value],
+    ),
+  ) as GseBlock;
+}
+
+/**
+ * Dispatch on `Type`: one of the six documented kinds goes to
+ * `KnownBlockSchema`, anything else to `UnknownBlockSchema`. Explicit dispatch
+ * rather than `z.union` so a malformed known block reports its own schema's
+ * issue at the offending field (`Clicks`, `1.Clicks`, …) and never a
+ * union-level complaint about a `Type` that was valid.
+ */
+const AnyBlockSchema: z.ZodType<GseBlock> = z.unknown().transform((input, ctx): GseBlock => {
+  const schema = isKnownBlockType(blockTypeOf(input)) ? KnownBlockSchema : UnknownBlockSchema;
+  const result = schema.safeParse(input);
+  if (!result.success) {
+    for (const issue of result.error.issues) reissue(ctx, issue, []);
+    return z.NEVER;
+  }
+  if (result.data.Type !== "Loop") return result.data;
+  return rebuildLoop(input as Record<string, unknown>, result.data, ctx);
+});
 
 /** An `Actions` array — a CBOR array, never an integer-keyed map. */
 export const ActionsSchema = z.array(BlockSchema);
