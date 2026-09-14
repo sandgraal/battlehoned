@@ -1,0 +1,54 @@
+{
+  "1": {
+    "name": "Warrior",
+    "slug": "warrior"
+  },
+  "2": {
+    "name": "Paladin",
+    "slug": "paladin"
+  },
+  "3": {
+    "name": "Hunter",
+    "slug": "hunter"
+  },
+  "4": {
+    "name": "Rogue",
+    "slug": "rogue"
+  },
+  "5": {
+    "name": "Priest",
+    "slug": "priest"
+  },
+  "6": {
+    "name": "Death Knight",
+    "slug": "death-knight"
+  },
+  "7": {
+    "name": "Shaman",
+    "slug": "shaman"
+  },
+  "8": {
+    "name": "Mage",
+    "slug": "mage"
+  },
+  "9": {
+    "name": "Warlock",
+    "slug": "warlock"
+  },
+  "10": {
+    "name": "Monk",
+    "slug": "monk"
+  },
+  "11": {
+    "name": "Druid",
+    "slug": "druid"
+  },
+  "12": {
+    "name": "Demon Hunter",
+    "slug": "demon-hunter"
+  },
+  "13": {
+    "name": "Evoker",
+    "slug": "evoker"
+  }
+}

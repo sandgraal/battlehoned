@@ -39,9 +39,13 @@ sentence on what blocked confirmation.
 - **Use:** classes, specs, spells, learn levels, icons per patch (ADR-0007).
 - **Tables used:** `ChrClasses`, `ChrSpecialization`, `SkillLineAbility`,
   `SpellLevels`, `SpecializationSpells`, `SpellName`, `SpellMisc` (icon
-  file data id), and `ManifestInterfaceData` (file id → file name, for
-  icons). Column names and the join for "spells for spec S at level N" are
-  confirmed below (2026-09-13, build `12.1.0.69814`).
+  file data id), `SkillLine` and `SkillRaceClassInfo` (to identify each
+  class's kit `SkillLine` authoritatively — added by M3-01, 2026-09-14,
+  see step 2 and the breakage log), and `ManifestInterfaceData` (file id →
+  file name, for icons; not read by M3-01, which stores the icon file id
+  and resolves the name at render time). Column names and the join for
+  "spells for spec S at level N" are confirmed below (2026-09-13, build
+  `12.1.0.69814`).
 - **Current live retail build (2026-09-13):** `12.1.0.69814` (Midnight).
   Confirmed two ways: `https://wago.tools/builds` lists per-product builds
   (`product: "wow"` = live retail, `"wowt"` = PTR, `"wowxptr"` = experimental
@@ -155,7 +159,17 @@ Given `SpecID` S (e.g. `70` = Retribution):
    `SkillLine 800` with 47 rows against a next-highest of 16 — an
    unambiguous majority. Verified by inspecting the resulting spell names
    (Lay on Hands, Crusader Strike, Divine Shield, Judgment, Holy Shock,
-   Consecration, …) — all genuine Paladin abilities.
+   Consecration, …) — all genuine Paladin abilities. **Superseded for M3-01
+   (2026-09-14):** the exact-`ClassMask` majority vote is only decisive for a
+   few classes and picks the wrong line for others (Hunter/Priest/Druid get
+   the shared placeholder line 810, Evoker the Dracthyr racial line 2808 —
+   see the 2026-09-14 breakage-log entry). The M3-01 generator
+   (`scripts/build-from-wago.ts`) instead reads the kit line authoritatively:
+   `SkillRaceClassInfo` rows with `ClassMask == classBit` joined to
+   `SkillLine`, keeping the one whose `CategoryID == 7` ("Class Skills") and
+   whose `DisplayName_lang` equals the class name (which also separates Death
+   Knight's kit 796 from its Runeforging line 960, both category 7). This adds
+   two DB2 tables to the pipeline: `SkillLine` and `SkillRaceClassInfo`.
 3. **Class-baseline spells.** Every `SkillLineAbility` row with `SkillLine
    == that class SkillLine` — **do not also filter by `ClassMask ==
    classBit`** here (see ambiguity below; several core leveling spells
@@ -593,3 +607,4 @@ until M3-02 adds a resolution rule for duplicate names.
 | 2026-09-13 | Research | M3-00 completed: no rate limit or CAPTCHA actually hit against wago.tools with a plain `curl` + browser User-Agent (the earlier terminated run may have used a client wago.tools' Cloudflare rules treat differently, e.g. `WebFetch`, which independently returned HTTP 403 against wago.tools and wowdev.wiki in this run too) | this ticket's evidence, `packages/wow-data/scripts/research/derive_spec_spells.py` | Prefer `curl` with a normal User-Agent (or a rendered browser) over `WebFetch` for wago.tools/wowdev.wiki; `WebFetch` works fine for github.com, blizzard.com, and most other sources used here |
 | 2026-09-13 | wago.tools | `SkillLineAbility.ClassMask` is `0` (not the class bit) on ~29% of a class's own `SkillLine` rows, including core leveling spells (Judgment, Flash of Light, Hammer of Justice, Consecration for Paladin/SkillLine 800) | `packages/wow-data/scripts/research/derive_spec_spells.py` output against build `12.1.0.69814` | Filter the class-baseline spell list by `SkillLine` only, not by `SkillLine` **and** `ClassMask`; `ClassMask` is still useful for identifying which `SkillLine` is the class's in the first place (majority vote) |
 | 2026-09-13 | wago.tools | Several spells relevant to one spec exist as two distinct `SpellID`s with the same name and different (or absent) learn levels, with `SupercedesSpell = 0` on both — the DB2 columns alone do not say which is "the current one" (e.g. `Judgment` 20271@lvl3 vs. 327977@lvl8 for Retribution Paladin; an independent leveling guide corroborates lvl3) | `derive_spec_spells.py` "Duplicate names" output, cross-checked against `icy-veins.com/wow/retribution-paladin-leveling-guide` | M3-02 needs an explicit duplicate-resolution rule (e.g. prefer the row also referenced by `SpecializationSpells`, or the one an independent guide corroborates) before trusting "one row per spell name" |
+| 2026-09-14 | wago.tools | The recipe step-2 exact-`ClassMask` majority vote (validated on Paladin/Warrior in M3-00) picks the **wrong** class kit `SkillLine` for four classes at build `12.1.0.69814`: Hunter, Priest and Druid resolve to the shared placeholder line **810** (whose rows are unnamed `?` entries), and Evoker to the Dracthyr racial line **2808** instead of Evoker's **2810** — the real kit lines (795/804/798/2810) carry most rows as `ClassMask = 0`, so they lose the exact-mask count. | M3-01 generator run + `SkillLine`/`SkillRaceClassInfo` inspection (build `12.1.0.69814`) | M3-01 detects the kit line authoritatively from `SkillRaceClassInfo` × `SkillLine` (`CategoryID == 7` "Class Skills", `DisplayName_lang` == class name), not by vote. Adds `SkillLine` + `SkillRaceClassInfo` to the pipeline's tables. Correct for all 13 classes, cross-checked against a known anchor ability per class. |

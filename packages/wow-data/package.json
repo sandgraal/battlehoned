@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "fetch": "node scripts/build-from-wago.ts"
+    "fetch": "node scripts/build-from-wago.ts fetch",
+    "generate": "node scripts/build-from-wago.ts generate"
   },
   "devDependencies": {
     "@gse/eslint-config": "workspace:*",

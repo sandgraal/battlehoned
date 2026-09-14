@@ -1,0 +1,202 @@
+{
+  "62": {
+    "classId": 8,
+    "name": "Arcane",
+    "role": "damage"
+  },
+  "63": {
+    "classId": 8,
+    "name": "Fire",
+    "role": "damage"
+  },
+  "64": {
+    "classId": 8,
+    "name": "Frost",
+    "role": "damage"
+  },
+  "65": {
+    "classId": 2,
+    "name": "Holy",
+    "role": "healer"
+  },
+  "66": {
+    "classId": 2,
+    "name": "Protection",
+    "role": "tank"
+  },
+  "70": {
+    "classId": 2,
+    "name": "Retribution",
+    "role": "damage"
+  },
+  "71": {
+    "classId": 1,
+    "name": "Arms",
+    "role": "damage"
+  },
+  "72": {
+    "classId": 1,
+    "name": "Fury",
+    "role": "damage"
+  },
+  "73": {
+    "classId": 1,
+    "name": "Protection",
+    "role": "tank"
+  },
+  "102": {
+    "classId": 11,
+    "name": "Balance",
+    "role": "damage"
+  },
+  "103": {
+    "classId": 11,
+    "name": "Feral",
+    "role": "damage"
+  },
+  "104": {
+    "classId": 11,
+    "name": "Guardian",
+    "role": "tank"
+  },
+  "105": {
+    "classId": 11,
+    "name": "Restoration",
+    "role": "healer"
+  },
+  "250": {
+    "classId": 6,
+    "name": "Blood",
+    "role": "tank"
+  },
+  "251": {
+    "classId": 6,
+    "name": "Frost",
+    "role": "damage"
+  },
+  "252": {
+    "classId": 6,
+    "name": "Unholy",
+    "role": "damage"
+  },
+  "253": {
+    "classId": 3,
+    "name": "Beast Mastery",
+    "role": "damage"
+  },
+  "254": {
+    "classId": 3,
+    "name": "Marksmanship",
+    "role": "damage"
+  },
+  "255": {
+    "classId": 3,
+    "name": "Survival",
+    "role": "damage"
+  },
+  "256": {
+    "classId": 5,
+    "name": "Discipline",
+    "role": "healer"
+  },
+  "257": {
+    "classId": 5,
+    "name": "Holy",
+    "role": "healer"
+  },
+  "258": {
+    "classId": 5,
+    "name": "Shadow",
+    "role": "damage"
+  },
+  "259": {
+    "classId": 4,
+    "name": "Assassination",
+    "role": "damage"
+  },
+  "260": {
+    "classId": 4,
+    "name": "Outlaw",
+    "role": "damage"
+  },
+  "261": {
+    "classId": 4,
+    "name": "Subtlety",
+    "role": "damage"
+  },
+  "262": {
+    "classId": 7,
+    "name": "Elemental",
+    "role": "damage"
+  },
+  "263": {
+    "classId": 7,
+    "name": "Enhancement",
+    "role": "damage"
+  },
+  "264": {
+    "classId": 7,
+    "name": "Restoration",
+    "role": "healer"
+  },
+  "265": {
+    "classId": 9,
+    "name": "Affliction",
+    "role": "damage"
+  },
+  "266": {
+    "classId": 9,
+    "name": "Demonology",
+    "role": "damage"
+  },
+  "267": {
+    "classId": 9,
+    "name": "Destruction",
+    "role": "damage"
+  },
+  "268": {
+    "classId": 10,
+    "name": "Brewmaster",
+    "role": "tank"
+  },
+  "269": {
+    "classId": 10,
+    "name": "Windwalker",
+    "role": "damage"
+  },
+  "270": {
+    "classId": 10,
+    "name": "Mistweaver",
+    "role": "healer"
+  },
+  "577": {
+    "classId": 12,
+    "name": "Havoc",
+    "role": "damage"
+  },
+  "581": {
+    "classId": 12,
+    "name": "Vengeance",
+    "role": "tank"
+  },
+  "1467": {
+    "classId": 13,
+    "name": "Devastation",
+    "role": "damage"
+  },
+  "1468": {
+    "classId": 13,
+    "name": "Preservation",
+    "role": "healer"
+  },
+  "1473": {
+    "classId": 13,
+    "name": "Augmentation",
+    "role": "damage"
+  },
+  "1480": {
+    "classId": 12,
+    "name": "Devourer",
+    "role": "damage"
+  }
+}

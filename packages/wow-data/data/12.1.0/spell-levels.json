@@ -1,0 +1,4110 @@
+{
+  "17": {
+    "level": 4,
+    "classId": 5
+  },
+  "53": {
+    "level": 12,
+    "specId": 261
+  },
+  "66": {
+    "level": null,
+    "classId": 8
+  },
+  "71": {
+    "level": 10,
+    "specId": 73
+  },
+  "100": {
+    "level": 2,
+    "classId": 1
+  },
+  "116": {
+    "level": 1,
+    "classId": 8
+  },
+  "118": {
+    "level": 10,
+    "classId": 8
+  },
+  "120": {
+    "level": 18,
+    "classId": 8
+  },
+  "122": {
+    "level": 3,
+    "classId": 8
+  },
+  "126": {
+    "level": 17,
+    "classId": 9
+  },
+  "130": {
+    "level": 9,
+    "classId": 8
+  },
+  "133": {
+    "level": 10,
+    "specId": 63
+  },
+  "136": {
+    "level": 5,
+    "classId": 3
+  },
+  "172": {
+    "level": 2,
+    "classId": 9
+  },
+  "339": {
+    "level": 4,
+    "classId": 11
+  },
+  "348": {
+    "level": null,
+    "specId": 267
+  },
+  "355": {
+    "level": 8,
+    "classId": 1
+  },
+  "408": {
+    "level": 13,
+    "classId": 4
+  },
+  "453": {
+    "level": 18,
+    "classId": 5
+  },
+  "465": {
+    "level": null,
+    "classId": 2
+  },
+  "498": {
+    "level": 26,
+    "specId": 65
+  },
+  "527": {
+    "level": 10,
+    "specId": 256
+  },
+  "546": {
+    "level": 33,
+    "classId": 7
+  },
+  "556": {
+    "level": 32,
+    "classId": 7
+  },
+  "585": {
+    "level": 1,
+    "classId": 5
+  },
+  "589": {
+    "level": 2,
+    "classId": 5
+  },
+  "633": {
+    "level": 14,
+    "classId": 2
+  },
+  "642": {
+    "level": 10,
+    "classId": 2
+  },
+  "674": {
+    "level": null,
+    "specId": 251
+  },
+  "686": {
+    "level": 1,
+    "classId": 9
+  },
+  "688": {
+    "level": 3,
+    "classId": 9
+  },
+  "691": {
+    "level": 23,
+    "classId": 9
+  },
+  "697": {
+    "level": 10,
+    "classId": 9
+  },
+  "698": {
+    "level": 33,
+    "classId": 9
+  },
+  "702": {
+    "level": 6,
+    "classId": 9
+  },
+  "703": {
+    "level": 11,
+    "specId": 259
+  },
+  "768": {
+    "level": 5,
+    "classId": 11
+  },
+  "781": {
+    "level": 4,
+    "classId": 3
+  },
+  "783": {
+    "level": 10,
+    "classId": 11
+  },
+  "853": {
+    "level": 5,
+    "classId": 2
+  },
+  "883": {
+    "level": 5,
+    "classId": 3
+  },
+  "921": {
+    "level": 24,
+    "classId": 4
+  },
+  "982": {
+    "level": 5,
+    "classId": 3
+  },
+  "1022": {
+    "level": null,
+    "classId": 2
+  },
+  "1044": {
+    "level": 22,
+    "classId": 2
+  },
+  "1098": {
+    "level": 21,
+    "classId": 9
+  },
+  "1126": {
+    "level": 9,
+    "classId": 11
+  },
+  "1161": {
+    "level": 16,
+    "specId": 73
+  },
+  "1178": {
+    "level": 1,
+    "classId": 11
+  },
+  "1329": {
+    "level": 12,
+    "specId": 259
+  },
+  "1449": {
+    "level": 6,
+    "classId": 8
+  },
+  "1459": {
+    "level": 8,
+    "classId": 8
+  },
+  "1462": {
+    "level": 5,
+    "classId": 3
+  },
+  "1464": {
+    "level": 1,
+    "classId": 1
+  },
+  "1494": {
+    "level": 4,
+    "classId": 3
+  },
+  "1515": {
+    "level": 5,
+    "classId": 3
+  },
+  "1543": {
+    "level": 19,
+    "classId": 3
+  },
+  "1680": {
+    "level": 9,
+    "classId": 1
+  },
+  "1706": {
+    "level": 12,
+    "classId": 5
+  },
+  "1715": {
+    "level": 4,
+    "classId": 1
+  },
+  "1725": {
+    "level": 28,
+    "classId": 4
+  },
+  "1752": {
+    "level": 1,
+    "classId": 4
+  },
+  "1766": {
+    "level": 6,
+    "classId": 4
+  },
+  "1784": {
+    "level": 3,
+    "classId": 4
+  },
+  "1804": {
+    "level": 14,
+    "classId": 4
+  },
+  "1833": {
+    "level": 3,
+    "classId": 4
+  },
+  "1850": {
+    "level": 6,
+    "classId": 11
+  },
+  "1856": {
+    "level": 17,
+    "classId": 4
+  },
+  "1860": {
+    "level": 25,
+    "classId": 4
+  },
+  "1943": {
+    "level": 13,
+    "specId": 259
+  },
+  "1953": {
+    "level": 4,
+    "classId": 8
+  },
+  "1966": {
+    "level": 12,
+    "classId": 4
+  },
+  "2006": {
+    "level": 10,
+    "classId": 5
+  },
+  "2008": {
+    "level": 13,
+    "classId": 7
+  },
+  "2061": {
+    "level": 3,
+    "classId": 5
+  },
+  "2094": {
+    "level": 39,
+    "classId": 4
+  },
+  "2096": {
+    "level": 14,
+    "classId": 5
+  },
+  "2098": {
+    "level": 22,
+    "specId": 260
+  },
+  "2139": {
+    "level": 7,
+    "classId": 8
+  },
+  "2484": {
+    "level": 5,
+    "classId": 7
+  },
+  "2565": {
+    "level": 6,
+    "classId": 1
+  },
+  "2641": {
+    "level": 5,
+    "classId": 3
+  },
+  "2645": {
+    "level": 10,
+    "classId": 7
+  },
+  "2818": {
+    "level": null,
+    "classId": 4
+  },
+  "2825": {
+    "level": 48,
+    "classId": 7
+  },
+  "2836": {
+    "level": 19,
+    "classId": 4
+  },
+  "2983": {
+    "level": 5,
+    "classId": 4
+  },
+  "3025": {
+    "level": 1,
+    "classId": 11
+  },
+  "3127": {
+    "level": 1,
+    "classId": 1
+  },
+  "3408": {
+    "level": 10,
+    "classId": 4
+  },
+  "3561": {
+    "level": 21,
+    "classId": 8
+  },
+  "3562": {
+    "level": 21,
+    "classId": 8
+  },
+  "3563": {
+    "level": 21,
+    "classId": 8
+  },
+  "3565": {
+    "level": 21,
+    "classId": 8
+  },
+  "3566": {
+    "level": 21,
+    "classId": 8
+  },
+  "3567": {
+    "level": 21,
+    "classId": 8
+  },
+  "3714": {
+    "level": 27,
+    "classId": 6
+  },
+  "4987": {
+    "level": 10,
+    "specId": 65
+  },
+  "5176": {
+    "level": 1,
+    "classId": 11
+  },
+  "5215": {
+    "level": 13,
+    "classId": 11
+  },
+  "5221": {
+    "level": 5,
+    "classId": 11
+  },
+  "5225": {
+    "level": 1,
+    "classId": 11
+  },
+  "5277": {
+    "level": 21,
+    "classId": 4
+  },
+  "5301": {
+    "level": 12,
+    "specId": 73
+  },
+  "5308": {
+    "level": 10,
+    "specId": 72
+  },
+  "5374": {
+    "level": null,
+    "classId": 4
+  },
+  "5384": {
+    "level": 6,
+    "classId": 3
+  },
+  "5420": {
+    "level": null,
+    "classId": 11
+  },
+  "5421": {
+    "level": 1,
+    "classId": 11
+  },
+  "5487": {
+    "level": 8,
+    "classId": 11
+  },
+  "5502": {
+    "level": 10,
+    "classId": 2
+  },
+  "5697": {
+    "level": 18,
+    "classId": 9
+  },
+  "5761": {
+    "level": 54,
+    "classId": 4
+  },
+  "5782": {
+    "level": 5,
+    "classId": 9
+  },
+  "5784": {
+    "level": null,
+    "classId": 9
+  },
+  "5938": {
+    "level": 32,
+    "classId": 4
+  },
+  "6196": {
+    "level": 14,
+    "classId": 7
+  },
+  "6197": {
+    "level": 43,
+    "specId": 254
+  },
+  "6201": {
+    "level": 7,
+    "classId": 9
+  },
+  "6552": {
+    "level": 7,
+    "classId": 1
+  },
+  "6673": {
+    "level": 10,
+    "classId": 1
+  },
+  "6770": {
+    "level": 11,
+    "classId": 4
+  },
+  "6795": {
+    "level": 9,
+    "classId": 11
+  },
+  "6940": {
+    "level": 41,
+    "classId": 2
+  },
+  "6991": {
+    "level": 5,
+    "classId": 3
+  },
+  "7328": {
+    "level": 13,
+    "classId": 2
+  },
+  "8004": {
+    "level": 4,
+    "classId": 7
+  },
+  "8647": {
+    "level": 49,
+    "classId": 10
+  },
+  "8676": {
+    "level": 7,
+    "classId": 4
+  },
+  "8679": {
+    "level": 23,
+    "classId": 4
+  },
+  "8921": {
+    "level": 2,
+    "classId": 11
+  },
+  "8936": {
+    "level": 3,
+    "classId": 11
+  },
+  "10059": {
+    "level": 24,
+    "classId": 8
+  },
+  "10326": {
+    "level": null,
+    "classId": 2
+  },
+  "10444": {
+    "level": 1,
+    "classId": 7
+  },
+  "11416": {
+    "level": 24,
+    "classId": 8
+  },
+  "11417": {
+    "level": 24,
+    "classId": 8
+  },
+  "11418": {
+    "level": 24,
+    "classId": 8
+  },
+  "11419": {
+    "level": 24,
+    "classId": 8
+  },
+  "11420": {
+    "level": 24,
+    "classId": 8
+  },
+  "12846": {
+    "level": 10,
+    "specId": 63
+  },
+  "13819": {
+    "level": null,
+    "classId": 2
+  },
+  "13877": {
+    "level": 13,
+    "specId": 260
+  },
+  "15286": {
+    "level": 25,
+    "specId": 258
+  },
+  "15407": {
+    "level": 10,
+    "specId": 258
+  },
+  "15487": {
+    "level": 26,
+    "specId": 258
+  },
+  "16870": {
+    "level": 10,
+    "classId": 11
+  },
+  "16949": {
+    "level": 16,
+    "specId": 103
+  },
+  "16974": {
+    "level": 30,
+    "specId": 103
+  },
+  "17057": {
+    "level": null,
+    "classId": 11
+  },
+  "17364": {
+    "level": 10,
+    "specId": 263
+  },
+  "18499": {
+    "level": 12,
+    "classId": 1
+  },
+  "18960": {
+    "level": 22,
+    "classId": 11
+  },
+  "19750": {
+    "level": 4,
+    "classId": 2
+  },
+  "19878": {
+    "level": 4,
+    "classId": 3
+  },
+  "19879": {
+    "level": 4,
+    "classId": 3
+  },
+  "19880": {
+    "level": 4,
+    "classId": 3
+  },
+  "19882": {
+    "level": 4,
+    "classId": 3
+  },
+  "19883": {
+    "level": 4,
+    "classId": 3
+  },
+  "19884": {
+    "level": 4,
+    "classId": 3
+  },
+  "19885": {
+    "level": 4,
+    "classId": 3
+  },
+  "20243": {
+    "level": 10,
+    "specId": 73
+  },
+  "20271": {
+    "level": 3,
+    "classId": 2
+  },
+  "20484": {
+    "level": 19,
+    "classId": 11
+  },
+  "20608": {
+    "level": 8,
+    "classId": 7
+  },
+  "20707": {
+    "level": 14,
+    "classId": 9
+  },
+  "20711": {
+    "level": 15,
+    "specId": 257
+  },
+  "20719": {
+    "level": 1,
+    "classId": 11
+  },
+  "21178": {
+    "level": 1,
+    "classId": 11
+  },
+  "21562": {
+    "level": 6,
+    "classId": 5
+  },
+  "22482": {
+    "level": 1,
+    "classId": 4
+  },
+  "22568": {
+    "level": 7,
+    "classId": 11
+  },
+  "22812": {
+    "level": 10,
+    "classId": 11
+  },
+  "23161": {
+    "level": null,
+    "classId": 9
+  },
+  "23214": {
+    "level": null,
+    "classId": 2
+  },
+  "23922": {
+    "level": 3,
+    "classId": 1
+  },
+  "24275": {
+    "level": null,
+    "classId": 2
+  },
+  "25504": {
+    "level": null,
+    "classId": 7
+  },
+  "25780": {
+    "level": 10,
+    "specId": 66
+  },
+  "25912": {
+    "level": null,
+    "classId": 2
+  },
+  "25914": {
+    "level": 19,
+    "classId": 2
+  },
+  "26573": {
+    "level": 6,
+    "classId": 2
+  },
+  "27576": {
+    "level": null,
+    "classId": 4
+  },
+  "28271": {
+    "level": 25,
+    "classId": 8
+  },
+  "28272": {
+    "level": 25,
+    "classId": 8
+  },
+  "29722": {
+    "level": 10,
+    "specId": 267
+  },
+  "29893": {
+    "level": 47,
+    "classId": 9
+  },
+  "30451": {
+    "level": 10,
+    "specId": 62
+  },
+  "31209": {
+    "level": 4,
+    "classId": 4
+  },
+  "31224": {
+    "level": 47,
+    "classId": 4
+  },
+  "31884": {
+    "level": null,
+    "classId": 2
+  },
+  "32175": {
+    "level": 19,
+    "classId": 7
+  },
+  "32176": {
+    "level": 19,
+    "classId": 7
+  },
+  "32182": {
+    "level": 48,
+    "classId": 7
+  },
+  "32223": {
+    "level": null,
+    "classId": 2
+  },
+  "32266": {
+    "level": 24,
+    "classId": 8
+  },
+  "32267": {
+    "level": 24,
+    "classId": 8
+  },
+  "32271": {
+    "level": 21,
+    "classId": 8
+  },
+  "32272": {
+    "level": 21,
+    "classId": 8
+  },
+  "32645": {
+    "level": 22,
+    "specId": 259
+  },
+  "33076": {
+    "level": 11,
+    "specId": 257
+  },
+  "33690": {
+    "level": 21,
+    "classId": 8
+  },
+  "33691": {
+    "level": null,
+    "classId": 8
+  },
+  "33750": {
+    "level": null,
+    "classId": 7
+  },
+  "33917": {
+    "level": 8,
+    "classId": 11
+  },
+  "34428": {
+    "level": 5,
+    "classId": 1
+  },
+  "34767": {
+    "level": null,
+    "classId": 2
+  },
+  "34769": {
+    "level": null,
+    "classId": 2
+  },
+  "34914": {
+    "level": 10,
+    "specId": 258
+  },
+  "35395": {
+    "level": 1,
+    "classId": 2
+  },
+  "35715": {
+    "level": 21,
+    "classId": 8
+  },
+  "35717": {
+    "level": null,
+    "classId": 8
+  },
+  "37846": {
+    "level": null,
+    "classId": 11
+  },
+  "43265": {
+    "level": 3,
+    "classId": 6
+  },
+  "44425": {
+    "level": 11,
+    "specId": 62
+  },
+  "44448": {
+    "level": 14,
+    "specId": 63
+  },
+  "44949": {
+    "level": null,
+    "classId": 1
+  },
+  "45243": {
+    "level": 16,
+    "classId": 5
+  },
+  "45524": {
+    "level": 13,
+    "classId": 6
+  },
+  "46584": {
+    "level": null,
+    "specId": 252
+  },
+  "46917": {
+    "level": 11,
+    "specId": 72
+  },
+  "47540": {
+    "level": 11,
+    "specId": 256
+  },
+  "47541": {
+    "level": 2,
+    "classId": 6
+  },
+  "47585": {
+    "level": 13,
+    "specId": 258
+  },
+  "48265": {
+    "level": 9,
+    "classId": 6
+  },
+  "48707": {
+    "level": 14,
+    "classId": 6
+  },
+  "49039": {
+    "level": 9,
+    "classId": 6
+  },
+  "49358": {
+    "level": 21,
+    "classId": 8
+  },
+  "49359": {
+    "level": 21,
+    "classId": 8
+  },
+  "49360": {
+    "level": 24,
+    "classId": 8
+  },
+  "49361": {
+    "level": null,
+    "classId": 8
+  },
+  "49576": {
+    "level": 5,
+    "classId": 6
+  },
+  "50622": {
+    "level": 1,
+    "classId": 1
+  },
+  "50769": {
+    "level": 13,
+    "classId": 11
+  },
+  "50977": {
+    "level": 10,
+    "classId": 6
+  },
+  "51462": {
+    "level": 11,
+    "specId": 252
+  },
+  "51490": {
+    "level": 30,
+    "specId": 262
+  },
+  "51667": {
+    "level": 18,
+    "classId": 4
+  },
+  "51723": {
+    "level": 19,
+    "specId": 259
+  },
+  "51986": {
+    "level": 22,
+    "classId": 6
+  },
+  "52127": {
+    "level": 12,
+    "specId": 264
+  },
+  "52174": {
+    "level": null,
+    "classId": 1
+  },
+  "52212": {
+    "level": null,
+    "classId": 6
+  },
+  "53140": {
+    "level": 21,
+    "classId": 8
+  },
+  "53142": {
+    "level": null,
+    "classId": 8
+  },
+  "53270": {
+    "level": 10,
+    "specId": 253
+  },
+  "53563": {
+    "level": 16,
+    "specId": 65
+  },
+  "53600": {
+    "level": 2,
+    "classId": 2
+  },
+  "53651": {
+    "level": 16,
+    "specId": 65
+  },
+  "53652": {
+    "level": 1,
+    "classId": 2
+  },
+  "55078": {
+    "level": 23,
+    "classId": 6
+  },
+  "55095": {
+    "level": null,
+    "classId": 6
+  },
+  "56222": {
+    "level": 9,
+    "classId": 6
+  },
+  "56384": {
+    "level": null,
+    "classId": 8
+  },
+  "56641": {
+    "level": 1,
+    "classId": 3
+  },
+  "56814": {
+    "level": null,
+    "classId": 4
+  },
+  "57755": {
+    "level": 10,
+    "classId": 1
+  },
+  "57934": {
+    "level": 48,
+    "classId": 4
+  },
+  "59057": {
+    "level": 21,
+    "specId": 251
+  },
+  "61025": {
+    "level": 1,
+    "classId": 8
+  },
+  "61305": {
+    "level": 25,
+    "classId": 8
+  },
+  "61391": {
+    "level": 1,
+    "classId": 11
+  },
+  "61648": {
+    "level": 10,
+    "classId": 3
+  },
+  "61721": {
+    "level": 25,
+    "classId": 8
+  },
+  "61780": {
+    "level": 1,
+    "classId": 8
+  },
+  "61999": {
+    "level": 19,
+    "classId": 6
+  },
+  "62124": {
+    "level": 9,
+    "classId": 2
+  },
+  "63733": {
+    "level": 11,
+    "specId": 257
+  },
+  "66235": {
+    "level": 19,
+    "classId": 2
+  },
+  "69820": {
+    "level": null,
+    "classId": 2
+  },
+  "69826": {
+    "level": null,
+    "classId": 2
+  },
+  "73629": {
+    "level": null,
+    "classId": 2
+  },
+  "73630": {
+    "level": null,
+    "classId": 2
+  },
+  "73899": {
+    "level": 2,
+    "classId": 7
+  },
+  "76657": {
+    "level": 10,
+    "specId": 253
+  },
+  "76671": {
+    "level": 10,
+    "specId": 66
+  },
+  "76803": {
+    "level": 10,
+    "specId": 259
+  },
+  "76806": {
+    "level": 10,
+    "specId": 260
+  },
+  "76808": {
+    "level": 10,
+    "specId": 261
+  },
+  "76856": {
+    "level": 10,
+    "specId": 72
+  },
+  "76857": {
+    "level": 10,
+    "specId": 73
+  },
+  "77130": {
+    "level": 10,
+    "specId": 264
+  },
+  "77215": {
+    "level": 10,
+    "specId": 265
+  },
+  "77219": {
+    "level": 10,
+    "specId": 266
+  },
+  "77220": {
+    "level": 10,
+    "specId": 267
+  },
+  "77223": {
+    "level": 10,
+    "specId": 263
+  },
+  "77226": {
+    "level": 10,
+    "specId": 264
+  },
+  "77472": {
+    "level": 10,
+    "specId": 264
+  },
+  "77478": {
+    "level": 10,
+    "classId": 7
+  },
+  "77485": {
+    "level": 10,
+    "specId": 257
+  },
+  "77489": {
+    "level": null,
+    "classId": 5
+  },
+  "77493": {
+    "level": 10,
+    "specId": 103
+  },
+  "77495": {
+    "level": 10,
+    "specId": 105
+  },
+  "77513": {
+    "level": 10,
+    "specId": 250
+  },
+  "77514": {
+    "level": 10,
+    "specId": 251
+  },
+  "77515": {
+    "level": 10,
+    "specId": 252
+  },
+  "77756": {
+    "level": 12,
+    "specId": 264
+  },
+  "77758": {
+    "level": 11,
+    "classId": 11
+  },
+  "79096": {
+    "level": 16,
+    "specId": 260
+  },
+  "79684": {
+    "level": 10,
+    "specId": 62
+  },
+  "80353": {
+    "level": 49,
+    "classId": 8
+  },
+  "81097": {
+    "level": null,
+    "classId": 11
+  },
+  "81098": {
+    "level": null,
+    "classId": 11
+  },
+  "81099": {
+    "level": null,
+    "specId": 72
+  },
+  "81136": {
+    "level": 21,
+    "specId": 250
+  },
+  "81229": {
+    "level": 11,
+    "specId": 251
+  },
+  "81269": {
+    "level": 1,
+    "classId": 11
+  },
+  "81297": {
+    "level": null,
+    "classId": 2
+  },
+  "81333": {
+    "level": 25,
+    "specId": 251
+  },
+  "82242": {
+    "level": 1,
+    "classId": 2
+  },
+  "82245": {
+    "level": null,
+    "classId": 4
+  },
+  "82246": {
+    "level": null,
+    "classId": 6
+  },
+  "82326": {
+    "level": 11,
+    "specId": 65
+  },
+  "83242": {
+    "level": 10,
+    "classId": 3
+  },
+  "83243": {
+    "level": 17,
+    "classId": 3
+  },
+  "83244": {
+    "level": 41,
+    "classId": 3
+  },
+  "83245": {
+    "level": 48,
+    "classId": 3
+  },
+  "85256": {
+    "level": 10,
+    "specId": 70
+  },
+  "85384": {
+    "level": 14,
+    "classId": 1
+  },
+  "85673": {
+    "level": 7,
+    "classId": 2
+  },
+  "85948": {
+    "level": 10,
+    "specId": 252
+  },
+  "86091": {
+    "level": null,
+    "classId": 9
+  },
+  "86092": {
+    "level": 27,
+    "classId": 4
+  },
+  "86093": {
+    "level": 27,
+    "specId": 105
+  },
+  "86096": {
+    "level": 27,
+    "specId": 104
+  },
+  "86097": {
+    "level": 27,
+    "specId": 103
+  },
+  "86099": {
+    "level": 27,
+    "specId": 263
+  },
+  "86100": {
+    "level": 27,
+    "specId": 264
+  },
+  "86101": {
+    "level": 27,
+    "specId": 71
+  },
+  "86102": {
+    "level": 27,
+    "specId": 66
+  },
+  "86103": {
+    "level": 27,
+    "specId": 65
+  },
+  "86104": {
+    "level": 27,
+    "specId": 102
+  },
+  "86108": {
+    "level": 27,
+    "specId": 262
+  },
+  "86110": {
+    "level": 27,
+    "specId": 72
+  },
+  "86113": {
+    "level": 27,
+    "specId": 251
+  },
+  "86392": {
+    "level": 1,
+    "classId": 4
+  },
+  "86535": {
+    "level": 27,
+    "specId": 73
+  },
+  "86536": {
+    "level": 27,
+    "specId": 252
+  },
+  "86537": {
+    "level": 27,
+    "specId": 250
+  },
+  "86538": {
+    "level": 27,
+    "classId": 3
+  },
+  "86539": {
+    "level": 27,
+    "specId": 70
+  },
+  "86629": {
+    "level": 10,
+    "specId": 263
+  },
+  "86678": {
+    "level": null,
+    "classId": 2
+  },
+  "86704": {
+    "level": null,
+    "classId": 2
+  },
+  "88163": {
+    "level": 1,
+    "classId": 1
+  },
+  "88342": {
+    "level": 21,
+    "classId": 8
+  },
+  "88344": {
+    "level": 21,
+    "classId": 8
+  },
+  "88345": {
+    "level": null,
+    "classId": 8
+  },
+  "88346": {
+    "level": null,
+    "classId": 8
+  },
+  "88423": {
+    "level": 10,
+    "specId": 105
+  },
+  "89744": {
+    "level": 27,
+    "classId": 8
+  },
+  "89745": {
+    "level": 27,
+    "classId": 5
+  },
+  "93321": {
+    "level": 10,
+    "classId": 3
+  },
+  "93322": {
+    "level": 1,
+    "classId": 3
+  },
+  "93375": {
+    "level": 1,
+    "classId": 9
+  },
+  "94289": {
+    "level": null,
+    "classId": 2
+  },
+  "95738": {
+    "level": 1,
+    "classId": 1
+  },
+  "96103": {
+    "level": 14,
+    "classId": 1
+  },
+  "100780": {
+    "level": 1,
+    "classId": 10
+  },
+  "100784": {
+    "level": 2,
+    "classId": 10
+  },
+  "101508": {
+    "level": null,
+    "classId": 9
+  },
+  "101545": {
+    "level": 21,
+    "specId": 269
+  },
+  "101546": {
+    "level": 7,
+    "classId": 10
+  },
+  "102352": {
+    "level": 1,
+    "classId": 11
+  },
+  "102547": {
+    "level": 1,
+    "classId": 11
+  },
+  "102794": {
+    "level": null,
+    "classId": 11
+  },
+  "104773": {
+    "level": 4,
+    "classId": 9
+  },
+  "105805": {
+    "level": 10,
+    "specId": 66
+  },
+  "106830": {
+    "level": null,
+    "classId": 11
+  },
+  "107270": {
+    "level": null,
+    "classId": 10
+  },
+  "107500": {
+    "level": 1,
+    "classId": 10
+  },
+  "108366": {
+    "level": null,
+    "classId": 9
+  },
+  "109132": {
+    "level": 3,
+    "classId": 10
+  },
+  "109304": {
+    "level": 9,
+    "classId": 3
+  },
+  "113344": {
+    "level": 1,
+    "classId": 1
+  },
+  "113780": {
+    "level": 10,
+    "classId": 4
+  },
+  "114014": {
+    "level": 16,
+    "specId": 261
+  },
+  "114018": {
+    "level": 28,
+    "classId": 4
+  },
+  "114089": {
+    "level": null,
+    "classId": 7
+  },
+  "114093": {
+    "level": null,
+    "classId": 7
+  },
+  "114282": {
+    "level": 10,
+    "classId": 11
+  },
+  "114852": {
+    "level": null,
+    "classId": 2
+  },
+  "114871": {
+    "level": null,
+    "classId": 2
+  },
+  "114911": {
+    "level": null,
+    "classId": 7
+  },
+  "114919": {
+    "level": null,
+    "classId": 2
+  },
+  "115069": {
+    "level": null,
+    "specId": 268
+  },
+  "115151": {
+    "level": null,
+    "specId": 270
+  },
+  "115178": {
+    "level": 13,
+    "classId": 10
+  },
+  "115356": {
+    "level": 15,
+    "classId": 7
+  },
+  "115357": {
+    "level": 19,
+    "classId": 7
+  },
+  "115360": {
+    "level": 19,
+    "classId": 7
+  },
+  "115450": {
+    "level": 10,
+    "specId": 270
+  },
+  "115546": {
+    "level": 9,
+    "classId": 10
+  },
+  "115636": {
+    "level": 10,
+    "specId": 269
+  },
+  "115675": {
+    "level": 1,
+    "classId": 2
+  },
+  "116092": {
+    "level": 38,
+    "specId": 269
+  },
+  "116645": {
+    "level": null,
+    "specId": 270
+  },
+  "116670": {
+    "level": 4,
+    "classId": 10
+  },
+  "116812": {
+    "level": 1,
+    "classId": 10
+  },
+  "117313": {
+    "level": 1,
+    "classId": 1
+  },
+  "117418": {
+    "level": 1,
+    "classId": 10
+  },
+  "117526": {
+    "level": 1,
+    "classId": 3
+  },
+  "117906": {
+    "level": 10,
+    "specId": 268
+  },
+  "117907": {
+    "level": 10,
+    "specId": 270
+  },
+  "117952": {
+    "level": 5,
+    "classId": 10
+  },
+  "117959": {
+    "level": 19,
+    "classId": 10
+  },
+  "118779": {
+    "level": null,
+    "classId": 1
+  },
+  "119381": {
+    "level": 6,
+    "classId": 10
+  },
+  "119611": {
+    "level": null,
+    "classId": 10
+  },
+  "119650": {
+    "level": 1,
+    "classId": 10
+  },
+  "119898": {
+    "level": 29,
+    "classId": 9
+  },
+  "120145": {
+    "level": 28,
+    "classId": 8
+  },
+  "120146": {
+    "level": null,
+    "classId": 8
+  },
+  "120224": {
+    "level": 27,
+    "specId": 270
+  },
+  "120225": {
+    "level": 27,
+    "specId": 268
+  },
+  "120227": {
+    "level": 27,
+    "specId": 269
+  },
+  "121039": {
+    "level": 1,
+    "classId": 8
+  },
+  "121128": {
+    "level": 10,
+    "classId": 10
+  },
+  "121183": {
+    "level": 10,
+    "classId": 2
+  },
+  "122470": {
+    "level": 29,
+    "specId": 269
+  },
+  "123586": {
+    "level": 1,
+    "classId": 10
+  },
+  "123829": {
+    "level": 1,
+    "classId": 1
+  },
+  "123830": {
+    "level": 1,
+    "classId": 2
+  },
+  "123831": {
+    "level": 1,
+    "classId": 7
+  },
+  "124146": {
+    "level": 1,
+    "specId": 269
+  },
+  "124280": {
+    "level": 1,
+    "classId": 10
+  },
+  "125050": {
+    "level": 10,
+    "classId": 3
+  },
+  "125355": {
+    "level": 1,
+    "classId": 10
+  },
+  "125883": {
+    "level": 30,
+    "classId": 10
+  },
+  "125972": {
+    "level": 6,
+    "classId": 11
+  },
+  "126819": {
+    "level": 1,
+    "classId": 8
+  },
+  "126892": {
+    "level": 11,
+    "classId": 10
+  },
+  "126893": {
+    "level": 1,
+    "classId": 10
+  },
+  "126895": {
+    "level": 16,
+    "classId": 10
+  },
+  "127344": {
+    "level": 10,
+    "classId": 6
+  },
+  "127757": {
+    "level": 10,
+    "classId": 11
+  },
+  "127933": {
+    "level": 10,
+    "classId": 3
+  },
+  "128595": {
+    "level": 14,
+    "specId": 269
+  },
+  "130610": {
+    "level": 50,
+    "classId": 10
+  },
+  "130654": {
+    "level": 1,
+    "classId": 10
+  },
+  "131347": {
+    "level": null,
+    "classId": 12
+  },
+  "131784": {
+    "level": 10,
+    "classId": 8
+  },
+  "132463": {
+    "level": 1,
+    "classId": 10
+  },
+  "132467": {
+    "level": 1,
+    "classId": 10
+  },
+  "132620": {
+    "level": null,
+    "classId": 8
+  },
+  "132621": {
+    "level": null,
+    "classId": 8
+  },
+  "132626": {
+    "level": null,
+    "classId": 8
+  },
+  "132627": {
+    "level": null,
+    "classId": 8
+  },
+  "137005": {
+    "level": null,
+    "classId": 6
+  },
+  "137006": {
+    "level": null,
+    "specId": 251
+  },
+  "137007": {
+    "level": null,
+    "specId": 252
+  },
+  "137008": {
+    "level": null,
+    "specId": 250
+  },
+  "137009": {
+    "level": null,
+    "classId": 11
+  },
+  "137010": {
+    "level": null,
+    "specId": 104
+  },
+  "137011": {
+    "level": null,
+    "specId": 103
+  },
+  "137012": {
+    "level": null,
+    "specId": 105
+  },
+  "137013": {
+    "level": null,
+    "specId": 102
+  },
+  "137014": {
+    "level": null,
+    "classId": 3
+  },
+  "137015": {
+    "level": null,
+    "specId": 253
+  },
+  "137016": {
+    "level": null,
+    "specId": 254
+  },
+  "137017": {
+    "level": null,
+    "specId": 255
+  },
+  "137018": {
+    "level": null,
+    "classId": 8
+  },
+  "137019": {
+    "level": null,
+    "specId": 63
+  },
+  "137020": {
+    "level": null,
+    "specId": 64
+  },
+  "137021": {
+    "level": 10,
+    "specId": 62
+  },
+  "137022": {
+    "level": null,
+    "classId": 10
+  },
+  "137023": {
+    "level": null,
+    "specId": 268
+  },
+  "137024": {
+    "level": null,
+    "specId": 270
+  },
+  "137025": {
+    "level": null,
+    "specId": 269
+  },
+  "137026": {
+    "level": null,
+    "classId": 2
+  },
+  "137027": {
+    "level": null,
+    "specId": 70
+  },
+  "137028": {
+    "level": null,
+    "specId": 66
+  },
+  "137029": {
+    "level": null,
+    "specId": 65
+  },
+  "137030": {
+    "level": null,
+    "classId": 5
+  },
+  "137031": {
+    "level": null,
+    "specId": 257
+  },
+  "137032": {
+    "level": null,
+    "specId": 256
+  },
+  "137033": {
+    "level": null,
+    "specId": 258
+  },
+  "137034": {
+    "level": null,
+    "classId": 4
+  },
+  "137035": {
+    "level": null,
+    "specId": 261
+  },
+  "137036": {
+    "level": null,
+    "specId": 260
+  },
+  "137037": {
+    "level": null,
+    "specId": 259
+  },
+  "137038": {
+    "level": null,
+    "classId": 7
+  },
+  "137039": {
+    "level": null,
+    "specId": 264
+  },
+  "137040": {
+    "level": null,
+    "specId": 262
+  },
+  "137041": {
+    "level": null,
+    "specId": 263
+  },
+  "137042": {
+    "level": null,
+    "classId": 9
+  },
+  "137043": {
+    "level": null,
+    "specId": 265
+  },
+  "137044": {
+    "level": null,
+    "specId": 266
+  },
+  "137046": {
+    "level": null,
+    "specId": 267
+  },
+  "137047": {
+    "level": null,
+    "classId": 1
+  },
+  "137048": {
+    "level": null,
+    "specId": 73
+  },
+  "137049": {
+    "level": null,
+    "specId": 71
+  },
+  "137050": {
+    "level": null,
+    "specId": 72
+  },
+  "138430": {
+    "level": null,
+    "classId": 3
+  },
+  "145109": {
+    "level": 1,
+    "classId": 11
+  },
+  "145110": {
+    "level": 1,
+    "classId": 11
+  },
+  "146739": {
+    "level": 3,
+    "classId": 9
+  },
+  "155783": {
+    "level": 10,
+    "specId": 104
+  },
+  "156287": {
+    "level": null,
+    "classId": 1
+  },
+  "157361": {
+    "level": 1,
+    "classId": 10
+  },
+  "157442": {
+    "level": 1,
+    "classId": 4
+  },
+  "157443": {
+    "level": 1,
+    "classId": 3
+  },
+  "157444": {
+    "level": 10,
+    "specId": 263
+  },
+  "157445": {
+    "level": 1,
+    "specId": 268
+  },
+  "157447": {
+    "level": 1,
+    "specId": 103
+  },
+  "157903": {
+    "level": null,
+    "specId": 267
+  },
+  "157982": {
+    "level": null,
+    "classId": 11
+  },
+  "159195": {
+    "level": null,
+    "specId": 104
+  },
+  "159456": {
+    "level": 20,
+    "classId": 11
+  },
+  "161353": {
+    "level": 1,
+    "classId": 8
+  },
+  "161354": {
+    "level": 1,
+    "classId": 8
+  },
+  "161355": {
+    "level": 1,
+    "classId": 8
+  },
+  "161372": {
+    "level": 25,
+    "classId": 8
+  },
+  "161797": {
+    "level": 29,
+    "specId": 250
+  },
+  "161798": {
+    "level": 10,
+    "specId": 73
+  },
+  "161800": {
+    "level": 48,
+    "specId": 66
+  },
+  "161862": {
+    "level": null,
+    "classId": 5
+  },
+  "162056": {
+    "level": null,
+    "classId": 2
+  },
+  "162243": {
+    "level": null,
+    "specId": 577
+  },
+  "162487": {
+    "level": 1,
+    "classId": 3
+  },
+  "162697": {
+    "level": null,
+    "specId": 103
+  },
+  "162698": {
+    "level": null,
+    "specId": 70
+  },
+  "162699": {
+    "level": null,
+    "specId": 102
+  },
+  "162700": {
+    "level": null,
+    "specId": 104
+  },
+  "162701": {
+    "level": null,
+    "specId": 105
+  },
+  "162702": {
+    "level": null,
+    "specId": 250
+  },
+  "162794": {
+    "level": null,
+    "specId": 577
+  },
+  "163201": {
+    "level": 10,
+    "classId": 1
+  },
+  "164812": {
+    "level": null,
+    "classId": 11
+  },
+  "164815": {
+    "level": 13,
+    "classId": 11
+  },
+  "164862": {
+    "level": 21,
+    "classId": 11
+  },
+  "165962": {
+    "level": 24,
+    "classId": 11
+  },
+  "168534": {
+    "level": 10,
+    "specId": 262
+  },
+  "169340": {
+    "level": 17,
+    "classId": 10
+  },
+  "175686": {
+    "level": 1,
+    "classId": 3
+  },
+  "176242": {
+    "level": null,
+    "classId": 8
+  },
+  "176244": {
+    "level": null,
+    "classId": 8
+  },
+  "176246": {
+    "level": null,
+    "classId": 8
+  },
+  "176248": {
+    "level": null,
+    "classId": 8
+  },
+  "178819": {
+    "level": 18,
+    "specId": 251
+  },
+  "178940": {
+    "level": null,
+    "specId": 577
+  },
+  "178976": {
+    "level": 27,
+    "specId": 577
+  },
+  "183435": {
+    "level": null,
+    "classId": 2
+  },
+  "183752": {
+    "level": 19,
+    "classId": 12
+  },
+  "183997": {
+    "level": 10,
+    "specId": 65
+  },
+  "184361": {
+    "level": 10,
+    "specId": 72
+  },
+  "185123": {
+    "level": 12,
+    "classId": 12
+  },
+  "185164": {
+    "level": 10,
+    "specId": 577
+  },
+  "185245": {
+    "level": 9,
+    "classId": 12
+  },
+  "185311": {
+    "level": 8,
+    "classId": 4
+  },
+  "185313": {
+    "level": 22,
+    "specId": 261
+  },
+  "185358": {
+    "level": 2,
+    "classId": 3
+  },
+  "185438": {
+    "level": 10,
+    "specId": 261
+  },
+  "185565": {
+    "level": 29,
+    "specId": 259
+  },
+  "185763": {
+    "level": 12,
+    "specId": 260
+  },
+  "186257": {
+    "level": 5,
+    "classId": 3
+  },
+  "186265": {
+    "level": 8,
+    "classId": 3
+  },
+  "186289": {
+    "level": 24,
+    "specId": 255
+  },
+  "186440": {
+    "level": 1,
+    "classId": 5
+  },
+  "186452": {
+    "level": null,
+    "classId": 12
+  },
+  "187394": {
+    "level": null,
+    "classId": 9
+  },
+  "187650": {
+    "level": 10,
+    "classId": 3
+  },
+  "187827": {
+    "level": 20,
+    "specId": 581
+  },
+  "187828": {
+    "level": 10,
+    "specId": 262
+  },
+  "188196": {
+    "level": 1,
+    "classId": 7
+  },
+  "188499": {
+    "level": 14,
+    "specId": 577
+  },
+  "188501": {
+    "level": null,
+    "classId": 12
+  },
+  "189110": {
+    "level": null,
+    "specId": 581
+  },
+  "189926": {
+    "level": null,
+    "specId": 581
+  },
+  "190336": {
+    "level": 5,
+    "classId": 8
+  },
+  "190411": {
+    "level": 10,
+    "specId": 72
+  },
+  "190427": {
+    "level": null,
+    "specId": 62
+  },
+  "190740": {
+    "level": 10,
+    "specId": 62
+  },
+  "190778": {
+    "level": null,
+    "classId": 6
+  },
+  "190780": {
+    "level": null,
+    "classId": 6
+  },
+  "190784": {
+    "level": null,
+    "classId": 2
+  },
+  "190925": {
+    "level": 14,
+    "specId": 255
+  },
+  "190984": {
+    "level": 1,
+    "specId": 102
+  },
+  "191034": {
+    "level": 15,
+    "specId": 102
+  },
+  "191427": {
+    "level": 20,
+    "classId": 12
+  },
+  "192106": {
+    "level": 9,
+    "classId": 7
+  },
+  "193265": {
+    "level": 12,
+    "specId": 255
+  },
+  "193315": {
+    "level": 10,
+    "specId": 260
+  },
+  "193468": {
+    "level": 10,
+    "specId": 254
+  },
+  "193541": {
+    "level": null,
+    "specId": 267
+  },
+  "193753": {
+    "level": 10,
+    "classId": 11
+  },
+  "193759": {
+    "level": 10,
+    "classId": 8
+  },
+  "194466": {
+    "level": null,
+    "classId": 8
+  },
+  "194913": {
+    "level": null,
+    "specId": 251
+  },
+  "195072": {
+    "level": null,
+    "specId": 577
+  },
+  "195283": {
+    "level": 14,
+    "specId": 63
+  },
+  "195292": {
+    "level": 23,
+    "specId": 250
+  },
+  "195457": {
+    "level": 16,
+    "specId": 260
+  },
+  "195621": {
+    "level": 23,
+    "specId": 251
+  },
+  "195645": {
+    "level": 3,
+    "classId": 3
+  },
+  "196055": {
+    "level": null,
+    "classId": 12
+  },
+  "196586": {
+    "level": null,
+    "classId": 9
+  },
+  "196770": {
+    "level": 19,
+    "specId": 251
+  },
+  "196819": {
+    "level": 2,
+    "classId": 4
+  },
+  "196884": {
+    "level": 14,
+    "specId": 263
+  },
+  "196912": {
+    "level": 24,
+    "specId": 261
+  },
+  "197125": {
+    "level": 1,
+    "specId": 577
+  },
+  "197130": {
+    "level": null,
+    "classId": 12
+  },
+  "197147": {
+    "level": 1,
+    "classId": 6
+  },
+  "197419": {
+    "level": 11,
+    "specId": 256
+  },
+  "197490": {
+    "level": 10,
+    "specId": 105
+  },
+  "197692": {
+    "level": 1,
+    "specId": 103
+  },
+  "197835": {
+    "level": 11,
+    "specId": 261
+  },
+  "197911": {
+    "level": 10,
+    "specId": 102
+  },
+  "198589": {
+    "level": 18,
+    "specId": 577
+  },
+  "199736": {
+    "level": null,
+    "specId": 260
+  },
+  "200327": {
+    "level": 47,
+    "classId": 2
+  },
+  "200652": {
+    "level": null,
+    "classId": 2
+  },
+  "200654": {
+    "level": null,
+    "classId": 2
+  },
+  "200829": {
+    "level": 80,
+    "specId": 256
+  },
+  "201467": {
+    "level": null,
+    "classId": 12
+  },
+  "201628": {
+    "level": null,
+    "classId": 12
+  },
+  "201789": {
+    "level": null,
+    "classId": 12
+  },
+  "201845": {
+    "level": 1,
+    "specId": 263
+  },
+  "202138": {
+    "level": 35,
+    "specId": 581
+  },
+  "202577": {
+    "level": 45,
+    "specId": 270
+  },
+  "203413": {
+    "level": null,
+    "classId": 3
+  },
+  "203415": {
+    "level": null,
+    "classId": 3
+  },
+  "203513": {
+    "level": 13,
+    "specId": 581
+  },
+  "203524": {
+    "level": null,
+    "classId": 1
+  },
+  "203526": {
+    "level": null,
+    "classId": 1
+  },
+  "203555": {
+    "level": null,
+    "specId": 577
+  },
+  "203720": {
+    "level": 1,
+    "specId": 581
+  },
+  "203724": {
+    "level": 1,
+    "classId": 12
+  },
+  "203747": {
+    "level": 10,
+    "specId": 581
+  },
+  "203783": {
+    "level": 1,
+    "specId": 581
+  },
+  "204147": {
+    "level": null,
+    "classId": 3
+  },
+  "204157": {
+    "level": null,
+    "specId": 581
+  },
+  "204254": {
+    "level": null,
+    "specId": 581
+  },
+  "204596": {
+    "level": 10,
+    "classId": 12
+  },
+  "205065": {
+    "level": null,
+    "classId": 5
+  },
+  "205154": {
+    "level": null,
+    "classId": 3
+  },
+  "205223": {
+    "level": null,
+    "classId": 6
+  },
+  "205224": {
+    "level": null,
+    "classId": 6
+  },
+  "205273": {
+    "level": null,
+    "classId": 2
+  },
+  "205406": {
+    "level": null,
+    "classId": 10
+  },
+  "205495": {
+    "level": null,
+    "classId": 7
+  },
+  "205545": {
+    "level": null,
+    "classId": 1
+  },
+  "205546": {
+    "level": null,
+    "classId": 1
+  },
+  "205547": {
+    "level": null,
+    "classId": 1
+  },
+  "206478": {
+    "level": 19,
+    "specId": 577
+  },
+  "207068": {
+    "level": null,
+    "classId": 3
+  },
+  "207097": {
+    "level": null,
+    "classId": 3
+  },
+  "207197": {
+    "level": 29,
+    "specId": 581
+  },
+  "207317": {
+    "level": 18,
+    "specId": 252
+  },
+  "207407": {
+    "level": null,
+    "classId": 12
+  },
+  "207778": {
+    "level": null,
+    "classId": 7
+  },
+  "207946": {
+    "level": null,
+    "classId": 5
+  },
+  "207948": {
+    "level": null,
+    "classId": 5
+  },
+  "208065": {
+    "level": null,
+    "classId": 5
+  },
+  "208253": {
+    "level": null,
+    "classId": 11
+  },
+  "209202": {
+    "level": null,
+    "classId": 2
+  },
+  "209525": {
+    "level": 10,
+    "classId": 10
+  },
+  "209577": {
+    "level": null,
+    "classId": 1
+  },
+  "209997": {
+    "level": 10,
+    "classId": 3
+  },
+  "210000": {
+    "level": 6,
+    "classId": 3
+  },
+  "210053": {
+    "level": 10,
+    "classId": 11
+  },
+  "210065": {
+    "level": 10,
+    "classId": 11
+  },
+  "210086": {
+    "level": 10,
+    "classId": 8
+  },
+  "210108": {
+    "level": 10,
+    "classId": 4
+  },
+  "210722": {
+    "level": null,
+    "classId": 11
+  },
+  "210723": {
+    "level": null,
+    "classId": 11
+  },
+  "210726": {
+    "level": null,
+    "classId": 8
+  },
+  "210873": {
+    "level": 41,
+    "classId": 7
+  },
+  "211004": {
+    "level": 41,
+    "classId": 7
+  },
+  "211010": {
+    "level": 41,
+    "classId": 7
+  },
+  "211015": {
+    "level": 41,
+    "classId": 7
+  },
+  "211076": {
+    "level": null,
+    "classId": 8
+  },
+  "211088": {
+    "level": null,
+    "classId": 8
+  },
+  "211714": {
+    "level": null,
+    "classId": 9
+  },
+  "211715": {
+    "level": null,
+    "classId": 9
+  },
+  "212036": {
+    "level": 37,
+    "specId": 256
+  },
+  "212040": {
+    "level": 47,
+    "specId": 105
+  },
+  "212048": {
+    "level": null,
+    "specId": 264
+  },
+  "212051": {
+    "level": 47,
+    "specId": 270
+  },
+  "212056": {
+    "level": 44,
+    "specId": 65
+  },
+  "212205": {
+    "level": null,
+    "classId": 4
+  },
+  "212611": {
+    "level": null,
+    "classId": 12
+  },
+  "212612": {
+    "level": null,
+    "specId": 577
+  },
+  "212613": {
+    "level": null,
+    "specId": 581
+  },
+  "214634": {
+    "level": null,
+    "classId": 8
+  },
+  "214743": {
+    "level": null,
+    "classId": 12
+  },
+  "215279": {
+    "level": null,
+    "classId": 9
+  },
+  "215537": {
+    "level": 1,
+    "classId": 1
+  },
+  "215769": {
+    "level": null,
+    "classId": 5
+  },
+  "216519": {
+    "level": 46,
+    "specId": 268
+  },
+  "216698": {
+    "level": null,
+    "classId": 9
+  },
+  "220143": {
+    "level": null,
+    "classId": 6
+  },
+  "221351": {
+    "level": 1,
+    "specId": 577
+  },
+  "224869": {
+    "level": 11,
+    "classId": 8
+  },
+  "224871": {
+    "level": 24,
+    "classId": 8
+  },
+  "224968": {
+    "level": null,
+    "classId": 8
+  },
+  "226359": {
+    "level": 27,
+    "specId": 581
+  },
+  "228264": {
+    "level": 23,
+    "classId": 5
+  },
+  "228266": {
+    "level": 23,
+    "classId": 5
+  },
+  "228477": {
+    "level": 1,
+    "specId": 581
+  },
+  "228545": {
+    "level": 1,
+    "specId": 103
+  },
+  "229533": {
+    "level": null,
+    "classId": 3
+  },
+  "231042": {
+    "level": 37,
+    "specId": 102
+  },
+  "231065": {
+    "level": 47,
+    "specId": 104
+  },
+  "231437": {
+    "level": null,
+    "classId": 11
+  },
+  "231602": {
+    "level": 10,
+    "specId": 268
+  },
+  "231642": {
+    "level": 10,
+    "specId": 65
+  },
+  "231691": {
+    "level": 31,
+    "classId": 4
+  },
+  "231811": {
+    "level": 48,
+    "specId": 265
+  },
+  "231842": {
+    "level": 10,
+    "specId": 72
+  },
+  "231847": {
+    "level": 10,
+    "specId": 73
+  },
+  "232698": {
+    "level": 10,
+    "specId": 258
+  },
+  "234153": {
+    "level": 9,
+    "classId": 9
+  },
+  "236716": {
+    "level": 10,
+    "classId": 11
+  },
+  "242155": {
+    "level": null,
+    "classId": 3
+  },
+  "245013": {
+    "level": 19,
+    "specId": 268
+  },
+  "246985": {
+    "level": 3,
+    "classId": 9
+  },
+  "255260": {
+    "level": 49,
+    "classId": 12
+  },
+  "257284": {
+    "level": 7,
+    "classId": 3
+  },
+  "257620": {
+    "level": 10,
+    "specId": 254
+  },
+  "258920": {
+    "level": 11,
+    "classId": 12
+  },
+  "259398": {
+    "level": 12,
+    "classId": 3
+  },
+  "260708": {
+    "level": null,
+    "specId": 71
+  },
+  "261916": {
+    "level": 17,
+    "specId": 269
+  },
+  "263135": {
+    "level": 10,
+    "specId": 255
+  },
+  "263642": {
+    "level": null,
+    "specId": 581
+  },
+  "267316": {
+    "level": 10,
+    "specId": 70
+  },
+  "269352": {
+    "level": 41,
+    "classId": 7
+  },
+  "270100": {
+    "level": 12,
+    "specId": 104
+  },
+  "270562": {
+    "level": null,
+    "classId": 2
+  },
+  "270564": {
+    "level": null,
+    "classId": 2
+  },
+  "271534": {
+    "level": 10,
+    "specId": 256
+  },
+  "272651": {
+    "level": 22,
+    "classId": 3
+  },
+  "275773": {
+    "level": null,
+    "specId": 65
+  },
+  "275779": {
+    "level": 3,
+    "specId": 66
+  },
+  "276012": {
+    "level": 17,
+    "classId": 11
+  },
+  "276029": {
+    "level": 20,
+    "classId": 11
+  },
+  "277778": {
+    "level": 41,
+    "classId": 7
+  },
+  "277784": {
+    "level": 41,
+    "classId": 7
+  },
+  "277787": {
+    "level": 25,
+    "classId": 8
+  },
+  "277792": {
+    "level": 25,
+    "classId": 8
+  },
+  "278107": {
+    "level": null,
+    "classId": 6
+  },
+  "278386": {
+    "level": 13,
+    "specId": 577
+  },
+  "279423": {
+    "level": 11,
+    "specId": 71
+  },
+  "280719": {
+    "level": 25,
+    "specId": 261
+  },
+  "280752": {
+    "level": 10,
+    "specId": 258
+  },
+  "281400": {
+    "level": 24,
+    "classId": 8
+  },
+  "281402": {
+    "level": null,
+    "classId": 8
+  },
+  "281403": {
+    "level": 11,
+    "classId": 8
+  },
+  "281404": {
+    "level": null,
+    "classId": 8
+  },
+  "289941": {
+    "level": 10,
+    "specId": 65
+  },
+  "290608": {
+    "level": null,
+    "classId": 2
+  },
+  "294184": {
+    "level": null,
+    "classId": 1
+  },
+  "294189": {
+    "level": null,
+    "classId": 1
+  },
+  "296087": {
+    "level": null,
+    "classId": 1
+  },
+  "300346": {
+    "level": 10,
+    "specId": 104
+  },
+  "300349": {
+    "level": 19,
+    "specId": 103
+  },
+  "309328": {
+    "level": 41,
+    "classId": 7
+  },
+  "315341": {
+    "level": 17,
+    "specId": 260
+  },
+  "315496": {
+    "level": 9,
+    "classId": 4
+  },
+  "315584": {
+    "level": 10,
+    "classId": 4
+  },
+  "315867": {
+    "level": null,
+    "specId": 66
+  },
+  "315921": {
+    "level": 34,
+    "specId": 66
+  },
+  "316239": {
+    "level": 1,
+    "classId": 6
+  },
+  "317214": {
+    "level": 28,
+    "specId": 251
+  },
+  "317872": {
+    "level": 43,
+    "classId": 2
+  },
+  "317906": {
+    "level": 56,
+    "classId": 2
+  },
+  "317907": {
+    "level": null,
+    "specId": 66
+  },
+  "317911": {
+    "level": 49,
+    "classId": 2
+  },
+  "318044": {
+    "level": 6,
+    "classId": 7
+  },
+  "319158": {
+    "level": 11,
+    "classId": 1
+  },
+  "319175": {
+    "level": 14,
+    "specId": 261
+  },
+  "319473": {
+    "level": 41,
+    "specId": 259
+  },
+  "319836": {
+    "level": 2,
+    "classId": 8
+  },
+  "320364": {
+    "level": 18,
+    "classId": 12
+  },
+  "320377": {
+    "level": 27,
+    "specId": 577
+  },
+  "320378": {
+    "level": 27,
+    "specId": 581
+  },
+  "320379": {
+    "level": 42,
+    "classId": 12
+  },
+  "320380": {
+    "level": 1,
+    "specId": 581
+  },
+  "320402": {
+    "level": 22,
+    "specId": 577
+  },
+  "320639": {
+    "level": 23,
+    "specId": 581
+  },
+  "320747": {
+    "level": null,
+    "classId": 7
+  },
+  "320794": {
+    "level": 10,
+    "specId": 581
+  },
+  "320962": {
+    "level": 38,
+    "specId": 581
+  },
+  "321028": {
+    "level": 33,
+    "specId": 581
+  },
+  "321067": {
+    "level": 20,
+    "specId": 581
+  },
+  "321068": {
+    "level": 48,
+    "specId": 581
+  },
+  "321297": {
+    "level": 29,
+    "specId": 255
+  },
+  "321299": {
+    "level": 44,
+    "specId": 581
+  },
+  "321395": {
+    "level": 25,
+    "classId": 8
+  },
+  "322101": {
+    "level": 8,
+    "classId": 10
+  },
+  "322102": {
+    "level": 43,
+    "specId": 268
+  },
+  "322109": {
+    "level": 10,
+    "classId": 10
+  },
+  "322719": {
+    "level": 46,
+    "specId": 269
+  },
+  "322729": {
+    "level": null,
+    "specId": 268
+  },
+  "323999": {
+    "level": null,
+    "specId": 269
+  },
+  "325028": {
+    "level": 48,
+    "classId": 3
+  },
+  "325037": {
+    "level": 48,
+    "classId": 3
+  },
+  "325095": {
+    "level": 52,
+    "specId": 268
+  },
+  "325215": {
+    "level": 52,
+    "specId": 269
+  },
+  "325554": {
+    "level": 52,
+    "specId": 252
+  },
+  "326646": {
+    "level": 14,
+    "specId": 102
+  },
+  "326730": {
+    "level": null,
+    "classId": 2
+  },
+  "327163": {
+    "level": 48,
+    "classId": 7
+  },
+  "327977": {
+    "level": 8,
+    "classId": 2
+  },
+  "327980": {
+    "level": 23,
+    "specId": 66
+  },
+  "328928": {
+    "level": 48,
+    "classId": 7
+  },
+  "328930": {
+    "level": 48,
+    "classId": 7
+  },
+  "334591": {
+    "level": null,
+    "specId": 266
+  },
+  "342348": {
+    "level": 11,
+    "specId": 70
+  },
+  "342601": {
+    "level": 31,
+    "classId": 9
+  },
+  "342914": {
+    "level": 52,
+    "classId": 9
+  },
+  "343127": {
+    "level": 21,
+    "classId": 8
+  },
+  "343140": {
+    "level": 24,
+    "classId": 8
+  },
+  "343238": {
+    "level": 56,
+    "classId": 11
+  },
+  "343690": {
+    "level": 10,
+    "specId": 258
+  },
+  "343725": {
+    "level": 10,
+    "specId": 262
+  },
+  "343730": {
+    "level": 33,
+    "specId": 269
+  },
+  "343731": {
+    "level": null,
+    "specId": 269
+  },
+  "344572": {
+    "level": 1,
+    "classId": 3
+  },
+  "344587": {
+    "level": 52,
+    "classId": 8
+  },
+  "344597": {
+    "level": 58,
+    "classId": 8
+  },
+  "344859": {
+    "level": null,
+    "classId": 12
+  },
+  "344862": {
+    "level": null,
+    "classId": 12
+  },
+  "344865": {
+    "level": null,
+    "classId": 12
+  },
+  "346104": {
+    "level": null,
+    "specId": 269
+  },
+  "350570": {
+    "level": 48,
+    "classId": 12
+  },
+  "353167": {
+    "level": null,
+    "classId": 13
+  },
+  "353367": {
+    "level": 15,
+    "specId": 66
+  },
+  "354831": {
+    "level": 60,
+    "classId": 3
+  },
+  "355589": {
+    "level": 60,
+    "classId": 3
+  },
+  "355596": {
+    "level": 60,
+    "classId": 3
+  },
+  "355913": {
+    "level": null,
+    "classId": 13
+  },
+  "356809": {
+    "level": null,
+    "specId": 1467
+  },
+  "356810": {
+    "level": null,
+    "specId": 1468
+  },
+  "356995": {
+    "level": null,
+    "classId": 13
+  },
+  "357208": {
+    "level": null,
+    "classId": 13
+  },
+  "357210": {
+    "level": null,
+    "classId": 13
+  },
+  "358267": {
+    "level": null,
+    "classId": 13
+  },
+  "358934": {
+    "level": 36,
+    "specId": 66
+  },
+  "360823": {
+    "level": 10,
+    "specId": 1468
+  },
+  "361021": {
+    "level": null,
+    "specId": 1473
+  },
+  "361178": {
+    "level": 38,
+    "specId": 1468
+  },
+  "361227": {
+    "level": 12,
+    "classId": 13
+  },
+  "361469": {
+    "level": null,
+    "classId": 13
+  },
+  "362969": {
+    "level": null,
+    "classId": 13
+  },
+  "362980": {
+    "level": 10,
+    "specId": 1467
+  },
+  "363510": {
+    "level": null,
+    "specId": 1468
+  },
+  "363613": {
+    "level": null,
+    "classId": 2
+  },
+  "364342": {
+    "level": 30,
+    "classId": 13
+  },
+  "365261": {
+    "level": 10,
+    "specId": 1467
+  },
+  "365262": {
+    "level": 10,
+    "specId": 1468
+  },
+  "366222": {
+    "level": 19,
+    "classId": 9
+  },
+  "366524": {
+    "level": 10,
+    "classId": 13
+  },
+  "368970": {
+    "level": null,
+    "classId": 13
+  },
+  "374721": {
+    "level": 11,
+    "specId": 250
+  },
+  "376996": {
+    "level": 40,
+    "specId": 66
+  },
+  "378776": {
+    "level": 14,
+    "specId": 262
+  },
+  "381773": {
+    "level": null,
+    "classId": 13
+  },
+  "384376": {
+    "level": null,
+    "specId": 66
+  },
+  "388023": {
+    "level": 29,
+    "specId": 270
+  },
+  "390386": {
+    "level": 48,
+    "classId": 13
+  },
+  "391054": {
+    "level": 19,
+    "classId": 2
+  },
+  "391622": {
+    "level": 25,
+    "classId": 8
+  },
+  "393014": {
+    "level": 10,
+    "specId": 102
+  },
+  "394932": {
+    "level": 15,
+    "specId": 259
+  },
+  "394935": {
+    "level": 11,
+    "specId": 261
+  },
+  "395153": {
+    "level": null,
+    "specId": 1473
+  },
+  "395277": {
+    "level": 62,
+    "classId": 8
+  },
+  "395289": {
+    "level": 68,
+    "classId": 8
+  },
+  "396043": {
+    "level": null,
+    "specId": 1473
+  },
+  "396186": {
+    "level": null,
+    "specId": 1473
+  },
+  "396571": {
+    "level": null,
+    "classId": 13
+  },
+  "397527": {
+    "level": 1,
+    "specId": 258
+  },
+  "397708": {
+    "level": 10,
+    "specId": 73
+  },
+  "400006": {
+    "level": 10,
+    "classId": 13
+  },
+  "403876": {
+    "level": 10,
+    "specId": 70
+  },
+  "404752": {
+    "level": 10,
+    "specId": 70
+  },
+  "404834": {
+    "level": 11,
+    "specId": 70
+  },
+  "405834": {
+    "level": 13,
+    "specId": 105
+  },
+  "406041": {
+    "level": null,
+    "specId": 1473
+  },
+  "406380": {
+    "level": 10,
+    "specId": 1473
+  },
+  "412314": {
+    "level": null,
+    "specId": 70
+  },
+  "415091": {
+    "level": 10,
+    "specId": 65
+  },
+  "428076": {
+    "level": null,
+    "specId": 65
+  },
+  "428200": {
+    "level": null,
+    "specId": 270
+  },
+  "440006": {
+    "level": 10,
+    "specId": 257
+  },
+  "440008": {
+    "level": null,
+    "specId": 270
+  },
+  "440012": {
+    "level": 18,
+    "specId": 264
+  },
+  "440013": {
+    "level": null,
+    "specId": 65
+  },
+  "440015": {
+    "level": null,
+    "specId": 105
+  },
+  "446534": {
+    "level": 68,
+    "classId": 8
+  },
+  "446540": {
+    "level": 62,
+    "classId": 8
+  },
+  "453785": {
+    "level": null,
+    "classId": 2
+  },
+  "460392": {
+    "level": 25,
+    "classId": 8
+  },
+  "462061": {
+    "level": null,
+    "specId": 250
+  },
+  "462062": {
+    "level": null,
+    "specId": 250
+  },
+  "462063": {
+    "level": null,
+    "specId": 251
+  },
+  "462064": {
+    "level": null,
+    "specId": 252
+  },
+  "462065": {
+    "level": null,
+    "specId": 577
+  },
+  "462066": {
+    "level": null,
+    "specId": 577
+  },
+  "462067": {
+    "level": null,
+    "specId": 581
+  },
+  "462068": {
+    "level": null,
+    "specId": 102
+  },
+  "462069": {
+    "level": null,
+    "specId": 102
+  },
+  "462070": {
+    "level": null,
+    "specId": 103
+  },
+  "462071": {
+    "level": null,
+    "specId": 104
+  },
+  "462073": {
+    "level": null,
+    "specId": 105
+  },
+  "462074": {
+    "level": null,
+    "specId": 1473
+  },
+  "462075": {
+    "level": null,
+    "specId": 1473
+  },
+  "462076": {
+    "level": null,
+    "specId": 1467
+  },
+  "462078": {
+    "level": null,
+    "specId": 1468
+  },
+  "462079": {
+    "level": null,
+    "specId": 253
+  },
+  "462080": {
+    "level": null,
+    "specId": 253
+  },
+  "462081": {
+    "level": null,
+    "specId": 254
+  },
+  "462082": {
+    "level": null,
+    "specId": 255
+  },
+  "462083": {
+    "level": null,
+    "specId": 62
+  },
+  "462084": {
+    "level": null,
+    "specId": 62
+  },
+  "462085": {
+    "level": null,
+    "specId": 63
+  },
+  "462086": {
+    "level": null,
+    "specId": 64
+  },
+  "462087": {
+    "level": null,
+    "specId": 268
+  },
+  "462088": {
+    "level": null,
+    "specId": 268
+  },
+  "462090": {
+    "level": null,
+    "specId": 270
+  },
+  "462091": {
+    "level": null,
+    "specId": 269
+  },
+  "462092": {
+    "level": null,
+    "specId": 65
+  },
+  "462093": {
+    "level": null,
+    "specId": 65
+  },
+  "462095": {
+    "level": null,
+    "specId": 66
+  },
+  "462096": {
+    "level": null,
+    "specId": 70
+  },
+  "462097": {
+    "level": null,
+    "specId": 256
+  },
+  "462098": {
+    "level": null,
+    "specId": 256
+  },
+  "462099": {
+    "level": null,
+    "specId": 257
+  },
+  "462101": {
+    "level": null,
+    "specId": 258
+  },
+  "462102": {
+    "level": null,
+    "specId": 259
+  },
+  "462103": {
+    "level": null,
+    "specId": 259
+  },
+  "462104": {
+    "level": null,
+    "specId": 260
+  },
+  "462105": {
+    "level": null,
+    "specId": 261
+  },
+  "462106": {
+    "level": null,
+    "specId": 262
+  },
+  "462107": {
+    "level": null,
+    "specId": 262
+  },
+  "462108": {
+    "level": null,
+    "specId": 263
+  },
+  "462110": {
+    "level": null,
+    "specId": 264
+  },
+  "462111": {
+    "level": null,
+    "specId": 265
+  },
+  "462112": {
+    "level": null,
+    "specId": 265
+  },
+  "462113": {
+    "level": null,
+    "specId": 266
+  },
+  "462114": {
+    "level": null,
+    "specId": 267
+  },
+  "462115": {
+    "level": null,
+    "specId": 71
+  },
+  "462116": {
+    "level": null,
+    "specId": 71
+  },
+  "462117": {
+    "level": null,
+    "specId": 72
+  },
+  "462119": {
+    "level": null,
+    "specId": 73
+  },
+  "462854": {
+    "level": 16,
+    "classId": 7
+  },
+  "466904": {
+    "level": 48,
+    "specId": 254
+  },
+  "468146": {
+    "level": 50,
+    "specId": 105
+  },
+  "470411": {
+    "level": 3,
+    "classId": 7
+  },
+  "473662": {
+    "level": null,
+    "specId": 1480
+  },
+  "1213636": {
+    "level": null,
+    "specId": 1480
+  },
+  "1214207": {
+    "level": null,
+    "specId": 263
+  },
+  "1214909": {
+    "level": 19,
+    "specId": 260
+  },
+  "1217605": {
+    "level": 10,
+    "specId": 1480
+  },
+  "1217788": {
+    "level": 11,
+    "specId": 254
+  },
+  "1219616": {
+    "level": 25,
+    "specId": 254
+  },
+  "1222923": {
+    "level": null,
+    "specId": 269
+  },
+  "1226019": {
+    "level": null,
+    "specId": 1480
+  },
+  "1227619": {
+    "level": null,
+    "specId": 1480
+  },
+  "1229376": {
+    "level": null,
+    "specId": 73
+  },
+  "1231772": {
+    "level": null,
+    "specId": 262
+  },
+  "1234796": {
+    "level": null,
+    "specId": 1480
+  },
+  "1238052": {
+    "level": null,
+    "specId": 257
+  },
+  "1238855": {
+    "level": 10,
+    "specId": 1480
+  },
+  "1244920": {
+    "level": null,
+    "specId": 255
+  },
+  "1245325": {
+    "level": null,
+    "specId": 266
+  },
+  "1246752": {
+    "level": 10,
+    "specId": 64
+  },
+  "1246769": {
+    "level": null,
+    "specId": 64
+  },
+  "1247775": {
+    "level": 40,
+    "specId": 64
+  },
+  "1249752": {
+    "level": null,
+    "specId": 103
+  },
+  "1251417": {
+    "level": null,
+    "specId": 1480
+  },
+  "1255830": {
+    "level": 10,
+    "specId": 252
+  },
+  "1256903": {
+    "level": null,
+    "specId": 256
+  },
+  "1256905": {
+    "level": null,
+    "specId": 258
+  },
+  "1256906": {
+    "level": null,
+    "specId": 265
+  },
+  "1256907": {
+    "level": null,
+    "specId": 266
+  },
+  "1256908": {
+    "level": null,
+    "specId": 267
+  },
+  "1256909": {
+    "level": 10,
+    "specId": 62
+  },
+  "1256911": {
+    "level": null,
+    "specId": 63
+  },
+  "1256913": {
+    "level": null,
+    "specId": 64
+  },
+  "1256915": {
+    "level": null,
+    "specId": 251
+  },
+  "1256916": {
+    "level": null,
+    "specId": 250
+  },
+  "1256918": {
+    "level": null,
+    "specId": 252
+  },
+  "1256919": {
+    "level": null,
+    "specId": 71
+  },
+  "1256935": {
+    "level": null,
+    "specId": 73
+  },
+  "1256936": {
+    "level": null,
+    "specId": 66
+  },
+  "1256939": {
+    "level": null,
+    "specId": 253
+  },
+  "1256940": {
+    "level": null,
+    "specId": 254
+  },
+  "1256941": {
+    "level": null,
+    "specId": 255
+  },
+  "1256942": {
+    "level": null,
+    "specId": 1473
+  },
+  "1256943": {
+    "level": null,
+    "specId": 1467
+  },
+  "1256944": {
+    "level": null,
+    "specId": 1468
+  },
+  "1256945": {
+    "level": null,
+    "specId": 264
+  },
+  "1256946": {
+    "level": null,
+    "specId": 261
+  },
+  "1256947": {
+    "level": null,
+    "specId": 260
+  },
+  "1256950": {
+    "level": null,
+    "specId": 259
+  },
+  "1256955": {
+    "level": null,
+    "specId": 577
+  },
+  "1256959": {
+    "level": null,
+    "specId": 581
+  },
+  "1256964": {
+    "level": null,
+    "specId": 1480
+  },
+  "1256968": {
+    "level": null,
+    "specId": 1480
+  },
+  "1256978": {
+    "level": null,
+    "specId": 268
+  },
+  "1256992": {
+    "level": null,
+    "specId": 103
+  },
+  "1256993": {
+    "level": null,
+    "specId": 104
+  },
+  "1256995": {
+    "level": null,
+    "specId": 105
+  },
+  "1256996": {
+    "level": null,
+    "specId": 102
+  },
+  "1257520": {
+    "level": null,
+    "specId": 72
+  },
+  "1258011": {
+    "level": null,
+    "specId": 70
+  },
+  "1258016": {
+    "level": null,
+    "specId": 65
+  },
+  "1258122": {
+    "level": null,
+    "specId": 269
+  },
+  "1258138": {
+    "level": null,
+    "specId": 270
+  },
+  "1258153": {
+    "level": null,
+    "specId": 268
+  },
+  "1258163": {
+    "level": null,
+    "specId": 73
+  },
+  "1258398": {
+    "level": 10,
+    "specId": 71
+  },
+  "1259190": {
+    "level": 80,
+    "classId": 8
+  },
+  "1259194": {
+    "level": 68,
+    "classId": 8
+  },
+  "1260008": {
+    "level": 13,
+    "specId": 1480
+  },
+  "1277734": {
+    "level": 27,
+    "specId": 1480
+  },
+  "1277736": {
+    "level": 13,
+    "specId": 1480
+  },
+  "1277760": {
+    "level": 10,
+    "specId": 255
+  },
+  "1279401": {
+    "level": 20,
+    "specId": 261
+  },
+  "1285660": {
+    "level": 10,
+    "specId": 270
+  },
+  "1286123": {
+    "level": null,
+    "specId": 1467
+  },
+  "1297521": {
+    "level": 42,
+    "specId": 102
+  },
+  "1305063": {
+    "level": null,
+    "specId": 66
+  }
+}

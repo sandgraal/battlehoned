@@ -1,0 +1,16 @@
+{
+  "gameVersion": "12.1.0",
+  "wagoBuild": "12.1.0.69814",
+  "generatedAt": "2026-09-14T20:03:09.561Z",
+  "tables": [
+    "ChrClasses",
+    "ChrSpecialization",
+    "SkillLine",
+    "SkillLineAbility",
+    "SkillRaceClassInfo",
+    "SpecializationSpells",
+    "SpellLevels",
+    "SpellMisc",
+    "SpellName"
+  ]
+}
