@@ -13,6 +13,7 @@ import type { Collection, GseBlock, Macro, Sequence, Variable, Version } from ".
 
 export { NotImplementedError } from "./errors";
 export * from "./schema";
+export * from "./compiler";
 
 /** The four things a `!GSE3!` string can carry. */
 export type GseObjectKind = "sequence" | "collection" | "variable" | "macro";
@@ -50,6 +51,38 @@ export function encode(_kind: GseObjectKind, _value: GseObject): string {
 export interface CompileOptions {
   /** `GSEOptions.msClickRate`, in milliseconds. Defaults to 250. */
   clickRateMs?: number;
+  /**
+   * Spell haste in percent, as GSE reads it when it compiles (out of combat).
+   * Used only by `Pause { MS = "GCD" }`: GCD = 1.5 / (1 + haste / 100) seconds
+   * (`CharacterFunctions.lua` `GSE.GetGCD`). Defaults to 0.
+   */
+  hastePercent?: number;
+  /**
+   * Uniform `[0, 1)` source for `Random` loops. Defaults to `Math.random`;
+   * inject a seeded generator for reproducible output.
+   */
+  random?: () => number;
+  /**
+   * Resolves an Embed block's `Sequence` to the Version GSE would inline (the
+   * named sequence's active version). An unresolved name raises
+   * `EmbedNotFoundError`.
+   */
+  resolveEmbed?: (sequence: string) => Version | undefined;
+  /**
+   * The assumed result of each If block's `Variable`, keyed by dotted block
+   * path; decides which branch `steps` follows. A path with no entry takes the
+   * false branch `[2]`, as GSE does for a variable that fails to evaluate. Both
+   * branches are always reported in `CompileResult.ifBlocks`.
+   */
+  ifBranches?: Readonly<Record<string, boolean>>;
+  /**
+   * The version's integer key in `Sequence.Versions`. When given, version-level
+   * findings (`E_STEPS_255`, `W_VERSION_STEPFUNCTION_IGNORED`) carry
+   * `blockPath: String(versionKey)`; block paths inside the version stay 1-based
+   * and unprefixed. When absent, version-level findings have no `blockPath`
+   * (`validate()` passes the key).
+   */
+  versionKey?: number;
 }
 
 /** One compiled step: the stack of macro lines the button fires on that click. */
