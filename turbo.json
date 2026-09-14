@@ -7,9 +7,31 @@
       "dependsOn": ["^build"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
-    "lint": {},
-    "typecheck": {},
-    "test": {},
+    "lint": {
+      "dependsOn": ["^lint"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/eslint-config/**",
+        "$TURBO_ROOT$/packages/typescript-config/**"
+      ]
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/eslint-config/**",
+        "$TURBO_ROOT$/packages/typescript-config/**"
+      ]
+    },
+    "test": {
+      "dependsOn": ["^typecheck"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/typescript-config/**",
+        "$TURBO_ROOT$/docs/MACRO_CONVENTIONS.md",
+        "$TURBO_ROOT$/docs/GSE_FORMAT.md"
+      ]
+    },
     "dev": {
       "cache": false,
       "persistent": true

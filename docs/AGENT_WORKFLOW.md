@@ -120,12 +120,26 @@ and 3.12 because hooks execute on the system interpreter):
 | `format_ts.py` | PostToolUse Edit/Write | prettier on edited files when `node_modules` exists |
 | `session_start.py` | SessionStart | prints branch state and the frontier |
 
+The shell guard is a tripwire, not a security boundary. It catches
+accidental and obvious forbidden writes and git operations, but a parser
+over bash cannot be complete. Protection that cannot be bypassed comes from
+the Edit/Write path guard, CI, and the branch ruleset with owner review on
+`.claude/**`, `AGENTS.md` and `CLAUDE.md` (M0-03). Guard changes are merged
+when they introduce no regression against main; a newly found bypass trick
+is filed as a ticket rather than fixed in the same PR.
+
 What the shell guard does see: redirects in every spelling, `tee`, `sed`
 in place, copy/move/link/rsync/dd/patch targets including directory
 destinations, `rm` and `git rm`/`git mv`, `git checkout`/`git restore`
 pathspecs, `cd` inside the same command, `bash -c` and `eval` strings,
-`$CLAUDE_PROJECT_DIR` and `$PWD` indirection, symlinks, and case-only
-renames. Anything it cannot tokenise or resolve is denied, not skipped.
+`$(…)`, `$((…))` and backtick substitutions (also inside unquoted heredoc
+bodies), glob and brace targets (expanded against the files that exist),
+`$CLAUDE_PROJECT_DIR` and `$PWD` indirection, symlinks, and case-only renames. Paths are checked from every directory a command visits,
+since a `cd` can fail or run in a subshell. Anything it cannot tokenise,
+model or resolve is denied, not skipped: `$'…'`, `$[…]`, quotes inside
+`${…}`, `case` inside `$(…)`, `cd -`, `pushd`/`popd`, a `bash -c` or `eval`
+script built at run time, and a path or `cd` target built from a
+substitution or unknown variable. Use a literal path instead.
 
 Limits: writes made from inside `python -c`, `node -e`, a heredoc-fed
 interpreter, or an editor are invisible to it, and so is anything a

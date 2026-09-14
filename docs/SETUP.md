@@ -20,6 +20,10 @@ their own way.
 
 ## Install without a package manager (macOS arm64 shown)
 
+Run these yourself. Inside a Claude Code session the shell guard refuses
+`cd "$(mktemp -d)"`, because it cannot resolve a directory built from a
+substitution.
+
 ```bash
 mkdir -p ~/.local/bin
 grep -q 'local/bin' ~/.zshrc || echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc

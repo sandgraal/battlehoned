@@ -54,7 +54,17 @@ Claude Code in this repository.
 
 ## Known hook gaps
 
+The shell guard is a tripwire against accidents, not a security boundary:
+it parses bash to spot forbidden writes and git operations, and a
+determined command can always get past a parser (and `python -c` or a
+heredoc-fed interpreter bypasses it by design). The hard boundaries are
+the Edit/Write path guard, CI, and the owner-applied branch ruleset with
+owner review on harness paths. Fixes to the guard block only on
+regressions; newly found bypass tricks become tickets.
+
 The shell guard inspects redirects, `tee`, `sed -i`, `cp`, `mv`, `rm`,
-`git rm`/`mv`/`checkout`/`restore`, and `install`. Writes from inside
+`git rm`/`mv`/`checkout`/`restore`, and `install`, including inside `$(…)`
+and backticks. A write, delete or `cd` target built from a substitution or an
+unknown variable is refused; use a literal path. Writes from inside
 `python -c`, `node -e`, a heredoc-fed interpreter, or an editor are not
 inspected. The Edit/Write path is fully guarded; use it.

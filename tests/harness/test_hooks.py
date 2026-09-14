@@ -215,6 +215,24 @@ def test_guard_bash_allows_ordinary_git_and_gh(command: str) -> None:
         ("cat > AGENTS.md <<'EOF'\nIt's a file\nEOF", "shell write"),
         ("echo x > LICENSE", "fixed"),
         ('echo "unbalanced > AGENTS.md', "tokenised"),
+        # Comments: only an unquoted `#` at the start of a word begins one.
+        ("echo x#; echo y > AGENTS.md", "shell write"),
+        ("curl -s https://x.test/p#frag; echo y > .claude/settings.json", "shell write"),
+        # A heredoc that never ends would hide the rest of the command.
+        ("cat > docs/a.json <<'EOF'\n{}\necho y > AGENTS.md", "never terminated"),
+        # Command substitutions are inspected as commands of their own, in the
+        # directory where they run; so are those in an unquoted heredoc body.
+        ('echo "$(echo y > AGENTS.md)"', "shell write"),
+        ("echo `echo y > .claude/settings.json`", "shell write"),
+        ('cd docs && echo "$(echo y > BACKLOG.md)"', "shell write"),
+        ("cat <<EOF\n$(echo y > AGENTS.md)\nEOF", "shell write"),
+        (
+            "git commit -m \"$(cat <<'EOF'\nfix: it's (fine)\nEOF\n)\" && echo y > AGENTS.md",
+            "shell write",
+        ),
+        ('echo y > "$(echo AGENTS.md)"', "cannot resolve"),
+        ('echo "$(echo y > docs/notes.md"', "never closed"),
+        ("echo `echo y", "never closed"),
     ],
 )
 def test_guard_bash_blocks_destructive_and_shell_writes(command: str, needle: str) -> None:
@@ -247,6 +265,17 @@ def test_guard_bash_blocks_destructive_and_shell_writes(command: str, needle: st
         "git rm -r .claude/skills/obsolete",
         "git mv .claude/rules/old.md .claude/rules/new.md",
         "mv AGENTS.md AGENTS.old.md",
+        # Quote-aware parsing: comments, substitutions and heredocs that are fine.
+        'for u in https://docs.github.com/a#b; do echo "it\'s $u"; done',
+        "echo ok  # a comment that mentions > AGENTS.md",
+        "echo ${#HOME}",
+        'echo "root-relative \\"/_next: $(grep -rho \'"/_next\' apps/web/out | head -1)\\""',
+        "git commit -m \"$(cat <<'EOF'\nfeat: it's (fine) and ends here\nEOF\n)\"",
+        "cat <<'EOF'\n$(echo y > AGENTS.md) is only text in a quoted heredoc\nEOF",
+        "cat > docs/notes.md <<-EOF\n\tbody\n\tEOF",
+        'grep -c x <<< "a <<EOF"',
+        "echo $((1 << 2))",
+        "tee docs/notes.md >/dev/null <<EOF\nconst s = `${x}`;\nEOF",
     ],
 )
 def test_guard_bash_allows_ordinary_writes(command: str) -> None:
@@ -474,6 +503,230 @@ def test_precommit_gate_blocks_commit_when_lint_fails(tmp_path: Path, command: s
     result = run_hook("precommit_gate.py", bash(command, cwd=str(repo)))
     assert_blocked(result, "make lint failed")
     assert "E501" in reason_of(result)
+
+
+def test_precommit_gate_lints_the_checkout_the_commit_runs_in(tmp_path: Path) -> None:
+    good = _fake_checkout(tmp_path / "good", "echo ok")
+    bad = _fake_checkout(tmp_path / "bad", "echo 'E501 in bad'; exit 1")
+    gate = "precommit_gate.py"
+    # The session sits in a passing checkout but commits in a failing one.
+    for command in (f"cd {bad} && git commit -m x", f"git -C {bad} commit -m x"):
+        assert_blocked(run_hook(gate, bash(command, cwd=str(good))), "make lint failed")
+    # A failing session checkout does not block a commit made in a passing one.
+    assert_allowed(run_hook(gate, bash(f"cd {good} && git commit -m x", cwd=str(bad))))
+
+
+def test_precommit_gate_lints_where_the_commit_may_run(tmp_path: Path) -> None:
+    good = _fake_checkout(tmp_path / "good", "echo ok")
+    bad = _fake_checkout(tmp_path / "bad", "echo 'E501 in bad'; exit 1")
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    gate = "precommit_gate.py"
+    # The commit runs in the failing checkout although the session sits in the passing one.
+    for command in (
+        f"cd {bad} && x=$(git commit -m x)",
+        f"git --work-tree={bad} --git-dir={bad}/.git commit -m x",
+        f"GIT_WORK_TREE={bad} git commit -m x",
+        f"sh -c 'cd {bad} && git commit -m x'",
+    ):
+        assert_blocked(run_hook(gate, bash(command, cwd=str(good))), "make lint failed")
+    # The directory is uncertain, so the (failing) session checkout is linted too.
+    for command in (
+        f"(cd {good}) && git commit -m x",
+        f"cd {good}; cd -; git commit -m x",
+        f"cd {good}/nope; git commit -m x",
+        f"cd {empty} && git commit -m x",
+    ):
+        assert_blocked(run_hook(gate, bash(command, cwd=str(bad))), "make lint failed")
+    # Exported git locations and `builtin cd` are followed.
+    for command in (
+        f"export GIT_WORK_TREE={bad}; git commit -m x",
+        f"builtin cd {bad}; git commit -m x",
+    ):
+        assert_blocked(run_hook(gate, bash(command, cwd=str(good))), "make lint failed")
+    # The usual commit shape from another worktree is gated only by that worktree.
+    heredoc = f"cd {good} && git commit -m \"$(cat <<'EOF'\nfeat: x (y)\nEOF\n)\""
+    assert_allowed(run_hook(gate, bash(heredoc, cwd=str(bad))))
+
+
+# ─── guard_bash: parser bypasses from the PR #25 reviews ─────────────────────
+
+
+@pytest.mark.parametrize(
+    ("command", "needle"),
+    [
+        # Quoted or escaped punctuation, and line continuations, never split a command.
+        ('git commit -m "subject\n\nbody" --no-verify', "--no-verify"),
+        ('gh pr merge 25 --squash --body "a\nb" --admin', "--admin"),
+        ('git commit -m ";" --no-verify', "--no-verify"),
+        ("git push origin \\\nmain", "push to main"),
+        ("rm -rf \\\n.claude", "recursive+force"),
+        ("echo y > \\\nAGENTS.md", "shell write"),
+        ("echo y | tee \\\nAGENTS.md", "shell write"),
+        # A comment starts only at an unescaped word start, never inside ${…}.
+        ("echo \\ #; echo y > AGENTS.md", "shell write"),
+        ("echo \\;#; echo y > AGENTS.md", "shell write"),
+        ("echo x\\\n#; echo y > AGENTS.md", "shell write"),
+        ("echo ${x:- #}; echo y > AGENTS.md", "shell write"),
+        # Fused operators.
+        ("(true); rm -rf .claude", "recursive+force"),
+        ("(true)&& git push origin main", "push to main"),
+        # Heredocs: exact terminators, any delimiter; arithmetic `<<` is not a heredoc.
+        ("cat <<EOF\n EOF\ncat <<X\nEOF\necho y > AGENTS.md\nX", "shell write"),
+        ("cat <<EOF\nEOF \ncat <<X\nEOF\necho y > AGENTS.md\nX", "shell write"),
+        ("cat <<EOF\n\tEOF\ncat <<X\nEOF\necho y > AGENTS.md\nX", "shell write"),
+        ("cat <<1\ncat <<Z\n1\necho y > AGENTS.md\nZ", "shell write"),
+        ("(( x = 1 << EOF ))\necho y > AGENTS.md\nEOF", "shell write"),
+        ("echo $[ 1 << EOF ]\necho y > AGENTS.md\nEOF", "not inspected"),
+        # Substitutions: backticks unescaped, `case` refused, placeholders unforgeable.
+        ("echo `echo \\`echo y > AGENTS.md\\``", "shell write"),
+        ("echo `echo \\\\'; echo y > AGENTS.md; #'`", "shell write"),
+        ('echo "$(case x in x) echo hi;; esac; echo y > AGENTS.md)"', "not inspected"),
+        ("echo '$__GSE_SUBST_0__'; cd docs; echo \"$(echo y > BACKLOG.md)\"", "shell write"),
+        ("bash -c \"$(printf 'echo y > AGENTS.md')\"", "built at run time"),
+        ('eval "$CMD"', "built at run time"),
+        # Quote forms the guard does not model are refused.
+        ("echo $'\\''; echo y > AGENTS.md; echo \\'", "not inspected"),
+        ('echo "${x:-"\'"}"; echo y > AGENTS.md; #\'', "not inspected"),
+        # A cd that may not take effect: paths are checked from every directory visited.
+        ("cd nonexistent; echo y > AGENTS.md", "shell write"),
+        ("false && cd apps; echo y > AGENTS.md", "shell write"),
+        ("(cd /tmp); echo y > AGENTS.md", "shell write"),
+        ("cd /tmp; rm -rf .claude", "recursive+force"),
+        ("cd /tmp; cd -; echo y > AGENTS.md", "cd -"),
+        ("pushd /tmp; echo y > AGENTS.md", "pushd"),
+        # Every write redirect.
+        ("echo y 1<>AGENTS.md", "shell write"),
+        ("echo y >&AGENTS.md", "shell write"),
+        ("echo y &>AGENTS.md", "shell write"),
+    ],
+)
+def test_guard_bash_blocks_parser_bypasses(command: str, needle: str) -> None:
+    assert_blocked(run_hook("guard_bash.py", bash(command, agent="implementer")), needle)
+
+
+@pytest.mark.parametrize(
+    ("command", "needle"),
+    [
+        # `$$` is the PID, never the start of `${`.
+        ("echo $${; echo y > AGENTS.md; echo }", "shell write"),
+        ("echo a$${b; rm -rf .claude; echo }", "recursive+force"),
+        # zsh write redirects.
+        ("echo y &>| AGENTS.md", "shell write"),
+        ("echo y >! AGENTS.md", "shell write"),
+        ("echo y >>! AGENTS.md", "shell write"),
+        # A relative cd may start from any directory visited; `builtin cd` is a cd.
+        (f"(cd apps); cd ..; echo y > {REPO.name}/AGENTS.md", "shell write"),
+        ("builtin cd apps; echo y > ../AGENTS.md", "shell write"),
+        # zsh qualifiers and parameter flags that run code.
+        ("echo *(.e:'echo y > AGENTS.md':)", "not inspected"),
+        ("echo *(e,'echo y > AGENTS.md',)", "not inspected"),
+        ("x='$(echo y > AGENTS.md)'; echo ${(e)x}", "not inspected"),
+        # Any expansion in an eval/-c script means it is built at run time.
+        ("x='> AGENTS.md'; eval \"echo y $x\"", "built at run time"),
+        # Glob and brace targets are expanded before the path check.
+        ("rm -r .cla*", "conductor-only"),
+        ("echo y | tee AGENTS.m?", "shell write"),
+        ("echo y > AGENTS.m?", "shell write"),
+        ("echo y | tee {AGENTS,x}.md", "shell write"),
+        # Parameter modifiers and ~+ are never resolved.
+        ("echo y > ${PWD:+AGENTS.md}", "cannot resolve"),
+        ("echo y > ~+/AGENTS.md", "cannot resolve"),
+        # $"…" locale strings are the plain double-quoted text to bash.
+        ('echo y > $".claude/settings.json"', "shell write"),
+        ('echo y | tee $".claude/settings.json"', "shell write"),
+        ('mv $".claude/settings.json" /tmp/x', "conductor-only"),
+        ('echo y > $".claude/x"', "shell write"),
+        ('echo y > $"AGENTS.md"', "shell write"),
+        # Special parameters and unset variables can expand to nothing.
+        ("echo y > $@AGENTS.md", "cannot resolve"),
+        ("echo y > $@.claude/settings.json", "cannot resolve"),
+        ('echo y > "$@".claude/settings.json', "cannot resolve"),
+        ("echo y > $*LICENSE", "cannot resolve"),
+        ("echo y > $!.claude/settings.json", "cannot resolve"),
+        ("mv $@AGENTS.md /tmp/x", "cannot resolve"),
+        ("git rm -f $@docs/BACKLOG.md", "cannot resolve"),
+        ("git commit -m x $@--no-verify", "--no-verify"),
+        ("X=--no-verify; git commit -m y $X", "built at run time"),
+        ("git $X push origin main", "built at run time"),
+        ("git -c $@core.hooksPath=x commit -m y", "hooksPath"),
+        ("git -c core.hookspath=/dev/null commit -m y", "hooksPath"),
+        ("gh $X pr merge 1 --admin", "built at run time"),
+        ("gh pr merge 1 $@--admin", "built at run time"),
+        # An empty expansion cannot hide the command name or a flag cluster.
+        ("$@git commit --no-verify -m x", "--no-verify"),
+        ("$X git push origin main", "push to main"),
+        ("$X rm -rf .claude", "recursive+force"),
+        ("rm $@-rf .claude", "recursive+force"),
+        ("bash $@-c 'echo y > AGENTS.md'", "shell write"),
+        ("$@eval 'echo y > AGENTS.md'", "shell write"),
+        ("echo ", "reserved"),
+    ],
+)
+def test_guard_bash_blocks_round_three_bypasses(command: str, needle: str) -> None:
+    assert_blocked(run_hook("guard_bash.py", bash(command, agent="implementer")), needle)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        # ANSI-C escapes: the shell decodes them, so the guard refuses them.
+        "echo y > $'\\101\\107\\105\\116\\124\\123\\056\\155\\144'",
+        "echo y > $'\\x41\\x47\\x45\\x4e\\x54\\x53\\x2e\\x6d\\x64'",
+        "echo y > $'\\x41GENTS.md'",
+        "echo y > $'AGENTS\\x2emd'",
+        "mv $'\\101\\107\\105\\116\\124\\123\\056\\155\\144' /tmp/x",
+        "echo y | tee $'\\101\\107\\105\\116\\124\\123\\056\\155\\144'",
+        "git rm -f $'\\101\\107\\105\\116\\124\\123\\056\\155\\144'",
+        "git commit -m x $'\\055\\055\\156\\157\\055\\166\\145\\162\\151\\146\\171'",
+        "git push origin $'\\155\\141\\151\\156'",
+        "echo $'hi\\tthere'",
+    ],
+)
+def test_guard_bash_refuses_ansi_c_escapes(command: str) -> None:
+    assert_blocked(run_hook("guard_bash.py", bash(command, agent="implementer")), "not inspected")
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "n=$(grep -rn case packages/gse-core/src | wc -l)",
+        "echo $'plain words' > docs/notes.md",
+        'git commit -m "docs: explain $__GSE_SUBST_ placeholders"',
+        "rm -rf dist/*",
+        "echo y > docs/notes-{a,b}.md",
+        "f() { echo hi; }",
+        "echo $$ > /tmp/pid",
+        'git commit -m "exit code $? and a cost of $5"',
+        'echo "count $#"',
+        'git -C "$CLAUDE_PROJECT_DIR" status',
+        'gh pr merge 12 --squash --subject "feat: $(date)"',
+        "cd apps && cd /tmp && echo x > notes.md",
+    ],
+)
+def test_guard_bash_allows_round_three_controls(command: str) -> None:
+    assert_allowed(run_hook("guard_bash.py", bash(command, agent="implementer")))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'git commit -m "subject\n\nbody with ; and | and > inside"',
+        "git commit -m \"$(cat <<'EOF'\nfeat: it's fine\n\nbody; with > punctuation\nEOF\n)\"",
+        "echo ok \\\n  && echo more",
+        "echo $((1 << 2)) $(( (3 + 4) * 2 ))",
+        "(( n = 1 << 3 ))",
+        "echo ${HOME#/}",
+        'echo "${PWD}"',
+        "arr=(a b c)",
+        "cat <<-EOF > docs/notes.md\n\tbody\n\tEOF",
+        "cd apps && echo x > new.ts",
+        "cd packages/gse-core && rm -rf coverage",
+        "echo y 2>&1 >/dev/null",
+    ],
+)
+def test_guard_bash_allows_after_parser_hardening(command: str) -> None:
+    assert_allowed(run_hook("guard_bash.py", bash(command, agent="implementer")))
 
 
 # ─── format_ts / session_start ────────────────────────────────────────────────
