@@ -14,6 +14,7 @@ import json
 import os
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -512,3 +513,56 @@ def test_session_start_reports_frontier(tmp_path: Path) -> None:
     assert "ready   M0-04T Graders [TEST]" in result.stdout
     assert "blocked M0-04 Impl [IMPL] (needs M0-04T)" in result.stdout
     assert "/conduct" in result.stdout
+    assert "conductor lock" not in result.stdout
+
+
+def _lock_repo(tmp_path: Path, lock_body: str) -> Path:
+    repo = tmp_path / "repo"
+    (repo / ".git").mkdir(parents=True)
+    (repo / ".claude").mkdir()
+    (repo / ".claude" / "conductor.lock").write_text(lock_body)
+    return repo
+
+
+def test_session_start_reports_conductor_lock_but_never_blocks(tmp_path: Path) -> None:
+    started = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    repo = _lock_repo(
+        tmp_path,
+        json.dumps({"name": "gse-architect-c4", "session": "abc123", "started": started}),
+    )
+    result = run_hook(
+        "session_start.py",
+        {"hook_event_name": "SessionStart", "cwd": str(repo)},
+        env={"PATH": "/usr/bin:/bin"},
+    )
+    assert result.returncode == 0, result.stderr
+    assert "conductor lock: gse-architect-c4 (session abc123)" in result.stdout
+    assert "run ListAgents before /conduct" in result.stdout
+    assert "probably stale" not in result.stdout
+    assert "hookSpecificOutput" not in result.stdout  # advisory only, never a decision
+
+
+def test_session_start_flags_stale_conductor_lock(tmp_path: Path) -> None:
+    repo = _lock_repo(
+        tmp_path,
+        json.dumps({"name": "old", "session": "dead", "started": "2026-01-01T00:00:00Z"}),
+    )
+    result = run_hook(
+        "session_start.py",
+        {"hook_event_name": "SessionStart", "cwd": str(repo)},
+        env={"PATH": "/usr/bin:/bin"},
+    )
+    assert result.returncode == 0, result.stderr
+    assert "conductor lock: old (session dead)" in result.stdout
+    assert "older than 12h — probably stale" in result.stdout
+
+
+def test_session_start_survives_garbage_lock(tmp_path: Path) -> None:
+    repo = _lock_repo(tmp_path, "{not json")
+    result = run_hook(
+        "session_start.py",
+        {"hook_event_name": "SessionStart", "cwd": str(repo)},
+        env={"PATH": "/usr/bin:/bin"},
+    )
+    assert result.returncode == 0, result.stderr
+    assert "conductor lock present but unreadable" in result.stdout

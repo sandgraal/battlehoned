@@ -31,6 +31,7 @@ CLAUDE.local.md
 
 # agent harness
 .claude/worktrees/
+.claude/conductor.lock
 .claude/settings.local.json
 .claude/hooks/__pycache__/
 __pycache__/

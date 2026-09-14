@@ -27,7 +27,9 @@ Claude Code in this repository.
   `make lint` before any `git commit`; `protect_paths.py` keeps merged
   migrations and `LICENSE` read-only and confines subagents away from the
   harness; `format_ts.py` runs prettier on edited files; `session_start.py`
-  prints the ticket frontier. Hooks run on the system `python3` (3.9+) and
+  prints the ticket frontier and the advisory conductor lock
+  (`.claude/conductor.lock`, gitignored; `/conduct` writes and removes it,
+  the hook only reports it). Hooks run on the system `python3` (3.9+) and
   must stay stdlib-only.
 - Worktrees live under `.claude/worktrees/` (gitignored).
   `.worktreeinclude` copies `.env` into each; never `node_modules`. Run

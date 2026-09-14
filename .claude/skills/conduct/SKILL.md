@@ -14,8 +14,20 @@ standing decision, ADR-0001). The only files you edit are harness, docs,
 
 ## 0. Orient (once per session)
 
+- **One conductor per checkout.** The SessionStart hook prints
+  `[gse] conductor lock: …` when `.claude/conductor.lock` exists. Whether or
+  not it did, run `ListAgents`: if another live session on this machine is
+  conducting this repository (its lock names it, or its `ListAgents` row
+  says so), stop and ask the owner which session conducts — do not
+  dispatch. If the lock is older than 12h and `ListAgents` shows no such
+  session, it is stale: say so and take over. Then `Write`
+  `.claude/conductor.lock` (gitignored, advisory, never a hook denial) as
+  JSON: `{"name": "<your session name>", "session": "<your session id>",
+  "started": "<UTC ISO-8601>"}`. Remove it at end of session.
 - `git fetch origin && git status`; be on `main` or a harness branch, never
-  on a ticket branch.
+  on a ticket branch. Never `git checkout` a branch in the root checkout
+  while agents are running — every branch, including harness branches,
+  gets a worktree under `.claude/worktrees/`.
 - Compute the **frontier**: every ticket in `docs/BACKLOG.md` whose heading
   is `## [ ] …`, is not already done per merged PR titles
   (`gh pr list --state merged --limit 300 --json title`, ticket id in
@@ -43,10 +55,19 @@ defining"), not "might conflict".
   is **merged**.
 - Everything else: `Agent(subagent_type: "implementer", isolation: "worktree", run_in_background: true)`.
 - Prompt = ticket id + the verbatim ticket text + the plan sections it cites
-  + the path of any `docs/handoffs/<ticket>.md` + "report in the format your
-  agent definition specifies". Nothing else; the agent reads the docs.
-- Ask `pr-shepherd` to open a **draft PR the moment a branch is pushed**, so
-  CI runs during the review pass.
+  + the path of any `docs/handoffs/<ticket>.md` + your session id (for the
+  PR footer) + "report in the format your agent definition specifies".
+  Nothing else; the agent reads the docs. Brief once, precisely; do not
+  launch, wait, and re-brief.
+- The implementer / test-writer opens its own **draft PR** at push time, so
+  CI runs during the review pass; its report carries `pr: #<n>`. If the
+  report says `pr: none`, `pr-shepherd` opens it later.
+- Subagents multiply cost: each re-establishes context, explores, and
+  reports, and you re-read the report. Never spawn one for work you can
+  finish in a few tool calls (reading a report, checking a PR's state,
+  a docs-only edit). Never spawn a second reviewer "to double check" a
+  clean verdict. Commit to a delegation: do not re-derive an agent's
+  findings after it reports.
 
 ### Model routing
 
@@ -55,7 +76,11 @@ so a dispatch that passes no `model` never silently inherits the conductor's
 model (which may be `fable` at twice the per-token cost of `opus`). Pass
 `model:` on the `Agent` call only to escalate; `effort` is frontmatter-only
 and travels with the agent whatever model it runs on. Record one line per
-dispatch (`M1-03 -> implementer -> fable (codec, load-bearing)`).
+dispatch (`M1-03 -> implementer -> fable/xhigh (codec, load-bearing)`), and
+when the agent completes, append a row to `docs/handoffs/dispatch-log.md`
+from the `Agent` result's usage block (`subagent_tokens`, `tool_uses`,
+`duration_ms`) and the report's verdict or outcome. That log is the only
+evidence this table is right; revise the table from it, not from opinion.
 
 | Role | Pinned default | Effort |
 |---|---|---|
@@ -78,23 +103,40 @@ edits, CI-state collection, PR administration. Never use `sonnet` to resolve
 a behavioural review finding; route it to the original implementer.
 
 Cost per completed ticket is the measure, not cost per token: `fable` at
-lower effort often finishes in fewer turns than `opus` at `xhigh`. Nobody
-has measured that on this repo; when a routing line and its outcome
-disagree with the table, note it in the session handoff.
+lower effort often finishes in fewer turns than `opus` at `xhigh`. Effort
+cannot be set per dispatch, so an escalated `fable` run inherits the
+implementer's pinned `xhigh` — the most expensive corner. Once the dispatch
+log holds a handful of `fable/xhigh` and `opus/xhigh` rows for comparable
+tickets, and `fable` shows no fewer fix rounds or findings for its extra
+tokens, lower the implementer's and test-writer's pinned effort to `high`
+in one harness PR and keep logging.
 
 ## 2. Route each completion
 
-- implementer / test-writer done → `code-reviewer` (background) on that
-  branch with the report attached. Also dispatch `domain-reviewer` when the
-  change touches the codec, compiler, validator, rotation templates, the
-  wizard, `apps/web/`, or player-facing copy, and `security-reviewer` when
-  it touches AI routes, `supabase/`, auth, secrets, import parsers, or
-  `.github/`. Reviewers run concurrently.
+- implementer / test-writer done → in the same turn: (a) `code-reviewer`
+  (background) on that branch with the report attached, and (b) start
+  waiting on CI without an agent: `Bash(gh pr checks <n> --watch
+  --fail-fast, run_in_background: true)` — the harness wakes you when it
+  exits — or, for the one PR the app's PR bar tracks, bind it and let the
+  CI monitor notify you. Reviewers never wait on CI and neither does a
+  shepherd.
+- Reviewer fan-out is by **path**, not by caution. `git diff --stat
+  origin/main...origin/<branch>` decides: add `domain-reviewer` when the
+  diff touches `packages/rotations/`, the wizard, player-facing UI or copy
+  under `apps/web/`, or player-facing docs; add `security-reviewer` when it
+  touches AI routes, `supabase/`, auth, secrets, import parsers, or
+  `.github/`. Codec, compiler and validator diffs get `code-reviewer` alone
+  — it carries the format and limit checks — plus `domain-reviewer` only
+  for a phase-closing review or when code-reviewer's report raises a format
+  question. Reviewers run concurrently.
 - Findings → `SendMessage` to the *same* implementer (its context is intact):
   "pull --rebase, fix, re-verify, push, report". At most two rounds; a
   third is a stop condition.
-- All verdicts clean → `pr-shepherd` (background, in that worktree) with all
-  reports; it marks the PR ready and drives it to merged.
+- All verdicts clean **and** the CI wait has returned → `pr-shepherd`
+  (background, in that worktree) with all reports and the check result; it
+  updates the body, handles threads and any red check, marks the PR ready
+  and drives it to merged. Do not dispatch it earlier: a shepherd that
+  starts before CI resolves spends its whole life in a watch loop.
 - `NEEDS_IMPLEMENTER:` → forward to the implementer, re-dispatch the shepherd
   on "pushed".
 - `MERGED <sha>` → verify on `origin/main`, tick the tracker, note the tick
@@ -102,9 +144,11 @@ disagree with the table, note it in the session handoff.
   agent's worktree, and **dispatch the newly unblocked tickets in the same
   turn**. Recompute the frontier after every merge.
 
-While waiting, do not poll agents; the harness notifies you. Use
-`ScheduleWakeup`/`Monitor` only for external state (CI) and only when the
-frontier is genuinely empty, at ≥5-minute intervals.
+While waiting, do not poll agents; the harness notifies you. CI is watched
+by the background `gh pr checks --watch` above, never by an agent and never
+by a foreground sleep. Use `ScheduleWakeup`/`Monitor` only for external
+state no background command can watch, and only when the frontier is
+genuinely empty, at ≥5-minute intervals.
 
 ## 3. Stop and surface (keep everything else moving)
 
@@ -126,6 +170,8 @@ ticket's PR (open a draft PR for the branch if none exists).
 ## 4. End of session
 
 Open one `docs(backlog): tick <ids>` PR with the merged tickets' boxes
-checked. Update project memory (harness state, frontier, owner TODOs).
-Report per ticket: id, PR, merged sha or state, threads resolved, deferred
-follow-ups; then the next eligible ticket ids and what needs the owner.
+checked and the session's rows appended to `docs/handoffs/dispatch-log.md`.
+Update project memory (harness state, frontier, owner TODOs). Delete
+`.claude/conductor.lock`. Report per ticket: id, PR, merged sha or state,
+threads resolved, deferred follow-ups; then the next eligible ticket ids
+and what needs the owner.

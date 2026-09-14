@@ -2,10 +2,16 @@
 """SessionStart: print where the project stands so the session can orient in one read.
 
 Output (stdout) is added to the session context, so it is kept short:
-branch and working-tree state, then the eligible ticket frontier from
-docs/BACKLOG.md. A ticket counts as done when its heading is ticked
-(`## [x] M1-02 — …`) or a merged PR title carries `(M1-02)` (best effort via
-`gh`, skipped when offline).
+branch and working-tree state, the conductor lock if one is held, then the
+eligible ticket frontier from docs/BACKLOG.md. A ticket counts as done when
+its heading is ticked (`## [x] M1-02 — …`) or a merged PR title carries
+`(M1-02)` (best effort via `gh`, skipped when offline).
+
+The conductor lock (`.claude/conductor.lock`, gitignored) is advisory: the
+`/conduct` skill writes it at orient and removes it at end of session so a
+second session sees that a conductor is already live before it dispatches.
+This hook only reports it; it never denies anything, because two legitimate
+sessions must never lock each other out.
 """
 
 from __future__ import annotations
@@ -15,6 +21,7 @@ import re
 import shutil
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -52,6 +59,41 @@ def merged_ticket_ids(root: Path) -> set[str]:
     for title in titles:
         found.update(m.group(1) for m in re.finditer(r"\((M\d+-\d+T?)\)", title))
     return found
+
+
+STALE_LOCK_HOURS = 12
+
+
+def conductor_lock_line(root: Path, now: datetime | None = None) -> str | None:
+    """One advisory line about `.claude/conductor.lock`, or None when unlocked."""
+    lock = root / ".claude" / "conductor.lock"
+    if not lock.exists():
+        return None
+    try:
+        data = json.loads(lock.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return "[gse] conductor lock present but unreadable — run ListAgents before /conduct"
+    if not isinstance(data, dict):
+        return "[gse] conductor lock present but unreadable — run ListAgents before /conduct"
+    name = str(data.get("name") or "unnamed session")
+    session = str(data.get("session") or "?")
+    started = str(data.get("started") or "")
+    age = ""
+    try:
+        began = datetime.fromisoformat(started.replace("Z", "+00:00"))
+        if began.tzinfo is None:
+            began = began.replace(tzinfo=timezone.utc)
+        current = now or datetime.now(timezone.utc)
+        hours = (current - began).total_seconds() / 3600
+        age = f", {hours:.0f}h ago"
+        if hours > STALE_LOCK_HOURS:
+            age += f" (older than {STALE_LOCK_HOURS}h — probably stale)"
+    except ValueError:
+        pass
+    return (
+        f"[gse] conductor lock: {name} (session {session}) since {started or '?'}{age}"
+        " — another conductor may be live; run ListAgents before /conduct"
+    )
 
 
 def frontier(backlog_text: str, merged: set[str]) -> tuple[list[str], list[str], int]:
@@ -96,6 +138,9 @@ def main() -> None:
     status = _run(["git", "status", "--short"], root)
     dirty = len(status.splitlines())
     print(f"[gse] branch={branch} dirty_files={dirty}")
+    lock_line = conductor_lock_line(root)
+    if lock_line:
+        print(lock_line)
     backlog = root / "docs" / "BACKLOG.md"
     if backlog.exists():
         eligible, blocked, done = frontier(

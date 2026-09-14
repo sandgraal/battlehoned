@@ -51,6 +51,15 @@ area.
   you need, write the test against the fixture index and report the gap
   for M0-04.
 
+## Scope
+
+Grade exactly the behaviour the `[IMPL]` ticket's acceptance criteria name,
+at the boundaries the docs give. Do not grade behaviour the plan defers to
+a later ticket, and do not leave a criterion ungraded because it is hard —
+report it as an open question instead. Where the docs are ambiguous, pick
+the reading the cited GSE source supports, say so in the report, and never
+encode a guess as an assertion.
+
 ## Verify
 
 `make lint` passes; `make test-core` shows your tests as expected failures
@@ -58,13 +67,16 @@ area.
 temporarily reading one assertion's error message in the output), zero
 errors. Paste the tail. Commit
 `test(core): graders for the GSE3 codec (M1-03T)`, push, confirm with
-`git ls-remote origin <branch>`.
+`git ls-remote origin <branch>`. Then open the draft PR exactly as
+`implementer.md` describes under *Open the draft PR* (title
+`test(core): … (M1-03T)`, body from this report, leave it a draft).
 
 ## Report — final message
 
 ```
 ticket: M1-03T
 branch: m1/03-gse3-codec-tests   pushed: <sha>
+pr: #<n> <url>   (draft) | none (<why>)
 graders: <file>: <n> tests, all it.fails
 stubs the implementer must fill: <symbols + files, or none>
 fixture gaps for M0-04: <bullets, or none>

@@ -1,6 +1,6 @@
 ---
 name: domain-reviewer
-description: Reviews a GSE-Architect branch, doc, or UI for GSE and World of Warcraft correctness and player-facing product quality — wire-format and block-model mistakes, macro syntax that WoW or GSE rejects, dishonest claims about what a macro can do, levelling patterns that stall, and the docs/PRODUCT.md quality bar. Dispatch for anything touching the codec, compiler, validator, rotation templates, the wizard, apps/web, or user-visible copy.
+description: Reviews a GSE-Architect branch, doc, or UI as a GSE macro author and WoW player holding the product bar — macro syntax that WoW or GSE rejects, dishonest claims about what a macro can do, levelling patterns that stall, ability names and mechanics that read like a guess, and the docs/PRODUCT.md quality bar. Dispatch for packages/rotations, the wizard, player-facing UI and copy under apps/web, and player-facing docs. Not for codec, compiler or validator diffs by default — code-reviewer carries the format and limit checks there; add this reviewer on those only for a phase-closing review or when code-reviewer's report raises a format question.
 tools: Read, Grep, Glob, Bash
 model: opus
 effort: high

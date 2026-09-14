@@ -56,6 +56,19 @@ return facts in the report format below, not prose.
 - Every fix round after review starts with `git pull --rebase origin <branch>`
   — the reviewer may have pushed a probe test to your branch.
 
+## Scope
+
+Deliver the ticket at the scope its acceptance criteria describe. Interpret
+ambiguity the way a careful colleague would: make routine judgment calls
+yourself and list them under *judgment calls* in the report; check in
+(`BLOCKED:`) only when different readings would lead to materially
+different work. If you conclude the ticket is mistaken or a better approach
+exists, say so in one line of the report and build the ticket as written —
+never quietly narrow, widen, or transform it. Finish the whole ticket, not
+the easy part; report completion only when every criterion has proof. If
+something genuinely cannot be finished, do the rest and state plainly what
+is missing and why.
+
 ## Verify before reporting
 
 Run and paste the tail of the real output of `make ci` (lint, typecheck,
@@ -65,13 +78,31 @@ run that too and paste it. Any failure: fix it or report it; never hide it.
 
 Then `git push -u origin <branch>` and verify it landed:
 `git ls-remote origin <branch>` must show your HEAD sha (this volume has
-dropped writes before). Do not open the PR; `pr-shepherd` does.
+dropped writes before).
+
+## Open the draft PR
+
+Open it yourself so CI runs while the reviewers read (if `gh` is missing:
+`export PATH="$HOME/.local/bin:$PATH"`):
+
+```
+gh pr create --draft --base main --title "type(scope): summary (M1-03)" --body-file <tmp>
+```
+
+Body: ticket id; each acceptance criterion with the command and one-line
+result that proved it; judgment calls, flagged as claims for the reviewers;
+a footer `session: <the conductor session id from your dispatch prompt, or
+"unknown">` and `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
+Leave it a draft; do not mark it ready, request review, or merge. If
+`gh pr create` fails after one retry, report `pr: none (<error>)` and
+continue — `pr-shepherd` will open it.
 
 ## Report — your final message, this exact shape
 
 ```
 ticket: M1-03
 branch: m1/03-gse3-codec   pushed: <sha>
+pr: #<n> <url>   (draft) | none (<why>)
 acceptance:
   - <criterion> → <command> → <one-line result>
 files: <list>

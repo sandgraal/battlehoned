@@ -34,13 +34,14 @@ docs/BACKLOG.md  ──frontier──▶  conductor dispatches (parallel, worktr
           test-writer            implementer            implementer
           (load-bearing)         (ticket B)             (ticket C)
                  │                     │                      │
-            push + report         push + report          push + report
+        push + draft PR + report   push + draft PR + report   push + draft PR + report
                  │                     │                      │
                  ▼                     ▼                      ▼
-     code-reviewer (+ domain-reviewer / security-reviewer by area)
+     code-reviewer (+ domain-reviewer / security-reviewer by path)
                  │  findings → same implementer, ≤2 rounds
+                 │  conductor waits on CI in the background meanwhile
                  ▼
-            pr-shepherd: draft PR → CI → threads → ready → merge (squash)
+            pr-shepherd: threads → ready → merge (squash)
                  │
                  ▼
      conductor: verify on main, remove worktree, recompute frontier,
@@ -65,8 +66,15 @@ SessionStart hook prints it; `/conduct` recomputes it after every merge.
   `--force-with-lease`s over commits it has not fetched and read.
 - **Reports:** every agent ends with the structured block its definition
   specifies. The conductor routes on those fields, not on prose.
-- **Model routing:** the conductor picks the model per dispatch and records
-  one line (`/conduct` skill, "Model routing").
+- **Model routing:** every agent definition pins its model and effort; the
+  conductor overrides `model` per dispatch only to escalate, and records
+  one row per completed dispatch — model, effort, tokens, tool uses,
+  outcome — in `docs/handoffs/dispatch-log.md` (`/conduct` skill, "Model
+  routing"). Routing decisions are revised from that log, not from opinion.
+- **One conductor per checkout:** `/conduct` writes an advisory
+  `.claude/conductor.lock` (gitignored) at orient and removes it at end of
+  session; the SessionStart hook prints it so a second session checks
+  `ListAgents` before dispatching anything.
 
 ## Definition of done
 

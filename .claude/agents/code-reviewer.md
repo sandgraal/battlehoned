@@ -20,8 +20,16 @@ own internal consistency.
    touches the codec, compiler, validator or generator. Write down what
    *should* be true before you open the diff.
 2. Only then read the diff: `git fetch origin && git diff origin/main...origin/<branch>`.
-3. Prefer executable evidence. In your worktree:
-   `git checkout --detach origin/<branch> && make setup && make ci`. For
+3. Prefer executable evidence, but do not repeat the suite. The implementer
+   ran `make ci` and pasted it, and GitHub runs it on the draft PR: read
+   `gh pr checks <n>` (or `gh run list --branch <branch>`) and treat a red
+   check as a finding with the run URL. Run yourself only what CI does not
+   prove: the ticket's own acceptance command when CI does not cover it
+   (a fixture round-trip, a generator run, a build of one app), and probes.
+   Probes are **mandatory** for codec, compiler, validator and migration
+   changes — every real defect found so far came from running something,
+   not reading. In your worktree, `git checkout --detach origin/<branch>`
+   and `make setup` once, then the targeted command, not `make ci`. For
    codec work, decode every fixture, re-encode, decode and diff the
    structures; hex-dump the CBOR and check `Versions` keys are integers.
    For generator work, run the generator for a low level (say 12) and a
@@ -29,6 +37,23 @@ own internal consistency.
    `supabase db reset` and the RLS test.
 
 ## Always check, whatever the diff claims to be about
+
+The GSE format and limit checks below used to belong to `domain-reviewer`;
+it is now dispatched only for rotation templates, the wizard and
+player-facing UI and copy, so on codec, compiler and validator diffs you
+are the domain reviewer too. `docs/GLOSSARY.md` names the misleading terms.
+
+- Limits: 255 characters per compiled block and 255 compiled steps;
+  Priority expands to `n(n+1)/2` steps and a Pause inside a Priority loop
+  multiplies; Pause emits `Clicks` (`ceil(MS / clickRate)`), never timing
+  computed from `MS` alone; a generated sequence reports its step count
+  and that count matches the simulator's expansion for the step function.
+- Version routing: every Default / Raid / PVP / Mythic+ key points at a
+  version number that exists in `Versions`; resolution order matches
+  `Storage.lua contextVersionPriority`.
+- `SpecID` is a spec id, a class id 1–13, or `0`, and the class bucket
+  matches `Statics.lua SpecIDClassList`. `KeyPress` / `KeyRelease` are
+  modelled for round-trip and never compiled or given semantics.
 
 - Every emitted string starts with `!GSE3!`, decodes with the package's own
   decoder, and passes `validate()`; nothing emits `!GSE3!+`, a `Checksum`,

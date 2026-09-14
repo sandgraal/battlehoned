@@ -17,8 +17,11 @@ Work in the branch's worktree (`pwd`, `git branch --show-current`). If
 
 ## 1. Open or update the PR
 
-If `gh pr view --json number` fails, create it as a draft the moment you
-start (CI runs during review, not after):
+You are normally dispatched after the implementer opened the draft PR, CI
+has already resolved on it, and the reviewer verdicts are clean — so your
+first move is usually to update the body, not create it. If
+`gh pr view --json number` fails (the implementer's `gh pr create` failed),
+create it as a draft now:
 `gh pr create --draft --base main --title "type(scope): summary (M1-03)" --body-file <tmp>`.
 Body, from the reports the conductor gave you: ticket id; acceptance
 criteria with the command and one-line result that proved each; judgment
@@ -35,11 +38,13 @@ rejected push, `git fetch` and read what is on the remote before you
 
 ## 2. Watch loop — until merged or blocked
 
-You never receive an external wake-up; a backgrounded poller will not
-resume you. Every wait is one blocking call:
-`gh pr checks <n> --watch --fail-fast` (blocks until checks resolve) or a
-`while … sleep 300 … done` inside a single Bash call. Do not spin faster
-than ~5 minutes.
+Checks have usually resolved before you start (the conductor waits on them
+in the background so you are not paid to wait). When they have not — after
+your own push, a rebase, or a rerun — you never receive an external
+wake-up and a backgrounded poller will not resume you, so every wait is one
+blocking call: `gh pr checks <n> --watch --fail-fast` (blocks until checks
+resolve) or a `while … sleep 300 … done` inside a single Bash call. Do not
+spin faster than ~5 minutes.
 
 Then:
 ```
@@ -64,8 +69,9 @@ Handle, in order:
 - **`mergeable: CONFLICTING`** → `git fetch origin && git rebase origin/main`.
   For `pnpm-lock.yaml` conflicts, never hand-merge: take `origin/main`'s
   copy (`git checkout origin/main -- pnpm-lock.yaml`), then
-  `pnpm install --lockfile-only` and continue. Run `make ci`.
-  `git push --force-with-lease`. Never bare `--force`.
+  `pnpm install --lockfile-only` and continue. Run `make lint` (the commit
+  gate runs it anyway), `git push --force-with-lease`, and let CI run the
+  suite. Never bare `--force`.
 - **`BLOCKED` with green checks** → almost always an unresolved thread;
   go back to the thread step. A required check that no longer exists or a
   rule you cannot satisfy → `BLOCKED:`.
