@@ -317,15 +317,21 @@ def strip_heredocs(command: str) -> str:
     return "\n".join(out)
 
 
+_PUNCTUATION = "();<>|&\n"
+
+
 def split_segments(command: str) -> list[list[str]] | None:
     """Split a shell command into simple commands (token lists), honouring quotes.
 
-    Heredoc bodies are removed first. Redirect operators (`>`, `>>`, `>|`,
-    `<`) are kept as their own tokens so callers can inspect their targets.
-    Returns None when the command still cannot be tokenised; guards treat
-    that as a reason to deny, never to skip.
+    Heredoc bodies are removed first. An unquoted newline separates commands
+    exactly like `;` (a quoted newline inside a commit message stays part of
+    its token). Redirect operators (`>`, `>>`, `>|`, `<`) are kept as their
+    own tokens so callers can inspect their targets. Returns None when the
+    command still cannot be tokenised; guards treat that as a reason to
+    deny, never to skip.
     """
-    lexer = shlex.shlex(strip_heredocs(command), posix=True, punctuation_chars=True)
+    lexer = shlex.shlex(strip_heredocs(command), posix=True, punctuation_chars=_PUNCTUATION)
+    lexer.whitespace = " \t\r"  # newline is a separator token, not whitespace
     lexer.whitespace_split = True
     try:
         tokens = list(lexer)
@@ -334,6 +340,15 @@ def split_segments(command: str) -> list[list[str]] | None:
     segments: list[list[str]] = [[]]
     for raw_tok in tokens:
         tok = raw_tok
+        if "\n" in tok:
+            # A punctuation run may fuse a newline with an operator ("&&\n").
+            tok = tok.replace("\n", "")
+            if not tok:
+                if segments[-1]:
+                    segments.append([])
+                continue
+            if segments[-1] and tok not in _OPERATORS:
+                segments.append([])
         if tok in _OPERATORS:
             if segments[-1]:
                 segments.append([])

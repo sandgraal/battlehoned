@@ -115,6 +115,15 @@ def scratch_checkout(tmp_path: Path) -> Path:
         ("bash -lc 'git push origin main'", "push to main"),
         ("eval git push origin main", "push to main"),
         ("b=main; git push origin $b", "variables in a push refspec"),
+        # Newline-separated commands are separate commands; a leading `export`
+        # line must not hide what follows (the shepherd bypass, 2026-09-13).
+        (
+            'export PATH="$HOME/.local/bin:$PATH"\ngh api -X DELETE repos/sandgraal/GSE-Architect/git/refs/heads/x\necho "exit: $?"',
+            "bootstrap",
+        ),
+        ("git add -A\ngit commit --no-verify -m x", "--no-verify"),
+        ("cd docs\ngit push origin main", "push to main"),
+        ("true &&\ngit push -f origin x", "force-push"),
         ("git push origin --delete main", "delete main"),
         ("git push origin :main", "delete main"),
         ("git branch -D main", "delete main"),
@@ -147,6 +156,8 @@ def test_guard_bash_blocks_git_and_gh(command: str, needle: str) -> None:
         "git commit -m 'feat(core): mention --no-verify in prose (M1-02)'",
         "git commit -F - <<'EOF'\nfeat: it's fine\n\nBody mentions --no-verify in prose.\nEOF",
         "git commit -am 'x'",
+        "git commit -m 'feat: first line\n\nsecond paragraph mentions --no-verify in prose'",
+        'export PATH="$HOME/.local/bin:$PATH"\ngh pr view 2 --json number\ngit status',
         "git clean -fd",
         "gh pr merge 12 --squash --delete-branch",
         "gh api graphql -f query='{viewer{login}}'",
@@ -197,6 +208,8 @@ def test_guard_bash_allows_ordinary_git_and_gh(command: str) -> None:
         ("echo x > $UNKNOWN_VAR/AGENTS.md", "cannot resolve"),
         ("bash -c 'echo x > .claude/settings.json'", "shell write"),
         ("cd docs && echo x > BACKLOG.md", "shell write"),
+        ("cd docs\necho x > BACKLOG.md", "shell write"),
+        ("export X=1\necho x > .claude/settings.json", "shell write"),
         ("cd .claude/agents && cat > implementer.md <<'EOF'\nx\nEOF", "shell write"),
         ("cat > AGENTS.md <<'EOF'\nIt's a file\nEOF", "shell write"),
         ("echo x > LICENSE", "fixed"),
