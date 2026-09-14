@@ -126,6 +126,9 @@ Warnings (shown, export allowed):
 | `W_OVER_DISCORD` | export string > 2000 chars (`W_OVER_DISCORD_NITRO` > 4000) |
 | `W_NO_DEPENDENCIES` | `Dependencies` absent while variables/embeds are referenced |
 | `W_CHECKSUM_PRESENT` | a `Checksum` is set on something we authored |
+| `W_UNKNOWN_BLOCK_TYPE` | a block whose `Type` is not one of the six known kinds (preserved verbatim, not compiled; a GSE release may have added it — see `/patch-day gse`) |
+| `W_UNKNOWN_SECURE_TYPE` | an Action/Repeat `type` outside `macro|spell|item|pet|toy` (preserved verbatim) |
+| `W_UNKNOWN_STEP_FUNCTION` | a `StepFunction` outside the four known values (preserved verbatim; compiled as `Sequential` with the warning shown) |
 
 ## 5. Building patterns
 

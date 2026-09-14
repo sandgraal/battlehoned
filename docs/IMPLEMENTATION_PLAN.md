@@ -98,7 +98,7 @@ The GSE model itself (`Sequence`, `MetaData`, `Version`, `Block` union, `Variabl
 
 | Module | Responsibility | Load-bearing rules |
 |---|---|---|
-| `schema/` | Zod schemas for every object; `Type`/`type` kept distinct; integer-keyed maps modelled as `Map<number, …>` | lossless; never normalise case |
+| `schema/` | Zod schemas for every object (`looseObject`, unknown keys pass through); `Type`/`type` kept distinct; integer-keyed maps (`Versions`, Loop/If children) modelled as records keyed by the canonical decimal string (`"1"`, `"10"`; `"01"`/`"1.0"` rejected) with `toIntegerKeyMap`/`fromIntegerKeyMap`/`integerKeys` at the codec boundary, so the model survives `structuredClone`/JSON for IndexedDB, Postgres and AI proposals (decided 2026-09-13, M0-02 review); unknown block `Type`, secure-button `type` and `StepFunction` values round-trip verbatim via a catch-all `UnknownBlock` member and string-typed enums with exported known lists, and the validator warns on them | lossless; never normalise case; never reject what the game produced |
 | `codec/cbor.ts` | Encode/decode RFC 8949 subset: integer map keys, byte strings, arrays vs maps per `docs/GSE_FORMAT.md` §1.1 | integer keys; depth ≤ 100; size caps |
 | `codec/deflate.ts` | raw DEFLATE via `CompressionStream('deflate-raw')` with a `pako` fallback | inflate size cap |
 | `codec/base64.ts` | RFC 4648 standard with padding | — |
