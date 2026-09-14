@@ -119,11 +119,12 @@ proven by a string exported from the game; off-client strings are labelled
 
 ```bash
 make setup         # pnpm install --frozen-lockfile, git hooks, .env
-make lint          # prettier --check, eslint, tsc --noEmit, hook lint (the commit gate)
+make lint          # prettier --check, eslint, tsc --noEmit, hook lint (the commit gate; turbo-cached)
 make test          # vitest across the workspace
 make test-core     # gse-core suite: fixtures, round-trip, compiler, validator
 make hooks-test    # harness hooks under 3.9 and 3.12
-make ci            # all of the above
+make ci            # lint + forced (uncached) test + build + test-core + hooks-test
+make e2e           # builds web, then the Playwright smoke suite (downloads a browser; not part of ci)
 ```
 
 A change to `packages/gse-core/src/**` requires `make test-core` green
