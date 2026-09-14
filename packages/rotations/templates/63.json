@@ -1,0 +1,152 @@
+{
+  "specId": 63,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M3-03)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/mage.cpp@f8352efc (SimulationCraft midnight branch, commit f8352efc008ae8036f71fc476ccb26470943fb50, function fire, L144-L252; GPL-3.0, read as data, not vendored)",
+    "gse-sample: Deprecated/OldSampleMacros/Mage.lua@ed046ba5 (GSE-Advanced-Macro-Compiler commit ed046ba553520518df177b4c1f2cb3686996f8f2, SAM_Fire L41; All Rights Reserved, cited for shape only)",
+    "gse-source: Storage.lua@942d137 (GSE-Advanced-Macro-Compiler commit 942d137; pause-while-modifier click handling L2873-L2880, pause option reload L2756-L2763; All Rights Reserved, cited, never pasted)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/63-12.1.0.69814.json)",
+    "simc-class-module: engine/class_modules/sc_mage.cpp@f8352efc (spell-id cross-check for duplicate-name picks only)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Fire Mage at 12.1.0. Order: the SimulationCraft fire APL's Sunfury filler list (L243-L250), which the default list falls through to (L175), reduced by the rule in templates/README.md. This is the least faithful of the three reductions: the APL decides almost every Fire cast from Hot Streak, Heating Up and Pyroclasm, which GSE cannot read. So the body is only the spells that are sound to press on any click (Fireball, Fire Blast, Scorch), and the proc-gated Pyroblast is a Shift line in the stub macro that the player presses by choice. Burst cooldowns and ground-targeted spells are stub lines too, which is why this template has no every-click lines and no cooldowns lines: the stub's /click target must contain no macro-type blocks. The AoE route: Flamestrike is ground-targeted, so it is a Ctrl stub line rather than a swap in the body, and the body is unchanged because the spell it stood in for, Pyroblast, is already a stub line. The AoE route casts no AoE unless the modifier is held. The Frostfire hero tree's lists (ff_combustion, ff_filler) are not used. Ids and unlocks come from DB2 build 12.1.0.69814: a level unlock is the learn level, and a talent unlock names the talent-tree node; the generator labels a granted node as granted by the spec and any other talent line as skipped until you learn it. No opener: SAM_Fire's castsequence opener (Mage.lua L51) mixes Fireball with Pyroblast, its spender.",
+  "everyClick": [],
+  "priority": [
+    {
+      "spellId": 133,
+      "role": "filler",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 10 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@f8352efc#L249",
+      "note": "Sunfury filler list L249, the list's only line without a condition, so it leads. Fireball is the spec row that replaces Frostbolt for Fire at level 10 (SpecializationSpells OverridesSpellID 116). It sits above Fire Blast (level 2) because the list's first unconditional line leads (rule 4 in templates/README.md); below level 10 the generator drops this line and Fire Blast still applies."
+    },
+    {
+      "spellId": 319836,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 2 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@f8352efc#L250",
+      "note": "The Sunfury filler list calls the fireblast list last (L250); every line of that list (L196-L203) is conditional and off the global cooldown in the APL. By the off-GCD clause of rule 3 in templates/README.md it sits directly below Fireball, above Scorch. 319836 is the class-baseline Fire Blast, learned at level 2; the Fire talent 108853 overrides it (TraitDefinition 129588 on node 100989), and GSE compiles the stored id to the spell the game currently shows for it.",
+      "verify": true,
+      "verifyReason": "Duplicate name: 108853 (Fire talent, node 100989) overrides 319836 (TraitDefinition 129588); that the in-game button resolves 319836 to 108853 once the talent is taken is not checked in game."
+    },
+    {
+      "spellId": 2948,
+      "role": "filler",
+      "tags": ["st"],
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 110322,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@f8352efc#L248",
+      "note": "Sunfury filler list L248, behind execute and Heat Shimmer conditions GSE cannot read."
+    }
+  ],
+  "aoe": [],
+  "cooldowns": [],
+  "stub": [
+    {
+      "spellId": 190319,
+      "role": "burst",
+      "gate": "mod:alt,combat,nochanneling",
+      "behindCooldownSetting": true,
+      "unlock": { "kind": "talent", "traitNodeId": 100995 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@f8352efc#L227",
+      "reason": "Hold Alt to cast it, so it is not wasted at the end of a pull. The APL fires it at the tail of a Fireball, Scorch or Pyroblast cast, a timing a sequence cannot see, so the player's key does the timing.",
+      "note": "Off the global cooldown, so it is the first stub line and comes before Meteor."
+    },
+    {
+      "spellId": 153561,
+      "role": "burst",
+      "gate": "mod:alt,combat,nochanneling",
+      "atCursor": true,
+      "behindCooldownSetting": true,
+      "unlock": { "kind": "talent", "traitNodeId": 101021 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@f8352efc#L230",
+      "reason": "Hold Alt to cast it at the cursor with Combustion; the APL lines the two up (L230, L235).",
+      "verify": true,
+      "verifyReason": "Ground targeting is from the author's knowledge of the spell; not derived from DB2 and not checked in game."
+    },
+    {
+      "spellId": 11366,
+      "role": "spender",
+      "gate": "mod:shift,nochanneling",
+      "unlock": { "kind": "talent", "traitNodeId": 100998 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@f8352efc#L245",
+      "reason": "Hold Shift to cast it. Press it yourself when you choose to; the sequence cannot see procs, and without one it is a long hard cast.",
+      "note": "Sunfury filler list L245 and L247, both behind Hot Streak or Pyroclasm conditions GSE cannot read. It is castable without them as a long hard cast, so by rule 4 in templates/README.md it is a player-read stub line, not a body line."
+    },
+    {
+      "spellId": 2120,
+      "role": "spender",
+      "tags": ["aoe"],
+      "gate": "mod:ctrl,nochanneling",
+      "atCursor": true,
+      "unlock": { "kind": "talent", "traitNodeId": 109409 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@f8352efc#L244",
+      "reason": "Hold Ctrl to cast it at the cursor. The AoE route casts no AoE unless this modifier is held.",
+      "note": "Sunfury filler list L244 and L246 choose Flamestrike over Pyroblast from an enemy-count variable GSE cannot read; the player chooses instead. Ground-targeted, so it is a stub line and never a swap in the body.",
+      "verify": true,
+      "verifyReason": "Choice node 109409 holds 2120 and 1254851, and SimC loads both (sc_mage.cpp@f8352efc#L6075-L6076); a player has one. Ground targeting is from the author's knowledge of the spell; not derived from DB2 and not checked in game."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 2139,
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 45438,
+      "why": "Hard defensive (immunity). The player decides.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 110959,
+      "why": "Defensive. The player decides.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 342245,
+      "why": "Defensive with a second press the player times. Never automatic.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 55342,
+      "why": "The APL casts it before the pull, which a sequence pressed in combat cannot do, and the player may want it as a defensive.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@f8352efc#L163"
+    },
+    {
+      "spellId": 80353,
+      "why": "Group cooldown. The group decides when; one press by habit costs everyone.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 31661,
+      "why": "Area disorient. Control is a decision, and damage breaks it.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The pause options do not affect stub lines; with Alt pause on, the sequence itself skips that press.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "Combustion and Meteor are Alt stub lines, and Pyroblast and Flamestrike are Shift and Ctrl stub lines: all sit in the stub macro, outside the sequence. The click handling that skips a press while a pause modifier is held is Storage.lua@942d137 L2873-L2880; a change to a pause option needs a reload (L2756-L2763)."
+    }
+  ]
+}

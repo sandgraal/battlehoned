@@ -1,16 +1,24 @@
 {
   "specId": 70,
   "gameVersion": "12.1.0",
-  "author": "scaffold",
-  "sources": [],
-  "status": "placeholder",
+  "author": "GSE-Architect (M3-03)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/apl_paladin.cpp@f8352efc (SimulationCraft midnight branch, commit f8352efc008ae8036f71fc476ccb26470943fb50, function retribution, L11-L66; GPL-3.0, read as data, not vendored)",
+    "gse-sample: Deprecated/OldSampleMacros/Paladin.lua@ed046ba5 (GSE-Advanced-Macro-Compiler commit ed046ba553520518df177b4c1f2cb3686996f8f2, SAM_RetRef L15, SAM_RetAOE L177; All Rights Reserved, cited for shape only)",
+    "gse-source: Storage.lua@942d137 (GSE-Advanced-Macro-Compiler commit 942d137; pause-while-modifier click handling L2873-L2880, pause option reload L2756-L2763; All Rights Reserved, cited, never pasted)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/70-12.1.0.69814.json)",
+    "simc-class-module: engine/class_modules/paladin/sc_paladin.cpp@f8352efc (spell-id cross-check for duplicate-name picks only)"
+  ],
+  "status": "draft",
   "clickRate": 250,
-  "notes": "PLACEHOLDER, not a rotation. It exists so the template schema, the loader and their tests have something real to parse from the scaffold onwards. Every line is provenance `verify`: nothing here has been checked against a source, no spell id has been confirmed against a game build, and the ordering is not a priority. M3-03 hand-authors the real Retribution template from the GSE sample macros and replaces this file wholesale. Do not ship a bundle built from it.",
+  "minTemplateLevel": 10,
+  "notes": "Retribution Paladin at 12.1.0. Order: the SimulationCraft retribution APL, reduced by the rule in templates/README.md (each spell at its first position in the generators list, the finishers list where the generators list first calls it, and no spell the APL only casts behind a condition placed above the list's first unconditional line). Every condition on resources, buffs, cooldown timers and enemy count is dropped because GSE cannot read them: this is an order, not a decision. Shape from SAM_RetRef and SAM_RetAOE: one Priority body, an AoE variant that swaps the spender, burst cooldowns kept out of the body. Ids and unlocks come from DB2 build 12.1.0.69814: a level unlock is the learn level, and a talent unlock names the talent-tree node; the generator labels a granted node as granted by the spec and any other talent line as skipped until you learn it. No opener: neither the sample nor the APL has one for this spec.",
   "everyClick": [
     {
       "line": "/startattack",
-      "provenance": "verify",
-      "note": "Placeholder. Auto-attack on every click is a habit setting, not a template default."
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_paladin.cpp@f8352efc#L29",
+      "note": "The APL's auto_attack. Melee auto-attack from the sequence's Repeat block; it is not on the global cooldown."
     }
   ],
   "priority": [
@@ -18,47 +26,179 @@
       "spellId": 85256,
       "role": "spender",
       "tags": ["st"],
-      "provenance": "verify",
-      "note": "Templar's Verdict — unverified id, unverified position."
+      "unlock": { "kind": "level", "level": 10 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_paladin.cpp@f8352efc#L49",
+      "note": "Templar's Verdict, the finishers list's fallback line (L49), which the generators list calls first (L51) and again without a condition (L56). The Holy Power and timer conditions on those calls are dropped. It sits above Judgment (level 3) and Crusader Strike (level 1) because the APL ranks the spender higher; below level 10 the generator drops this line and the rest still apply. Final Verdict (383328) overrides this button when that talent is taken: its TraitDefinition 107509 on Retribution node 81532 names 85256 as the spell it overrides."
     },
     {
-      "spellId": 35395,
+      "spellId": 255937,
+      "role": "burst",
+      "tags": ["st"],
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 81525,
+        "spentRequired": 20,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_paladin.cpp@f8352efc#L52",
+      "note": "Generators list L52. Its conditions line it up with Avenging Wrath and Execution Sentence timers, which GSE cannot read, so it keeps only its position. The Templar hero talent's hammer_of_light (L47) has no spell row for spec 70 in this build's data and is not a separate line. W_COOLDOWN_NO_COMBAT does not apply: the APL presses it in its generators list as part of the rotation, not in its cooldowns list, and a [combat] gate would skip it on the click that starts a pull.",
+      "verify": true,
+      "verifyReason": "Duplicate name: class row 205273 has no learn level and no talent node; 255937 is the spell on Retribution talent node 81525 (TraitDefinition 107502) and the id SimC keys on (sc_paladin.cpp@f8352efc#L4037). Not confirmed in game."
+    },
+    {
+      "spellId": 375576,
+      "role": "burst",
+      "tags": ["st"],
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 109368,
+        "spentRequired": 8,
+        "traitCurrencyId": 2801
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_paladin.cpp@f8352efc#L53",
+      "note": "Generators list L53. The raid-event and Avenging Wrath alignment conditions are dropped. W_COOLDOWN_NO_COMBAT does not apply: the APL presses it in its generators list as part of the rotation, not in its cooldowns list, and a [combat] gate would skip it on the click that starts a pull."
+    },
+    {
+      "spellId": 184575,
       "role": "builder",
       "tags": ["st"],
-      "provenance": "verify",
-      "note": "Crusader Strike — unverified id, unverified position."
+      "unlock": { "kind": "talent", "traitNodeId": 81526 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_paladin.cpp@f8352efc#L54",
+      "note": "Generators list L54 behind a stack condition, and L58 without one. The stack condition is dropped; the first appearance sets the position."
+    },
+    {
+      "spellId": 24275,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 81510,
+        "granted": true,
+        "grantedVia": 1241288
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_paladin.cpp@f8352efc#L55",
+      "note": "Generators list L55, L57 and L59; the charge and talent conditions are dropped. The game allows Hammer of Wrath only in windows the sequence cannot see, so some clicks on this line do nothing. 24275 is the id SimC casts for Retribution (sc_paladin.cpp@f8352efc#L3412).",
+      "verify": true,
+      "verifyReason": "24275 is the active spell with the same icon (7439209) as passive 1241288 on granted node 81510 (TraitCond 20156, CondType 2); the grant link is inferred from name and icon, not from a DB2 link. Class row 326730 shares the name and is also passive."
     },
     {
       "spellId": 20271,
       "role": "builder",
       "tags": ["st"],
-      "provenance": "verify",
-      "note": "Judgment — unverified id, unverified position."
+      "unlock": { "kind": "level", "level": 3 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_paladin.cpp@f8352efc#L60",
+      "note": "Generators list L60. It sits above Crusader Strike (level 1) because the APL ranks it higher.",
+      "verify": true,
+      "verifyReason": "Duplicate name: 327977 (class row, level 8) and 315867 (spec row, no level). 20271 at level 3 matches the Icy Veins levelling guide cited in docs/DATA_SOURCES.md and the id SimC casts (sc_paladin.cpp@f8352efc#L3419); 327977 is unexplained."
+    },
+    {
+      "spellId": 35395,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 1 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_paladin.cpp@f8352efc#L61-L63",
+      "note": "Generators list L61-L63. templar_strike and templar_slash come from the Templar Strikes talent, whose TraitDefinition 120463 overrides this spell, so they are not separate lines.",
+      "verify": true,
+      "verifyReason": "Duplicate name: 342348 (spec row, level 11) reads as a passive modifier on the same button (docs/DATA_SOURCES.md); 35395 is the id SimC keys on (sc_paladin.cpp@f8352efc#L4043). Not confirmed in game."
     }
   ],
   "aoe": [
     {
       "spellId": 53385,
       "role": "spender",
-      "provenance": "verify",
       "swapFor": 85256,
-      "note": "Divine Storm — unverified id."
+      "unlock": { "kind": "talent", "traitNodeId": 81527 },
+      "provenance": "gse-sample",
+      "source": "Deprecated/OldSampleMacros/Paladin.lua@ed046ba5#L200",
+      "note": "SAM_RetAOE is SAM_RetRef with Divine Storm in the spender's place; the AoE variant does the same. The APL chooses between the two from a variable built on enemy count (apl_paladin.cpp L46-L48), which GSE cannot read, so the player chooses by picking the variant."
     }
   ],
   "cooldowns": [
     {
+      "spellId": 343527,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 109373,
+        "spentRequired": 20,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_paladin.cpp@f8352efc#L43",
+      "reason": "Held behind Alt so it is spent on a target worth it, not at the end of a pull. The APL times it against Avenging Wrath and Wake of Ashes timers that GSE cannot read, so the player's key does the timing."
+    },
+    {
       "spellId": 31884,
-      "provenance": "verify",
-      "gate": "mod:alt",
-      "toggle": true,
-      "reason": "Placeholder. A gate is a key the player holds. GSE cannot read cooldown state, so nothing here fires 'when ready'."
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": { "kind": "talent", "traitNodeId": 81544 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_paladin.cpp@f8352efc#L44",
+      "reason": "Held behind Alt so the cooldown is not wasted at the end of a pull; a sequence cannot tell a boss from a trash pack. SAM_RetRef pressed it on every click, which spends it without choosing.",
+      "verify": true,
+      "verifyReason": "Duplicate name: 384376 (spec row) and 317872 (class row, level 43). 31884 is the spell on Retribution talent node 81544 (TraitDefinition 107524) and the id SimC casts (sc_paladin.cpp@f8352efc#L283); whether a character without the talent has 317872 instead is not settled."
     }
   ],
   "excluded": [
     {
       "spellId": 96231,
-      "why": "Interrupt. Never put an interrupt in a one-button sequence: the player has to choose when it fires."
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_paladin.cpp@f8352efc#L30",
+      "note": "The APL's rebuke line is timed by the simulator against enemy casts; a sequence cannot time it."
+    },
+    {
+      "spellId": 642,
+      "why": "Hard defensive (immunity). Used by decision, never by rotation.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 633,
+      "why": "Emergency heal on a long cooldown. The player decides.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 403876,
+      "why": "Defensive cooldown. The player decides.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 1261562,
+      "why": "Defensive absorb. SAM_RetRef pressed it on every click, which spends it without choosing; the player decides instead.",
+      "provenance": "gse-sample",
+      "source": "Deprecated/OldSampleMacros/Paladin.lua@ed046ba5#L36"
+    },
+    {
+      "spellId": 1022,
+      "why": "External on an ally. Never automatic.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 853,
+      "why": "Stun. Control is a decision; a sequence would spend it on whatever is targeted.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 85673,
+      "why": "Heal that spends the same resource as the spender. Which one to press is a decision the sequence cannot make.",
+      "provenance": "author"
     }
   ],
-  "opener": null
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The cooldowns in this sequence are gated on Alt. With GSE's option to pause the sequence while Alt is held switched on, a click presses nothing while Alt is held, so those lines never press: turn that option off for Alt. A change to that option needs a reload.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    }
+  ]
 }

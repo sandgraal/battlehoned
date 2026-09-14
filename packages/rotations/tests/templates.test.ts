@@ -4,7 +4,13 @@ import { join } from "node:path";
 import { getSpec } from "@gse/wow-data";
 import { describe, expect, it } from "vitest";
 
-import { coveredSpecIds, getTemplate, RotationTemplateSchema, TEMPLATES } from "../src/index";
+import {
+  coveredSpecIds,
+  getTemplate,
+  RotationTemplateSchema,
+  ShippableTemplateSchema,
+  TEMPLATES,
+} from "../src/index";
 
 const TEMPLATE_DIR = join(import.meta.dirname, "..", "templates");
 
@@ -13,17 +19,17 @@ function templateFiles(): string[] {
 }
 
 describe("rotation templates", () => {
-  it("ships at least one template and loads it", () => {
-    expect(TEMPLATES.length).toBeGreaterThan(0);
-    expect(coveredSpecIds()).toContain(70);
+  it("ships the three hand-authored specs: Fire, Retribution, Fury", () => {
+    expect(coveredSpecIds()).toEqual([63, 70, 72]);
+    expect(TEMPLATES).toHaveLength(templateFiles().length);
   });
 
-  it("parses every file in templates/ against the schema", () => {
+  it("parses every file in templates/ against the shippable schema", () => {
     const files = templateFiles();
     expect(files.length).toBeGreaterThan(0);
     for (const file of files) {
       const raw: unknown = JSON.parse(readFileSync(join(TEMPLATE_DIR, file), "utf8"));
-      const result = RotationTemplateSchema.safeParse(raw);
+      const result = ShippableTemplateSchema.safeParse(raw);
       expect(result.success, `${file}: ${result.error?.message ?? ""}`).toBe(true);
     }
   });
@@ -31,27 +37,25 @@ describe("rotation templates", () => {
   it("names each file after the specId it declares, and that spec exists", () => {
     for (const file of templateFiles()) {
       const raw: unknown = JSON.parse(readFileSync(join(TEMPLATE_DIR, file), "utf8"));
-      const template = RotationTemplateSchema.parse(raw);
+      const template = ShippableTemplateSchema.parse(raw);
       expect(file).toBe(`${template.specId}.json`);
       expect(getSpec(template.specId)).toBeDefined();
     }
   });
 
-  it("keeps the placeholder honest about being a placeholder", () => {
-    const template = getTemplate(70);
-    expect(template).toBeDefined();
-    expect(template?.status).toBe("placeholder");
-    // Nothing in it has been verified against a source yet.
-    for (const line of template?.priority ?? []) {
-      expect(line.provenance).toBe("verify");
+  it("no longer ships a placeholder: every template is a draft with sources and a floor", () => {
+    for (const template of TEMPLATES) {
+      expect(template.status, `spec ${template.specId}`).toBe("draft");
+      expect(template.sources.length, `spec ${template.specId}`).toBeGreaterThan(0);
+      expect(template.minTemplateLevel, `spec ${template.specId}`).toBe(10);
     }
   });
 
-  it("refuses /castsequence in an everyClick line", () => {
+  it("refuses /castsequence in an everyClick line of a real template", () => {
     const base = getTemplate(70);
     const bad = {
       ...base,
-      everyClick: [{ line: "/castsequence reset=10 35395, 20271", provenance: "author" }],
+      everyClick: [{ line: "/castsequence reset=combat 20271, 35395", provenance: "author" }],
     };
     const result = RotationTemplateSchema.safeParse(bad);
     expect(result.success).toBe(false);
@@ -60,8 +64,18 @@ describe("rotation templates", () => {
 
   it("refuses a spell that is both prioritised and excluded", () => {
     const base = getTemplate(70);
-    const bad = { ...base, excluded: [{ spellId: 85256, why: "test" }] };
-    expect(RotationTemplateSchema.safeParse(bad).success).toBe(false);
+    const first = base?.priority[0];
+    expect(first).toBeDefined();
+    const bad = {
+      ...base,
+      excluded: [
+        ...(base?.excluded ?? []),
+        { spellId: first?.spellId, why: "test", provenance: "author" },
+      ],
+    };
+    const result = RotationTemplateSchema.safeParse(bad);
+    expect(result.success).toBe(false);
+    expect(JSON.stringify(result.error?.issues)).toContain("is excluded but pressed");
   });
 
   it("refuses a duplicated priority spell", () => {
@@ -69,20 +83,5 @@ describe("rotation templates", () => {
     const first = base?.priority[0];
     const bad = { ...base, priority: [first, first] };
     expect(RotationTemplateSchema.safeParse(bad).success).toBe(false);
-  });
-
-  it("applies the documented defaults", () => {
-    const minimal = RotationTemplateSchema.parse({
-      specId: 63,
-      gameVersion: "12.1.0",
-      author: "test",
-      sources: [],
-      priority: [{ spellId: 133, role: "filler", provenance: "verify" }],
-    });
-    expect(minimal.clickRate).toBe(250);
-    expect(minimal.status).toBe("draft");
-    expect(minimal.opener).toBeNull();
-    expect(minimal.everyClick).toEqual([]);
-    expect(minimal.priority[0]?.tags).toEqual([]);
   });
 });

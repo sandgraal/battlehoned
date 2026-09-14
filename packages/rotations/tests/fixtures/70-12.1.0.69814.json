@@ -1,0 +1,595 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 70,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 70 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 70 --ids 633,642,853,1022,20271,24275,31884,35395,53385,85256,85673,96231,184575,255937,343527,375576,383328,403876,1241288,1261562 --out packages/rotations/tests/fixtures/70-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 2,
+  "classSkillLine": 800,
+  "traitTrees": [790],
+  "spells": [
+    {
+      "spellId": 35395,
+      "name": "Crusader Strike",
+      "level": 1,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 135891,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 20271,
+      "name": "Judgment",
+      "level": 3,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 135959,
+      "spellLevels": [
+        {
+          "baseLevel": 3,
+          "spellLevel": 3,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 853,
+      "name": "Hammer of Justice",
+      "level": 5,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 135963,
+      "spellLevels": [
+        {
+          "baseLevel": 5,
+          "spellLevel": 5,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 85673,
+      "name": "Word of Glory",
+      "level": 7,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 133192,
+      "spellLevels": [
+        {
+          "baseLevel": 7,
+          "spellLevel": 7,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 327977,
+      "name": "Judgment",
+      "level": 8,
+      "source": "class-baseline",
+      "passive": true,
+      "iconFileDataId": 135959,
+      "spellLevels": [
+        {
+          "baseLevel": 8,
+          "spellLevel": 8,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 403876,
+      "name": "Divine Protection",
+      "level": 10,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 524353,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 642,
+      "name": "Divine Shield",
+      "level": 10,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 524354,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 85256,
+      "name": "Templar's Verdict",
+      "level": 10,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 461860,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 342348,
+      "name": "Crusader Strike",
+      "level": 11,
+      "source": "spec",
+      "passive": true,
+      "iconFileDataId": 135891,
+      "spellLevels": [
+        {
+          "baseLevel": 11,
+          "spellLevel": 11,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 633,
+      "name": "Lay on Hands",
+      "level": 14,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 135928,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 14,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 81597,
+          "traitTreeId": 790,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [633],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 317872,
+      "name": "Avenging Wrath",
+      "level": 43,
+      "source": "class-baseline",
+      "passive": true,
+      "iconFileDataId": 135875,
+      "spellLevels": [
+        {
+          "baseLevel": 43,
+          "spellLevel": 43,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 31884,
+      "name": "Avenging Wrath",
+      "level": null,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 135875,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 81544,
+          "traitTreeId": 790,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [31884],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 384376,
+      "name": "Avenging Wrath",
+      "level": null,
+      "source": "spec",
+      "passive": true,
+      "iconFileDataId": 135875,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 184575,
+      "name": "Blade of Justice",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1360757,
+      "spellLevels": [
+        {
+          "baseLevel": 19,
+          "spellLevel": 19,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 81526,
+          "traitTreeId": 790,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [184575],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 1022,
+      "name": "Blessing of Protection",
+      "level": null,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 135964,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 81616,
+          "traitTreeId": 790,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [1022],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 20155,
+              "traitCurrencyId": 2801,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 53385,
+      "name": "Divine Storm",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 236250,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 81527,
+          "traitTreeId": 790,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [53385],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 375576,
+      "name": "Divine Toll",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 6035315,
+      "spellLevels": [],
+      "traitNodes": [
+        {
+          "traitNodeId": 109368,
+          "traitTreeId": 790,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [375576],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 20155,
+              "traitCurrencyId": 2801,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 343527,
+      "name": "Execution Sentence",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 613954,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 109373,
+          "traitTreeId": 790,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [343527],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 20152,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            },
+            {
+              "traitCondId": 48134,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 20
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 383328,
+      "name": "Final Verdict",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 461860,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 81532,
+          "traitTreeId": 790,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [383328],
+          "overridesSpellId": 85256,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 24275,
+      "name": "Hammer of Wrath",
+      "level": null,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 7439209,
+      "spellLevels": [],
+      "traitNodes": []
+    },
+    {
+      "spellId": 326730,
+      "name": "Hammer of Wrath",
+      "level": null,
+      "source": "class-baseline",
+      "passive": true,
+      "iconFileDataId": 613533,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 1241288,
+      "name": "Hammer of Wrath",
+      "level": null,
+      "source": "talent",
+      "passive": true,
+      "iconFileDataId": 7439209,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 81510,
+          "traitTreeId": 790,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [1241288],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": [
+            {
+              "traitCondId": 20156,
+              "grantedRanks": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spellId": 315867,
+      "name": "Judgment",
+      "level": null,
+      "source": "spec",
+      "passive": true,
+      "iconFileDataId": 135959,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 96231,
+      "name": "Rebuke",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 523893,
+      "spellLevels": [
+        {
+          "baseLevel": 27,
+          "spellLevel": 27,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 110093,
+          "traitTreeId": 790,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [96231],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 1261562,
+      "name": "Shield of Vengeance",
+      "level": null,
+      "source": "talent",
+      "passive": true,
+      "iconFileDataId": 236264,
+      "spellLevels": [],
+      "traitNodes": [
+        {
+          "traitNodeId": 109867,
+          "traitTreeId": 790,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [1261562],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 205273,
+      "name": "Wake of Ashes",
+      "level": null,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 1109508,
+      "spellLevels": [],
+      "traitNodes": []
+    },
+    {
+      "spellId": 255937,
+      "name": "Wake of Ashes",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1112939,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 81525,
+          "traitTreeId": 790,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [255937],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 20152,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            },
+            {
+              "traitCondId": 48134,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 20
+            }
+          ],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}
