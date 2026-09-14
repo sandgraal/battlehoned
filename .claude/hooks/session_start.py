@@ -28,11 +28,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _common import checkout_root, read_hook_input
 
-# Ticket ids: M<milestone>-<nn>, with an optional T suffix for the grader
-# ([TEST]) twin of an implementation ticket, e.g. M1-02T precedes M1-02.
-HEADING = re.compile(r"^## \[( |x)\] (M\d+-\d+T?) — (.+?)\s*$")
+# Ticket ids: M<milestone>-<nn> or H-<nn> (harness), with an optional suffix
+# of capitals and digits: M1-02T (grader twin of M1-02), M1-01T2, M3-03F.
+# Ids are matched whole, so M1-01T never stands in for M1-01T2 or M1-01.
+TICKET_ID = r"(?:M\d+|H)-\d+[A-Z0-9]*"
+HEADING = re.compile(rf"^## \[( |x)\] ({TICKET_ID}) — (.+?)\s*$")
 DEPENDS = re.compile(r"\*\*Depends on:\*\*\s*(.*?)(?:·|$)")
-TICKET = re.compile(r"M\d+-\d+T?")
+TICKET = re.compile(rf"(?<![A-Za-z0-9-])({TICKET_ID})(?![A-Za-z0-9-])")
+MERGED_TITLE = re.compile(rf"\(({TICKET_ID})\)")
 
 
 def _run(args: list[str], cwd: Path, timeout: int = 8) -> str:
@@ -57,7 +60,7 @@ def merged_ticket_ids(root: Path) -> set[str]:
         return set()
     found: set[str] = set()
     for title in titles:
-        found.update(m.group(1) for m in re.finditer(r"\((M\d+-\d+T?)\)", title))
+        found.update(m.group(1) for m in MERGED_TITLE.finditer(title))
     return found
 
 

@@ -769,6 +769,69 @@ def test_session_start_reports_frontier(tmp_path: Path) -> None:
     assert "conductor lock" not in result.stdout
 
 
+def test_session_start_frontier_reads_harness_and_suffixed_ids(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    (repo / ".git").mkdir(parents=True)
+    (repo / "docs").mkdir()
+    (repo / "docs" / "BACKLOG.md").write_text(
+        "## [x] M1-01T — Graders [TEST]\n**Size:** M · **Depends on:** nothing\n\n"
+        "## [ ] M1-01T2 — Follow-up graders [TEST]\n**Size:** S · **Depends on:** M1-01T (graders merged)\n\n"
+        "## [ ] M1-01 — Impl [IMPL]\n**Size:** M · **Depends on:** M1-01T (graders merged), M1-01T2 (graders merged)\n\n"
+        "## [ ] M3-03F — Follow-ups\n**Size:** S · **Depends on:** M1-01\n\n"
+        "## [ ] H-01 — Harness gaps\n**Size:** S · **Depends on:** M0-03 (owner)\n\n"
+        "## [ ] M0-03 — Owner thing\n**Size:** S · **Depends on:** nothing\n"
+    )
+    result = run_hook(
+        "session_start.py",
+        {"hook_event_name": "SessionStart", "cwd": str(repo)},
+        env={"PATH": "/usr/bin:/bin"},
+    )
+    assert result.returncode == 0, result.stderr
+    assert "backlog: 1 done, 2 eligible, 3 blocked" in result.stdout
+    assert "ready   M1-01T2 Follow-up graders [TEST]" in result.stdout
+    # The open T2 dependency is not read as the merged M1-01T.
+    assert "blocked M1-01 Impl [IMPL] (needs M1-01T2)" in result.stdout
+    assert "blocked M3-03F Follow-ups (needs M1-01)" in result.stdout
+    assert "blocked H-01 Harness gaps (needs M0-03)" in result.stdout
+    assert "ready   M0-03 Owner thing" in result.stdout
+
+
+def test_session_start_merged_titles_match_whole_ids(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    (repo / ".git").mkdir(parents=True)
+    (repo / "docs").mkdir()
+    (repo / "docs" / "BACKLOG.md").write_text(
+        "## [ ] M1-01T — Graders [TEST]\n**Size:** M · **Depends on:** nothing\n\n"
+        "## [ ] M1-01T2 — Follow-up graders [TEST]\n**Size:** S · **Depends on:** M1-01T\n\n"
+        "## [ ] M1-01 — Impl [IMPL]\n**Size:** M · **Depends on:** M1-01T2\n\n"
+        "## [ ] M1-03T — Codec graders [TEST]\n**Size:** M · **Depends on:** nothing\n\n"
+        "## [ ] H-01 — Harness gaps\n**Size:** S · **Depends on:** nothing\n"
+    )
+    titles = [
+        {"title": "test(core): graders for schema (M1-01T)"},
+        {"title": "docs(rulings): decode rules (M1-03T/M1-04T)"},
+        {"title": "chore(harness): tripwire gaps (H-01)"},
+    ]
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    fake_gh = bindir / "gh"
+    fake_gh.write_text(f"#!/bin/sh\ncat <<'EOF'\n{json.dumps(titles)}\nEOF\n")
+    fake_gh.chmod(0o755)
+    result = run_hook(
+        "session_start.py",
+        {"hook_event_name": "SessionStart", "cwd": str(repo)},
+        env={"PATH": f"{bindir}:/usr/bin:/bin"},
+    )
+    assert result.returncode == 0, result.stderr
+    assert "backlog: 2 done, 2 eligible, 1 blocked" in result.stdout
+    # (M1-01T) marks only M1-01T done, never M1-01T2 or M1-01.
+    assert "ready   M1-01T2 Follow-up graders [TEST]" in result.stdout
+    assert "blocked M1-01 Impl [IMPL] (needs M1-01T2)" in result.stdout
+    # A title naming two ids does not mark either done; (H-01) marks H-01 done.
+    assert "ready   M1-03T Codec graders [TEST]" in result.stdout
+    assert "H-01 Harness gaps" not in result.stdout
+
+
 def _lock_repo(tmp_path: Path, lock_body: str) -> Path:
     repo = tmp_path / "repo"
     (repo / ".git").mkdir(parents=True)
