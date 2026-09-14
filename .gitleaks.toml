@@ -1,0 +1,15 @@
+# Extends the default gitleaks ruleset. Every file is scanned, fixtures
+# included: a GSE export string is opaque base64 and can look like a token,
+# so rather than exempting fixture paths we keep the allowlist narrow and
+# regex-scoped. Never disable default rules.
+title = "gse-architect"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Encoded GSE export strings in the fixture corpus and docs"
+regexTarget = "match"
+regexes = [
+  '''!GSE3![A-Za-z0-9+/=]+''',
+]

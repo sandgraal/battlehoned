@@ -1,0 +1,54 @@
+@AGENTS.md
+
+# Claude Code notes
+
+The constitution above is tool-agnostic. This file adds what is specific to
+Claude Code in this repository.
+
+## Entry points
+
+- `/conduct next` — the conductor loop (frontier, dispatch, route, merge).
+  Also `/conduct M1-03 M1-05` or `/conduct milestone M1`.
+- `/start-ticket M1-03`, `/ship` — what agents run at the start and end of a ticket.
+- `/adr new "…"`, `/adr amend 0004 "…"` — decisions, always `Proposed`.
+- `/fixture <file> --kind sequence …` — the only way a GSE export enters the corpus.
+- `/patch-day wow 12.2.0` / `/patch-day gse 3.3.10` — the maintenance runbook.
+
+## Harness
+
+- Agents: `.claude/agents/{implementer,test-writer,code-reviewer,domain-reviewer,security-reviewer,pr-shepherd}.md`.
+  Dispatch with `isolation: "worktree"` and `run_in_background: true`.
+- Rules: `.claude/rules/*.md` load by path (`paths:` frontmatter) when a
+  matching file is opened.
+- Hooks (`.claude/settings.json`, scripts in `.claude/hooks/`, tests in
+  `tests/harness/`): `guard_bash.py` blocks `--no-verify`, bare force-push,
+  pushes to main, `--admin`, destructive `rm`, shell writes into harness
+  files, and subagent deletes of harness files; `precommit_gate.py` runs
+  `make lint` before any `git commit`; `protect_paths.py` keeps merged
+  migrations and `LICENSE` read-only and confines subagents away from the
+  harness; `format_ts.py` runs prettier on edited files; `session_start.py`
+  prints the ticket frontier. Hooks run on the system `python3` (3.9+) and
+  must stay stdlib-only.
+- Worktrees live under `.claude/worktrees/` (gitignored).
+  `.worktreeinclude` copies `.env` into each; never `node_modules`. Run
+  `make setup` in a new worktree.
+- Personal overrides: `.claude/settings.local.json` (gitignored). Machine
+  notes: `CLAUDE.local.md` (gitignored; see `docs/SETUP.md` for a template).
+
+## Machine notes (this checkout)
+
+- Tools without a package manager live in `~/.local/bin` (`uv`, `gh`,
+  `gitleaks`, `supabase`, `colima`, `docker`). Claude Code's shell may not
+  have it on PATH: `export PATH="$HOME/.local/bin:$PATH"`.
+- Node 24 via `.nvmrc` (nvm); pnpm 12 via corepack or `~/.local/bin`.
+- System `python3` is 3.9.6; `uv` provides 3.12 for the hook test matrix:
+  `make hooks-test`.
+- Container runtime is colima, not Docker Desktop: `colima start` before
+  `supabase start` (M6 onward).
+
+## Known hook gaps
+
+The shell guard inspects redirects, `tee`, `sed -i`, `cp`, `mv`, `rm`,
+`git rm`/`mv`/`checkout`/`restore`, and `install`. Writes from inside
+`python -c`, `node -e`, a heredoc-fed interpreter, or an editor are not
+inspected. The Edit/Write path is fully guarded; use it.

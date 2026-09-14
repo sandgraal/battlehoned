@@ -1,0 +1,25 @@
+name: Bug report
+description: Something decoded, validated, generated, or rendered wrong.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: GSE version / WoW patch
+      placeholder: GSE 3.3.07 / 12.1.0
+  - type: textarea
+    id: export
+    attributes:
+      label: Export string (optional)
+      description: Paste the !GSE3! string if the problem involves a specific sequence. Do not paste protected (!GSE3!+) content. You may replace the Author field first.
+      render: text
+  - type: input
+    id: url
+    attributes:
+      label: Page URL (optional)

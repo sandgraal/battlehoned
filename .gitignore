@@ -1,0 +1,41 @@
+# dependencies and build output
+node_modules/
+.pnpm-store/
+.turbo/
+.next/
+out/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# environment
+.env
+.env.*
+!.env.example
+CLAUDE.local.md
+
+# agent harness
+.claude/worktrees/
+.claude/settings.local.json
+.claude/hooks/__pycache__/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# fixture originals kept local when --rewrite-author was used
+packages/gse-core/fixtures/.originals/
+packages/wow-data/.cache/
+
+# editors and OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# supabase local
+supabase/.branches/
+supabase/.temp/

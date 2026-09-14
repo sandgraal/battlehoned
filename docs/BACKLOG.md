@@ -1,0 +1,294 @@
+# Backlog — M0 to M7
+
+Agent-sized tickets. Each is independently reviewable and has a verifiable acceptance criterion. Dependencies are explicit; anything with no unmet dependency can be worked in parallel.
+
+Estimates assume one agent per ticket. `S` = under half a day, `M` = about a day, `L` = multiple days.
+
+**Status lives in the heading:** `## [ ] M1-03 — …` is open, `## [x] …` is done. A ticket also counts as done when a merged PR title carries its id in parentheses. Implementers never edit this file; the conductor ticks headings in a batched `docs(backlog)` PR. A grader ticket carries a `T` suffix (`M1-03T`, **[TEST]**, test-writer) and lands before its implementation twin (`M1-03`, **[IMPL]**, implementer) — see ADR-0001. Tickets marked **owner** need the repository owner for credentials, real captures, or a decision.
+
+---
+
+# M0 — Foundation
+
+## [x] M0-01 — Agent harness, constitution and documentation seed
+**Size:** L · **Depends on:** nothing
+
+`.claude/` (agents, skills, rules, hooks, settings), `tests/harness/`, `AGENTS.md`, `CLAUDE.md`, `docs/{IMPLEMENTATION_PLAN,GSE_FORMAT,MACRO_CONVENTIONS,PRODUCT,GLOSSARY,DECISIONS,DATA_SOURCES,AGENT_WORKFLOW,SETUP,BACKLOG}.md`, `.github/` templates and workflows, `scripts/`, `.githooks/`.
+
+**Acceptance:** hook tests green on Python 3.9 and 3.12; frontmatter check green; `AGENTS.md` under 200 lines; `README.md` links to the docs.
+
+*Done by the conductor in the first PR.*
+
+---
+
+## [ ] M0-02 — Workspace scaffold and CI
+**Size:** L · **Depends on:** M0-01
+
+pnpm workspace + Turborepo per `docs/IMPLEMENTATION_PLAN.md` §11: root `package.json` (pnpm 12, node ≥ 24, scripts `dev|build|lint|typecheck|test|format|format:check`), `pnpm-workspace.yaml`, `turbo.json`, `.prettierrc`, `.env.example`, `Makefile` with `setup lint format typecheck test test-core hooks-test ci` (wrapping pnpm and the two `uv run … pytest tests/harness` lines; `make lint` also runs `uvx ruff check .claude/hooks tests/harness` and `uvx mypy --python-version 3.10 --strict .claude/hooks`). `packages/typescript-config`, `packages/eslint-config`. `packages/gse-core` with Zod schemas for the GSE3 model from `docs/GSE_FORMAT.md` §2 (passthrough, `Type`/`type` distinct, integer-keyed `Map`s), `src/index.ts` exporting `decode`, `encode`, `compile`, `validate`, `simulate`, `scanDependencies`, `contentHash` as `NotImplementedError("M1-xx")` stubs, one passing schema test, `tests/review/README.md`, `fixtures/README.md` with the index table header. `packages/wow-data` with `src/specs.ts` (the 40-entry spec → class table) and a test. `packages/rotations` with the template schema (Zod) and one placeholder. `packages/ui-tokens` with class colours and a contrast test. `apps/web` Next.js App Router, Tailwind 4, dark tokens, a landing page rendering the spec table from `@gse/wow-data`, one Vitest test, one Playwright smoke test. `.github/workflows/ci.yml` jobs named exactly as `.github/rulesets/main.json` requires. Vitest/ESLint/tsc exclude `.claude/worktrees`.
+
+**Acceptance:** fresh clone → `make setup && make ci` green; `pnpm --filter web build` succeeds; `pnpm --filter web dev` serves the landing page listing 40 specs; CI shows the six named checks green on the PR; `pnpm exec playwright test` passes headless.
+
+---
+
+## [ ] M0-03 — Repository settings, required checks, secrets
+**Size:** S · **Depends on:** M0-02 · **owner** (repo admin, API key)
+
+Run `scripts/bootstrap-github.sh` (squash-only, ruleset from `.github/rulesets/main.json`, secret scanning and push protection, Dependabot, labels). Add the `ANTHROPIC_API_KEY` repository secret so `claude.yml` and `claude-review.yml` run.
+
+**Acceptance:** `gh api repos/sandgraal/GSE-Architect/rulesets` shows `main` active with six required checks; a test PR shows all six as required; `claude-review` posts on a ready PR.
+
+---
+
+## [ ] M0-04 — Real GSE export captures
+**Size:** S · **Depends on:** M0-01 · **owner** (in-game captures)
+
+From a current GSE (3.3.x) client: export at least one Sequence containing every block type (Action, Repeat, Pause in MS and in Clicks, Loop with each step function, If, Embed), one Collection with a sequence + variable + macro, one standalone Variable, one standalone Macro, and one legacy pre-3.2.28 string from a public forum post (URL recorded). Add each with `/fixture` (author rewrite allowed). Record GSE version and WoW build.
+
+**Acceptance:** ≥ 5 fixtures under `packages/gse-core/fixtures/` with index rows; every `!GSE3!` fixture decodes with the Python reference in `docs/GSE_FORMAT.md` §1.4; the **verify** items in `docs/GSE_FORMAT.md` §8 that a capture can settle are updated with dates.
+
+---
+
+## [ ] M0-05 — Competitive look: WLM GSE Builder and gse.tools
+**Size:** S · **Depends on:** M0-01
+
+Open `tools.wowlazymacros.com/gse-builder` and `gse.tools` in a browser; record what each validates, previews, stores and exports; what they get wrong against `docs/GSE_FORMAT.md`; and what we must match to be credible. Output `docs/COMPETITIVE_LANDSCAPE.md` and any additions to the `docs/PRODUCT.md` "Later, on purpose" list. No scraping; screenshots described, not committed.
+
+**Acceptance:** the document exists with a feature matrix, three "must match" items and three "we do better" items, each tied to a ticket or a plan section.
+
+---
+
+# M1 — gse-core (load-bearing)
+
+## [ ] M1-01T — Graders: schema and lossless round-trip [TEST]
+**Size:** M · **Depends on:** M0-02
+
+Vitest `it.fails` graders for `packages/gse-core/src/schema/`: every object in `docs/GSE_FORMAT.md` §2–4 parses from the documented Lua shapes; unknown keys at every level survive parse → serialise; `Type`/`type` distinct; `Versions` sparse-map preserved; block union discriminates on `Type`; MetaData context keys typed as version numbers; invalid `SpecID` rejected with `E_SPECID_INVALID`.
+
+**Acceptance:** `make test-core` shows the new file's tests as expected failures, 0 errors; report lists stubs.
+
+## [ ] M1-01 — Schema and lossless model [IMPL]
+**Size:** M · **Depends on:** M1-01T (graders merged)
+
+Implement the schemas and model helpers to flip every M1-01T grader.
+
+**Acceptance:** all M1-01T graders flipped to `it(`; `make test-core` green; no other test file changed.
+
+---
+
+## [ ] M1-02T — Graders: CBOR codec [TEST]
+**Size:** M · **Depends on:** M0-02
+
+Graders for `codec/cbor.ts`: integer map keys encoded as major-0 (byte inspection); gapless integer tables → arrays, sparse → maps; strings as major-2 byte strings; decoder accepts major-3; depth limit 100 rejects deeper with a typed error; size caps; round-trip of the GSE `spec/seqdelta_cbor_fixtures.lua` payloads (labelled synthetic).
+
+**Acceptance:** as M1-01T.
+
+## [ ] M1-02 — CBOR codec [IMPL]
+**Size:** M · **Depends on:** M1-02T (graders merged), M1-01
+
+**Acceptance:** all M1-02T graders flipped; `make test-core` green.
+
+---
+
+## [ ] M1-03T — Graders: `!GSE3!` codec [TEST]
+**Size:** M · **Depends on:** M0-02
+
+Graders for `codec/gse3.ts`: `decode` strips exactly six prefix chars; raw DEFLATE (no zlib header) accepted and produced; standard padded Base64; every fixture in `fixtures/` (real and synthetic) decodes → encodes → decodes to structural equality; `!GSE3!+` throws `ProtectedContentError` and is never re-emitted; `!GSE9!` throws `UnknownPrefixError` naming the prefix; a legacy-looking string with no prefix routes to the legacy decoder or throws when that is not yet implemented; emitted `GSEVersion` is numeric `> 3200`; `Checksum` never emitted; `Dependencies` populated and sorted; input size and inflated size caps.
+
+**Acceptance:** as M1-01T.
+
+## [ ] M1-03 — `!GSE3!` codec [IMPL]
+**Size:** M · **Depends on:** M1-03T (graders merged), M1-02
+
+**Acceptance:** all M1-03T graders flipped; `make test-core` green; the example string in `docs/GSE_FORMAT.md` §1.4 round-trips.
+
+---
+
+## [ ] M1-04T — Graders: legacy decoder [TEST]
+**Size:** M · **Depends on:** M0-02
+
+Graders for `codec/legacy/`: 6-bit alphabet decode (index 0 = `a`, `(`/`)` at 62/63 **verify**); LibCompress method byte dispatch (`\001` store, `\002` LZW, `\003` Huffman) with output caps; AceSerializer-3.0 token parser (`^1`, `^S`, `^N`, `^T`, `^t`, `^B`, `^b`, `^Z`, `^^`) round-tripping the GSE2 sample macros' structure; a GSE2 `MacroVersions` record decodes and is reported as `legacy-gse2` with a conversion hint, not silently promoted.
+
+**Acceptance:** as M1-01T.
+
+## [ ] M1-04 — Legacy decoder [IMPL]
+**Size:** L · **Depends on:** M1-04T (graders merged), M1-01
+
+**Acceptance:** all M1-04T graders flipped; a real legacy fixture from M0-04 decodes.
+
+---
+
+## [ ] M1-05T — Graders: compiler simulator [TEST]
+**Size:** M · **Depends on:** M0-02
+
+Hand-written expected step lists (not computed): Sequential 4 children × Repeat 2; Priority 4 children = 10 steps in the documented order; ReversePriority; Random yields a permutation per cycle; Repeat Interval 3 injected at positions 1, 4, 7 and into a child Loop but not the parent; Pause 2000 ms at 250 ms = 8 click steps, at 100 ms = 20; `Clicks` honoured; `GCD` at 0 haste = 6 clicks at 250 ms; nested Loop expansion; If reports both branches statically; Embed resolves via a provided lookup and fails with a typed error when missing; implicit outer Loop; block character lengths; `E_STEPS_255` at 256 and not at 255; the maintainer's worked example (4-step priority + 4-click pause at step 2 = 38 steps).
+
+**Acceptance:** as M1-01T.
+
+## [ ] M1-05 — Compiler simulator [IMPL]
+**Size:** L · **Depends on:** M1-05T (graders merged), M1-01
+
+**Acceptance:** all M1-05T graders flipped; `make test-core` green.
+
+---
+
+## [ ] M1-06T — Graders: validator rule catalogue [TEST]
+**Size:** M · **Depends on:** M0-02
+
+One `it.each` row per rule id in `docs/MACRO_CONVENTIONS.md` §4 with a minimal failing model and a passing control; findings carry `ruleId`, `severity`, `blockPath`, `message`, `fix`; unknown-level context yields no `E_CASTSEQ_UNKNOWN_SPELL` but a warning that level context is missing; the report's `stepCount` and `blockLengths` come from the compiler.
+
+**Acceptance:** as M1-01T.
+
+## [ ] M1-06 — Validator [IMPL]
+**Size:** L · **Depends on:** M1-06T (graders merged), M1-05
+
+**Acceptance:** all M1-06T graders flipped; every rule id in the doc is implemented and no undocumented id exists (a test greps the doc).
+
+---
+
+## [ ] M1-07 — Spell resolver interface and dependency scanner
+**Size:** S · **Depends on:** M1-01
+
+`translate/SpellResolver` interface (`nameOf`, `idOf`, `iconOf`, `knownAt(specId, level)`) with an in-memory test implementation; `scanDependencies` with the three GSE patterns and Embed collection; `contentHash` over canonical CBOR.
+
+**Acceptance:** unit tests for each pattern from `docs/GSE_FORMAT.md` §4.1; hash stable across key order.
+
+---
+
+## [ ] M1-08 — Collection encode/decode and `inspect` CLI
+**Size:** M · **Depends on:** M1-03, M1-07
+
+Collections per `docs/GSE_FORMAT.md` §3 (name-keyed raw tables, `ElementCount`, transitive variable inclusion, refusal of protected members); `scripts/inspect.ts` used by `/fixture` to print kind, GSE version, block types and step functions.
+
+**Acceptance:** collection fixture round-trips; `pnpm --filter gse-core exec tsx scripts/inspect.ts <fixture>` prints the summary.
+
+---
+
+# M2 — Editor
+
+## [ ] M2-01 — Local-first store and Revision model
+**Size:** M · **Depends on:** M1-03, M1-07
+
+Dexie schema per `docs/IMPLEMENTATION_PLAN.md` §9; `saveRevision` deduplicates by `[creationId+contentHash]`; workspace export/import as JSON; no Supabase import anywhere under `apps/web`.
+
+**Acceptance:** unit tests for dedupe, parent linkage, soft delete; an eslint rule or test forbids `@supabase/*` imports in `apps/web` until M6.
+
+## [ ] M2-02 — Workspace UI: collections tree and creation CRUD
+**Size:** L · **Depends on:** M2-01
+
+## [ ] M2-03 — Block editor
+**Size:** L · **Depends on:** M2-02, M1-06
+
+All six block types, four step functions, version tabs with routing keys, per-block validation and length, live step count.
+
+## [ ] M2-04 — Import box and export panel
+**Size:** M · **Depends on:** M2-02, M1-08
+
+Any supported format in; `!GSE3!` out; length vs Discord limits; human-readable wrapper; activation guide; copy disabled while errors exist.
+
+## [ ] M2-05 — Revision history and structural diff
+**Size:** M · **Depends on:** M2-02
+
+## [ ] M2-06 — Click simulator view
+**Size:** M · **Depends on:** M2-03
+
+Per-click attempted lines at a chosen level and click rate, dormant lines highlighted, with the model-limits disclosure.
+
+---
+
+# M3 — Game data and rotation templates
+
+## [ ] M3-00 — Data-source research: DB2 derivation, Blizzard spell/media endpoints, licensing
+**Size:** S · **Depends on:** M0-01
+
+Resolve every **verify** tag in `docs/DATA_SOURCES.md` and the column/join details for "spells for spec S at level N". Output: updated doc with dated evidence, and a sample derivation for one spec checked against known unlock levels.
+
+## [ ] M3-01 — wago.tools pipeline
+**Size:** L · **Depends on:** M3-00, M0-02
+
+`scripts/build-from-wago.ts` → `data/12.1.0/`; explicit cached fetch; committed output; generator tests.
+
+## [ ] M3-02 — Spells-by-spec-by-level and resolver implementation
+**Size:** M · **Depends on:** M3-01, M1-07
+
+## [ ] M3-03 — Template schema and three hand-authored specs
+**Size:** M · **Depends on:** M0-02
+
+Retribution (70), Fury (72), Fire (63) from the GSE sample macros with provenance per line.
+
+## [ ] M3-04 — Template drafts for remaining specs from SimC APLs (verify)
+**Size:** L · **Depends on:** M3-03, M3-02
+
+## [ ] M3-05 — Icon resolution and Wowhead tooltip attribution
+**Size:** S · **Depends on:** M3-01
+
+---
+
+# M4 — AIO Wizard
+
+## [ ] M4-01 — Modal wizard flow
+**Size:** L · **Depends on:** M2-02, M3-03
+
+## [ ] M4-02 — Deterministic generator → bundle
+**Size:** L · **Depends on:** M3-02, M3-03, M1-06
+
+## [ ] M4-03 — Validator gate and step-budget UI
+**Size:** S · **Depends on:** M4-02
+
+## [ ] M4-04 — Version routing matrix
+**Size:** M · **Depends on:** M4-02
+
+## [ ] M4-05 — "Grows with you" level slider
+**Size:** M · **Depends on:** M4-02, M2-06
+
+---
+
+# M5 — AI assist
+
+## [ ] M5-01 — AI server route foundation
+**Size:** M · **Depends on:** M0-02
+
+Env validation, rate limiting, prompt caching, model constant, request caps, no-PII logging; a health route.
+
+## [ ] M5-02 — Explain and refine with tool-use
+**Size:** L · **Depends on:** M5-01, M4-02
+
+## [ ] M5-03 — Critique against the rule catalogue
+**Size:** M · **Depends on:** M5-02
+
+## [ ] M5-04 — Feedback loop: in-game report → proposed revision
+**Size:** L · **Depends on:** M5-02, M2-05
+
+## [ ] M5-05 — Model-drafted templates with citations (verify)
+**Size:** M · **Depends on:** M5-02, M3-04
+
+---
+
+# M6 — Cloud
+
+## [ ] M6-01T — Graders: schema, RLS, revision immutability [TEST]
+**Size:** M · **Depends on:** M2-01
+
+## [ ] M6-01 — Supabase schema and migrations [IMPL]
+**Size:** M · **Depends on:** M6-01T (graders merged)
+
+## [ ] M6-02 — Auth and claim workspace
+**Size:** M · **Depends on:** M6-01
+
+## [ ] M6-03 — Sync by content hash
+**Size:** L · **Depends on:** M6-02
+
+## [ ] M6-04 — Public share pages and OG cards
+**Size:** M · **Depends on:** M6-03
+
+---
+
+# M7 — Character import and distribution
+
+## [ ] M7-01 — Blizzard API client with fixtures
+**Size:** M · **Depends on:** M0-02 · **owner** (client credentials)
+
+## [ ] M7-02 — Wizard pre-fill from a character
+**Size:** S · **Depends on:** M7-01, M4-01
+
+## [ ] M7-03 — Addon-pack generator
+**Size:** M · **Depends on:** M2-04

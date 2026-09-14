@@ -1,0 +1,127 @@
+# Architecture Decision Records
+
+Decisions already made. Read before proposing an alternative. If you believe
+one is wrong, open a new ADR superseding it rather than quietly deviating.
+
+Format: Status / Context / Decision / Consequences. Status is `Proposed`
+until the repository owner flips it to `Accepted`; no agent does.
+
+---
+
+## ADR-0001 — Agent operating model: conductor, roles, independent review, autonomous merge
+
+**Status:** Proposed (2026-09-13)
+
+**Context:** The owner runs the same model in two sibling repositories. The main Claude session has the most context and the least isolation; feature code written there is neither reviewed independently nor reproducible. Tickets are small and parallelisable.
+
+**Decision:** The main session orchestrates only. `implementer` and `test-writer` build in isolated worktrees; `code-reviewer` grades every branch spec-first, `domain-reviewer` and `security-reviewer` by area; `pr-shepherd` opens the PR, resolves every thread, and squash-merges autonomously when required checks are green, threads are resolved, and reviewer verdicts are clean. Test-writer / implementer separation is mandatory for `packages/gse-core/src/**` and migrations. Subagents cannot edit the harness, ADRs or the backlog; hooks enforce it.
+
+**Consequences:** Throughput scales with independent tickets. The backlog must be written as agent-sized units with verifiable acceptance. The owner's role is credentials, real fixtures, ADR acceptance, and product calls. A hook gap (deletion of harness files) is handled by allowing the conductor, not subagents, to delete from the shell.
+
+---
+
+## ADR-0002 — Stack: pnpm + Turborepo workspace, Next.js App Router, Supabase, Vercel, Anthropic SDK server-side
+
+**Status:** Proposed (2026-09-13)
+
+**Context:** The owner's other TypeScript products use this exact stack; conventions, hooks and CI patterns transfer. The app is a client-heavy editor with a small server surface (AI routes, later sync).
+
+**Decision:** `apps/web` is Next.js (App Router, React 19, TS strict, Tailwind 4). Packages are pure TS. Vitest + Playwright. Supabase (Postgres, Auth, RLS) for optional cloud features from M6; no separate API service. Vercel hosting. `@anthropic-ai/sdk` only in server routes with rate limiting and prompt caching.
+
+**Consequences:** No backend to run for M1–M5. Supabase-specific rules (RLS, migrations) apply only from M6. Anything that needs long-running compute (none foreseen) would need a new ADR.
+
+---
+
+## ADR-0003 — `packages/gse-core` is the load-bearing, framework-free package
+
+**Status:** Proposed (2026-09-13)
+
+**Context:** The schema, codec, compiler simulator and validator are the correctness core; the editor, wizard, AI routes and future companion tools all need the same logic.
+
+**Decision:** `@gse/core` is pure TypeScript with no React, DOM or network dependency. It owns: Zod schema (lossless), CBOR/deflate/base64 codec, legacy decoder, compiler simulator mirroring `Storage.lua processAction`, validator with rule ids, click simulator, spell name↔id translation interface. Everything else consumes it and never re-implements its math. Its graders are written by `test-writer`.
+
+**Consequences:** UI work can proceed against the package API while the package is still being built; the API surface is a contract documented in the plan. Node-only adapters (Buffer) are isolated so the package runs in the browser.
+
+---
+
+## ADR-0004 — Emit `!GSE3!` only; decode legacy for import; never emit `!GSE3!+`; omit `Checksum`; populate `Dependencies`
+
+**Status:** Proposed (2026-09-13)
+
+**Context:** Source-verified facts in `docs/GSE_FORMAT.md`: current GSE imports only the CBOR/DEFLATE/Base64 `!GSE3!` format; the legacy encoder was deleted in 3.3.00; `!GSE3!+` is a DRM envelope for paid content; the v1 checksum is salted with client-only values; a missing `Dependencies` table makes GSE load every variable at login.
+
+**Decision:** As titled. `GSEVersion` is emitted as the lowest numeric version that accepts our output (initially `3300`, verify). Unknown prefixes throw a typed error and are a stop-and-ask.
+
+**Consequences:** Pre-3.2.28 Classic users cannot import our output; they can import into a current GSE and re-export. Old forum macros remain importable via the legacy decoder. We never touch protected content.
+
+---
+
+## ADR-0005 — Creations are immutable revisions
+
+**Status:** Proposed (2026-09-13)
+
+**Context:** "Come back and revise" and an AI feedback loop both need history; a mutable row loses the state the player reported on.
+
+**Decision:** Every save inserts a `revision` (content hash of canonical CBOR bytes, parent revision, author, note, game version). Creations are pointers to their latest revision. Diffs are structural over the decoded model. No update or delete of revisions; creations are soft-deleted.
+
+**Consequences:** Storage grows; lists paginate. Deduplication by content hash makes repeated saves free. The local (IndexedDB) and cloud (Postgres) schemas share the same shape.
+
+---
+
+## ADR-0006 — Local-first; cloud is an optional later claim
+
+**Status:** Proposed (2026-09-13)
+
+**Context:** The owner's product principle: no account to get an answer. A macro author expects to paste and go.
+
+**Decision:** The editor, wizard, simulator and export work entirely offline against IndexedDB (Dexie). Supabase sync, auth and sharing arrive in M6 as an opt-in claim that uploads local revisions by content hash. No M1–M5 page imports a Supabase client.
+
+**Consequences:** Cross-device continuity is absent until M6. Export/import of a whole workspace as a file ships with M2 as the interim backup path.
+
+---
+
+## ADR-0007 — Game data is generated from DB2 exports, versioned by patch; the Blizzard API is a convenience only
+
+**Status:** Proposed (2026-09-13)
+
+**Context:** "Which spells does spec S have at level N" is not exposed by the Blizzard Game Data API; it derives from DB2 tables (`SkillLineAbility`, `SpellLevels`, `SpecializationSpells`, …) available as CSV from wago.tools. The sibling project's rule stands: no core feature may depend on the Blizzard API being up.
+
+**Decision:** `packages/wow-data/scripts/build-from-wago.ts` generates `data/<game_version>/` from named wago.tools builds; generated files are committed and never hand-edited; old versions are never deleted. The Blizzard API is used only for M7 character import (level/spec) with fixtures for tests. Icons are referenced by name and served from the public CDN; no Blizzard image assets are committed (licensing is a stop-and-ask).
+
+**Consequences:** Patch day is a generator run plus template review (`/patch-day`). Data-source details are `verify` until M3-00 confirms them.
+
+---
+
+## ADR-0008 — The AIO wizard is a deterministic generator with AI refinement on top
+
+**Status:** Proposed (2026-09-13)
+
+**Context:** GSE cannot react to combat state, and a language model cannot be trusted to count compiled steps or remember which spell unlocks at level 23. The value is correctness plus adaptation to the player's habits.
+
+**Decision:** Templates (`packages/rotations`, with per-line provenance) + unlock data (`@gse/wow-data`) + the compiler simulator and validator (`@gse/core`) produce the bundle. Claude, via server routes with tool-use against those same packages, explains the output, adapts it to stated habits (auto-target, cooldown mode, AoE strategy), critiques against the rule catalogue, and proposes revisions from in-game feedback. Every proposal is validated and shown as a diff the player accepts; nothing is applied silently. Prompts state GSE's limits verbatim.
+
+**Consequences:** The AI can never produce an export the validator would reject. Specs without curated templates get model-drafted templates marked `verify` with citations (M5-05), reviewed before promotion.
+
+---
+
+## ADR-0009 — No live external API calls from tests or CI; fixtures are real captures with provenance
+
+**Status:** Proposed (2026-09-13)
+
+**Context:** Rate limits are shared; wire-format claims must be proven against strings the game produced; the format has changed twice in eighteen months.
+
+**Decision:** Tests replay fixtures. GSE fixtures are added only through `/fixture` with consent and an index row; off-client strings are labelled `synthetic` and never stand alone for a wire-format claim. wago.tools downloads happen in an explicit, cached fetch step, never in CI.
+
+**Consequences:** M0-04 (owner captures) gates the codec's final acceptance; codec tickets can land against synthetic fixtures first with the round-trip test marked accordingly.
+
+---
+
+## ADR-0010 — Spell ids, never names, in emitted macro lines
+
+**Status:** Proposed (2026-09-13)
+
+**Context:** Names differ by locale and change with talent renames; the GSE editor itself stores ids and translates for display.
+
+**Decision:** Generated and edited lines use spell ids; the editor shows the name and icon from `@gse/wow-data` at the creation's game version and offers the `$$` absolute-reference form when a base-spell substitution would be wrong. Imported name-based lines are kept as-is and flagged `W_SPELL_NAME`.
+
+**Consequences:** The name↔id table must exist per game version before the editor can display names (M1-07 interface, M3-01 data).

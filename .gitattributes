@@ -1,0 +1,6 @@
+# Fixture strings are stored byte-for-byte; never convert line endings.
+*.gse3 -text
+*.legacy -text
+# Generated game data is large and reviewed by diffing the generator, not the rows.
+packages/wow-data/data/** linguist-generated=true -diff
+pnpm-lock.yaml -diff

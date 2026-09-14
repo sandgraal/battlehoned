@@ -1,0 +1,343 @@
+# GSE3 wire format and data model
+
+The reference `@gse/core` is built against. Every claim is tagged
+**source** (file and line in `TimothyLuke/GSE-Advanced-Macro-Compiler` at
+commit `81c48f17`, 2026-09-10, or a real fixture) or **verify** (needs a
+real capture before it is asserted in a test). A local clone of the addon
+is the fastest way to settle a question; `docs/DATA_SOURCES.md` says where.
+
+Headline facts that overturn common assumptions:
+
+1. GSE ≥ 3.2.28 does **not** use AceSerializer or LibDeflate. The pipeline is
+   Blizzard's `C_EncodingUtil`: **CBOR → raw DEFLATE → standard Base64**,
+   prefixed `!GSE3!`. The legacy stack (AceSerializer + LibCompress + a
+   6-bit WeakAuras-style base64, no prefix) was deleted in 3.3.00 and
+   current GSE cannot import it. **source** `GSE/API/Serialisation.lua:4-60`,
+   commits `dc4fffd8`, `98ee2c10`, `ee7bc6e0`.
+2. The top-level field is `Versions`, not `MacroVersions` or `Macros`. A
+   record with `Macros` and no `Versions` is refused on import. **source**
+   `GSE_Utils/Utils.lua:417`.
+3. `~~VarName~~` substitution is gone. The only `~~` token left is `~~GCD~~`
+   in a Pause. Variables are referenced as `=GSE.V.Name()`. **source**
+   `GSE/API/Statics.lua:89`, `Storage.lua:2352-2356`.
+4. There is no JSON export. **source** exhaustive grep; the only JSON-shaped
+   code is `canonicalise_v2` in `Checksum.lua:92` for signature checks.
+5. `KeyPress` / `KeyRelease` are GSE2 carry-over: still scrubbed and
+   sanitised, never read by the GSE3 compiler. **source**
+   `Storage.lua:2657 PCallCreateGSE3Button` (no reads), `StringFunctions.lua:247,355`.
+
+## 1. Wire format
+
+### 1.1 Encode
+
+```lua
+-- GSE/API/Serialisation.lua:4
+function GSE.EncodeMessage(tab)
+    return "!GSE3!" .. C_EncodingUtil.EncodeBase64(
+        C_EncodingUtil.CompressString(C_EncodingUtil.SerializeCBOR(tab)))
+end
+```
+
+| Step | Blizzard API | Semantics | JS equivalent |
+|---|---|---|---|
+| Serialise | `SerializeCBOR` | RFC 8949 subset: no tags, no indefinite lengths, depth ≤ 100, strings as byte strings (major 2; decoder accepts major 3 too), gapless integer-keyed tables → arrays (major 4), otherwise maps (major 5), map keys unsorted | `cbor-x` (`useRecords:false`, JS `Map` for integer-keyed tables) or a hand-rolled encoder |
+| Compress | `CompressString(src)` | default method `Deflate` = **raw DEFLATE, RFC 1951**, no zlib/gzip header | `pako.deflateRaw` / `CompressionStream('deflate-raw')` |
+| Encode | `EncodeBase64(src)` | RFC 4648 standard alphabet, `=` padding | `btoa` / `Buffer.toString('base64')` |
+| Prefix | — | literal `!GSE3!` (6 chars) | string concat |
+
+**source** `Serialisation.lua:4-9`; API semantics from `warcraft.wiki.gg/wiki/API_C_EncodingUtil.*`.
+
+### 1.2 Decode
+
+```lua
+-- GSE/API/Serialisation.lua:52
+if string.sub(data, 1, 7) == "!GSE3!+" then  -- packed / protected, see §1.5
+elseif string.sub(data, 1, 6) == "!GSE3!" then
+    local message = string.sub(data, 6, #data)   -- NB: index 6, an off-by-one
+    return DeserializeCBOR(DecompressString(DecodeBase64(message)))
+else return false end
+```
+
+GSE's own decoder slices from index 6 and so feeds a leading `!` into
+`DecodeBase64`, which evidently skips non-alphabet bytes. **Our encoder
+emits `"!GSE3!" + base64` with nothing in between; our decoder strips all
+six prefix characters.** **source** `Serialisation.lua:52-60`.
+
+### 1.3 Envelope per object kind
+
+`GSE.ImportSerialisedSequence` dispatches on the decoded value. **source** `GSE_Utils/Utils.lua:453-500`.
+
+| Decoded shape | Kind |
+|---|---|
+| CBOR array `[name, sequenceTable]` (or a table with `.MetaData.Name`) | Sequence |
+| `{ type = "COLLECTION", payload = {...} }` | Collection |
+| `{ objectType = "VARIABLE", ... }` | Variable |
+| `{ objectType = "MACRO", ... }` | Macro |
+| `{ Macros = ..., Versions = nil }` | pre-#1853 record → **refused** |
+
+A single sequence is encoded as the two-element array `{name, sequence}`
+(**source** `GSE_GUI/Editor.lua:8318-8340` `GSE.GUICreateNewSequence`).
+
+### 1.4 Verified example
+
+A `!GSE3!` string produced off-client through the same pipeline (Python:
+CBOR → `zlib` raw deflate `wbits=-15` → standard b64) that round-trips.
+**consent: synthetic** — structure evidence only, not proof of in-game
+acceptance until M0-04 lands real captures.
+
+```
+!GSE3!jVHLTgJBEAyc/QBNPBhOeuG5HDTRuLKoJGCIGDgYD707PbsDszPjPBK4gfFDRDTx37z6AS4gxpPh0qnuVHWlup+GAabS1xEIXCQdtBCAhQ/qO5tILQYY+kqdN8eQKo5xgBQctznaUxi1gt2z4VWv2UdtmBR7O5/kBlL8s5BcI1dk2SdLxJkYjfcTa5U5KZUIM5HUpBjHpdigE8wi4QEqFARFxNAsWB80g5CjmbIePrpsnEHagUhLM01+fM08t4j9yC7h84LcTRTSdUtshjFd0td1VIrA2INa2atXXldM7IIzSBucRSOTf8/9rx+u9fWKV8tv5eR5XrW+IpK2lIreZvHA5nnPorp0YqVNuppJzezkbUUMWzTZ5H48zc5b7N8XLpw2tvBweJSbbeVbqZa9an62VZqK5x2rlggd4/b34HPakGkI9gvbECLfPJ4NEEa+02BevgE=
+```
+
+Decodes to `["DemoArcane", {MetaData={…}, Versions={[1]={Actions={…}, InbuiltVariables={Combat=false}, Label="Default"}}, WeakAuras={}}]`.
+
+### 1.5 Packed / protected envelope `!GSE3!+` — never produced by us
+
+`"!GSE3!+"` (7 bytes) · keyId (1 byte) · Base64(nonce[12] ‖ ChaCha20(body)).
+GSE decrypts these but never creates them; sealing lives on gse.tools. The
+body carries `MetaData.noExport = true`, and GSE refuses to export, chat-link
+or transmit it. **We do not decode, re-emit, or store these.** A fixture
+with this prefix is refused by `/fixture`. **source** `GSE/API/Codec.lua:78`.
+
+### 1.6 Legacy pipeline (≤ 3.2.27) — decode only
+
+`AceSerializer-3.0:Serialize` → `LibCompress:Compress` (1-byte method prefix
+`\001` store, `\002` LZW, `\003` Huffman) → `GSE.encodeB64` (little-endian
+6-bit packer, alphabet `a-zA-Z0-9()`, index 0 = `a`, no padding, **no
+prefix**). Worth decoding so old forum macros can be imported; never emit.
+**source** `git show dc4fffd8^:GSE/API/Serialisation.lua`.
+
+### 1.7 Checksums — omitted on purpose
+
+`MetaData.Checksum` is `"v1:<8 hex>"` (FNV-1a over a canonical form of
+`Versions`, salted with `WOW_PROJECT_ID` and `GetExpansionLevel()` — not
+computable off-client) or `"v2:<base64url Ed25519 sig>"` (signed by
+gse.tools). Missing → `"no_checksum"` → imports cleanly. A wrong one shows
+a tamper warning. **We omit it.** **source** `GSE/API/Checksum.lua`,
+`Statics.ChecksumMinVersion = 3307`.
+
+### 1.8 Import gate
+
+`MetaData.GSEVersion` must be a **number** `> 3200` and `≤` the player's GSE
+version, else "not compatible with this version of the game". Encoding
+`major*1000 + minor*100 + patch` (`3.3.07` → `3307`). **We emit the lowest
+number that accepts our output; currently `3300`** (**verify** the exact
+floor against a real import once M0-04 lands). **source** `Init.lua:61`,
+`Utils.lua` import path.
+
+## 2. Sequence data model
+
+```lua
+{
+  MetaData  = { … },                    -- required
+  Versions  = { [1] = {…}, [3] = {…} }, -- required; integer keys, may be sparse
+  WeakAuras = {},                       -- defaulted to {}, never populated by the addon
+}
+```
+
+**source** `Editor.lua:8318`. Other top-level keys observed in delta fixtures
+(`spec/seqdelta_cbor_fixtures.lua`): `LastUpdated`, `Default`,
+`VersionLabels`, `GSEDeltaFork`, `PlatformID` — preserve verbatim.
+
+### 2.1 MetaData
+
+| Field | Type | Notes | Tag |
+|---|---|---|---|
+| `Name` | string | authoritative on import when present | source `Utils.lua:552` |
+| `Author` | string | default `GSE.GetCharacterName()` | source |
+| `SpecID` | number | spec id, or class id 1–13, or `0` = Global; see §5 | source `Statics.lua:95` |
+| `Default` | number | version used when no context matches | source |
+| `GSEVersion` | number | see §1.8 | source |
+| `Help` | string | rendered help, WoW escape codes | source |
+| `Notes` | string | markdown, written by gse.tools only; if present `Help` is read-only in game | source `Editor_Metadata.lua:660` |
+| `Helplink` | string | default `https://discord.gg/gseunited` | source |
+| `Disabled` | boolean | skip compile at startup | source |
+| `DisableEditor` | boolean | lock the in-game editor; we default `false` | source |
+| `Checksum` | string | §1.7; omitted | source |
+| `Dependencies` | table | `{Variables={}, Sequences={}, Macros={}}`, sorted arrays; auto-computed on export; **populate it** or GSE loads every variable at login | source `Utils.lua:982` |
+| `LastUpdated` | string | `%Y%m%d%H%M%S` UTC | source |
+| `OriginKey` | string | `name.."|"..author`, minted once, never recomputed | source `Storage.lua:82` |
+| `PlatformID` | string | gse.tools id; cleared on duplication | source |
+| `noExport` | boolean | protected content; never re-export | source |
+| `TOC`, `EnforceCompatability`, `ManualIntervention` | — | preserve verbatim | source |
+| `Talents` | string/table | **legacy**; no longer written since commit `f7b3c452` (2026-03-13); display-only | source |
+| Context keys | number | `Raid`, `Arena`, `PVP`, `Mythic`, `MythicPlus`, `Heroic`, `Dungeon`, `Timewalking`, `Party`, `Scenario` — each holds a version number | source `Storage.lua:1218` |
+
+Context resolution order (first match wins): Scenario → Arena → PVP(in
+arena) → PVP(flagged) → Raid → Mythic → MythicPlus → Heroic → Dungeon →
+Timewalking → Party → Default. **source** `Storage.lua:1218 contextVersionPriority`.
+
+### 2.2 Version
+
+```lua
+[1] = {
+  Actions          = { … },                -- array of blocks
+  InbuiltVariables = { Combat = false },   -- true: reset to step 1 on combat exit; nil: follow global
+  Label            = "Default",
+  StepFunction     = "Priority",           -- optional, version-level
+  KeyPress = {…}, KeyRelease = {…},        -- LEGACY, inert; preserve, never compile
+}
+```
+
+There is **no `LoopLimit` field**; it is a computed local in `processAction`.
+**source** `Storage.lua:1489, 2452`.
+
+### 2.3 Blocks
+
+Six `Type`s: `Action`, `Repeat`, `Pause`, `Loop`, `If`, `Embed`.
+Four step functions: `Sequential`, `Priority`, `ReversePriority`, `Random`.
+**`Type` (block kind) and `type` (secure-button kind) are distinct,
+case-significant keys.** **source** `Statics.lua:268, 439`.
+
+```lua
+-- Action. type ∈ macro | spell | item | pet | toy; payload key: macro (or macrotext) | spell | item | action | toy
+{ Type="Action", type="macro", macro="/cast 34026" }
+-- other keys: unit (non-macro types), target, Icon, IconUserSelected, Disabled, Interval (promotes to Repeat)
+-- a `macro` value that does not start with "/", "#" or "=" names an in-game /macro, not macrotext (Utils.lua:1027)
+
+-- Repeat: re-injected every Interval steps into children, not parents. Interval defaults 2; legacy key `Repeat` migrates to `Interval`.
+{ Type="Repeat", type="macro", macro="/cast 34026", Interval=3 }
+
+-- Pause: expands to N {type="click"} no-op steps
+{ Type="Pause", MS=3000 }        -- ⚠ upstream bug Storage.lua:2505: any non-GCD MS behaves as 1000 ms
+{ Type="Pause", Clicks=3 }       -- honoured exactly → we emit Clicks
+{ Type="Pause", MS="GCD" }       -- also "~~GCD~~"; GCD = 1.5 / (1 + haste/100)
+
+-- Loop: integer keys are children, string keys are config. Nestable. Repeat < 1 coerced to 1.
+{ [1]={…}, [2]={…}, Type="Loop", Repeat="3", StepFunction="Sequential" }
+
+-- If: [1] true branch (array of blocks), [2] optional false branch. Variable is loadstring'ed with a leading `return`; a leading `=` is stripped. Compile-time only.
+{ [1]={ {…} }, [2]={ {…} }, Type="If", Variable="=GSE.V.MyVariable()" }
+
+-- Embed: inlines another sequence's compiled active version; registers Dependencies.Sequences
+{ Type="Embed", Sequence="OtherSequence" }
+```
+
+`GSE.CompileTemplate` wraps every version in an implicit
+`{Type="Loop", Repeat="1"}`. **source** `Storage.lua:2647`. Block paths are
+dotted (`"2.3"`, If branches append `.1`/`.2`); `blockPath` is runtime-only
+and stripped.
+
+### 2.4 Step expansion (what the compiler simulator mirrors)
+
+| StepFunction | Compiled steps for n children |
+|---|---|
+| `Sequential` | 1, 2, …, n (× `Repeat`) |
+| `Priority` | {1}, {1,2}, {1,2,3}, … {1..n} — `n(n+1)/2` steps; each step is a stack of `/cast` lines, WoW fires the first castable GCD ability |
+| `ReversePriority` | {1}, {2,1}, {3,2,1}, … |
+| `Random` | shuffle without replacement per cycle |
+
+Pause → `ceil(MS / msClickRate)` steps (`GSEOptions.msClickRate` default
+**250**). Limits: **255 characters per block** (WoW macrotext), **255
+compiled steps** (Lua "function or expression too complex" beyond).
+**source** `Storage.lua:2450-2520`, `CharacterFunctions.lua:201`,
+GitHub discussion #1466 (maintainer's worked example: 4-step priority = 10
+steps; plus a 4-click pause at step 2 = 38 steps).
+
+## 3. Collections
+
+```lua
+GSE.EncodeMessage({ type = "COLLECTION", payload = {
+  Sequences = { [name] = sequenceTable | "!GSE3!+…" },
+  Variables = { [name] = variableTable | "!GSE3!+…" },
+  Macros    = { [name] = macroTable    | "!GSE3!+…" },
+  ElementCount = n,
+}})
+```
+
+Members are keyed by name and hold the **raw object tables** (not the
+`[name, table]` wrapper, not nested `!GSE3!` strings); protected members
+pass through as `!GSE3!+` strings — which we refuse to carry. On import the
+key becomes `MetaData.Name` / `name`. Export auto-includes transitive
+variable dependencies. No WeakAuras category. The "Human Readable" checkbox
+wraps the same string in markdown; the import box wants the bare string.
+The export UI colour-codes length against 2000 / 4000 characters (Discord).
+**source** `GSE_GUI/Export.lua:29-160, 456`, `Utils.lua:490`.
+
+## 4. Variables and Macros
+
+### 4.1 Variable object (no MetaData wrapper)
+
+```lua
+{ funct="function()\n    return true\nend", comments="", Author="Name@Realm",
+  name="VarName", objectType="VARIABLE",       -- name/objectType set on export
+  LastUpdated="…", Dependencies={Variables={…}}, eventEnabled=true, eventNames={…}, PlatformID="…" }
+```
+
+`funct` must be a Lua **expression** evaluating to a function; GSE runs
+`loadstring("return " .. funct)()` and stores it on `GSE.V[name]`. Boolean
+results register in `GSE.BooleanVariables` for If-block pickers.
+**Reference syntax inside a sequence:** `=GSE.V.Name()` as the first
+character on its own line (macro text), or as the sole content of a
+Spell/Unit/Item box; any action field starting with `=` is evaluated at
+compile time and replaced by `tostring(result)`. Varargs allowed. Evaluated
+**out of combat only** on the events in `Events.lua` (`PLAYER_REGEN_ENABLED`,
+`PLAYER_TARGET_CHANGED`, `PLAYER_LEVEL_UP`, `SPELLS_CHANGED`, talent/spec
+events, zone changes …). **source** `Storage.lua:973, 2352-2356`,
+`Statics.lua:89, 575`, `Events.lua`, wiki *Useful Variables*.
+
+Dependency scanner patterns (replicate so `Dependencies` is right):
+`GSE%.V%[["'](.-)["']%]`, `GSE%.V%.([%w_]+)%s*%(`,
+`GetMacro%a*%s*%(%s*["']([^"']+)["']`; Embed blocks add
+`Dependencies.Sequences`. **source** `Utils.lua:982-1027`.
+
+### 4.2 Macro object
+
+```lua
+{ name="MyMacro", icon=134400, text="/cast Fireball", value=7, managedMacro="/cast 133",
+  Managed=true, Author="Name@Realm", comments="…", LastUpdated="…", category="p", objectType="MACRO" }
+```
+
+`category="p"` = per-character (`GSEMacros["Char-Realm"][name]`), absent =
+account-wide. A Managed macro is recompiled through `GSE.CompileMacroText`
+(names ↔ ids, `=GSE.V.X()` substitution). Imported macros are written into
+the player's macro slots out of combat. **source** `Storage.lua:3086`,
+`Export.lua:560`, `MacroSync.lua:63`.
+
+## 5. Spec and class identity
+
+`MetaData.SpecID` is `0` (Global), a class id `1`–`13`, or a spec id. Class
+ids: 1 Warrior, 2 Paladin, 3 Hunter, 4 Rogue, 5 Priest, 6 Death Knight,
+7 Shaman, 8 Mage, 9 Warlock, 10 Monk, 11 Druid, 12 Demon Hunter, 13 Evoker.
+The authoritative spec → class map is `GSE.SpecIDClassList`
+(**source** `Statics.lua:95-150`); `packages/wow-data/src/specs.ts` mirrors
+it and a test asserts the 40 entries:
+
+62 63 64 → 8 · 65 66 70 → 2 · 71 72 73 → 1 · 102 103 104 105 → 11 ·
+250 251 252 → 6 · 253 254 255 → 3 · 256 257 258 → 5 · 259 260 261 → 4 ·
+262 263 264 → 7 · 265 266 267 → 9 · 268 269 270 → 10 · 577 581 1480 → 12 ·
+1467 1468 1473 → 13.
+
+A wrong class bucket files the sequence under the wrong tree node in game
+(`GSE.FindSequence` still finds it: current class → class 0 → all).
+Classic pre-MoP: no specs, `SpecID` is the class id. Out of scope for M0–M5.
+
+## 6. Other export shapes (for reference, not targets)
+
+- **Verbose Lua dump** (`GSE.ExportSequence(seq, name, true)`): loadable
+  `["key"] = value` notation — the notation the wiki's Block Specification
+  uses and what the in-game Raw Edit compiles with `loadstring`.
+- **Human-readable markdown** for forum posts (`Utils.lua:1765`).
+- **Addon packs** (`GSE.RegisterAddon(name, version, names, encodedStrings)`,
+  `Plugins.lua:25`): a `.toc` plus a Lua file of `!GSE3!` strings. The
+  sanctioned way past Discord's paste limit; M7-03.
+- **P2P / chat links**: AceComm prefix `GSE`, `|Hgarrmission:GSE:seq@…|h`.
+
+## 7. Fixture index rules
+
+Fixtures live in `packages/gse-core/fixtures/`, one string per file, named
+`<kind>_<specid-or-global>_<gse>_<wow>[_<edge>].gse3|.legacy`, indexed in
+`fixtures/README.md` with consent (`owner` / `explicit` / `public-post` /
+`synthetic`). Added only by `/fixture`. Never edited after commit. Anything
+with `noExport` or a `!GSE3!+` prefix is refused.
+
+## 8. Open items (verify)
+
+- Exact `GSEVersion` floor a current client accepts for our output (§1.8).
+- Whether `DeserializeCBOR` accepts CBOR text strings (major 3) as map keys
+  in every position, or only for values — emit byte strings (major 2) for
+  both until a real import proves otherwise.
+- Behaviour when `Versions` is a CBOR array (gapless from 1) instead of a
+  map — emit a map always.
+- The legacy 6-bit alphabet ordering for `(` and `)` (indices 62, 63) —
+  confirm against a real pre-3.2.28 string.
