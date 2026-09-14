@@ -10,7 +10,7 @@
   },
   "scripts": {
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
     "test": "vitest run"
   },
   "dependencies": {
@@ -19,6 +19,7 @@
   "devDependencies": {
     "@gse/eslint-config": "workspace:*",
     "@gse/typescript-config": "workspace:*",
+    "@types/node": "^24.13.4",
     "eslint": "^9.39.1",
     "typescript": "^5.9.3",
     "vitest": "^4.0.10"

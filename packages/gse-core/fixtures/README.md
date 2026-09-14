@@ -4,12 +4,15 @@ Every wire-format claim this package makes is proven against a string that
 came out of the game. This directory is that corpus, and this file is its
 index.
 
-The corpus is empty until M1-02.
+The corpus holds only synthetic strings until the owner's real captures land
+(M0-04). A synthetic row is structure evidence, never sole proof of a
+wire-format claim.
 
 ## Index
 
 | file | kind | spec | gse_version | wow_version | captured_by | consent | edge_cases |
 | ---- | ---- | ---- | ----------- | ----------- | ----------- | ------- | ---------- |
+| `sequence_62_3307_12.1.0_synthetic.gse3` | sequence | 62 | 3307 | 12.1.0 | docs/GSE_FORMAT.md §1.4 (Python reference pipeline, off-client) | synthetic | loop, if, pause-clicks, priority, variable-ref, dependencies |
 
 ## How a fixture gets here
 

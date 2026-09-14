@@ -5,8 +5,6 @@ import {
   BlockSchema,
   contentHash,
   compile,
-  decode,
-  encode,
   fromIntegerKeyMap,
   isKnownBlockType,
   isKnownSecureButtonType,
@@ -191,8 +189,6 @@ describe("Sequence schema", () => {
 
 describe("public API stubs", () => {
   const cases: [string, () => unknown, string][] = [
-    ["decode", () => decode("!GSE3!x"), "M1-03"],
-    ["encode", () => encode("sequence", { MetaData: {}, Versions: {} }), "M1-03"],
     ["compile", () => compile({}), "M1-05"],
     ["simulate", () => simulate([], { clicks: 1 }), "M1-05"],
     [

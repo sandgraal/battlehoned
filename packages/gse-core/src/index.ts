@@ -12,6 +12,13 @@ import { NotImplementedError } from "./errors";
 import type { Collection, GseBlock, Macro, Sequence, Variable, Version } from "./schema";
 
 export { NotImplementedError } from "./errors";
+export {
+  MalformedExportError,
+  ProtectedContentError,
+  SizeLimitError,
+  UnknownPrefixError,
+} from "./codec/gse3";
+export { LegacyDecodeError } from "./codec/legacy/index";
 export * from "./schema";
 export * from "./compiler";
 
@@ -24,6 +31,11 @@ export type GseObject = Sequence | Collection | Variable | Macro;
 export interface DecodedGseObject {
   kind: GseObjectKind;
   value: GseObject;
+  /**
+   * Decode-time findings, e.g. ADR-0011 `W_PROTO_KEY_DROPPED` with its path
+   * (`docs/GSE_FORMAT.md` §9 "Decode rules"). Never dropped silently.
+   */
+  findings: Finding[];
 }
 
 /**
