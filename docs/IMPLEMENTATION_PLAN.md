@@ -122,17 +122,22 @@ Public API (stable from M1): `decode`, `encode`, `compile`, `validate`, `simulat
 `@gse/rotations`: one JSON per spec, `templates/<specId>.json`:
 
 ```json
-{ "specId": 70, "gameVersion": "12.1.0", "author": "…", "sources": ["simc-apl: engine/class_modules/apl/paladin.cpp@<sha>"],
+{ "specId": 70, "gameVersion": "12.1.0", "author": "…", "sources": ["simc-apl: engine/class_modules/apl/apl_paladin.cpp@<sha>"],
   "clickRate": 250,
+  "minTemplateLevel": 10,
   "everyClick": [ { "line": "/startattack", "provenance": "author" } ],
-  "priority": [ { "spellId": 85256, "role": "spender", "tags": ["st"], "provenance": "simc-apl", "minLevel": 12 } ],
+  "priority": [
+    { "spellId": 85256, "role": "spender", "tags": ["st"], "provenance": "simc-apl", "unlock": { "kind": "level", "level": 12 } },
+    { "spellId": 255937, "role": "burst", "provenance": "simc-apl", "unlock": { "kind": "talent", "traitNodeId": 81525, "spentRequired": 20 } } ],
   "aoe": [ { "spellId": 53385, "role": "spender", "swapFor": 85256 } ],
-  "cooldowns": [ { "spellId": 31884, "gate": "mod:alt", "toggle": true, "reason": "…" } ],
+  "cooldowns": [ { "spellId": 31884, "gate": "mod:alt", "behindCooldownSetting": true, "reason": "…" } ],
+  "stub": [],
+  "activationNotes": [ "…" ],
   "excluded": [ { "spellId": 96231, "why": "interrupt" } ],
   "opener": null }
 ```
 
-The generator resolves `minLevel` from `@gse/wow-data` when absent, drops lines above the chosen level, never emits `/castsequence` below max level, and records every drop in the bundle's report so the UI can show "unlocks at 34". M3-03 hand-authors Retribution, Fury and Fire from the GSE sample macros; M3-04 drafts the rest from SimC APLs marked `verify`; M5-05 lets the model draft with citations for review.
+Every line carries an `unlock` taken from DB2 evidence (`docs/DATA_SOURCES.md` step 9): a learn level, or a talent node with its spent-point gate or a `granted` flag. The generator drops level lines above the chosen level and labels talent lines "talent: skipped until you learn it", never emits `/castsequence` below max level, and records every drop in the bundle's report so the UI can show "unlocks at 34". A character below `minTemplateLevel` (an Initial spec) gets no bundle. Lines a player presses deliberately, such as proc-gated spenders and `@cursor` spells, go in the ordered `stub` section as modifier lines of the stub macro, never in the body. `RotationTemplateSchema` is the format; `ShippableTemplateSchema` additionally requires `unlock` and `minTemplateLevel` (decided 2026-09-14, M3-03 review). M3-03 hand-authors Retribution, Fury and Fire from the GSE sample macros; M3-04 drafts the rest from SimC APLs marked `verify`; M5-05 lets the model draft with citations for review.
 
 ---
 

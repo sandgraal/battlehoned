@@ -195,6 +195,38 @@ Given `SpecID` S (e.g. `70` = Retribution):
    `packages/rotations/scripts/extract_spell_fixture.py`, which imports the
    step 1–6 functions unchanged; M3-01 moves the join into the wow-data
    generator.
+10. **Talent unlock evidence (found 2026-09-14, M3-03 review, build
+    12.1.0.69814).** Keep it; do not null it. `SpellLevels` rows exist for many
+    talent spells, but they are talent-UI preview values, not level gates
+    (Pyroblast 12, Scorch 13, Combustion 29, Fire Blast 108853 32, Blade of
+    Justice 19, Wake of Ashes 10). `TraitCond` carries three gate kinds:
+    - **CondType 0, spent points.** Wake of Ashes 255937 (node 81525), Execution
+      Sentence 343527 (109373), Odyn's Fury 385059 (110203) and Avatar /
+      Bladestorm (90415) have gates at 8 and 20 in currency 2800. Divine Toll
+      375576 for Retribution (109368) has 8 in 2801. Rampage 184367 (90408),
+      Recklessness 1719 (90412) and Scorch 2948 (110322) have 8 in 2800.
+      Dragon's Breath and Greater Invisibility have 8 in 2801. That 2800 is
+      spec points and 2801 class points is **verify** (`TraitCurrency` was not
+      downloaded). A node with several gates records the largest.
+    - **CondType 2, granted.** Hammer of Wrath 1241288 is granted to Retribution
+      on node 81510 (TraitCond 20156, SpecSet 29, GrantedRanks 1); 24275 and
+      326730 have neither a learn level nor a node.
+    - **RequiredLevel.** It appears only on hero (71) and apex (81, 84, 90) nodes
+      in trees 790, 850 and 658.
+
+    Choice nodes (`TraitNode.Type 2`, more than one entry; a player has one):
+    90415 Avatar 107574 / Bladestorm 227847 (Fury), 90441 Bladestorm / Ravager
+    228920 (Arms), 109409 Flamestrike 2120 / 1254851 (Fire), 101883 Dragon's
+    Breath 31661 / 157980 (Mage), 81584 Avenging Wrath / Avenging Crusader
+    394088 (Holy), 81496 Divine Toll / Holy Prism 114165 (Holy). Overrides:
+    Fire Blast 108853 replaces class-baseline 319836 (level 2; TraitDefinition
+    129588, node 100989); Final Verdict 383328 replaces Templar's Verdict 85256
+    (definition 107509, node 81532); Rampage replaces Slam 1464 (definition
+    117282). Templates use the base id where one exists, because GSE compiles
+    to the current override. Warrior SkillLine 840 maps only to TraitTree 850;
+    tree 880's duplicate Fury nodes are outside the join. `ChrSpecialization`
+    Initial specs 1446, 1449 and 1451 cover levels 1–9, so templates start at
+    level 10.
 
 A full reference implementation of steps 1–6, reading only from
 `packages/wow-data/.cache/`, is
