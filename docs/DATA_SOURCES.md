@@ -228,6 +228,23 @@ Given `SpecID` S (e.g. `70` = Retribution):
     Initial specs 1446, 1449 and 1451 cover levels 1–9, so templates start at
     level 10.
 
+    **Active versus passive (found 2026-09-14, M3-03 review round 3).** A
+    granted node can hold only a passive that unlocks the button, so a pressed
+    line must use the active spell. The passive flag is `SpellMisc.Attributes_0 &
+    0x40`. The column is a signed int32 (Combustion reads -2147155968), so a bit
+    test must handle two's complement. Hammer of Wrath:
+
+    | Spell | `Attributes_0` | Icon | Kind |
+    |---|---|---|---|
+    | 24275 | 327680 | 7439209 | active |
+    | 1241288 | 64 | 7439209 | passive, on granted node 81510 |
+    | 326730 | — | 613533 | passive |
+
+    No DB2 row links 24275 to node 81510. Templates record the grant as
+    `grantedVia: 1241288`, inferred from the same name and icon (**verify**).
+    Spec-tree point gates use currency 2800 and class-tree gates 2801; that
+    reading is still **verify** until `TraitCurrency` is cached.
+
 A full reference implementation of steps 1–6, reading only from
 `packages/wow-data/.cache/`, is
 `packages/wow-data/scripts/research/derive_spec_spells.py` (see that file
