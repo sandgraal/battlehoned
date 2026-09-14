@@ -98,8 +98,8 @@ Errors (block export):
 | `E_CASTSEQ_GEN_SPENDER` | `/castsequence` mixing a resource generator with its spender (template metadata) |
 | `E_CLICK_INTO_MACRO_BLOCKS` | `/click <sequence>` from a macro while the sequence contains macro-type blocks (11.0 rule) |
 | `E_TYPE_CASE` | block uses `type` where `Type` is required or vice versa |
-| `E_VERSION_ROUTE_MISSING` | a context key points at a version number that does not exist |
-| `E_SPECID_INVALID` | `SpecID` not 0, 1–13, or a known spec id |
+| `E_VERSION_ROUTE_MISSING` | a context key (or `Default`) points at a version number that does not exist; the schema accepts any non-negative integer there, including `0`, and this rule is where a dangling route is caught |
+| `E_SPECID_INVALID` | `SpecID` missing, `null`, or not 0, 1–13, or a known spec id. Reported by the validator (`checkSpecId`), never by the schema: `decode()` must not refuse a string the game produced with a spec id added in a later patch (decided 2026-09-13, M1-01T) |
 | `E_GSEVERSION` | `GSEVersion` missing, non-numeric or ≤ 3200 |
 | `E_EMPTY_VERSION` | a version has no actions after compilation |
 
