@@ -45,6 +45,7 @@ SCRATCH_SEGMENTS = frozenset(
         ".next",
         ".turbo",
         ".vercel",
+        "out",  # Next.js static export (`output: "export"`)
         "dist",
         "build",
         "coverage",

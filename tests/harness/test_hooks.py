@@ -224,6 +224,7 @@ def test_guard_bash_blocks_destructive_and_shell_writes(command: str, needle: st
     "command",
     [
         "rm -rf node_modules .turbo apps/web/.next",
+        "rm -rf apps/web/out",
         "rm -rf /tmp/scratch",
         "rm -rf packages/gse-core/coverage",
         "find .pytest_cache -delete",
