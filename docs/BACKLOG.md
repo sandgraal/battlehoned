@@ -149,8 +149,32 @@ Graders for `codec/legacy/`: 6-bit alphabet decode (index 0 = `a`, `(`/`)` at 62
 
 **Acceptance:** as M1-01T.
 
+## [ ] M1-04T2 — Graders: legacy conversion depths, item counting, number grammar [TEST]
+**Size:** M · **Depends on:** M1-04T (graders merged)
+
+Follow-up graders from the M1-04T round-2 re-reviews (PR #24). They were kept out of that PR because it had used its fix rounds.
+
+1. **`__proto__` at every depth of the legacy-gse3 conversion.** Each row checks prototype snapshots and that no converted node has an own `__proto__`. Drop `W_PROTO_KEY_DROPPED` at `MetaData.TOC.__proto__`, `WeakAuras.__proto__`, `Versions.1.KeyPress.0.__proto__` and `MetaData.Talents.__proto__`. A `Versions` key `^S__proto__` is a typed `LegacyDecodeError` with no warning.
+2. **Item cap counts keys, during the parse.**
+   - `^1^T` + 131,072 `^N<k>^B` pairs + `^t^^` throws naming 262144; 131,071 pairs decode.
+   - `"^1" + "^T^t".repeat(262_145) + "^X^^"` names 262144, not `^X`. The `decodeLegacy` pipeline item row carries the same trailing poison.
+3. **The §9 number and escape rulings.**
+   - These throw `AceSerializerError`: `^N1e+20`, `^N-1e+20`, `^N9.007199254740993e15`, `^Sa~` at the end, `^Sa~^N1`.
+   - `^N1.5e-3` gives 0.0015.
+   - The stale "open" comment in `legacy-decoder.test.ts` is updated.
+4. **`^F` grammar and uppercase radix prefixes.**
+   - These throw: `^F^f`, `^F1^f`, `^F^f1`, `^F0x10^f0`, `^F1^f0x10`, `^FNaN^f0`, `^F1^fInfinity`, `^N0X10`, `^N0B11`, `^N0O7`.
+   - `^F1^f60` (an integer outside the safe range) throws.
+5. **Conversion never drops a table entry silently.** An `Actions` key gap (`^N1`, `^N3`), a string key inside `Actions`, `Actions` keys `^N0` or `^N1.5`, and a `Versions` key `^S1` are each a typed `LegacyDecodeError`.
+6. **Cap ordering without crashing.** `[...kwkwk(2895), 0xff, 0x00]` and `[...kwkwk(2895), 0xfe, 0x02]` both throw `LegacyOutputCapError`, not the malformed-code error.
+7. **Size check before alphabet check.** `"!" + "a".repeat(1_048_576)` and `"-" + "a".repeat(1_048_576)` throw `LegacyInputSizeError`.
+8. **Hint length.** A GSE2 record named `"N".repeat(100_000)` gives `conversionHint.length < 200`.
+9. **Citations.** Rows for the one-table payload, the mixed-key or boolean-key MetaData, and a first LZW code of 256 cite the §9 rules recorded on 2026-09-14.
+
+**Acceptance:** `make test-core` shows the new graders as expected failures, 0 errors; report lists stubs.
+
 ## [ ] M1-04 — Legacy decoder [IMPL]
-**Size:** L · **Depends on:** M1-04T (graders merged), M1-01
+**Size:** L · **Depends on:** M1-04T (graders merged), M1-01, M1-04T2 (graders merged)
 
 **Acceptance:** all M1-04T graders flipped; a real legacy fixture from M0-04 decodes.
 

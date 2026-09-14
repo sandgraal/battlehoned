@@ -442,7 +442,17 @@ trailing `~` in `^S` is an escape outside the table and is refused
 (decided 2026-09-14, M1-04T round 2). Not yet decided, and left to M1-04
 with a citation to GSE's own upgrade code: whether a GSE 3.2.27 record's
 `Macros` becomes `Versions` on conversion, where the record name goes, and
-whether conversion reports findings beyond ADR-0011's. The Ace layer returns `Map`s, so `__proto__`,
+whether conversion reports findings beyond ADR-0011's. Also decided 2026-09-14 (M1-04T round-2 reviews):
+- A `^F` value that is an integer outside the safe-integer range is refused,
+  like `^N`, because such a value could never be re-exported.
+- `decodeLegacy` refuses a payload that is not exactly one table.
+- The first LZW code must be a literal byte below 256.
+- In a table converted to a modelled object, a numeric key and a string key
+  naming the same field, or a boolean key, are refused.
+- Conversion never drops a table entry silently. An `Actions` or `Versions`
+  table with a key gap, a string key, or a non-integer key is refused as a
+  `LegacyDecodeError`.
+- `conversionHint` stays under 200 characters. The Ace layer returns `Map`s, so `__proto__`,
 `constructor` and `prototype` are ordinary entries there; ADR-0011 applies when
 a legacy value becomes the GSE model (`W_PROTO_KEY_DROPPED` at the §9 path, and
 `E_RESERVED_NAME` for a record named `__proto__`, including GSE2 records at
