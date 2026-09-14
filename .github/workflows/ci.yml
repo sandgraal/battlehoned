@@ -26,7 +26,10 @@ jobs:
   # failure *here* runs the full suite rather than skipping it (a skipped
   # required job reports as passing). `.claude/**`, `.github/**`, AGENTS.md
   # and CLAUDE.md are never docs-only: they are agent instructions and the
-  # harness, and changes to them must be validated.
+  # harness, and changes to them must be validated. docs/GSE_FORMAT.md and
+  # docs/MACRO_CONVENTIONS.md are never docs-only either: the gse-core graders
+  # parse them at test time (the validator suite reads the §4 rule catalogue),
+  # so a doc-only edit there can break the suite and must run it.
   changes:
     name: Detect doc-only changes
     runs-on: ubuntu-latest
@@ -34,7 +37,7 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      docs_only: ${{ steps.filter.outputs.non_docs == 'false' }}
+      docs_only: ${{ steps.filter.outputs.non_docs == 'false' && steps.filter.outputs.grader_docs == 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,6 +55,9 @@ jobs:
               - '!CONTRIBUTING.md'
               - '!SECURITY.md'
               - '!CODE_OF_CONDUCT.md'
+            grader_docs:
+              - 'docs/GSE_FORMAT.md'
+              - 'docs/MACRO_CONVENTIONS.md'
 
   web-quality:
     name: Web lint, typecheck, tests, build
