@@ -79,7 +79,7 @@ copy `node_modules` between checkouts. Vitest, ESLint and tsc ignore
 
 ```bash
 scripts/bootstrap-github.sh          # squash-only, ruleset, secret scanning, labels
-gh secret set ANTHROPIC_API_KEY      # enables claude.yml and claude-review.yml
+gh secret set ANTHROPIC_API_KEY      # enables claude.yml (the @claude responder)
 ```
 
 The ruleset's required checks are the six job names in

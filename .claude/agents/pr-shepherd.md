@@ -58,10 +58,10 @@ Handle, in order:
 - **Failing required check** → `gh run view <id> --log-failed`; reproduce
   locally with the same `make` target; fix, commit, push. Infra flake
   (runner died, network) → `gh run rerun <id> --failed` once, then treat as
-  real. `Claude review` is *not* required; a failure there (missing secret,
-  fork) is informational.
-- **Unresolved review threads** (the Claude review workflow, a human, or
-  Copilot): read each. Mechanical → fix, commit, push. Substantive and
+  real. A failing check that is not required (the `@claude` responder on a
+  comment, for instance) is informational.
+- **Unresolved review threads** (a human, an `@claude` reply, or Copilot):
+  read each. Mechanical → fix, commit, push. Substantive and
   answered by the plan/ADRs → fix. Needs the implementer's context → stop
   and report `NEEDS_IMPLEMENTER:` with thread URLs. Wrong or not applicable
   → reply citing the plan section or ADR. Every thread gets a reply

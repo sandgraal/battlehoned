@@ -16,7 +16,7 @@ sibling project (Bronze / `wowlab`) and adapted for a TypeScript workspace.
 | **domain-reviewer** | `.claude/agents/domain-reviewer.md` | nothing | glossary, PRODUCT.md, format + conventions, then diff |
 | **security-reviewer** | `.claude/agents/security-reviewer.md` | nothing | AI routes, Supabase, workflows, then diff |
 | **pr-shepherd** | `.claude/agents/pr-shepherd.md` | fixes for review threads, rebases | PR state, checks, threads |
-| **Automated review** | `.github/workflows/claude-review.yml` | PR comments | `AGENTS.md`, diff |
+| **`@claude` responder** | `.github/workflows/claude.yml` | a reply when a collaborator mentions `@claude`; can push a branch if asked | `AGENTS.md`, the thread |
 
 Every writer is graded by someone who did not write the thing. For
 `packages/gse-core/src/**` and migrations that separation is enforced

@@ -181,7 +181,7 @@ Tickets and dependencies: `docs/BACKLOG.md`.
 
 ```
 .claude/            agents · skills · rules · hooks · settings.json · launch.json
-.github/            ci.yml · claude-review.yml · claude.yml · templates · rulesets/main.json
+.github/            ci.yml · claude.yml · pages.yml · templates · rulesets/main.json
 apps/web/           Next.js app
 packages/gse-core/  src/{schema,codec,compiler,validator,analysis,translate} · fixtures/ · tests/ · tests/review/
 packages/wow-data/  src/specs.ts · scripts/build-from-wago.ts · data/<version>/ · tests/

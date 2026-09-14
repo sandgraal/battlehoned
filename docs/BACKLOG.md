@@ -33,9 +33,9 @@ pnpm workspace + Turborepo per `docs/IMPLEMENTATION_PLAN.md` §11: root `package
 ## [x] M0-03 — Repository settings, required checks, secrets
 **Size:** S · **Depends on:** M0-02 · **owner** (repo admin, API key)
 
-Run `scripts/bootstrap-github.sh` (squash-only, ruleset from `.github/rulesets/main.json`, secret scanning and push protection, Dependabot, labels). Add the `ANTHROPIC_API_KEY` repository secret so `claude.yml` and `claude-review.yml` run.
+Run `scripts/bootstrap-github.sh` (squash-only, ruleset from `.github/rulesets/main.json`, secret scanning and push protection, Dependabot, labels). Add the `ANTHROPIC_API_KEY` repository secret so `claude.yml` (the `@claude` responder) runs.
 
-**Acceptance:** `gh api repos/sandgraal/GSE-Architect/rulesets` shows `main` active with six required checks; a test PR shows all six as required; `claude-review` posts on a ready PR.
+**Acceptance:** `gh api repos/sandgraal/GSE-Architect/rulesets` shows `main` active with six required checks; a test PR shows all six as required; an `@claude` mention in a PR comment gets a reply.
 
 ---
 
