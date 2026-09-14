@@ -48,7 +48,16 @@ From a current GSE (3.3.x) client: export at least one Sequence containing every
 
 ---
 
-## [ ] M0-05 — Competitive look: WLM GSE Builder and gse.tools
+## [ ] M0-06 — GitHub Pages static preview of the web app
+**Size:** S · **Depends on:** M0-02
+
+Publish `apps/web` as a static export to GitHub Pages on every push to `main`, so the landing page (and, through M4, the whole local-first app) can be viewed without a server. `next.config.ts`: `output: "export"`, `images.unoptimized`, and `basePath`/`assetPrefix` `/GSE-Architect` **only when** `GITHUB_PAGES=true` (local dev, Playwright and Vercel stay unaffected); `trailingSlash: true` so nested routes resolve on Pages. `.github/workflows/pages.yml`: trigger on `push` to `main` and `workflow_dispatch`; job permissions `contents: read`, `pages: write`, `id-token: write`; steps: checkout (SHA-pinned), pnpm + node from `.nvmrc`, `pnpm install --frozen-lockfile`, `GITHUB_PAGES=true pnpm --filter web build`, `actions/configure-pages` with `enablement: true`, `actions/upload-pages-artifact` from `apps/web/out`, `actions/deploy-pages`; `concurrency: pages` with `cancel-in-progress: false`. Add a Pages-enable call (`build_type: workflow`) to `scripts/bootstrap-github.sh` as the owner fallback if `enablement: true` lacks permission. `.nojekyll` in the export. README gains the preview URL and a one-line note that Pages hosts the static preview only (AI routes from M5 need Vercel). `docs/SETUP.md` notes the private-repo plan requirement.
+
+**Acceptance:** `GITHUB_PAGES=true pnpm --filter web build` produces `apps/web/out/index.html` referencing assets under `/GSE-Architect/`; the plain `pnpm --filter web build` and `pnpm --filter web exec playwright test` still pass unchanged; `actionlint` clean; after merge the `Deploy to GitHub Pages` run is green and `https://sandgraal.github.io/GSE-Architect/` renders the landing page with 40 spec rows (or the run reports the plan/enablement error verbatim for the owner).
+
+---
+
+## [x] M0-05 — Competitive look: WLM GSE Builder and gse.tools
 **Size:** S · **Depends on:** M0-01
 
 Open `tools.wowlazymacros.com/gse-builder` and `gse.tools` in a browser; record what each validates, previews, stores and exports; what they get wrong against `docs/GSE_FORMAT.md`; and what we must match to be credible. Output `docs/COMPETITIVE_LANDSCAPE.md` and any additions to the `docs/PRODUCT.md` "Later, on purpose" list. No scraping; screenshots described, not committed.
@@ -197,7 +206,7 @@ Per-click attempted lines at a chosen level and click rate, dormant lines highli
 
 # M3 — Game data and rotation templates
 
-## [ ] M3-00 — Data-source research: DB2 derivation, Blizzard spell/media endpoints, licensing
+## [x] M3-00 — Data-source research: DB2 derivation, Blizzard spell/media endpoints, licensing
 **Size:** S · **Depends on:** M0-01
 
 Resolve every **verify** tag in `docs/DATA_SOURCES.md` and the column/join details for "spells for spec S at level N". Output: updated doc with dated evidence, and a sample derivation for one spec checked against known unlock levels.
