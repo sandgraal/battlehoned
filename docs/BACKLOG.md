@@ -84,8 +84,15 @@ Vitest `it.fails` graders for `packages/gse-core/src/schema/`: every object in `
 
 **Acceptance:** `make test-core` shows the new file's tests as expected failures, 0 errors; report lists stubs.
 
+## [ ] M1-01T2 — Graders: prototype snapshots and remaining depth shapes [TEST]
+**Size:** S · **Depends on:** M1-01T (graders merged)
+
+Follow-up graders from the M1-01T security re-review (PR #14, findings L-B and L-C), kept out of that PR because it had used both fix rounds. (1) The reserved-name rows and the `expectOrdinaryAndClean` guardrail compare a full `Object.getOwnPropertyNames(Object.prototype)` snapshot before and after, so a seam that pollutes with any key and then throws still fails; file-scope `afterEach` deletes every name not present in a snapshot taken at file load. (2) Depth rows through `parseWithFindings` for a catch-all key holding an array whose element owns `__proto__` (`MetaData.Arr.0.__proto__`), and a Collection-rooted everywhere grader covering `Sequences.<name>.MetaData.TOC.__proto__`, `Variables.<name>.FutureKey.__proto__`, `Macros.<name>.FutureKey.__proto__` and an If false branch (`Versions.1.Actions.<n>.2.0.__proto__`). (3) `cloneModel` and `mergeModel` seams (stubbed in `src/schema/`) graded with both polluting payloads (`__proto__` and `constructor.prototype`): results are ordinary, `Object.prototype` snapshot unchanged, and a model keeping a `constructor` member round-trips (ADR-0011 third amendment).
+
+**Acceptance:** `make test-core` shows the new graders as expected failures, 0 errors; report lists stubs.
+
 ## [ ] M1-01 — Schema and lossless model [IMPL]
-**Size:** M · **Depends on:** M1-01T (graders merged)
+**Size:** M · **Depends on:** M1-01T (graders merged), M1-01T2 (graders merged)
 
 Implement the schemas and model helpers to flip every M1-01T grader.
 
@@ -184,7 +191,7 @@ Collections per `docs/GSE_FORMAT.md` §3 (name-keyed raw tables, `ElementCount`,
 ## [ ] M1-09 — Lint guardrails against prototype-pollution copy patterns
 **Size:** S · **Depends on:** M0-02
 
-ADR-0011 consequence. Add ESLint rules (in `packages/eslint-config`, applied to `apps/web` and `packages/**`) that forbid, for GSE model objects, the copy patterns the M1-01T security review showed replace a prototype or pollute `Object.prototype`: `Object.assign` with a `{}` target, `for…in` key copies into a fresh object, deep-merge libraries (`lodash.merge`, `deepmerge`, `merge-deep` via `no-restricted-imports`), and JSX spread of a whole model object. Allow object spread, `Object.fromEntries`, `structuredClone`, and `Object.defineProperty`. Each rule message cites ADR-0011 and names the safe alternative.
+ADR-0011 consequence. Add ESLint rules (in `packages/eslint-config`, applied to `apps/web` and `packages/**`) that forbid, for GSE model objects, the copy patterns the M1-01T security review showed replace a prototype or pollute `Object.prototype`: `Object.assign` with a `{}` target, `for…in` key copies into a fresh object, deep-merge libraries (`lodash.merge`, `deepmerge`, `merge-deep` via `no-restricted-imports`), and JSX spread of a whole model object. Also forbid hand-written recursive copies or merges of model objects that assign keys by bracket (`t[k] = …` inside recursion over `Object.keys`/`Object.entries`/`for…of` entries), which pollute through a kept `constructor.prototype` payload (ADR-0011 third amendment); the safe alternative is `@gse/core`'s `cloneModel`/`mergeModel` (graded in M1-01T2). Allow object spread, `Object.fromEntries`, `structuredClone`, and `Object.defineProperty`. Each rule message cites ADR-0011 and names the safe alternative.
 
 **Acceptance:** a fixture file under `packages/eslint-config/tests/` containing each forbidden pattern produces exactly one error per pattern and the allowed patterns produce none (`pnpm exec eslint` on the fixture, output pasted); `make lint` green on the whole workspace.
 
