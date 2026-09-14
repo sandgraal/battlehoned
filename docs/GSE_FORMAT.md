@@ -338,6 +338,32 @@ with `noExport` or a `!GSE3!+` prefix is refused.
   in every position, or only for values — emit byte strings (major 2) for
   both until a real import proves otherwise.
 - Behaviour when `Versions` is a CBOR array (gapless from 1) instead of a
-  map — emit a map always.
+  map — **decided 2026-09-13 (M1-02T):** our encoder always emits a map with
+  integer keys; `decode()` accepts a CBOR array in any integer-keyed position
+  (`Versions`, Loop and If children) and normalises it to the record model
+  before schema validation. The schema stays strict. Confirm with a real
+  single-Version export (M0-04).
+- CBOR nesting depth: 100 nested containers accepted, 101 rejected, read from
+  the API docs' "would exceed 100 levels". Confirm the client counts the same way.
+- Float encoding: shortest (preferred) serialisation, including half-precision
+  subnormals. Confirm the client emits subnormal half-floats.
+- Invalid UTF-8 in text strings: `DeserializeCBOR` does not validate it and a
+  JS string cannot hold it losslessly; not graded until a capture shows one.
+- GSE's own `spec/seqdelta_cbor_fixtures.lua` payloads come from its Node
+  encoder (`api/src/lib/cbor.js`), not the client, so their strings are major 3.
+  Structural evidence only; the repository is All Rights Reserved, so tests use
+  hand-authored payloads, never copies.
+
+## 9. Size limits (decided 2026-09-13, M1-02T / M1-03T)
+
+| Stage | Limit | Error |
+|---|---|---|
+| Pasted input string, before base64 | 1 MiB (1,048,576 chars) | typed input-size error naming the limit |
+| Inflated payload, enforced during inflate | 4 MiB (4,194,304 bytes) | typed inflate-size error naming the limit |
+| CBOR decode/encode default `maxBytes` | 4 MiB | `CborSizeError { limit }` |
+| CBOR nesting depth | 100 | `CborDepthError { limit }` |
+
+Real exports are kilobytes (Discord caps a paste at 2,000–4,000 characters);
+the limits exist to stop a hostile string, not to constrain addon packs.
 - The legacy 6-bit alphabet ordering for `(` and `)` (indices 62, 63) —
   confirm against a real pre-3.2.28 string.
