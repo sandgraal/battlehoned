@@ -94,9 +94,12 @@ version; sequence-level findings omit `versionKey`. `ValidationReport.blockLengt
 and step counts come from the compiler's `compileVersion(version, { versionKey, … })`
 result as returned, never recomputed by the validator, and are keyed per
 version. Model and decode findings keep the §9 `path` form of
-`docs/GSE_FORMAT.md`. A finding about a whole version (`E_STEPS_255`,
-`E_EMPTY_VERSION`, `W_VERSION_STEPFUNCTION_IGNORED`) carries `versionKey` and
-no `blockPath`; the validator drops the compiler's version-level `blockPath`.
+`docs/GSE_FORMAT.md`. A finding about a whole version (the rule ids `E_STEPS_255`,
+`E_EMPTY_VERSION`, `W_VERSION_STEPFUNCTION_IGNORED`) carries `versionKey`
+and no `blockPath`; for those rule ids only, the validator drops the
+compiler's version-level `blockPath`. It never strips a `blockPath` because
+its text equals the version key: block `"1"` of version 1 is a real block
+path.
 `validate()` reports each (rule id, `versionKey`, `blockPath` or `path`) once,
 whether the compiler raised it or the validator derived it. Findings passed in
 `ValidationContext.importFindings` go into the list that matches their severity.
