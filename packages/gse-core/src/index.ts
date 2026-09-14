@@ -10,6 +10,7 @@
  */
 import { NotImplementedError } from "./errors";
 import type { Collection, GseBlock, Macro, Sequence, Variable, Version } from "./schema";
+import type { Finding } from "./validator";
 
 export { NotImplementedError } from "./errors";
 export {
@@ -116,43 +117,14 @@ export function compile(_version: Version, _options?: CompileOptions): CompiledS
   throw new NotImplementedError("M1-05", "compile()");
 }
 
-export type FindingSeverity = "error" | "warning";
-
-/** A validator finding. `ruleId` is documented in `docs/MACRO_CONVENTIONS.md` §4. */
-export interface Finding {
-  ruleId: string;
-  severity: FindingSeverity;
-  /** Dotted block path, when the finding belongs to one block. */
-  blockPath?: string;
-  message: string;
-  fix?: string;
-}
-
-export interface ValidationContext {
-  gameVersion: string;
-  level?: number;
-  knownSpells?: ReadonlySet<number>;
-  clickRateMs?: number;
-}
-
-export interface ValidationReport {
-  errors: Finding[];
-  warnings: Finding[];
-  /** Compiled step count per version, keyed by the version's integer key. */
-  stepCount: Record<string, number>;
-  /** Character count per block, keyed by dotted block path. */
-  blockLengths: Record<string, number>;
-  exportLength: number;
-}
-
 /**
- * Run the rule catalogue. Nothing reaches a copy button without passing this.
+ * The validator lives in `src/validator/`: `validate`, `ruleCatalogue`, the
+ * `Finding` / `ValidationContext` / `ValidationReport` types and the
+ * `compileVersion` / `encode` seams. Graded by `tests/validator.test.ts`.
  *
- * @throws NotImplementedError until M1-06.
+ * `validate` and `ruleCatalogue` throw NotImplementedError until M1-06.
  */
-export function validate(_model: GseObject, _context: ValidationContext): ValidationReport {
-  throw new NotImplementedError("M1-06", "validate()");
-}
+export * from "./validator";
 
 export interface SimulationOptions {
   clicks: number;

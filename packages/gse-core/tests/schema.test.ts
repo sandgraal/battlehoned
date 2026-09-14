@@ -14,7 +14,6 @@ import {
   SequenceSchema,
   simulate,
   toIntegerKeyMap,
-  validate,
 } from "../src/index";
 
 /**
@@ -191,11 +190,8 @@ describe("public API stubs", () => {
   const cases: [string, () => unknown, string][] = [
     ["compile", () => compile({}), "M1-05"],
     ["simulate", () => simulate([], { clicks: 1 }), "M1-05"],
-    [
-      "validate",
-      () => validate({ MetaData: {}, Versions: {} }, { gameVersion: "12.1.0" }),
-      "M1-06",
-    ],
+    // `validate` is graded by tests/validator.test.ts (M1-06T), whose it.fails
+    // graders stop failing when M1-06 lands; a stub row here would go red then.
     ["scanDependencies", () => scanDependencies({ MetaData: {}, Versions: {} }), "M1-07"],
     ["contentHash", () => contentHash({ MetaData: {}, Versions: {} }), "M1-07"],
   ];
