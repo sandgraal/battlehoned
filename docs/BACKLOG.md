@@ -107,8 +107,15 @@ Graders for `codec/cbor.ts`: integer map keys encoded as major-0 (byte inspectio
 
 **Acceptance:** as M1-01T.
 
+## [ ] M1-02T2 — Graders: CBOR timing, ordering and encoder round-trip safety [TEST]
+**Size:** S · **Depends on:** M1-02T (graders merged)
+
+Follow-up graders from the M1-02T security re-review (PR #16), kept out of that PR because it had used both fix rounds. (1) Duplicate-key timing that a quadratic scan fails: the largest map the item cap allows, `ba 00 01 ff ff` + 131,071 distinct uint32 keys (`1a …` + `f6`), and the same with 131,071 five-character ASCII hex byte-string keys (`45 …` + `f6`), each decoding to `size === 131071` in under 500 ms. (2) An ordering grader that proves the item cap is counted during decode, not afterwards, without relying on time: `9a 00 04 00 10` + 262,145×`f6` + `f7` + 14×`f6` → `CborItemLimitError { limit: 262144 }`. (3) A 32-bit shift in the length reader: `5b 00 00 00 01 00 00 00 02 61 62 63`, `9b 00 00 00 01 00 00 00 01 01` and `bb 00 00 00 01 00 00 00 01 01 01` → `CborDecodeError`; control `5b 00 00 00 00 00 00 00 02 61 62` → `"ab"`. (4) The encoder never writes what the decoder refuses: `encodeCbor(2**53)`, `encodeCbor(-(2**53))`, a Map with key `2**53` or `Infinity` → `CborError`; `new Array(262_144).fill(null)` → `CborItemLimitError`, 262,143 encodes; `maxBytes`/`maxItems` of `Infinity` on both functions → `TypeError`. (5) The header rows at `cbor.test.ts` that accept `CborSizeError` or `CborDecodeError` for huge declared counts (`9a ff ff ff ff`, `ba ff ff ff ff`, `9b 00 1f …`) also accept `CborItemLimitError`, so an implementation that compares a declared count with `maxItems` up front is not failed (`docs/GSE_FORMAT.md` §9 documents both orders as acceptable).
+
+**Acceptance:** `make test-core` shows the new graders as expected failures, 0 errors; report lists stubs.
+
 ## [ ] M1-02 — CBOR codec [IMPL]
-**Size:** M · **Depends on:** M1-02T (graders merged), M1-01
+**Size:** M · **Depends on:** M1-02T (graders merged), M1-02T2 (graders merged), M1-01
 
 **Acceptance:** all M1-02T graders flipped; `make test-core` green.
 

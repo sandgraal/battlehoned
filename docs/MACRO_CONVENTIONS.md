@@ -87,6 +87,15 @@ or duration, health, mana, resources, combo points, enemy count, DoT timers.
 
 ## 4. Rule catalogue
 
+**Finding shape (decided 2026-09-14, M1-06T review).** A validator finding
+that belongs to one version carries `versionKey` (the integer `Versions` key)
+alongside its `blockPath`, which stays the 1-based dotted path inside that
+version; sequence-level findings omit `versionKey`. `ValidationReport.blockLengths`
+and step counts come from the compiler's `compileVersion(version, { versionKey, … })`
+result as returned, never recomputed by the validator, and are keyed per
+version. Model and decode findings keep the §9 `path` form of
+`docs/GSE_FORMAT.md`.
+
 Errors (block export):
 
 | Id | Rule |
@@ -134,12 +143,12 @@ Warnings (shown, export allowed):
 | `W_CHECKSUM_PRESENT` | a `Checksum` is set on something we authored |
 | `W_UNKNOWN_BLOCK_TYPE` | a block whose `Type` is not one of the six known kinds (preserved verbatim, not compiled; a GSE release may have added it — see `/patch-day gse`) |
 | `W_UNKNOWN_SECURE_TYPE` | an Action/Repeat `type` outside `macro|spell|item|pet|toy` (preserved verbatim) |
-| `W_UNKNOWN_STEP_FUNCTION` | a `StepFunction` outside the four known values (preserved verbatim; compiled as `Sequential` with the warning shown) |
+| `W_UNKNOWN_STEP_FUNCTION` | a Loop `StepFunction` outside the four known values (preserved verbatim; compiled as `Sequential` with the warning shown). A version-level `StepFunction` of any value, known or not, raises only `W_VERSION_STEPFUNCTION_IGNORED` (decided 2026-09-14, M1-06T review) |
 | `W_RANDOM_REPEAT` | a `Random` loop with `Repeat` > 1: GSE empties the child list during the first repetition, so later repetitions emit nothing (`Storage.lua:2534-2539@942d137`); the simulator mirrors it |
 | `W_PAUSE_NOOP` | a Pause that expands to one click (`Clicks: 1`, or `ceil(MS / clickRate) = 1`) emits no steps in GSE (`clicks > 1`, `Storage.lua:2559@942d137`) |
 | `W_VERSION_STEPFUNCTION_IGNORED` | a version-level `StepFunction` is ignored by `CompileTemplate` (`Storage.lua:2703-2704@942d137`); set it on a Loop instead |
 | `W_NO_LEVEL_CONTEXT` | validation ran without a character level, so level-dependent rules (`E_CASTSEQ_UNKNOWN_SPELL`, unlock-level checks) were skipped rather than passed (decided 2026-09-13, M1-06T) |
-| `W_PROTO_KEY_DROPPED` | an own `__proto__` key at a structural level of the imported model was dropped (ADR-0011); the path names where |
+| `W_PROTO_KEY_DROPPED` | an own `__proto__` key at a structural level of the imported model was dropped (ADR-0011); the path names where. Raised at decode time; `validate()` re-reports the decode findings the caller passes in `ValidationContext.importFindings`, unchanged, so the report is complete (decided 2026-09-14, M1-06T review) |
 
 ## 5. Building patterns
 

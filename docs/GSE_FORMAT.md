@@ -406,7 +406,11 @@ integers or strings only; duplicate keys (the same Lua key, including the same
 integer in different widths or equal byte and text strings) are rejected.
 Indefinite lengths, tags, `undefined`, simple values and reserved additional
 information 28–30 are rejected. Size and item options must be positive
-integers (`TypeError`).
+integers (`TypeError`). `Infinity` is not a valid option value. A declared
+length or count is checked against the bytes remaining and against
+`maxItems`; either check may run first, so a huge declared count may fail as
+`CborDecodeError`, `CborSizeError` or `CborItemLimitError` (decided 2026-09-14,
+M1-02T security re-review).
 
 **Protected content and nesting.** A `!GSE3!+` string anywhere in a decoded
 Collection payload is `ProtectedContentError`; nested export strings are kept
@@ -435,7 +439,9 @@ Lua-truthy; drops `Checksum` at every level; refuses output longer than
 1,048,576 characters (`SizeLimitError { limit: "encoded" }`) so every emitted
 export decodes. `-0` encodes as `f9 80 00`; lone surrogates, sparse arrays,
 `undefined`, `bigint`, plain objects in Map positions and non-integer or
-non-string Map keys are `CborError`.
+non-string Map keys are `CborError`. The encoder never writes what the decoder refuses: integers
+outside the safe-integer range (including `2**53`) are `CborError`, and the
+encoder enforces the same 262,144-item cap (`CborItemLimitError`).
 
 Real exports are kilobytes (Discord caps a paste at 2,000–4,000 characters);
 the limits exist to stop a hostile string, not to constrain addon packs.
