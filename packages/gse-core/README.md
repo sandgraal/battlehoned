@@ -11,14 +11,15 @@ source, the source wins and the document gets a dated correction.
 
 ## Status
 
-M0-02 ships the schemas and the public API surface. The seven entry points
-throw `NotImplementedError` naming the ticket that implements them:
+M0-02 ships the schemas and the public API surface. The entry points not yet
+implemented throw `NotImplementedError` naming the ticket that implements
+them; `compile` / `compileVersion` are real since M1-05:
 
 | Export             | Ticket |
 | ------------------ | ------ |
 | `decode`           | M1-03  |
 | `encode`           | M1-03  |
-| `compile`          | M1-05  |
+| `compile`          | M1-05 (shipped) |
 | `simulate`         | M1-05  |
 | `validate`         | M1-06  |
 | `scanDependencies` | M1-07  |

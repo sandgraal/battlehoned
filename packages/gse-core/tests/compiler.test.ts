@@ -120,29 +120,26 @@ describe("implicit outer Loop (Storage.lua GSE.CompileTemplate 2655-2712)", () =
   // no StepFunction, so the top level takes the Sequential branch (2540-2543)
   // exactly once. It reads only Actions, InbuiltVariables and Variables (2709).
 
-  it.fails(
-    "compiles top-level Actions once, in order, as a Sequential Loop{Repeat=1} (M1-05)",
-    () => {
-      const steps = compile(version(cast(1), cast(2), cast(3)));
-      expect(shown(steps)).toEqual([C1, C2, C3]);
-      expect(paths(steps)).toEqual(["1", "2", "3"]);
-    },
-  );
+  it("compiles top-level Actions once, in order, as a Sequential Loop{Repeat=1} (M1-05)", () => {
+    const steps = compile(version(cast(1), cast(2), cast(3)));
+    expect(shown(steps)).toEqual([C1, C2, C3]);
+    expect(paths(steps)).toEqual(["1", "2", "3"]);
+  });
 
-  it.fails("adds no repetition of its own around a top-level Loop (M1-05)", () => {
+  it("adds no repetition of its own around a top-level Loop (M1-05)", () => {
     const steps = compile(version(loop({ Repeat: "2" }, cast(1), cast(2))));
     expect(shown(steps)).toEqual([C1, C2, C1, C2]);
     expect(paths(steps)).toEqual(["1.1", "1.2", "1.1", "1.2"]);
   });
 
-  it.fails("compiles an empty Actions array to no steps (M1-05)", () => {
+  it("compiles an empty Actions array to no steps (M1-05)", () => {
     // `#macro.Actions < 1` returns {} (2656).
     const result = compileVersion(version());
     expect(result.steps).toEqual([]);
     expect(result.stepCount).toBe(0);
   });
 
-  it.fails("never compiles the inert GSE2 KeyPress and KeyRelease (M1-05)", () => {
+  it("never compiles the inert GSE2 KeyPress and KeyRelease (M1-05)", () => {
     const withLegacy: Version = {
       KeyPress: ["/startattack"],
       KeyRelease: ["/stopattack"],
@@ -151,74 +148,62 @@ describe("implicit outer Loop (Storage.lua GSE.CompileTemplate 2655-2712)", () =
     expect(shown(compile(withLegacy))).toEqual([C1]);
   });
 
-  it.fails(
-    "returns from compile() exactly compileVersion().steps, counted by stepCount (M1-05)",
-    () => {
-      const priority = version(
-        loop({ StepFunction: "Priority" }, cast(1), cast(2), cast(3), cast(4)),
-      );
-      const result = compileVersion(priority);
-      expect(result.stepCount).toBe(10);
-      expect(result.steps).toHaveLength(10);
-      expect(compile(priority)).toEqual(result.steps);
-    },
-  );
+  it("returns from compile() exactly compileVersion().steps, counted by stepCount (M1-05)", () => {
+    const priority = version(
+      loop({ StepFunction: "Priority" }, cast(1), cast(2), cast(3), cast(4)),
+    );
+    const result = compileVersion(priority);
+    expect(result.stepCount).toBe(10);
+    expect(result.steps).toHaveLength(10);
+    expect(compile(priority)).toEqual(result.steps);
+  });
 
-  it.fails(
-    "ignores a version-level StepFunction and raises W_VERSION_STEPFUNCTION_IGNORED (M1-05)",
-    () => {
-      // The implicit Loop gets only Type and Repeat (2703-2704); nothing reads the
-      // version's StepFunction, so "Priority" here still runs 1 2 3 once. With no
-      // versionKey, a version-level finding has no blockPath (conductor ruling on
-      // M1-05T; validate() passes the key).
-      const model: Version = { StepFunction: "Priority", Actions: [cast(1), cast(2), cast(3)] };
-      const before = structuredClone(model);
-      const result = compileVersion(model);
-      expect(shown(result.steps)).toEqual([C1, C2, C3]);
-      const warning = only(findingsFor(result, "W_VERSION_STEPFUNCTION_IGNORED"));
-      expect(warning.severity).toBe("warning");
-      expect(warning.blockPath).toBeUndefined();
-      expect(warning.message).toMatch(/\S/);
-      expect(model).toEqual(before);
-    },
-  );
+  it("ignores a version-level StepFunction and raises W_VERSION_STEPFUNCTION_IGNORED (M1-05)", () => {
+    // The implicit Loop gets only Type and Repeat (2703-2704); nothing reads the
+    // version's StepFunction, so "Priority" here still runs 1 2 3 once. With no
+    // versionKey, a version-level finding has no blockPath (conductor ruling on
+    // M1-05T; validate() passes the key).
+    const model: Version = { StepFunction: "Priority", Actions: [cast(1), cast(2), cast(3)] };
+    const before = structuredClone(model);
+    const result = compileVersion(model);
+    expect(shown(result.steps)).toEqual([C1, C2, C3]);
+    const warning = only(findingsFor(result, "W_VERSION_STEPFUNCTION_IGNORED"));
+    expect(warning.severity).toBe("warning");
+    expect(warning.blockPath).toBeUndefined();
+    expect(warning.message).toMatch(/\S/);
+    expect(model).toEqual(before);
+  });
 
-  it.fails(
-    "puts versionKey on version-level findings and keeps block paths inside the version (M1-05)",
-    () => {
-      // versionKey 3: W_VERSION_STEPFUNCTION_IGNORED carries blockPath "3", while
-      // the one-click Pause at Actions[2] still reports "2" and the steps keep
-      // sources "1" and "3" (conductor ruling on M1-05T).
-      const model: Version = {
-        StepFunction: "Priority",
-        Actions: [cast(1), { Type: "Pause", Clicks: 1 }, cast(3)],
-      };
-      const result = compileVersion(model, { versionKey: 3 });
-      expect(shown(result.steps)).toEqual([C1, C3]);
-      expect(paths(result.steps)).toEqual(["1", "3"]);
-      expect(only(findingsFor(result, "W_VERSION_STEPFUNCTION_IGNORED"))).toMatchObject({
-        severity: "warning",
-        blockPath: "3",
-      });
-      expect(only(findingsFor(result, "W_PAUSE_NOOP")).blockPath).toBe("2");
-    },
-  );
+  it("puts versionKey on version-level findings and keeps block paths inside the version (M1-05)", () => {
+    // versionKey 3: W_VERSION_STEPFUNCTION_IGNORED carries blockPath "3", while
+    // the one-click Pause at Actions[2] still reports "2" and the steps keep
+    // sources "1" and "3" (conductor ruling on M1-05T).
+    const model: Version = {
+      StepFunction: "Priority",
+      Actions: [cast(1), { Type: "Pause", Clicks: 1 }, cast(3)],
+    };
+    const result = compileVersion(model, { versionKey: 3 });
+    expect(shown(result.steps)).toEqual([C1, C3]);
+    expect(paths(result.steps)).toEqual(["1", "3"]);
+    expect(only(findingsFor(result, "W_VERSION_STEPFUNCTION_IGNORED"))).toMatchObject({
+      severity: "warning",
+      blockPath: "3",
+    });
+    expect(only(findingsFor(result, "W_PAUSE_NOOP")).blockPath).toBe("2");
+  });
 
-  it.fails(
-    "raises no W_VERSION_STEPFUNCTION_IGNORED when the version has no StepFunction (M1-05)",
-    () => {
-      const result = compileVersion(version(cast(1), cast(2), cast(3)));
-      expect(shown(result.steps)).toEqual([C1, C2, C3]);
-      expect(findingsFor(result, "W_VERSION_STEPFUNCTION_IGNORED")).toEqual([]);
-    },
-  );
+  it("raises no W_VERSION_STEPFUNCTION_IGNORED when the version has no StepFunction (M1-05)", () => {
+    const result = compileVersion(version(cast(1), cast(2), cast(3)));
+    expect(shown(result.steps)).toEqual([C1, C2, C3]);
+    expect(findingsFor(result, "W_VERSION_STEPFUNCTION_IGNORED")).toEqual([]);
+  });
 });
 
 describe("Sequential and Loop Repeat (Storage.lua 2495-2498, 2540-2543)", () => {
   // `loop = tonumber(action.Repeat)`; nil or < 1 becomes 1. Each repetition
   // copies the children in order; a Loop without a StepFunction is Sequential.
 
-  it.fails("expands Sequential 4 children × Repeat 2 to 1 2 3 4 1 2 3 4 (M1-05)", () => {
+  it("expands Sequential 4 children × Repeat 2 to 1 2 3 4 1 2 3 4 (M1-05)", () => {
     const steps = compile(
       version(
         loop({ Repeat: "2", StepFunction: "Sequential" }, cast(1), cast(2), cast(3), cast(4)),
@@ -228,7 +213,7 @@ describe("Sequential and Loop Repeat (Storage.lua 2495-2498, 2540-2543)", () => 
     expect(paths(steps)).toEqual(["1.1", "1.2", "1.3", "1.4", "1.1", "1.2", "1.3", "1.4"]);
   });
 
-  it.fails.each([
+  it.each([
     { label: "absent", config: {}, expected: [C1, C2, C3] },
     { label: '"0", coerced to 1', config: { Repeat: "0" }, expected: [C1, C2, C3] },
     { label: '"-2", coerced to 1', config: { Repeat: "-2" }, expected: [C1, C2, C3] },
@@ -260,7 +245,7 @@ describe("Priority and ReversePriority (Storage.lua 2500-2531)", () => {
   // limit and step are locals inside the Repeat loop (2501-2503), so every
   // repetition restarts the walk.
 
-  it.fails("expands Priority over 4 children to 1, 1 2, 1 2 3, 1 2 3 4 — 10 steps (M1-05)", () => {
+  it("expands Priority over 4 children to 1, 1 2, 1 2 3, 1 2 3 4 — 10 steps (M1-05)", () => {
     const steps = compile(
       version(loop({ StepFunction: "Priority" }, cast(1), cast(2), cast(3), cast(4))),
     );
@@ -279,29 +264,26 @@ describe("Priority and ReversePriority (Storage.lua 2500-2531)", () => {
     ]);
   });
 
-  it.fails(
-    "expands ReversePriority over 4 children to 1, 2 1, 3 2 1, 4 3 2 1 — 10 steps (M1-05)",
-    () => {
-      const steps = compile(
-        version(loop({ StepFunction: "ReversePriority" }, cast(1), cast(2), cast(3), cast(4))),
-      );
-      expect(shown(steps)).toEqual([C1, C2, C1, C3, C2, C1, C4, C3, C2, C1]);
-      expect(paths(steps)).toEqual([
-        "1.1",
-        "1.2",
-        "1.1",
-        "1.3",
-        "1.2",
-        "1.1",
-        "1.4",
-        "1.3",
-        "1.2",
-        "1.1",
-      ]);
-    },
-  );
+  it("expands ReversePriority over 4 children to 1, 2 1, 3 2 1, 4 3 2 1 — 10 steps (M1-05)", () => {
+    const steps = compile(
+      version(loop({ StepFunction: "ReversePriority" }, cast(1), cast(2), cast(3), cast(4))),
+    );
+    expect(shown(steps)).toEqual([C1, C2, C1, C3, C2, C1, C4, C3, C2, C1]);
+    expect(paths(steps)).toEqual([
+      "1.1",
+      "1.2",
+      "1.1",
+      "1.3",
+      "1.2",
+      "1.1",
+      "1.4",
+      "1.3",
+      "1.2",
+      "1.1",
+    ]);
+  });
 
-  it.fails("restarts the Priority walk on every Repeat: 3 children × 2 = 12 steps (M1-05)", () => {
+  it("restarts the Priority walk on every Repeat: 3 children × 2 = 12 steps (M1-05)", () => {
     // 1 | 1 2 | 1 2 3 || 1 | 1 2 | 1 2 3
     const steps = compile(
       version(loop({ Repeat: "2", StepFunction: "Priority" }, cast(1), cast(2), cast(3))),
@@ -309,7 +291,7 @@ describe("Priority and ReversePriority (Storage.lua 2500-2531)", () => {
     expect(shown(steps)).toEqual([C1, C1, C2, C1, C2, C3, C1, C1, C2, C1, C2, C3]);
   });
 
-  it.fails.each([
+  it.each([
     { stepFunction: "Priority", n: 1, count: 1 },
     { stepFunction: "Priority", n: 2, count: 3 },
     { stepFunction: "Priority", n: 3, count: 6 },
@@ -352,51 +334,41 @@ describe("Random (Storage.lua 2534-2539)", () => {
   // stays contiguous wherever the shuffle puts it.
   const units: string[][] = [[C1], ["/cast 21", "/cast 22"], [C3], [C4]];
 
-  it.fails(
-    "emits every child exactly once per cycle, a Loop child staying contiguous (M1-05)",
-    () => {
-      for (let seed = 1; seed <= 25; seed += 1) {
-        const steps = shown(
-          compile(version(loop({ StepFunction: "Random" }, ...nestedChildren())), {
-            random: seeded(seed),
-          }),
-        );
-        expect(steps, `seed ${seed}`).toHaveLength(5);
-        const seen: string[] = [];
-        let cursor = 0;
-        while (cursor < steps.length) {
-          const unit = units.find((candidate) =>
-            candidate.every((line, offset) => steps[cursor + offset] === line),
-          );
-          if (unit === undefined) {
-            throw new Error(`seed ${seed}: step ${cursor + 1} (${steps[cursor]}) starts no child`);
-          }
-          seen.push(unit.join("\n"));
-          cursor += unit.length;
-        }
-        expect([...seen].sort(), `seed ${seed}`).toEqual(
-          units.map((unit) => unit.join("\n")).sort(),
-        );
-      }
-    },
-  );
-
-  it.fails(
-    "repeats its order under the same injected RNG and never consults Math.random (M1-05)",
-    () => {
-      const spy = vi.spyOn(Math, "random");
-      const shuffled = version(
-        loop({ StepFunction: "Random" }, cast(1), cast(2), cast(3), cast(4)),
+  it("emits every child exactly once per cycle, a Loop child staying contiguous (M1-05)", () => {
+    for (let seed = 1; seed <= 25; seed += 1) {
+      const steps = shown(
+        compile(version(loop({ StepFunction: "Random" }, ...nestedChildren())), {
+          random: seeded(seed),
+        }),
       );
-      const first = shown(compile(shuffled, { random: seeded(7) }));
-      const second = shown(compile(shuffled, { random: seeded(7) }));
-      expect([...first].sort()).toEqual([C1, C2, C3, C4]);
-      expect(second).toEqual(first);
-      expect(spy).not.toHaveBeenCalled();
-    },
-  );
+      expect(steps, `seed ${seed}`).toHaveLength(5);
+      const seen: string[] = [];
+      let cursor = 0;
+      while (cursor < steps.length) {
+        const unit = units.find((candidate) =>
+          candidate.every((line, offset) => steps[cursor + offset] === line),
+        );
+        if (unit === undefined) {
+          throw new Error(`seed ${seed}: step ${cursor + 1} (${steps[cursor]}) starts no child`);
+        }
+        seen.push(unit.join("\n"));
+        cursor += unit.length;
+      }
+      expect([...seen].sort(), `seed ${seed}`).toEqual(units.map((unit) => unit.join("\n")).sort());
+    }
+  });
 
-  it.fails("takes its order from the injected RNG (M1-05)", () => {
+  it("repeats its order under the same injected RNG and never consults Math.random (M1-05)", () => {
+    const spy = vi.spyOn(Math, "random");
+    const shuffled = version(loop({ StepFunction: "Random" }, cast(1), cast(2), cast(3), cast(4)));
+    const first = shown(compile(shuffled, { random: seeded(7) }));
+    const second = shown(compile(shuffled, { random: seeded(7) }));
+    expect([...first].sort()).toEqual([C1, C2, C3, C4]);
+    expect(second).toEqual(first);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("takes its order from the injected RNG (M1-05)", () => {
     const shuffled = version(loop({ StepFunction: "Random" }, cast(1), cast(2), cast(3), cast(4)));
     const orders = new Set<string>();
     for (let seed = 1; seed <= 40; seed += 1) {
@@ -408,7 +380,7 @@ describe("Random (Storage.lua 2534-2539)", () => {
     expect(orders.size).toBeGreaterThan(1);
   });
 
-  it.fails.each([
+  it.each([
     { label: '"2"', repeat: "2" as string | number },
     { label: "3 as a number", repeat: 3 },
   ])(
@@ -431,7 +403,7 @@ describe("Random (Storage.lua 2534-2539)", () => {
     },
   );
 
-  it.fails("raises no W_RANDOM_REPEAT for Random with Repeat 1 or no Repeat (M1-05)", () => {
+  it("raises no W_RANDOM_REPEAT for Random with Repeat 1 or no Repeat (M1-05)", () => {
     for (const config of [{ StepFunction: "Random" }, { Repeat: "1", StepFunction: "Random" }]) {
       const result = compileVersion(version(loop(config, cast(1), cast(2), cast(3), cast(4))), {
         random: seeded(3),
@@ -462,7 +434,7 @@ describe("Repeat injection (Storage.lua processRepeats 2451-2480, Repeat branch 
   // had no "+ 1" (Storage.lua@3.1.69:640); #1611 (2024-09-10) added it.
   const six = (): GseBlock[] => [cast(1), cast(2), cast(3), cast(4), cast(5), cast(6)];
 
-  it.fails.each([
+  it.each([
     {
       label: "1",
       interval: 1 as number | string | undefined,
@@ -502,7 +474,7 @@ describe("Repeat injection (Storage.lua processRepeats 2451-2480, Repeat branch 
     },
   );
 
-  it.fails("injects a parent Repeat into the steps of a child Loop (M1-05)", () => {
+  it("injects a parent Repeat into the steps of a child Loop (M1-05)", () => {
     // [Repeat(3), /cast 1, Loop{31 32 33 34}, /cast 4] flattens to
     // [R, 1, 31, 32, 33, 34, 4]; #list 6, iv 4, count ceil(5/4)=2 → ceil(7/4)=2:
     // at 1, 5, 9. Position 5 falls between the child Loop's second and third steps.
@@ -518,7 +490,7 @@ describe("Repeat injection (Storage.lua processRepeats 2451-2480, Repeat branch 
     expect(paths(steps)).toEqual(["1", "2", "3.1", "3.2", "1", "3.3", "3.4", "4", "1"]);
   });
 
-  it.fails("keeps a child Loop's Repeat out of its parent (M1-05)", () => {
+  it("keeps a child Loop's Repeat out of its parent (M1-05)", () => {
     // Child Loop at 3: [R(2), 32, 33, 34] → #list 3, iv 3, count ceil(2/3)=1 →
     // ceil(3/3)=1: at 1, 4 → [R, 32, 33, R, 34]. The child returns that list
     // with no Repeat entry left, so the parent's processRepeats has nothing to
@@ -555,7 +527,7 @@ describe("Pause expansion (Storage.lua 2548-2567)", () => {
   // count of 1 or less emits nothing (W_PAUSE_NOOP, graded further down).
   const around = (pause: GseBlock): Version => version(cast(1), pause, cast(3));
 
-  it.fails.each([
+  it.each([
     { label: "MS 2000 at 250 ms", pause: { MS: 2000 }, options: { clickRateMs: 250 }, count: 8 },
     { label: "MS 2000 at 100 ms", pause: { MS: 2000 }, options: { clickRateMs: 100 }, count: 20 },
     { label: "MS 2000 at the default 250 ms", pause: { MS: 2000 }, options: {}, count: 8 },
@@ -624,7 +596,7 @@ describe("Pause: exposing upstream's MS divergence (Storage.lua 2555-2556)", () 
   // can show the player both numbers.
   const around = (pause: GseBlock): Version => version(cast(1), pause, cast(3));
 
-  it.fails.each([
+  it.each([
     { label: "MS 2000 at 250 ms", clickRateMs: 250, ms: 2000, clicks: 8, upstreamClicks: 4 },
     { label: "MS 2000 at 100 ms", clickRateMs: 100, ms: 2000, clicks: 20, upstreamClicks: 10 },
   ])(
@@ -639,13 +611,13 @@ describe("Pause: exposing upstream's MS divergence (Storage.lua 2555-2556)", () 
     },
   );
 
-  it.fails("reports no divergence and no W_PAUSE_MS for a Pause in Clicks (M1-05)", () => {
+  it("reports no divergence and no W_PAUSE_MS for a Pause in Clicks (M1-05)", () => {
     const result = compileVersion(around({ Type: "Pause", Clicks: 3 }), { clickRateMs: 100 });
     expect(result.pauses).toEqual([{ blockPath: "2", clicks: 3, upstreamClicks: 3 }]);
     expect(findingsFor(result, "W_PAUSE_MS")).toEqual([]);
   });
 
-  it.fails("reports the same click count upstream for a GCD Pause (M1-05)", () => {
+  it("reports the same click count upstream for a GCD Pause (M1-05)", () => {
     // GCD takes the 2552-2553 path, which reads the real GCD; no 1000 ms quirk.
     const result = compileVersion(around({ Type: "Pause", MS: "GCD" }), {
       clickRateMs: 250,
@@ -654,7 +626,7 @@ describe("Pause: exposing upstream's MS divergence (Storage.lua 2555-2556)", () 
     expect(result.pauses).toEqual([{ blockPath: "2", clicks: 6, upstreamClicks: 6 }]);
   });
 
-  it.fails("floors a fractional GCD count here and upstream alike (M1-05)", () => {
+  it("floors a fractional GCD count here and upstream alike (M1-05)", () => {
     // 25% haste at 250 ms: 1.2 s · 1000 / 250 = 4.8 → 4 on both sides.
     const result = compileVersion(around({ Type: "Pause", MS: "GCD" }), {
       clickRateMs: 250,
@@ -673,7 +645,7 @@ describe("Pause that expands to one click (Storage.lua:2559)", () => {
   //                       the MS as 1000 ms, ceil(1000 / 250) = 4 clicks
   const around = (pause: GseBlock): Version => version(cast(1), pause, cast(3));
 
-  it.fails.each([
+  it.each([
     {
       label: "Clicks 1",
       pause: { Clicks: 1 } as { Clicks?: number; MS?: number },
@@ -693,7 +665,7 @@ describe("Pause that expands to one click (Storage.lua:2559)", () => {
     },
   );
 
-  it.fails("raises no W_PAUSE_NOOP for a Pause of 2 clicks (M1-05)", () => {
+  it("raises no W_PAUSE_NOOP for a Pause of 2 clicks (M1-05)", () => {
     const result = compileVersion(around({ Type: "Pause", Clicks: 2 }), { clickRateMs: 250 });
     expect(shown(result.steps)).toEqual([C1, CLICK, CLICK, C3]);
     expect(findingsFor(result, "W_PAUSE_NOOP")).toEqual([]);
@@ -704,7 +676,7 @@ describe("Pause that expands to one click (Storage.lua:2559)", () => {
   // slot in the walk and flattens to nothing (2547). Children [/cast 1, Pause, /cast 3], n = 3:
   //   Priority         1 | 1 2 | 1 2 3  → /cast 1 | /cast 1 · | /cast 1 · /cast 3  → 4 steps
   //   ReversePriority  1 | 2 1 | 3 2 1  → /cast 1 | · /cast 1 | /cast 3 · /cast 1  → 4 steps
-  it.fails.each([
+  it.each([
     {
       stepFunction: "Priority",
       expected: [C1, C1, C1, C3],
@@ -731,7 +703,7 @@ describe("Pause that expands to one click (Storage.lua:2559)", () => {
     },
   );
 
-  it.fails("keeps a one-click Pause's slot in a Random walk, expanding to nothing (M1-05)", () => {
+  it("keeps a one-click Pause's slot in a Random walk, expanding to nothing (M1-05)", () => {
     // The empty slot is drawn like any other child, so each order is /cast 1 and /cast 3 once.
     for (let seed = 1; seed <= 10; seed += 1) {
       const result = compileVersion(
@@ -743,23 +715,20 @@ describe("Pause that expands to one click (Storage.lua:2559)", () => {
     }
   });
 
-  it.fails(
-    "makes Pause{MS=200} at 250 ms a zero-click Priority slot by the primary rule (M1-05)",
-    () => {
-      // Primary rule: ceil(200 / 250) = 1, so the slot expands to nothing:
-      //   1 | 1 2 | 1 2 3 → /cast 1 | /cast 1 · | /cast 1 · /cast 3 = 4 steps.
-      // Upstream reads the MS as 1000 ms, which is 4 clicks each time the slot
-      // comes up (1 + 5 + 6 = 12 steps). That count shows in pauses[], not in steps.
-      const result = compileVersion(
-        version(loop({ StepFunction: "Priority" }, cast(1), { Type: "Pause", MS: 200 }, cast(3))),
-        { clickRateMs: 250 },
-      );
-      expect(shown(result.steps)).toEqual([C1, C1, C1, C3]);
-      expect(paths(result.steps)).toEqual(["1.1", "1.1", "1.1", "1.3"]);
-      expect(result.pauses).toEqual([{ blockPath: "1.2", clicks: 0, upstreamClicks: 4 }]);
-      expect(only(findingsFor(result, "W_PAUSE_NOOP")).blockPath).toBe("1.2");
-    },
-  );
+  it("makes Pause{MS=200} at 250 ms a zero-click Priority slot by the primary rule (M1-05)", () => {
+    // Primary rule: ceil(200 / 250) = 1, so the slot expands to nothing:
+    //   1 | 1 2 | 1 2 3 → /cast 1 | /cast 1 · | /cast 1 · /cast 3 = 4 steps.
+    // Upstream reads the MS as 1000 ms, which is 4 clicks each time the slot
+    // comes up (1 + 5 + 6 = 12 steps). That count shows in pauses[], not in steps.
+    const result = compileVersion(
+      version(loop({ StepFunction: "Priority" }, cast(1), { Type: "Pause", MS: 200 }, cast(3))),
+      { clickRateMs: 250 },
+    );
+    expect(shown(result.steps)).toEqual([C1, C1, C1, C3]);
+    expect(paths(result.steps)).toEqual(["1.1", "1.1", "1.1", "1.3"]);
+    expect(result.pauses).toEqual([{ blockPath: "1.2", clicks: 0, upstreamClicks: 4 }]);
+    expect(only(findingsFor(result, "W_PAUSE_NOOP")).blockPath).toBe("1.2");
+  });
 });
 
 describe("Pause click counts between 1 and 2 (Storage.lua:2559-2560)", () => {
@@ -771,7 +740,7 @@ describe("Pause click counts between 1 and 2 (Storage.lua:2559-2560)", () => {
   //   Clicks 1:                       1 is not above 1 → 0 clicks, W_PAUSE_NOOP
   const around = (pause: GseBlock): Version => version(cast(1), pause, cast(3));
 
-  it.fails.each<{
+  it.each<{
     label: string;
     pause: GseBlock;
     options: CompileOptions;
@@ -819,7 +788,7 @@ describe("nested Loop expansion (Storage.lua 2489-2492, 2547; StringFunctions.lu
   // parent's list instead (Storage.lua@3.1.69:675-676); #1416 (2024-06-18)
   // changed that.
 
-  it.fails("expands a Priority Loop inside a Sequential Loop, both repeated (M1-05)", () => {
+  it("expands a Priority Loop inside a Sequential Loop, both repeated (M1-05)", () => {
     // Inner Loop 2.2, Priority over [221, 222] × Repeat 2:
     //   221 | 221 222 || 221 | 221 222                 → 6 steps
     // Loop 2, Sequential over [21, <inner>] × Repeat 2:
@@ -860,7 +829,7 @@ describe("nested Loop expansion (Storage.lua 2489-2492, 2547; StringFunctions.lu
     ]);
   });
 
-  it.fails("treats a nested Loop as one child of its parent's Priority walk (M1-05)", () => {
+  it("treats a nested Loop as one child of its parent's Priority walk (M1-05)", () => {
     // Priority over three children [1, Loop{21 22}, 3]:
     //   1 | 1 <21 22> | 1 <21 22> 3                       → 8 steps
     // (Splicing, as 3.1.69 did, would walk four children: 10 steps.)
@@ -896,19 +865,19 @@ describe("If blocks, reported statically (Storage.lua 2569-2622)", () => {
       cast(3),
     );
 
-  it.fails("follows branch [1] when the caller assumes the variable is true (M1-05)", () => {
+  it("follows branch [1] when the caller assumes the variable is true (M1-05)", () => {
     const steps = compile(withIf(), { ifBranches: { "2": true } });
     expect(shown(steps)).toEqual([C1, "/cast 211", "/cast 212", C3]);
     expect(paths(steps)).toEqual(["1", "2.1.1", "2.1.2", "3"]);
   });
 
-  it.fails("follows branch [2] when the caller assumes the variable is false (M1-05)", () => {
+  it("follows branch [2] when the caller assumes the variable is false (M1-05)", () => {
     const steps = compile(withIf(), { ifBranches: { "2": false } });
     expect(shown(steps)).toEqual([C1, "/cast 221", C3]);
     expect(paths(steps)).toEqual(["1", "2.2.1", "3"]);
   });
 
-  it.fails.each([{ assumed: true }, { assumed: false }])(
+  it.each([{ assumed: true }, { assumed: false }])(
     "reports both branches whichever branch is assumed ($assumed) (M1-05)",
     ({ assumed }) => {
       const result = compileVersion(withIf(), { ifBranches: { "2": assumed } });
@@ -921,19 +890,16 @@ describe("If blocks, reported statically (Storage.lua 2569-2622)", () => {
     },
   );
 
-  it.fails(
-    "compiles nothing for an If with no [2] assumed false, and reports an empty false branch (M1-05)",
-    () => {
-      const noElse = version(cast(1), { Type: "If", Variable: variable, 1: [cast(211)] }, cast(3));
-      const result = compileVersion(noElse, { ifBranches: { "2": false } });
-      expect(shown(result.steps)).toEqual([C1, C3]);
-      const report = only(result.ifBlocks);
-      expect(shown(report.whenTrue)).toEqual(["/cast 211"]);
-      expect(report.whenFalse).toEqual([]);
-    },
-  );
+  it("compiles nothing for an If with no [2] assumed false, and reports an empty false branch (M1-05)", () => {
+    const noElse = version(cast(1), { Type: "If", Variable: variable, 1: [cast(211)] }, cast(3));
+    const result = compileVersion(noElse, { ifBranches: { "2": false } });
+    expect(shown(result.steps)).toEqual([C1, C3]);
+    const report = only(result.ifBlocks);
+    expect(shown(report.whenTrue)).toEqual(["/cast 211"]);
+    expect(report.whenFalse).toEqual([]);
+  });
 
-  it.fails.each<{ label: string; options: CompileOptions | undefined }>([
+  it.each<{ label: string; options: CompileOptions | undefined }>([
     { label: "no options", options: undefined },
     { label: "an empty ifBranches", options: { ifBranches: {} } },
     { label: "an entry for another path only", options: { ifBranches: { "9": true } } },
@@ -950,12 +916,12 @@ describe("If blocks, reported statically (Storage.lua 2569-2622)", () => {
     },
   );
 
-  it.fails("compiles nothing for an If with no [2] and no ifBranches entry (M1-05)", () => {
+  it("compiles nothing for an If with no [2] and no ifBranches entry (M1-05)", () => {
     const noElse = version(cast(1), { Type: "If", Variable: variable, 1: [cast(211)] }, cast(3));
     expect(shown(compile(noElse))).toEqual([C1, C3]);
   });
 
-  it.fails("takes branch [1] only for an explicit true entry at the If's path (M1-05)", () => {
+  it("takes branch [1] only for an explicit true entry at the If's path (M1-05)", () => {
     expect(shown(compile(withIf()))).toEqual([C1, "/cast 221", C3]);
     expect(shown(compile(withIf(), { ifBranches: { "2": true } }))).toEqual([
       C1,
@@ -977,7 +943,7 @@ describe("Embed blocks (Storage.lua 2642-2651)", () => {
   // so [/cast 1, Embed "Opener", /cast 3] is /cast 1, 91, 91, 92, /cast 3.
   const opener: Version = version(loop({ StepFunction: "Priority" }, cast(91), cast(92)));
 
-  it.fails("inlines the compiled version the lookup returns (M1-05)", () => {
+  it("inlines the compiled version the lookup returns (M1-05)", () => {
     const resolveEmbed = vi.fn((name: string) => (name === "Opener" ? opener : undefined));
     const steps = compile(version(cast(1), { Type: "Embed", Sequence: "Opener" }, cast(3)), {
       resolveEmbed,
@@ -986,7 +952,7 @@ describe("Embed blocks (Storage.lua 2642-2651)", () => {
     expect(resolveEmbed).toHaveBeenCalledWith("Opener");
   });
 
-  it.fails("throws EmbedNotFoundError naming the sequence when the lookup misses (M1-05)", () => {
+  it("throws EmbedNotFoundError naming the sequence when the lookup misses (M1-05)", () => {
     const run = () =>
       compile(version(cast(1), { Type: "Embed", Sequence: "Missing" }, cast(3)), {
         resolveEmbed: () => undefined,
@@ -1003,7 +969,7 @@ describe("Embed blocks (Storage.lua 2642-2651)", () => {
     expect((caught as Error).message).toContain("Missing");
   });
 
-  it.fails("throws EmbedNotFoundError when no lookup is supplied at all (M1-05)", () => {
+  it("throws EmbedNotFoundError when no lookup is supplied at all (M1-05)", () => {
     const run = () => compile(version({ Type: "Embed", Sequence: "Opener" }));
     expect(run).toThrow(EmbedNotFoundError);
   });
@@ -1015,21 +981,18 @@ describe("unknown vocabulary (docs/IMPLEMENTATION_PLAN.md §6; MACRO_CONVENTIONS
   // unknown StepFunction on a Loop falls through to the Sequential branch
   // (2540-2543). Both are kept verbatim in the model.
 
-  it.fails(
-    "compiles nothing for an unknown block Type, warns, and leaves the model untouched (M1-05)",
-    () => {
-      const model = version(cast(1), { Type: "Countdown", Seconds: 3 }, cast(3));
-      const before = structuredClone(model);
-      const result = compileVersion(model);
-      expect(shown(result.steps)).toEqual([C1, C3]);
-      expect(paths(result.steps)).toEqual(["1", "3"]);
-      const warning = only(findingsFor(result, "W_UNKNOWN_BLOCK_TYPE"));
-      expect(warning).toMatchObject({ severity: "warning", blockPath: "2" });
-      expect(model).toEqual(before);
-    },
-  );
+  it("compiles nothing for an unknown block Type, warns, and leaves the model untouched (M1-05)", () => {
+    const model = version(cast(1), { Type: "Countdown", Seconds: 3 }, cast(3));
+    const before = structuredClone(model);
+    const result = compileVersion(model);
+    expect(shown(result.steps)).toEqual([C1, C3]);
+    expect(paths(result.steps)).toEqual(["1", "3"]);
+    const warning = only(findingsFor(result, "W_UNKNOWN_BLOCK_TYPE"));
+    expect(warning).toMatchObject({ severity: "warning", blockPath: "2" });
+    expect(model).toEqual(before);
+  });
 
-  it.fails("gives an unknown block no slot in a Priority walk (M1-05)", () => {
+  it("gives an unknown block no slot in a Priority walk (M1-05)", () => {
     // Children [1, Countdown, 3] leave n = 2:  1 | 1 3
     const result = compileVersion(
       version(loop({ StepFunction: "Priority" }, cast(1), { Type: "Countdown" }, cast(3))),
@@ -1039,7 +1002,7 @@ describe("unknown vocabulary (docs/IMPLEMENTATION_PLAN.md §6; MACRO_CONVENTIONS
     expect(only(findingsFor(result, "W_UNKNOWN_BLOCK_TYPE")).blockPath).toBe("1.2");
   });
 
-  it.fails("raises no W_UNKNOWN_BLOCK_TYPE for the six known block types (M1-05)", () => {
+  it("raises no W_UNKNOWN_BLOCK_TYPE for the six known block types (M1-05)", () => {
     const result = compileVersion(
       version(
         cast(1),
@@ -1055,22 +1018,19 @@ describe("unknown vocabulary (docs/IMPLEMENTATION_PLAN.md §6; MACRO_CONVENTIONS
     expect(findingsFor(result, "W_UNKNOWN_BLOCK_TYPE")).toEqual([]);
   });
 
-  it.fails(
-    "compiles an unknown StepFunction as Sequential, warns, and keeps it verbatim (M1-05)",
-    () => {
-      const model = version(
-        loop({ Repeat: "2", StepFunction: "Weighted" }, cast(1), cast(2), cast(3)),
-      );
-      const before = structuredClone(model);
-      const result = compileVersion(model);
-      expect(shown(result.steps)).toEqual([C1, C2, C3, C1, C2, C3]);
-      const warning = only(findingsFor(result, "W_UNKNOWN_STEP_FUNCTION"));
-      expect(warning).toMatchObject({ severity: "warning", blockPath: "1" });
-      expect(model).toEqual(before);
-    },
-  );
+  it("compiles an unknown StepFunction as Sequential, warns, and keeps it verbatim (M1-05)", () => {
+    const model = version(
+      loop({ Repeat: "2", StepFunction: "Weighted" }, cast(1), cast(2), cast(3)),
+    );
+    const before = structuredClone(model);
+    const result = compileVersion(model);
+    expect(shown(result.steps)).toEqual([C1, C2, C3, C1, C2, C3]);
+    const warning = only(findingsFor(result, "W_UNKNOWN_STEP_FUNCTION"));
+    expect(warning).toMatchObject({ severity: "warning", blockPath: "1" });
+    expect(model).toEqual(before);
+  });
 
-  it.fails.each(["Sequential", "Priority", "ReversePriority", "Random"])(
+  it.each(["Sequential", "Priority", "ReversePriority", "Random"])(
     "raises no W_UNKNOWN_STEP_FUNCTION for %s (M1-05)",
     (stepFunction) => {
       const result = compileVersion(
@@ -1095,13 +1055,13 @@ describe("Disabled blocks (Storage.lua:2483-2485)", () => {
     Disabled: true,
   });
 
-  it.fails("skips a disabled Action in a Sequential list: A C (M1-05)", () => {
+  it("skips a disabled Action in a Sequential list: A C (M1-05)", () => {
     const steps = compile(version(cast(1), disabledCast(2), cast(3)));
     expect(shown(steps)).toEqual([C1, C3]);
     expect(paths(steps)).toEqual(["1", "3"]);
   });
 
-  it.fails("gives a disabled Action no slot in a Priority walk: A | A C (M1-05)", () => {
+  it("gives a disabled Action no slot in a Priority walk: A | A C (M1-05)", () => {
     // Children [1, <disabled>, 3] leave n = 2:  1 | 1 3
     const steps = compile(
       version(loop({ StepFunction: "Priority" }, cast(1), disabledCast(2), cast(3))),
@@ -1110,7 +1070,7 @@ describe("Disabled blocks (Storage.lua:2483-2485)", () => {
     expect(paths(steps)).toEqual(["1.1", "1.1", "1.3"]);
   });
 
-  it.fails("gives a disabled Loop child no slot in a Priority walk (M1-05)", () => {
+  it("gives a disabled Loop child no slot in a Priority walk (M1-05)", () => {
     // Children [1, <disabled Loop{21 22}>, 3] leave n = 2:  1 | 1 3
     const disabledLoop: GseBlock = {
       ...loop({ StepFunction: "Sequential" }, cast(21), cast(22)),
@@ -1123,28 +1083,25 @@ describe("Disabled blocks (Storage.lua:2483-2485)", () => {
     expect(paths(steps)).toEqual(["1.1", "1.1", "1.3"]);
   });
 
-  it.fails(
-    "skips a disabled Loop and a disabled If entirely, children and both branches included (M1-05)",
-    () => {
-      const disabledLoop: GseBlock = {
-        ...loop({ Repeat: "2" }, cast(21), cast(22)),
-        Disabled: true,
-      };
-      const disabledIf: GseBlock = {
-        Type: "If",
-        Variable: "=GSE.V.UsePetRotation()",
-        Disabled: true,
-        1: [cast(31)],
-        2: [cast(32)],
-      };
-      const model = version(cast(1), disabledLoop, disabledIf, cast(4));
-      for (const options of [{}, { ifBranches: { "3": true } }, { ifBranches: { "3": false } }]) {
-        const steps = compile(model, options);
-        expect(shown(steps)).toEqual([C1, C4]);
-        expect(paths(steps)).toEqual(["1", "4"]);
-      }
-    },
-  );
+  it("skips a disabled Loop and a disabled If entirely, children and both branches included (M1-05)", () => {
+    const disabledLoop: GseBlock = {
+      ...loop({ Repeat: "2" }, cast(21), cast(22)),
+      Disabled: true,
+    };
+    const disabledIf: GseBlock = {
+      Type: "If",
+      Variable: "=GSE.V.UsePetRotation()",
+      Disabled: true,
+      1: [cast(31)],
+      2: [cast(32)],
+    };
+    const model = version(cast(1), disabledLoop, disabledIf, cast(4));
+    for (const options of [{}, { ifBranches: { "3": true } }, { ifBranches: { "3": false } }]) {
+      const steps = compile(model, options);
+      expect(shown(steps)).toEqual([C1, C4]);
+      expect(paths(steps)).toEqual(["1", "4"]);
+    }
+  });
 });
 
 describe("block character lengths (Storage.lua macro branch → GSE.CompileMacroText 3230)", () => {
@@ -1156,7 +1113,7 @@ describe("block character lengths (Storage.lua macro branch → GSE.CompileMacro
   const body = (...parts: [string, number][]): string =>
     parts.flatMap(([line, times]) => Array.from({ length: times }, () => line)).join("\n");
 
-  it.fails.each([
+  it.each([
     // "/startattack" is 12 characters.
     { label: "one line", text: "/startattack", authored: 12, expected: 12 },
     // 10 × 18 + 5 × 12 = 240 characters, 14 newlines.
@@ -1186,7 +1143,7 @@ describe("block character lengths (Storage.lua macro branch → GSE.CompileMacro
     expect(result.blockLengths["1"]).toBe(expected);
   });
 
-  it.fails("measures the compiled text, without comment or empty lines (M1-05)", () => {
+  it("measures the compiled text, without comment or empty lines (M1-05)", () => {
     // "/startattack\n-- burst window\n\n/petattack" (40 authored) compiles to
     // "/startattack\n/petattack": 12 + 1 + 10 = 23.
     const text = "/startattack\n-- burst window\n\n/petattack";
@@ -1196,7 +1153,7 @@ describe("block character lengths (Storage.lua macro branch → GSE.CompileMacro
     expect(result.steps[0]?.lines).toEqual(["/startattack", "/petattack"]);
   });
 
-  it.fails("keys lengths by dotted path for Repeat blocks and Loop children (M1-05)", () => {
+  it("keys lengths by dotted path for Repeat blocks and Loop children (M1-05)", () => {
     const result = compileVersion(
       version(repeatBlock("/startattack", 2), loop({}, macro("/petattack"), macro("/stopattack"))),
     );
@@ -1208,7 +1165,7 @@ describe("E_STEPS_255 (docs/MACRO_CONVENTIONS.md §3-§4)", () => {
   // 5 children × Repeat 50 + 4 Actions = 254; × 51 = 255; × 51 + 1 Action = 256.
   const five = (): GseBlock[] => [cast(1), cast(2), cast(3), cast(4), cast(5)];
 
-  it.fails.each([
+  it.each([
     {
       steps: 254,
       actions: (): GseBlock[] => [
@@ -1242,7 +1199,7 @@ describe("E_STEPS_255 (docs/MACRO_CONVENTIONS.md §3-§4)", () => {
     },
   );
 
-  it.fails.each<{ label: string; options: CompileOptions; blockPath: string | undefined }>([
+  it.each<{ label: string; options: CompileOptions; blockPath: string | undefined }>([
     { label: "versionKey 3", options: { versionKey: 3 }, blockPath: "3" },
     { label: "no versionKey", options: {}, blockPath: undefined },
   ])(
@@ -1288,7 +1245,7 @@ describe("the maintainer's worked example (GitHub discussion #1466)", () => {
   //                                                          total  27
   // Four blocks, the Pause replacing step 2, [/cast 1, Pause{Clicks=4}, /cast 3, /cast 4]:
   //   1 | 1 2 | 1 2 3 | 1 2 3 4   → 1 + 5 + 6 + 7                   = 19
-  it.fails("compiles Priority over [A, Pause{Clicks=4}, B, C, D] to 27 steps (M1-05)", () => {
+  it("compiles Priority over [A, Pause{Clicks=4}, B, C, D] to 27 steps (M1-05)", () => {
     const result = compileVersion(
       version(
         loop(
@@ -1312,7 +1269,7 @@ describe("the maintainer's worked example (GitHub discussion #1466)", () => {
     ]);
   });
 
-  it.fails("compiles Priority over [A, Pause{Clicks=4}, C, D] to 19 steps (M1-05)", () => {
+  it("compiles Priority over [A, Pause{Clicks=4}, C, D] to 19 steps (M1-05)", () => {
     const result = compileVersion(
       version(
         loop({ StepFunction: "Priority" }, cast(1), { Type: "Pause", Clicks: 4 }, cast(3), cast(4)),

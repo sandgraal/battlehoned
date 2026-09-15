@@ -9,6 +9,7 @@
  * Nothing in this package touches the DOM, the network or the filesystem.
  */
 import { contentHash as computeContentHash } from "./content-hash";
+import { compileVersion } from "./compiler";
 import { NotImplementedError } from "./errors";
 import type { Collection, GseBlock, Macro, Sequence, Variable, Version } from "./schema";
 import type { Finding } from "./validator";
@@ -100,8 +101,12 @@ export interface CompileOptions {
   versionKey?: number;
 }
 
-/** One compiled step: the stack of macro lines the button fires on that click. */
+/**
+ * One compiled step: the stack of macro lines the button fires on that click.
+ * A Pause click has no lines and one source, the Pause block.
+ */
 export interface CompiledStep {
+  /** 1-based position in the compiled list. */
   index: number;
   lines: string[];
   /** Dotted block path each line came from, e.g. `"2.3"`. */
@@ -113,10 +118,13 @@ export interface CompiledStep {
  * functions, Repeat injection into children, Pause expansion, Embed
  * resolution, static If evaluation with both branches reported.
  *
- * @throws NotImplementedError until M1-05.
+ * Exactly `compileVersion(version, options).steps`; use `compileVersion` for
+ * the step count, block lengths, findings and the Pause and If reports.
+ *
+ * @throws EmbedNotFoundError, EmbedCycleError, CompileBudgetError as `compileVersion` does.
  */
-export function compile(_version: Version, _options?: CompileOptions): CompiledStep[] {
-  throw new NotImplementedError("M1-05", "compile()");
+export function compile(version: Version, options?: CompileOptions): CompiledStep[] {
+  return compileVersion(version, options).steps;
 }
 
 /**

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   BLOCK_TYPES,
   BlockSchema,
-  compile,
   fromIntegerKeyMap,
   isKnownBlockType,
   isKnownSecureButtonType,
@@ -186,7 +185,7 @@ describe("Sequence schema", () => {
 
 describe("public API stubs", () => {
   const cases: [string, () => unknown, string][] = [
-    ["compile", () => compile({}), "M1-05"],
+    // `compile` is graded by tests/compiler.test.ts (M1-05T); its stub row left with M1-05.
     ["simulate", () => simulate([], { clicks: 1 }), "M1-05"],
     // `validate` is graded by tests/validator.test.ts (M1-06T), whose it.fails
     // graders stop failing when M1-06 lands; a stub row here would go red then.
