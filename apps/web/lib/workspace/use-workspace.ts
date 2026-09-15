@@ -21,11 +21,13 @@ import {
   createWorkspaceDatabase,
   ensureDefaultWorkspace,
   listCreations,
+  listRevisions as storeListRevisions,
   renameCreation as storeRenameCreation,
   restoreCreation as storeRestoreCreation,
   softDeleteCreation as storeSoftDeleteCreation,
   type CreationKind,
   type CreationRecord,
+  type RevisionRecord,
   type WorkspaceDatabase,
 } from "@/lib/store";
 
@@ -42,6 +44,11 @@ export interface UseWorkspaceResult {
   rename(id: string, name: string): Promise<void>;
   remove(id: string): Promise<void>;
   restore(id: string): Promise<void>;
+  /**
+   * Every revision of a creation, oldest first (the read the history/diff view
+   * arranges). Read-only: revisions are immutable, so this never writes.
+   */
+  loadRevisions(creationId: string): Promise<RevisionRecord[]>;
 }
 
 function errorMessage(cause: unknown): string {
@@ -144,5 +151,11 @@ export function useWorkspace(
     [refresh],
   );
 
-  return { status, error, active, trashed, create, rename, remove, restore };
+  const loadRevisions = useCallback(async (creationId: string) => {
+    const db = dbRef.current;
+    if (!db) return [];
+    return storeListRevisions(db, creationId);
+  }, []);
+
+  return { status, error, active, trashed, create, rename, remove, restore, loadRevisions };
 }

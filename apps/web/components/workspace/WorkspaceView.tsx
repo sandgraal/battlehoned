@@ -1,10 +1,13 @@
 "use client";
 
+import { useState } from "react";
+
 import { useWorkspace } from "@/lib/workspace/use-workspace";
 import type { WorkspaceDatabase } from "@/lib/store";
 
 import { CollectionsTree } from "./CollectionsTree";
 import { CreateCreationForm } from "./CreateCreationForm";
+import { RevisionHistoryPanel } from "./RevisionHistoryPanel";
 import { TrashList } from "./TrashList";
 
 export interface WorkspaceViewProps {
@@ -28,6 +31,8 @@ export function WorkspaceView({ makeDb }: WorkspaceViewProps) {
   // and injected by tests. It never changes across a mount, so calling the hook
   // unconditionally with it obeys the rules of hooks.
   const workspace = useWorkspace(makeDb);
+  const [historyId, setHistoryId] = useState<string | null>(null);
+  const historyCreation = workspace.active.find((c) => c.id === historyId) ?? null;
 
   return (
     <main className="mx-auto w-full max-w-4xl px-5 py-12 sm:px-8">
@@ -72,8 +77,19 @@ export function WorkspaceView({ makeDb }: WorkspaceViewProps) {
               creations={workspace.active}
               onRename={workspace.rename}
               onDelete={workspace.remove}
+              onViewHistory={setHistoryId}
             />
           </section>
+          {historyCreation ? (
+            <section aria-labelledby="revision-history-heading">
+              <RevisionHistoryPanel
+                key={historyCreation.id}
+                creation={historyCreation}
+                loadRevisions={workspace.loadRevisions}
+                onClose={() => setHistoryId(null)}
+              />
+            </section>
+          ) : null}
           <TrashList creations={workspace.trashed} onRestore={workspace.restore} />
         </div>
       ) : null}

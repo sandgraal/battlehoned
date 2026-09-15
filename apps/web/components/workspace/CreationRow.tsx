@@ -13,6 +13,12 @@ export interface CreationRowProps {
    * which renders the name as static text instead of a control.
    */
   onOpen?(id: string): void;
+  /**
+   * Seam for the revision history/diff view (M2-05): a separate entry from
+   * `onOpen` so the editor and history never contend for the same control.
+   * Undefined hides the button.
+   */
+  onViewHistory?(id: string): void;
 }
 
 /**
@@ -20,7 +26,13 @@ export interface CreationRowProps {
  * edits only the creation's `name`; the creation's revisions are immutable and
  * never touched here.
  */
-export function CreationRow({ creation, onRename, onDelete, onOpen }: CreationRowProps) {
+export function CreationRow({
+  creation,
+  onRename,
+  onDelete,
+  onOpen,
+  onViewHistory,
+}: CreationRowProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(creation.name);
   const [error, setError] = useState<string | null>(null);
@@ -111,6 +123,16 @@ export function CreationRow({ creation, onRename, onDelete, onOpen }: CreationRo
         </span>
       )}
       <span className="flex shrink-0 items-center gap-2">
+        {onViewHistory ? (
+          <button
+            type="button"
+            onClick={() => onViewHistory(creation.id)}
+            aria-label={`Revision history for ${creation.name}`}
+            className="rounded-md border border-line px-2 py-1 text-xs text-fg-muted hover:text-fg"
+          >
+            History
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={startEditing}

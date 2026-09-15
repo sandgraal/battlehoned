@@ -10,6 +10,8 @@ export interface CollectionsTreeProps {
   onRename(id: string, name: string): Promise<unknown> | void;
   onDelete(id: string): Promise<unknown> | void;
   onOpen?(id: string): void;
+  /** Seam for the revision history/diff view (M2-05); passed through to each row. */
+  onViewHistory?(id: string): void;
 }
 
 /**
@@ -17,7 +19,13 @@ export interface CollectionsTreeProps {
  * `CREATION_KINDS`. A group only renders when it has at least one creation, so
  * the tree stays quiet until the player has made something of that kind.
  */
-export function CollectionsTree({ creations, onRename, onDelete, onOpen }: CollectionsTreeProps) {
+export function CollectionsTree({
+  creations,
+  onRename,
+  onDelete,
+  onOpen,
+  onViewHistory,
+}: CollectionsTreeProps) {
   if (creations.length === 0) {
     return (
       <p
@@ -52,6 +60,7 @@ export function CollectionsTree({ creations, onRename, onDelete, onOpen }: Colle
                   onRename={onRename}
                   onDelete={onDelete}
                   onOpen={onOpen}
+                  onViewHistory={onViewHistory}
                 />
               ))}
             </ul>

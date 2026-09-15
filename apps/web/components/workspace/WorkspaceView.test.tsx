@@ -113,6 +113,23 @@ describe("WorkspaceView", () => {
     expect(screen.queryByTestId("trash")).toBeNull();
   });
 
+  it("opens the revision history/diff view from a creation's History control", async () => {
+    const user = userEvent.setup();
+    renderWorkspace();
+    await screen.findByTestId("tree-empty");
+
+    await createCreation(user, "sequence", "Ret");
+    await screen.findByText("Ret");
+
+    expect(screen.queryByTestId("revision-history")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Revision history for Ret" }));
+
+    const panel = await screen.findByTestId("revision-history");
+    expect(within(panel).getByText("History — Ret")).toBeInTheDocument();
+    // A creation with no saved revisions yet shows the history empty state.
+    expect(await screen.findByTestId("revision-history-empty")).toBeInTheDocument();
+  });
+
   it("keeps the create button disabled until a name is entered", async () => {
     const user = userEvent.setup();
     renderWorkspace();
