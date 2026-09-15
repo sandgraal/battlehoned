@@ -142,8 +142,6 @@ export function compile(version: Version, options?: CompileOptions): CompiledSte
  * The validator lives in `src/validator/`: `validate`, `ruleCatalogue`, the
  * `Finding` / `ValidationContext` / `ValidationReport` types and the
  * `compileVersion` / `encode` seams. Graded by `tests/validator.test.ts`.
- *
- * `validate` and `ruleCatalogue` throw NotImplementedError until M1-06.
  */
 export * from "./validator";
 

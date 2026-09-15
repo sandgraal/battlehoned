@@ -13,7 +13,9 @@ source, the source wins and the document gets a dated correction.
 
 M0-02 ships the schemas and the public API surface. The entry points not yet
 implemented throw `NotImplementedError` naming the ticket that implements
-them; `compile` / `compileVersion` are real since M1-05:
+them; `compile` / `compileVersion` are real since M1-05 and `validate` /
+`ruleCatalogue` since M1-06 (`validate()` without an `encode` seam still
+throws `NotImplementedError` for M1-03 until the codec lands):
 
 | Export             | Ticket |
 | ------------------ | ------ |
@@ -21,7 +23,7 @@ them; `compile` / `compileVersion` are real since M1-05:
 | `encode`           | M1-03  |
 | `compile`          | M1-05 (shipped) |
 | `simulate`         | M1-05  |
-| `validate`         | M1-06  |
+| `validate`         | M1-06 (shipped) |
 | `scanDependencies` | M1-07  |
 | `contentHash`      | M1-07  |
 

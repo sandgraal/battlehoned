@@ -672,23 +672,20 @@ describe("rule catalogue — docs/MACRO_CONVENTIONS.md §4 is the list", () => {
     expect(CATALOGUE_IDS.filter((id) => !(id in CASES))).toEqual([]);
   });
 
-  it.fails(
-    "ruleCatalogue() lists exactly the §4 ids, each with its table's severity (M1-06)",
-    () => {
-      const code = ruleCatalogue();
-      const codeIds = code.map((rule) => rule.id);
-      expect({
-        inDocNotInCode: CATALOGUE_IDS.filter((id) => !codeIds.includes(id)),
-        inCodeNotInDoc: codeIds.filter((id) => !CATALOGUE_IDS.includes(id)),
-      }).toEqual({ inDocNotInCode: [], inCodeNotInDoc: [] });
-      expect(new Set(codeIds).size).toBe(codeIds.length);
-      expect(code.map((rule) => `${rule.id}:${rule.severity}`).sort()).toEqual(
-        CATALOGUE.map((entry) => `${entry.id}:${entry.severity}`).sort(),
-      );
-    },
-  );
+  it("ruleCatalogue() lists exactly the §4 ids, each with its table's severity (M1-06)", () => {
+    const code = ruleCatalogue();
+    const codeIds = code.map((rule) => rule.id);
+    expect({
+      inDocNotInCode: CATALOGUE_IDS.filter((id) => !codeIds.includes(id)),
+      inCodeNotInDoc: codeIds.filter((id) => !CATALOGUE_IDS.includes(id)),
+    }).toEqual({ inDocNotInCode: [], inCodeNotInDoc: [] });
+    expect(new Set(codeIds).size).toBe(codeIds.length);
+    expect(code.map((rule) => `${rule.id}:${rule.severity}`).sort()).toEqual(
+      CATALOGUE.map((entry) => `${entry.id}:${entry.severity}`).sort(),
+    );
+  });
 
-  it.fails("never reports a rule id that §4 and ruleCatalogue() do not list (M1-06)", () => {
+  it("never reports a rule id that §4 and ruleCatalogue() do not list (M1-06)", () => {
     const catalogued = ruleCatalogue().map((rule) => rule.id);
     const seen = new Set<string>();
     for (const rule of Object.values(CASES)) {
@@ -707,7 +704,7 @@ describe("rule catalogue — docs/MACRO_CONVENTIONS.md §4 is the list", () => {
 // ---------------------------------------------------------------------------
 
 describe("each §4 rule: its minimal failing model and its passing control", () => {
-  it.fails.each(CATALOGUE.map((entry): [string, FindingSeverity] => [entry.id, entry.severity]))(
+  it.each(CATALOGUE.map((entry): [string, FindingSeverity] => [entry.id, entry.severity]))(
     "%s (%s) is reported on its failing model and not on its passing control (M1-06)",
     (id, severity) => {
       const rule = CASES[id];
@@ -753,7 +750,7 @@ describe("each §4 rule: its minimal failing model and its passing control", () 
 describe("findings carry ruleId, severity, blockPath, message and fix", () => {
   const TALENT_LINE = "/cast [talent:7/3] 133";
 
-  it.fails("a finding inside a Loop carries the dotted 1-based path of its block (M1-06)", () => {
+  it("a finding inside a Loop carries the dotted 1-based path of its block (M1-06)", () => {
     const model = sequence([
       macro("/cast 133"),
       loop("Sequential", [macro("/cast 11366"), macro(TALENT_LINE)]),
@@ -772,7 +769,7 @@ describe("findings carry ruleId, severity, blockPath, message and fix", () => {
 
   const withFoo = { meta: { Dependencies: { Variables: ["Foo"], Sequences: [], Macros: [] } } };
 
-  it.fails.each([
+  it.each([
     ["true branch", [macro(TALENT_LINE)], [macro("/cast 133")], "1.1.1"],
     ["false branch", [macro("/cast 133")], [macro(TALENT_LINE)], "1.2.1"],
   ] as [string, GseBlock[], GseBlock[], string][])(
@@ -787,7 +784,7 @@ describe("findings carry ruleId, severity, blockPath, message and fix", () => {
   // The documented replacement for each: AGENTS.md ("Use `[known:<id>]` or an
   // If-block variable"); MACRO_CONVENTIONS §1 (items and trinkets use `/use`,
   // `/cast` resolves to the spell); §4 W_PAUSE_MS ("offer conversion to Clicks").
-  it.fails.each([
+  it.each([
     ["E_TALENT_COND", /known:|\bIf\b/],
     ["E_ITEM_VIA_CAST", /\/use\b/],
     ["E_SPELL_VIA_USE", /\/cast\b/],
@@ -803,30 +800,27 @@ describe("findings carry ruleId, severity, blockPath, message and fix", () => {
     },
   );
 
-  it.fails(
-    "every finding has a message, and errors and warnings split by severity and id prefix (M1-06)",
-    () => {
-      let checked = 0;
-      for (const [caseId, rule] of Object.entries(CASES)) {
-        for (const side of [rule.fail, rule.pass]) {
-          const report = run(side);
-          for (const finding of report.errors) {
-            expect(finding.severity, caseId).toBe("error");
-            expect(finding.ruleId, caseId).toMatch(/^E_/);
-            expect(finding.message, caseId).toMatch(/\S/);
-            checked += 1;
-          }
-          for (const finding of report.warnings) {
-            expect(finding.severity, caseId).toBe("warning");
-            expect(finding.ruleId, caseId).toMatch(/^W_/);
-            expect(finding.message, caseId).toMatch(/\S/);
-            checked += 1;
-          }
+  it("every finding has a message, and errors and warnings split by severity and id prefix (M1-06)", () => {
+    let checked = 0;
+    for (const [caseId, rule] of Object.entries(CASES)) {
+      for (const side of [rule.fail, rule.pass]) {
+        const report = run(side);
+        for (const finding of report.errors) {
+          expect(finding.severity, caseId).toBe("error");
+          expect(finding.ruleId, caseId).toMatch(/^E_/);
+          expect(finding.message, caseId).toMatch(/\S/);
+          checked += 1;
+        }
+        for (const finding of report.warnings) {
+          expect(finding.severity, caseId).toBe("warning");
+          expect(finding.ruleId, caseId).toMatch(/^W_/);
+          expect(finding.message, caseId).toMatch(/\S/);
+          checked += 1;
         }
       }
-      expect(checked).toBeGreaterThan(0);
-    },
-  );
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -836,43 +830,34 @@ describe("findings carry ruleId, severity, blockPath, message and fix", () => {
 describe("level context", () => {
   const model = sequence([macro(CASTSEQUENCE)]);
 
-  it.fails(
-    "with no level, reports no E_CASTSEQ_UNKNOWN_SPELL but warns W_NO_LEVEL_CONTEXT (M1-06)",
-    () => {
-      const report = run({ model });
-      expect(idsIn(report)).not.toContain("E_CASTSEQ_UNKNOWN_SPELL");
-      const missing = report.warnings.filter((finding) => finding.ruleId === "W_NO_LEVEL_CONTEXT");
-      expect(missing.length).toBeGreaterThan(0);
-      for (const finding of missing) {
-        expect(finding.severity).toBe("warning");
-        expect(finding.message).toMatch(/\S/);
-      }
-      expect(errorIds(report)).not.toContain("W_NO_LEVEL_CONTEXT");
-    },
-  );
+  it("with no level, reports no E_CASTSEQ_UNKNOWN_SPELL but warns W_NO_LEVEL_CONTEXT (M1-06)", () => {
+    const report = run({ model });
+    expect(idsIn(report)).not.toContain("E_CASTSEQ_UNKNOWN_SPELL");
+    const missing = report.warnings.filter((finding) => finding.ruleId === "W_NO_LEVEL_CONTEXT");
+    expect(missing.length).toBeGreaterThan(0);
+    for (const finding of missing) {
+      expect(finding.severity).toBe("warning");
+      expect(finding.message).toMatch(/\S/);
+    }
+    expect(errorIds(report)).not.toContain("W_NO_LEVEL_CONTEXT");
+  });
 
-  it.fails(
-    "with a level, a castsequence spell not known at it is E_CASTSEQ_UNKNOWN_SPELL and the level warning is gone (M1-06)",
-    () => {
-      const report = run({ model, context: { level: 10, knownSpells: new Set([133]) } });
-      const hits = report.errors.filter((finding) => finding.ruleId === "E_CASTSEQ_UNKNOWN_SPELL");
-      expect(hits.map((finding) => finding.blockPath)).toContain("1");
-      expect(idsIn(report)).not.toContain("W_NO_LEVEL_CONTEXT");
-    },
-  );
+  it("with a level, a castsequence spell not known at it is E_CASTSEQ_UNKNOWN_SPELL and the level warning is gone (M1-06)", () => {
+    const report = run({ model, context: { level: 10, knownSpells: new Set([133]) } });
+    const hits = report.errors.filter((finding) => finding.ruleId === "E_CASTSEQ_UNKNOWN_SPELL");
+    expect(hits.map((finding) => finding.blockPath)).toContain("1");
+    expect(idsIn(report)).not.toContain("W_NO_LEVEL_CONTEXT");
+  });
 
   // MACRO_CONVENTIONS §5.7: `/cast <id>` of an unlearned spell is skipped, which
   // is what makes a levelling sequence degrade gracefully. Only /castsequence stalls.
-  it.fails(
-    "a plain /cast of a spell not known at the level is not E_CASTSEQ_UNKNOWN_SPELL (M1-06)",
-    () => {
-      const report = run({
-        model: sequence([macro("/cast 11366")]),
-        context: { level: 10, knownSpells: new Set([133]) },
-      });
-      expect(idsIn(report)).not.toContain("E_CASTSEQ_UNKNOWN_SPELL");
-    },
-  );
+  it("a plain /cast of a spell not known at the level is not E_CASTSEQ_UNKNOWN_SPELL (M1-06)", () => {
+    const report = run({
+      model: sequence([macro("/cast 11366")]),
+      context: { level: 10, knownSpells: new Set([133]) },
+    });
+    expect(idsIn(report)).not.toContain("E_CASTSEQ_UNKNOWN_SPELL");
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -894,42 +879,33 @@ describe("stepCount, blockLengths and the compiled limits come from compileVersi
       version.Label === "three" ? RESULT_THREE : RESULT_ONE,
     );
 
-  it.fails(
-    "stepCount is each version's compileVersion().stepCount as returned, keyed by version (M1-06)",
-    () => {
-      const report = run({ model: twoVersions, seams: { compileVersion: fakeForTwoVersions() } });
-      expect(report.stepCount).toEqual({ "1": 3, "3": 7 });
-    },
-  );
+  it("stepCount is each version's compileVersion().stepCount as returned, keyed by version (M1-06)", () => {
+    const report = run({ model: twoVersions, seams: { compileVersion: fakeForTwoVersions() } });
+    expect(report.stepCount).toEqual({ "1": 3, "3": 7 });
+  });
 
-  it.fails(
-    "blockLengths is each version's compileVersion().blockLengths as returned, keyed by version (M1-06)",
-    () => {
-      const report = run({ model: twoVersions, seams: { compileVersion: fakeForTwoVersions() } });
-      expect(report.blockLengths).toEqual({
-        "1": { "1": 18, "2": 25 },
-        "3": { "1": 40, "2.1": 12 },
-      });
-    },
-  );
+  it("blockLengths is each version's compileVersion().blockLengths as returned, keyed by version (M1-06)", () => {
+    const report = run({ model: twoVersions, seams: { compileVersion: fakeForTwoVersions() } });
+    expect(report.blockLengths).toEqual({
+      "1": { "1": 18, "2": 25 },
+      "3": { "1": 40, "2.1": 12 },
+    });
+  });
 
-  it.fails(
-    "compileVersion() receives each version with its integer versionKey and the context's click rate (M1-06)",
-    () => {
-      const fake = fakeForTwoVersions();
-      run({ model: twoVersions, context: { clickRateMs: 150 }, seams: { compileVersion: fake } });
-      expect(fake).toHaveBeenCalledWith(
-        versionOne,
-        expect.objectContaining({ versionKey: 1, clickRateMs: 150 }),
-      );
-      expect(fake).toHaveBeenCalledWith(
-        versionThree,
-        expect.objectContaining({ versionKey: 3, clickRateMs: 150 }),
-      );
-    },
-  );
+  it("compileVersion() receives each version with its integer versionKey and the context's click rate (M1-06)", () => {
+    const fake = fakeForTwoVersions();
+    run({ model: twoVersions, context: { clickRateMs: 150 }, seams: { compileVersion: fake } });
+    expect(fake).toHaveBeenCalledWith(
+      versionOne,
+      expect.objectContaining({ versionKey: 1, clickRateMs: 150 }),
+    );
+    expect(fake).toHaveBeenCalledWith(
+      versionThree,
+      expect.objectContaining({ versionKey: 3, clickRateMs: 150 }),
+    );
+  });
 
-  it.fails.each([
+  it.each([
     [254, false],
     [255, false],
     [256, true],
@@ -949,7 +925,7 @@ describe("stepCount, blockLengths and the compiled limits come from compileVersi
     },
   );
 
-  it.fails.each([
+  it.each([
     [254, false],
     [255, false],
     [256, true],
@@ -967,64 +943,53 @@ describe("stepCount, blockLengths and the compiled limits come from compileVersi
     },
   );
 
-  it.fails(
-    "E_STEPS_255 names the version that crossed 255: key 3 at 256 steps, not key 1 at 255 (M1-06)",
-    () => {
-      const fake = vi.fn((version: Version, _options?: CompileOptions) =>
-        version.Label === "three"
-          ? compiledSteps(256, {
-              findings: [
-                {
-                  ruleId: "E_STEPS_255",
-                  severity: "error",
-                  blockPath: "3",
-                  message: "256 compiled steps; GSE allows 255.",
-                },
-              ],
-            })
-          : compiledSteps(255),
-      );
-      const report = run({ model: twoVersions, seams: { compileVersion: fake } });
-      expect(report.stepCount).toEqual({ "1": 255, "3": 256 });
-      const hits = report.errors.filter((finding) => finding.ruleId === "E_STEPS_255");
-      expect(hits.length).toBeGreaterThan(0);
-      for (const hit of hits) expect(hit.versionKey).toBe(3);
-    },
-  );
+  it("E_STEPS_255 names the version that crossed 255: key 3 at 256 steps, not key 1 at 255 (M1-06)", () => {
+    const fake = vi.fn((version: Version, _options?: CompileOptions) =>
+      version.Label === "three"
+        ? compiledSteps(256, {
+            findings: [
+              {
+                ruleId: "E_STEPS_255",
+                severity: "error",
+                blockPath: "3",
+                message: "256 compiled steps; GSE allows 255.",
+              },
+            ],
+          })
+        : compiledSteps(255),
+    );
+    const report = run({ model: twoVersions, seams: { compileVersion: fake } });
+    expect(report.stepCount).toEqual({ "1": 255, "3": 256 });
+    const hits = report.errors.filter((finding) => finding.ruleId === "E_STEPS_255");
+    expect(hits.length).toBeGreaterThan(0);
+    for (const hit of hits) expect(hit.versionKey).toBe(3);
+  });
 
-  it.fails(
-    "E_EMPTY_VERSION follows compileVersion()'s stepCount, not the authored Actions (M1-06)",
-    () => {
-      const model = sequence([macro("/cast 133")]);
-      const empty = run({ model, seams: { compileVersion: compiledTo(compiledSteps(0)) } });
-      const hits = empty.errors.filter((finding) => finding.ruleId === "E_EMPTY_VERSION");
-      expect(hits.length).toBeGreaterThan(0);
-      for (const hit of hits) expect(hit.versionKey).toBe(1);
-      const oneStep = run({ model, seams: { compileVersion: compiledTo(compiledSteps(1)) } });
-      expect(idsIn(oneStep)).not.toContain("E_EMPTY_VERSION");
-    },
-  );
+  it("E_EMPTY_VERSION follows compileVersion()'s stepCount, not the authored Actions (M1-06)", () => {
+    const model = sequence([macro("/cast 133")]);
+    const empty = run({ model, seams: { compileVersion: compiledTo(compiledSteps(0)) } });
+    const hits = empty.errors.filter((finding) => finding.ruleId === "E_EMPTY_VERSION");
+    expect(hits.length).toBeGreaterThan(0);
+    for (const hit of hits) expect(hit.versionKey).toBe(1);
+    const oneStep = run({ model, seams: { compileVersion: compiledTo(compiledSteps(1)) } });
+    expect(idsIn(oneStep)).not.toContain("E_EMPTY_VERSION");
+  });
 
-  it.fails(
-    "without a compiler seam, stepCount and blockLengths are @gse/core compileVersion()'s own (M1-06)",
-    () => {
-      const version: Version = {
-        Label: "Default",
-        Actions: [
-          loop("Priority", [macro("/cast 133"), macro("/cast 11366"), macro("/cast 2120")]),
-        ],
-      };
-      const report = validate(sequence([], { versions: { "1": version } }), BASE_CONTEXT, {
-        encode: () => SHORT_EXPORT,
-      });
-      // Priority over three children walks 1 · 1 2 · 1 2 3: six steps
-      // (docs/GSE_FORMAT.md §2.4, n(n+1)/2).
-      expect(report.stepCount).toEqual({ "1": 6 });
-      const own = compileVersion(version, { clickRateMs: 250, versionKey: 1 });
-      expect(report.stepCount).toEqual({ "1": own.stepCount });
-      expect(report.blockLengths).toEqual({ "1": own.blockLengths });
-    },
-  );
+  it("without a compiler seam, stepCount and blockLengths are @gse/core compileVersion()'s own (M1-06)", () => {
+    const version: Version = {
+      Label: "Default",
+      Actions: [loop("Priority", [macro("/cast 133"), macro("/cast 11366"), macro("/cast 2120")])],
+    };
+    const report = validate(sequence([], { versions: { "1": version } }), BASE_CONTEXT, {
+      encode: () => SHORT_EXPORT,
+    });
+    // Priority over three children walks 1 · 1 2 · 1 2 3: six steps
+    // (docs/GSE_FORMAT.md §2.4, n(n+1)/2).
+    expect(report.stepCount).toEqual({ "1": 6 });
+    const own = compileVersion(version, { clickRateMs: 250, versionKey: 1 });
+    expect(report.stepCount).toEqual({ "1": own.stepCount });
+    expect(report.blockLengths).toEqual({ "1": own.blockLengths });
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -1043,23 +1008,20 @@ describe("a version's findings carry versionKey; sequence-level findings do not"
       meta: { Raid: 3, ...meta },
     });
 
-  it.fails(
-    'the same blockPath "1" in versions 1 and 3 gives two findings told apart by versionKey (M1-06)',
-    () => {
-      const hits = run({ model: talentInVersionsOneAndThree() }).errors.filter(
-        (finding) => finding.ruleId === "E_TALENT_COND",
-      );
-      expect(hits).toHaveLength(2);
-      expect(hits).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ blockPath: "1", versionKey: 1 }),
-          expect.objectContaining({ blockPath: "1", versionKey: 3 }),
-        ]),
-      );
-    },
-  );
+  it('the same blockPath "1" in versions 1 and 3 gives two findings told apart by versionKey (M1-06)', () => {
+    const hits = run({ model: talentInVersionsOneAndThree() }).errors.filter(
+      (finding) => finding.ruleId === "E_TALENT_COND",
+    );
+    expect(hits).toHaveLength(2);
+    expect(hits).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ blockPath: "1", versionKey: 1 }),
+        expect.objectContaining({ blockPath: "1", versionKey: 3 }),
+      ]),
+    );
+  });
 
-  it.fails("sequence-level findings in the same report carry no versionKey (M1-06)", () => {
+  it("sequence-level findings in the same report carry no versionKey (M1-06)", () => {
     const report = run({ model: talentInVersionsOneAndThree({ SpecID: 14, GSEVersion: 3200 }) });
     const sequenceLevel = report.errors.filter(
       (finding) => finding.ruleId === "E_SPECID_INVALID" || finding.ruleId === "E_GSEVERSION",
@@ -1076,21 +1038,18 @@ describe("a version's findings carry versionKey; sequence-level findings do not"
     );
   });
 
-  it.fails(
-    "a version-level finding names its own version: E_EMPTY_VERSION on key 3 (M1-06)",
-    () => {
-      const model = sequence([], {
-        versions: {
-          "1": { Label: "Default", Actions: [macro("/cast 133")] },
-          "3": { Label: "Raid", Actions: [] },
-        },
-        meta: { Raid: 3 },
-      });
-      const hits = run({ model }).errors.filter((finding) => finding.ruleId === "E_EMPTY_VERSION");
-      expect(hits.length).toBeGreaterThan(0);
-      for (const hit of hits) expect(hit.versionKey).toBe(3);
-    },
-  );
+  it("a version-level finding names its own version: E_EMPTY_VERSION on key 3 (M1-06)", () => {
+    const model = sequence([], {
+      versions: {
+        "1": { Label: "Default", Actions: [macro("/cast 133")] },
+        "3": { Label: "Raid", Actions: [] },
+      },
+      meta: { Raid: 3 },
+    });
+    const hits = run({ model }).errors.filter((finding) => finding.ruleId === "E_EMPTY_VERSION");
+    expect(hits.length).toBeGreaterThan(0);
+    for (const hit of hits) expect(hit.versionKey).toBe(3);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -1115,29 +1074,24 @@ describe("decode findings in ValidationContext.importFindings are re-reported un
     message: "Dropped an own __proto__ key at $envelope.__proto__ (ADR-0011).",
   };
 
-  it.fails(
-    "each import finding comes back once among the warnings, equal to what was passed, §9 path included (M1-06)",
-    () => {
-      const passed = [PROTO_KEY_DROPPED, IN_TALENTS, ON_ENVELOPE].map((finding) =>
-        Object.freeze({ ...finding }),
+  it("each import finding comes back once among the warnings, equal to what was passed, §9 path included (M1-06)", () => {
+    const passed = [PROTO_KEY_DROPPED, IN_TALENTS, ON_ENVELOPE].map((finding) =>
+      Object.freeze({ ...finding }),
+    );
+    const report = run({ model, context: { importFindings: Object.freeze(passed) } });
+    for (const input of passed) {
+      const hits = report.warnings.filter(
+        (finding) => finding.ruleId === input.ruleId && finding.path === input.path,
       );
-      const report = run({ model, context: { importFindings: Object.freeze(passed) } });
-      for (const input of passed) {
-        const hits = report.warnings.filter(
-          (finding) => finding.ruleId === input.ruleId && finding.path === input.path,
-        );
-        expect(hits, input.path).toHaveLength(1);
-        expect(hits[0]).toEqual(input);
-        expect(hits[0]?.blockPath, input.path).toBeUndefined();
-        expect(hits[0]?.versionKey, input.path).toBeUndefined();
-      }
-      expect(report.errors.filter((finding) => finding.ruleId === "W_PROTO_KEY_DROPPED")).toEqual(
-        [],
-      );
-    },
-  );
+      expect(hits, input.path).toHaveLength(1);
+      expect(hits[0]).toEqual(input);
+      expect(hits[0]?.blockPath, input.path).toBeUndefined();
+      expect(hits[0]?.versionKey, input.path).toBeUndefined();
+    }
+    expect(report.errors.filter((finding) => finding.ruleId === "W_PROTO_KEY_DROPPED")).toEqual([]);
+  });
 
-  it.fails("with no import findings, validate() reports no W_PROTO_KEY_DROPPED (M1-06)", () => {
+  it("with no import findings, validate() reports no W_PROTO_KEY_DROPPED (M1-06)", () => {
     const contexts: Partial<ValidationContext>[] = [{}, { importFindings: [] }];
     for (const context of contexts) {
       expect(idsIn(run({ model, context }))).not.toContain("W_PROTO_KEY_DROPPED");
@@ -1166,7 +1120,7 @@ describe("E_RESERVED_NAME: __proto__ is the only reserved Collection member name
       (finding) => finding.ruleId === "E_RESERVED_NAME",
     );
 
-  it.fails.each(MEMBER_RECORDS.map((record): [MemberRecord] => [record]))(
+  it.each(MEMBER_RECORDS.map((record): [MemberRecord] => [record]))(
     "a %s member named __proto__ is an error with no versionKey and no blockPath (M1-06)",
     (record) => {
       const hits = reservedHits(record);
@@ -1180,7 +1134,7 @@ describe("E_RESERVED_NAME: __proto__ is the only reserved Collection member name
 
   // §4 finding shape: model findings keep the docs/GSE_FORMAT.md §9 path, which
   // is how ReservedNameError names the member at parse time (M1-01T).
-  it.fails.each(MEMBER_RECORDS.map((record): [MemberRecord] => [record]))(
+  it.each(MEMBER_RECORDS.map((record): [MemberRecord] => [record]))(
     "a %s member named __proto__ is named by its §9 path (M1-06)",
     (record) => {
       const hits = reservedHits(record);
@@ -1189,7 +1143,7 @@ describe("E_RESERVED_NAME: __proto__ is the only reserved Collection member name
     },
   );
 
-  it.fails.each(
+  it.each(
     MEMBER_RECORDS.flatMap((record) =>
       ["constructor", "prototype", "SCG_FIRE"].map((name): [MemberRecord, string] => [
         record,
@@ -1208,18 +1162,15 @@ describe("E_RESERVED_NAME: __proto__ is the only reserved Collection member name
 // ---------------------------------------------------------------------------
 
 describe("exportLength and W_OVER_DISCORD come from encode()", () => {
-  it.fails(
-    "exportLength is the injected encoder's output length; a Sequence is encoded as a sequence (M1-06)",
-    () => {
-      const model = sequence([macro("/cast 133")]);
-      const fake = vi.fn((_kind: GseObjectKind, _value: GseObject) => `!GSE3!${"A".repeat(2995)}`);
-      const report = validate(model, BASE_CONTEXT, { encode: fake });
-      expect(report.exportLength).toBe(3001);
-      expect(fake).toHaveBeenCalledWith("sequence", model);
-    },
-  );
+  it("exportLength is the injected encoder's output length; a Sequence is encoded as a sequence (M1-06)", () => {
+    const model = sequence([macro("/cast 133")]);
+    const fake = vi.fn((_kind: GseObjectKind, _value: GseObject) => `!GSE3!${"A".repeat(2995)}`);
+    const report = validate(model, BASE_CONTEXT, { encode: fake });
+    expect(report.exportLength).toBe(3001);
+    expect(fake).toHaveBeenCalledWith("sequence", model);
+  });
 
-  it.fails.each([
+  it.each([
     [2000, [], ["W_OVER_DISCORD", "W_OVER_DISCORD_NITRO"]],
     [2001, ["W_OVER_DISCORD"], ["W_OVER_DISCORD_NITRO"]],
     [4000, ["W_OVER_DISCORD"], ["W_OVER_DISCORD_NITRO"]],
@@ -1263,7 +1214,7 @@ describe("boundary tables", () => {
 
   // §4: the schema accepts any non-negative integer as a route, 0 included, and
   // this rule is where a dangling one is caught. Versions is {1} in every row.
-  it.fails.each(
+  it.each(
     ROUTING_KEYS.flatMap((key) => [
       { key, route: 0, reported: true },
       { key, route: 1, reported: false },
@@ -1279,21 +1230,18 @@ describe("boundary tables", () => {
     },
   );
 
-  it.fails(
-    "E_VERSION_ROUTE_MISSING follows sparse Versions {1, 3}: Raid 3 exists, Raid 2 does not (M1-06)",
-    () => {
-      const versions = {
-        "1": { Label: "Default", Actions: [plain] },
-        "3": { Label: "Raid", Actions: [plain] },
-      };
-      expect(errorIds(run({ model: sequence([], { versions, meta: { Raid: 2 } }) }))).toContain(
-        "E_VERSION_ROUTE_MISSING",
-      );
-      expect(idsIn(run({ model: sequence([], { versions, meta: { Raid: 3 } }) }))).not.toContain(
-        "E_VERSION_ROUTE_MISSING",
-      );
-    },
-  );
+  it("E_VERSION_ROUTE_MISSING follows sparse Versions {1, 3}: Raid 3 exists, Raid 2 does not (M1-06)", () => {
+    const versions = {
+      "1": { Label: "Default", Actions: [plain] },
+      "3": { Label: "Raid", Actions: [plain] },
+    };
+    expect(errorIds(run({ model: sequence([], { versions, meta: { Raid: 2 } }) }))).toContain(
+      "E_VERSION_ROUTE_MISSING",
+    );
+    expect(idsIn(run({ model: sequence([], { versions, meta: { Raid: 3 } }) }))).not.toContain(
+      "E_VERSION_ROUTE_MISSING",
+    );
+  });
 
   // docs/GSE_FORMAT.md §5 — GSE.SpecIDClassList (Statics.lua:95-150).
   const SPEC_IDS = [
@@ -1308,7 +1256,7 @@ describe("boundary tables", () => {
     expect(new Set(CLASS_IDS).size).toBe(13);
   });
 
-  it.fails.each([
+  it.each([
     ["Global", 0] as [string, number],
     ...CLASS_IDS.map((id): [string, number] => ["class", id]),
     ...SPEC_IDS.map((id): [string, number] => ["spec", id]),
@@ -1320,7 +1268,7 @@ describe("boundary tables", () => {
 
   // §4: SpecID missing, null, or not 0, 1–13 or a known spec id. `sequence()`
   // drops a MetaData key set to undefined, so "missing" has no SpecID key at all.
-  it.fails.each([
+  it.each([
     ["-1", -1],
     ["14", 14],
     ["61", 61],
@@ -1336,7 +1284,7 @@ describe("boundary tables", () => {
     for (const hit of hits) expect(hit.versionKey).toBeUndefined();
   });
 
-  it.fails.each([
+  it.each([
     ["missing", undefined, true],
     ['non-numeric "3300"', "3300", true],
     ["3199", 3199, true],
@@ -1351,7 +1299,7 @@ describe("boundary tables", () => {
     },
   );
 
-  it.fails.each([
+  it.each([
     [99, true],
     [100, false],
     [101, false],
@@ -1363,7 +1311,7 @@ describe("boundary tables", () => {
     },
   );
 
-  it.fails.each([
+  it.each([
     [14, false],
     [15, false],
     [16, true],
@@ -1375,7 +1323,7 @@ describe("boundary tables", () => {
     },
   );
 
-  it.fails.each([
+  it.each([
     ["Interval 1, GCD spell", 1, "/cast 133", true],
     ["Interval 2, GCD spell", 2, "/cast 133", true],
     ['Interval "2", GCD spell', "2", "/cast 133", true],
@@ -1436,14 +1384,14 @@ describe("boundary tables", () => {
     "/cast 133\n=GSE.V.Foo()",
   ];
 
-  it.fails.each(WHITELISTED_COMMAND_LINES.map((line): [string] => [line]))(
+  it.each(WHITELISTED_COMMAND_LINES.map((line): [string] => [line]))(
     "E_UNKNOWN_COMMAND: %j is whitelisted (M1-06)",
     (line) => {
       expect(idsIn(run(withBlock(macro(line))))).not.toContain("E_UNKNOWN_COMMAND");
     },
   );
 
-  it.fails.each([["/casts 133"], ["/dance"]] as [string][])(
+  it.each([["/casts 133"], ["/dance"]] as [string][])(
     "E_UNKNOWN_COMMAND: %j is an error (M1-06)",
     (line) => {
       expect(errorIds(run(withBlock(macro(line))))).toContain("E_UNKNOWN_COMMAND");
@@ -1451,7 +1399,7 @@ describe("boundary tables", () => {
   );
 
   // §1: chat commands are warnings inside a sequence body, not unknown commands.
-  it.fails.each([["/say pull"], ["/yell pull"]] as [string][])(
+  it.each([["/say pull"], ["/yell pull"]] as [string][])(
     "W_CHAT_IN_BODY: %j is a warning and not E_UNKNOWN_COMMAND (M1-06)",
     (line) => {
       const report = run(withBlock(macro(line)));
@@ -1513,7 +1461,7 @@ describe("boundary tables", () => {
     "cursor",
   ];
 
-  it.fails.each(WHITELISTED_CONDITIONALS.map((conditional): [string] => [conditional]))(
+  it.each(WHITELISTED_CONDITIONALS.map((conditional): [string] => [conditional]))(
     "E_UNKNOWN_CONDITIONAL: [%s] and its no- form are whitelisted (M1-06)",
     (conditional) => {
       for (const line of [`/cast [${conditional}] 133`, `/cast [no${conditional}] 133`]) {
@@ -1545,7 +1493,7 @@ describe("boundary tables", () => {
     "/use [combat,nochanneling] 13",
   ];
 
-  it.fails.each(WHITELISTED_UNIT_LINES.map((line): [string] => [line]))(
+  it.each(WHITELISTED_UNIT_LINES.map((line): [string] => [line]))(
     "E_UNKNOWN_CONDITIONAL: %j uses only whitelisted units and syntax (M1-06)",
     (line) => {
       expect(idsIn(run(withBlock(macro(line))))).not.toContain("E_UNKNOWN_CONDITIONAL");
@@ -1554,17 +1502,18 @@ describe("boundary tables", () => {
 
   // §2: conditionals cannot express cooldowns, buffs or health; a player who
   // writes one gets an error, not a silently ignored line.
-  it.fails.each([["combatt"], ["buff:Combustion"], ["cooldown:190319"], ["health:50"]] as [
-    string,
-  ][])("E_UNKNOWN_CONDITIONAL: [%s] is an error (M1-06)", (conditional) => {
-    expect(errorIds(run(withBlock(macro(`/cast [${conditional}] 133`))))).toContain(
-      "E_UNKNOWN_CONDITIONAL",
-    );
-  });
+  it.each([["combatt"], ["buff:Combustion"], ["cooldown:190319"], ["health:50"]] as [string][])(
+    "E_UNKNOWN_CONDITIONAL: [%s] is an error (M1-06)",
+    (conditional) => {
+      expect(errorIds(run(withBlock(macro(`/cast [${conditional}] 133`))))).toContain(
+        "E_UNKNOWN_CONDITIONAL",
+      );
+    },
+  );
 
   const ITEM_LINK = "|cffffffff|Hitem:5512::::::::70:::::|h[Healthstone]|h|r";
 
-  it.fails.each([
+  it.each([
     ["trinket slot 13", "/cast 13", "/use 13"],
     ["trinket slot 14", "/cast 14", "/use 14"],
     ["trinket slot behind a conditional", "/cast [combat] 13", "/use [combat] 13"],
@@ -1578,7 +1527,7 @@ describe("boundary tables", () => {
     },
   );
 
-  it.fails.each([
+  it.each([
     ["spell", { type: "spell", spell: 2120 }, "cursor"],
     ["spell", { type: "spell", spell: 2120 }, "@cursor"],
     ["item", { type: "item", item: 5512 }, "cursor"],
@@ -1598,26 +1547,20 @@ describe("boundary tables", () => {
     },
   );
 
-  it.fails(
-    "E_CURSOR_ON_STRUCTURED_BLOCK: @cursor on a macro block is the fix, not an error (M1-06)",
-    () => {
-      expect(idsIn(run(withBlock(macro("/cast [@cursor] 2120"))))).not.toContain(
-        "E_CURSOR_ON_STRUCTURED_BLOCK",
-      );
-    },
-  );
+  it("E_CURSOR_ON_STRUCTURED_BLOCK: @cursor on a macro block is the fix, not an error (M1-06)", () => {
+    expect(idsIn(run(withBlock(macro("/cast [@cursor] 2120"))))).not.toContain(
+      "E_CURSOR_ON_STRUCTURED_BLOCK",
+    );
+  });
 
-  it.fails(
-    "E_TYPE_CASE: a block kind in lowercase `type` with no `Type` is an error (M1-06)",
-    () => {
-      const lowercase = asBlock({ type: "Action", macro: "/cast 133" });
-      const capital = asBlock({ Type: "Action", macro: "/cast 133" });
-      expect(errorIds(run(withBlock(lowercase)))).toContain("E_TYPE_CASE");
-      expect(idsIn(run(withBlock(capital)))).not.toContain("E_TYPE_CASE");
-    },
-  );
+  it("E_TYPE_CASE: a block kind in lowercase `type` with no `Type` is an error (M1-06)", () => {
+    const lowercase = asBlock({ type: "Action", macro: "/cast 133" });
+    const capital = asBlock({ Type: "Action", macro: "/cast 133" });
+    expect(errorIds(run(withBlock(lowercase)))).toContain("E_TYPE_CASE");
+    expect(idsIn(run(withBlock(capital)))).not.toContain("E_TYPE_CASE");
+  });
 
-  it.fails.each([["KeyPress"], ["KeyRelease"]] as [string][])(
+  it.each([["KeyPress"], ["KeyRelease"]] as [string][])(
     "W_KEYPRESS_LEGACY: a version carrying %s is warned (M1-06)",
     (key) => {
       const report = run(withBlock(plain, { version: { [key]: ["/startattack"] } }));
@@ -1625,7 +1568,7 @@ describe("boundary tables", () => {
     },
   );
 
-  it.fails.each([
+  it.each([
     ["Trinket1", 13],
     ["Trinket2", 14],
   ] as [string, number][])(
@@ -1644,7 +1587,7 @@ describe("boundary tables", () => {
   // embeds.
   const oneStep = compiledTo(compiledSteps(1));
 
-  it.fails.each([
+  it.each([
     ["Action", macro("/cast 133")],
     ["Repeat", repeatBlock("/startattack", 3)],
     ["Pause", pause({ Clicks: 2 })],
@@ -1656,7 +1599,7 @@ describe("boundary tables", () => {
     expect(idsIn(report)).not.toContain("W_UNKNOWN_BLOCK_TYPE");
   });
 
-  it.fails.each([["Conditional"], ["Wait"]] as [string][])(
+  it.each([["Conditional"], ["Wait"]] as [string][])(
     "W_UNKNOWN_BLOCK_TYPE: Type %s is warned at its block path (M1-06)",
     (type) => {
       // The package's own compileVersion: its findings may carry this warning
@@ -1675,7 +1618,7 @@ describe("boundary tables", () => {
     toy: { toy: 54452 },
   };
 
-  it.fails.each(
+  it.each(
     ["Action", "Repeat"].flatMap((container) =>
       Object.keys(PAYLOADS).map((type): [string, string] => [container, type]),
     ),
@@ -1687,7 +1630,7 @@ describe("boundary tables", () => {
 
   // `click` is outside macro|spell|item|pet|toy: it is the compiler's Pause
   // no-op (docs/GSE_FORMAT.md §2.4), not something an author sets.
-  it.fails.each(
+  it.each(
     ["Action", "Repeat"].flatMap((container) =>
       ["flightstyle", "click"].map((type): [string, string] => [container, type]),
     ),
@@ -1713,7 +1656,7 @@ describe("boundary tables", () => {
   ];
 
   // Storage.lua compares StepFunction exactly, so a lowercase "priority" is unknown.
-  it.fails.each(STEP_FUNCTIONS)(
+  it.each(STEP_FUNCTIONS)(
     "W_UNKNOWN_STEP_FUNCTION: a Loop with StepFunction %j → reported at the Loop: %s (M1-06)",
     (stepFunction, reported) => {
       const report = run(withBlock(loop(stepFunction, children)));
@@ -1724,7 +1667,7 @@ describe("boundary tables", () => {
   // §4 (decided 2026-09-14): CompileTemplate ignores a version-level
   // StepFunction (Storage.lua:2703-2704@942d137), so any value, known or not,
   // raises W_VERSION_STEPFUNCTION_IGNORED and never W_UNKNOWN_STEP_FUNCTION.
-  it.fails.each(STEP_FUNCTIONS.map(([stepFunction]): [string] => [stepFunction]))(
+  it.each(STEP_FUNCTIONS.map(([stepFunction]): [string] => [stepFunction]))(
     "W_VERSION_STEPFUNCTION_IGNORED: a version-level StepFunction %j raises it and never W_UNKNOWN_STEP_FUNCTION (M1-06)",
     (stepFunction) => {
       const report = run({
@@ -1739,21 +1682,18 @@ describe("boundary tables", () => {
     },
   );
 
-  it.fails(
-    "an unknown StepFunction on both the version and a Loop gives W_UNKNOWN_STEP_FUNCTION for the Loop only (M1-06)",
-    () => {
-      // The Loop sits at Actions[2], so its path "2" cannot pass for version key 1.
-      const model = sequence([macro("/cast 2120"), loop("WeightedRandom", children)], {
-        version: { StepFunction: "WeightedRandom" },
-      });
-      const report = run({ model });
-      expectFindingsAt(report.warnings, "W_UNKNOWN_STEP_FUNCTION", true, "2", 1);
-      expect(warningIds(report)).toContain("W_VERSION_STEPFUNCTION_IGNORED");
-    },
-  );
+  it("an unknown StepFunction on both the version and a Loop gives W_UNKNOWN_STEP_FUNCTION for the Loop only (M1-06)", () => {
+    // The Loop sits at Actions[2], so its path "2" cannot pass for version key 1.
+    const model = sequence([macro("/cast 2120"), loop("WeightedRandom", children)], {
+      version: { StepFunction: "WeightedRandom" },
+    });
+    const report = run({ model });
+    expectFindingsAt(report.warnings, "W_UNKNOWN_STEP_FUNCTION", true, "2", 1);
+    expect(warningIds(report)).toContain("W_VERSION_STEPFUNCTION_IGNORED");
+  });
 
   // §4 W_RANDOM_REPEAT: a Random loop with Repeat > 1 (Storage.lua:2534-2539@942d137).
-  it.fails.each([
+  it.each([
     {
       label: 'Random, Repeat "2"',
       stepFunction: "Random",
@@ -1788,7 +1728,7 @@ describe("boundary tables", () => {
   );
 
   // §4 W_PAUSE_NOOP: `Clicks: 1`, or `ceil(MS / clickRate) = 1` (Storage.lua:2559@942d137).
-  it.fails.each([
+  it.each([
     { label: "Clicks 1", fields: { Clicks: 1 }, reported: true },
     { label: "Clicks 2", fields: { Clicks: 2 }, reported: false },
     { label: "MS 250 at 250 ms, ceil(250 / 250) = 1", fields: { MS: 250 }, reported: true },
@@ -1804,7 +1744,7 @@ describe("boundary tables", () => {
     },
   );
 
-  it.fails.each([["editor"], ["wizard"], ["ai"]] as [ValidationContext["source"]][])(
+  it.each([["editor"], ["wizard"], ["ai"]] as [ValidationContext["source"]][])(
     "W_CHECKSUM_PRESENT: a Checksum on a model from the %s is warned (M1-06)",
     (source) => {
       const report = run({
@@ -1815,7 +1755,7 @@ describe("boundary tables", () => {
     },
   );
 
-  it.fails("W_CHECKSUM_PRESENT: a Checksum on an imported model is not warned (M1-06)", () => {
+  it("W_CHECKSUM_PRESENT: a Checksum on an imported model is not warned (M1-06)", () => {
     const report = run({
       model: sequence([plain], { meta: { Checksum: "v1:0badf00d" } }),
       context: { source: "import" },
