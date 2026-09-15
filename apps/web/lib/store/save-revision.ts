@@ -92,6 +92,14 @@ export async function saveRevision(
   });
 }
 
+/** One revision by id, or `undefined` if the id is unknown. Read-only. */
+export async function getRevision(
+  db: WorkspaceDatabase,
+  revisionId: string,
+): Promise<RevisionRecord | undefined> {
+  return db.revisions.get(revisionId);
+}
+
 /** Every revision of a creation, oldest first. */
 export async function listRevisions(
   db: WorkspaceDatabase,

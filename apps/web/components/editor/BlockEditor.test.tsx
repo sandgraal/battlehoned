@@ -1,0 +1,200 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { compile, decode, encode } from "@gse/core";
+import type { Sequence, Version } from "@gse/core";
+
+import { BlockEditor } from "./BlockEditor";
+
+afterEach(cleanup);
+
+function renderEditor(options: {
+  body: Sequence | null;
+  name?: string;
+  save?: (body: Sequence) => Promise<void>;
+}) {
+  const save = options.save ?? vi.fn(async () => {});
+  const load = vi.fn(async () => options.body);
+  render(
+    <BlockEditor
+      creationName={options.name ?? "Ret single-target"}
+      load={load}
+      save={save}
+      onClose={() => {}}
+    />,
+  );
+  return { save };
+}
+
+/** Add a block of `type` at the top level of the active version. */
+async function addTopLevelBlock(user: ReturnType<typeof userEvent.setup>, type: string) {
+  const kindSelects = screen.getAllByTestId("add-block-type");
+  const addButtons = screen.getAllByTestId("add-block");
+  await user.selectOptions(kindSelects[0]!, type);
+  await user.click(addButtons[0]!);
+}
+
+const spellVersion = (n: number): Version => ({
+  Label: "Default",
+  Actions: Array.from({ length: n }, (_, i) => ({
+    Type: "Action" as const,
+    type: "spell" as const,
+    spell: i + 1,
+  })),
+});
+
+describe("BlockEditor", () => {
+  it("seeds an empty sequence and renders and edits each block type", async () => {
+    const user = userEvent.setup();
+    renderEditor({ body: null });
+    // A brand-new creation starts with the empty-blocks prompt.
+    await screen.findByText(/No blocks yet/i);
+
+    for (const type of ["Action", "Repeat", "Pause", "Loop", "If", "Embed"]) {
+      await addTopLevelBlock(user, type);
+    }
+    const cards = await screen.findAllByTestId("block-card");
+    const types = cards.map((c) => c.getAttribute("data-block-type"));
+    expect(types).toEqual(["Action", "Repeat", "Pause", "Loop", "If", "Embed"]);
+
+    // Edit the Action block's payload — the field is live and controlled.
+    const actionCard = cards[0]!;
+    const payload = within(actionCard).getByTestId("action-payload");
+    await user.clear(payload);
+    await user.type(payload, "12345");
+    expect(payload).toHaveValue("12345");
+  });
+
+  it("offers a step function on a Loop but never on an If (GSE ignores it there)", async () => {
+    renderEditor({
+      body: {
+        MetaData: { Name: "T" },
+        Versions: {
+          1: {
+            Label: "Default",
+            Actions: [
+              { Type: "Loop", Repeat: 1, StepFunction: "Sequential" },
+              { Type: "If", Variable: "", 1: [] },
+            ],
+          },
+        },
+      },
+    });
+    const cards = await screen.findAllByTestId("block-card");
+    const loopCard = cards.find((c) => c.getAttribute("data-block-type") === "Loop")!;
+    const ifCard = cards.find((c) => c.getAttribute("data-block-type") === "If")!;
+    // Loop exposes a step function; If never does.
+    expect(within(loopCard).getByLabelText("Step function")).toBeInTheDocument();
+    expect(within(ifCard).queryByLabelText("Step function")).toBeNull();
+    // The If block still exposes its own real fields.
+    expect(within(ifCard).getByTestId("if-variable")).toBeInTheDocument();
+  });
+
+  it("shows a live step count equal to compile() and no warning under the limit", async () => {
+    renderEditor({ body: { MetaData: { Name: "T" }, Versions: { 1: spellVersion(5) } } });
+    const banner = await screen.findByTestId("step-count");
+    expect(banner).toHaveTextContent(`${compile(spellVersion(5)).length} / 255`);
+    expect(banner.getAttribute("data-over-limit")).toBe("false");
+    expect(screen.queryByTestId("step-count-warning")).toBeNull();
+  });
+
+  it("flips a warning when a version compiles past 255 steps", async () => {
+    const loop: Record<string, unknown> = {
+      Type: "Loop",
+      StepFunction: "Priority",
+      ...Object.fromEntries(
+        Array.from({ length: 30 }, (_, i) => [
+          String(i + 1),
+          { Type: "Action", type: "spell", spell: i + 1 },
+        ]),
+      ),
+    };
+    const version = { Label: "AoE", Actions: [loop] } as unknown as Version;
+    renderEditor({ body: { MetaData: { Name: "T" }, Versions: { 1: version } } });
+    const banner = await screen.findByTestId("step-count");
+    expect(banner.getAttribute("data-over-limit")).toBe("true");
+    expect(within(banner).getByTestId("step-count-warning")).toBeInTheDocument();
+    expect(banner).toHaveTextContent(`${compile(version).length} / 255`);
+  });
+
+  it("surfaces a per-block E_BLOCK_255 finding on an over-long macro block", async () => {
+    const version: Version = {
+      Label: "Default",
+      Actions: [{ Type: "Action", type: "macro", macro: `/cast ${"x".repeat(300)}` }],
+    };
+    renderEditor({ body: { MetaData: { Name: "T" }, Versions: { 1: version } } });
+    const findings = await screen.findByTestId("block-findings");
+    const rules = within(findings)
+      .getAllByTestId("finding")
+      .map((f) => f.getAttribute("data-rule-id"));
+    expect(rules).toContain("E_BLOCK_255");
+    const blockLimit = within(findings)
+      .getAllByTestId("finding")
+      .find((f) => f.getAttribute("data-rule-id") === "E_BLOCK_255")!;
+    expect(blockLimit.getAttribute("data-severity")).toBe("error");
+  });
+
+  it("switches version tabs and preserves the sparse integer-keyed Versions map", async () => {
+    const user = userEvent.setup();
+    let saved: Sequence | undefined;
+    const save = vi.fn(async (body: Sequence) => {
+      saved = body;
+    });
+    renderEditor({
+      body: {
+        MetaData: { Name: "Sparse", GSEVersion: 3300 },
+        Versions: {
+          1: { Label: "ST", Actions: [{ Type: "Action", type: "spell", spell: 1 }] },
+          3: { Label: "AoE", Actions: [{ Type: "Action", type: "spell", spell: 2 }] },
+        },
+      },
+      save,
+    });
+
+    // Two tabs, keyed [1] and [3].
+    const tabs = await screen.findAllByTestId("version-tab");
+    expect(tabs.map((t) => t.getAttribute("data-version-key"))).toEqual(["1", "3"]);
+
+    // Switch to [3] and rename its label.
+    const tab3 = tabs.find((t) => t.getAttribute("data-version-key") === "3")!;
+    await user.click(within(tab3).getByRole("tab"));
+    const label = screen.getByTestId("version-label");
+    await waitFor(() => expect(label).toHaveValue("AoE"));
+    await user.clear(label);
+    await user.type(label, "Cleave");
+
+    await user.click(screen.getByTestId("editor-save"));
+    await waitFor(() => expect(save).toHaveBeenCalled());
+
+    // The saved body keeps both integer keys through an @gse/core round-trip.
+    const decoded = decode(encode("sequence", saved!));
+    const versions = (decoded.value as Sequence).Versions as Record<string, { Label?: string }>;
+    expect(Object.keys(versions).sort()).toEqual(["1", "3"]);
+    expect(versions["3"]!.Label).toBe("Cleave");
+    expect(versions["1"]!.Label).toBe("ST");
+  });
+
+  it("saves the edited body through the injected save (a new revision upstream)", async () => {
+    const user = userEvent.setup();
+    let saved: Sequence | undefined;
+    const save = vi.fn(async (body: Sequence) => {
+      saved = body;
+    });
+    renderEditor({ body: null, save });
+
+    await screen.findByText(/No blocks yet/i);
+    await addTopLevelBlock(user, "Action");
+    const payload = screen.getByTestId("action-payload");
+    await user.clear(payload);
+    await user.type(payload, "34026");
+
+    await user.click(screen.getByTestId("editor-save"));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    const action = saved!.Versions["1"]!.Actions?.[0] as Record<string, unknown>;
+    expect(action.spell).toBe(34026);
+    // Saved status is shown.
+    expect(await screen.findByTestId("save-status")).toHaveTextContent("Saved");
+  });
+});

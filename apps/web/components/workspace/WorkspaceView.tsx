@@ -1,7 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
+import type { Sequence } from "@gse/core";
+
+import { BlockEditor } from "@/components/editor/BlockEditor";
 import { useWorkspace } from "@/lib/workspace/use-workspace";
 import type { WorkspaceDatabase } from "@/lib/store";
 
@@ -23,16 +26,70 @@ export interface WorkspaceViewProps {
  * grouped by kind, rename, soft-delete and restore. All storage goes through
  * `useWorkspace`; this component holds no persistence logic of its own.
  *
- * Out of scope by design (seams left, not filled): the block editor (M2-03)
- * opens a creation, the AIO wizard (M4) is another way to create one.
+ * Two complementary seams hang off a creation row: `onOpen` opens the block
+ * editor (M2-03), `onViewHistory` opens the revision history panel (M2-05). The
+ * AIO wizard (M4) is another way to create one.
  */
 export function WorkspaceView({ makeDb }: WorkspaceViewProps) {
   // `makeDb` is undefined in the app (the hook opens the browser's IndexedDB)
   // and injected by tests. It never changes across a mount, so calling the hook
   // unconditionally with it obeys the rules of hooks.
   const workspace = useWorkspace(makeDb);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);
+
+  const openCreation = workspace.active.find((c) => c.id === openId) ?? null;
   const historyCreation = workspace.active.find((c) => c.id === historyId) ?? null;
+
+  const loadBody = useCallback(async () => {
+    if (!openId) return null;
+    const body = await workspace.loadBody(openId);
+    return (body ?? null) as Sequence | null;
+  }, [openId, workspace]);
+
+  const saveBody = useCallback(
+    async (body: Sequence) => {
+      if (!openId) return;
+      await workspace.saveBody(openId, body);
+    },
+    [openId, workspace],
+  );
+
+  if (openCreation && openCreation.kind === "sequence") {
+    return (
+      <main className="mx-auto w-full max-w-4xl px-5 py-12 sm:px-8">
+        {/* `key` remounts the editor when a different creation is opened. */}
+        <BlockEditor
+          key={openCreation.id}
+          creationName={openCreation.name}
+          load={loadBody}
+          save={saveBody}
+          onClose={() => setOpenId(null)}
+        />
+      </main>
+    );
+  }
+
+  if (openCreation) {
+    return (
+      <main className="mx-auto w-full max-w-4xl px-5 py-12 sm:px-8">
+        <button
+          type="button"
+          onClick={() => setOpenId(null)}
+          className="mb-3 text-xs text-fg-muted hover:text-fg"
+        >
+          ← Back to workspace
+        </button>
+        <p
+          data-testid="editor-unsupported"
+          className="rounded-md border border-line bg-surface p-4 text-sm text-fg-muted"
+        >
+          The block editor is for sequences. Editing a {openCreation.kind} is coming later; your{" "}
+          {openCreation.kind} is safe and unchanged.
+        </p>
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto w-full max-w-4xl px-5 py-12 sm:px-8">
@@ -77,6 +134,7 @@ export function WorkspaceView({ makeDb }: WorkspaceViewProps) {
               creations={workspace.active}
               onRename={workspace.rename}
               onDelete={workspace.remove}
+              onOpen={setOpenId}
               onViewHistory={setHistoryId}
             />
           </section>

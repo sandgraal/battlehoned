@@ -15,7 +15,7 @@ export {
   restoreCreation,
   softDeleteCreation,
 } from "./creations";
-export { listRevisions, saveRevision } from "./save-revision";
+export { getRevision, listRevisions, saveRevision } from "./save-revision";
 export type { SaveRevisionInput, SaveRevisionResult } from "./save-revision";
 export {
   exportWorkspace,

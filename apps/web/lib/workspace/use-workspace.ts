@@ -16,17 +16,24 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { EMITTED_GSE_VERSION } from "@gse/core";
+import type { GseObject } from "@gse/core";
+import { CURRENT_GAME_VERSION } from "@gse/wow-data";
+
 import {
   createCreation as storeCreateCreation,
   createWorkspaceDatabase,
   ensureDefaultWorkspace,
+  getRevision as storeGetRevision,
   listCreations,
   listRevisions as storeListRevisions,
   renameCreation as storeRenameCreation,
   restoreCreation as storeRestoreCreation,
+  saveRevision as storeSaveRevision,
   softDeleteCreation as storeSoftDeleteCreation,
   type CreationKind,
   type CreationRecord,
+  type GseBody,
   type RevisionRecord,
   type WorkspaceDatabase,
 } from "@/lib/store";
@@ -49,6 +56,17 @@ export interface UseWorkspaceResult {
    * arranges). Read-only: revisions are immutable, so this never writes.
    */
   loadRevisions(creationId: string): Promise<RevisionRecord[]>;
+  /**
+   * The latest revision body of a creation, or `null` when it has no revision
+   * yet. The block editor (M2-03) seeds a fresh sequence when this is `null`.
+   */
+  loadBody(creationId: string): Promise<GseBody | null>;
+  /**
+   * Save a body as a new immutable revision from the editor. Never mutates an
+   * existing revision (`saveRevision`); refreshes the tree so a first save
+   * updates the creation's `latestRevisionId`.
+   */
+  saveBody(creationId: string, body: GseObject): Promise<void>;
 }
 
 function errorMessage(cause: unknown): string {
@@ -157,5 +175,42 @@ export function useWorkspace(
     return storeListRevisions(db, creationId);
   }, []);
 
-  return { status, error, active, trashed, create, rename, remove, restore, loadRevisions };
+  const loadBody = useCallback(async (creationId: string): Promise<GseBody | null> => {
+    const db = dbRef.current;
+    if (!db) return null;
+    const creation = await db.creations.get(creationId);
+    if (!creation?.latestRevisionId) return null;
+    const revision = await storeGetRevision(db, creation.latestRevisionId);
+    return revision ? revision.body : null;
+  }, []);
+
+  const saveBody = useCallback(
+    async (creationId: string, body: GseObject) => {
+      const db = dbRef.current;
+      if (!db) throw new Error("The workspace is not open.");
+      await storeSaveRevision(db, {
+        creationId,
+        body,
+        gameVersion: CURRENT_GAME_VERSION,
+        gseVersionEmitted: EMITTED_GSE_VERSION,
+        source: "editor",
+      });
+      await refresh();
+    },
+    [refresh],
+  );
+
+  return {
+    status,
+    error,
+    active,
+    trashed,
+    create,
+    rename,
+    remove,
+    restore,
+    loadRevisions,
+    loadBody,
+    saveBody,
+  };
 }
