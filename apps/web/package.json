@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@gse/core": "workspace:*",
+    "@gse/rotations": "workspace:*",
     "@gse/ui-tokens": "workspace:*",
     "@gse/wow-data": "workspace:*",
     "dexie": "^4.4.6",

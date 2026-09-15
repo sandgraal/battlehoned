@@ -69,7 +69,37 @@ export interface AiLogRecord {
   readonly durationMs?: number;
   /** A short, non-PII outcome tag, e.g. `"ok"`, `"invalid_body"`, `"too_large"`. */
   readonly outcome?: string;
+  /** How many tool calls the model made (M5-02). A count, never a name or an argument. */
+  readonly toolCalls?: number;
+  /** How many model turns the tool-use loop consumed (M5-02). */
+  readonly rounds?: number;
+  /** Token usage the upstream reported (M5-02). Numbers only. */
+  readonly inputTokens?: number;
+  readonly outputTokens?: number;
 }
+
+/**
+ * The only keys a log line may carry, for the no-PII test to assert against.
+ * Adding a field here is a review question: it must be a hash, a count, a
+ * constant or a status — never player content, an address or a secret.
+ */
+export const AI_LOG_KEYS: readonly string[] = [
+  "level",
+  "event",
+  "route",
+  "method",
+  "status",
+  "bodyHash",
+  "bodyBytes",
+  "model",
+  "rateLimited",
+  "durationMs",
+  "outcome",
+  "toolCalls",
+  "rounds",
+  "inputTokens",
+  "outputTokens",
+];
 
 /**
  * Replace every occurrence of each secret in `text` with `[redacted]`. A

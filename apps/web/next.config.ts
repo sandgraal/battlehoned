@@ -42,14 +42,14 @@ function gitHubPagesConfig(): NextConfig {
  * Workspace packages are consumed as TypeScript source (no build step), so
  * Next has to transpile them. This list holds only what the app actually
  * imports; `@gse/core` joined it when M2 added the local-first store, and
- * `@gse/rotations` joins when M4 adds the wizard.
+ * `@gse/rotations` when M5-02 exposed `getTemplate` to the AI routes.
  *
  * `outputFileTracingRoot` points at the workspace root so the tracer follows
  * the pnpm symlinks into `packages/` instead of guessing.
  */
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  transpilePackages: ["@gse/core", "@gse/wow-data", "@gse/ui-tokens"],
+  transpilePackages: ["@gse/core", "@gse/rotations", "@gse/wow-data", "@gse/ui-tokens"],
   outputFileTracingRoot: path.join(import.meta.dirname, "..", ".."),
   ...(isGitHubPages ? gitHubPagesConfig() : {}),
 };

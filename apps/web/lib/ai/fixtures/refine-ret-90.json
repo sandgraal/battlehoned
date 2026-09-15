@@ -1,0 +1,458 @@
+{
+  "provenance": {
+    "kind": "synthetic",
+    "recorded": "2026-09-15",
+    "shape": "Anthropic Messages API (anthropic-version 2023-06-01) response body",
+    "note": "Refine turn set: the model proposes swapping the first two Priority-loop lines of version 1. No live call was made: AGENTS.md forbids live external calls from tests, and M5-01 shipped no Anthropic recording harness, so these turns were hand-written in the wire shape by the M5-02 implementer. `request.sequence` is the real M4-02 generateBundle output for Retribution (70) at level 90 (template 70.json @ 12.1.0); the test asserts it still equals the live generator output so the fixture stays grounded."
+  },
+  "request": {
+    "sequence": {
+      "MetaData": {
+        "Name": "AIO-70",
+        "Author": "GSE-Architect wizard",
+        "SpecID": 70,
+        "Default": 1,
+        "GSEVersion": 3300
+      },
+      "Versions": {
+        "1": {
+          "Actions": [
+            {
+              "Type": "Repeat",
+              "type": "macro",
+              "macro": "/startattack",
+              "Interval": 2
+            },
+            {
+              "1": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 85256
+              },
+              "2": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 255937
+              },
+              "3": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 375576
+              },
+              "4": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 184575
+              },
+              "5": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 24275
+              },
+              "6": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 20271
+              },
+              "7": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 35395
+              },
+              "8": {
+                "Type": "Action",
+                "type": "macro",
+                "macro": "/cast [mod:alt,combat] 343527"
+              },
+              "9": {
+                "Type": "Action",
+                "type": "macro",
+                "macro": "/cast [mod:alt,combat] 31884"
+              },
+              "Type": "Loop",
+              "StepFunction": "Priority"
+            }
+          ],
+          "Label": "Single Target"
+        },
+        "2": {
+          "Actions": [
+            {
+              "Type": "Repeat",
+              "type": "macro",
+              "macro": "/startattack",
+              "Interval": 2
+            },
+            {
+              "1": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 53385
+              },
+              "2": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 255937
+              },
+              "3": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 375576
+              },
+              "4": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 184575
+              },
+              "5": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 24275
+              },
+              "6": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 20271
+              },
+              "7": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 35395
+              },
+              "8": {
+                "Type": "Action",
+                "type": "macro",
+                "macro": "/cast [mod:alt,combat] 343527"
+              },
+              "9": {
+                "Type": "Action",
+                "type": "macro",
+                "macro": "/cast [mod:alt,combat] 31884"
+              },
+              "Type": "Loop",
+              "StepFunction": "Priority"
+            }
+          ],
+          "Label": "AoE"
+        }
+      }
+    },
+    "level": 90,
+    "specId": 70,
+    "gameVersion": "12.1.0",
+    "clickRateMs": 250,
+    "instruction": "Move Wake of Ashes above Templar's Verdict on the single-target route."
+  },
+  "expectedRevision": {
+    "MetaData": {
+      "Name": "AIO-70",
+      "Author": "GSE-Architect wizard",
+      "SpecID": 70,
+      "Default": 1,
+      "GSEVersion": 3300
+    },
+    "Versions": {
+      "1": {
+        "Actions": [
+          {
+            "Type": "Repeat",
+            "type": "macro",
+            "macro": "/startattack",
+            "Interval": 2
+          },
+          {
+            "1": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 255937
+            },
+            "2": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 85256
+            },
+            "3": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 375576
+            },
+            "4": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 184575
+            },
+            "5": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 24275
+            },
+            "6": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 20271
+            },
+            "7": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 35395
+            },
+            "8": {
+              "Type": "Action",
+              "type": "macro",
+              "macro": "/cast [mod:alt,combat] 343527"
+            },
+            "9": {
+              "Type": "Action",
+              "type": "macro",
+              "macro": "/cast [mod:alt,combat] 31884"
+            },
+            "Type": "Loop",
+            "StepFunction": "Priority"
+          }
+        ],
+        "Label": "Single Target"
+      },
+      "2": {
+        "Actions": [
+          {
+            "Type": "Repeat",
+            "type": "macro",
+            "macro": "/startattack",
+            "Interval": 2
+          },
+          {
+            "1": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 53385
+            },
+            "2": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 255937
+            },
+            "3": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 375576
+            },
+            "4": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 184575
+            },
+            "5": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 24275
+            },
+            "6": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 20271
+            },
+            "7": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 35395
+            },
+            "8": {
+              "Type": "Action",
+              "type": "macro",
+              "macro": "/cast [mod:alt,combat] 343527"
+            },
+            "9": {
+              "Type": "Action",
+              "type": "macro",
+              "macro": "/cast [mod:alt,combat] 31884"
+            },
+            "Type": "Loop",
+            "StepFunction": "Priority"
+          }
+        ],
+        "Label": "AoE"
+      }
+    }
+  },
+  "turns": [
+    {
+      "id": "msg_fx_refine_1",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-opus-5",
+      "content": [
+        {
+          "type": "text",
+          "text": "I will swap the first two Priority lines of version 1 and validate the result."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_fx_11",
+          "name": "propose_revision",
+          "input": {
+            "revision": {
+              "MetaData": {
+                "Name": "AIO-70",
+                "SpecID": 70,
+                "Default": 1,
+                "GSEVersion": 3300
+              },
+              "Versions": {
+                "1": {
+                  "Actions": [
+                    {
+                      "Type": "Repeat",
+                      "type": "macro",
+                      "macro": "/startattack",
+                      "Interval": 2
+                    },
+                    {
+                      "1": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 255937
+                      },
+                      "2": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 85256
+                      },
+                      "3": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 375576
+                      },
+                      "4": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 184575
+                      },
+                      "5": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 24275
+                      },
+                      "6": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 20271
+                      },
+                      "7": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 35395
+                      },
+                      "8": {
+                        "Type": "Action",
+                        "type": "macro",
+                        "macro": "/cast [mod:alt,combat] 343527"
+                      },
+                      "9": {
+                        "Type": "Action",
+                        "type": "macro",
+                        "macro": "/cast [mod:alt,combat] 31884"
+                      },
+                      "Type": "Loop",
+                      "StepFunction": "Priority"
+                    }
+                  ],
+                  "Label": "Single Target"
+                },
+                "2": {
+                  "Actions": [
+                    {
+                      "Type": "Repeat",
+                      "type": "macro",
+                      "macro": "/startattack",
+                      "Interval": 2
+                    },
+                    {
+                      "1": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 53385
+                      },
+                      "2": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 255937
+                      },
+                      "3": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 375576
+                      },
+                      "4": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 184575
+                      },
+                      "5": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 24275
+                      },
+                      "6": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 20271
+                      },
+                      "7": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 35395
+                      },
+                      "8": {
+                        "Type": "Action",
+                        "type": "macro",
+                        "macro": "/cast [mod:alt,combat] 343527"
+                      },
+                      "9": {
+                        "Type": "Action",
+                        "type": "macro",
+                        "macro": "/cast [mod:alt,combat] 31884"
+                      },
+                      "Type": "Loop",
+                      "StepFunction": "Priority"
+                    }
+                  ],
+                  "Label": "AoE"
+                }
+              }
+            },
+            "rationale": "Version 1 (Single Target) now offers Wake of Ashes (255937) before Templar's Verdict (85256) on every click. This is only a change of order: GSE cannot read Holy Power or cooldowns, so the button still tries the first castable line in the stack each click and falls through when a spell cannot be cast. The AoE route is unchanged. Step count and block lengths are unchanged (66 steps, longest block 29 characters).",
+            "findingsAddressed": ["player: Wake of Ashes above Templar's Verdict"]
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 5200,
+        "output_tokens": 640,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 3900
+      }
+    },
+    {
+      "id": "msg_fx_refine_2",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-opus-5",
+      "content": [
+        {
+          "type": "text",
+          "text": "Proposed: on the Single Target route, Wake of Ashes is now the first line the button tries each click and Templar's Verdict the second; nothing else moved. The validator passed the revision with no errors or warnings and the same 66 compiled steps. Review the diff and accept it if that is the order you want; it does not make the sequence react to anything in combat."
+        }
+      ],
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 5900,
+        "output_tokens": 110,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 3900
+      }
+    }
+  ]
+}
