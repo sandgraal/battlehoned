@@ -19,9 +19,17 @@ function templateFiles(): string[] {
 }
 
 describe("rotation templates", () => {
-  it("ships the three hand-authored specs: Fire, Retribution, Fury", () => {
-    expect(coveredSpecIds()).toEqual([63, 70, 72]);
+  it("ships the three hand-authored specs plus the M3-04 drafts, one per template file", () => {
+    // The three hand-authored exemplars (M3-03) always ship.
+    for (const specId of [63, 70, 72]) {
+      expect(coveredSpecIds()).toContain(specId);
+    }
+    // Every template file is loaded, and coveredSpecIds is exactly the files.
     expect(TEMPLATES).toHaveLength(templateFiles().length);
+    const fileSpecIds = templateFiles()
+      .map((file) => Number(file.replace(/\.json$/, "")))
+      .sort((a, b) => a - b);
+    expect(coveredSpecIds()).toEqual(fileSpecIds);
   });
 
   it("parses every file in templates/ against the shippable schema", () => {

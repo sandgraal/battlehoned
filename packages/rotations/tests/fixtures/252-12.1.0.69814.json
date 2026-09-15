@@ -1,0 +1,297 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 252,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 252 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 252 --ids 42650,47528,47541,48707,49039,55090,77575,85948,343294,1233448,1247378 --out packages/rotations/tests/fixtures/252-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 6,
+  "classSkillLine": 796,
+  "traitTrees": [750],
+  "spells": [
+    {
+      "spellId": 47541,
+      "name": "Death Coil",
+      "level": 2,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136145,
+      "spellLevels": [
+        {
+          "baseLevel": 2,
+          "spellLevel": 2,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 49039,
+      "name": "Lichborne",
+      "level": 9,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136187,
+      "spellLevels": [
+        {
+          "baseLevel": 9,
+          "spellLevel": 9,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 85948,
+      "name": "Festering Strike",
+      "level": 10,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 879926,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 48707,
+      "name": "Anti-Magic Shell",
+      "level": 14,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136120,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 14,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 325554,
+      "name": "Dark Transformation",
+      "level": 52,
+      "source": "spec",
+      "passive": true,
+      "iconFileDataId": 342913,
+      "spellLevels": [
+        {
+          "baseLevel": 52,
+          "spellLevel": 52,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 42650,
+      "name": "Army of the Dead",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 237511,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76196,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [42650],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 19529,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 1233448,
+      "name": "Dark Transformation",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 342913,
+      "spellLevels": [
+        {
+          "baseLevel": 32,
+          "spellLevel": 32,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76185,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [1233448],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 47528,
+      "name": "Mind Freeze",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 237527,
+      "spellLevels": [
+        {
+          "baseLevel": 7,
+          "spellLevel": 7,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76084,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [47528],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 77575,
+      "name": "Outbreak",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 348565,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76189,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [77575],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 1247378,
+      "name": "Putrefy",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 7439191,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 108129,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [1247378],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 55090,
+      "name": "Scourge Strike",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 237530,
+      "spellLevels": [
+        {
+          "baseLevel": 11,
+          "spellLevel": 11,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76190,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [55090],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 343294,
+      "name": "Soul Reaper",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 636333,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76179,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [343294],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 19529,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

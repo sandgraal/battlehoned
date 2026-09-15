@@ -1,0 +1,90 @@
+{
+  "specId": 64,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M3-04 draft)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/mage.cpp@01bd2c9c (SimulationCraft midnight branch, commit 01bd2c9caa0be581ab57b4a002e1574ff18c72ab, function frost, frostfire list L301-L316; GPL-3.0, read as data, not vendored)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/64-12.1.0.69814.json)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Frost Mage at 12.1.0, drafted (M3-04). Order: the SimulationCraft frost APL's Frostfire single-target list (frostfire, L301-L316), the list the default list routes a Frostfire Bolt build to (L272), reduced by the rule in templates/README.md. The Spellslinger build uses the spellslinger list (L324-L339); a Spellslinger player wants a revision. Every condition on Fingers of Frost, Brain Freeze, Icicles, Freezing stacks, cooldown timers and enemy count is dropped because GSE cannot read them: this is an order, not a decision. Ids and unlocks come from DB2 build 12.1.0.69814. This is a verify-flagged draft (M3-04); in-game confirmation is owner ticket M0-04. Data gaps, noted not patched: the APL's comet_storm token resolves to a passive spell row (1247777) in this build's derivation, and glacial_spike has no matching row for Frost, so neither is a pressed line. Ground-targeted Blizzard and the AoE Cone of Cold / Ice Nova lines are left out of the single-target body. No opener.",
+  "everyClick": [],
+  "priority": [
+    {
+      "spellId": 84714,
+      "role": "burst",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 62177 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@01bd2c9c#L306",
+      "note": "Frozen Orb, pressed on cooldown as part of the rotation. W_COOLDOWN_NO_COMBAT does not apply: the APL presses it in its ordinary list, not a held cooldowns list, and a [combat] gate would skip it on the click that starts a pull. Its charge and proc-timing conditions are dropped."
+    },
+    {
+      "spellId": 44614,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 62178 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@01bd2c9c#L303",
+      "note": "Flurry. frostfire L303 casts it behind a Brain Freeze condition that is dropped; a click on it does nothing until the spell is castable, which does not stall the loop."
+    },
+    {
+      "spellId": 30455,
+      "role": "filler",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 62176 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@01bd2c9c#L304",
+      "note": "Ice Lance. frostfire L304 and L308-L309 cast it behind Fingers of Frost and Freezing conditions that are dropped."
+    },
+    {
+      "spellId": 116,
+      "role": "filler",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 1 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@01bd2c9c#L315",
+      "note": "Frostbolt, the filler cast. frostfire L315."
+    }
+  ],
+  "aoe": [],
+  "cooldowns": [
+    {
+      "spellId": 205021,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 62153,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@01bd2c9c#L305",
+      "reason": "Ray of Frost, a channelled cooldown. Held behind Alt so the player picks when to commit the channel rather than clipping it mid-loop."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 2139,
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 45438,
+      "why": "Hard defensive (immunity). Used by decision, never by rotation.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The cooldown in this sequence is gated on Alt. With GSE's option to pause the sequence while Alt is held switched on, a click presses nothing while Alt is held, so that line never presses: turn that option off for Alt. A change to that option needs a reload.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    }
+  ]
+}

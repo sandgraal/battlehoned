@@ -10,9 +10,19 @@
  * (M3-03), drafted from SimulationCraft APLs and marked `verify` for the rest
  * (M3-04).
  */
+import frostMage64 from "../templates/64.json" with { type: "json" };
+import arcane62 from "../templates/62.json" with { type: "json" };
 import fire63 from "../templates/63.json" with { type: "json" };
 import retribution70 from "../templates/70.json" with { type: "json" };
+import arms71 from "../templates/71.json" with { type: "json" };
 import fury72 from "../templates/72.json" with { type: "json" };
+import frostDk251 from "../templates/251.json" with { type: "json" };
+import unholyDk252 from "../templates/252.json" with { type: "json" };
+import assassination259 from "../templates/259.json" with { type: "json" };
+import outlaw260 from "../templates/260.json" with { type: "json" };
+import elemental262 from "../templates/262.json" with { type: "json" };
+import destruction267 from "../templates/267.json" with { type: "json" };
+import havoc577 from "../templates/577.json" with { type: "json" };
 
 import { parseTemplate, type RotationTemplate } from "./schema";
 
@@ -21,7 +31,21 @@ export * from "./macro";
 export * from "./schema";
 export * from "./spell-data";
 
-const RAW_TEMPLATES: readonly unknown[] = [fire63, retribution70, fury72];
+const RAW_TEMPLATES: readonly unknown[] = [
+  arcane62,
+  fire63,
+  frostMage64,
+  retribution70,
+  arms71,
+  fury72,
+  frostDk251,
+  unholyDk252,
+  assassination259,
+  outlaw260,
+  elemental262,
+  destruction267,
+  havoc577,
+];
 
 /** Every template that ships, parsed with `ShippableTemplateSchema` at module load. */
 export const TEMPLATES: readonly RotationTemplate[] = RAW_TEMPLATES.map(parseTemplate);

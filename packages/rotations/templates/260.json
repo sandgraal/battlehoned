@@ -1,0 +1,140 @@
+{
+  "specId": 260,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M3-04 draft)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/apl_rogue.cpp@01bd2c9c (SimulationCraft midnight branch, commit 01bd2c9caa0be581ab57b4a002e1574ff18c72ab, function outlaw, build L163-L171, finish L188-L193 and cds L173-L191; GPL-3.0, read as data, not vendored)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/260-12.1.0.69814.json)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Outlaw Rogue at 12.1.0, drafted (M3-04). Order: the SimulationCraft outlaw APL's default routing (L155-L157), which runs cds, then finish (finishers at max combo points), then build (builders), reduced by the rule in templates/README.md. Every condition on combo points, energy, Opportunity, Audacity and Roll the Bones state, cooldown timers and enemy count is dropped because GSE cannot read them: this is an order, not a decision. Ids and unlocks come from DB2 build 12.1.0.69814. This is a verify-flagged draft (M3-04); in-game confirmation is owner ticket M0-04. Stealth openers (Vanish, Shadowmeld for Hidden Opportunity Ambushes) are decisions the sequence cannot make and are left out. No opener.",
+  "everyClick": [
+    {
+      "line": "/startattack",
+      "provenance": "author",
+      "note": "Melee auto-attack from the sequence's Repeat block; it is not on the global cooldown."
+    }
+  ],
+  "priority": [
+    {
+      "spellId": 315341,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 17 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_rogue.cpp@01bd2c9c#L188",
+      "note": "Between the Eyes, the priority finisher. finish L188 casts it behind a Supercharger condition that is dropped."
+    },
+    {
+      "spellId": 2098,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 22 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_rogue.cpp@01bd2c9c#L193",
+      "note": "Dispatch, the damage finisher. finish L193, the last unconditional line."
+    },
+    {
+      "spellId": 8676,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 7 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_rogue.cpp@01bd2c9c#L170",
+      "note": "Ambush, the Hidden Opportunity builder. build L163/L170 cast it behind Audacity and talent conditions that are dropped."
+    },
+    {
+      "spellId": 185763,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 12 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_rogue.cpp@01bd2c9c#L165",
+      "note": "Pistol Shot. build L165-L168 cast it behind Opportunity and Fan the Hammer conditions that are dropped."
+    },
+    {
+      "spellId": 193315,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 10 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_rogue.cpp@01bd2c9c#L171",
+      "note": "Sinister Strike, the core builder. build L171, the last unconditional builder.",
+      "verify": true,
+      "verifyReason": "Duplicate name: spec row 193315 (level 10) is the button; class row 1752 (level 1) shares the name Sinister Strike. 193315 is the id the APL keys on. Not confirmed in game."
+    }
+  ],
+  "aoe": [],
+  "cooldowns": [
+    {
+      "spellId": 13750,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": { "kind": "talent", "traitNodeId": 90659 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_rogue.cpp@01bd2c9c#L173",
+      "reason": "Adrenaline Rush, the energy cooldown. Held behind Alt so the player lines it up with the burst they choose."
+    },
+    {
+      "spellId": 1214909,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": { "kind": "level", "level": 19 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_rogue.cpp@01bd2c9c#L177",
+      "reason": "Roll the Bones, the buff finisher. Held behind Alt so the player rerolls when they choose, not on every loop."
+    },
+    {
+      "spellId": 51690,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 94565,
+        "spentRequired": 20,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_rogue.cpp@01bd2c9c#L191",
+      "reason": "Killing Spree, a burst cooldown. Held behind Alt so it is spent on a target worth it, not at the end of a pull."
+    },
+    {
+      "spellId": 271877,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 90649,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_rogue.cpp@01bd2c9c#L178",
+      "reason": "Blade Rush, a damage cooldown and gap-closer. Held behind Alt so the player picks the target to close on."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 1766,
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_rogue.cpp@01bd2c9c#L150"
+    },
+    {
+      "spellId": 31224,
+      "why": "Defensive (magic immunity). The player decides.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The cooldowns in this sequence are gated on Alt. With GSE's option to pause the sequence while Alt is held switched on, a click presses nothing while Alt is held, so those lines never press: turn that option off for Alt. A change to that option needs a reload.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    }
+  ]
+}

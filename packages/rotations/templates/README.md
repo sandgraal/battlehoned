@@ -4,15 +4,39 @@
 `src/index.ts`. The shape is specified in `docs/IMPLEMENTATION_PLAN.md` §7; the
 rules come from `.claude/rules/wizard.md` and `docs/MACRO_CONVENTIONS.md` §5–§6.
 
-| File | Spec | Status |
-|---|---|---|
-| `63.json` | Fire Mage | `draft` |
-| `70.json` | Retribution Paladin | `draft` |
-| `72.json` | Fury Warrior | `draft` |
+| File | Spec | Status | Origin |
+|---|---|---|---|
+| `62.json` | Arcane Mage | `draft` | M3-04 |
+| `63.json` | Fire Mage | `draft` | M3-03 hand-authored |
+| `64.json` | Frost Mage | `draft` | M3-04 |
+| `70.json` | Retribution Paladin | `draft` | M3-03 hand-authored |
+| `71.json` | Arms Warrior | `draft` | M3-04 |
+| `72.json` | Fury Warrior | `draft` | M3-03 hand-authored |
+| `251.json` | Frost Death Knight | `draft` | M3-04 |
+| `252.json` | Unholy Death Knight | `draft` | M3-04 |
+| `259.json` | Assassination Rogue | `draft` | M3-04 |
+| `260.json` | Outlaw Rogue | `draft` | M3-04 |
+| `262.json` | Elemental Shaman | `draft` | M3-04 |
+| `267.json` | Destruction Warlock | `draft` | M3-04 |
+| `577.json` | Havoc Demon Hunter | `draft` | M3-04 |
 
-All three are hand-authored at game version `12.1.0` (M3-03). `draft` means
-sourced and tested, not yet played: nothing here has been checked in game, and
-every fact that most needs a human is flagged `verify: true` on its line.
+The three M3-03 files (`63`, `70`, `72`) are hand-authored at game version
+`12.1.0` and graded by `tests/template-content.test.ts` against their DB2
+fixtures at the full exemplar bar (levelling-order notes, the published
+step-count table, the Alt-hold latency figure). The M3-04 files are **drafts**
+reduced from SimulationCraft APLs by the same rule; they are graded by
+`tests/template-drafts.test.ts` on the two gates the M3-04 ticket names — the
+shippable schema bound to the spec's DB2 fixture, and `generateBundle` clean at
+max and a mid level — and refined toward the exemplar bar by M5-05 and in-game
+testing.
+
+`draft` means sourced and tested, not yet played: nothing here has been checked
+in game, and every fact that most needs a human is flagged `verify: true` on
+its line (in-game confirmation is owner ticket M0-04). A draft omits a line it
+cannot source honestly — an APL action with no matching spell row for the spec,
+a token that resolves to a passive spell, or a baseline spell with no DB2 learn
+level and no talent node — and names the gap in its `notes`, rather than
+guessing an id or an unlock.
 
 A template is **an order and an intent, not a decision.** GSE cannot read
 cooldowns, resources, buffs, health or enemy count. Nothing in a template fires

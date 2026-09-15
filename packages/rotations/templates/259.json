@@ -1,0 +1,122 @@
+{
+  "specId": 259,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M3-04 draft)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/apl_rogue.cpp@01bd2c9c (SimulationCraft midnight branch, commit 01bd2c9caa0be581ab57b4a002e1574ff18c72ab, function assassination, core_dot L97-L101, generate L103-L109, spend L124-L126 and cds L90-L95; GPL-3.0, read as data, not vendored)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/259-12.1.0.69814.json)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Assassination Rogue at 12.1.0, drafted (M3-04). Order: the SimulationCraft assassination APL's default routing (L85-L88), which runs cds, then core_dot (bleeds), then generate (builders), then spend (finisher), reduced by the rule in templates/README.md. Every condition on combo points, energy, Deathmark, poison and bleed remaining, target health and enemy count is dropped because GSE cannot read them: this is an order, not a decision. Ids and unlocks come from DB2 build 12.1.0.69814. This is a verify-flagged draft (M3-04); in-game confirmation is owner ticket M0-04. Stealth openers (Vanish, restealth for Improved Garrote) are decisions the sequence cannot make and are left out. No opener.",
+  "everyClick": [
+    {
+      "line": "/startattack",
+      "provenance": "author",
+      "note": "Melee auto-attack from the sequence's Repeat block; it is not on the global cooldown."
+    }
+  ],
+  "priority": [
+    {
+      "spellId": 703,
+      "role": "maintenance",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 11 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_rogue.cpp@01bd2c9c#L98",
+      "note": "Garrote, the bleed. core_dot L97-L99 refresh it behind duration and multiplier conditions that are dropped."
+    },
+    {
+      "spellId": 1943,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 13 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_rogue.cpp@01bd2c9c#L100",
+      "note": "Rupture, the bleed finisher. core_dot L100 casts it behind a combo-point and refresh condition that is dropped."
+    },
+    {
+      "spellId": 8676,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 7 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_rogue.cpp@01bd2c9c#L107",
+      "note": "Ambush. generate L107 casts it behind an enemy-count condition that is dropped."
+    },
+    {
+      "spellId": 1329,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 12 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_rogue.cpp@01bd2c9c#L108",
+      "note": "Mutilate, the core builder. generate L108 casts it behind an enemy-count condition that is dropped.",
+      "verify": true,
+      "verifyReason": "Duplicate name: spec row 1329 (level 12) is the button; class rows 5374 and 27576 share the name Mutilate as the two off/main-hand strikes. 1329 is the id the APL keys on. Not confirmed in game."
+    },
+    {
+      "spellId": 32645,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 22 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_rogue.cpp@01bd2c9c#L124",
+      "note": "Envenom, the damage finisher. spend L124-L126 cast it behind Envenom-buff and energy conditions that are dropped."
+    }
+  ],
+  "aoe": [],
+  "cooldowns": [
+    {
+      "spellId": 360194,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 90769,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_rogue.cpp@01bd2c9c#L90",
+      "reason": "Deathmark, the burst window. Held behind Alt so it is spent on a target worth it, not at the end of a pull; it wants bleeds up first."
+    },
+    {
+      "spellId": 385627,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 90770,
+        "spentRequired": 20,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_rogue.cpp@01bd2c9c#L94",
+      "reason": "Kingsbane, a damage cooldown. Held behind Alt so the player lines it up with Deathmark on a target worth it."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 1766,
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_rogue.cpp@01bd2c9c#L81"
+    },
+    {
+      "spellId": 31224,
+      "why": "Defensive (magic immunity). The player decides.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The cooldowns in this sequence are gated on Alt. With GSE's option to pause the sequence while Alt is held switched on, a click presses nothing while Alt is held, so those lines never press: turn that option off for Alt. A change to that option needs a reload.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    }
+  ]
+}
