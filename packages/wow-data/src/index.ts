@@ -13,3 +13,5 @@ export * from "./specs";
 export const CURRENT_GAME_VERSION = "12.1.0";
 
 export * from "./spell-resolver";
+
+export * from "./icon-attribution";
