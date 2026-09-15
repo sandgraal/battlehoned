@@ -3,14 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   BLOCK_TYPES,
   BlockSchema,
-  contentHash,
   compile,
   fromIntegerKeyMap,
   isKnownBlockType,
   isKnownSecureButtonType,
   isKnownStepFunction,
   NotImplementedError,
-  scanDependencies,
   SequenceSchema,
   simulate,
   toIntegerKeyMap,
@@ -192,8 +190,9 @@ describe("public API stubs", () => {
     ["simulate", () => simulate([], { clicks: 1 }), "M1-05"],
     // `validate` is graded by tests/validator.test.ts (M1-06T), whose it.fails
     // graders stop failing when M1-06 lands; a stub row here would go red then.
-    ["scanDependencies", () => scanDependencies({ MetaData: {}, Versions: {} }), "M1-07"],
-    ["contentHash", () => contentHash({ MetaData: {}, Versions: {} }), "M1-07"],
+    // `scanDependencies` and `contentHash` landed with M1-07 and are graded by
+    // tests/spell-resolver-deps.graders.test.ts; their stub rows were removed
+    // here the same way, so the list only ever names still-throwing stubs.
   ];
 
   it.each(cases)("%s throws NotImplementedError naming its ticket", (_name, call, ticket) => {

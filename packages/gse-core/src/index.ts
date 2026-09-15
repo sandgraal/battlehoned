@@ -8,6 +8,7 @@
  *
  * Nothing in this package touches the DOM, the network or the filesystem.
  */
+import { contentHash as computeContentHash } from "./content-hash";
 import { NotImplementedError } from "./errors";
 import type { Collection, GseBlock, Macro, Sequence, Variable, Version } from "./schema";
 import type { Finding } from "./validator";
@@ -22,6 +23,7 @@ export {
 export { LegacyDecodeError } from "./codec/legacy/index";
 export * from "./schema";
 export * from "./compiler";
+export * from "./translate";
 
 /** The four things a `!GSE3!` string can carry. */
 export type GseObjectKind = "sequence" | "collection" | "variable" | "macro";
@@ -149,7 +151,7 @@ export function simulate(_compiled: CompiledStep[], _options: SimulationOptions)
   throw new NotImplementedError("M1-05", "simulate()");
 }
 
-/** `MetaData.Dependencies` — sorted arrays, populated on export. */
+/** `MetaData.Dependencies` — sorted, deduplicated arrays, populated on export. */
 export interface DependencyScan {
   Variables: string[];
   Sequences: string[];
@@ -157,21 +159,90 @@ export interface DependencyScan {
 }
 
 /**
+ * The GSE dependency-scanner patterns (`docs/GSE_FORMAT.md` §4.1,
+ * `Utils.lua:982-1027`), transcribed from the Lua patterns:
+ *
+ * - `GSE%.V%[["'](.-)["']%]` — `GSE.V["Name"]` / `GSE.V['Name']` → a Variable.
+ * - `GSE%.V%.([%w_]+)%s*%(` — `GSE.V.Name()` (whitespace before `(` allowed) → a Variable.
+ * - `GetMacro%a*%s*%(%s*["']([^"']+)["']` — `GetMacro*("Name")` → a Macro.
+ */
+const VARIABLE_BRACKET = /GSE\.V\[["']([\s\S]*?)["']\]/g;
+const VARIABLE_CALL = /GSE\.V\.([A-Za-z0-9_]+)\s*\(/g;
+const MACRO_CALL = /GetMacro[A-Za-z]*\s*\(\s*["']([^"']+)["']/g;
+
+/** Collect every capture of a global pattern from `text` into `into`. */
+function collectMatches(text: string, pattern: RegExp, into: Set<string>): void {
+  pattern.lastIndex = 0;
+  for (let match = pattern.exec(text); match !== null; match = pattern.exec(text)) {
+    const captured = match[1];
+    if (captured !== undefined) into.add(captured);
+  }
+}
+
+interface DependencyBuckets {
+  Variables: Set<string>;
+  Sequences: Set<string>;
+  Macros: Set<string>;
+}
+
+/** Apply the three §4.1 text patterns to one string field. */
+function scanText(text: string, buckets: DependencyBuckets): void {
+  collectMatches(text, VARIABLE_BRACKET, buckets.Variables);
+  collectMatches(text, VARIABLE_CALL, buckets.Variables);
+  collectMatches(text, MACRO_CALL, buckets.Macros);
+}
+
+/**
+ * Walk any model value: scan every string, register every Embed block's
+ * `Sequence`, and recurse through arrays and objects — Loop children and both
+ * If branches at any depth (conductor ruling, M1-07). An incomplete scan
+ * under-populates `Dependencies`, which the encoder relies on.
+ */
+function scanValue(value: unknown, buckets: DependencyBuckets): void {
+  if (typeof value === "string") {
+    scanText(value, buckets);
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) scanValue(item, buckets);
+    return;
+  }
+  if (value === null || typeof value !== "object") return;
+  const record = value as Record<string, unknown>;
+  if (record.Type === "Embed" && typeof record.Sequence === "string") {
+    buckets.Sequences.add(record.Sequence);
+  }
+  for (const key of Object.keys(record)) scanValue(record[key], buckets);
+}
+
+/**
  * The three GSE dependency-scanner patterns plus Embed collection
  * (`Utils.lua:982-1027`). Populate this or GSE loads every variable at login.
  *
- * @throws NotImplementedError until M1-07.
+ * Accepts a whole model object (Sequence, Collection, Variable or Macro) or a
+ * bare `Actions` block array. Each bucket is sorted and deduplicated:
+ * `Dependencies` are effectively sets — GSE will not load a variable twice.
  */
-export function scanDependencies(_model: GseObject | GseBlock[]): DependencyScan {
-  throw new NotImplementedError("M1-07", "scanDependencies()");
+export function scanDependencies(model: GseObject | GseBlock[]): DependencyScan {
+  const buckets: DependencyBuckets = {
+    Variables: new Set(),
+    Sequences: new Set(),
+    Macros: new Set(),
+  };
+  scanValue(model, buckets);
+  return {
+    Variables: [...buckets.Variables].sort(),
+    Sequences: [...buckets.Sequences].sort(),
+    Macros: [...buckets.Macros].sort(),
+  };
 }
 
 /**
  * sha256 of the canonical CBOR encoding — the identity of a Revision.
- * Revisions are immutable, so this has to be deterministic.
- *
- * @throws NotImplementedError until M1-07.
+ * Revisions are immutable, so this has to be deterministic: canonical CBOR
+ * emits map keys in bytewise order, so key insertion order never moves the
+ * digest (`src/content-hash.ts`).
  */
-export function contentHash(_model: GseObject): string {
-  throw new NotImplementedError("M1-07", "contentHash()");
+export function contentHash(model: GseObject): string {
+  return computeContentHash(model);
 }
