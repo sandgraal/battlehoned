@@ -9,7 +9,9 @@ export { createWorkspaceDatabase, WorkspaceDatabase } from "./db";
 export {
   createCreation,
   createWorkspace,
+  ensureDefaultWorkspace,
   listCreations,
+  renameCreation,
   restoreCreation,
   softDeleteCreation,
 } from "./creations";

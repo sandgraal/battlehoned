@@ -22,6 +22,26 @@ export async function createWorkspace(
   return workspace;
 }
 
+/**
+ * The workspace the UI works in, created on first use. The local app has a
+ * single implicit workspace until an account claims one (cloud sync is M6), so
+ * this returns the earliest-created workspace or makes one. Keeping the lookup
+ * here means components never open a Dexie table themselves.
+ */
+export async function ensureDefaultWorkspace(db: WorkspaceDatabase): Promise<WorkspaceRecord> {
+  return db.transaction("rw", db.workspaces, async () => {
+    const existing = await db.workspaces.orderBy("createdAt").first();
+    if (existing) return existing;
+    const workspace: WorkspaceRecord = {
+      id: newId(),
+      kind: "local",
+      createdAt: nowIso(),
+    };
+    await db.workspaces.add(workspace);
+    return workspace;
+  });
+}
+
 export async function createCreation(
   db: WorkspaceDatabase,
   input: { workspaceId: string; kind: CreationKind; name: string; id?: string },
@@ -36,6 +56,31 @@ export async function createCreation(
   };
   await db.creations.add(creation);
   return creation;
+}
+
+/**
+ * Rename a creation. Only the mutable `name` field changes; the creation's
+ * revisions are immutable and untouched. Whitespace is trimmed; an empty or
+ * whitespace-only name is rejected so the tree never shows a nameless row.
+ * Returns the updated record, or `undefined` if the id is unknown.
+ */
+export async function renameCreation(
+  db: WorkspaceDatabase,
+  creationId: string,
+  name: string,
+): Promise<CreationRecord | undefined> {
+  const trimmed = name.trim();
+  if (trimmed.length === 0) {
+    throw new Error("A creation name cannot be empty.");
+  }
+  return db.transaction("rw", db.creations, async () => {
+    const creation = await db.creations.get(creationId);
+    if (!creation) return undefined;
+    if (creation.name === trimmed) return creation;
+    const updated: CreationRecord = { ...creation, name: trimmed };
+    await db.creations.put(updated);
+    return updated;
+  });
 }
 
 /**

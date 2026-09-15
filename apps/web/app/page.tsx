@@ -1,5 +1,6 @@
 import { CLASS_COLORS } from "@gse/ui-tokens";
 import { CURRENT_GAME_VERSION, specDisplayName } from "@gse/wow-data";
+import Link from "next/link";
 
 import { countSpecs, groupSpecsByClass } from "@/lib/group-specs";
 
@@ -29,6 +30,14 @@ export default function HomePage() {
           can. A &ldquo;priority&rdquo; is weighting decided out of combat, not a decision made
           during it. What this tool can promise is a macro that imports first time, compiles inside
           the game&rsquo;s limits, and does not stall on a spell you have not learned yet.
+        </p>
+        <p className="mt-4">
+          <Link
+            href="/workspace"
+            className="inline-flex items-center rounded-md border border-line bg-surface px-4 py-2 text-sm font-semibold text-fg hover:border-line-strong"
+          >
+            Open your workspace
+          </Link>
         </p>
       </header>
 

@@ -6,6 +6,7 @@ import {
   createCreation,
   createWorkspace,
   listCreations,
+  renameCreation,
   restoreCreation,
   softDeleteCreation,
 } from "./creations";
@@ -75,5 +76,54 @@ describe("creation soft delete", () => {
 
   it("returns undefined for an unknown id", async () => {
     expect(await softDeleteCreation(db, "nope")).toBeUndefined();
+  });
+});
+
+describe("creation rename", () => {
+  let db: WorkspaceDatabase;
+  let workspaceId: string;
+
+  beforeEach(async () => {
+    db = freshDb();
+    workspaceId = (await createWorkspace(db)).id;
+  });
+
+  afterEach(async () => {
+    await db.delete();
+  });
+
+  it("changes only the name and trims whitespace", async () => {
+    const creation = await createCreation(db, { workspaceId, kind: "sequence", name: "Old" });
+    const renamed = await renameCreation(db, creation.id, "  New name  ");
+    expect(renamed?.name).toBe("New name");
+    expect(renamed?.kind).toBe("sequence");
+    expect(renamed?.deletedAt).toBeNull();
+    expect((await db.creations.get(creation.id))?.name).toBe("New name");
+  });
+
+  it("never mutates a stored revision", async () => {
+    const creation = await createCreation(db, { workspaceId, kind: "sequence", name: "Ret" });
+    const saved = await saveRevision(db, {
+      creationId: creation.id,
+      body: fixtureBody(),
+      gameVersion: "12.1.0",
+      gseVersionEmitted: 3300,
+      source: "editor",
+    });
+    const before = await db.revisions.get(saved.revision.id);
+
+    await renameCreation(db, creation.id, "Retribution");
+
+    expect(await db.revisions.get(saved.revision.id)).toEqual(before);
+  });
+
+  it("rejects an empty or whitespace-only name", async () => {
+    const creation = await createCreation(db, { workspaceId, kind: "macro", name: "M" });
+    await expect(renameCreation(db, creation.id, "   ")).rejects.toThrow(/cannot be empty/i);
+    expect((await db.creations.get(creation.id))?.name).toBe("M");
+  });
+
+  it("returns undefined for an unknown id", async () => {
+    expect(await renameCreation(db, "nope", "X")).toBeUndefined();
   });
 });
