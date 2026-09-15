@@ -120,7 +120,7 @@ const LETTERS_AND_DIGITS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ
 describe("legacy 6-bit text (GSE Serialisation.lua:8-198)", () => {
   // `<c>a` puts index(c) in the low six bits of the first byte and zero in
   // the top two, so it decodes to exactly one byte whose value is the index.
-  it.fails.each([...LETTERS_AND_DIGITS].map((c, i): [string, number] => [c, i]))(
+  it.each([...LETTERS_AND_DIGITS].map((c, i): [string, number] => [c, i]))(
     "decodes '%s' as alphabet index %i (M1-04)",
     (character, index) => {
       expect(decodeLegacyBase64(`${character}a`)).toEqual(bytes(index));
@@ -137,20 +137,17 @@ describe("legacy 6-bit text (GSE Serialisation.lua:8-198)", () => {
     expect(decodeLegacyBase64(")a")).toEqual(bytes(63));
   });
 
-  it.fails(
-    "packs little-endian: each character sits above the bits already buffered (M1-04)",
-    () => {
-      // b(1) then b(1) << 6 = 65.
-      expect(decodeLegacyBase64("bb")).toEqual(bytes(65));
-      // bits 0-5 = 1, 6-11 = 0, 12-17 = 1: byte 0 = 1, byte 1 = 1 << 4 = 16.
-      expect(decodeLegacyBase64("bab")).toEqual(bytes(1, 16));
-    },
-  );
+  it("packs little-endian: each character sits above the bits already buffered (M1-04)", () => {
+    // b(1) then b(1) << 6 = 65.
+    expect(decodeLegacyBase64("bb")).toEqual(bytes(65));
+    // bits 0-5 = 1, 6-11 = 0, 12-17 = 1: byte 0 = 1, byte 1 = 1 << 4 = 16.
+    expect(decodeLegacyBase64("bab")).toEqual(bytes(1, 16));
+  });
 
   // n characters carry 6n bits; GSE.decodeB64 emits floor(6n / 8) whole bytes.
   // Rows 3, 4 and 6 straddle a whole 24-bit group. §9 refuses a length of
   // 1 mod 4 (the former rows 1 and 5): graded in legacy-decoder-bounds.test.ts.
-  it.fails.each([
+  it.each([
     [0, []],
     [2, [65]],
     [3, [65, 16]],
@@ -167,7 +164,7 @@ describe("legacy 6-bit text (GSE Serialisation.lua:8-198)", () => {
     },
   );
 
-  it.fails("decodes multi-byte strings, no prefix and no padding (M1-04)", () => {
+  it("decodes multi-byte strings, no prefix and no padding (M1-04)", () => {
     expect(decodeLegacyBase64("EfJxEb")).toEqual(ascii("^1^^"));
     expect(decodeLegacyBase64("EfJxtHuAE5f")).toEqual(ascii("^1^SHi^^"));
     expect(decodeLegacyBase64("aeGadqqb")).toEqual(bytes(0, 1, 2, 3, 4, 5));
@@ -178,7 +175,7 @@ describe("legacy 6-bit text (GSE Serialisation.lua:8-198)", () => {
 // LibCompress.
 
 describe("LibCompress method dispatch (LibCompress.lua:780-814)", () => {
-  it.fails("\\001 store returns everything after the method byte verbatim (M1-04)", () => {
+  it("\\001 store returns everything after the method byte verbatim (M1-04)", () => {
     expect(decompressLibCompress(Uint8Array.from([1, ...ascii("^1^SHi^^")]))).toEqual(
       ascii("^1^SHi^^"),
     );
@@ -188,7 +185,7 @@ describe("LibCompress method dispatch (LibCompress.lua:780-814)", () => {
   // LibCompress `encode` (lines 100-120): codes 1-249 are one byte; 0 and
   // 250-254 are 0xFF then value + 1; 255 and up are 0xFE then two base-255
   // digits, low first, each + 1. `decode` (124-137) inverts it.
-  it.fails.each([
+  it.each([
     ["code 0", "02ff01", [0]],
     ["code 1", "0201", [1]],
     ["code 249", "02f9", [249]],
@@ -202,32 +199,29 @@ describe("LibCompress method dispatch (LibCompress.lua:780-814)", () => {
     },
   );
 
-  it.fails(
-    "\\002 LZW resolves the code equal to the next dictionary index as w + w[1] (M1-04)",
-    () => {
-      // "a" (97), then code 256 before it exists: entry = "a" .. "a" (line 223).
-      expect(decompressLibCompress(hex("0261fe0202"))).toEqual(ascii("aaa"));
-    },
-  );
+  it("\\002 LZW resolves the code equal to the next dictionary index as w + w[1] (M1-04)", () => {
+    // "a" (97), then code 256 before it exists: entry = "a" .. "a" (line 223).
+    expect(decompressLibCompress(hex("0261fe0202"))).toEqual(ascii("aaa"));
+  });
 
-  it.fails("\\002 LZW decodes a LibCompress stream (M1-04)", () => {
+  it("\\002 LZW decodes a LibCompress stream (M1-04)", () => {
     expect(decompressLibCompress(hex(LZW_AB_100))).toEqual(ascii("ab".repeat(100)));
   });
 
-  it.fails("\\003 Huffman decodes a four-symbol stream (M1-04)", () => {
+  it("\\003 Huffman decodes a four-symbol stream (M1-04)", () => {
     // Header (lines 632-636): method 3, symbols - 1 = 3, size 15 as 24-bit LE.
     expect([...hex(HUFFMAN_SMALL).slice(0, 5)]).toEqual([3, 3, 15, 0, 0]);
     expect(decompressLibCompress(hex(HUFFMAN_SMALL))).toEqual(ascii("aaaaaaaabbbbccd"));
   });
 
-  it.fails("\\003 Huffman decodes a 1000-byte two-symbol stream (M1-04)", () => {
+  it("\\003 Huffman decodes a 1000-byte two-symbol stream (M1-04)", () => {
     expect([...hex(HUFFMAN_AAB_1000).slice(0, 5)]).toEqual([3, 1, 0xe8, 0x03, 0]);
     expect(decompressLibCompress(hex(HUFFMAN_AAB_1000))).toEqual(
       ascii("aab".repeat(334).slice(0, 1000)),
     );
   });
 
-  it.fails.each([0, 4, 255])(
+  it.each([0, 4, 255])(
     "throws UnknownCompressionMethodError naming method byte %i (M1-04)",
     (methodByte) => {
       const error = caught(
@@ -240,7 +234,7 @@ describe("LibCompress method dispatch (LibCompress.lua:780-814)", () => {
     },
   );
 
-  it.fails("throws UnknownCompressionMethodError for an empty payload (M1-04)", () => {
+  it("throws UnknownCompressionMethodError for an empty payload (M1-04)", () => {
     // `string_byte("")` is nil: LibCompress reports "Unknown compression method (nil)".
     const error = caught(
       () => decompressLibCompress(new Uint8Array(0)),
@@ -257,14 +251,14 @@ describe("LibCompress output caps", () => {
   ];
 
   // Positive control: the cap is inclusive.
-  it.fails.each(inflating)(
+  it.each(inflating)(
     "%s output of exactly maxOutputBytes decodes (M1-04)",
     (_label, _method, stream, plain) => {
       expect(decompressLibCompress(hex(stream), { maxOutputBytes: 1000 })).toEqual(ascii(plain));
     },
   );
 
-  it.fails.each(inflating)(
+  it.each(inflating)(
     "%s output one byte past maxOutputBytes throws LegacyOutputCapError (M1-04)",
     (label, method, stream) => {
       const error = caught(
@@ -283,32 +277,29 @@ describe("LibCompress output caps", () => {
   // (lines 636, 724-726), so a header over the cap is a stream that would
   // inflate past it. The reference library, fed this body, stops early when
   // input runs out and returns 1009 bytes; the cap must not depend on that.
-  it.fails(
-    "a Huffman header declaring more than maxOutputBytes throws LegacyOutputCapError (M1-04)",
-    () => {
-      const stream = hex(HUFFMAN_AAB_1000);
-      stream.set([0xff, 0xff, 0xff], 2); // declared size 16 777 215
-      const error = caught(
-        () => decompressLibCompress(stream, { maxOutputBytes: 65536 }),
-        LegacyOutputCapError,
-      );
-      expect(error.method).toBe("huffman");
-      expect(error.limit).toBe(65536);
-      expect(error.message).toMatch(/huffman/i);
-      expect(error.message).toMatch(/\b65536\b/);
-    },
-  );
+  it("a Huffman header declaring more than maxOutputBytes throws LegacyOutputCapError (M1-04)", () => {
+    const stream = hex(HUFFMAN_AAB_1000);
+    stream.set([0xff, 0xff, 0xff], 2); // declared size 16 777 215
+    const error = caught(
+      () => decompressLibCompress(stream, { maxOutputBytes: 65536 }),
+      LegacyOutputCapError,
+    );
+    expect(error.method).toBe("huffman");
+    expect(error.limit).toBe(65536);
+    expect(error.message).toMatch(/huffman/i);
+    expect(error.message).toMatch(/\b65536\b/);
+  });
 });
 
 // ---------------------------------------------------------------------------
 // AceSerializer-3.0.
 
 describe("AceSerializer-3.0 tokens (AceSerializer-3.0.lua:136-257)", () => {
-  it.fails("^1 then ^^ with nothing between yields no values (M1-04)", () => {
+  it("^1 then ^^ with nothing between yields no values (M1-04)", () => {
     expect(deserializeAce("^1^^")).toEqual([]);
   });
 
-  it.fails("^S yields a string (M1-04)", () => {
+  it("^S yields a string (M1-04)", () => {
     expect(deserializeAce("^1^SHello^^")).toEqual(["Hello"]);
   });
 
@@ -316,7 +307,7 @@ describe("AceSerializer-3.0 tokens (AceSerializer-3.0.lua:136-257)", () => {
   // (`1.#INF`, `inf`, `-1.#INF`, `-inf`) are now refused, graded in
   // legacy-decoder-ace-rules.test.ts. `1e+20` is no longer graded: whether an
   // exponent-form integer past the safe-integer range is refused is open.
-  it.fails.each([
+  it.each([
     ["70", 70],
     ["0", 0],
     ["-12", -12],
@@ -325,40 +316,40 @@ describe("AceSerializer-3.0 tokens (AceSerializer-3.0.lua:136-257)", () => {
     expect(deserializeAce(`^1^N${text}^^`)).toEqual([value]);
   });
 
-  it.fails("^B and ^b yield true and false, ignoring data after the code (M1-04)", () => {
+  it("^B and ^b yield true and false, ignoring data after the code (M1-04)", () => {
     expect(deserializeAce("^1^B^^")).toEqual([true]);
     expect(deserializeAce("^1^b^^")).toEqual([false]);
     expect(deserializeAce("^1^Bxyz^^")).toEqual([true]);
   });
 
-  it.fails("a top-level ^Z yields null (M1-04)", () => {
+  it("a top-level ^Z yields null (M1-04)", () => {
     expect(deserializeAce("^1^Z^^")).toEqual([null]);
   });
 
-  it.fails("^T ... ^t yields a table whose keys keep their Lua type (M1-04)", () => {
+  it("^T ... ^t yields a table whose keys keep their Lua type (M1-04)", () => {
     const [table] = deserializeAce("^1^T^N1^SAction^S1^SMacro^t^^");
     expect(table).toEqual(lua([1, "Action"], ["1", "Macro"]));
     expect((table as AceTable).get(1)).toBe("Action");
     expect((table as AceTable).get("1")).toBe("Macro");
   });
 
-  it.fails("^T^t is an empty table, and tables nest (M1-04)", () => {
+  it("^T^t is an empty table, and tables nest (M1-04)", () => {
     expect(deserializeAce("^1^T^t^^")).toEqual([lua()]);
     expect(deserializeAce("^1^T^SKeyPress^T^N1^S/startattack^t^t^^")).toEqual([
       lua(["KeyPress", list("/startattack")]),
     ]);
   });
 
-  it.fails("boolean table keys stay booleans (M1-04)", () => {
+  it("boolean table keys stay booleans (M1-04)", () => {
     expect(deserializeAce("^1^T^B^N1^b^N2^t^^")).toEqual([lua([true, 1], [false, 2])]);
   });
 
-  it.fails("ignores data after ^T and ^t (M1-04)", () => {
+  it("ignores data after ^T and ^t (M1-04)", () => {
     expect(deserializeAce("^1^Ttabledata^N1^SA^tend^^")).toEqual([list("A")]);
   });
 
   // DeserializeStringHelper (lines 136-149); the encoder side is 36-52.
-  it.fails.each([
+  it.each([
     ["~@", "\u0000"],
     ["~J", "\n"],
     ["~`", " "],
@@ -370,18 +361,18 @@ describe("AceSerializer-3.0 tokens (AceSerializer-3.0.lua:136-257)", () => {
     expect(deserializeAce(`^1^Sa${escape}b^^`)).toEqual([`a${character}b`]);
   });
 
-  it.fails("ignores control characters and spaces anywhere in the input (M1-04)", () => {
+  it("ignores control characters and spaces anywhere in the input (M1-04)", () => {
     expect(deserializeAce("^1 ^S a b\t\nc ^^")).toEqual(["abc"]);
     expect(deserializeAce("^1^S~`~`^^")).toEqual(["  "]);
   });
 
-  it.fails("returns every top-level value in order and ignores data after ^^ (M1-04)", () => {
+  it("returns every top-level value in order and ignores data after ^^ (M1-04)", () => {
     expect(deserializeAce("^1^SA^N1^B^^")).toEqual(["A", 1, true]);
     expect(deserializeAce("^1^SA^^^Sjunk")).toEqual(["A"]);
     expect(deserializeAce("^1abc^SA^^")).toEqual(["A"]);
   });
 
-  it.fails.each([
+  it.each([
     ["an empty string", "", [/\^1/]],
     ["a missing ^1 header", "^S x^^", [/\^1/]],
     ["a ^2 header", "^2^SA^^", [/\^1/]],
@@ -452,14 +443,11 @@ describe("AceSerializer-3.0 round trip of GSE2 sample-macro structure", () => {
     ),
   );
 
-  it.fails(
-    "parses a GSE2 {name, sequence} record back to the table that was serialised (M1-04)",
-    () => {
-      expect(deserializeAce(GSE2_SAMPLE_ACE)).toEqual([GSE2_SAMPLE]);
-    },
-  );
+  it("parses a GSE2 {name, sequence} record back to the table that was serialised (M1-04)", () => {
+    expect(deserializeAce(GSE2_SAMPLE_ACE)).toEqual([GSE2_SAMPLE]);
+  });
 
-  it.fails("keeps positional macro lines as number keys beside string keys (M1-04)", () => {
+  it("keeps positional macro lines as number keys beside string keys (M1-04)", () => {
     const [record] = deserializeAce(GSE2_SAMPLE_ACE);
     const sequence = (record as AceTable).get(2) as AceTable;
     const version = (sequence.get("MacroVersions") as AceTable).get(1) as AceTable;
@@ -537,7 +525,7 @@ describe("decodeLegacy: 6-bit text, LibCompress, UTF-8, AceSerializer", () => {
     GSEVersion: 3227,
   };
 
-  it.fails("decodes a \\001 store payload with UTF-8 text intact (M1-04)", () => {
+  it("decodes a \\001 store payload with UTF-8 text intact (M1-04)", () => {
     // "Überprüfung" carries bytes 0x9C and 0xBC. AceSerializer strips `%c`,
     // which in the client's C locale is bytes 0-31 and 127 only.
     expect(decodeLegacy(STORE_GSE2_UTF8).value).toEqual(
@@ -545,20 +533,20 @@ describe("decodeLegacy: 6-bit text, LibCompress, UTF-8, AceSerializer", () => {
     );
   });
 
-  it.fails("decodes a \\003 Huffman payload (M1-04)", () => {
+  it("decodes a \\003 Huffman payload (M1-04)", () => {
     const result = decodeLegacy(HUFFMAN_GSE2);
     expect(result.value).toEqual(gse2Record("SAM_FIXTUREBO", "Synthetic", 6));
     expect(result.format).toBe("legacy-gse2");
   });
 
-  it.fails("reports a MacroVersions record as legacy-gse2 with a conversion hint (M1-04)", () => {
+  it("reports a MacroVersions record as legacy-gse2 with a conversion hint (M1-04)", () => {
     const result = decodeLegacy(STORE_GSE2_UTF8);
     expect(result.format).toBe("legacy-gse2");
     expect(result.conversionHint).toBeTypeOf("string");
     expect(result.conversionHint?.trim()).not.toBe("");
   });
 
-  it.fails("does not promote a GSE2 record to the GSE3 model (M1-04)", () => {
+  it("does not promote a GSE2 record to the GSE3 model (M1-04)", () => {
     const result = decodeLegacy(STORE_GSE2_UTF8);
     expect(result).not.toHaveProperty("kind");
     const sequence = (result.value as AceTable).get(2) as AceTable;
@@ -571,7 +559,7 @@ describe("decodeLegacy: 6-bit text, LibCompress, UTF-8, AceSerializer", () => {
   // Negative control for the classification above. §9 (2026-09-14): a
   // legacy-gse3 value is the plain-object GSE model, not the Ace `Map`. Only
   // MetaData is graded; whether `Macros` becomes `Versions` is an open question.
-  it.fails("does not report a MetaData + Macros record as legacy-gse2 (M1-04)", () => {
+  it("does not report a MetaData + Macros record as legacy-gse2 (M1-04)", () => {
     const result = decodeLegacy(STORE_GSE3_LEGACY);
     expect(result.format).toBe("legacy-gse3");
     expect(result.value).not.toBeInstanceOf(Map);
@@ -580,7 +568,7 @@ describe("decodeLegacy: 6-bit text, LibCompress, UTF-8, AceSerializer", () => {
     expect(Array.isArray(result.findings)).toBe(true);
   });
 
-  it.fails("passes maxOutputBytes through to LibCompress, inclusive (M1-04)", () => {
+  it("passes maxOutputBytes through to LibCompress, inclusive (M1-04)", () => {
     expect(decodeLegacy(HUFFMAN_GSE2, { maxOutputBytes: 475 }).format).toBe("legacy-gse2");
     const error = caught(
       () => decodeLegacy(HUFFMAN_GSE2, { maxOutputBytes: 474 }),
@@ -625,7 +613,7 @@ describe("real legacy captures in the fixture index", () => {
     it.todo("a real pre-3.2.28 legacy capture from M0-04 decodes (M1-04)");
   }
 
-  it.fails.each(legacyFixtures)("real legacy capture %s decodes (M1-04)", (file) => {
+  it.each(legacyFixtures)("real legacy capture %s decodes (M1-04)", (file) => {
     const encoded = (legacyFiles[`../fixtures/${file}`] ?? "").replace(/\r?\n$/, "");
     const result = decodeLegacy(encoded);
     expect(result.format).toMatch(/^legacy-/);

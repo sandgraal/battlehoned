@@ -1,19 +1,27 @@
 /**
  * Typed errors for the legacy (pre-3.2.28) decoder.
  *
- * `LegacyDecodeError` is real. The M1-03T seam introduced it (`decode()` routes
- * a string with no `!GSE…!` prefix to `codec/legacy/`), `src/index.ts` exports
- * it, and there is exactly one: every legacy failure is an instance of this
- * class.
+ * There is exactly one `LegacyDecodeError`: the M1-03T seam introduced it
+ * (`decode()` routes a string with no `!GSE…!` prefix to `codec/legacy/`),
+ * `src/index.ts` exports it, and every legacy failure is an instance of this
+ * class or one of the subclasses below.
  *
- * The subclasses are stubs until M1-04: the seam the graders in
- * `tests/legacy-decoder.test.ts` assert against. Each documents the fields and
- * the message content the graders check. Every message stays under 200
- * characters, so attacker text is never echoed at length (`docs/GSE_FORMAT.md`
- * §9, "Legacy decode rules").
+ * Every message stays under 200 characters, so attacker text is never echoed
+ * at length (`docs/GSE_FORMAT.md` §9, "Legacy decode rules"): anything taken
+ * from the input goes through {@link excerpt} first.
  */
-import { NotImplementedError } from "../../errors";
 import type { LibCompressMethod } from "./libcompress";
+
+/** Longest slice of input text an error message may echo. */
+const EXCERPT_CHARS = 32;
+
+/**
+ * `text` cut to at most {@link EXCERPT_CHARS} characters, with an ellipsis
+ * when it was longer. Use for every message that repeats input.
+ */
+export function excerpt(text: string, max = EXCERPT_CHARS): string {
+  return text.length > max ? `${text.slice(0, max)}…` : text;
+}
 
 /** A no-prefix string that the legacy pipeline could not decode. */
 export class LegacyDecodeError extends Error {
@@ -29,17 +37,15 @@ export class LegacyDecodeError extends Error {
  * counted on the string as given, before whitespace normalisation, 6-bit
  * decoding or decompression (`docs/GSE_FORMAT.md` §9).
  *
- * Contract: `name === "LegacyInputSizeError"`; `limit` is the cap in
- * characters (1048576).
- *
- * @throws NotImplementedError until M1-04.
+ * `limit` is the cap in characters (1048576).
  */
 export class LegacyInputSizeError extends LegacyDecodeError {
-  declare readonly limit: number;
+  override name = "LegacyInputSizeError";
+  readonly limit: number;
 
-  constructor(_limit: number) {
-    super("LegacyInputSizeError");
-    throw new NotImplementedError("M1-04", "LegacyInputSizeError");
+  constructor(limit: number) {
+    super(`Legacy export string is longer than the ${limit}-character limit`);
+    this.limit = limit;
   }
 }
 
@@ -48,17 +54,20 @@ export class LegacyInputSizeError extends LegacyDecodeError {
  * produced (`\001` store, `\002` LZW, `\003` Huffman). LibCompress itself
  * answers `"Unknown compression method (<n>)"` (`LibCompress.lua:807-814`).
  *
- * Contract: `name === "UnknownCompressionMethodError"`; `methodByte` is the
- * byte (`undefined` for empty input); the message names the byte in decimal.
- *
- * @throws NotImplementedError until M1-04.
+ * `methodByte` is the byte (`undefined` for empty input); the message names
+ * the byte in decimal.
  */
 export class UnknownCompressionMethodError extends LegacyDecodeError {
-  declare readonly methodByte: number | undefined;
+  override name = "UnknownCompressionMethodError";
+  readonly methodByte: number | undefined;
 
-  constructor(_methodByte: number | undefined) {
-    super("UnknownCompressionMethodError");
-    throw new NotImplementedError("M1-04", "UnknownCompressionMethodError");
+  constructor(methodByte: number | undefined) {
+    super(
+      methodByte === undefined
+        ? "Unknown LibCompress compression method (empty payload)"
+        : `Unknown LibCompress compression method (${methodByte})`,
+    );
+    this.methodByte = methodByte;
   }
 }
 
@@ -69,38 +78,41 @@ export class UnknownCompressionMethodError extends LegacyDecodeError {
  * after allocation; a Huffman header that declares more than the cap is
  * refused before any output.
  *
- * Contract: `name === "LegacyOutputCapError"`; `method` is the LibCompress
- * method that hit the cap; `limit` is the cap in bytes; the message names the
- * method (`LZW`, `Huffman`, case-insensitive) and the limit in decimal.
- *
- * @throws NotImplementedError until M1-04.
+ * `method` is the LibCompress method that hit the cap; `limit` is the cap in
+ * bytes; the message names the method and the limit in decimal.
  */
 export class LegacyOutputCapError extends LegacyDecodeError {
-  declare readonly method: LibCompressMethod;
-  declare readonly limit: number;
+  override name = "LegacyOutputCapError";
+  readonly method: LibCompressMethod;
+  readonly limit: number;
 
-  constructor(_method: LibCompressMethod, _limit: number) {
-    super("LegacyOutputCapError");
-    throw new NotImplementedError("M1-04", "LegacyOutputCapError");
+  constructor(method: LibCompressMethod, limit: number) {
+    super(`LibCompress ${METHOD_LABEL[method]} output would exceed the ${limit}-byte limit`);
+    this.method = method;
+    this.limit = limit;
   }
 }
+
+const METHOD_LABEL: Record<LibCompressMethod, string> = {
+  store: "store",
+  lzw: "LZW",
+  huffman: "Huffman",
+};
 
 /**
  * The AceSerializer-3.0 layer is malformed or over a bound
  * (`AceSerializer-3.0.lua:136-257`, tightened by `docs/GSE_FORMAT.md` §9).
  *
- * Contract: `name === "AceSerializerError"`; the message says what is wrong:
- * `^1` for a missing header, `^^` for a missing terminator, the control code
- * itself (e.g. `^X`), the word "number" plus the offending text for a bad
- * `^N`, the word "table" for a malformed table, "duplicate" for a duplicate
- * table key, and the limit in decimal (`100`, `262144`) for the depth and item
- * caps.
- *
- * @throws NotImplementedError until M1-04.
+ * The message says what is wrong: `^1` for a missing header, `^^` for a
+ * missing terminator, the control code itself (e.g. `^X`), the word "number"
+ * plus the offending text for a bad `^N`, the word "table" for a malformed
+ * table, "duplicate" for a duplicate table key, and the limit in decimal
+ * (`100`, `262144`) for the depth and item caps.
  */
 export class AceSerializerError extends LegacyDecodeError {
-  constructor(_message: string) {
-    super("AceSerializerError");
-    throw new NotImplementedError("M1-04", "AceSerializerError");
+  override name = "AceSerializerError";
+
+  constructor(message: string) {
+    super(message);
   }
 }

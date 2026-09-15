@@ -85,14 +85,14 @@ describe("H2: AceSerializer nesting is capped at 100 and input at 262,144 items"
   // read as a table key with no value, which the library itself refuses
   // ("Invalid AceSerializer control code '^t'") and M4 refuses as a table key.
   // Nesting puts each table at key 1 of its parent.
-  it.fails("100 nested tables decode (M1-04)", () => {
+  it("100 nested tables decode (M1-04)", () => {
     // AceSerializer-3.0 reads the same 100 levels.
     const values = deserializeAce(nestedTablesText(MAX_ACE_DEPTH));
     expect(values).toHaveLength(1);
     expect(depthOf(values[0])).toBe(100);
   });
 
-  it.fails("101 nested tables throw AceSerializerError naming 100 (M1-04)", () => {
+  it("101 nested tables throw AceSerializerError naming 100 (M1-04)", () => {
     // §9; the library reads 101.
     const error = caught(
       () => deserializeAce(nestedTablesText(MAX_ACE_DEPTH + 1)),
@@ -101,59 +101,50 @@ describe("H2: AceSerializer nesting is capped at 100 and input at 262,144 items"
     expect(error.message).toMatch(/\b100\b/);
   });
 
-  it.fails("^1 + ^T x 500,000 + ^^ throws AceSerializerError, never RangeError (M1-04)", () => {
+  it("^1 + ^T x 500,000 + ^^ throws AceSerializerError, never RangeError (M1-04)", () => {
     // The library dies of a Lua stack overflow.
     const input = `^1${"^T".repeat(500_000)}^^`;
     const error = caught(() => deserializeAce(input), AceSerializerError);
     expect(error).not.toBeInstanceOf(RangeError);
   });
 
-  it.fails("262,144 top-level values decode (M1-04)", () => {
+  it("262,144 top-level values decode (M1-04)", () => {
     // §9 (every value is one item). The library dies of a Lua stack overflow.
     const values = deserializeAce(`^1${"^B".repeat(MAX_ACE_ITEMS)}^^`);
     expect(values).toHaveLength(262_144);
     expect(values.every((value) => value === true)).toBe(true);
   });
 
-  it.fails("262,145 top-level values throw AceSerializerError naming 262144 (M1-04)", () => {
+  it("262,145 top-level values throw AceSerializerError naming 262144 (M1-04)", () => {
     const input = `^1${"^B".repeat(MAX_ACE_ITEMS + 1)}^^`;
     const error = caught(() => deserializeAce(input), AceSerializerError);
     expect(error.message).toMatch(/\b262144\b/);
   });
 
-  it.fails(
-    "262,145 empty tables (^1 + ^T^t x 262,145 + ^^) throw the item error in under 1 s (M1-04)",
-    () => {
-      const input = `^1${"^T^t".repeat(MAX_ACE_ITEMS + 1)}^^`;
-      const { error, ms } = timed(() => deserializeAce(input));
-      expect(error).toBeInstanceOf(AceSerializerError);
-      expect((error as Error).message).toMatch(/\b262144\b/);
-      expect(ms).toBeLessThan(1000);
-    },
-  );
+  it("262,145 empty tables (^1 + ^T^t x 262,145 + ^^) throw the item error in under 1 s (M1-04)", () => {
+    const input = `^1${"^T^t".repeat(MAX_ACE_ITEMS + 1)}^^`;
+    const { error, ms } = timed(() => deserializeAce(input));
+    expect(error).toBeInstanceOf(AceSerializerError);
+    expect((error as Error).message).toMatch(/\b262144\b/);
+    expect(ms).toBeLessThan(1000);
+  });
 
-  it.fails(
-    "^T^t x 262,145 with no ^1 header throws AceSerializerError in under 1 s (M1-04)",
-    () => {
-      // The review's literal input. The library refuses it for the header.
-      const input = "^T^t".repeat(MAX_ACE_ITEMS + 1);
-      const { error, ms } = timed(() => deserializeAce(input));
-      expect(error).toBeInstanceOf(AceSerializerError);
-      expect((error as Error).message).toMatch(/\^1/);
-      expect(ms).toBeLessThan(1000);
-    },
-  );
+  it("^T^t x 262,145 with no ^1 header throws AceSerializerError in under 1 s (M1-04)", () => {
+    // The review's literal input. The library refuses it for the header.
+    const input = "^T^t".repeat(MAX_ACE_ITEMS + 1);
+    const { error, ms } = timed(() => deserializeAce(input));
+    expect(error).toBeInstanceOf(AceSerializerError);
+    expect((error as Error).message).toMatch(/\^1/);
+    expect(ms).toBeLessThan(1000);
+  });
 
-  it.fails(
-    "decodeLegacy of LZW text inflating to ^1 + ^T^t x 1,048,575 + ^^ (exactly 4 MiB) throws the item error (M1-04)",
-    () => {
-      // LibCompress r83 inflates the stream to exactly these 4,194,304 bytes;
-      // the library's Deserialize then dies of a Lua stack overflow.
-      const error = caught(() => decodeLegacy(itemsText()), AceSerializerError);
-      expect(error).not.toBeInstanceOf(LegacyOutputCapError);
-      expect(error.message).toMatch(/\b262144\b/);
-    },
-  );
+  it("decodeLegacy of LZW text inflating to ^1 + ^T^t x 1,048,575 + ^^ (exactly 4 MiB) throws the item error (M1-04)", () => {
+    // LibCompress r83 inflates the stream to exactly these 4,194,304 bytes;
+    // the library's Deserialize then dies of a Lua stack overflow.
+    const error = caught(() => decodeLegacy(itemsText()), AceSerializerError);
+    expect(error).not.toBeInstanceOf(LegacyOutputCapError);
+    expect(error.message).toMatch(/\b262144\b/);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -162,7 +153,7 @@ describe("M2: ^S escapes follow AceSerializer-3.0@88e0a173 exactly", () => {
   // DeserializeStringHelper (lines 136-149): `~` then a byte below `z` yields
   // byte - 64; `~z`, `~{`, `~|`, `~}` yield 30, 127, 126, 94; anything else is
   // an error. The library errors on every row here.
-  it.fails.each<[string, string]>([
+  it.each<[string, string]>([
     ["~!", "~!"],
     ["~?", "~?"],
     ["~~", "~~"],
@@ -172,7 +163,7 @@ describe("M2: ^S escapes follow AceSerializer-3.0@88e0a173 exactly", () => {
     caught(() => deserializeAce(`^1^Sa${escape}b^^`), AceSerializerError);
   });
 
-  it.fails.each<[string, string]>([
+  it.each<[string, string]>([
     ["~a", "!"],
     ["~y", "9"],
   ])(
@@ -182,7 +173,7 @@ describe("M2: ^S escapes follow AceSerializer-3.0@88e0a173 exactly", () => {
     },
   );
 
-  it.fails("an escaped caret (~}) never opens a token (M1-04)", () => {
+  it("an escaped caret (~}) never opens a token (M1-04)", () => {
     // The library splits tokens on `^` before it unescapes.
     expect(deserializeAce("^1^Sa~}T^^")).toEqual(["a^T"]);
     expect(deserializeAce("^1^Sa~}~}b^N1^^")).toEqual(["a^^b", 1]);
@@ -195,7 +186,7 @@ describe("M3: ^N accepts only finite decimal numbers; ^F is supported and finite
   // §9. Under Lua 5.4 the library also accepts 1e309 and -1e309 (as infinities),
   // 9007199254740992 and 9007199254740993 (both as 2^53), 0x10 (16) and the
   // four infinity spellings; it refuses the rest.
-  it.fails.each([
+  it.each([
     "NaN",
     "nan",
     "Infinity",
@@ -217,7 +208,7 @@ describe("M3: ^N accepts only finite decimal numbers; ^F is supported and finite
     expect(error.message).toMatch(/number/i);
   });
 
-  it.fails.each<[string, number]>([
+  it.each<[string, number]>([
     ["9007199254740991", Number.MAX_SAFE_INTEGER],
     ["-9007199254740991", Number.MIN_SAFE_INTEGER],
     ["1.5e+3", 1500],
@@ -226,17 +217,17 @@ describe("M3: ^N accepts only finite decimal numbers; ^F is supported and finite
     expect(deserializeAce(`^1^N${text}^^`)).toEqual([value]);
   });
 
-  it.fails("^N-0 as a value keeps -0 (M1-04)", () => {
+  it("^N-0 as a value keeps -0 (M1-04)", () => {
     // §9, and the client's Lua 5.1 double; Lua 5.4 would read integer 0.
     const [value] = deserializeAce("^1^N-0^^");
     expect(Object.is(value, -0)).toBe(true);
   });
 
-  it.fails("^F1^f-1 yields 0.5 (M1-04)", () => {
+  it("^F1^f-1 yields 0.5 (M1-04)", () => {
     expect(deserializeAce("^1^F1^f-1^^")).toEqual([0.5]);
   });
 
-  it.fails.each<[string, string]>([
+  it.each<[string, string]>([
     ["^F0^f99999 (0 x 2^99999 is NaN in the library)", "^1^F0^f99999^^"],
     ["^F1^f99999 (Infinity in the library)", "^1^F1^f99999^^"],
     ["^F1 with no ^f", "^1^F1^^"],
@@ -251,7 +242,7 @@ describe("M3: ^N accepts only finite decimal numbers; ^F is supported and finite
 describe("M4: duplicate table keys and table keys are refused", () => {
   // §9. The library keeps the last value for every duplicate and accepts a
   // table as a key.
-  it.fails.each<[string, string]>([
+  it.each<[string, string]>([
     ["A twice", "^1^T^SA^N1^SA^N2^t^^"],
     ["1 and 1.0", "^1^T^N1^SA^N1.0^SB^t^^"],
     ["0 and -0", "^1^T^N0^SA^N-0^SB^t^^"],
@@ -264,7 +255,7 @@ describe("M4: duplicate table keys and table keys are refused", () => {
     },
   );
 
-  it.fails("a table used as a key throws AceSerializerError (M1-04)", () => {
+  it("a table used as a key throws AceSerializerError (M1-04)", () => {
     caught(() => deserializeAce("^1^T^T^t^SA^t^^"), AceSerializerError);
   });
 });
@@ -273,12 +264,12 @@ describe("M4: duplicate table keys and table keys are refused", () => {
 
 describe("M5: error messages stay under 200 characters", () => {
   // The library echoes the whole offending text (a 10,095-character message for the first row).
-  it.fails("a 10,001-character bad ^N produces a short message naming a number (M1-04)", () => {
+  it("a 10,001-character bad ^N produces a short message naming a number (M1-04)", () => {
     const error = caught(() => deserializeAce(`^1^N${"9".repeat(10_000)}x^^`), AceSerializerError);
     expect(error.message).toMatch(/number/i);
   });
 
-  it.fails("^X followed by 10,000 characters produces a short message naming ^X (M1-04)", () => {
+  it("^X followed by 10,000 characters produces a short message naming ^X (M1-04)", () => {
     const error = caught(() => deserializeAce(`^1^X${"A".repeat(10_000)}^^`), AceSerializerError);
     expect(error.message).toMatch(/\^X/);
   });
@@ -288,7 +279,7 @@ describe("M5: error messages stay under 200 characters", () => {
 
 describe("L2: structural errors", () => {
   // The library refuses every one of these.
-  it.fails.each<[string, string]>([
+  it.each<[string, string]>([
     ["a top-level ^t", "^1^t^^"],
     ["a ^t after a value", "^1^SA^t^^"],
     ["a table key with no value", "^1^T^N1^t^^"],
@@ -300,7 +291,7 @@ describe("L2: structural errors", () => {
 
   // The library deserializes each of these; §9 and the record shape
   // (`GSE.EncodeMessage({name, sequence})`) require one table.
-  it.fails.each<[string, string]>([
+  it.each<[string, string]>([
     ["a lone string", "^1^SHello^^"],
     ["a lone nil", "^1^Z^^"],
     ["no value", "^1^^"],

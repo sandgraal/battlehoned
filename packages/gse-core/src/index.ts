@@ -21,7 +21,18 @@ export {
   SizeLimitError,
   UnknownPrefixError,
 } from "./codec/gse3";
-export { LegacyDecodeError } from "./codec/legacy/index";
+export {
+  AceSerializerError,
+  decodeLegacy,
+  LegacyDecodeError,
+  LegacyInputSizeError,
+  LegacyOutputCapError,
+  UnknownCompressionMethodError,
+  type LegacyDecodeOptions,
+  type LegacyDecodeResult,
+  type LegacyFormat,
+  type LegacyGseModel,
+} from "./codec/legacy/index";
 export * from "./schema";
 export * from "./compiler";
 export * from "./translate";

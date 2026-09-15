@@ -118,77 +118,65 @@ describe("control (already satisfied): H1 inputs", () => {
 });
 
 describe("H1: the Ace layer keeps __proto__, constructor and prototype as ordinary Map entries", () => {
-  it.fails("deserializeAce returns one Map with the three keys and no pollution (M1-04)", () => {
+  it("deserializeAce returns one Map with the three keys and no pollution (M1-04)", () => {
     const values = withoutPollution(() => deserializeAce(REVIEW_POLLUTER_TEXT));
     expect(values).toHaveLength(1);
     expectPolluterMap(values[0]);
   });
 
-  it.fails(
-    "deserializeAce keeps the same Map inside a GSE2 record's MacroVersions.1.KeyPress (M1-04)",
-    () => {
-      const [record] = withoutPollution(() => deserializeAce(GSE2_POLLUTED));
-      expectPolluterMap(keyPressOf(record));
-    },
-  );
+  it("deserializeAce keeps the same Map inside a GSE2 record's MacroVersions.1.KeyPress (M1-04)", () => {
+    const [record] = withoutPollution(() => deserializeAce(GSE2_POLLUTED));
+    expectPolluterMap(keyPressOf(record));
+  });
 
-  it.fails(
-    "decodeLegacy leaves a legacy-gse2 value unpromoted, KeyPress still that Map (M1-04)",
-    () => {
-      const result = withoutPollution(() => decodeLegacy(storeText(GSE2_POLLUTED)));
-      expect(result.format).toBe("legacy-gse2");
-      expectPolluterMap(keyPressOf(result.value));
-    },
-  );
+  it("decodeLegacy leaves a legacy-gse2 value unpromoted, KeyPress still that Map (M1-04)", () => {
+    const result = withoutPollution(() => decodeLegacy(storeText(GSE2_POLLUTED)));
+    expect(result.format).toBe("legacy-gse2");
+    expectPolluterMap(keyPressOf(result.value));
+  });
 });
 
 describe("H1: legacy-gse3 becomes the plain-object model with ADR-0011 applied", () => {
-  it.fails(
-    "MetaData.__proto__ and Versions.1.Actions.0.__proto__ are dropped with W_PROTO_KEY_DROPPED; constructor is kept as own data (M1-04)",
-    () => {
-      const result = withoutPollution(() => decodeLegacy(storeText(GSE3_POLLUTED)));
-      expect(result.format).toBe("legacy-gse3");
+  it("MetaData.__proto__ and Versions.1.Actions.0.__proto__ are dropped with W_PROTO_KEY_DROPPED; constructor is kept as own data (M1-04)", () => {
+    const result = withoutPollution(() => decodeLegacy(storeText(GSE3_POLLUTED)));
+    expect(result.format).toBe("legacy-gse3");
 
-      const model = result.value as Record<string, unknown>;
-      expect(model).not.toBeInstanceOf(Map);
-      expect(Object.getPrototypeOf(model)).toBe(Object.prototype);
+    const model = result.value as Record<string, unknown>;
+    expect(model).not.toBeInstanceOf(Map);
+    expect(Object.getPrototypeOf(model)).toBe(Object.prototype);
 
-      const metaData = model["MetaData"] as Record<string, unknown>;
-      expect(Object.getPrototypeOf(metaData)).toBe(Object.prototype);
-      expect(Object.hasOwn(metaData, "__proto__")).toBe(false);
-      expect(metaData["Name"]).toBe("SAM_FIXTURE");
-      const constructorValue: unknown = Object.getOwnPropertyDescriptor(
-        metaData,
-        "constructor",
-      )?.value;
-      expect(constructorValue).toEqual({ prototype: { polluted: true } });
-      expect(Object.getPrototypeOf(constructorValue)).toBe(Object.prototype);
-      expect(Object.hasOwn(constructorValue as object, "prototype")).toBe(true);
+    const metaData = model["MetaData"] as Record<string, unknown>;
+    expect(Object.getPrototypeOf(metaData)).toBe(Object.prototype);
+    expect(Object.hasOwn(metaData, "__proto__")).toBe(false);
+    expect(metaData["Name"]).toBe("SAM_FIXTURE");
+    const constructorValue: unknown = Object.getOwnPropertyDescriptor(
+      metaData,
+      "constructor",
+    )?.value;
+    expect(constructorValue).toEqual({ prototype: { polluted: true } });
+    expect(Object.getPrototypeOf(constructorValue)).toBe(Object.prototype);
+    expect(Object.hasOwn(constructorValue as object, "prototype")).toBe(true);
 
-      const version = (model["Versions"] as Record<string, unknown>)["1"] as Record<
-        string,
-        unknown
-      >;
-      const actions = version["Actions"];
-      expect(Array.isArray(actions)).toBe(true);
-      const action = (actions as Record<string, unknown>[])[0] as Record<string, unknown>;
-      expect(Object.getPrototypeOf(action)).toBe(Object.prototype);
-      expect(Object.hasOwn(action, "__proto__")).toBe(false);
-      expect(action["macro"]).toBe("/startattack");
+    const version = (model["Versions"] as Record<string, unknown>)["1"] as Record<string, unknown>;
+    const actions = version["Actions"];
+    expect(Array.isArray(actions)).toBe(true);
+    const action = (actions as Record<string, unknown>[])[0] as Record<string, unknown>;
+    expect(Object.getPrototypeOf(action)).toBe(Object.prototype);
+    expect(Object.hasOwn(action, "__proto__")).toBe(false);
+    expect(action["macro"]).toBe("/startattack");
 
-      const dropped = result.findings.filter((finding) => finding.ruleId === "W_PROTO_KEY_DROPPED");
-      expect(dropped.map((finding) => finding.path).sort()).toEqual([
-        "MetaData.__proto__",
-        "Versions.1.Actions.0.__proto__",
-      ]);
-      for (const finding of dropped) {
-        expect(finding.severity).toBe("warning");
-        expect(finding).not.toHaveProperty("blockPath");
-      }
-    },
-  );
+    const dropped = result.findings.filter((finding) => finding.ruleId === "W_PROTO_KEY_DROPPED");
+    expect(dropped.map((finding) => finding.path).sort()).toEqual([
+      "MetaData.__proto__",
+      "Versions.1.Actions.0.__proto__",
+    ]);
+    for (const finding of dropped) {
+      expect(finding.severity).toBe("warning");
+      expect(finding).not.toHaveProperty("blockPath");
+    }
+  });
 
-  it.fails.each<[string, string]>([
+  it.each<[string, string]>([
     ["legacy-gse3", gse3Pairs()],
     ["legacy-gse2", gse2Pairs()],
   ])(
@@ -202,7 +190,7 @@ describe("H1: legacy-gse3 becomes the plain-object model with ADR-0011 applied",
     },
   );
 
-  it.fails.each<[string, string]>([
+  it.each<[string, string]>([
     ["both ^N1 and ^S1 as keys", "^N1^Sx^S1^Sy"],
     ["a boolean key", "^B^N1"],
   ])(
