@@ -805,6 +805,10 @@ export const ShippableTemplateSchema = RotationTemplateSchema.superRefine((templ
 export type RotationTemplate = z.infer<typeof RotationTemplateSchema>;
 export type RotationTemplateInput = z.input<typeof RotationTemplateSchema>;
 export type PriorityLine = z.infer<typeof PriorityLineSchema>;
+export type AoeLine = z.infer<typeof AoeLineSchema>;
+export type CooldownLine = z.infer<typeof CooldownLineSchema>;
+export type EveryClickLine = z.infer<typeof EveryClickLineSchema>;
+export type ExcludedLine = z.infer<typeof ExcludedLineSchema>;
 export type Opener = z.infer<typeof OpenerSchema>;
 
 /** Parse a shipped template, throwing a Zod error that names the offending line. */

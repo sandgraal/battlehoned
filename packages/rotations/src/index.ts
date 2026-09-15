@@ -16,6 +16,7 @@ import fury72 from "../templates/72.json" with { type: "json" };
 
 import { parseTemplate, type RotationTemplate } from "./schema";
 
+export * from "./generate";
 export * from "./macro";
 export * from "./schema";
 export * from "./spell-data";

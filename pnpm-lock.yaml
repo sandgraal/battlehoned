@@ -253,6 +253,9 @@ importers:
 
   packages/rotations:
     dependencies:
+      '@gse/core':
+        specifier: workspace:*
+        version: link:../gse-core
       zod:
         specifier: ^4.1.12
         version: 4.6.4
