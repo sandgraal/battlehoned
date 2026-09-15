@@ -241,7 +241,7 @@ importers:
         version: link:../wow-data
       eslint:
         specifier: ^9.39.1
-        version: 9.39.5(supports-color@7.2.0)
+        version: 9.39.5(jiti@2.7.0)(supports-color@7.2.0)
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -264,7 +264,7 @@ importers:
         version: link:../wow-data
       eslint:
         specifier: ^9.39.1
-        version: 9.39.5(supports-color@7.2.0)
+        version: 9.39.5(jiti@2.7.0)(supports-color@7.2.0)
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -273,6 +273,10 @@ importers:
         version: 4.1.11(@types/node@24.13.4)(vite@8.3.0(@types/node@24.13.4)(jiti@2.7.0))
 
   packages/wow-data:
+    dependencies:
+      '@gse/core':
+        specifier: workspace:*
+        version: link:../gse-core
     devDependencies:
       '@gse/eslint-config':
         specifier: workspace:*
@@ -282,7 +286,7 @@ importers:
         version: link:../typescript-config
       eslint:
         specifier: ^9.39.1
-        version: 9.39.5(supports-color@7.2.0)
+        version: 9.39.5(jiti@2.7.0)(supports-color@7.2.0)
       typescript:
         specifier: ^5.9.3
         version: 5.9.3

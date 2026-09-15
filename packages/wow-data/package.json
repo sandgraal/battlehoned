@@ -15,6 +15,9 @@
     "fetch": "node scripts/build-from-wago.ts fetch",
     "generate": "node scripts/build-from-wago.ts generate"
   },
+  "dependencies": {
+    "@gse/core": "workspace:*"
+  },
   "devDependencies": {
     "@gse/eslint-config": "workspace:*",
     "@gse/typescript-config": "workspace:*",

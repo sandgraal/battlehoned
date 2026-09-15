@@ -11,3 +11,5 @@ export * from "./specs";
 
 /** The game version this build of the app treats as current. */
 export const CURRENT_GAME_VERSION = "12.1.0";
+
+export * from "./spell-resolver";
