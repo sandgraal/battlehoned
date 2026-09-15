@@ -141,4 +141,36 @@ describe("WorkspaceView", () => {
     await user.type(screen.getByTestId("create-name"), "Something");
     expect(submit).toBeEnabled();
   });
+
+  it("builds a rotation in the wizard and saves it as a new wizard revision", async () => {
+    const user = userEvent.setup();
+    dbCounter += 1;
+    const db = createWorkspaceDatabase(`ws-view-wizard-${Date.now()}-${dbCounter}`);
+    render(<WorkspaceView makeDb={() => db} />);
+    await screen.findByTestId("tree-empty");
+
+    // Launch the wizard, generate the default bundle (Paladin / Retribution 70).
+    await user.click(screen.getByTestId("wizard-launch"));
+    await screen.findByTestId("wizard-modal");
+    await user.click(screen.getByTestId("wizard-generate"));
+    await screen.findByTestId("wizard-preview");
+
+    // Save it; the modal confirms and the creation appears in the tree.
+    await user.click(screen.getByTestId("wizard-save"));
+    await screen.findByTestId("wizard-saved");
+
+    await waitFor(() => {
+      expect(
+        within(screen.getByTestId("collections-tree")).getByText(/AIO Retribution Paladin 70/),
+      ).toBeInTheDocument();
+    });
+
+    // The store holds exactly one immutable revision, sourced from the wizard.
+    const revisions = await db.revisions.toArray();
+    expect(revisions).toHaveLength(1);
+    const [saved] = revisions;
+    expect(saved!.source).toBe("wizard");
+    expect(saved!.gameVersion).toBe("12.1.0");
+    expect((saved!.body as { MetaData: { SpecID: number } }).MetaData.SpecID).toBe(70);
+  });
 });

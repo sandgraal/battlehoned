@@ -83,6 +83,17 @@ export interface UseWorkspaceResult {
    * updates the creation's `latestRevisionId`.
    */
   saveBody(creationId: string, body: GseObject): Promise<void>;
+  /**
+   * The AIO wizard's save path (M4-01): create a new `sequence` creation and
+   * write `body` as its first immutable revision with `source: "wizard"`,
+   * recording the `gameVersion` the bundle was generated against. Returns the
+   * new creation, or `undefined` before the workspace is open.
+   */
+  saveBundle(input: {
+    name: string;
+    body: GseObject;
+    gameVersion: string;
+  }): Promise<CreationRecord | undefined>;
 }
 
 function errorMessage(cause: unknown): string {
@@ -249,6 +260,29 @@ export function useWorkspace(
     [refresh],
   );
 
+  const saveBundle = useCallback(
+    async (input: { name: string; body: GseObject; gameVersion: string }) => {
+      const db = dbRef.current;
+      const workspaceId = workspaceIdRef.current;
+      if (!db || !workspaceId) return undefined;
+      const creation = await storeCreateCreation(db, {
+        workspaceId,
+        kind: "sequence",
+        name: input.name.trim(),
+      });
+      await storeSaveRevision(db, {
+        creationId: creation.id,
+        body: input.body,
+        gameVersion: input.gameVersion,
+        gseVersionEmitted: EMITTED_GSE_VERSION,
+        source: "wizard",
+      });
+      await refresh();
+      return creation;
+    },
+    [refresh],
+  );
+
   return {
     status,
     error,
@@ -262,5 +296,6 @@ export function useWorkspace(
     loadRevisions,
     loadBody,
     saveBody,
+    saveBundle,
   };
 }

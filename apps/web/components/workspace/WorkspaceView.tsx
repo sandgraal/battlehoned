@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import type { Sequence } from "@gse/core";
 
 import { BlockEditor } from "@/components/editor/BlockEditor";
+import { WizardModal, type WizardSaveInput } from "@/components/wizard/WizardModal";
 import { useWorkspace } from "@/lib/workspace/use-workspace";
 import type { WorkspaceDatabase } from "@/lib/store";
 
@@ -40,6 +41,24 @@ export function WorkspaceView({ makeDb }: WorkspaceViewProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);
   const [exportId, setExportId] = useState<string | null>(null);
+  const [wizardOpen, setWizardOpen] = useState(false);
+
+  // The AIO wizard's save seam (M4-01): wrap the bundle's Sequence model into a
+  // new immutable revision under a fresh creation. Kept additive and distinct
+  // from the import/export seam (M2-04) so a rebase stays trivial.
+  const saveBundle = useCallback(
+    async ({ name, outcome }: WizardSaveInput) => {
+      const creation = await workspace.saveBundle({
+        name,
+        body: outcome.bundle.sequence,
+        gameVersion: outcome.gameVersion,
+      });
+      if (!creation) {
+        throw new Error("The workspace is still opening — try again in a moment.");
+      }
+    },
+    [workspace],
+  );
 
   const openCreation = workspace.active.find((c) => c.id === openId) ?? null;
   const historyCreation = workspace.active.find((c) => c.id === historyId) ?? null;
@@ -117,7 +136,19 @@ export function WorkspaceView({ makeDb }: WorkspaceViewProps) {
         </h2>
         <CreateCreationForm onCreate={workspace.create} />
         <ImportBox onImport={workspace.importCreation} />
+        <div className="lg:col-span-2">
+          <button
+            type="button"
+            data-testid="wizard-launch"
+            onClick={() => setWizardOpen(true)}
+            className="rounded-md border border-line bg-background px-4 py-2 text-sm font-semibold text-fg hover:border-accent"
+          >
+            Build a rotation with the wizard
+          </button>
+        </div>
       </section>
+
+      <WizardModal open={wizardOpen} onClose={() => setWizardOpen(false)} onSave={saveBundle} />
 
       {workspace.status === "loading" ? (
         <p data-testid="workspace-loading" className="text-sm text-fg-muted">
