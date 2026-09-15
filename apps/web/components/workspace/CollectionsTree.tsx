@@ -12,6 +12,8 @@ export interface CollectionsTreeProps {
   onOpen?(id: string): void;
   /** Seam for the revision history/diff view (M2-05); passed through to each row. */
   onViewHistory?(id: string): void;
+  /** Seam for the export panel (M2-04); passed through to each row. */
+  onExport?(id: string): void;
 }
 
 /**
@@ -25,6 +27,7 @@ export function CollectionsTree({
   onDelete,
   onOpen,
   onViewHistory,
+  onExport,
 }: CollectionsTreeProps) {
   if (creations.length === 0) {
     return (
@@ -61,6 +64,7 @@ export function CollectionsTree({
                   onDelete={onDelete}
                   onOpen={onOpen}
                   onViewHistory={onViewHistory}
+                  onExport={onExport}
                 />
               ))}
             </ul>

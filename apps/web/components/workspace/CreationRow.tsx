@@ -19,6 +19,12 @@ export interface CreationRowProps {
    * Undefined hides the button.
    */
   onViewHistory?(id: string): void;
+  /**
+   * Seam for the export panel (M2-04): a separate entry from `onOpen` so
+   * exporting and editing never contend for the same control. Undefined hides
+   * the button.
+   */
+  onExport?(id: string): void;
 }
 
 /**
@@ -32,6 +38,7 @@ export function CreationRow({
   onDelete,
   onOpen,
   onViewHistory,
+  onExport,
 }: CreationRowProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(creation.name);
@@ -123,6 +130,16 @@ export function CreationRow({
         </span>
       )}
       <span className="flex shrink-0 items-center gap-2">
+        {onExport ? (
+          <button
+            type="button"
+            onClick={() => onExport(creation.id)}
+            aria-label={`Export ${creation.name}`}
+            className="rounded-md border border-line px-2 py-1 text-xs text-fg-muted hover:text-fg"
+          >
+            Export
+          </button>
+        ) : null}
         {onViewHistory ? (
           <button
             type="button"

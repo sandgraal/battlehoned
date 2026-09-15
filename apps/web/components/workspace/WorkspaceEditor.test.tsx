@@ -89,6 +89,9 @@ describe("WorkspaceView → block editor seam", () => {
     await user.type(screen.getByTestId("create-name"), "A macro");
     await user.click(screen.getByTestId("create-submit"));
 
+    // Wait for the macro row to render before locating its group; otherwise
+    // `findAllByTestId` can resolve on the pre-existing sequence group alone.
+    await screen.findByText("A macro");
     const macroGroup = (await screen.findAllByTestId("tree-group")).find(
       (g) => g.getAttribute("data-kind") === "macro",
     )!;

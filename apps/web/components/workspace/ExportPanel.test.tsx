@@ -1,0 +1,87 @@
+// @vitest-environment jsdom
+import type { GseObject } from "@gse/core";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { sequenceBody } from "@/lib/io/gse-strings";
+
+import { ExportPanel } from "./ExportPanel";
+
+afterEach(cleanup);
+
+function brokenBody(): GseObject {
+  const long = "/cast " + "A".repeat(300);
+  return {
+    MetaData: { Name: "Broken" },
+    Versions: { 1: { Actions: [{ Type: "Action", type: "macro", macro: long }] } },
+  } as unknown as GseObject;
+}
+
+describe("ExportPanel", () => {
+  it("shows the string, its length, a wrapper and an activation guide", async () => {
+    render(
+      <ExportPanel
+        creationName="Ret single-target"
+        load={async () => sequenceBody()}
+        onClose={() => {}}
+      />,
+    );
+
+    const textarea = (await screen.findByTestId("export-string")) as HTMLTextAreaElement;
+    expect(textarea.value.startsWith("!GSE3!")).toBe(true);
+    expect(screen.getByTestId("export-length")).toHaveTextContent(/characters/i);
+    expect(screen.getByTestId("export-wrapper")).toHaveTextContent(/cannot read/i);
+    expect(screen.getByTestId("export-activation")).toHaveTextContent(/gse/i);
+  });
+
+  it("enables copy and copies the !GSE3! string when the model validates clean", async () => {
+    const user = userEvent.setup();
+    const onCopy = vi.fn();
+    render(
+      <ExportPanel
+        creationName="Ret single-target"
+        load={async () => sequenceBody()}
+        onClose={() => {}}
+        onCopy={onCopy}
+      />,
+    );
+
+    const copy = await screen.findByTestId("export-copy");
+    expect(copy).toBeEnabled();
+    await user.click(copy);
+    expect(onCopy).toHaveBeenCalledOnce();
+    expect(String(onCopy.mock.calls[0]?.[0]).startsWith("!GSE3!")).toBe(true);
+    expect(await screen.findByTestId("export-copied")).toBeInTheDocument();
+  });
+
+  it("disables copy while the model has a validation error", async () => {
+    const onCopy = vi.fn();
+    render(
+      <ExportPanel
+        creationName="Broken"
+        load={async () => brokenBody()}
+        onClose={() => {}}
+        onCopy={onCopy}
+      />,
+    );
+
+    const copy = await screen.findByTestId("export-copy");
+    expect(copy).toBeDisabled();
+    expect(screen.getByTestId("export-blocked")).toBeInTheDocument();
+  });
+
+  it("shows an empty state when the creation has no saved revision", async () => {
+    render(<ExportPanel creationName="Fresh" load={async () => null} onClose={() => {}} />);
+    expect(await screen.findByTestId("export-empty")).toBeInTheDocument();
+  });
+
+  it("closes when the close button is clicked", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<ExportPanel creationName="Ret" load={async () => sequenceBody()} onClose={onClose} />);
+    await screen.findByTestId("export-string");
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+  });
+});

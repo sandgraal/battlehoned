@@ -10,6 +10,8 @@ import type { WorkspaceDatabase } from "@/lib/store";
 
 import { CollectionsTree } from "./CollectionsTree";
 import { CreateCreationForm } from "./CreateCreationForm";
+import { ExportPanel } from "./ExportPanel";
+import { ImportBox } from "./ImportBox";
 import { RevisionHistoryPanel } from "./RevisionHistoryPanel";
 import { TrashList } from "./TrashList";
 
@@ -37,9 +39,17 @@ export function WorkspaceView({ makeDb }: WorkspaceViewProps) {
   const workspace = useWorkspace(makeDb);
   const [openId, setOpenId] = useState<string | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);
+  const [exportId, setExportId] = useState<string | null>(null);
 
   const openCreation = workspace.active.find((c) => c.id === openId) ?? null;
   const historyCreation = workspace.active.find((c) => c.id === historyId) ?? null;
+  const exportCreation = workspace.active.find((c) => c.id === exportId) ?? null;
+
+  const loadExportBody = useCallback(async () => {
+    if (!exportId) return null;
+    const body = await workspace.loadBody(exportId);
+    return body ?? null;
+  }, [exportId, workspace]);
 
   const loadBody = useCallback(async () => {
     if (!openId) return null;
@@ -101,11 +111,12 @@ export function WorkspaceView({ makeDb }: WorkspaceViewProps) {
         </p>
       </header>
 
-      <section aria-labelledby="create-heading" className="mb-8">
+      <section aria-labelledby="create-heading" className="mb-8 grid gap-4 lg:grid-cols-2">
         <h2 id="create-heading" className="sr-only">
-          Create
+          Create or import
         </h2>
         <CreateCreationForm onCreate={workspace.create} />
+        <ImportBox onImport={workspace.importCreation} />
       </section>
 
       {workspace.status === "loading" ? (
@@ -136,8 +147,19 @@ export function WorkspaceView({ makeDb }: WorkspaceViewProps) {
               onDelete={workspace.remove}
               onOpen={setOpenId}
               onViewHistory={setHistoryId}
+              onExport={setExportId}
             />
           </section>
+          {exportCreation ? (
+            <section aria-labelledby="export-heading">
+              <ExportPanel
+                key={exportCreation.id}
+                creationName={exportCreation.name}
+                load={loadExportBody}
+                onClose={() => setExportId(null)}
+              />
+            </section>
+          ) : null}
           {historyCreation ? (
             <section aria-labelledby="revision-history-heading">
               <RevisionHistoryPanel

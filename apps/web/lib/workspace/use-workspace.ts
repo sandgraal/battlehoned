@@ -37,8 +37,16 @@ import {
   type RevisionRecord,
   type WorkspaceDatabase,
 } from "@/lib/store";
+import { analyzeImport, type ImportFailure } from "@/lib/io/import-gse";
 
 export type WorkspaceStatus = "loading" | "ready" | "error";
+
+/**
+ * The result of importing a pasted export string: either the failure the box
+ * surfaces, or the new creation the import produced.
+ */
+export type ImportCreationResult =
+  ImportFailure | { ok: true; creation: CreationRecord; findingCount: number };
 
 export interface UseWorkspaceResult {
   status: WorkspaceStatus;
@@ -48,6 +56,14 @@ export interface UseWorkspaceResult {
   /** Soft-deleted creations, sorted by name — the trash. */
   trashed: CreationRecord[];
   create(input: { kind: CreationKind; name: string }): Promise<CreationRecord | undefined>;
+  /**
+   * Import a pasted export string (M2-04): decode with `@gse/core`, and on
+   * success create a creation and save its body as the first immutable revision
+   * with `source: "import"`. Every unknown key the decoder preserved is stored
+   * verbatim. A decode failure returns the categorised `ImportFailure` and
+   * writes nothing.
+   */
+  importCreation(raw: string): Promise<ImportCreationResult>;
   rename(id: string, name: string): Promise<void>;
   remove(id: string): Promise<void>;
   restore(id: string): Promise<void>;
@@ -139,6 +155,39 @@ export function useWorkspace(
     [refresh],
   );
 
+  const importCreation = useCallback(
+    async (raw: string): Promise<ImportCreationResult> => {
+      const db = dbRef.current;
+      const workspaceId = workspaceIdRef.current;
+      if (!db || !workspaceId) {
+        return {
+          ok: false,
+          category: "malformed",
+          message: "The workspace is not open yet — try again in a moment.",
+          needsAttention: false,
+        };
+      }
+      const outcome = analyzeImport(raw);
+      if (!outcome.ok) return outcome;
+
+      const creation = await storeCreateCreation(db, {
+        workspaceId,
+        kind: outcome.kind,
+        name: outcome.name,
+      });
+      await storeSaveRevision(db, {
+        creationId: creation.id,
+        body: outcome.body,
+        gameVersion: CURRENT_GAME_VERSION,
+        gseVersionEmitted: EMITTED_GSE_VERSION,
+        source: "import",
+      });
+      await refresh();
+      return { ok: true, creation, findingCount: outcome.findings.length };
+    },
+    [refresh],
+  );
+
   const rename = useCallback(
     async (id: string, name: string) => {
       const db = dbRef.current;
@@ -206,6 +255,7 @@ export function useWorkspace(
     active,
     trashed,
     create,
+    importCreation,
     rename,
     remove,
     restore,
