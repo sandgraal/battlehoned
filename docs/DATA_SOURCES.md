@@ -207,8 +207,11 @@ Given `SpecID` S (e.g. `70` = Retribution):
    fixtures record the row's origin (`class-baseline`, `spec`, `talent`,
    `hero-talent`). Reference implementation:
    `packages/rotations/scripts/extract_spell_fixture.py`, which imports the
-   step 1–6 functions unchanged; M3-01 moves the join into the wow-data
-   generator.
+   step 1–6 functions unchanged. The talent-tree join is **M3-02's** scope,
+   not M3-01's (conductor ruling 2026-09-15, PR #55 review): the M3-01
+   five-file layout (plan §7, `packages/wow-data/data/README.md`) has no
+   home for per-node evidence, so M3-01 built the class-baseline/spec
+   derivation and left the join to M3-02.
 10. **Talent unlock evidence (found 2026-09-14, M3-03 review, build
     12.1.0.69814).** Keep it; do not null it. `SpellLevels` rows exist for many
     talent spells, but they are talent-UI preview values, not level gates

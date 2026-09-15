@@ -68,7 +68,14 @@ regressions. Newly found bypass tricks are recorded here as known limits,
 not tickets, unless an agent trips over one in real work (H-01 tracks the
 ones already filed). Known limit: an empty expansion in front of the
 command word (`$@git …`, `$X rm …`) hides the command from the guard
-(PR #25 security review, 2026-09-14).
+(PR #25 security review, 2026-09-14). Known limits (H-01, accepted
+2026-09-15 under the tripwire-not-boundary decision): an
+`awk 'BEGIN{print > "AGENTS.md"}'` redirection is not inspected, and
+`xargs -I{} cp {} AGENTS.md` hides the write target in the replacement
+string — each can reach a protected path. The `python -c` / `node -e` /
+`perl -e` / heredoc-interpreter class is the paragraph below. All are
+accepted, not fixed: the Edit/Write path guard, CI, and the owner-applied
+branch ruleset with CODEOWNERS review on harness paths are the boundary.
 
 The shell guard inspects redirects, `tee`, `sed -i`, `cp`, `mv`, `rm`,
 `git rm`/`mv`/`checkout`/`restore`, and `install`, including inside `$(…)`

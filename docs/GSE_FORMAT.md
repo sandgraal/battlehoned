@@ -449,9 +449,13 @@ whether conversion reports findings beyond ADR-0011's. Also decided 2026-09-14 (
 - The first LZW code must be a literal byte below 256.
 - In a table converted to a modelled object, a numeric key and a string key
   naming the same field, or a boolean key, are refused.
-- Conversion never drops a table entry silently. An `Actions` or `Versions`
-  table with a key gap, a string key, or a non-integer key is refused as a
-  `LegacyDecodeError`.
+- Conversion never drops a table entry silently. An `Actions` array or an
+  If-branch (`[1]`/`[2]`) with a key gap or a string key is refused as a
+  `LegacyDecodeError`. A `Versions` record may be **sparse** (§2 —
+  `{1,3}` → `{"1","3"}` is legal, not a gap); a non-integer or `__proto__`
+  `Versions` key is still refused. (Corrected 2026-09-15, M1-04 review: the
+  earlier wording refused a `Versions` key gap, contradicting §2's
+  sparse-legal `Versions`.)
 - `conversionHint` stays under 200 characters. The Ace layer returns `Map`s, so `__proto__`,
 `constructor` and `prototype` are ordinary entries there; ADR-0011 applies when
 a legacy value becomes the GSE model (`W_PROTO_KEY_DROPPED` at the §9 path, and

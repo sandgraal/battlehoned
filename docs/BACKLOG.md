@@ -101,7 +101,7 @@ For each, either refuse the known interpreters when their script names a protect
 
 **Acceptance:** each gap has a test or a documented decision in `CLAUDE.md` "Known hook gaps"; the ruleset and CODEOWNERS are applied by the owner.
 
-## [ ] M1-01 — Schema and lossless model [IMPL]
+## [x] M1-01 — Schema and lossless model [IMPL]
 **Size:** M · **Depends on:** M1-01T (graders merged)
 
 Implement the schemas and model helpers to flip every M1-01T grader.
@@ -122,7 +122,7 @@ Graders for `codec/cbor.ts`: integer map keys encoded as major-0 (byte inspectio
 
 **Acceptance:** as M1-01T.
 
-## [ ] M1-02 — CBOR codec [IMPL]
+## [x] M1-02 — CBOR codec [IMPL]
 **Size:** M · **Depends on:** M1-02T (graders merged), M1-01
 
 **Hardening notes** (non-blocking; from the M1-02T security re-review, PR #16; formerly M1-02T2). The security review of this ticket probes these once against the implementation:
@@ -143,7 +143,7 @@ Graders for `codec/gse3.ts`: `decode` strips exactly six prefix chars; raw DEFLA
 
 **Acceptance:** as M1-01T.
 
-## [ ] M1-03 — `!GSE3!` codec [IMPL]
+## [x] M1-03 — `!GSE3!` codec [IMPL]
 **Size:** M · **Depends on:** M1-03T (graders merged), M1-02, M1-07 (encode populates `Dependencies` with the scanner)
 
 **Hardening notes** (non-blocking; from the M1-03T security re-review, PR #17; formerly M1-03T2). The security review of this ticket probes these once through `decode()`:
@@ -166,7 +166,7 @@ Graders for `codec/legacy/`: 6-bit alphabet decode (index 0 = `a`, `(`/`)` at 62
 
 **Acceptance:** as M1-01T.
 
-## [ ] M1-04 — Legacy decoder [IMPL]
+## [x] M1-04 — Legacy decoder [IMPL]
 **Size:** L · **Depends on:** M1-04T (graders merged), M1-01
 
 **Hardening notes** (non-blocking; from the M1-04T round-2 re-reviews, PR #24; formerly M1-04T2). The security review of this ticket probes these once against the implementation:
@@ -191,7 +191,7 @@ Hand-written expected step lists (not computed), mirroring current GSE `Storage.
 
 **Acceptance:** as M1-01T.
 
-## [ ] M1-05 — Compiler simulator [IMPL]
+## [x] M1-05 — Compiler simulator [IMPL]
 **Size:** L · **Depends on:** M1-05T (graders merged), M1-01
 
 **Acceptance:** all M1-05T graders flipped; `make test-core` green.
@@ -205,14 +205,14 @@ One `it.each` row per rule id in `docs/MACRO_CONVENTIONS.md` §4 with a minimal 
 
 **Acceptance:** as M1-01T.
 
-## [ ] M1-06 — Validator [IMPL]
+## [x] M1-06 — Validator [IMPL]
 **Size:** L · **Depends on:** M1-06T (graders merged), M1-05
 
 **Acceptance:** all M1-06T graders flipped; every rule id in the doc is implemented and no undocumented id exists (a test greps the doc).
 
 ---
 
-## [ ] M1-07 — Spell resolver interface and dependency scanner
+## [x] M1-07 — Spell resolver interface and dependency scanner
 **Size:** S · **Depends on:** M1-01
 
 `translate/SpellResolver` interface (`nameOf`, `idOf`, `iconOf`, `knownAt(specId, level)`) with an in-memory test implementation; `scanDependencies` with the three GSE patterns and Embed collection; `contentHash` over canonical CBOR.
@@ -230,7 +230,7 @@ Collections per `docs/GSE_FORMAT.md` §3 (name-keyed raw tables, `ElementCount`,
 
 ---
 
-## [ ] M1-09 — Lint guardrails against prototype-pollution copy patterns
+## [x] M1-09 — Lint guardrails against prototype-pollution copy patterns
 **Size:** S · **Depends on:** M0-02
 
 ADR-0011 consequence. Add ESLint rules (in `packages/eslint-config`, applied to `apps/web` and `packages/**`) that forbid, for GSE model objects, the copy patterns the M1-01T security review showed replace a prototype or pollute `Object.prototype`: `Object.assign` with a `{}` target, `for…in` key copies into a fresh object, deep-merge libraries (`lodash.merge`, `deepmerge`, `merge-deep` via `no-restricted-imports`), and JSX spread of a whole model object. Also forbid hand-written recursive copies or merges of model objects that assign keys by bracket (`t[k] = …` inside recursion over `Object.keys`/`Object.entries`/`for…of` entries), which pollute through a kept `constructor.prototype` payload (ADR-0011 third amendment); the safe alternative is `@gse/core`'s `cloneModel`/`mergeModel` (M1-01, hardening note 3). Allow object spread, `Object.fromEntries`, `structuredClone`, and `Object.defineProperty`. Each rule message cites ADR-0011 and names the safe alternative.
@@ -278,7 +278,7 @@ Per-click attempted lines at a chosen level and click rate, dormant lines highli
 
 Resolve every **verify** tag in `docs/DATA_SOURCES.md` and the column/join details for "spells for spec S at level N". Output: updated doc with dated evidence, and a sample derivation for one spec checked against known unlock levels.
 
-## [ ] M3-01 — wago.tools pipeline
+## [x] M3-01 — wago.tools pipeline
 **Size:** L · **Depends on:** M3-00, M0-02
 
 `scripts/build-from-wago.ts` → `data/12.1.0/`; explicit cached fetch; committed output; generator tests.
@@ -291,7 +291,7 @@ Resolve every **verify** tag in `docs/DATA_SOURCES.md` and the column/join detai
 
 Retribution (70), Fury (72), Fire (63) from the GSE sample macros with provenance per line.
 
-## [ ] M3-03F — Rotation template follow-ups from the M3-03 reviews
+## [x] M3-03F — Rotation template follow-ups from the M3-03 reviews
 **Size:** S · **Depends on:** M3-03
 
 Non-blocking follow-ups from the final M3-03 reviews (PR #27), trimmed on 2026-09-14 to what a player would notice:
@@ -335,7 +335,7 @@ Dropped on 2026-09-14: the macro-line scanner and combat-claim regex edge cases 
 
 # M5 — AI assist
 
-## [ ] M5-01 — AI server route foundation
+## [x] M5-01 — AI server route foundation
 **Size:** M · **Depends on:** M0-02
 
 Env validation, rate limiting, prompt caching, model constant, request caps, no-PII logging; a health route.
