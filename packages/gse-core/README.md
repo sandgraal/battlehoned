@@ -23,6 +23,13 @@ ticket has not landed throws `NotImplementedError` naming it:
 | `validate`         | M1-06 (shipped)  |
 | `scanDependencies` | M1-07 (shipped)  |
 | `contentHash`      | M1-07 (shipped)  |
+| `buildCollection`  | M1-08 (shipped)  |
+
+`scripts/inspect.ts <file>` (M1-08) prints the summary `/fixture` records —
+kind, GSE version, spec, block types, step functions — by decoding the file
+with this package: `pnpm --filter @gse/core exec tsx scripts/inspect.ts <file>`.
+It refuses `!GSE3!+` (protected content) and unknown `!GSE…!` prefixes with a
+non-zero exit.
 
 The `!GSE3!` codec is `src/codec/`: `cbor.ts` (M1-02), `base64.ts`,
 `deflate.ts` (pako, driven through its low-level `zlibInflate` so the 4 MiB

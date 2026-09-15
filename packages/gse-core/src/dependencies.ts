@@ -70,6 +70,30 @@ function scanValue(value: unknown, buckets: DependencyBuckets): void {
   for (const key of Object.keys(record)) scanValue(record[key], buckets);
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/**
+ * Every block of every version of a sequence table — what the encoder scans
+ * for `MetaData.Dependencies` and what `buildCollection` walks for transitive
+ * variable inclusion (`Utils.lua:982-1027` walks the whole stored table; the
+ * blocks are where the references live). A table with no `Versions`, or a
+ * version with no `Actions` array, contributes nothing.
+ */
+export function sequenceBlocks(table: unknown): GseBlock[] {
+  if (!isRecord(table) || !isRecord(table["Versions"])) return [];
+  const versions = table["Versions"];
+  const blocks: GseBlock[] = [];
+  for (const key of Object.keys(versions)) {
+    const version = versions[key];
+    if (isRecord(version) && Array.isArray(version["Actions"])) {
+      for (const block of version["Actions"] as GseBlock[]) blocks.push(block);
+    }
+  }
+  return blocks;
+}
+
 /**
  * The three GSE dependency-scanner patterns plus Embed collection
  * (`Utils.lua:982-1027`). Populate this or GSE loads every variable at login.

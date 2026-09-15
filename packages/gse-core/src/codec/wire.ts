@@ -218,12 +218,38 @@ export function normaliseVariable(variable: PlainObject): PlainObject {
   return out;
 }
 
-/** The §8 normalisation of a decoded Collection payload (§3): each member by its kind. */
+/**
+ * §3, `Utils.lua:497-521`: on import the collection key becomes a Variable or
+ * Macro member's `name` only when the member does not already carry one
+ * (`if not v.name then v.name = name end`).
+ */
+function nameMember(member: PlainObject, name: string): PlainObject {
+  return isLuaTruthy(member["name"]) ? member : { ...member, name };
+}
+
+/**
+ * `Utils.lua:515-518`: `v.MetaData = v.MetaData or {}`, then the key becomes
+ * `MetaData.Name` when there is none — including for a table with no
+ * `MetaData` at all. A `MetaData` that is not a table is left for the schema
+ * to refuse.
+ */
+function nameSequenceMember(table: PlainObject, name: string): PlainObject {
+  const meta = hasOwn(table, "MetaData") ? table["MetaData"] : undefined;
+  if (meta === undefined || meta === null) return { ...table, MetaData: { Name: name } };
+  if (!isPlainObject(meta) || isLuaTruthy(meta["Name"])) return table;
+  return withKey(table, "MetaData", { ...meta, Name: name });
+}
+
+/**
+ * The §8 normalisation of a decoded Collection payload (§3): each member by
+ * its kind, then its name from the key when it carries none.
+ */
 export function normaliseCollection(payload: PlainObject): PlainObject {
   let out = payload;
-  const groups: [string, (member: PlainObject) => PlainObject][] = [
-    ["Sequences", normaliseSequence],
-    ["Variables", normaliseVariable],
+  const groups: [string, (member: PlainObject, name: string) => PlainObject][] = [
+    ["Sequences", (member, name) => nameSequenceMember(normaliseSequence(member), name)],
+    ["Variables", (member, name) => nameMember(normaliseVariable(member), name)],
+    ["Macros", nameMember],
   ];
   for (const [group, normalise] of groups) {
     if (!hasOwn(out, group) || !isPlainObject(out[group])) continue;
@@ -234,7 +260,7 @@ export function normaliseCollection(payload: PlainObject): PlainObject {
       Object.fromEntries(
         Object.keys(members).map((name): [string, unknown] => {
           const member = members[name];
-          return [name, isPlainObject(member) ? normalise(member) : member];
+          return [name, isPlainObject(member) ? normalise(member, name) : member];
         }),
       ),
     );

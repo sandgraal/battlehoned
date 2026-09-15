@@ -27,6 +27,12 @@ export {
   UnknownPrefixError,
 } from "./codec/gse3";
 export {
+  buildCollection,
+  type BuildCollectionOptions,
+  type BuiltCollection,
+  type CollectionMembers,
+} from "./codec/collection";
+export {
   AceSerializerError,
   decodeLegacy,
   LegacyDecodeError,

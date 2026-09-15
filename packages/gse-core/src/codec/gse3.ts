@@ -13,7 +13,9 @@
  * Encode: the model is cloned, checked for protected content (`!GSE3!+`
  * strings anywhere, Lua-truthy `noExport`), validated by its schema, given its
  * export-managed fields (`GSEVersion` 3300, `Dependencies` from the scanner,
- * `Checksum` dropped, `objectType` on a standalone Variable / Macro), converted
+ * `Checksum` dropped, `objectType` on a standalone Variable / Macro; on a
+ * Collection also `ElementCount`, each member's `name` / `MetaData.Name` from
+ * its key and `objectType` on a Macro member, §3), converted
  * to the wire shape with integer keys where GSE reads integers, CBOR-encoded,
  * raw-deflated and Base64-encoded behind `!GSE3!`. Never `!GSE3!+`, never a
  * `Checksum`, never a legacy string; output over 1 MiB is refused so every
@@ -45,12 +47,11 @@ import {
   sequenceToWire,
   wireToModel,
 } from "./wire";
-import { scanDependencies } from "../dependencies";
+import { scanDependencies, sequenceBlocks } from "../dependencies";
 import type { DecodedGseObject, GseObject, GseObjectKind } from "../index";
 import {
   cloneModel,
   CollectionSchema,
-  type GseBlock,
   MacroSchema,
   parseWithFindings,
   PROTO_KEY,
@@ -378,20 +379,6 @@ function prepare(kind: GseObjectKind, model: PlainObject): PlainObject {
   }
 }
 
-/** Every block of every version: what the dependency scanner reads (`Utils.lua:982-1027`). */
-function blocksOf(table: PlainObject): GseBlock[] {
-  const versions = hasOwn(table, "Versions") ? table["Versions"] : undefined;
-  if (!isPlainObject(versions)) return [];
-  const blocks: GseBlock[] = [];
-  for (const key of Object.keys(versions)) {
-    const version = versions[key];
-    if (isPlainObject(version) && Array.isArray(version["Actions"])) {
-      for (const block of version["Actions"] as GseBlock[]) blocks.push(block);
-    }
-  }
-  return blocks;
-}
-
 function prepareSequence(table: PlainObject): PlainObject {
   const meta = isPlainObject(table["MetaData"]) ? table["MetaData"] : {};
   const { Checksum: _dropped, ...kept } = meta;
@@ -400,7 +387,7 @@ function prepareSequence(table: PlainObject): PlainObject {
     MetaData: {
       ...kept,
       GSEVersion: EMITTED_GSE_VERSION,
-      Dependencies: scanDependencies(blocksOf(table)),
+      Dependencies: scanDependencies(sequenceBlocks(table)),
     },
   };
 }
@@ -410,24 +397,64 @@ function prepareVariable(variable: PlainObject): PlainObject {
   return { ...variable, Dependencies: scanDependencies({ funct }) };
 }
 
+/**
+ * §3 collection members, as `GSE_GUI/Export.lua` assembles them (`81c48f17`):
+ *
+ * - a Sequence member is the stored table; its `MetaData.Name` is the key, so
+ *   a model that lacks one gets the key (the import fills it the same way,
+ *   `Utils.lua:516-517`);
+ * - a Variable member gets `name = key` (`Export.lua:418`, the key wins over
+ *   a stale name) and nothing else: GSE's export sets no `objectType` on it,
+ *   so the encoder never injects one — a member that decoded without it is
+ *   re-emitted without it, one that carried it keeps it. `buildCollection`
+ *   stamps `objectType = "VARIABLE"` when it assembles a new export (§4.1
+ *   verify note, 2026-09-15);
+ * - a Macro member gets `objectType = "MACRO"` and `name = key`
+ *   (`Export.lua:577-579`).
+ */
+function prepareSequenceMember(table: PlainObject, name: string): PlainObject {
+  const prepared = prepareSequence(table);
+  const meta = prepared["MetaData"] as PlainObject;
+  if (isLuaTruthy(meta["Name"])) return prepared;
+  return { ...prepared, MetaData: { ...meta, Name: name } };
+}
+
+function prepareVariableMember(variable: PlainObject, name: string): PlainObject {
+  return { ...prepareVariable(variable), name };
+}
+
+function prepareMacroMember(macro: PlainObject, name: string): PlainObject {
+  return { ...macro, objectType: "MACRO", name };
+}
+
+/**
+ * Each member by its group, then `ElementCount` — the encoder owns it the way
+ * it owns `GSEVersion`: the number of members across the three groups
+ * (`Export.lua:142` starts at 0 and counts one per member), replacing
+ * whatever the model carried.
+ */
 function prepareCollection(payload: PlainObject): PlainObject {
-  const groups: [string, (member: PlainObject) => PlainObject][] = [
-    ["Sequences", prepareSequence],
-    ["Variables", prepareVariable],
+  const groups: [string, (member: PlainObject, name: string) => PlainObject][] = [
+    ["Sequences", prepareSequenceMember],
+    ["Variables", prepareVariableMember],
+    ["Macros", prepareMacroMember],
   ];
   let out = payload;
+  let elementCount = 0;
   for (const [group, prepareMember] of groups) {
     if (!hasOwn(out, group) || !isPlainObject(out[group])) continue;
     const members = out[group] as PlainObject;
+    const names = Object.keys(members);
+    elementCount += names.length;
     const prepared = Object.fromEntries(
-      Object.keys(members).map((name): [string, unknown] => {
+      names.map((name): [string, unknown] => {
         const member = members[name];
-        return [name, isPlainObject(member) ? prepareMember(member) : member];
+        return [name, isPlainObject(member) ? prepareMember(member, name) : member];
       }),
     );
     out = { ...out, [group]: prepared };
   }
-  return out;
+  return { ...out, ElementCount: elementCount };
 }
 
 /** §1.3: the envelope per kind. */

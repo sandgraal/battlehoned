@@ -270,6 +270,25 @@ The export UI colour-codes length against 2000 / 4000 characters (Discord).
   LastUpdated="…", Dependencies={Variables={…}}, eventEnabled=true, eventNames={…}, PlatformID="…" }
 ```
 
+**verify** (2026-09-15, M1-08): inside a Collection, GSE's export window
+sets only `name` on a Variable member (`GSE_GUI/Export.lua:418`
+`decoded.name = key`), and the stored copy it decodes carries no
+`objectType` (`Utils.lua:543` nils it before `updatevariable`), so a real
+capture's Variable members most likely have `name` and no `objectType`. On
+import each member table is passed to `GSE.ImportSerialisedSequence` and
+dispatched on `objectType` (`Utils.lua:533-541`); a table without one falls
+to the sequence branch. **The encoder sets `name = key` on a Variable
+member and never injects `objectType`**: on a decode → encode round-trip a
+member re-emits exactly what it carried (a member that arrived without
+`objectType` leaves without it; one that carried it keeps it), so a real
+capture round-trips structurally equal. **`buildCollection` stamps
+`objectType = "VARIABLE"` on every Variable member it assembles**, selected
+or auto-included — a new export we construct, where the stamp aids GSE's
+import routing (the same way GSE itself stamps `objectType = "MACRO"` on
+Macro members at `Export.lua:577`). Confirm against an in-game collection
+capture once M0-04 lands: whether the member carries `objectType`, and
+whether a member without it imports as a variable.
+
 `funct` must be a Lua **expression** evaluating to a function; GSE runs
 `loadstring("return " .. funct)()` and stores it on `GSE.V[name]`. Boolean
 results register in `GSE.BooleanVariables` for If-block pickers.
