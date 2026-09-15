@@ -93,6 +93,34 @@ export const modelSafetyRules = {
   ],
 };
 
+/**
+ * The prototype-pollution import bans, reused where a package layers extra
+ * `no-restricted-imports` bans on top. Extending this array keeps the ADR-0011
+ * library bans in force instead of overriding them (a second
+ * `no-restricted-imports` config for the same files replaces, not merges).
+ */
+export const modelSafetyImportPaths = modelSafetyRules["no-restricted-imports"][1].paths;
+
+/**
+ * M2-01: no `@supabase/*` import under `apps/web` until cloud sync (M6). The
+ * app must build, validate, simulate and export fully offline
+ * (`.claude/rules/web.md`); the local-first store is Dexie/IndexedDB
+ * (`docs/IMPLEMENTATION_PLAN.md` §9). Cloud sync arrives as its own M6 feature.
+ */
+export const SUPABASE_IMPORT_MESSAGE =
+  "M2-01: no @supabase/* import under apps/web until cloud sync (M6). " +
+  "The app must build, validate, simulate and export fully offline; the " +
+  "local-first store is Dexie/IndexedDB (docs/IMPLEMENTATION_PLAN.md §9).";
+
+/**
+ * `no-restricted-imports` options for `apps/web`: the ADR-0011 library bans
+ * (extended, not replaced) plus the pre-M6 `@supabase/*` ban.
+ */
+export const webRestrictedImports = {
+  paths: modelSafetyImportPaths,
+  patterns: [{ group: ["@supabase/*", "@supabase/**"], message: SUPABASE_IMPORT_MESSAGE }],
+};
+
 /** Shared flat config for every TypeScript package in the workspace. */
 export const baseConfig = [
   { ignores },

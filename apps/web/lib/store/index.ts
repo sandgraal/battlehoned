@@ -1,0 +1,34 @@
+/**
+ * Local-first store (M2-01): the Dexie database, the immutable Revision model,
+ * and workspace export/import. Public surface for the editor and wizard.
+ *
+ * Nothing here imports `@supabase/*` — the app is fully local until cloud sync
+ * (M6), enforced by the lint rule in `@gse/eslint-config/next`.
+ */
+export { createWorkspaceDatabase, WorkspaceDatabase } from "./db";
+export {
+  createCreation,
+  createWorkspace,
+  listCreations,
+  restoreCreation,
+  softDeleteCreation,
+} from "./creations";
+export { listRevisions, saveRevision } from "./save-revision";
+export type { SaveRevisionInput, SaveRevisionResult } from "./save-revision";
+export {
+  exportWorkspace,
+  exportWorkspaceJson,
+  importWorkspace,
+  WORKSPACE_EXPORT_FORMAT,
+  workspaceExportSchema,
+} from "./workspace-io";
+export type { ImportResult, WorkspaceExport } from "./workspace-io";
+export type {
+  CreationKind,
+  CreationRecord,
+  GseBody,
+  RevisionRecord,
+  RevisionSource,
+  WorkspaceKind,
+  WorkspaceRecord,
+} from "./types";
