@@ -110,52 +110,47 @@ describe("decode rules — the inflated cap is enforced while inflating (H1)", (
     return Buffer.concat([...Array.from({ length: chunks - 1 }, () => flushed), final]);
   }
 
-  it.fails(
-    "a 5 MiB stream truncated by 2 bytes throws SizeLimitError(inflated), not MalformedExportError (M1-03)",
-    () => {
-      const full = aBomb();
-      const truncated = full.subarray(0, full.length - 2);
-      // Node self-checks: whole, it is malformed; streamed, more than 4 MiB
-      // comes out before the truncation is reached. Only a cap enforced while
-      // inflating reports the limit first.
-      expect(() => inflateRawSync(truncated)).toThrow();
-      expect(
-        inflateRawSync(truncated, { finishFlush: constants.Z_SYNC_FLUSH }).length,
-      ).toBeGreaterThan(MAX_INFLATED_BYTES);
-      expectInflatedLimit(thrown(() => decode(exportOfBytes(truncated))));
-    },
-  );
+  it("a 5 MiB stream truncated by 2 bytes throws SizeLimitError(inflated), not MalformedExportError (M1-03)", () => {
+    const full = aBomb();
+    const truncated = full.subarray(0, full.length - 2);
+    // Node self-checks: whole, it is malformed; streamed, more than 4 MiB
+    // comes out before the truncation is reached. Only a cap enforced while
+    // inflating reports the limit first.
+    expect(() => inflateRawSync(truncated)).toThrow();
+    expect(
+      inflateRawSync(truncated, { finishFlush: constants.Z_SYNC_FLUSH }).length,
+    ).toBeGreaterThan(MAX_INFLATED_BYTES);
+    expectInflatedLimit(thrown(() => decode(exportOfBytes(truncated))));
+  });
 
-  it.fails(
-    "a 768 MiB zero bomb under the input cap throws SizeLimitError(inflated) with arrayBuffers growth under 32 MiB (M1-03)",
-    () => {
-      expect(inflateRawSync(zeroBomb(2)).length).toBe(32 * MiB); // the splice is one valid stream
-      const bomb = exportOfBytes(zeroBomb(48));
-      expect(bomb.length).toBeLessThan(MAX_ENCODED_CHARS);
+  it("a 768 MiB zero bomb under the input cap throws SizeLimitError(inflated) with arrayBuffers growth under 32 MiB (M1-03)", () => {
+    expect(inflateRawSync(zeroBomb(2)).length).toBe(32 * MiB); // the splice is one valid stream
+    const bomb = exportOfBytes(zeroBomb(48));
+    expect(bomb.length).toBeLessThan(MAX_ENCODED_CHARS);
 
-      const before = process.memoryUsage().arrayBuffers;
-      const error = thrown(() => decode(bomb));
-      const growth = process.memoryUsage().arrayBuffers - before;
-      expectInflatedLimit(error);
-      expect(growth).toBeLessThan(32 * MiB);
-    },
-    60_000,
-  );
+    const before = process.memoryUsage().arrayBuffers;
+    const error = thrown(() => decode(bomb));
+    const growth = process.memoryUsage().arrayBuffers - before;
+    expectInflatedLimit(error);
+    expect(growth).toBeLessThan(32 * MiB);
+  }, 60_000);
 
-  it.fails(
-    "an empty stored block (f8 00 00 ff ff) ahead of the Huffman bomb still throws SizeLimitError(inflated) (M1-03)",
-    () => {
-      // Synthetic: a non-final empty stored block whose header byte has
-      // non-zero padding bits, then the complete 5 MiB "a" stream.
-      const mixed = Buffer.concat([Buffer.from([0xf8, 0x00, 0x00, 0xff, 0xff]), aBomb()]);
-      expect(inflateRawSync(mixed).length).toBe(5 * MiB);
-      expectInflatedLimit(thrown(() => decode(exportOfBytes(mixed))));
-    },
-  );
+  it("an empty stored block (f0 00 00 ff ff) ahead of the Huffman bomb still throws SizeLimitError(inflated) (M1-03)", () => {
+    // Synthetic: a non-final empty stored block whose header byte has
+    // non-zero padding bits (f0 = BFINAL 0, BTYPE 00, padding 11110), then
+    // the complete 5 MiB "a" stream. The header is deliberately not in
+    // f8..fb: those Base64-encode to a leading "+", which makes the input
+    // the `!GSE3!+` protected envelope (§1.2, M2 below) instead.
+    const mixed = Buffer.concat([Buffer.from([0xf0, 0x00, 0x00, 0xff, 0xff]), aBomb()]);
+    expect(inflateRawSync(mixed).length).toBe(5 * MiB);
+    const input = exportOfBytes(mixed);
+    expect(input.startsWith("!GSE3!8AAA")).toBe(true);
+    expectInflatedLimit(thrown(() => decode(input)));
+  });
 });
 
 describe("decode rules — exactly one raw DEFLATE stream and one CBOR item (H2, H3)", () => {
-  it.fails.each<[string, () => Buffer]>([
+  it.each<[string, () => Buffer]>([
     ["the ASCII bytes HIDDEN-PAYLOAD!!", () => Buffer.from("HIDDEN-PAYLOAD!!", "ascii")],
     ["a single 00 byte", () => Buffer.from([0x00])],
     ["a second complete raw DEFLATE stream", () => deflateRawSync(exampleCbor())],
@@ -168,7 +163,7 @@ describe("decode rules — exactly one raw DEFLATE stream and one CBOR item (H2,
     },
   );
 
-  it.fails.each<[string, number[]]>([
+  it.each<[string, number[]]>([
     ["46 48 49 44 44 45 4e", [0x46, 0x48, 0x49, 0x44, 0x44, 0x45, 0x4e]],
     ["a0", [0xa0]],
   ])(
@@ -185,7 +180,7 @@ describe("decode rules — exactly one raw DEFLATE stream and one CBOR item (H2,
 describe("decode rules — strict Base64 (H4)", () => {
   // Insert-not-replace of -, _, *, U+00A0, form feed and vertical tab lives in
   // codec-gse3.test.ts ("rejects %s inserted at body character 20").
-  it.fails.each<[string, () => string]>([
+  it.each<[string, () => string]>([
     ["every + swapped for -", () => `!GSE3!${exampleBody().replaceAll("+", "-")}`],
     ["every / swapped for _", () => `!GSE3!${exampleBody().replaceAll("/", "_")}`],
     ["data after the padding (SElEREVO)", () => `${example()}SElEREVO`],
@@ -201,30 +196,27 @@ describe("decode rules — strict Base64 (H4)", () => {
     expect(thrown(() => decode(input))).toBeInstanceOf(MalformedExportError);
   });
 
-  it.fails(
-    "non-zero padding bits in the last quantum throw MalformedExportError (RFC 4648 §3.5) (M1-03)",
-    () => {
-      // Synthetic: the fixture body with the character before its padding
-      // changed so the unused low bits are set; same length, same bytes to a
-      // lenient decoder.
-      const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-      const body = exampleBody();
-      const pads = body.length - body.replace(/=+$/, "").length;
-      expect([1, 2]).toContain(pads);
-      const last = body.length - pads - 1;
-      const sextet = alphabet.indexOf(body.charAt(last));
-      expect(sextet & (pads === 1 ? 0b11 : 0b1111)).toBe(0); // the fixture itself is canonical
-      const altered = `${body.slice(0, last)}${alphabet.charAt(sextet | 1)}${body.slice(last + 1)}`;
-      expect(altered).toHaveLength(body.length);
-      expect(Buffer.from(altered, "base64").equals(Buffer.from(body, "base64"))).toBe(true);
-      expect(thrown(() => decode(`!GSE3!${altered}`))).toBeInstanceOf(MalformedExportError);
-    },
-  );
+  it("non-zero padding bits in the last quantum throw MalformedExportError (RFC 4648 §3.5) (M1-03)", () => {
+    // Synthetic: the fixture body with the character before its padding
+    // changed so the unused low bits are set; same length, same bytes to a
+    // lenient decoder.
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const body = exampleBody();
+    const pads = body.length - body.replace(/=+$/, "").length;
+    expect([1, 2]).toContain(pads);
+    const last = body.length - pads - 1;
+    const sextet = alphabet.indexOf(body.charAt(last));
+    expect(sextet & (pads === 1 ? 0b11 : 0b1111)).toBe(0); // the fixture itself is canonical
+    const altered = `${body.slice(0, last)}${alphabet.charAt(sextet | 1)}${body.slice(last + 1)}`;
+    expect(altered).toHaveLength(body.length);
+    expect(Buffer.from(altered, "base64").equals(Buffer.from(body, "base64"))).toBe(true);
+    expect(thrown(() => decode(`!GSE3!${altered}`))).toBeInstanceOf(MalformedExportError);
+  });
 });
 
 describe("decode rules — protected content inside a collection (H5)", () => {
   // `MetaData.noExport` on decode is an owner decision, pending: not graded.
-  it.fails.each<[string, string, string]>([
+  it.each<[string, string, string]>([
     ["Sequences", "Sequences", SEALED],
     ["Variables", "Variables", SEALED],
     ["Macros", "Macros", SEALED],
@@ -421,7 +413,7 @@ describe("decode rules — __proto__ is dropped visibly or rejected (H6, ADR-001
     ["a Collection payload", collectionPayloadCase],
   ];
 
-  it.fails.each(cases)(
+  it.each(cases)(
     "a __proto__ key in %s is dropped with W_PROTO_KEY_DROPPED and pollutes nothing (M1-03)",
     (_label, build) => {
       const { input, level, path } = build();
@@ -442,7 +434,7 @@ describe("decode rules — __proto__ is dropped visibly or rejected (H6, ADR-001
     },
   );
 
-  it.fails.each<[string, () => CborNode]>([
+  it.each<[string, () => CborNode]>([
     ["Sequences", () => exampleTable(exampleTree())],
     [
       "Variables",
@@ -463,30 +455,27 @@ describe("decode rules — __proto__ is dropped visibly or rejected (H6, ADR-001
     },
   );
 
-  it.fails(
-    "collection members named constructor and prototype decode and are kept as own data (M1-03)",
-    () => {
-      // Synthetic: two Sequences members holding the fixture table (ADR-0011 amendment).
-      const table = new RawCbor(exampleTable(exampleTree()));
-      const input = collectionExport({
-        Sequences: new Map([
-          ["constructor", table],
-          ["prototype", table],
-        ]),
-        ElementCount: 2,
-      });
-      const decoded = decode(input);
-      expect(decoded.kind).toBe("collection");
-      const sequences = (decoded.value as Collection).Sequences as Record<string, Sequence>;
-      expect(Object.getPrototypeOf(sequences)).toBe(Object.prototype);
-      for (const name of ["constructor", "prototype"]) {
-        expect(Object.hasOwn(sequences, name)).toBe(true);
-        expect(sequences[name]?.Versions?.["1"]).toBeDefined();
-      }
-    },
-  );
+  it("collection members named constructor and prototype decode and are kept as own data (M1-03)", () => {
+    // Synthetic: two Sequences members holding the fixture table (ADR-0011 amendment).
+    const table = new RawCbor(exampleTable(exampleTree()));
+    const input = collectionExport({
+      Sequences: new Map([
+        ["constructor", table],
+        ["prototype", table],
+      ]),
+      ElementCount: 2,
+    });
+    const decoded = decode(input);
+    expect(decoded.kind).toBe("collection");
+    const sequences = (decoded.value as Collection).Sequences as Record<string, Sequence>;
+    expect(Object.getPrototypeOf(sequences)).toBe(Object.prototype);
+    for (const name of ["constructor", "prototype"]) {
+      expect(Object.hasOwn(sequences, name)).toBe(true);
+      expect(sequences[name]?.Versions?.["1"]).toBeDefined();
+    }
+  });
 
-  it.fails('a Versions key "__proto__" is rejected with MalformedExportError (M1-03)', () => {
+  it('a Versions key "__proto__" is rejected with MalformedExportError (M1-03)', () => {
     // Synthetic: the fixture table's Versions map with a byte-string key "__proto__" beside [1].
     const tree = exampleTree();
     const versions = mapGet(exampleTable(tree), "Versions");
@@ -501,7 +490,7 @@ describe("decode rules — __proto__ is dropped visibly or rejected (H6, ADR-001
 });
 
 describe("decode rules — every malformed layer is MalformedExportError (M1)", () => {
-  it.fails.each<[string, () => string]>([
+  it.each<[string, () => string]>([
     [
       "a zlib-wrapped stream (78 9c)",
       () => {
@@ -546,19 +535,16 @@ describe("decode rules — every malformed layer is MalformedExportError (M1)", 
     expect(thrown(() => decode(build()))).toBeInstanceOf(MalformedExportError);
   });
 
-  it.fails(
-    "a pre-#1853 {Macros={}} record is refused with MalformedExportError naming the gse.tools upgrade path (M1-03)",
-    () => {
-      // Synthetic: a map with only Macros = {} (§1.3: Macros without Versions is refused).
-      const error = thrown(() => decode(exportOf({ Macros: {} })));
-      expect(error).toBeInstanceOf(MalformedExportError);
-      expect((error as Error).message).toMatch(/gse\.tools/i);
-    },
-  );
+  it("a pre-#1853 {Macros={}} record is refused with MalformedExportError naming the gse.tools upgrade path (M1-03)", () => {
+    // Synthetic: a map with only Macros = {} (§1.3: Macros without Versions is refused).
+    const error = thrown(() => decode(exportOf({ Macros: {} })));
+    expect(error).toBeInstanceOf(MalformedExportError);
+    expect((error as Error).message).toMatch(/gse\.tools/i);
+  });
 });
 
 describe("decode rules — prefix grammar and normalisation order (M2)", () => {
-  it.fails.each<[string, string]>([
+  it.each<[string, string]>([
     ["a space between the prefix and +", "!GSE3! +AAA//9rckxcAAA="],
     ["CRLF between the prefix and +", "!GSE3!\r\n+AAA//9rckxcAAA="],
     ["a leading tab and spaces", `\t  ${SEALED}`],
@@ -567,7 +553,7 @@ describe("decode rules — prefix grammar and normalisation order (M2)", () => {
     expect(thrown(() => decode(input))).toBeInstanceOf(ProtectedContentError);
   });
 
-  it.fails.each<[string, () => string]>([
+  it.each<[string, () => string]>([
     ["a leading U+FEFF byte-order mark before a protected string", () => `\ufeff${SEALED}`],
     ["a leading U+200B zero-width space before the fixture", () => `\u200b${example()}`],
     ["a leading U+00A0 no-break space before the fixture", () => `\u00a0${example()}`],
@@ -575,13 +561,13 @@ describe("decode rules — prefix grammar and normalisation order (M2)", () => {
     expect(thrown(() => decode(input()))).toBeInstanceOf(MalformedExportError);
   });
 
-  it.fails("!gse3! in lower case is MalformedExportError, not a candidate prefix (M1-03)", () => {
+  it("!gse3! in lower case is MalformedExportError, not a candidate prefix (M1-03)", () => {
     // Hand-built. §9 "Prefix case" (decided 2026-09-14): only strings matching
     // ^!GSE[0-9A-Za-z]{1,3}! are candidate prefixes.
     expect(thrown(() => decode(`!gse3!${exampleBody()}`))).toBeInstanceOf(MalformedExportError);
   });
 
-  it.fails.each<[string, () => string]>([
+  it.each<[string, () => string]>([
     ["!G SE3! (a space inside the prefix)", () => `!G SE3!${exampleBody()}`],
     ["!GSE3!!GSE3! (a doubled prefix)", () => `!GSE3!!GSE3!${exampleBody()}`],
     ["!WA:2! (another addon's prefix)", () => `!WA:2!${exampleBody()}`],
@@ -596,7 +582,7 @@ describe("decode rules — prefix grammar and normalisation order (M2)", () => {
     },
   );
 
-  it.fails.each<[string, () => string]>([
+  it.each<[string, () => string]>([
     ["1,048,576 exclamation marks", () => "!".repeat(MAX_ENCODED_CHARS)],
     ["!GSE and 1,048,572 nines", () => `!GSE${"9".repeat(MAX_ENCODED_CHARS - 4)}`],
   ])(
@@ -617,7 +603,7 @@ describe("encode rules — protected content anywhere is refused (M3)", () => {
   const collection = (payload: Record<string, unknown>): Collection =>
     payload as unknown as Collection;
 
-  it.fails.each<[string, () => { kind: GseObjectKind; value: GseObject }]>([
+  it.each<[string, () => { kind: GseObjectKind; value: GseObject }]>([
     [
       "a !GSE3!+ collection member under Variables",
       () => ({
@@ -685,7 +671,7 @@ describe("encode rules — protected content anywhere is refused (M3)", () => {
     expect(thrown(() => encode(kind, value))).toBeInstanceOf(ProtectedContentError);
   });
 
-  it.fails("a collection member's MetaData.Checksum is absent on the wire (M1-03)", () => {
+  it("a collection member's MetaData.Checksum is absent on the wire (M1-03)", () => {
     const member = exampleSequence();
     member.MetaData.Checksum = "v1:0badf00d";
     const encoded = encode(
@@ -699,86 +685,78 @@ describe("encode rules — protected content anywhere is refused (M3)", () => {
 });
 
 describe("decode rules — decoded item count is capped (M4)", () => {
-  it.fails(
-    "4 MiB of empty maps in one Actions array is a typed error with heap growth under 128 MiB (M1-03)",
-    () => {
-      // Synthetic, hand-built CBOR: ["x", {MetaData={Name="x"}, Versions={[1]={Actions={ {} × n }}}}]
-      // with n chosen so the whole item is exactly 4,194,304 bytes: inside the
-      // inflated cap, so the 262,144-item cap is what has to stop it.
-      const shell = (actions: CborNode): Buffer =>
-        Buffer.from(
-          writeCbor(
-            cborOf([
-              "x",
-              {
-                MetaData: { Name: "x" },
-                Versions: new Map([[1, { Actions: new RawCbor(actions) }]]),
-              },
-            ]),
-          ),
-        );
-      expect(() => walkCbor(shell({ major: 4, items: [{ major: 5, entries: [] }] }))).not.toThrow();
-      const empty = shell({ major: 4, items: [] });
-      expect(empty[empty.length - 1]).toBe(0x80); // Actions is the last item written
-      const prefix = empty.subarray(0, empty.length - 1);
-      const count = MAX_INFLATED_BYTES - prefix.length - 5;
-      const header = Buffer.from([0x9a, 0, 0, 0, 0]);
-      header.writeUInt32BE(count, 1);
-      const cbor = Buffer.concat([prefix, header, Buffer.alloc(count, 0xa0)]);
-      expect(cbor.length).toBe(MAX_INFLATED_BYTES);
-      expect(count).toBeGreaterThan(262_144);
-      const input = exportOfBytes(deflateRawSync(cbor, { level: 9 }));
-      expect(input.length).toBeLessThan(MAX_ENCODED_CHARS);
+  it("4 MiB of empty maps in one Actions array is a typed error with heap growth under 128 MiB (M1-03)", () => {
+    // Synthetic, hand-built CBOR: ["x", {MetaData={Name="x"}, Versions={[1]={Actions={ {} × n }}}}]
+    // with n chosen so the whole item is exactly 4,194,304 bytes: inside the
+    // inflated cap, so the 262,144-item cap is what has to stop it.
+    const shell = (actions: CborNode): Buffer =>
+      Buffer.from(
+        writeCbor(
+          cborOf([
+            "x",
+            {
+              MetaData: { Name: "x" },
+              Versions: new Map([[1, { Actions: new RawCbor(actions) }]]),
+            },
+          ]),
+        ),
+      );
+    expect(() => walkCbor(shell({ major: 4, items: [{ major: 5, entries: [] }] }))).not.toThrow();
+    const empty = shell({ major: 4, items: [] });
+    expect(empty[empty.length - 1]).toBe(0x80); // Actions is the last item written
+    const prefix = empty.subarray(0, empty.length - 1);
+    const count = MAX_INFLATED_BYTES - prefix.length - 5;
+    const header = Buffer.from([0x9a, 0, 0, 0, 0]);
+    header.writeUInt32BE(count, 1);
+    const cbor = Buffer.concat([prefix, header, Buffer.alloc(count, 0xa0)]);
+    expect(cbor.length).toBe(MAX_INFLATED_BYTES);
+    expect(count).toBeGreaterThan(262_144);
+    const input = exportOfBytes(deflateRawSync(cbor, { level: 9 }));
+    expect(input.length).toBeLessThan(MAX_ENCODED_CHARS);
 
-      const before = process.memoryUsage().heapUsed;
-      const error = thrown(() => decode(input));
-      const growth = process.memoryUsage().heapUsed - before;
-      expect(isTypedCodecError(error), String(error)).toBe(true);
-      expect(error).not.toBeInstanceOf(SizeLimitError);
-      expect(growth).toBeLessThan(128 * MiB);
-    },
-    60_000,
-  );
+    const before = process.memoryUsage().heapUsed;
+    const error = thrown(() => decode(input));
+    const growth = process.memoryUsage().heapUsed - before;
+    expect(isTypedCodecError(error), String(error)).toBe(true);
+    expect(error).not.toBeInstanceOf(SizeLimitError);
+    expect(growth).toBeLessThan(128 * MiB);
+  }, 60_000);
 });
 
 describe("decode rules — nested exports are never decoded recursively (M5)", () => {
-  it.fails(
-    "a collection of 16 !GSE3! member strings that each inflate to 4 MiB keeps them as strings or throws typed, within 32 MiB of arrayBuffers (M1-03)",
-    () => {
-      // Synthetic: each member is the fixture with MetaData.Help grown until its
-      // CBOR is exactly 4,194,304 bytes, as a !GSE3! string of a few KB.
-      const member = gse3StringOf(exampleCborWithHelp(helpLengthForCborBytes(MAX_INFLATED_BYTES)));
-      const names = Array.from({ length: 16 }, (_, i) => `Bomb${String(i + 1).padStart(2, "0")}`);
-      const input = collectionExport({
-        Sequences: Object.fromEntries(names.map((name) => [name, member])),
-        ElementCount: names.length,
-      });
-      expect(input.length).toBeLessThan(MAX_ENCODED_CHARS);
+  it("a collection of 16 !GSE3! member strings that each inflate to 4 MiB keeps them as strings or throws typed, within 32 MiB of arrayBuffers (M1-03)", () => {
+    // Synthetic: each member is the fixture with MetaData.Help grown until its
+    // CBOR is exactly 4,194,304 bytes, as a !GSE3! string of a few KB.
+    const member = gse3StringOf(exampleCborWithHelp(helpLengthForCborBytes(MAX_INFLATED_BYTES)));
+    const names = Array.from({ length: 16 }, (_, i) => `Bomb${String(i + 1).padStart(2, "0")}`);
+    const input = collectionExport({
+      Sequences: Object.fromEntries(names.map((name) => [name, member])),
+      ElementCount: names.length,
+    });
+    expect(input.length).toBeLessThan(MAX_ENCODED_CHARS);
 
-      const before = process.memoryUsage().arrayBuffers;
-      let outcome: unknown;
-      try {
-        outcome = decode(input);
-      } catch (error) {
-        outcome = error;
-      }
-      const growth = process.memoryUsage().arrayBuffers - before;
-      if (outcome instanceof Error) {
-        expect(isTypedCodecError(outcome), String(outcome)).toBe(true);
-      } else {
-        const sequences = ((outcome as DecodedGseObject).value as Record<string, unknown>)[
-          "Sequences"
-        ] as Record<string, unknown>;
-        for (const name of names) expect(sequences[name]).toBe(member);
-      }
-      expect(growth).toBeLessThan(32 * MiB);
-    },
-    60_000,
-  );
+    const before = process.memoryUsage().arrayBuffers;
+    let outcome: unknown;
+    try {
+      outcome = decode(input);
+    } catch (error) {
+      outcome = error;
+    }
+    const growth = process.memoryUsage().arrayBuffers - before;
+    if (outcome instanceof Error) {
+      expect(isTypedCodecError(outcome), String(outcome)).toBe(true);
+    } else {
+      const sequences = ((outcome as DecodedGseObject).value as Record<string, unknown>)[
+        "Sequences"
+      ] as Record<string, unknown>;
+      for (const name of names) expect(sequences[name]).toBe(member);
+    }
+    expect(growth).toBeLessThan(32 * MiB);
+  }, 60_000);
 });
 
 describe("decode and encode rules — empty and oversized edges (Low)", () => {
-  it.fails.each<[string, () => string]>([
+  it.each<[string, () => string]>([
     ["1,048,576 spaces", () => " ".repeat(MAX_ENCODED_CHARS)],
     ["the empty string", () => ""],
   ])("%s is a typed error and never SizeLimitError (M1-03)", (_label, build) => {
@@ -788,27 +766,23 @@ describe("decode and encode rules — empty and oversized edges (Low)", () => {
     expect(error).not.toBeInstanceOf(SizeLimitError);
   });
 
-  it.fails("!GSE3! followed by 1,048,570 spaces is MalformedExportError (M1-03)", () => {
+  it("!GSE3! followed by 1,048,570 spaces is MalformedExportError (M1-03)", () => {
     // Hand-built: a prefix and a whitespace-only body, exactly at the input cap.
     const input = `!GSE3!${" ".repeat(MAX_ENCODED_CHARS - 6)}`;
     expect(input).toHaveLength(MAX_ENCODED_CHARS);
     expect(thrown(() => decode(input))).toBeInstanceOf(MalformedExportError);
   });
 
-  it.fails(
-    "encode refuses an export longer than 1,048,576 characters with SizeLimitError(encoded) (M1-03)",
-    () => {
-      // Synthetic: 1,100,000 characters of deterministic pseudo-random Base64
-      // text as MetaData.Help. A repeated "a" would deflate to about 1 KB and
-      // never reach the cap, so the text has to be incompressible.
-      const help = pseudoRandomBase64(1_100_000);
-      expect(gse3StringOf(Buffer.from(help)).length).toBeGreaterThan(MAX_ENCODED_CHARS);
-      const sequence = exampleSequence();
-      sequence.MetaData.Help = help;
-      const error = thrown(() => encode("sequence", sequence));
-      expect(error).toBeInstanceOf(SizeLimitError);
-      expect((error as SizeLimitError).limit).toBe("encoded");
-    },
-    60_000,
-  );
+  it("encode refuses an export longer than 1,048,576 characters with SizeLimitError(encoded) (M1-03)", () => {
+    // Synthetic: 1,100,000 characters of deterministic pseudo-random Base64
+    // text as MetaData.Help. A repeated "a" would deflate to about 1 KB and
+    // never reach the cap, so the text has to be incompressible.
+    const help = pseudoRandomBase64(1_100_000);
+    expect(gse3StringOf(Buffer.from(help)).length).toBeGreaterThan(MAX_ENCODED_CHARS);
+    const sequence = exampleSequence();
+    sequence.MetaData.Help = help;
+    const error = thrown(() => encode("sequence", sequence));
+    expect(error).toBeInstanceOf(SizeLimitError);
+    expect((error as SizeLimitError).limit).toBe("encoded");
+  }, 60_000);
 });

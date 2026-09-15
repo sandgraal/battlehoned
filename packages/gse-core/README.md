@@ -11,21 +11,28 @@ source, the source wins and the document gets a dated correction.
 
 ## Status
 
-M0-02 ships the schemas and the public API surface. The entry points not yet
-implemented throw `NotImplementedError` naming the ticket that implements
-them; `compile` / `compileVersion` are real since M1-05 and `validate` /
-`ruleCatalogue` since M1-06 (`validate()` without an `encode` seam still
-throws `NotImplementedError` for M1-03 until the codec lands):
+M0-02 ships the schemas and the public API surface. An entry point whose
+ticket has not landed throws `NotImplementedError` naming it:
 
-| Export             | Ticket |
-| ------------------ | ------ |
-| `decode`           | M1-03  |
-| `encode`           | M1-03  |
-| `compile`          | M1-05 (shipped) |
-| `simulate`         | M1-05  |
-| `validate`         | M1-06 (shipped) |
-| `scanDependencies` | M1-07  |
-| `contentHash`      | M1-07  |
+| Export             | Ticket           |
+| ------------------ | ---------------- |
+| `decode`           | M1-03 (shipped)  |
+| `encode`           | M1-03 (shipped)  |
+| `compile`          | M1-05 (shipped)  |
+| `simulate`         | M1-05            |
+| `validate`         | M1-06 (shipped)  |
+| `scanDependencies` | M1-07 (shipped)  |
+| `contentHash`      | M1-07 (shipped)  |
+
+The `!GSE3!` codec is `src/codec/`: `cbor.ts` (M1-02), `base64.ts`,
+`deflate.ts` (pako, driven through its low-level `zlibInflate` so the 4 MiB
+inflate cap is enforced while inflating), `wire.ts` (CBOR `Map`s ↔ plain
+objects, the `docs/GSE_FORMAT.md` §8 array normalisation, integer keys at the
+documented positions) and `gse3.ts` (the envelope, prefix grammar, size caps,
+kind dispatch and the export-managed fields). A no-prefix string goes to
+`src/codec/legacy/` (M1-04); a `legacy-gse3` result is normalised and parsed
+with `SequenceSchema` like any other sequence, a `legacy-gse2` result is
+refused with its conversion hint.
 
 ## Layout
 

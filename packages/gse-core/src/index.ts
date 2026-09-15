@@ -2,21 +2,26 @@
  * `@gse/core` — the load-bearing package.
  *
  * The public API is fixed from M0-02 so the editor, the wizard and the AI
- * routes can all be written against it. Each entry point below throws
- * `NotImplementedError` naming the ticket that fills it in; the schemas are
- * real today.
+ * routes can all be written against it. An entry point that is still a stub
+ * throws `NotImplementedError` naming the ticket that fills it in; the
+ * schemas, the `!GSE3!` codec (M1-03), the dependency scanner and
+ * `contentHash` (M1-07) are real.
  *
  * Nothing in this package touches the DOM, the network or the filesystem.
  */
+import { decodeGse3, encodeGse3 } from "./codec/gse3";
 import { contentHash as computeContentHash } from "./content-hash";
 import { compileVersion } from "./compiler";
 import { NotImplementedError } from "./errors";
-import type { Collection, GseBlock, Macro, Sequence, Variable, Version } from "./schema";
+import type { Collection, Macro, Sequence, Variable, Version } from "./schema";
 import type { Finding } from "./validator";
 
 export { NotImplementedError } from "./errors";
 export {
+  EMITTED_GSE_VERSION,
   MalformedExportError,
+  MAX_ENCODED_CHARS,
+  MAX_INFLATED_BYTES,
   ProtectedContentError,
   SizeLimitError,
   UnknownPrefixError,
@@ -33,6 +38,7 @@ export {
   type LegacyFormat,
   type LegacyGseModel,
 } from "./codec/legacy/index";
+export { type DependencyScan, scanDependencies } from "./dependencies";
 export * from "./schema";
 export * from "./compiler";
 export * from "./translate";
@@ -57,22 +63,33 @@ export interface DecodedGseObject {
  * Decode a `!GSE3!` string into the model, preserving every unrecognised key.
  * Unknown `!GSE…` prefixes raise a typed error naming the prefix; `!GSE3!+`
  * (protected content) is refused; legacy pre-3.2.28 strings decode too.
+ * The rules per layer are in `docs/GSE_FORMAT.md` §9 and `src/codec/gse3.ts`.
  *
- * @throws NotImplementedError until M1-03.
+ * @throws SizeLimitError over 1,048,576 characters, or over 4 MiB inflated.
+ * @throws UnknownPrefixError for a `!GSE…!` prefix other than `!GSE3!`.
+ * @throws ProtectedContentError for `!GSE3!+`, at the top or nested.
+ * @throws MalformedExportError for a malformed Base64, DEFLATE, CBOR or model layer.
+ * @throws CborDepthError, CborItemLimitError past the CBOR nesting / item caps.
+ * @throws ReservedNameError for a Collection member named `__proto__`.
+ * @throws LegacyDecodeError (or a subclass) on the legacy path; a GSE 2
+ *   (`MacroVersions`) record is `MalformedExportError` carrying the conversion hint.
  */
-export function decode(_encoded: string): DecodedGseObject {
-  throw new NotImplementedError("M1-03", "decode()");
+export function decode(encoded: string): DecodedGseObject {
+  return decodeGse3(encoded);
 }
 
 /**
  * Encode a model as a `!GSE3!` string. Integer map keys stay integers,
  * `Actions` stays a CBOR array, no `Checksum` and no `!GSE3!+` is ever
- * produced.
+ * produced; `GSEVersion` is 3300 and `Dependencies` come from
+ * `scanDependencies`.
  *
- * @throws NotImplementedError until M1-03.
+ * @throws ProtectedContentError for a `!GSE3!+` string anywhere or a Lua-truthy `noExport`.
+ * @throws TypeError for a value that is not plain model data or fails its schema.
+ * @throws SizeLimitError for output over 1,048,576 characters.
  */
-export function encode(_kind: GseObjectKind, _value: GseObject): string {
-  throw new NotImplementedError("M1-03", "encode()");
+export function encode(kind: GseObjectKind, value: GseObject): string {
+  return encodeGse3(kind, value);
 }
 
 export interface CompileOptions {
@@ -166,92 +183,6 @@ export interface SimulationResult {
  */
 export function simulate(_compiled: CompiledStep[], _options: SimulationOptions): SimulationResult {
   throw new NotImplementedError("M1-05", "simulate()");
-}
-
-/** `MetaData.Dependencies` — sorted, deduplicated arrays, populated on export. */
-export interface DependencyScan {
-  Variables: string[];
-  Sequences: string[];
-  Macros: string[];
-}
-
-/**
- * The GSE dependency-scanner patterns (`docs/GSE_FORMAT.md` §4.1,
- * `Utils.lua:982-1027`), transcribed from the Lua patterns:
- *
- * - `GSE%.V%[["'](.-)["']%]` — `GSE.V["Name"]` / `GSE.V['Name']` → a Variable.
- * - `GSE%.V%.([%w_]+)%s*%(` — `GSE.V.Name()` (whitespace before `(` allowed) → a Variable.
- * - `GetMacro%a*%s*%(%s*["']([^"']+)["']` — `GetMacro*("Name")` → a Macro.
- */
-const VARIABLE_BRACKET = /GSE\.V\[["']([\s\S]*?)["']\]/g;
-const VARIABLE_CALL = /GSE\.V\.([A-Za-z0-9_]+)\s*\(/g;
-const MACRO_CALL = /GetMacro[A-Za-z]*\s*\(\s*["']([^"']+)["']/g;
-
-/** Collect every capture of a global pattern from `text` into `into`. */
-function collectMatches(text: string, pattern: RegExp, into: Set<string>): void {
-  pattern.lastIndex = 0;
-  for (let match = pattern.exec(text); match !== null; match = pattern.exec(text)) {
-    const captured = match[1];
-    if (captured !== undefined) into.add(captured);
-  }
-}
-
-interface DependencyBuckets {
-  Variables: Set<string>;
-  Sequences: Set<string>;
-  Macros: Set<string>;
-}
-
-/** Apply the three §4.1 text patterns to one string field. */
-function scanText(text: string, buckets: DependencyBuckets): void {
-  collectMatches(text, VARIABLE_BRACKET, buckets.Variables);
-  collectMatches(text, VARIABLE_CALL, buckets.Variables);
-  collectMatches(text, MACRO_CALL, buckets.Macros);
-}
-
-/**
- * Walk any model value: scan every string, register every Embed block's
- * `Sequence`, and recurse through arrays and objects — Loop children and both
- * If branches at any depth (conductor ruling, M1-07). An incomplete scan
- * under-populates `Dependencies`, which the encoder relies on.
- */
-function scanValue(value: unknown, buckets: DependencyBuckets): void {
-  if (typeof value === "string") {
-    scanText(value, buckets);
-    return;
-  }
-  if (Array.isArray(value)) {
-    for (const item of value) scanValue(item, buckets);
-    return;
-  }
-  if (value === null || typeof value !== "object") return;
-  const record = value as Record<string, unknown>;
-  if (record.Type === "Embed" && typeof record.Sequence === "string") {
-    buckets.Sequences.add(record.Sequence);
-  }
-  for (const key of Object.keys(record)) scanValue(record[key], buckets);
-}
-
-/**
- * The three GSE dependency-scanner patterns plus Embed collection
- * (`Utils.lua:982-1027`). Populate this or GSE loads every variable at login.
- *
- * Accepts a whole model object (Sequence, Collection, Variable or Macro) or a
- * bare `Actions` block array. Each bucket is sorted and deduplicated:
- * `Dependencies` are effectively sets — GSE will not load a variable twice.
- */
-export function scanDependencies(model: GseObject | GseBlock[]): DependencyScan {
-  const buckets: DependencyBuckets = {
-    Variables: new Set(),
-    Sequences: new Set(),
-    Macros: new Set(),
-  };
-  scanValue(model, buckets);
-  return {
-    Variables: [...buckets.Variables].sort(),
-    Sequences: [...buckets.Sequences].sort(),
-    Macros: [...buckets.Macros].sort(),
-  };
 }
 
 /**
