@@ -11,6 +11,13 @@ import { getTemplate } from "@gse/rotations";
 import { z } from "zod";
 
 import type { ToolDefinition } from "./anthropic";
+import {
+  buildCritique,
+  type Critique,
+  type CritiqueContext,
+  critiqueToolResult,
+  REPORT_CRITIQUE_TOOL,
+} from "./critique";
 import { buildProposal, type Proposal, type ProposalContext, proposalToolResult } from "./proposal";
 
 /**
@@ -43,6 +50,8 @@ export interface ToolContext {
   readonly specId?: number;
   /** Present on the refine route only; explain has no `propose_revision`. */
   readonly proposal?: ProposalContext;
+  /** Present on the critique route only (M5-03); it is the only route with `report_critique`. */
+  readonly critique?: CritiqueContext;
 }
 
 /** Bounds on tool output so a hostile or verbose model cannot balloon a turn. */
@@ -296,17 +305,23 @@ const HANDLERS: ReadonlyMap<string, ToolHandler> = new Map<string, ToolHandler>(
   ["get_template", getTemplateTool],
 ]);
 
-/** The result of one tool call, plus the proposal when the call was `propose_revision`. */
+/**
+ * The result of one tool call, plus the proposal when the call was
+ * `propose_revision` or the critique when it was `report_critique`.
+ */
 export interface ToolRun {
   readonly outcome: ToolOutcome;
   readonly proposal?: Proposal;
+  readonly critique?: Critique;
 }
 
 /**
  * Run one tool call from the model. Unknown names and malformed arguments are
  * `is_error` results; `propose_revision` is only honoured when the context
- * carries a proposal context (the refine route), and the resulting
- * {@link Proposal} is returned beside the outcome for the route to keep.
+ * carries a proposal context (the refine route), `report_critique` only when
+ * it carries a critique context (the critique route), and the resulting
+ * {@link Proposal} / {@link Critique} is returned beside the outcome for the
+ * route to keep.
  */
 export function runTool(name: string, input: unknown, context: ToolContext): ToolRun {
   if (name === PROPOSE_REVISION_TOOL.name) {
@@ -316,6 +331,14 @@ export function runTool(name: string, input: unknown, context: ToolContext): Too
     const proposal = buildProposal(input, context.proposal);
     const { content, isError } = proposalToolResult(proposal);
     return { outcome: { content, isError }, proposal };
+  }
+  if (name === REPORT_CRITIQUE_TOOL.name) {
+    if (context.critique === undefined) {
+      return { outcome: fail("report_critique is not available on this route") };
+    }
+    const critique = buildCritique(input, context.critique);
+    const { content, isError } = critiqueToolResult(critique);
+    return { outcome: { content, isError }, critique };
   }
   const handler = HANDLERS.get(name);
   if (handler === undefined) return { outcome: fail("unknown tool") };

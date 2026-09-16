@@ -24,11 +24,19 @@ import {
   type Usage,
 } from "./anthropic";
 import { runToolUseLoop, type ToolCallRecord } from "./conversation";
+import {
+  type Critique,
+  critiqueText,
+  emptyCritique,
+  findingsForPrompt,
+  REPORT_CRITIQUE_TOOL,
+} from "./critique";
 import { AiEnvError, type AiRuntimeConfig, type AiSecrets, loadAiEnv } from "./env";
 import { findCombatStateClaims, HONESTY_DISCLOSURE } from "./honesty";
 import { createAiLogger, fingerprintIp, hashBody, type LogSink } from "./logging";
 import {
   buildSystemPrompt,
+  critiqueUserMessage,
   explainUserMessage,
   refineUserMessage,
   sequenceForPrompt,
@@ -39,18 +47,20 @@ import { readBodyWithinCap, RequestTooLargeError } from "./request";
 import { PROPOSE_REVISION_TOOL, READ_ONLY_TOOLS, runTool, type ToolContext } from "./tools";
 
 /**
- * The explain and refine route handlers (M5-02), built on the M5-01
- * foundation: env validation and the split of secrets from config, the
- * request-size cap, per-IP rate limiting, prompt caching, the pinned model
- * and the no-PII logger.
+ * The explain, refine (M5-02) and critique (M5-03) route handlers, built on
+ * the M5-01 foundation: env validation and the split of secrets from config,
+ * the request-size cap, per-IP rate limiting, prompt caching, the pinned
+ * model and the no-PII logger.
  *
  * One request flows: env → configured? → rate limit → size cap → JSON →
  * Zod body → `@gse/core` sequence parse → validator report of what the
  * player sent → prompt → tool-use loop → response. Model output is untrusted
  * at every step: text is returned as a string with combat-state claims
  * flagged beside it, tool arguments are validated by `tools.ts` before
- * anything reads them, and a refine proposal is data the player is shown —
- * `applied` is `false` on every response and nothing here writes anywhere.
+ * anything reads them, a refine proposal is data the player is shown, and a
+ * critique is the validator's own findings with the model's explanation
+ * attached only where it matched one (`critique.ts`) — `applied` is `false`
+ * on every response and nothing here writes anywhere.
  *
  * The logger sees hashes, counts and statuses only (`AI_LOG_KEYS`). No
  * player text, no sequence name, no address, no key.
@@ -74,14 +84,14 @@ const RequestBodySchema = z.object({
   clickRateMs: z.number().int().min(50).max(5000).optional(),
   stubMacro: z.string().max(MAX_STUB_CHARS).optional(),
   guide: z.array(z.string().max(MAX_GUIDE_LINE_CHARS)).max(MAX_GUIDE_LINES).optional(),
-  /** Explain: an optional player question. */
+  /** Explain and critique: an optional player question. */
   question: z.string().max(MAX_INSTRUCTION_CHARS).optional(),
   /** Refine: what the player wants changed. Required on that route. */
   instruction: z.string().max(MAX_INSTRUCTION_CHARS).optional(),
 });
 type RequestBody = z.infer<typeof RequestBodySchema>;
 
-export type AiMode = "explain" | "refine";
+export type AiMode = "explain" | "refine" | "critique";
 
 /** Everything a test injects. Production uses the defaults. */
 export interface AiRouteDeps {
@@ -128,6 +138,20 @@ export interface RefineResponse extends BaseResponse {
   readonly proposal: Proposal | null;
   /** How many `propose_revision` calls the model made. */
   readonly proposalAttempts: number;
+}
+
+export interface CritiqueResponse extends BaseResponse {
+  readonly kind: "critique";
+  /** The model's closing prose. Untrusted text, shown as text. */
+  readonly summary: string;
+  /**
+   * The validator's findings for `current`, each with the model's explanation
+   * where the last `report_critique` call grounded one. Never a finding the
+   * validator did not raise. Advisory: nothing to apply.
+   */
+  readonly critique: Critique;
+  /** How many `report_critique` calls the model made. */
+  readonly critiqueAttempts: number;
 }
 
 /** Every error the routes return: a status, a machine tag and a value-free detail. */
@@ -301,6 +325,7 @@ function resolveRequest(text: string, mode: AiMode): ResolvedRequest {
           },
         }
       : {}),
+    ...(mode === "critique" ? { critique: { report: current } } : {}),
   };
 
   return {
@@ -439,14 +464,27 @@ export function createAiHandler(
             ...(body.guide === undefined ? {} : { guide: body.guide }),
             ...(body.question === undefined ? {} : { question: body.question }),
           })
-        : refineUserMessage({
-            sequenceJson,
-            validationJson,
-            instruction: body.instruction ?? "",
-            ...(body.stubMacro === undefined ? {} : { stubMacro: body.stubMacro }),
-          });
+        : mode === "critique"
+          ? critiqueUserMessage({
+              sequenceJson,
+              validationJson,
+              findingsText: findingsForPrompt(current),
+              ...(body.stubMacro === undefined ? {} : { stubMacro: body.stubMacro }),
+              ...(body.question === undefined ? {} : { question: body.question }),
+            })
+          : refineUserMessage({
+              sequenceJson,
+              validationJson,
+              instruction: body.instruction ?? "",
+              ...(body.stubMacro === undefined ? {} : { stubMacro: body.stubMacro }),
+            });
 
-    const tools = mode === "refine" ? [...READ_ONLY_TOOLS, PROPOSE_REVISION_TOOL] : READ_ONLY_TOOLS;
+    const tools =
+      mode === "refine"
+        ? [...READ_ONLY_TOOLS, PROPOSE_REVISION_TOOL]
+        : mode === "critique"
+          ? [...READ_ONLY_TOOLS, REPORT_CRITIQUE_TOOL]
+          : READ_ONLY_TOOLS;
     const client = createAnthropicClient({
       apiKey: secrets.anthropicApiKey,
       fetch: deps.fetch ?? platformAnthropicFetch(),
@@ -455,6 +493,8 @@ export function createAiHandler(
     // Held in an object because the tool runner closure updates it and TS
     // control flow would otherwise narrow a `let` to its initial `null`.
     const proposals: { last: Proposal | null; attempts: number } = { last: null, attempts: 0 };
+    // The last critique that parsed as data wins; a rejected call is counted but keeps the earlier one.
+    const critiques: { last: Critique | null; attempts: number } = { last: null, attempts: 0 };
 
     let run: Awaited<ReturnType<typeof runToolUseLoop>>;
     try {
@@ -473,6 +513,12 @@ export function createAiHandler(
           if (result.proposal !== undefined) {
             proposals.attempts += 1;
             proposals.last = result.proposal;
+          }
+          if (result.critique !== undefined) {
+            critiques.attempts += 1;
+            if (result.critique.status !== "rejected" || critiques.last === null) {
+              critiques.last = result.critique;
+            }
           }
           return result.outcome;
         },
@@ -525,6 +571,27 @@ export function createAiHandler(
       };
       const outcome =
         run.stopReason === "round_cap" ? "round_cap" : flagged.length > 0 ? "flagged" : "ok";
+      log({ ...logFields, status: 200, outcome });
+      return NextResponse.json(response);
+    }
+
+    if (mode === "critique") {
+      const critique = critiques.last ?? emptyCritique(current);
+      const flagged = findCombatStateClaims([run.text, critiqueText(critique)].join("\n"));
+      const response: CritiqueResponse = {
+        ...base,
+        kind: "critique",
+        summary: run.text,
+        critique,
+        critiqueAttempts: critiques.attempts,
+        honesty: { disclosure: HONESTY_DISCLOSURE, flagged },
+      };
+      const outcome =
+        run.stopReason === "round_cap"
+          ? "round_cap"
+          : critiques.last === null
+            ? "no_critique"
+            : `critique_${critique.status}`;
       log({ ...logFields, status: 200, outcome });
       return NextResponse.json(response);
     }

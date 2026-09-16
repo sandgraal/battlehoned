@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import { cloneModel, type Sequence } from "@gse/core";
+import { generateBundle, getTemplate } from "@gse/rotations";
+import { CURRENT_GAME_VERSION, createSpellResolver } from "@gse/wow-data";
+
 import type { AnthropicFetch } from "./anthropic";
 import type { LogSink } from "./logging";
 
@@ -24,6 +28,8 @@ export interface ReplayFixture {
   readonly request: Record<string, unknown>;
   /** For refine fixtures: the revision the proposal is expected to carry. */
   readonly expectedRevision?: unknown;
+  /** For critique fixtures: the grounded entries the model's final call carries. */
+  readonly expectedEntries?: readonly Record<string, unknown>[];
   /** The Messages API responses, one per model turn. */
   readonly turns: readonly unknown[];
 }
@@ -93,6 +99,39 @@ export function jsonRequest(
   };
   if (options.contentLength !== undefined) headers["content-length"] = options.contentLength;
   return new Request(`http://localhost${route}`, { method: "POST", headers, body: text });
+}
+
+/** The wizard habits the M5 fixtures were generated with. */
+export const FIXTURE_HABITS = { cooldowns: true, aoe: false, pet: true, autoTarget: false };
+
+/** The real M4-02 bundle for Retribution (70) at level 90: what the M5-02 fixtures carry. */
+export function realRetBundle() {
+  const resolver = createSpellResolver(CURRENT_GAME_VERSION);
+  const template = getTemplate(70);
+  if (template === undefined) throw new Error("no Retribution template");
+  const bundle = generateBundle({ template, level: 90, habits: FIXTURE_HABITS, resolver });
+  if (bundle === null) throw new Error("no bundle at level 90");
+  return bundle;
+}
+
+/**
+ * The M5-03 critique fixtures' sequence: the real bundle with five deliberate
+ * flaws appended to version 1, each of which the `@gse/core` validator raises
+ * a catalogue rule for (`E_UNKNOWN_COMMAND`, `E_TALENT_COND`, `W_SPELL_NAME`,
+ * `W_TARGETENEMY`, `W_KEYPRESS_LEGACY`). Rebuilt from the live generator so
+ * the fixture is asserted against it, not trusted.
+ */
+export function flawedRetSequence(): Sequence {
+  const sequence = cloneModel(realRetBundle().sequence);
+  const version = sequence.Versions["1"];
+  if (version === undefined) throw new Error("no version 1");
+  const actions = version.Actions as Record<string, unknown>[];
+  actions.push({ Type: "Action", type: "macro", macro: "/run print('hello')" });
+  actions.push({ Type: "Action", type: "macro", macro: "/cast [talent:1/2] 85256" });
+  actions.push({ Type: "Action", type: "macro", macro: "/cast Judgment" });
+  actions.push({ Type: "Action", type: "macro", macro: "/targetenemy [noharm][dead]" });
+  (version as Record<string, unknown>)["KeyPress"] = ["/startattack"];
+  return sequence;
 }
 
 /** A configured env for the routes: a key of the shape `env.ts` accepts, nothing else. */

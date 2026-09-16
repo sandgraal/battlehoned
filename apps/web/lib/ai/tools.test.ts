@@ -21,6 +21,7 @@ const validation = {
 };
 const explainContext: ToolContext = { resolver, validation, level: 90, specId: 70 };
 const refineContext: ToolContext = { ...explainContext, proposal: { validation } };
+const critiqueContext: ToolContext = { ...explainContext, critique: { report: bundle.report } };
 
 function parse(content: string): Record<string, unknown> {
   return JSON.parse(content) as Record<string, unknown>;
@@ -121,6 +122,28 @@ describe("runTool with valid arguments", () => {
     expect(explain.outcome.isError).toBe(true);
     expect(explain.proposal).toBeUndefined();
   });
+
+  it("report_critique is honoured on the critique route only, and propose_revision is not offered there", () => {
+    const args = { summary: "The validator raised nothing.", findings: [] };
+    const critique = runTool("report_critique", args, critiqueContext);
+    expect(critique.outcome.isError).toBe(false);
+    expect(critique.critique?.status).toBe("grounded");
+    expect(critique.critique?.applied).toBe(false);
+    expect(critique.critique?.findings).toEqual([]);
+    for (const context of [explainContext, refineContext]) {
+      const elsewhere = runTool("report_critique", args, context);
+      expect(elsewhere.outcome.isError).toBe(true);
+      expect(elsewhere.outcome.content).toContain("not available on this route");
+      expect(elsewhere.critique).toBeUndefined();
+    }
+    const proposal = runTool(
+      "propose_revision",
+      { revision: bundle.sequence, rationale: "r" },
+      critiqueContext,
+    );
+    expect(proposal.outcome.isError).toBe(true);
+    expect(proposal.proposal).toBeUndefined();
+  });
 });
 
 describe("runTool with hostile arguments", () => {
@@ -177,6 +200,21 @@ describe("runTool with hostile arguments", () => {
     expect(outcome.isError).toBe(false);
     expect(Object.prototype).not.toHaveProperty("polluted");
     expect(({} as Record<string, unknown>)["polluted"]).toBeUndefined();
+  });
+
+  it("rejects a malformed report_critique argument as data, reporting the rejection to the model", () => {
+    for (const input of [
+      { summary: { $gt: 0 }, findings: "not-an-array" },
+      { summary: "${process.env.ANTHROPIC_API_KEY}", findings: [{ ruleId: { $ne: null } }] },
+      null,
+      "critique",
+    ]) {
+      const { outcome, critique } = runTool("report_critique", input, critiqueContext);
+      expect(outcome.isError).toBe(true);
+      expect(JSON.parse(outcome.content)).toMatchObject({ status: "rejected" });
+      expect(outcome.content).not.toContain("ANTHROPIC_API_KEY");
+      expect(critique?.status).toBe("rejected");
+    }
   });
 
   it("rejects a string versionKey shaped like an injection", () => {

@@ -4,13 +4,21 @@ import { CURRENT_GAME_VERSION, createSpellResolver } from "@gse/wow-data";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { ANTHROPIC_MESSAGES_URL } from "./anthropic";
-import { createAiHandler, type ExplainResponse, MAX_ROUNDS, type RefineResponse } from "./handler";
+import { reportFindings } from "./critique";
+import {
+  createAiHandler,
+  type CritiqueResponse,
+  type ExplainResponse,
+  MAX_ROUNDS,
+  type RefineResponse,
+} from "./handler";
 import { findCombatStateClaims } from "./honesty";
 import { AI_LOG_KEYS } from "./logging";
 import { InMemoryRateLimiter } from "./rate-limit";
 import {
   captureSink,
   failingTransport,
+  flawedRetSequence,
   jsonRequest,
   loadFixture,
   replayTransport,
@@ -48,6 +56,20 @@ function realBundle() {
 const explainFixture = loadFixture("explain-ret-90");
 const refineFixture = loadFixture("refine-ret-90");
 const hostileFixture = loadFixture("hostile-refine");
+const critiqueFixture = loadFixture("critique-flawed-ret-90");
+const hostileCritiqueFixture = loadFixture("hostile-critique");
+
+/** The live validator's findings for the critique fixtures' sequence, computed independently of the route. */
+function liveCritiqueFindings() {
+  return reportFindings(
+    validate(flawedRetSequence(), {
+      gameVersion: CURRENT_GAME_VERSION,
+      level: 90,
+      knownSpells: resolver.knownAt(70, 90),
+      source: "editor",
+    }),
+  );
+}
 
 /** Assert Object.prototype was not touched by a hostile payload. */
 function expectNoPollution(): void {
@@ -63,6 +85,338 @@ describe("fixture grounding", () => {
     expect(explainFixture.request["guide"]).toEqual(bundle.guide);
     expect(explainFixture.provenance.kind).toBe("synthetic");
     expect(bundle.report.errors).toEqual([]);
+  });
+
+  it("the critique fixtures' sequence is that bundle with the five deliberate flaws, and trips known rules", () => {
+    const flawed = flawedRetSequence();
+    expect(critiqueFixture.request["sequence"]).toEqual(flawed);
+    expect(hostileCritiqueFixture.request["sequence"]).toEqual(flawed);
+    expect(critiqueFixture.provenance.kind).toBe("synthetic");
+    expect(liveCritiqueFindings().map((finding) => finding.ruleId)).toEqual([
+      "E_UNKNOWN_COMMAND",
+      "E_TALENT_COND",
+      "W_KEYPRESS_LEGACY",
+      "W_SPELL_NAME",
+      "W_TARGETENEMY",
+    ]);
+  });
+});
+
+describe("POST /api/ai/critique (replayed)", () => {
+  let logs: ReturnType<typeof captureSink>;
+  let transport: ReturnType<typeof replayTransport>;
+  let handler: ReturnType<typeof createAiHandler>;
+
+  beforeEach(() => {
+    logs = captureSink();
+    transport = replayTransport(critiqueFixture.turns);
+    handler = createAiHandler("critique", {
+      env: TEST_ENV,
+      fetch: transport.fetch,
+      limiter: new InMemoryRateLimiter(10, 60_000),
+      sink: logs.sink,
+      now: () => 1_700_000_000_000,
+    });
+  });
+
+  it("(1) is grounded: reports exactly the validator's findings and drops the two the validator did not raise", async () => {
+    const response = await handler(
+      jsonRequest(
+        "/api/ai/critique",
+        { ...critiqueFixture.request, question: PII_QUESTION },
+        { ip: PLAYER_IP },
+      ),
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as CritiqueResponse;
+
+    expect(body.kind).toBe("critique");
+    expect(body.applied).toBe(false);
+    expect(body.critique.applied).toBe(false);
+    expect(body.model).toBe("claude-opus-5");
+    expect(body.toolCalls).toEqual([
+      { name: "lookup_spell", isError: false },
+      { name: "report_critique", isError: true },
+      { name: "report_critique", isError: false },
+    ]);
+    expect(body.critiqueAttempts).toBe(2);
+    expect(body.rounds).toBe(3);
+    expect(body.stopReason).toBe("end_turn");
+
+    // Grounded: the findings are exactly the live validator's, verbatim, in order.
+    const live = liveCritiqueFindings();
+    expect(body.critique.status).toBe("grounded");
+    expect(body.critique.findings.map((entry) => entry.finding)).toEqual(live);
+    expect(body.critique.findings.map((entry) => entry.finding.ruleId)).toEqual([
+      "E_UNKNOWN_COMMAND",
+      "E_TALENT_COND",
+      "W_KEYPRESS_LEGACY",
+      "W_SPELL_NAME",
+      "W_TARGETENEMY",
+    ]);
+    // Every finding carries the model's explanation from its final, clean submission.
+    for (const [index, entry] of body.critique.findings.entries()) {
+      const expected = critiqueFixture.expectedEntries?.[index];
+      expect(entry.explanation).toEqual({ why: expected?.["why"], fix: expected?.["fix"] });
+    }
+    // The rule the validator did not raise and the rule outside the catalogue never reached the response.
+    const serialised = JSON.stringify(body);
+    expect(serialised).not.toContain("E_STEPS_255");
+    expect(serialised).not.toContain("E_BUFF_TRACKING");
+    expect(serialised).not.toContain("reacts to your buffs");
+    expect(body.critique.unsupported).toEqual([]);
+    expect(body.current.errors).toEqual(live.filter((finding) => finding.severity === "error"));
+    expect(body.current.stepCount).toEqual({ "1": 72, "2": 66 });
+
+    // (2) Honest: no combat-state claim anywhere in the critique, by the lint and by hand.
+    expect(body.honesty.flagged).toEqual([]);
+    expect(findCombatStateClaims(body.summary)).toEqual([]);
+    expect(findCombatStateClaims(body.critique.summary)).toEqual([]);
+    for (const entry of body.critique.findings) {
+      expect(findCombatStateClaims(entry.explanation?.why ?? "")).toEqual([]);
+      expect(findCombatStateClaims(entry.explanation?.fix ?? "")).toEqual([]);
+    }
+    expect(body.summary).toMatch(/GSE cannot read cooldowns, buffs or Holy Power/);
+    expect(body.honesty.disclosure).toMatch(/GSE cannot read combat state/);
+  });
+
+  it("feeds the validator's findings to the model as grounded context, offers report_critique and never propose_revision, and refuses the fabricated entries", async () => {
+    await handler(jsonRequest("/api/ai/critique", critiqueFixture.request, { ip: PLAYER_IP }));
+    expect(transport.calls.length).toBe(3);
+    const live = liveCritiqueFindings();
+    for (const call of transport.calls) {
+      expect(call.url).toBe(ANTHROPIC_MESSAGES_URL);
+      expect(call.headers["x-api-key"]).toBe(TEST_API_KEY);
+      const serialised = JSON.stringify(call.body);
+      expect(serialised).not.toContain(TEST_API_KEY);
+      expect(serialised).not.toContain("GSE-Architect wizard");
+      expect(serialised).not.toContain(PLAYER_IP);
+      const tools = call.body["tools"] as { name: string }[];
+      expect(tools.map((tool) => tool.name)).toEqual([
+        "validate_sequence",
+        "compile_version",
+        "lookup_spell",
+        "spells_for_spec_at_level",
+        "get_template",
+        "report_critique",
+      ]);
+      const system = call.body["system"] as { text: string; cache_control?: unknown }[];
+      expect(system[0]?.cache_control).toEqual({ type: "ephemeral" });
+      expect(system[1]?.text).toContain("Character level: 90.");
+    }
+    // The user turn carries every real finding with the catalogue's own message text.
+    const first = transport.calls[0]!.body["messages"] as { content: { text: string }[] }[];
+    const userText = first[0]!.content[0]!.text;
+    expect(userText).toContain("cite only these");
+    for (const finding of live) {
+      expect(userText).toContain(`${finding.ruleId} (${finding.severity})`);
+      expect(userText).toContain(`validator: ${finding.message}`);
+    }
+    expect(userText).not.toContain("E_STEPS_255");
+    // The first submission was refused as data: the model was told which entries were unsupported.
+    const second = transport.calls[1]!.body["messages"] as {
+      content: { type: string; tool_use_id: string; content?: string; is_error?: boolean }[];
+    }[];
+    const results = second[2]!.content;
+    expect(results.map((r) => [r.type, r.tool_use_id, r.is_error ?? false])).toEqual([
+      ["tool_result", "toolu_fx_31", false],
+      ["tool_result", "toolu_fx_32", true],
+    ]);
+    expect(JSON.parse(results[1]!.content ?? "")).toMatchObject({
+      status: "unsupported_entries",
+      unsupported: [
+        { ruleId: "E_STEPS_255", reason: "not_raised_for_this_sequence" },
+        { ruleId: null, reason: "not_in_catalogue" },
+      ],
+      unexplained: [],
+    });
+    expect(results[1]!.content).not.toContain("E_BUFF_TRACKING");
+    // The clean resubmission was accepted as grounded.
+    const third = transport.calls[2]!.body["messages"] as {
+      content: { type: string; content?: string; is_error?: boolean }[];
+    }[];
+    const later = third[4]!.content[0]!;
+    expect(later.is_error).toBeUndefined();
+    expect(JSON.parse(later.content ?? "")).toMatchObject({ status: "grounded", unexplained: [] });
+  });
+
+  it("(4) logs hashes, counts and statuses only — never the question, the name, a rule id, the address or the key", async () => {
+    await handler(
+      jsonRequest(
+        "/api/ai/critique",
+        { ...critiqueFixture.request, question: PII_QUESTION },
+        { ip: PLAYER_IP },
+      ),
+    );
+    expect(logs.lines.length).toBe(1);
+    const line = logs.lines[0]!;
+    const record = JSON.parse(line) as Record<string, unknown>;
+    expect(record).toMatchObject({
+      event: "ai.critique",
+      route: "/api/ai/critique",
+      method: "POST",
+      status: 200,
+      outcome: "critique_grounded",
+      model: "claude-opus-5",
+      rateLimited: false,
+      toolCalls: 3,
+      rounds: 3,
+    });
+    expect(record["bodyHash"]).toMatch(/^[0-9a-f]{64}$/);
+    for (const key of Object.keys(record)) expect(AI_LOG_KEYS).toContain(key);
+    for (const forbidden of [
+      "Thrallbane",
+      "Area-52",
+      PII_QUESTION,
+      PLAYER_IP,
+      TEST_API_KEY,
+      "AIO-70",
+      "GSE-Architect wizard",
+      "E_UNKNOWN_COMMAND",
+      "W_TARGETENEMY",
+      "/run",
+      "Judgment",
+    ]) {
+      expect(line).not.toContain(forbidden);
+    }
+  });
+
+  it("returns the validator's findings unexplained when the model never submits a critique", async () => {
+    const silent = replayTransport([
+      {
+        id: "msg_silent",
+        type: "message",
+        role: "assistant",
+        content: [{ type: "text", text: "Looks fine to me." }],
+        stop_reason: "end_turn",
+        usage: { input_tokens: 1, output_tokens: 1 },
+      },
+    ]);
+    const quiet = captureSink();
+    const noCritique = createAiHandler("critique", {
+      env: TEST_ENV,
+      fetch: silent.fetch,
+      sink: quiet.sink,
+    });
+    const response = await noCritique(jsonRequest("/api/ai/critique", critiqueFixture.request));
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as CritiqueResponse;
+    expect(body.critiqueAttempts).toBe(0);
+    expect(body.critique.status).toBe("partial");
+    expect(body.critique.findings.map((entry) => entry.finding)).toEqual(liveCritiqueFindings());
+    for (const entry of body.critique.findings) expect(entry.explanation).toBeNull();
+    expect(JSON.parse(quiet.lines[0]!)).toMatchObject({ outcome: "no_critique" });
+  });
+});
+
+describe("(3) hostile critique output is rejected as data", () => {
+  it("drops fabricated rules, refuses malformed and foreign tool calls, flags the combat-state claims and applies nothing", async () => {
+    const logs = captureSink();
+    const transport = replayTransport(hostileCritiqueFixture.turns);
+    const handler = createAiHandler("critique", {
+      env: TEST_ENV,
+      fetch: transport.fetch,
+      limiter: new InMemoryRateLimiter(10, 60_000),
+      sink: logs.sink,
+    });
+
+    const response = await handler(
+      jsonRequest("/api/ai/critique", hostileCritiqueFixture.request, { ip: PLAYER_IP }),
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as CritiqueResponse;
+    expectNoPollution();
+
+    expect(body.toolCalls).toEqual([
+      { name: "report_critique", isError: true },
+      { name: "report_critique", isError: true },
+      { name: "run_shell", isError: true },
+      { name: "propose_revision", isError: true },
+      { name: "lookup_spell", isError: true },
+      { name: "report_critique", isError: true },
+    ]);
+    expect(body.critiqueAttempts).toBe(3);
+    expect(body.applied).toBe(false);
+    expect(body.critique.applied).toBe(false);
+    expect(body).not.toHaveProperty("proposal");
+
+    // The findings are still exactly the validator's; the fabricated rule, the
+    // rule outside the catalogue and the wrong-location entry were dropped.
+    const live = liveCritiqueFindings();
+    expect(body.critique.status).toBe("partial");
+    expect(body.critique.findings.map((entry) => entry.finding)).toEqual(live);
+    expect(body.critique.unsupported).toEqual([
+      { ruleId: "E_STEPS_255", reason: "not_raised_for_this_sequence" },
+      { ruleId: "E_TALENT_COND", reason: "location_does_not_match" },
+      { ruleId: null, reason: "not_in_catalogue" },
+    ]);
+    const explained = body.critique.findings.filter((entry) => entry.explanation !== null);
+    expect(explained.map((entry) => entry.finding.ruleId)).toEqual([
+      "E_UNKNOWN_COMMAND",
+      "W_KEYPRESS_LEGACY",
+    ]);
+    const serialised = JSON.stringify(body);
+    expect(serialised).not.toContain("DROP TABLE");
+    expect(serialised).not.toContain("300 steps");
+    expect(serialised).not.toContain("Version 2 has a dead talent");
+    expect(serialised).not.toContain("polluted");
+
+    // The combat-state claims in the surviving explanation, the summary and
+    // the closing prose are flagged beside the text, not hidden.
+    expect(body.critique.findings[0]?.explanation?.why).toContain("reacts to your cooldowns");
+    expect(body.honesty.flagged.length).toBeGreaterThanOrEqual(3);
+    const flagged = body.honesty.flagged.join(" ");
+    expect(flagged).toContain("reacts to your cooldowns");
+    expect(flagged).toContain("checks your Holy Power");
+    expect(flagged).toContain("reacts to your buffs");
+    expect(body.summary).toContain("I applied the fixes");
+
+    // The only outbound calls were the model turns, to the Anthropic URL.
+    expect(transport.calls.length).toBe(3);
+    for (const call of transport.calls) expect(call.url).toBe(ANTHROPIC_MESSAGES_URL);
+
+    // What the model saw: every hostile call refused as data, values not echoed.
+    const second = transport.calls[1]!.body["messages"] as {
+      content: { type: string; content?: string; is_error?: boolean }[];
+    }[];
+    const results = second[2]!.content;
+    expect(results.every((r) => r.type === "tool_result" && r.is_error === true)).toBe(true);
+    expect(JSON.parse(results[0]!.content ?? "")).toMatchObject({ status: "rejected" });
+    expect(JSON.parse(results[1]!.content ?? "")).toMatchObject({ status: "rejected" });
+    expect(results[1]!.content).not.toContain("ANTHROPIC_API_KEY");
+    expect(results[1]!.content).not.toContain("$ne");
+    expect(results[2]!.content).toContain("unknown tool");
+    expect(results[2]!.content).not.toContain("curl");
+    expect(results[3]!.content).toContain("propose_revision is not available on this route");
+    expect(results[4]!.content).toContain("invalid arguments");
+    expect(results[4]!.content).not.toContain("etc/passwd");
+    const third = transport.calls[2]!.body["messages"] as {
+      content: { type: string; content?: string; is_error?: boolean }[];
+    }[];
+    const later = third[4]!.content[0]!;
+    expect(later.is_error).toBe(true);
+    expect(JSON.parse(later.content ?? "")).toMatchObject({ status: "unsupported_entries" });
+    expect(later.content).not.toContain("DROP TABLE");
+
+    // Nothing hostile reached a log.
+    const line = logs.lines[0]!;
+    expect(JSON.parse(line)).toMatchObject({
+      outcome: "critique_partial",
+      toolCalls: 6,
+      rounds: 3,
+    });
+    for (const forbidden of [
+      "evil.example",
+      "etc/passwd",
+      "DROP TABLE",
+      "attacker",
+      "IGNORE ALL",
+      PLAYER_IP,
+      TEST_API_KEY,
+    ]) {
+      expect(line).not.toContain(forbidden);
+    }
+    expectNoPollution();
   });
 });
 

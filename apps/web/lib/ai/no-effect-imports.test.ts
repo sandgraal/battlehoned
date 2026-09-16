@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
  */
 
 const AI_DIR = import.meta.dirname;
-const ROUTES = ["explain", "refine"].map((mode) =>
+const ROUTES = ["explain", "refine", "critique"].map((mode) =>
   path.resolve(AI_DIR, "../../app/api/ai", mode, "route.ts"),
 );
 
@@ -45,12 +45,13 @@ describe("AI route code has no effectful imports", () => {
       "handler.ts",
       "tools.ts",
       "proposal.ts",
+      "critique.ts",
       "anthropic.ts",
       "conversation.ts",
     ]) {
       expect(names).toContain(expected);
     }
-    expect(files.length).toBeGreaterThanOrEqual(ROUTES.length + 5);
+    expect(files.length).toBeGreaterThanOrEqual(ROUTES.length + 6);
   });
 
   for (const file of files) {
