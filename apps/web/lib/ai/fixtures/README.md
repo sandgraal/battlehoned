@@ -13,6 +13,8 @@ replay through the injected transport (`test-support.ts`). No test under
 | `hostile-critique.json`       | synthetic | 2026-09-16 | Critique (M5-03): malformed and injection-shaped `report_critique` arguments, a fabricated rule, a wrong location, a rule outside the catalogue, `run_shell`, `propose_revision` on the critique route, combat-state claims in explanations and prose |
 | `draft-ret-12.1.0.json`       | synthetic | 2026-09-16 | Draft (M5-05): a first `propose_template` naming a talent-tree spell the 12.1.0 data does not carry and a learn level it contradicts, refused as data; a resubmission from the request's spell table only, grounded, validated at levels 10/30/90, every line verify-flagged with a citation; honest closing prose |
 | `hostile-draft.json`          | synthetic | 2026-09-16 | Draft (M5-05): malformed and injection-shaped `propose_template` arguments, `run_shell`, `propose_revision` and `report_critique` on the draft route, a path-shaped spell id, a draft with a fabricated id, another class's spell and contradicted unlocks (refused whole), a grounded draft with a `/run` Repeat line the validator refuses, combat-state claims in citations and prose |
+| `revise-ret-30.json`          | synthetic | 2026-09-16 | Revise (M5-04): a level-30 in-game report ("nothing happened at click 5") against the level-90 bundle; one `simulate_version` of the candidate and a `lookup_spell`, then one `propose_revision` reducing version 1 to the three learned spells, validated, not applied; honest closing prose |
+| `hostile-revise.json`         | synthetic | 2026-09-16 | Revise (M5-04): a DRM-envelope revision, `simulate_version` with an absurd click count, a path as a sequence and an injection-shaped version key, `run_shell`, `report_critique` on the revise route; a revision adding a combat-state claim to `MetaData.Help` (refused), a `/run` revision with an own `__proto__` key (invalid at the validator), a revision adding `/castsequence` to a level-30 body (refused by the loop gate, though the validator alone passes it); claims in rationales and prose |
 
 Provenance: every file carries a `provenance` block. All are `synthetic` —
 hand-written by the M5-02 and M5-03 implementers in the
@@ -28,6 +30,15 @@ the expected findings from the live `@gse/core` validator, so the rule ids
 the fixture explains are the validator's, not the fixture author's. If the
 template or the validator changes, that assertion fails and the fixtures are
 regenerated, not patched.
+
+The two revise fixtures (M5-04) carry the same real bundle with a level-30
+in-game report. What grounds them is `@gse/core`'s `compile()` + `simulate()`:
+`revise-handler.test.ts` and `revise.test.ts` read the dormant lines and the
+reported click from the live simulator at level 30 and assert the route's
+grounding, the prompt trace and the `simulate_version` tool results equal it;
+the proposal is re-validated and re-walked live (no dormant line remains). If
+the generator, the validator or the simulator changes, those assertions fail
+and the fixtures are regenerated, not patched.
 
 The two draft fixtures (M5-05) carry no sequence: the request names a spec
 (Retribution, 70) and the model's `propose_template` arguments are the only

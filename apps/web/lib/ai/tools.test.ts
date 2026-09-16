@@ -64,6 +64,72 @@ describe("runTool with valid arguments", () => {
     expect(body.steps.some((step) => step.lines.join("\n").includes("/cast"))).toBe(true);
   });
 
+  it("simulate_version walks a version with the M1-10 simulator at the context's level, marking dormant lines", () => {
+    const at30: ToolContext = {
+      ...explainContext,
+      level: 30,
+      validation: { ...validation, level: 30, knownSpells: resolver.knownAt(70, 30) },
+    };
+    const { outcome } = runTool(
+      "simulate_version",
+      { sequence: bundle.sequence, versionKey: 1, clicks: 12 },
+      at30,
+    );
+    expect(outcome.isError).toBe(false);
+    const body = parse(outcome.content) as {
+      compiledSteps: number;
+      clicksWalked: number;
+      level: number;
+      spellKnowledgeChecked: boolean;
+      dormantLines: string[];
+      clicks: { click: number; step: number; attempted: string[]; dormant: string[] }[];
+      notModelled: string[];
+    };
+    expect(body).toMatchObject({
+      versionKey: 1,
+      compiledSteps: 66,
+      clicksWalked: 12,
+      level: 30,
+      spellKnowledgeChecked: true,
+    });
+    expect(body.clicks[4]).toEqual({
+      click: 5,
+      step: 5,
+      attempted: ["/cast 255937"],
+      dormant: ["/cast 255937"],
+    });
+    expect(body.dormantLines).toEqual(["/cast 255937", "/cast 375576"]);
+    expect(body.notModelled.join(" ")).toContain("Cooldowns: not modelled");
+    // At 90 the same six lines are dormant: every one is a talent-tree spell
+    // in the 12.1.0 data (Hammer of Wrath is granted by a node) and `knownAt`
+    // carries learn levels only. The clicks cap is enforced as data.
+    const at90 = runTool(
+      "simulate_version",
+      { sequence: bundle.sequence, versionKey: 1, clicks: 66 },
+      explainContext,
+    );
+    const dormant90 = (parse(at90.outcome.content) as { dormantLines: string[] }).dormantLines;
+    expect(dormant90).toEqual([
+      "/cast 255937",
+      "/cast 375576",
+      "/cast 184575",
+      "/cast 24275",
+      "/cast [mod:alt,combat] 343527",
+      "/cast [mod:alt,combat] 31884",
+    ]);
+    const over = runTool(
+      "simulate_version",
+      { sequence: bundle.sequence, versionKey: 1, clicks: 256 },
+      explainContext,
+    );
+    expect(over.outcome.isError).toBe(true);
+    expect(over.outcome.content).toContain("clicks");
+    expect(
+      runTool("simulate_version", { sequence: bundle.sequence, versionKey: 9, clicks: 1 }, at30)
+        .outcome.content,
+    ).toContain("no such version");
+  });
+
   it("compile_version refuses a version that does not exist", () => {
     const { outcome } = runTool(
       "compile_version",

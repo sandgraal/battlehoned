@@ -3,6 +3,7 @@ import {
   parseWithFindings,
   type Sequence,
   SequenceSchema,
+  simulate,
   type SpellResolver,
   type ValidationContext,
   validate,
@@ -26,11 +27,13 @@ import {
   PROPOSE_TEMPLATE_TOOL,
 } from "./draft";
 import { buildProposal, type Proposal, type ProposalContext, proposalToolResult } from "./proposal";
+import { buildReviseProposal, type ReviseContext } from "./revise";
 
 /**
- * The tools the model may call (M5-02; plan §8: "`validate`, `compile` from
- * `@gse/core`; `lookupSpell`, `spellsForSpecAtLevel` from `@gse/wow-data`;
- * `getTemplate` from `@gse/rotations`. No filesystem, no network, no eval").
+ * The tools the model may call (M5-02; plan §8: "`validate`, `compile`,
+ * `simulate` from `@gse/core`; `lookupSpell`, `spellsForSpecAtLevel` from
+ * `@gse/wow-data`; `getTemplate` from `@gse/rotations`. No filesystem, no
+ * network, no eval").
  *
  * Every tool is a pure, in-memory lookup or computation. A tool argument is
  * model output and therefore untrusted: {@link runTool} parses it with the
@@ -38,9 +41,10 @@ import { buildProposal, type Proposal, type ProposalContext, proposalToolResult 
  * model as an `is_error` tool result — never thrown into the route, never used
  * as a path, a URL, a key into anything but a fixed `Map`, or a write.
  *
- * `simulate` is not exposed: `@gse/core`'s `simulate()` is still the M1-05
- * stub (deferred per the 2026-09-15 handoff), and a tool that throws
- * `NotImplementedError` would only teach the model to stop calling tools.
+ * `simulate_version` (M5-04) walks a version click by click with the M1-10
+ * `simulate()`; the revise route offers it beside the read-only tools so the
+ * model can check a candidate revision at the player's level before
+ * proposing it. The walk models no combat state and says so in its result.
  */
 
 /** A tool's answer to the model. `content` is JSON text; `isError` maps to `is_error`. */
@@ -61,12 +65,19 @@ export interface ToolContext {
   readonly critique?: CritiqueContext;
   /** Present on the draft route only (M5-05); it is the only route with `propose_template`. */
   readonly draft?: DraftContext;
+  /**
+   * Present on the revise route only (M5-04): `propose_revision` there runs
+   * the feedback-loop gate (`revise.ts`) after the M5-02 proposal gate.
+   */
+  readonly revise?: ReviseContext;
 }
 
 /** Bounds on tool output so a hostile or verbose model cannot balloon a turn. */
 const MAX_COMPILED_STEPS = 300;
 const MAX_KNOWN_SPELLS = 500;
 const MAX_ISSUES = 20;
+/** The most clicks one `simulate_version` call walks: a full 255-step cycle. */
+export const MAX_TOOL_SIMULATION_CLICKS = 255;
 
 const SPELL_ID = z.number().int().positive().max(2_147_483_647);
 const SPEC_ID = z.number().int().nonnegative().max(10_000);
@@ -77,6 +88,11 @@ const CompileArgs = z.object({ sequence: z.unknown(), versionKey: z.number().int
 const LookupSpellArgs = z.object({ spellId: SPELL_ID });
 const SpellsForSpecArgs = z.object({ specId: SPEC_ID, level: LEVEL });
 const GetTemplateArgs = z.object({ specId: SPEC_ID });
+const SimulateArgs = z.object({
+  sequence: z.unknown(),
+  versionKey: z.number().int().positive(),
+  clicks: z.number().int().min(1).max(MAX_TOOL_SIMULATION_CLICKS),
+});
 
 /** The JSON Schema the model is shown. The runner re-validates with the Zod schemas above. */
 const SEQUENCE_PROPERTY = {
@@ -140,6 +156,29 @@ export const READ_ONLY_TOOLS: readonly ToolDefinition[] = [
     },
   },
 ];
+
+/**
+ * The simulator as a tool (M5-04). Offered on the revise route beside the
+ * read-only tools; the runner honours it on every route (it is pure and
+ * read-only) but only the revise prompt describes it.
+ */
+export const SIMULATE_VERSION_TOOL: ToolDefinition = {
+  name: "simulate_version",
+  description:
+    "Walk one version of a sequence model click by click, as GSE's button does out of combat: start at step 1, fire the step's lines, advance one step per click, wrap after the last. Each click lists the lines the button attempts and which of them are dormant — a plain /cast of a spell the character has not learned at the request's level, which the game skips while the pointer advances. The walk does not model cooldowns, buffs, resources, health or enemy count: GSE cannot read them.",
+  input_schema: {
+    type: "object",
+    properties: {
+      sequence: SEQUENCE_PROPERTY,
+      versionKey: { type: "integer", description: "The integer key in Versions, e.g. 1." },
+      clicks: {
+        type: "integer",
+        description: `How many clicks to walk from step 1, at most ${String(MAX_TOOL_SIMULATION_CLICKS)}.`,
+      },
+    },
+    required: ["sequence", "versionKey", "clicks"],
+  },
+};
 
 export const PROPOSE_REVISION_TOOL: ToolDefinition = {
   name: "propose_revision",
@@ -233,6 +272,41 @@ const compileVersionTool: ToolHandler = (input, context) => {
   }
 };
 
+const simulateVersionTool: ToolHandler = (input, context) => {
+  const args = SimulateArgs.safeParse(input);
+  if (!args.success) return fail("invalid arguments", issues(args.error));
+  const parsed = parseSequence(args.data.sequence);
+  if ("error" in parsed) return parsed.error;
+  const version = parsed.sequence.Versions[String(args.data.versionKey)];
+  if (version === undefined) return fail("no such version", `Versions.${args.data.versionKey}`);
+  try {
+    const steps = compile(version, {
+      clickRateMs: context.validation.clickRateMs,
+      versionKey: args.data.versionKey,
+    });
+    const knownSpells = context.validation.knownSpells;
+    const trace = simulate(steps, {
+      clicks: args.data.clicks,
+      ...(context.level === undefined ? {} : { level: context.level }),
+      ...(knownSpells === undefined ? {} : { knownSpells }),
+    });
+    const dormant = new Set<string>();
+    for (const click of trace.clicks) for (const line of click.dormant) dormant.add(line);
+    return ok({
+      versionKey: args.data.versionKey,
+      compiledSteps: steps.length,
+      clicksWalked: trace.clicks.length,
+      ...(context.level === undefined ? {} : { level: context.level }),
+      spellKnowledgeChecked: knownSpells !== undefined,
+      dormantLines: [...dormant],
+      clicks: trace.clicks,
+      notModelled: trace.notModelled,
+    });
+  } catch (error) {
+    return fail("could not simulate", error instanceof Error ? error.name : "error");
+  }
+};
+
 const lookupSpell: ToolHandler = (input, context) => {
   const args = LookupSpellArgs.safeParse(input);
   if (!args.success) return fail("invalid arguments", issues(args.error));
@@ -312,6 +386,7 @@ const HANDLERS: ReadonlyMap<string, ToolHandler> = new Map<string, ToolHandler>(
   ["lookup_spell", lookupSpell],
   ["spells_for_spec_at_level", spellsForSpecAtLevel],
   ["get_template", getTemplateTool],
+  ["simulate_version", simulateVersionTool],
 ]);
 
 /**
@@ -329,7 +404,8 @@ export interface ToolRun {
 /**
  * Run one tool call from the model. Unknown names and malformed arguments are
  * `is_error` results; `propose_revision` is only honoured when the context
- * carries a proposal context (the refine route), `report_critique` only when
+ * carries a proposal context (the refine and revise routes; on revise the
+ * feedback-loop gate runs after the proposal gate), `report_critique` only when
  * it carries a critique context (the critique route), `propose_template` only
  * when it carries a draft context (the draft route), and the resulting
  * {@link Proposal} / {@link Critique} / {@link Draft} is returned beside the
@@ -348,7 +424,10 @@ export function runTool(name: string, input: unknown, context: ToolContext): Too
     if (context.proposal === undefined) {
       return { outcome: fail("propose_revision is not available on this route") };
     }
-    const proposal = buildProposal(input, context.proposal);
+    const proposal =
+      context.revise === undefined
+        ? buildProposal(input, context.proposal)
+        : buildReviseProposal(input, context.proposal, context.revise);
     const { content, isError } = proposalToolResult(proposal);
     return { outcome: { content, isError }, proposal };
   }
