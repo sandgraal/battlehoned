@@ -147,3 +147,27 @@ until the repository owner flips it to `Accepted`; no agent does.
 **Amendment (2026-09-13, second):** "Structural levels" means every depth of the imported value, not only the modelled objects. An own `__proto__` key is dropped and reported as `W_PROTO_KEY_DROPPED` at its exact dotted path wherever it appears: inside unknown or catchall keys, inside `z.unknown()` fields (`MetaData.TOC`, `Version.KeyPress`, `Sequence.WeakAuras` and the like), inside arrays within those, and as a record key (`MetaData.Talents`). Evidence: the M1-01T security re-review showed a `__proto__` nested in an unmodelled subtree survives schema parsing and pollutes `Object.prototype` through a naive deep merge. The pollution guardrail tests run through `parseWithFindings`, the seam that performs the drop, not only through the schema.
 
 **Amendment (2026-09-14, third):** The first amendment's claim that the pollution guardrail tests "cover the merge risk" was too strong. Those tests prove that parsing does not pollute; they do not stop downstream code from polluting while copying a model that legitimately keeps a `constructor` key with a `prototype` value inside it. A hand-written recursive merge over `Object.keys` with bracket assignment pollutes `Object.prototype` (M1-01T security re-review, probe ii). Consequences: `@gse/core` exports a single `cloneModel`/`mergeModel` pair graded against both polluting payloads, M1-09's lint bans hand-written recursive copies or merges of model objects that assign keys by bracket, and grader ticket M1-01T2 tightens the guardrail checks to full prototype snapshots.
+
+---
+
+## ADR-0012 — Third-party GSE macro sources: open to research and reuse for private use; attribute for traceability; never bulk-republish
+
+**Status:** Proposed (2026-09-16)
+
+**Context:** GSE-Architect is currently the owner's personal, non-published tool, and the owner has permission from the macro authors/owners they work with. Publicly shared GSE macros (wowlazymacros.com, gse.tools, forum posts) are needed for two honest purposes: researching the wire format and competitive landscape, and seeding a real fixture corpus and wizard/AI benchmarks. The original AGENTS.md "stop and ask" conflated *reading* with *scraping*, and DATA_SOURCES' "we cite, we do not republish bodies" conflicted with committing an attributed fixture. This ADR sets the sourcing posture for private use.
+
+**Decision:** For this private, non-published, permissioned tool, reading, researching and reusing publicly shared macros is open — read them, analyse them, and incorporate specific strings as fixtures or corpus without a per-use escalation. Every incorporated third-party string carries a provenance row (author as published, source URL, capture date) for traceability; attribution is good practice, not a gate. We do not bulk-mirror or republish another site's macro catalogue wholesale, and we never present another author's macro as ours. Protected content is unchanged (ADR-0013): a plain `!GSE3!` string the owner has rights to may be decoded for private analysis; the `!GSE3!+` DRM envelope is never produced or stripped, and protected content is not redistributed. Blizzard image assets are still never committed.
+
+**Consequences:** Elfyau's publicly shared Devastation collection is a valid attributed fixture (author + source URL recorded); a crawler that mirrors dozens of macros is not. Supersedes the blanket "scrape Wowhead, wowlazymacros or gse.tools" prohibition in AGENTS.md "Stop and ask"; `docs/DATA_SOURCES.md` "WoW Lazy Macros" carries the operational specifics. **Revisit before any public or distributed release:** the redistribution and licensing calculus changes the moment this stops being a private tool, and this decision must be re-argued then.
+
+---
+
+## ADR-0013 — Personal-use posture: what holds regardless of who uses the tool
+
+**Status:** Proposed (2026-09-16)
+
+**Context:** The tool is currently for the owner's personal use, which relaxes the sourcing and redistribution posture (ADR-0012). That relaxation is deliberately scoped: it does not touch the invariants that make an export work in-game, and it does not move a small set of honesty, secrets and DRM lines. This ADR records what "personal use" does *not* change, so future "expand and improve" work aims at the sourcing and feature tier and not at these.
+
+**Decision:** Independent of who uses the tool, these hold. **Correctness (why a macro imports and runs in WoW at all):** every emitted export decodes and validates via `@gse/core`; CBOR integer keys stay integers; unknown fields are preserved on decode, including a game-emitted `Checksum`; revisions are immutable; game data is versioned, never overwritten. **Honesty:** no code path, string, prompt or generated comment may claim or imply a sequence reacts to combat state (buffs, cooldowns, resources, health, enemy count) — GSE cannot read it, and the tool must not imply otherwise even to a single user. **Secrets:** credentials are never committed and stay server-side; the Blizzard client secret leaked into a session transcript must be rotated. **DRM:** we never produce or strip the `!GSE3!+` envelope, and never bypass a protection flag in order to redistribute.
+
+**Consequences:** "Expand and improve" work targets the sourcing and feature tier (ADR-0012, a richer corpus, deeper Blizzard character pre-fill, library critique), not these lines. Relaxing any line here requires a superseding ADR that argues the specific case on its own merits, not a blanket appeal to personal use.

@@ -594,10 +594,16 @@ until M3-02 adds a resolution rule for duplicate names.
 
 ## WoW Lazy Macros
 
-- **Use:** community conventions and real-world example macros cited in
-  `docs/MACRO_CONVENTIONS.md`; public-post fixtures with the URL recorded.
-  `tools.wowlazymacros.com/gse-builder` is a competitor to review (M0-05).
-- **Terms:** posts are their authors'; we cite, we do not republish bodies.
+- **Use:** research (community conventions, real-world example macros cited
+  in `docs/MACRO_CONVENTIONS.md`, competitive review of
+  `tools.wowlazymacros.com/gse-builder`) and specific public macros reused as
+  fixtures with the URL recorded. For this private tool, read and reuse
+  freely; do not bulk-mirror or crawl the catalogue (ADR-0012).
+- **Terms:** posts are their authors'. A fixture we incorporate carries the
+  author (as published), source URL and capture date in its provenance row;
+  we credit, we never rewrite the author out, and we never present a macro as
+  ours. Protected (`noExport` / `!GSE3!+`) strings are not redistributed
+  (ADR-0013).
 
 ## warcraft.wiki.gg
 

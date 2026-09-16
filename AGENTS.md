@@ -179,10 +179,15 @@ Escalate rather than deciding unilaterally when:
   rejects a string the game produced.
 - A GSE release changes `Serialisation.lua`, `Codec.lua`, the block types,
   step functions or `GSEVersion` gating.
-- Anything touches gse.tools accounts, sync, protected (`noExport`) content,
-  or the `!GSE3!+` envelope.
-- A feature would commit Blizzard image assets or scrape Wowhead,
-  wowlazymacros or gse.tools.
+- Anything touches gse.tools accounts or sync, the `!GSE3!+` envelope, or the
+  redistribution of protected (`noExport`) content. Decoding a plain `!GSE3!`
+  string the owner has rights to, for private analysis, is allowed (ADR-0013);
+  producing or stripping `!GSE3!+` is not.
+- A feature would bulk-mirror or republish another site's macro catalogue
+  (Wowhead, wowlazymacros, gse.tools), present others' macros as ours, or
+  commit Blizzard image assets. For this private tool, reading, researching
+  and reusing publicly shared macros — with a provenance row — is open
+  (ADR-0012).
 - A feature seems to need combat-state reactivity. It cannot have it.
 - Anything touches user credentials, the Anthropic key, or Blizzard client
   secrets; or a Blizzard ToS question arises.
