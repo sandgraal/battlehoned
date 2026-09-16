@@ -345,7 +345,8 @@ Classic pre-MoP: no specs, `SpecID` is the class id. Out of scope for M0–M5.
 - **Human-readable markdown** for forum posts (`Utils.lua:1765`).
 - **Addon packs** (`GSE.RegisterAddon(name, version, names, encodedStrings)`,
   `Plugins.lua:25`): a `.toc` plus a Lua file of `!GSE3!` strings. The
-  sanctioned way past Discord's paste limit; M7-03.
+  sanctioned way past Discord's paste limit; M7-03. Documented in full with
+  citations in §10.
 - **P2P / chat links**: AceComm prefix `GSE`, `|Hgarrmission:GSE:seq@…|h`.
 
 ## 7. Fixture index rules
@@ -515,3 +516,77 @@ Real exports are kilobytes (Discord caps a paste at 2,000–4,000 characters);
 the limits exist to stop a hostile string, not to constrain addon packs.
 - The legacy 6-bit alphabet ordering for `(` and `)` (indices 62, 63) —
   confirm against a real pre-3.2.28 string.
+
+## 10. Addon-pack / plugin distribution format (M7-03)
+
+Citations are to the GSE clone at commit `942d1377` (2026-09-12, current
+`master` HEAD; the same commit `docs/DATA_SOURCES.md` records for the licence
+check). A distributable pack is an **ordinary WoW addon** — a `.toc` plus one
+`.lua` — that hands GSE a list of `!GSE3!` strings on load. GSE re-imports them
+through the same code path as a pasted string, so nothing new about the wire
+format is involved; only the *registration entry point* is.
+
+### 10.1 The registration API (the load-bearing mechanism)
+
+- **`GSE.RegisterAddon(name, version, sequencenames, sequencetable)`** —
+  **source** `GSE/API/Plugins.lua:25-59`. Records the pack under
+  `GSE.AddInPacks[name]` / `GSEOptions.AddInPacks[name]`, and on **first load
+  or a version change** calls `GSE.LoadPluginSequences(sequencetable)`.
+- **`GSE.LoadPluginSequences(sequencetable)`** — **source**
+  `GSE/API/Plugins.lua:64-69`: `for _, seq in pairs(sequencetable) do
+  GSE.ImportSerialisedSequence(seq, false) end` then
+  `GSE.PerformReloadSequences()`. So `sequencetable` is an **array of import
+  strings** (or decoded tables); each element is imported individually.
+- **`GSE.ImportSerialisedSequence(importstring, …)`** — **source**
+  `GSE_Utils/Utils.lua:501-730`. Decodes the string and routes it by shape:
+  a Variable export (`objectType == "VARIABLE"`), a Macro export
+  (`objectType == "MACRO"`), a `COLLECTION` payload (imports its
+  `Sequences`/`Variables`/`Macros` members, each of which may itself be a
+  `!GSE3!` string), or a bare Sequence. So a single `sequencetable` of plain
+  `!GSE3!` strings carries every kind `@gse/core` emits — sequence, collection,
+  variable, macro (variables/macros carry `objectType`, stamped by our encoder,
+  `packages/gse-core/src/codec/gse3.ts`).
+- **`_G.GSE` is a deliberate public proxy** exposing exactly `RegisterAddon`,
+  `GetSequenceNamesFromLibrary` and `isEmpty` "so … other addons … call
+  `GSE.RegisterAddon(...)` … to register their bundled sequence packs"
+  — **source** `GSE/API/Plugins.lua:188-219`. Writes to the proxy are dropped
+  and its metatable is locked; it is the sanctioned third-party contract
+  surface, not a leak.
+- **`sequencenames`** is a plain array of display names, mirroring
+  `GSE.GetSequenceNamesFromLibrary(library)` (**source**
+  `GSE/API/Storage.lua:2268-2274`, `table.insert` per key).
+
+### 10.2 The `.toc`
+
+- **`## Dependencies: GSE`** guarantees the GSE addon — and therefore the
+  `_G.GSE` proxy set in `Plugins.lua` — loads before the pack's Lua runs. The
+  GSE addon folder is `GSE` (**source** `GSE/GSE.toc`).
+- **`## Interface: <n>`** targets the client build; retail 12.1.0 is `120100`
+  (**source** `GSE/GSE.toc:1`, which lists `120100` among its interfaces). The
+  generator derives `major*10000 + minor*100 + patch` from the game version.
+- The generated pack is `GSE_Architect/…` files under a sanitised folder name;
+  the reference generator is `apps/web/lib/addon-pack/`.
+
+### 10.3 What may and may not go in a pack
+
+- **Only non-protected `!GSE3!`.** Every embedded string is produced by
+  `@gse/core`'s `encode()`, which emits `!GSE3!` (never `!GSE3!+`), never a
+  `Checksum`, never a legacy string, and throws `ProtectedContentError` for a
+  `!GSE3!+` string or a Lua-truthy `noExport` anywhere (§9 "Encoder"). A
+  protected creation is refused from the pack (AGENTS.md stop-and-ask).
+- On import, a pack's checksum-less sequences read as `checksum ==
+  "no_checksum"` in `GSE.GetPluginSequenceStatus` (**source**
+  `GSE/API/Plugins.lua:131-186`) — expected for tool-built content and
+  imported all the same; we never fabricate a `Checksum` we cannot compute
+  off-client.
+
+### 10.4 Not the "GSE Companion"
+
+The **"GSE Companion"** named throughout the source (`GSE.CompanionMarkImported`,
+`GSERepackQueue`, the incoming-queue dialog in `GSE_GUI/Import.lua`) is a
+separate desktop **sync bridge to gse.tools** for sealed (`!GSE3!+`) content and
+server-side records — **source** `GSE/API/Storage.lua:107-160`. It is *not* a
+file format we generate, and it is squarely in AGENTS.md's stop-and-ask zone
+(gse.tools accounts, sync, sealed content). The addon-pack path deliberately
+uses the public `RegisterAddon` plugin API instead, which needs no account and
+no server.
