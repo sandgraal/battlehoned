@@ -19,9 +19,15 @@
  *  - an honest no-bundle path for a spec without a template or a character below
  *    the template's floor — never a broken or empty macro.
  *
- * The validator-gate / step-budget UI (M4-03), the version routing matrix
- * (M4-04) and the level slider (M4-05) are out of scope; their seams are left
- * intact.
+ * The level is chosen with a SLIDER (M4-05): as the player scrubs it, a live
+ * "grows with you" timeline shows which abilities are in the rotation now and
+ * which are dormant until a later level — the unlock levels come from
+ * `@gse/wow-data` via the template, never from Blizzard, and the copy never
+ * implies the sequence reacts to the fight (a dormant line is a `/cast <id>`
+ * the secure button skips until the spell is learned).
+ *
+ * The validator-gate / step-budget UI (M4-03) and the version routing matrix
+ * (M4-04) are the neighbouring wizard tickets; their seams are left intact.
  */
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 
@@ -49,6 +55,7 @@ import {
   MIN_LEVEL,
   specsOf,
 } from "@/lib/wizard/options";
+import { type WizardTimeline, wizardTimeline } from "@/lib/wizard/timeline";
 
 import type { BlizzardRegion } from "@gse/wow-data/blizzard";
 
@@ -78,6 +85,8 @@ export interface WizardModalProps {
    * ADR-0007). Tests inject a replay-backed function so no live call is made.
    */
   importCharacter?: ImportCharacter;
+  /** Test seam: replace the level-timeline lookup. Defaults to the real `@gse/wow-data`-backed one. */
+  timeline?: (specId: number) => WizardTimeline;
 }
 
 const DEFAULT_CLASS_ID = 2; // Paladin
@@ -111,11 +120,13 @@ export function WizardModal({
   onSave,
   buildBundle = buildWizardBundle,
   importCharacter = importCharacterFromBlizzard,
+  timeline = wizardTimeline,
 }: WizardModalProps) {
   const titleId = useId();
   const classSelectId = useId();
   const specSelectId = useId();
   const levelId = useId();
+  const levelSliderId = useId();
   const nameId = useId();
   const importRegionId = useId();
   const importRealmId = useId();
@@ -142,6 +153,20 @@ export function WizardModal({
   const [imported, setImported] = useState<CharacterPrefill | null>(null);
 
   const specs = useMemo(() => specsOf(classId), [classId]);
+
+  // The level timeline for the current spec — recomputed only when the spec
+  // changes, then read at the chosen level. The slider scrubs `level`, so this
+  // stays put while the "active vs dormant" split re-renders live.
+  const timelineData = useMemo(() => timeline(specId), [timeline, specId]);
+
+  // A level change (slider or number) invalidates any preview and no longer
+  // matches an imported character; both controls funnel through here.
+  const onLevelChange = useCallback((next: number) => {
+    setLevel(next);
+    setOutcome(null);
+    setSavedName(null);
+    setImported(null);
+  }, []);
 
   // Close on Escape, matching the rest of the app's dismissable panels.
   useEffect(() => {
@@ -399,25 +424,43 @@ export function WizardModal({
             </select>
           </label>
 
-          <label className="flex flex-col gap-1 text-sm" htmlFor={levelId}>
-            <span className="font-medium">Level</span>
+          <div className="flex flex-col gap-1 text-sm sm:col-span-2">
+            <div className="flex items-center justify-between gap-3">
+              <label className="font-medium" htmlFor={levelSliderId}>
+                Level
+              </label>
+              <input
+                id={levelId}
+                data-testid="wizard-level"
+                type="number"
+                aria-label="Level"
+                min={MIN_LEVEL}
+                max={MAX_LEVEL}
+                value={level}
+                onChange={(event) => onLevelChange(Number(event.target.value))}
+                className="w-20 rounded-md border border-line bg-background px-3 py-2 text-sm text-fg"
+              />
+            </div>
             <input
-              id={levelId}
-              data-testid="wizard-level"
-              type="number"
+              id={levelSliderId}
+              data-testid="wizard-level-slider"
+              type="range"
               min={MIN_LEVEL}
               max={MAX_LEVEL}
               value={level}
-              onChange={(event) => {
-                setLevel(Number(event.target.value));
-                setOutcome(null);
-                setSavedName(null);
-                setImported(null);
-              }}
-              className="rounded-md border border-line bg-background px-3 py-2 text-sm text-fg"
+              aria-valuetext={`level ${level}`}
+              onChange={(event) => onLevelChange(Number(event.target.value))}
+              className="w-full accent-accent"
             />
-          </label>
+            <p className="text-xs text-fg-muted">
+              Drag to see what unlocks as you level. A GSE macro skips a spell you have not learned
+              yet, so the sequence grows into itself — plain <code>/cast</code>, never a stalling{" "}
+              <code>/castsequence</code>.
+            </p>
+          </div>
         </fieldset>
+
+        <LevelTimeline data={timelineData} level={level} />
 
         <fieldset className="mb-5">
           <legend className="mb-2 text-sm font-medium">Play habits</legend>
@@ -495,6 +538,91 @@ function HabitToggle({ testid, label, checked, onChange }: HabitToggleProps) {
       />
       <span>{label}</span>
     </label>
+  );
+}
+
+/**
+ * The live "grows with you" timeline (M4-05): every spell the template's
+ * level-filtered groups introduce, split at the slider's level into the ones in
+ * the rotation now and the ones dormant until later, plus the talent-gated
+ * spells. Recomputes as the slider moves, so the player watches abilities wake
+ * up as they drag the level up.
+ *
+ * Nothing here implies the sequence reacts to combat state: a dormant line is a
+ * `/cast <id>` the secure button skips until the character has learned the
+ * spell, and the copy says exactly that. Names and unlock levels are game data
+ * at a named version, never a string constant and never from Blizzard.
+ */
+function LevelTimeline({ data, level }: { data: WizardTimeline; level: number }) {
+  // No template for this spec: the modal's no-template path carries the copy on
+  // generate; the timeline stays quiet rather than showing an empty list.
+  if (data.status === "none") return null;
+
+  const { rows, gameVersion, floor } = data;
+  const levelRows = rows.filter((row) => row.unlockLevel !== null);
+  const talentRows = rows.filter((row) => row.talent);
+  const activeCount = levelRows.filter((row) => (row.unlockLevel ?? 0) <= level).length;
+
+  return (
+    <section
+      data-testid="wizard-timeline"
+      aria-label="What unlocks as you level"
+      className="mb-5 rounded-md border border-line bg-background p-3"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-sm font-semibold">Grows with you</h3>
+        <span className="text-xs text-fg-muted">Game data for {gameVersion}</span>
+      </div>
+      <p data-testid="wizard-timeline-summary" className="mt-1 text-xs text-fg-muted">
+        At level {level}, {activeCount} of {levelRows.length} level-learned abilities are in this
+        rotation. This template starts at level {floor}; slide up to see when the rest wake up.
+      </p>
+      {levelRows.length === 0 && talentRows.length === 0 ? (
+        <p className="mt-2 text-sm text-fg-muted">
+          Every ability in this template is talent-gated; move the slider on a levelling character
+          to see the level lines.
+        </p>
+      ) : (
+        <ul className="mt-2 space-y-1 text-sm">
+          {levelRows.map((row) => {
+            const unlockLevel = row.unlockLevel ?? 0;
+            const active = unlockLevel <= level;
+            return (
+              <li
+                key={`lvl-${row.spellId}`}
+                data-testid="wizard-timeline-entry"
+                data-spell-id={row.spellId}
+                data-active={active ? "true" : "false"}
+                className={`flex items-center justify-between gap-3 rounded px-2 py-1 ${
+                  active ? "text-fg" : "text-fg-muted"
+                }`}
+              >
+                <span className={active ? "font-medium" : ""}>{row.name}</span>
+                <span className="text-xs">
+                  {active
+                    ? `in your rotation (from level ${unlockLevel})`
+                    : `dormant — unlocks at level ${unlockLevel}`}
+                </span>
+              </li>
+            );
+          })}
+          {talentRows.map((row) => (
+            <li
+              key={`tal-${row.spellId}`}
+              data-testid="wizard-timeline-entry"
+              data-spell-id={row.spellId}
+              data-active="talent"
+              className="flex items-center justify-between gap-3 rounded px-2 py-1 text-fg-muted"
+            >
+              <span>{row.name}</span>
+              <span className="text-xs">
+                {row.granted ? "granted by the spec" : "talent — in the rotation once you learn it"}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

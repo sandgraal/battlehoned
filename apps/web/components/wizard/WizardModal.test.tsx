@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Finding, Sequence } from "@gse/core";
 
 import type { WizardOutcome } from "@/lib/wizard/build-bundle";
+import type { WizardTimeline } from "@/lib/wizard/timeline";
 
 import { WizardModal, type WizardSaveInput } from "./WizardModal";
 
@@ -514,5 +515,114 @@ describe("WizardModal", () => {
       <WizardModal open onClose={noop} onSave={asyncNoop} importCharacter={importCharacter} />,
     );
     expect(importCharacter).not.toHaveBeenCalled();
+  });
+
+  // --- M4-05: "grows with you" level slider ---
+
+  /** A deterministic timeline seam: one early level line, one late one, one talent. */
+  function timelineSeam(): (specId: number) => WizardTimeline {
+    return () => ({
+      status: "ok",
+      specId: 70,
+      gameVersion: "12.1.0",
+      floor: 10,
+      rows: [
+        { spellId: 1001, name: "Early Strike", unlockLevel: 5, talent: false, granted: false },
+        { spellId: 1002, name: "Late Blade", unlockLevel: 40, talent: false, granted: false },
+        { spellId: 1003, name: "Chosen Talent", unlockLevel: null, talent: true, granted: false },
+      ],
+    });
+  }
+
+  it("renders a level slider synced with the number input", async () => {
+    const user = userEvent.setup();
+    render(<WizardModal open onClose={noop} onSave={asyncNoop} timeline={timelineSeam()} />);
+
+    const slider = screen.getByTestId("wizard-level-slider");
+    expect(slider).toHaveAttribute("type", "range");
+
+    // Scrubbing the slider updates the number input (both drive `level`).
+    fireEvent.change(slider, { target: { value: "42" } });
+    await waitFor(() => expect(screen.getByTestId("wizard-level")).toHaveValue(42));
+
+    // Typing in the number input updates the slider.
+    const number = screen.getByTestId("wizard-level");
+    await user.clear(number);
+    await user.type(number, "8");
+    expect(screen.getByTestId("wizard-level-slider")).toHaveValue("8");
+  });
+
+  it("splits the timeline into active-now and dormant lines, live as the slider moves", async () => {
+    render(<WizardModal open onClose={noop} onSave={asyncNoop} timeline={timelineSeam()} />);
+
+    const slider = screen.getByTestId("wizard-level-slider");
+
+    // At level 10: Early Strike (5) is active, Late Blade (40) is dormant.
+    fireEvent.change(slider, { target: { value: "10" } });
+    const early = () =>
+      screen.getAllByTestId("wizard-timeline-entry").find((el) => el.dataset.spellId === "1001")!;
+    const late = () =>
+      screen.getAllByTestId("wizard-timeline-entry").find((el) => el.dataset.spellId === "1002")!;
+    expect(early()).toHaveAttribute("data-active", "true");
+    expect(late()).toHaveAttribute("data-active", "false");
+    expect(late()).toHaveTextContent(/unlocks at level 40/);
+
+    // Slide up to 50: Late Blade wakes up.
+    fireEvent.change(slider, { target: { value: "50" } });
+    expect(late()).toHaveAttribute("data-active", "true");
+
+    // The talent line is neither active nor dormant — it is talent-gated.
+    const talent = screen
+      .getAllByTestId("wizard-timeline-entry")
+      .find((el) => el.dataset.spellId === "1003")!;
+    expect(talent).toHaveAttribute("data-active", "talent");
+    expect(talent).toHaveTextContent(/talent/i);
+  });
+
+  it("names the game version the timeline data is for", () => {
+    render(<WizardModal open onClose={noop} onSave={asyncNoop} timeline={timelineSeam()} />);
+    expect(screen.getByTestId("wizard-timeline")).toHaveTextContent(/12\.1\.0/);
+  });
+
+  it("hides the timeline for a spec with no template (the no-template path carries the copy)", () => {
+    render(
+      <WizardModal
+        open
+        onClose={noop}
+        onSave={asyncNoop}
+        timeline={() => ({ status: "none", specId: 256 })}
+      />,
+    );
+    expect(screen.queryByTestId("wizard-timeline")).not.toBeInTheDocument();
+  });
+
+  it("the slider and its timeline make no combat-state claim", () => {
+    render(<WizardModal open onClose={noop} onSave={asyncNoop} timeline={timelineSeam()} />);
+    const text = screen.getByTestId("wizard-timeline").textContent ?? "";
+    const forbidden = [
+      /react(s|ing)? to (your |the )?(buffs?|cooldowns?|resources?|health|enemy|enemies|target count)/i,
+      /knows when .* is (up|ready|available)/i,
+      /casts? .* when .* (is )?(off cooldown|available|ready|procs)/i,
+    ];
+    for (const pattern of forbidden) expect(text).not.toMatch(pattern);
+  });
+
+  it("scrubbing the slider invalidates a stale preview", async () => {
+    const user = userEvent.setup();
+    render(
+      <WizardModal
+        open
+        onClose={noop}
+        onSave={asyncNoop}
+        buildBundle={() => readyReport()}
+        timeline={timelineSeam()}
+      />,
+    );
+
+    await user.click(screen.getByTestId("wizard-generate"));
+    expect(await screen.findByTestId("wizard-preview")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId("wizard-level-slider"), { target: { value: "33" } });
+    expect(screen.queryByTestId("wizard-preview")).not.toBeInTheDocument();
   });
 });

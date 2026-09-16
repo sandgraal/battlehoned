@@ -30,6 +30,7 @@ export * from "./generate";
 export * from "./macro";
 export * from "./schema";
 export * from "./spell-data";
+export * from "./timeline";
 
 const RAW_TEMPLATES: readonly unknown[] = [
   arcane62,
