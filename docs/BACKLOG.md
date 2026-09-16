@@ -330,6 +330,13 @@ Dropped on 2026-09-14: the macro-line scanner and combat-claim regex edge cases 
 ## [x] M3-05 — Icon resolution and Wowhead tooltip attribution
 **Size:** S · **Depends on:** M3-01
 
+## [ ] M3-06 — Real-world macro corpus and wizard/AI benchmark
+**Size:** L · **Depends on:** M3-05, M5-04, ADR-0012
+
+Curate a small corpus of real, publicly shared GSE macros (ADR-0012: attributed, provenance rows, no bulk-mirror; protected content excluded) across the templated specs, and use it to (a) benchmark the wizard's output against how strong authors actually build — structure, block usage, conventions, never a DPS or performance claim — and (b) seed a regression/quality harness for the AI refine/critique routes. Every entry decodes + validates via `@gse/core`; record/replay, no live calls in tests. The benchmark reports structural deltas (what the corpus does that our generator does not, and the reverse) to drive template improvements; it never asserts combat performance or reactivity.
+
+**Acceptance:** ≥ 1 attributed real macro per templated spec with provenance rows (author, source URL, date); a benchmark that decodes + validates every entry and reports structural comparisons against wizard output; ≥ 3 concrete template/AI improvements identified and linked to tickets or plan sections; no combat-state or performance claim in any output; no bulk-mirroring; `make ci` green. May be split into corpus-curation and benchmark-harness tickets if it proves too large for one pass.
+
 ---
 
 # M4 — AIO Wizard
@@ -370,6 +377,13 @@ Env validation, rate limiting, prompt caching, model constant, request caps, no-
 ## [x] M5-05 — Model-drafted templates with citations (verify)
 **Size:** M · **Depends on:** M5-02, M3-04
 
+## [ ] M5-06 — Import and critique your own macro library
+**Size:** M · **Depends on:** M5-02, M5-04, M1-03
+
+Let the player paste or import macros they already run and have the tool critique them: decode + validate via `@gse/core`, run the validator catalogue + the M5-02 honesty lint, `simulate()` (M1-10) to surface dormant lines at the player's level, then offer a grounded AI critique and an optional proposed revision reusing the M5-04 revise gate (proposal-only, `applied:false`, immutable accept). Third-party macros the player has rights to are fine for private analysis (ADR-0012/0013); protected (`noExport` / `!GSE3!+`) content is refused with an honest message, never decoded-and-stored. The critique is grounded on `compile()` + `simulate()`, not memory; AI output is untrusted (validated, proposal-only, never `eval`/URL/path/write).
+
+**Acceptance:** a valid `!GSE3!` macro yields a grounded critique (validator findings + dormant-at-level + honest summary) and, on request, a validated proposed revision acceptable as a new immutable revision; a protected string is refused honestly, not decoded-and-stored; hostile or malformed input is rejected as data; no combat-state claim; `make ci` green.
+
 ---
 
 # M6 — Cloud
@@ -400,3 +414,10 @@ Load-bearing: a `test-writer` pushes the graders (schema, RLS, revision immutabi
 
 ## [ ] M7-03 — Addon-pack generator
 **Size:** M · **Depends on:** M2-04
+
+## [ ] M7-04 — Deeper Blizzard character pre-fill (talents & loadout)
+**Size:** M · **Depends on:** M7-01, M7-02
+
+Extend character import (M7-02) beyond class/spec/level to pre-fill the wizard from the player's own Blizzard profile: the active talent loadout (class + spec + hero talents), read via the Blizzard API as convenience only (ADR-0007 — never a game-data source). The wizard derives this character's known-spell set from it, so the generated sequence and the M4-05 level-slider timeline reflect this character, not just the spec baseline. Stays a pre-fill the player can edit; habits untouched. Talent spell-id → name resolution comes from `@gse/wow-data` (closing the talent-name gap M4-05 flagged), not the API. No combat-state claim — talents change which `/cast` lines are in range, never mid-fight reactivity. Secret boundary unchanged (server-only, no live calls in tests). Absent or unsupported loadout falls back honestly to the spec baseline.
+
+**Acceptance:** with a recorded profile fixture, import pre-fills the talent loadout and the known-spell set derives from it; the player can still edit; an empty or unsupported loadout falls back honestly; the secret never reaches the client bundle or any response or log; no live API call in tests/CI; no combat-state claim in copy; `make ci` green.
