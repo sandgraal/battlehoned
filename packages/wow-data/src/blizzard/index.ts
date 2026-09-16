@@ -14,4 +14,4 @@ export {
   type BlizzardRegion,
   type CharacterImport,
   type FetchLike,
-} from "./client.ts";
+} from "./client";

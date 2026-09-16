@@ -36,6 +36,12 @@ import {
   type WizardOutcome,
 } from "@/lib/wizard/build-bundle";
 import {
+  type CharacterPrefill,
+  type ImportCharacter,
+  IMPORT_REGIONS,
+  importCharacterFromBlizzard,
+} from "@/lib/wizard/import-character";
+import {
   CLASSES,
   coveredSpecNames,
   hasTemplate,
@@ -43,6 +49,8 @@ import {
   MIN_LEVEL,
   specsOf,
 } from "@/lib/wizard/options";
+
+import type { BlizzardRegion } from "@gse/wow-data/blizzard";
 
 /** GSE cannot read combat state — this line stands regardless of the chosen habits. */
 const HONESTY_DISCLOSURE =
@@ -64,6 +72,12 @@ export interface WizardModalProps {
   onSave(input: WizardSaveInput): Promise<void>;
   /** Test seam: replace the generator (and its resolver). Defaults to the real one. */
   buildBundle?: (inputs: WizardInputs, makeResolver?: ResolverFactory) => WizardOutcome;
+  /**
+   * Test seam: replace the character-import call. Defaults to the browser
+   * caller that POSTs to `/api/character/import` (the secret stays server-side,
+   * ADR-0007). Tests inject a replay-backed function so no live call is made.
+   */
+  importCharacter?: ImportCharacter;
 }
 
 const DEFAULT_CLASS_ID = 2; // Paladin
@@ -96,12 +110,16 @@ export function WizardModal({
   onClose,
   onSave,
   buildBundle = buildWizardBundle,
+  importCharacter = importCharacterFromBlizzard,
 }: WizardModalProps) {
   const titleId = useId();
   const classSelectId = useId();
   const specSelectId = useId();
   const levelId = useId();
   const nameId = useId();
+  const importRegionId = useId();
+  const importRealmId = useId();
+  const importNameId = useId();
 
   const [classId, setClassId] = useState(DEFAULT_CLASS_ID);
   const [specId, setSpecId] = useState(DEFAULT_SPEC_ID);
@@ -112,6 +130,16 @@ export function WizardModal({
   const [saving, setSaving] = useState(false);
   const [savedName, setSavedName] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+
+  // The OPTIONAL "import from character" step (M7-02). It only pre-fills the
+  // class/spec/level fields below; the player still edits them and always
+  // chooses the habits. Habits/click rate/AoE/cooldown mode are never imported.
+  const [importRegion, setImportRegion] = useState<BlizzardRegion>("us");
+  const [importRealm, setImportRealm] = useState("");
+  const [importName, setImportName] = useState("");
+  const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [imported, setImported] = useState<CharacterPrefill | null>(null);
 
   const specs = useMemo(() => specsOf(classId), [classId]);
 
@@ -131,6 +159,8 @@ export function WizardModal({
     if (firstSpec) setSpecId(firstSpec.specId);
     setOutcome(null);
     setSavedName(null);
+    // A manual class change no longer matches the imported character.
+    setImported(null);
   }, []);
 
   const setHabit = useCallback((key: keyof WizardHabits, value: boolean) => {
@@ -138,6 +168,41 @@ export function WizardModal({
     setOutcome(null);
     setSavedName(null);
   }, []);
+
+  const runImport = useCallback(async () => {
+    if (importRealm.trim().length === 0 || importName.trim().length === 0) return;
+    setImporting(true);
+    setImportError(null);
+    setImported(null);
+    try {
+      const prefill = await importCharacter({
+        region: importRegion,
+        realm: importRealm.trim(),
+        name: importName.trim(),
+      });
+      // Pre-fill class → spec → level directly (not via onPickClass, which
+      // would reset the spec to the class's first). The player can still edit
+      // every field afterwards.
+      setClassId(prefill.classId);
+      setSpecId(prefill.specId);
+      setLevel(prefill.level);
+      setImported(prefill);
+      // A fresh import invalidates any prior preview.
+      setOutcome(null);
+      setSavedName(null);
+    } catch (cause) {
+      // The caller's message is honest and secret-free; show it and let the
+      // player fill the wizard in manually — the import never blocks the wizard.
+      setImportError(
+        cause instanceof Error
+          ? cause.message
+          : "The import did not work. Fill the wizard in below instead.",
+      );
+      setImported(null);
+    } finally {
+      setImporting(false);
+    }
+  }, [importCharacter, importRegion, importRealm, importName]);
 
   const generate = useCallback(() => {
     setSaveError(null);
@@ -208,6 +273,89 @@ export function WizardModal({
           {HONESTY_DISCLOSURE}
         </p>
 
+        {/*
+          The OPTIONAL "import from character" step (M7-02). It pre-fills only
+          the class / spec / level fields below — the player still edits them
+          and always chooses the habits. The Blizzard call is server-side; the
+          browser never holds the client-credentials secret (ADR-0007).
+        */}
+        <fieldset
+          data-testid="wizard-import"
+          className="mb-5 rounded-md border border-line bg-background p-3"
+        >
+          <legend className="px-1 text-sm font-medium">Import from a character (optional)</legend>
+          <p className="mb-3 text-xs text-fg-muted">
+            Name a character to pre-fill its class, spec and level. That is all this reads — you
+            still choose how you play below, and you can edit any field. You can also skip this and
+            fill it in yourself.
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <label className="flex flex-col gap-1 text-sm" htmlFor={importRegionId}>
+              <span className="font-medium">Region</span>
+              <select
+                id={importRegionId}
+                data-testid="wizard-import-region"
+                value={importRegion}
+                onChange={(event) => setImportRegion(event.target.value as BlizzardRegion)}
+                className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-fg"
+              >
+                {IMPORT_REGIONS.map((region) => (
+                  <option key={region} value={region}>
+                    {region.toUpperCase()}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-sm" htmlFor={importRealmId}>
+              <span className="font-medium">Realm</span>
+              <input
+                id={importRealmId}
+                data-testid="wizard-import-realm"
+                type="text"
+                value={importRealm}
+                onChange={(event) => setImportRealm(event.target.value)}
+                placeholder="Area 52"
+                className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-fg"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm" htmlFor={importNameId}>
+              <span className="font-medium">Character</span>
+              <input
+                id={importNameId}
+                data-testid="wizard-import-name"
+                type="text"
+                value={importName}
+                onChange={(event) => setImportName(event.target.value)}
+                placeholder="Name"
+                className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-fg"
+              />
+            </label>
+          </div>
+          <button
+            type="button"
+            onClick={runImport}
+            data-testid="wizard-import-submit"
+            disabled={
+              importing || importRealm.trim().length === 0 || importName.trim().length === 0
+            }
+            className="mt-3 rounded-md border border-line bg-surface px-4 py-2 text-sm font-semibold text-fg hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {importing ? "Importing…" : "Import character"}
+          </button>
+          {imported ? (
+            <p data-testid="wizard-import-result" className="mt-2 text-sm text-fg-muted">
+              Imported <span className="font-medium text-fg">{imported.specName}</span>{" "}
+              {imported.className} at level {imported.level}. Edit anything below before you
+              generate.
+            </p>
+          ) : null}
+          {importError ? (
+            <p role="alert" data-testid="wizard-import-error" className="mt-2 text-sm text-danger">
+              {importError}
+            </p>
+          ) : null}
+        </fieldset>
+
         <fieldset className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <legend className="sr-only">Character</legend>
 
@@ -238,6 +386,7 @@ export function WizardModal({
                 setSpecId(Number(event.target.value));
                 setOutcome(null);
                 setSavedName(null);
+                setImported(null);
               }}
               className="rounded-md border border-line bg-background px-3 py-2 text-sm text-fg"
             >
@@ -263,6 +412,7 @@ export function WizardModal({
                 setLevel(Number(event.target.value));
                 setOutcome(null);
                 setSavedName(null);
+                setImported(null);
               }}
               className="rounded-md border border-line bg-background px-3 py-2 text-sm text-fg"
             />

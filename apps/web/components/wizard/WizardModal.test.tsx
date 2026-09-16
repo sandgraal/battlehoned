@@ -366,4 +366,153 @@ describe("WizardModal", () => {
     await user.click(save);
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
   });
+
+  // --- M7-02: optional "import from character" step ---
+
+  /** A replay-backed import seam: resolves a prefill, never a live call. */
+  function importResolving(prefill: {
+    level: number;
+    classId: number;
+    specId: number;
+    className: string;
+    specName: string;
+  }) {
+    return vi.fn(async () => prefill);
+  }
+
+  async function fillAndImport(user: ReturnType<typeof userEvent.setup>) {
+    await user.type(screen.getByTestId("wizard-import-realm"), "Area 52");
+    await user.type(screen.getByTestId("wizard-import-name"), "Adventurer");
+    await user.click(screen.getByTestId("wizard-import-submit"));
+  }
+
+  it("pre-fills class, spec and level from an imported character", async () => {
+    const user = userEvent.setup();
+    // Retribution Paladin (class 2, spec 70), level 68 — a templated spec.
+    const importCharacter = importResolving({
+      level: 68,
+      classId: 2,
+      specId: 70,
+      className: "Paladin",
+      specName: "Retribution",
+    });
+    render(
+      <WizardModal open onClose={noop} onSave={asyncNoop} importCharacter={importCharacter} />,
+    );
+
+    await fillAndImport(user);
+
+    await waitFor(() => expect(importCharacter).toHaveBeenCalledTimes(1));
+    // The class/spec/level fields are populated from the import.
+    expect(screen.getByTestId("wizard-class")).toHaveValue("2");
+    expect(screen.getByTestId("wizard-spec")).toHaveValue("70");
+    expect(screen.getByTestId("wizard-level")).toHaveValue(68);
+    // And the honest "imported …" line names what was read.
+    expect(screen.getByTestId("wizard-import-result")).toHaveTextContent(/Retribution Paladin/);
+    expect(screen.getByTestId("wizard-import-result")).toHaveTextContent(/level 68/);
+  });
+
+  it("imports only class/spec/level and leaves the habits for the player to choose", async () => {
+    const user = userEvent.setup();
+    const importCharacter = importResolving({
+      level: 70,
+      classId: 2,
+      specId: 70,
+      className: "Paladin",
+      specName: "Retribution",
+    });
+    render(
+      <WizardModal open onClose={noop} onSave={asyncNoop} importCharacter={importCharacter} />,
+    );
+
+    const aoeBefore = (screen.getByTestId("wizard-habit-aoe") as HTMLInputElement).checked;
+    const petBefore = (screen.getByTestId("wizard-habit-pet") as HTMLInputElement).checked;
+
+    await fillAndImport(user);
+    await waitFor(() => expect(importCharacter).toHaveBeenCalled());
+
+    // Habits are untouched by the import — the player still owns them.
+    expect((screen.getByTestId("wizard-habit-aoe") as HTMLInputElement).checked).toBe(aoeBefore);
+    expect((screen.getByTestId("wizard-habit-pet") as HTMLInputElement).checked).toBe(petBefore);
+  });
+
+  it("lets the player still edit the imported fields", async () => {
+    const user = userEvent.setup();
+    const importCharacter = importResolving({
+      level: 68,
+      classId: 2,
+      specId: 70,
+      className: "Paladin",
+      specName: "Retribution",
+    });
+    render(
+      <WizardModal open onClose={noop} onSave={asyncNoop} importCharacter={importCharacter} />,
+    );
+
+    await fillAndImport(user);
+    await waitFor(() => expect(screen.getByTestId("wizard-level")).toHaveValue(68));
+
+    const level = screen.getByTestId("wizard-level");
+    await user.clear(level);
+    await user.type(level, "80");
+    expect(level).toHaveValue(80);
+    // Editing invalidates the "imported …" note so it can never mislead.
+    expect(screen.queryByTestId("wizard-import-result")).not.toBeInTheDocument();
+  });
+
+  it("falls through to the honest no-template path when the imported spec has none", async () => {
+    const user = userEvent.setup();
+    // Protection Warrior (class 1, spec 73) — no rotation template ships for it.
+    const importCharacter = importResolving({
+      level: 90,
+      classId: 1,
+      specId: 73,
+      className: "Warrior",
+      specName: "Protection",
+    });
+    render(
+      <WizardModal open onClose={noop} onSave={asyncNoop} importCharacter={importCharacter} />,
+    );
+
+    await fillAndImport(user);
+    await waitFor(() => expect(screen.getByTestId("wizard-spec")).toHaveValue("73"));
+
+    // The import filled the fields; generating shows the honest no-template path.
+    await user.click(screen.getByTestId("wizard-generate"));
+    expect(await screen.findByTestId("wizard-no-template")).toBeInTheDocument();
+    expect(screen.queryByTestId("wizard-preview")).not.toBeInTheDocument();
+  });
+
+  it("shows an honest error and keeps the manual wizard working when the import fails", async () => {
+    const user = userEvent.setup();
+    const importCharacter = vi.fn(async () => {
+      throw new Error("We couldn’t find that character. Fill the wizard in below instead.");
+    });
+    render(
+      <WizardModal open onClose={noop} onSave={asyncNoop} importCharacter={importCharacter} />,
+    );
+
+    await fillAndImport(user);
+
+    const error = await screen.findByTestId("wizard-import-error");
+    expect(error).toHaveTextContent(/couldn.t find that character/i);
+
+    // The manual wizard still works: default Ret Paladin 70 generates a preview.
+    await user.click(screen.getByTestId("wizard-generate"));
+    expect(await screen.findByTestId("wizard-preview")).toBeInTheDocument();
+  });
+
+  it("makes no live call on mount — the import only runs when the player asks", () => {
+    const importCharacter = vi.fn(async () => ({
+      level: 70,
+      classId: 2,
+      specId: 70,
+      className: "Paladin",
+      specName: "Retribution",
+    }));
+    render(
+      <WizardModal open onClose={noop} onSave={asyncNoop} importCharacter={importCharacter} />,
+    );
+    expect(importCharacter).not.toHaveBeenCalled();
+  });
 });
