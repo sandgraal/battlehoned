@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -246,5 +246,52 @@ describe("BlockEditor", () => {
 
     const findings = await screen.findByTestId("sequence-findings");
     expect(findings.textContent).toMatch(/E_VERSION_ROUTE_MISSING/);
+  });
+
+  it("opens the click simulator tab and grades dormant lines against real spec data", async () => {
+    const user = userEvent.setup();
+    // SpecID 62 is Arcane Mage (class 8): spell 116 is learned at level 1,
+    // spell 1259190 at level 80 — real facts in the shipped 12.1.0 data.
+    renderEditor({
+      body: {
+        MetaData: { Name: "Arcane", GSEVersion: 3300, SpecID: 62 },
+        Versions: {
+          1: {
+            Label: "Default",
+            Actions: [
+              { Type: "Action", type: "spell", spell: 116 },
+              { Type: "Action", type: "spell", spell: 1259190 },
+            ],
+          },
+        },
+      },
+    });
+    await screen.findByTestId("view-simulate");
+
+    // The simulator is off by default; the editing view is shown.
+    expect(screen.queryByTestId("click-simulator")).toBeNull();
+
+    await user.click(screen.getByTestId("view-simulate"));
+    await screen.findByTestId("click-simulator");
+
+    // At level 20: the level-1 spell is active, the level-80 spell dormant.
+    fireEvent.change(screen.getByTestId("sim-level"), { target: { value: "20" } });
+    const line116 = screen
+      .getAllByTestId("sim-line")
+      .find((l) => l.textContent?.includes("/cast 116"))!;
+    const lineHigh = screen
+      .getAllByTestId("sim-line")
+      .find((l) => l.textContent?.includes("/cast 1259190"))!;
+    expect(line116.getAttribute("data-dormant")).toBe("false");
+    expect(lineHigh.getAttribute("data-dormant")).toBe("true");
+
+    // At level 80 both are learned: nothing dormant.
+    fireEvent.change(screen.getByTestId("sim-level"), { target: { value: "80" } });
+    expect(
+      screen.getAllByTestId("sim-line").every((l) => l.getAttribute("data-dormant") === "false"),
+    ).toBe(true);
+
+    // The honest disclosure is present.
+    expect(screen.getByTestId("sim-disclosure")).toHaveTextContent(/cooldown/i);
   });
 });
