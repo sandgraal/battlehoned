@@ -24,7 +24,7 @@ until the repository owner flips it to `Accepted`; no agent does.
 
 ## ADR-0002 — Stack: pnpm + Turborepo workspace, Next.js App Router, Supabase, Vercel, Anthropic SDK server-side
 
-**Status:** Proposed (2026-09-13)
+**Status:** Accepted (2026-09-16)
 
 **Context:** The owner's other TypeScript products use this exact stack; conventions, hooks and CI patterns transfer. The app is a client-heavy editor with a small server surface (AI routes, later sync).
 
@@ -36,7 +36,7 @@ until the repository owner flips it to `Accepted`; no agent does.
 
 ## ADR-0003 — `packages/gse-core` is the load-bearing, framework-free package
 
-**Status:** Proposed (2026-09-13)
+**Status:** Accepted (2026-09-16)
 
 **Context:** The schema, codec, compiler simulator and validator are the correctness core; the editor, wizard, AI routes and future companion tools all need the same logic.
 
@@ -48,7 +48,7 @@ until the repository owner flips it to `Accepted`; no agent does.
 
 ## ADR-0004 — Emit `!GSE3!` only; decode legacy for import; never emit `!GSE3!+`; omit `Checksum`; populate `Dependencies`
 
-**Status:** Proposed (2026-09-13)
+**Status:** Accepted (2026-09-16)
 
 **Context:** Source-verified facts in `docs/GSE_FORMAT.md`: current GSE imports only the CBOR/DEFLATE/Base64 `!GSE3!` format; the legacy encoder was deleted in 3.3.00; `!GSE3!+` is a DRM envelope for paid content; the v1 checksum is salted with client-only values; a missing `Dependencies` table makes GSE load every variable at login.
 
@@ -60,7 +60,7 @@ until the repository owner flips it to `Accepted`; no agent does.
 
 ## ADR-0005 — Creations are immutable revisions
 
-**Status:** Proposed (2026-09-13)
+**Status:** Accepted (2026-09-16)
 
 **Context:** "Come back and revise" and an AI feedback loop both need history; a mutable row loses the state the player reported on.
 
@@ -72,7 +72,7 @@ until the repository owner flips it to `Accepted`; no agent does.
 
 ## ADR-0006 — Local-first; cloud is an optional later claim
 
-**Status:** Proposed (2026-09-13)
+**Status:** Accepted (2026-09-16)
 
 **Context:** The owner's product principle: no account to get an answer. A macro author expects to paste and go.
 
@@ -84,7 +84,7 @@ until the repository owner flips it to `Accepted`; no agent does.
 
 ## ADR-0007 — Game data is generated from DB2 exports, versioned by patch; the Blizzard API is a convenience only
 
-**Status:** Proposed (2026-09-13)
+**Status:** Accepted (2026-09-16)
 
 **Context:** "Which spells does spec S have at level N" is not exposed by the Blizzard Game Data API; it derives from DB2 tables (`SkillLineAbility`, `SpellLevels`, `SpecializationSpells`, …) available as CSV from wago.tools. The sibling project's rule stands: no core feature may depend on the Blizzard API being up.
 
@@ -96,7 +96,7 @@ until the repository owner flips it to `Accepted`; no agent does.
 
 ## ADR-0008 — The AIO wizard is a deterministic generator with AI refinement on top
 
-**Status:** Proposed (2026-09-13)
+**Status:** Accepted (2026-09-16)
 
 **Context:** GSE cannot react to combat state, and a language model cannot be trusted to count compiled steps or remember which spell unlocks at level 23. The value is correctness plus adaptation to the player's habits.
 
@@ -108,7 +108,7 @@ until the repository owner flips it to `Accepted`; no agent does.
 
 ## ADR-0009 — No live external API calls from tests or CI; fixtures are real captures with provenance
 
-**Status:** Proposed (2026-09-13)
+**Status:** Accepted (2026-09-16)
 
 **Context:** Rate limits are shared; wire-format claims must be proven against strings the game produced; the format has changed twice in eighteen months.
 
@@ -120,7 +120,7 @@ until the repository owner flips it to `Accepted`; no agent does.
 
 ## ADR-0010 — Spell ids, never names, in emitted macro lines
 
-**Status:** Proposed (2026-09-13)
+**Status:** Accepted (2026-09-16)
 
 **Context:** Names differ by locale and change with talent renames; the GSE editor itself stores ids and translates for display.
 
@@ -132,7 +132,7 @@ until the repository owner flips it to `Accepted`; no agent does.
 
 ## ADR-0011 — Prototype-pollution keys are dropped visibly or rejected, never preserved
 
-**Status:** Proposed (2026-09-13)
+**Status:** Accepted (2026-09-16)
 
 **Context:** The lossless invariant ("unknown fields are preserved, not dropped") was first read to require keeping an own `__proto__` key at every level of the model (conductor ruling on M1-01T). The security review of PR #14 showed that zod 4 strips `__proto__` on purpose, that no real GSE export has been shown to carry such a key at a structural level (the only source is a crafted string), and that a model carrying one is a working prototype-pollution payload for downstream code: `Object.assign`, for-in copies and JSX prop spreads replace the copy's prototype, and a hand-written recursive merge pollutes the global `Object.prototype`. The model flows into IndexedDB (M2), AI proposals and their accept/diff (M5), and shared revisions (M6).
 

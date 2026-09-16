@@ -239,6 +239,24 @@ ADR-0011 consequence. Add ESLint rules (in `packages/eslint-config`, applied to 
 
 ---
 
+## [x] M1-10 — Simulate: per-click attempted/dormant walk
+**Size:** M · **Depends on:** M1-05
+
+`@gse/core` `simulate(compiled, { level, knownSpells, clicks }) → SimulationResult`: per click, the `attempted` line(s) and the `dormant` subset (a `/cast <id>` whose spell is not known at the chosen level, silently skipped — the levelling contract), plus a fixed `notModelled` disclosure (cooldowns/buffs/health/resources/enemy count — the honest "what it cannot see" surface, never a claim it reacts). Mirrors `Storage.lua`'s per-click button walk; the Pause walk uses the compiler's clicks (no time from `MS`). Two-author (test-writer graders + a different implementer). Unblocks M2-06, M5-04 and the AI `simulate` tool.
+
+**Acceptance:** graders green; `make test-core` green; the per-click walk cited to the GSE source; no combat-state claim; no timing field.
+
+---
+
+## [x] M1-11 — Accept CBOR-array `MetaData.Talents` from real captures
+**Size:** S · **Depends on:** M1-03
+
+A real owner GSE capture serialises an empty `MetaData.Talents` table as a CBOR array, which the `string | record` union rejected — our decoder was refusing a string the game produced (a stop-and-ask, hard invariant). Widen the union to also accept an array (`z.array(z.unknown())`), preserved verbatim and re-emitted as CBOR major 4; the ADR-0011 proto-scrub still covers array items. Two-author. The protected capture itself is not committed (`noExport`); graders use synthetic empty-table inputs.
+
+**Acceptance:** the widened schema decodes the real-shape capture; graders green; `make ci` green; no protected content committed.
+
+---
+
 # M2 — Editor
 
 ## [x] M2-01 — Local-first store and Revision model
