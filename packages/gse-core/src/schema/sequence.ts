@@ -63,8 +63,19 @@ export const MetaDataSchema = z.looseObject({
   TOC: z.unknown().optional(),
   EnforceCompatability: z.unknown().optional(),
   ManualIntervention: z.unknown().optional(),
-  /** Legacy, no longer written by GSE since 2026-03-13. Display only. */
-  Talents: z.union([z.string(), z.record(z.string(), z.unknown())]).optional(),
+  /**
+   * Legacy, no longer written by GSE since 2026-03-13. Display only.
+   *
+   * `docs/GSE_FORMAT.md` §2.1 types it "string/table". A Lua table reaches
+   * the wire as a CBOR map (string keys) or, when gapless or empty, as a
+   * CBOR array (§8) — a live 3.3.x client writes an empty talent table as an
+   * empty array (M1-11). `Talents` is not one of the §8 integer-keyed
+   * positions, so the codec never normalises between the two shapes: an
+   * array is preserved as an array and re-emitted as one.
+   */
+  Talents: z
+    .union([z.string(), z.record(z.string(), z.unknown()), z.array(z.unknown())])
+    .optional(),
   ...contextVersionKeys,
 });
 export type MetaData = z.infer<typeof MetaDataSchema>;
