@@ -221,7 +221,7 @@ One `it.each` row per rule id in `docs/MACRO_CONVENTIONS.md` §4 with a minimal 
 
 ---
 
-## [ ] M1-08 — Collection encode/decode and `inspect` CLI
+## [x] M1-08 — Collection encode/decode and `inspect` CLI
 **Size:** M · **Depends on:** M1-03, M1-07
 
 Collections per `docs/GSE_FORMAT.md` §3 (name-keyed raw tables, `ElementCount`, transitive variable inclusion, refusal of protected members); `scripts/inspect.ts` used by `/fixture` to print kind, GSE version, block types and step functions.
@@ -241,27 +241,27 @@ ADR-0011 consequence. Add ESLint rules (in `packages/eslint-config`, applied to 
 
 # M2 — Editor
 
-## [ ] M2-01 — Local-first store and Revision model
+## [x] M2-01 — Local-first store and Revision model
 **Size:** M · **Depends on:** M1-03, M1-07
 
 Dexie schema per `docs/IMPLEMENTATION_PLAN.md` §9; `saveRevision` deduplicates by `[creationId+contentHash]`; workspace export/import as JSON; no Supabase import anywhere under `apps/web`.
 
 **Acceptance:** unit tests for dedupe, parent linkage, soft delete; an eslint rule or test forbids `@supabase/*` imports in `apps/web` until M6.
 
-## [ ] M2-02 — Workspace UI: collections tree and creation CRUD
+## [x] M2-02 — Workspace UI: collections tree and creation CRUD
 **Size:** L · **Depends on:** M2-01
 
-## [ ] M2-03 — Block editor
+## [x] M2-03 — Block editor
 **Size:** L · **Depends on:** M2-02, M1-06
 
 All six block types, four step functions, version tabs with routing keys, per-block validation and length, live step count.
 
-## [ ] M2-04 — Import box and export panel
+## [x] M2-04 — Import box and export panel
 **Size:** M · **Depends on:** M2-02, M1-08
 
 Any supported format in; `!GSE3!` out; length vs Discord limits; human-readable wrapper; activation guide; copy disabled while errors exist.
 
-## [ ] M2-05 — Revision history and structural diff
+## [x] M2-05 — Revision history and structural diff
 **Size:** M · **Depends on:** M2-02
 
 ## [ ] M2-06 — Click simulator view
@@ -283,7 +283,7 @@ Resolve every **verify** tag in `docs/DATA_SOURCES.md` and the column/join detai
 
 `scripts/build-from-wago.ts` → `data/12.1.0/`; explicit cached fetch; committed output; generator tests.
 
-## [ ] M3-02 — Spells-by-spec-by-level and resolver implementation
+## [x] M3-02 — Spells-by-spec-by-level and resolver implementation
 **Size:** M · **Depends on:** M3-01, M1-07
 
 ## [x] M3-03 — Template schema and three hand-authored specs
@@ -306,26 +306,26 @@ Dropped on 2026-09-14: the macro-line scanner and combat-claim regex edge cases 
 
 **Acceptance:** items 1 and 2 each have a test or a documented decision; `make ci` green.
 
-## [ ] M3-04 — Template drafts for remaining specs from SimC APLs (verify)
+## [x] M3-04 — Template drafts for remaining specs from SimC APLs (verify)
 **Size:** L · **Depends on:** M3-03, M3-02
 
-## [ ] M3-05 — Icon resolution and Wowhead tooltip attribution
+## [x] M3-05 — Icon resolution and Wowhead tooltip attribution
 **Size:** S · **Depends on:** M3-01
 
 ---
 
 # M4 — AIO Wizard
 
-## [ ] M4-01 — Modal wizard flow
+## [x] M4-01 — Modal wizard flow
 **Size:** L · **Depends on:** M2-02, M3-03
 
-## [ ] M4-02 — Deterministic generator → bundle
+## [x] M4-02 — Deterministic generator → bundle
 **Size:** L · **Depends on:** M3-02, M3-03, M1-06
 
-## [ ] M4-03 — Validator gate and step-budget UI
+## [x] M4-03 — Validator gate and step-budget UI
 **Size:** S · **Depends on:** M4-02
 
-## [ ] M4-04 — Version routing matrix
+## [x] M4-04 — Version routing matrix
 **Size:** M · **Depends on:** M4-02
 
 ## [ ] M4-05 — "Grows with you" level slider
@@ -340,16 +340,16 @@ Dropped on 2026-09-14: the macro-line scanner and combat-claim regex edge cases 
 
 Env validation, rate limiting, prompt caching, model constant, request caps, no-PII logging; a health route.
 
-## [ ] M5-02 — Explain and refine with tool-use
+## [x] M5-02 — Explain and refine with tool-use
 **Size:** L · **Depends on:** M5-01, M4-02
 
-## [ ] M5-03 — Critique against the rule catalogue
+## [x] M5-03 — Critique against the rule catalogue
 **Size:** M · **Depends on:** M5-02
 
 ## [ ] M5-04 — Feedback loop: in-game report → proposed revision
 **Size:** L · **Depends on:** M5-02, M2-05
 
-## [ ] M5-05 — Model-drafted templates with citations (verify)
+## [x] M5-05 — Model-drafted templates with citations (verify)
 **Size:** M · **Depends on:** M5-02, M3-04
 
 ---
