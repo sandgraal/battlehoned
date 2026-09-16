@@ -4,6 +4,28 @@ How work moves through this repository. `AGENTS.md` is the constitution;
 this document is the operating manual. It was ported from the owner's
 sibling project (Bronze / `wowlab`) and adapted for a TypeScript workspace.
 
+## Sibling project: Bronze
+
+Bronze (`sandgraal/wowlab`) is a separate product with a separate scope, and
+the two are not merged (owner decision, 2026-09-16).
+
+- **Bronze owns** character state and its history, SimulationCraft
+  execution, gear, vault and talent ranking, and Warcraft Logs analysis.
+  GSE-Architect never runs a sim, never stores character state, and never
+  claims a sequence is worth a number of DPS.
+- **GSE-Architect owns** GSE sequences, collections, variables and macros.
+  Bronze lists macro and rotation tooling as an anti-feature, so nothing
+  from here is proposed for Bronze.
+- **One shared commitment:** on patch day, re-cite template APL lines
+  against the SimC commit Bronze pins (`SIMC_REF` in Bronze's
+  `worker/Dockerfile`), so both projects move to a new SimC ref together.
+- **Allowed later, one way only:** prefilling the wizard's class, spec,
+  level and loadout from Bronze's public read API once it exists. Nothing
+  flows from here into Bronze.
+- **Harness improvements** travel between the two repositories as before;
+  code packages do not, since the stacks differ (TypeScript here, Python and
+  Go there) and game data comes from different sources and builds.
+
 ## Roles
 
 | Role | Lives in | Writes | Reads first |

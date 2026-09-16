@@ -585,6 +585,12 @@ until M3-02 adds a resolution rule for duplicate names.
     `engine/config.hpp@f8352efc#L176` (`MAX_LEVEL`).
 - **Caveat:** APLs assume state GSE cannot read; only the ordering is
   reused, and the template author decides what survives.
+- **Ref alignment with Bronze:** the sibling project Bronze pins SimC by
+  full commit SHA (`SIMC_REF` in its `worker/Dockerfile`; SimC has not tagged
+  a release since `release-830-01`). On patch day, re-cite template lines
+  against that SHA so both projects follow one SimC ref. Existing citations
+  stay valid as recorded; they are updated on the next re-cite, not
+  retroactively. See `docs/AGENT_WORKFLOW.md` → Sibling project.
 
 ## WoW Lazy Macros
 
