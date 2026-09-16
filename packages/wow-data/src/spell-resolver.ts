@@ -114,6 +114,60 @@ export function hasGameVersion(gameVersion: string): boolean {
   return gameVersion in DATA_BY_VERSION;
 }
 
+/**
+ * One spell the data lists for a spec: its id, its name at the version, and
+ * the character level it is learned at — or `null` when the DB2 data fixes no
+ * learn level (talent- or passive-gated; `docs/DATA_SOURCES.md` "ambiguities").
+ */
+export interface SpecSpell {
+  readonly spellId: number;
+  readonly name: string;
+  readonly level: number | null;
+}
+
+/**
+ * Every spell the version's data lists for a spec — the class-baseline rows of
+ * its class plus its own spec rows, the same union `knownAt` draws from — with
+ * the learn level where the data fixes one. Ordered by learn level (unfixed
+ * last), then id. A class id or Global gives the class-baseline rows only;
+ * an unknown spec id gives an empty list.
+ *
+ * This is the id universe a model-drafted template (M5-05) may draw on: an id
+ * not in it is not confirmed by the game data at this version and is refused,
+ * whatever the model remembers about it. Talent-tree spells the derivation
+ * does not carry (most rotational talents at 12.x) are therefore absent, by
+ * design — the data holds no evidence for them.
+ */
+export function spellsForSpec(
+  specId: number,
+  gameVersion: string = CURRENT_GAME_VERSION,
+): readonly SpecSpell[] {
+  const data = DATA_BY_VERSION[gameVersion];
+  if (!data) {
+    throw new Error(
+      `no game data for version ${JSON.stringify(gameVersion)}; ` +
+        `available: ${AVAILABLE_GAME_VERSIONS.join(", ")}`,
+    );
+  }
+  const specRow = data.specs[String(specId)];
+  const classIdOfSpec = specRow?.classId;
+  const rows: SpecSpell[] = [];
+  for (const [idStr, row] of Object.entries(data.spellLevels)) {
+    const matches = specRow
+      ? row.specId === specId || row.classId === classIdOfSpec
+      : row.classId === specId;
+    if (!matches) continue;
+    const name = data.spells[idStr]?.name;
+    if (name === undefined) continue;
+    rows.push({ spellId: Number(idStr), name, level: row.level });
+  }
+  return rows.sort(
+    (a, b) =>
+      (a.level ?? Number.POSITIVE_INFINITY) - (b.level ?? Number.POSITIVE_INFINITY) ||
+      a.spellId - b.spellId,
+  );
+}
+
 function buildResolver(data: GameData): SpellResolver {
   const { spells, spellLevels, icons, specs } = data;
 

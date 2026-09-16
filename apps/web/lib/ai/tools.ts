@@ -18,6 +18,13 @@ import {
   critiqueToolResult,
   REPORT_CRITIQUE_TOOL,
 } from "./critique";
+import {
+  buildDraft,
+  type Draft,
+  type DraftContext,
+  draftToolResult,
+  PROPOSE_TEMPLATE_TOOL,
+} from "./draft";
 import { buildProposal, type Proposal, type ProposalContext, proposalToolResult } from "./proposal";
 
 /**
@@ -52,6 +59,8 @@ export interface ToolContext {
   readonly proposal?: ProposalContext;
   /** Present on the critique route only (M5-03); it is the only route with `report_critique`. */
   readonly critique?: CritiqueContext;
+  /** Present on the draft route only (M5-05); it is the only route with `propose_template`. */
+  readonly draft?: DraftContext;
 }
 
 /** Bounds on tool output so a hostile or verbose model cannot balloon a turn. */
@@ -307,23 +316,34 @@ const HANDLERS: ReadonlyMap<string, ToolHandler> = new Map<string, ToolHandler>(
 
 /**
  * The result of one tool call, plus the proposal when the call was
- * `propose_revision` or the critique when it was `report_critique`.
+ * `propose_revision`, the critique when it was `report_critique`, or the
+ * draft when it was `propose_template`.
  */
 export interface ToolRun {
   readonly outcome: ToolOutcome;
   readonly proposal?: Proposal;
   readonly critique?: Critique;
+  readonly draft?: Draft;
 }
 
 /**
  * Run one tool call from the model. Unknown names and malformed arguments are
  * `is_error` results; `propose_revision` is only honoured when the context
  * carries a proposal context (the refine route), `report_critique` only when
- * it carries a critique context (the critique route), and the resulting
- * {@link Proposal} / {@link Critique} is returned beside the outcome for the
- * route to keep.
+ * it carries a critique context (the critique route), `propose_template` only
+ * when it carries a draft context (the draft route), and the resulting
+ * {@link Proposal} / {@link Critique} / {@link Draft} is returned beside the
+ * outcome for the route to keep.
  */
 export function runTool(name: string, input: unknown, context: ToolContext): ToolRun {
+  if (name === PROPOSE_TEMPLATE_TOOL.name) {
+    if (context.draft === undefined) {
+      return { outcome: fail("propose_template is not available on this route") };
+    }
+    const draft = buildDraft(input, context.draft);
+    const { content, isError } = draftToolResult(draft);
+    return { outcome: { content, isError }, draft };
+  }
   if (name === PROPOSE_REVISION_TOOL.name) {
     if (context.proposal === undefined) {
       return { outcome: fail("propose_revision is not available on this route") };

@@ -17,6 +17,7 @@ import {
   getSpec,
   hasGameVersion,
   SPECS,
+  spellsForSpec,
 } from "@gse/wow-data";
 import { describe, expect, it } from "vitest";
 
@@ -179,5 +180,82 @@ describe("knownAt — the levelling contract", () => {
         .map(([id]) => Number(id)),
     );
     expect(resolver.knownAt(70, 999)).toEqual(expected);
+  });
+});
+
+describe("spellsForSpec — the id universe a draft may draw on (M5-05)", () => {
+  const HAMMER_OF_WRATH = 24275; // class 2, no fixed learn level at 12.1.0
+  const FIREBALL = 133; // spec 63 (Fire Mage): never a Paladin row
+  const rows = spellsForSpec(70);
+  const byId = new Map(rows.map((row) => [row.spellId, row]));
+
+  it("lists the Retribution anchors with their learn levels, from the data", () => {
+    expect(byId.get(CRUSADER_STRIKE)).toEqual({
+      spellId: CRUSADER_STRIKE,
+      name: "Crusader Strike",
+      level: 1,
+    });
+    expect(byId.get(JUDGMENT)?.level).toBe(3);
+    expect(byId.get(CONSECRATION)?.level).toBe(6);
+    expect(byId.get(TEMPLARS_VERDICT)).toEqual({
+      spellId: TEMPLARS_VERDICT,
+      name: "Templar's Verdict",
+      level: 10,
+    });
+  });
+
+  it("keeps a class-baseline spell with no fixed learn level as level null, never a guess", () => {
+    expect(byId.get(HAMMER_OF_WRATH)).toEqual({
+      spellId: HAMMER_OF_WRATH,
+      name: "Hammer of Wrath",
+      level: null,
+    });
+  });
+
+  it("holds no spell of another class, and no id the version's data does not carry", () => {
+    expect(byId.has(FIREBALL)).toBe(false);
+    expect(byId.has(999_999_999)).toBe(false);
+    // Wake of Ashes (255937) and Blade of Justice (184575) are talent-tree
+    // spells the 12.1.0 derivation does not carry: absent, so a draft cannot
+    // cite them as confirmed.
+    expect(byId.has(255937)).toBe(false);
+    expect(byId.has(184575)).toBe(false);
+  });
+
+  it("agrees with knownAt: the levelled rows are exactly the set known at the cap", () => {
+    const levelled = rows.filter((row) => row.level !== null).map((row) => row.spellId);
+    expect(new Set(levelled)).toEqual(resolver.knownAt(70, 999));
+    for (const row of rows) {
+      if (row.level === null) continue;
+      expect(resolver.knownAt(70, row.level).has(row.spellId)).toBe(true);
+      expect(resolver.knownAt(70, row.level - 1).has(row.spellId)).toBe(false);
+    }
+  });
+
+  it("is ordered by learn level with unfixed levels last, then by id, and names every row", () => {
+    let last = -1;
+    let seenNull = false;
+    for (const row of rows) {
+      expect(row.name).toBe(spells[String(row.spellId)]?.name);
+      if (row.level === null) {
+        seenNull = true;
+        continue;
+      }
+      expect(seenNull).toBe(false);
+      expect(row.level).toBeGreaterThanOrEqual(last);
+      last = row.level;
+    }
+  });
+
+  it("a class id gives the class-baseline rows only; an unknown spec gives nothing", () => {
+    const classRows = spellsForSpec(2);
+    expect(classRows.some((row) => row.spellId === CRUSADER_STRIKE)).toBe(true);
+    expect(classRows.some((row) => row.spellId === TEMPLARS_VERDICT)).toBe(false);
+    expect(spellsForSpec(424_242)).toEqual([]);
+    expect(spellsForSpec(0)).toEqual([]);
+  });
+
+  it("throws for a game version it holds no data for, like createSpellResolver", () => {
+    expect(() => spellsForSpec(70, "9.9.9")).toThrow(/no game data for version "9.9.9"/);
   });
 });
