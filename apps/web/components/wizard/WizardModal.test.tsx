@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Sequence } from "@gse/core";
+import type { Finding, Sequence } from "@gse/core";
 
 import type { WizardOutcome } from "@/lib/wizard/build-bundle";
 
@@ -13,6 +13,38 @@ afterEach(cleanup);
 
 function noop() {}
 async function asyncNoop() {}
+
+interface ReportOverrides {
+  errors?: Finding[];
+  warnings?: Finding[];
+  stepCount?: Record<string, number>;
+  blockLengths?: Record<string, Record<string, number>>;
+}
+
+/** A ready outcome whose validation report can be tuned per test. */
+function readyReport(overrides: ReportOverrides = {}): WizardOutcome {
+  const sequence = {
+    MetaData: { Name: "AIO-70", SpecID: 70 },
+    Versions: {},
+  } as unknown as Sequence;
+  return {
+    status: "ready",
+    gameVersion: "12.1.0",
+    bundle: {
+      sequence,
+      encoded: "!GSE3!SYNTHETIC",
+      guide: ["Import this string into GSE."],
+      report: {
+        errors: overrides.errors ?? [],
+        warnings: overrides.warnings ?? [],
+        stepCount: overrides.stepCount ?? { "1": 10 },
+        blockLengths: overrides.blockLengths ?? { "1": { "Actions.1": 40 } },
+        exportLength: 100,
+        drops: [],
+      },
+    },
+  } as WizardOutcome;
+}
 
 /** A synthetic ready outcome, for exercising the preview's report rendering. */
 function readyOutcome(over: Partial<WizardOutcome> = {}): WizardOutcome {
@@ -108,11 +140,13 @@ describe("WizardModal", () => {
     await user.click(screen.getByTestId("wizard-generate"));
 
     expect(await screen.findByTestId("wizard-stepcount-1")).toHaveTextContent(
-      /Single Target: 10 compiled steps/,
+      /Single Target: 10 of 255 compiled steps/,
     );
-    expect(screen.getByTestId("wizard-stepcount-2")).toHaveTextContent(/AoE: 15 compiled steps/);
-    expect(screen.getByTestId("wizard-blocklengths-1")).toHaveTextContent(/Actions\.1: 40/);
-    expect(screen.getByTestId("wizard-blocklengths-2")).toHaveTextContent(/Actions\.1: 55/);
+    expect(screen.getByTestId("wizard-stepcount-2")).toHaveTextContent(
+      /AoE: 15 of 255 compiled steps/,
+    );
+    expect(screen.getByTestId("wizard-blocklengths-1")).toHaveTextContent(/Actions\.1: 40 of 255/);
+    expect(screen.getByTestId("wizard-blocklengths-2")).toHaveTextContent(/Actions\.1: 55 of 255/);
     expect(screen.getByTestId("wizard-drop")).toHaveTextContent(/unlocks at level 34/);
   });
 
@@ -165,5 +199,171 @@ describe("WizardModal", () => {
     }
     // And it states the limit plainly.
     expect(text).toMatch(/cannot read/i);
+  });
+
+  // --- M4-03: validator gate + step-budget UI ---
+
+  it("disables the save control when the bundle report has an error", async () => {
+    const user = userEvent.setup();
+    const error: Finding = {
+      ruleId: "E_STEPS_255",
+      severity: "error",
+      versionKey: 1,
+      message: "Version 1 compiles to 300 steps; GSE allows 255.",
+      fix: "Shorten the priority list.",
+    };
+    const onSave = vi.fn<(input: WizardSaveInput) => Promise<void>>().mockResolvedValue();
+    render(
+      <WizardModal
+        open
+        onClose={noop}
+        onSave={onSave}
+        buildBundle={() => readyReport({ errors: [error] })}
+      />,
+    );
+
+    await user.click(screen.getByTestId("wizard-generate"));
+
+    const save = await screen.findByTestId("wizard-save");
+    expect(save).toBeDisabled();
+    // The reason is honest, not silent.
+    expect(screen.getByTestId("wizard-gate-blocked")).toHaveTextContent(/disabled/i);
+    expect(screen.getByTestId("wizard-gate-blocked")).toHaveTextContent(/validation error/i);
+
+    // Clicking the disabled control never reaches onSave.
+    await user.click(save);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("enables the save control when the bundle report is clean", async () => {
+    const user = userEvent.setup();
+    render(
+      <WizardModal open onClose={noop} onSave={asyncNoop} buildBundle={() => readyReport()} />,
+    );
+
+    await user.click(screen.getByTestId("wizard-generate"));
+
+    const save = await screen.findByTestId("wizard-save");
+    expect(save).toBeEnabled();
+    expect(screen.queryByTestId("wizard-gate-blocked")).not.toBeInTheDocument();
+  });
+
+  it("shows the compiled step count and per-block lengths against the 255 limits", async () => {
+    const user = userEvent.setup();
+    render(
+      <WizardModal open onClose={noop} onSave={asyncNoop} buildBundle={() => readyReport()} />,
+    );
+
+    await user.click(screen.getByTestId("wizard-generate"));
+
+    expect(await screen.findByTestId("wizard-stepcount-1")).toHaveTextContent(
+      /Single Target: 10 of 255 compiled steps/,
+    );
+    expect(screen.getByTestId("wizard-blocklengths-1")).toHaveTextContent(/Actions\.1: 40 of 255/);
+    // The step budget carries the Lua-error framing, and never calls it a "stall".
+    const budget = screen.getByTestId("wizard-stepcounts");
+    expect(budget).toHaveTextContent(/Lua/);
+    expect(budget).toHaveTextContent(/255/);
+    expect(budget.textContent ?? "").not.toMatch(/stall/i);
+  });
+
+  it("flags a route over the 255 limit with the Lua-error framing (not a stall)", async () => {
+    const user = userEvent.setup();
+    render(
+      <WizardModal
+        open
+        onClose={noop}
+        onSave={asyncNoop}
+        buildBundle={() =>
+          readyReport({
+            stepCount: { "1": 300 },
+            blockLengths: { "1": { "Actions.1": 260 } },
+          })
+        }
+      />,
+    );
+
+    await user.click(screen.getByTestId("wizard-generate"));
+
+    const over = await screen.findByTestId("wizard-budget-over-1");
+    expect(over).toHaveTextContent(/fails in game/i);
+    expect(over).toHaveTextContent(/Lua error/i);
+    expect(screen.getByTestId("wizard-route-1")).toHaveAttribute("data-over-budget", "true");
+  });
+
+  it("renders each E_/W_ finding with its rule id and severity, not just a count", async () => {
+    const user = userEvent.setup();
+    const errors: Finding[] = [
+      {
+        ruleId: "E_BLOCK_255",
+        severity: "error",
+        versionKey: 1,
+        message: "A compiled block exceeds 255 characters.",
+        fix: "Split the block.",
+      },
+    ];
+    const warnings: Finding[] = [
+      {
+        ruleId: "W_OVER_DISCORD",
+        severity: "warning",
+        message: "The export is over Discord's 2000-character limit.",
+      },
+    ];
+    render(
+      <WizardModal
+        open
+        onClose={noop}
+        onSave={asyncNoop}
+        buildBundle={() => readyReport({ errors, warnings })}
+      />,
+    );
+
+    await user.click(screen.getByTestId("wizard-generate"));
+
+    const rows = await screen.findAllByTestId("wizard-finding");
+    expect(rows).toHaveLength(2);
+
+    const errorRow = rows.find((r) => r.getAttribute("data-rule-id") === "E_BLOCK_255");
+    expect(errorRow).toBeDefined();
+    expect(errorRow).toHaveAttribute("data-severity", "error");
+    expect(errorRow).toHaveTextContent("E_BLOCK_255");
+    expect(errorRow).toHaveTextContent(/exceeds 255 characters/);
+    expect(errorRow).toHaveTextContent(/Split the block/);
+
+    const warnRow = rows.find((r) => r.getAttribute("data-rule-id") === "W_OVER_DISCORD");
+    expect(warnRow).toBeDefined();
+    expect(warnRow).toHaveAttribute("data-severity", "warning");
+    expect(warnRow).toHaveTextContent("W_OVER_DISCORD");
+  });
+
+  it("lets a warning-only bundle save — warnings inform but do not block", async () => {
+    const user = userEvent.setup();
+    const warnings: Finding[] = [
+      {
+        ruleId: "W_CHECKSUM_PRESENT",
+        severity: "warning",
+        message: "The model carries a Checksum GSE will reject as tampered.",
+      },
+    ];
+    const onSave = vi.fn<(input: WizardSaveInput) => Promise<void>>().mockResolvedValue();
+    render(
+      <WizardModal
+        open
+        onClose={noop}
+        onSave={onSave}
+        buildBundle={() => readyReport({ warnings })}
+      />,
+    );
+
+    await user.click(screen.getByTestId("wizard-generate"));
+
+    const save = await screen.findByTestId("wizard-save");
+    expect(save).toBeEnabled();
+    expect(screen.queryByTestId("wizard-gate-blocked")).not.toBeInTheDocument();
+    // The warning is still surfaced with its rule id.
+    expect(screen.getByTestId("wizard-finding")).toHaveTextContent("W_CHECKSUM_PRESENT");
+
+    await user.click(save);
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
   });
 });

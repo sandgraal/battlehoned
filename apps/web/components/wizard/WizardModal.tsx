@@ -25,6 +25,7 @@
  */
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 
+import type { Finding } from "@gse/core";
 import { specDisplayName } from "@gse/wow-data";
 
 import {
@@ -48,6 +49,7 @@ const HONESTY_DISCLOSURE =
   "GSE cannot read the fight. It knows nothing about your buffs, cooldowns, resources, health or how many enemies are near. A GSE “priority” is a fixed order — statistical weighting compiled out of combat — not decision logic. Each key press advances the sequence one step no matter what is happening.";
 
 const MACRO_TEXT_LIMIT = 255;
+const MACRO_STEP_LIMIT = 255;
 const AOE_VERSION_KEY = "2";
 
 export interface WizardSaveInput {
@@ -149,6 +151,9 @@ export function WizardModal({
 
   const save = useCallback(async () => {
     if (!outcome || outcome.status !== "ready") return;
+    // The validator gate: a bundle with any error never becomes a revision.
+    // Warnings inform but do not block (ticket M4-03); only `report.errors` do.
+    if (outcome.bundle.report.errors.length > 0) return;
     const trimmed = name.trim();
     if (trimmed.length === 0) return;
     setSaving(true);
@@ -395,38 +400,74 @@ function WizardPreview({
   const { bundle } = outcome;
   const { report } = bundle;
   const routeKeys = Object.keys(report.stepCount);
+  const hasErrors = report.errors.length > 0;
 
   return (
     <div data-testid="wizard-preview" className="space-y-4">
       <h3 className="text-lg font-semibold">Preview</h3>
 
-      <section data-testid="wizard-stepcounts" aria-label="Compiled step counts">
-        <h4 className="text-sm font-semibold">Compiled steps and block lengths</h4>
+      <section data-testid="wizard-stepcounts" aria-label="Compiled step budget">
+        <h4 className="text-sm font-semibold">Step budget</h4>
+        {/*
+          The honest failure framing. Over 255 compiled steps (or 255 characters
+          in a block) the macro FAILS IN GAME with an unreadable Lua "function or
+          expression too complex" error — it does not stall. (A stall is the
+          /castsequence-on-an-unlearned-spell mode, a different failure entirely.)
+        */}
         <p className="mt-1 text-xs text-fg-muted">
-          A macro block over {MACRO_TEXT_LIMIT} characters, or a route over {MACRO_TEXT_LIMIT}{" "}
-          compiled steps, fails in game — so here are the numbers before you save.
+          GSE compiles each version to a fixed list of steps. A version over {MACRO_STEP_LIMIT}{" "}
+          compiled steps, or any block over {MACRO_TEXT_LIMIT} characters, fails in game with a Lua
+          &ldquo;function or expression too complex&rdquo; error the player cannot read. Here are
+          the numbers before you save.
         </p>
         <ul className="mt-2 space-y-2 text-sm">
           {routeKeys.map((key) => {
             const steps = report.stepCount[key] ?? 0;
             const lengths = report.blockLengths[key] ?? {};
             const longest = Object.values(lengths).reduce((max, len) => Math.max(max, len), 0);
+            const stepsOver = steps > MACRO_STEP_LIMIT;
+            const blockOver = longest > MACRO_TEXT_LIMIT;
+            const routeOver = stepsOver || blockOver;
             return (
               <li
                 key={key}
                 data-testid={`wizard-route-${key}`}
-                className="rounded-md border border-line bg-background p-3"
+                data-over-budget={routeOver ? "true" : "false"}
+                className={`rounded-md border bg-background p-3 ${
+                  routeOver ? "border-danger" : "border-line"
+                }`}
               >
-                <p data-testid={`wizard-stepcount-${key}`} className="font-medium">
-                  {routeLabel(key)}: {steps} compiled steps
+                <p
+                  data-testid={`wizard-stepcount-${key}`}
+                  className={`font-medium ${stepsOver ? "text-danger" : ""}`}
+                >
+                  {routeLabel(key)}: {steps} of {MACRO_STEP_LIMIT} compiled steps
                 </p>
-                <p className="text-xs text-fg-muted">
+                <p
+                  className={`text-xs ${blockOver ? "text-danger" : "text-fg-muted"}`}
+                  data-testid={`wizard-longest-${key}`}
+                >
                   longest block {longest} of {MACRO_TEXT_LIMIT} characters
                 </p>
+                {routeOver ? (
+                  <p
+                    role="alert"
+                    data-testid={`wizard-budget-over-${key}`}
+                    className="mt-1 text-xs font-medium text-danger"
+                  >
+                    Over the limit — this macro fails in game with a Lua error the player cannot
+                    read.
+                  </p>
+                ) : null}
                 <ul data-testid={`wizard-blocklengths-${key}`} className="mt-1 space-y-0.5">
                   {Object.entries(lengths).map(([path, len]) => (
-                    <li key={path} className="font-mono text-xs text-fg-muted">
-                      {path}: {len}
+                    <li
+                      key={path}
+                      className={`font-mono text-xs ${
+                        len > MACRO_TEXT_LIMIT ? "text-danger" : "text-fg-muted"
+                      }`}
+                    >
+                      {path}: {len} of {MACRO_TEXT_LIMIT}
                     </li>
                   ))}
                 </ul>
@@ -453,14 +494,17 @@ function WizardPreview({
         )}
       </section>
 
-      {report.errors.length > 0 ? (
+      <FindingsSection errors={report.errors} warnings={report.warnings} />
+
+      {hasErrors ? (
         <p
           role="alert"
-          data-testid="wizard-validation-errors"
+          data-testid="wizard-gate-blocked"
           className="rounded-md border border-danger bg-background p-3 text-sm text-danger"
         >
-          The validator flagged {report.errors.length} error
-          {report.errors.length === 1 ? "" : "s"}: {report.errors.map((e) => e.ruleId).join(", ")}.
+          Saving is disabled while this bundle has {report.errors.length} validation error
+          {report.errors.length === 1 ? "" : "s"}. A macro GSE rejects is worse than none — fix the
+          error{report.errors.length === 1 ? "" : "s"} above, then save.
         </p>
       ) : null}
 
@@ -498,11 +542,18 @@ function WizardPreview({
           type="button"
           onClick={onSave}
           data-testid="wizard-save"
-          disabled={saving || name.trim().length === 0}
+          disabled={saving || hasErrors || name.trim().length === 0}
+          aria-describedby={hasErrors ? "wizard-gate-reason" : undefined}
           className="mt-3 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-background disabled:cursor-not-allowed disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save to workspace"}
         </button>
+        {hasErrors ? (
+          <p id="wizard-gate-reason" data-testid="wizard-save-disabled-reason" className="sr-only">
+            Save is disabled: the validator found {report.errors.length} error
+            {report.errors.length === 1 ? "" : "s"} in this bundle.
+          </p>
+        ) : null}
         {savedName ? (
           <p data-testid="wizard-saved" className="mt-2 text-sm text-fg-muted">
             Saved &ldquo;{savedName}&rdquo; as a new revision. It is in your workspace as an
@@ -516,5 +567,80 @@ function WizardPreview({
         ) : null}
       </div>
     </div>
+  );
+}
+
+/**
+ * The validator findings: every `E_…` error and `W_…` warning the report
+ * carries, each shown with its rule id, severity and message (and the fix when
+ * the rule offers one) — not just a count. Errors gate the save (rendered by the
+ * caller); warnings inform but never block (ticket M4-03: over-Discord length,
+ * `W_CHECKSUM_PRESENT` and the rest are advisory).
+ */
+function FindingsSection({
+  errors,
+  warnings,
+}: {
+  errors: readonly Finding[];
+  warnings: readonly Finding[];
+}) {
+  if (errors.length === 0 && warnings.length === 0) {
+    return (
+      <section data-testid="wizard-findings" aria-label="Validator findings">
+        <h4 className="text-sm font-semibold">Validation</h4>
+        <p data-testid="wizard-findings-clean" className="mt-1 text-sm text-fg-muted">
+          The validator found no errors or warnings. This bundle is clean.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section data-testid="wizard-findings" aria-label="Validator findings">
+      <h4 className="text-sm font-semibold">Validation</h4>
+      <ul className="mt-2 space-y-2 text-sm">
+        {errors.map((finding, i) => (
+          <FindingRow key={`e-${finding.ruleId}-${i}`} finding={finding} />
+        ))}
+        {warnings.map((finding, i) => (
+          <FindingRow key={`w-${finding.ruleId}-${i}`} finding={finding} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function FindingRow({ finding }: { finding: Finding }) {
+  const isError = finding.severity === "error";
+  return (
+    <li
+      data-testid="wizard-finding"
+      data-rule-id={finding.ruleId}
+      data-severity={finding.severity}
+      role={isError ? "alert" : undefined}
+      className={`rounded-md border bg-background p-3 ${
+        isError ? "border-danger" : "border-warning"
+      }`}
+    >
+      <p className="flex items-center gap-2">
+        <span
+          data-testid="wizard-finding-rule"
+          className={`rounded px-1.5 py-0.5 font-mono text-xs font-semibold ${
+            isError ? "text-danger" : "text-warning"
+          }`}
+        >
+          {finding.ruleId}
+        </span>
+        <span className="text-xs uppercase tracking-wide text-fg-muted">
+          {isError ? "Error" : "Warning"}
+        </span>
+      </p>
+      <p className="mt-1 text-sm text-fg">{finding.message}</p>
+      {finding.fix ? (
+        <p className="mt-1 text-xs text-fg-muted">
+          <span className="font-medium">Fix:</span> {finding.fix}
+        </p>
+      ) : null}
+    </li>
   );
 }
