@@ -23,12 +23,16 @@ import type { GseBlock, Sequence, Version } from "@gse/core";
 import { buildEditorReport, type EditorReport } from "./editor-report";
 import {
   addVersion as addVersionToSeq,
+  clearRoute,
+  getRoute,
   getVersion,
   getVersionActions,
   listVersionKeys,
   newSequenceBody,
   patchVersion,
   removeVersion as removeVersionFromSeq,
+  type RoutingContext,
+  setRoute,
   setVersionActions,
 } from "./sequence-model";
 
@@ -68,6 +72,10 @@ export interface UseBlockEditorResult {
   removeVersion(key: number): void;
   patchActiveVersion(patch: Partial<Version>): void;
   setActiveActions(actions: GseBlock[]): void;
+  /** The version a play context routes to, or `undefined` when unset. */
+  routeFor(context: RoutingContext): number | undefined;
+  /** Route a context to a version, or clear it when `versionKey` is `undefined`. */
+  routeContext(context: RoutingContext, versionKey: number | undefined): void;
   saveRevision(): Promise<void>;
 }
 
@@ -168,6 +176,17 @@ export function useBlockEditor(options: UseBlockEditorOptions): UseBlockEditorRe
     [body, activeVersionKey, mutate],
   );
 
+  const routeFor = useCallback((context: RoutingContext) => getRoute(body, context), [body]);
+
+  const routeContext = useCallback(
+    (context: RoutingContext, versionKey: number | undefined) => {
+      const next =
+        versionKey === undefined ? clearRoute(body, context) : setRoute(body, context, versionKey);
+      if (next !== body) mutate(next);
+    },
+    [body, mutate],
+  );
+
   const saveRevision = useCallback(async () => {
     setSaveStatus("saving");
     setSaveError(null);
@@ -198,6 +217,8 @@ export function useBlockEditor(options: UseBlockEditorOptions): UseBlockEditorRe
     removeVersion,
     patchActiveVersion,
     setActiveActions,
+    routeFor,
+    routeContext,
     saveRevision,
   };
 }

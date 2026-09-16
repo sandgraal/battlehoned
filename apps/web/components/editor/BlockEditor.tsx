@@ -12,11 +12,13 @@ import {
   stepCountForVersion,
 } from "@/lib/editor/editor-report";
 import { GSE_STEP_LIMIT } from "@/lib/editor/limits";
+import { getVersion } from "@/lib/editor/sequence-model";
 import { useBlockEditor } from "@/lib/editor/use-block-editor";
 
 import { BlockList } from "./BlockList";
 import { FindingList } from "./FindingList";
 import { StepFunctionSelect } from "./StepFunctionSelect";
+import { VersionRouting } from "./VersionRouting";
 import { VersionTabs } from "./VersionTabs";
 
 export interface BlockEditorProps {
@@ -186,6 +188,13 @@ export function BlockEditor({ creationName, load, save, onClose }: BlockEditorPr
               testId="version-blocks"
             />
           </div>
+
+          <VersionRouting
+            versionKeys={editor.versionKeys}
+            routeFor={editor.routeFor}
+            versionLabel={(key) => getVersion(editor.body, key)?.Label?.trim() || `Version ${key}`}
+            onRoute={editor.routeContext}
+          />
 
           {seqFindings.length > 0 ? (
             <FindingList findings={seqFindings} testId="sequence-findings" />

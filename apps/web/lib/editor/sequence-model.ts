@@ -28,7 +28,7 @@
  */
 import { EMITTED_GSE_VERSION } from "@gse/core";
 import type { GseBlock, Sequence, Version } from "@gse/core";
-import { BLOCK_TYPES, type BlockType } from "@gse/core/schema";
+import { BLOCK_TYPES, type BlockType, CONTEXT_KEYS, type ContextKey } from "@gse/core/schema";
 
 /** Canonical non-negative integer spelling — no leading zeros, no sign, no `1.0`. */
 const CANONICAL_INT = /^(0|[1-9][0-9]*)$/;
@@ -101,6 +101,10 @@ export function addVersion(seq: Sequence): { seq: Sequence; key: number } {
  * Remove a version by its integer key. The last remaining version is never
  * removed — a sequence must keep at least one — so removing it is a no-op.
  * Other keys keep their integer values; the map simply becomes sparser.
+ *
+ * Any context route (§ Version routing) that pointed at the removed version is
+ * cleared in the same move, so the editor never leaves a dangling route behind
+ * (the validator's `E_VERSION_ROUTE_MISSING` would otherwise flag it).
  */
 export function removeVersion(seq: Sequence, key: number): Sequence {
   const keys = listVersionKeys(seq);
@@ -108,7 +112,77 @@ export function removeVersion(seq: Sequence, key: number): Sequence {
   const next = Object.fromEntries(
     Object.entries(seq.Versions).filter(([k]) => k !== String(key)),
   ) as Record<string, Version>;
-  return { ...seq, Versions: next };
+  return pruneRoutesTo({ ...seq, Versions: next }, key);
+}
+
+// ---------------------------------------------------------------------------
+// Version routing (MetaData context keys — docs/GSE_FORMAT.md §2.1)
+// ---------------------------------------------------------------------------
+
+/**
+ * A routing context: one of GSE's out-of-combat play contexts, or the `Default`
+ * fallback used when no context matches. These are the `MetaData` context keys
+ * (`Storage.lua:1218 contextVersionPriority`); each holds a **version number** —
+ * an integer key into the sparse `Versions` map, never a string.
+ *
+ * Routing is the player (or GSE's own out-of-combat version selector) choosing
+ * which macro variant to run for a kind of content. It is NOT the sequence
+ * reacting to the fight: GSE cannot read combat state, and a route is resolved
+ * when you enter the content, not step to step.
+ */
+export type RoutingContext = ContextKey | "Default";
+
+/**
+ * The routing contexts in GSE's first-match-wins resolution order, with the
+ * `Default` fallback last (`docs/GSE_FORMAT.md` §2.1).
+ */
+export const ROUTING_CONTEXTS: readonly RoutingContext[] = [...CONTEXT_KEYS, "Default"];
+
+/** The version number a context routes to, or `undefined` when the context is unset. */
+export function getRoute(seq: Sequence, context: RoutingContext): number | undefined {
+  const value = (seq.MetaData as Record<string, unknown>)[context];
+  return typeof value === "number" && Number.isInteger(value) ? value : undefined;
+}
+
+/**
+ * Route a context to a version. The target must be an integer version key that
+ * **exists** in the `Versions` map: routing to a missing version is refused (a
+ * no-op), so the editor cannot mint a dangling route. The value is stored as a
+ * plain number, so `@gse/core` serialises it as a CBOR unsigned integer, never a
+ * string (AGENTS.md, "Integer keys stay integers").
+ */
+export function setRoute(seq: Sequence, context: RoutingContext, versionKey: number): Sequence {
+  if (!Number.isInteger(versionKey) || !listVersionKeys(seq).includes(versionKey)) return seq;
+  return { ...seq, MetaData: { ...seq.MetaData, [context]: versionKey } };
+}
+
+/** Clear a context's route; the context then falls through to `Default` in game. */
+export function clearRoute(seq: Sequence, context: RoutingContext): Sequence {
+  if (!Object.hasOwn(seq.MetaData, context)) return seq;
+  const nextMeta = Object.fromEntries(
+    Object.entries(seq.MetaData).filter(([k]) => k !== context),
+  ) as Sequence["MetaData"];
+  return { ...seq, MetaData: nextMeta };
+}
+
+/** Clear every context (and `Default`) that routes to a given version key. */
+function pruneRoutesTo(seq: Sequence, versionKey: number): Sequence {
+  const routed = ROUTING_CONTEXTS.filter((context) => getRoute(seq, context) === versionKey);
+  return routed.reduce((acc, context) => clearRoute(acc, context), seq);
+}
+
+/**
+ * Every context whose route points at a version that no longer exists — a
+ * dangling route the validator flags as `E_VERSION_ROUTE_MISSING`. The editor
+ * cannot create one (`setRoute` refuses a missing target and `removeVersion`
+ * prunes), but an imported sequence may carry one, so the UI can surface it.
+ */
+export function danglingRoutes(seq: Sequence): RoutingContext[] {
+  const keys = listVersionKeys(seq);
+  return ROUTING_CONTEXTS.filter((context) => {
+    const target = getRoute(seq, context);
+    return target !== undefined && !keys.includes(target);
+  });
 }
 
 // ---------------------------------------------------------------------------

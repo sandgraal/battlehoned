@@ -197,4 +197,54 @@ describe("BlockEditor", () => {
     // Saved status is shown.
     expect(await screen.findByTestId("save-status")).toHaveTextContent("Saved");
   });
+
+  it("routes a play context to a version and keeps it an integer through save + round-trip", async () => {
+    const user = userEvent.setup();
+    let saved: Sequence | undefined;
+    const save = vi.fn(async (body: Sequence) => {
+      saved = body;
+    });
+    renderEditor({
+      body: {
+        MetaData: { Name: "Routed", GSEVersion: 3300 },
+        Versions: {
+          1: { Label: "Single Target", Actions: [{ Type: "Action", type: "spell", spell: 1 }] },
+          2: { Label: "AoE", Actions: [{ Type: "Action", type: "spell", spell: 2 }] },
+        },
+      },
+      save,
+    });
+
+    // The matrix only offers the two existing versions — never a missing key.
+    const raidSelect = (await screen.findByTestId("route-select-Raid")) as HTMLSelectElement;
+    const optionValues = within(raidSelect)
+      .getAllByRole("option")
+      .map((o) => (o as HTMLOptionElement).value);
+    expect(optionValues).toEqual(["", "1", "2"]);
+
+    await user.selectOptions(raidSelect, "2");
+    await user.click(screen.getByTestId("editor-save"));
+    await waitFor(() => expect(save).toHaveBeenCalled());
+
+    // The route survives an @gse/core round-trip as a CBOR integer, and its
+    // target is an integer key that exists in the sparse Versions map.
+    const decoded = decode(encode("sequence", saved!)).value as Sequence;
+    const meta = decoded.MetaData as Record<string, unknown>;
+    expect(meta.Raid).toBe(2);
+    expect(typeof meta.Raid).toBe("number");
+    expect(Number.isInteger(meta.Raid)).toBe(true);
+    expect(Object.keys(decoded.Versions)).toContain("2");
+  });
+
+  it("flags a dangling context route with E_VERSION_ROUTE_MISSING from the validator", async () => {
+    renderEditor({
+      body: {
+        MetaData: { Name: "Dangling", GSEVersion: 3300, Raid: 7 },
+        Versions: { 1: { Label: "Only", Actions: [{ Type: "Action", type: "spell", spell: 1 }] } },
+      },
+    });
+
+    const findings = await screen.findByTestId("sequence-findings");
+    expect(findings.textContent).toMatch(/E_VERSION_ROUTE_MISSING/);
+  });
 });
