@@ -144,7 +144,8 @@ function ExportBody({
         ))}
         {stepCount > 0 ? (
           <p data-testid="export-step-count" className="mt-2 text-xs text-fg-muted">
-            Compiles to {stepCount} step{stepCount === 1 ? "" : "s"} (GSE stalls past 255).
+            Compiles to {stepCount} step{stepCount === 1 ? "" : "s"} — past 255 the macro fails to
+            compile in game with a Lua error the player cannot read, which is worse than no macro.
           </p>
         ) : null}
       </div>

@@ -33,6 +33,12 @@ describe("ExportPanel", () => {
     expect(screen.getByTestId("export-length")).toHaveTextContent(/characters/i);
     expect(screen.getByTestId("export-wrapper")).toHaveTextContent(/cannot read/i);
     expect(screen.getByTestId("export-activation")).toHaveTextContent(/gse/i);
+
+    const stepCount = screen.getByTestId("export-step-count");
+    expect(stepCount).toHaveTextContent(/255/);
+    expect(stepCount).toHaveTextContent(/fails to compile/i);
+    expect(stepCount).toHaveTextContent(/Lua error/i);
+    expect(stepCount).not.toHaveTextContent(/stall/i);
   });
 
   it("enables copy and copies the !GSE3! string when the model validates clean", async () => {
