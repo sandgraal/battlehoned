@@ -7,9 +7,7 @@ import {
   isKnownBlockType,
   isKnownSecureButtonType,
   isKnownStepFunction,
-  NotImplementedError,
   SequenceSchema,
-  simulate,
   toIntegerKeyMap,
 } from "../src/index";
 
@@ -183,23 +181,9 @@ describe("Sequence schema", () => {
   });
 });
 
-describe("public API stubs", () => {
-  const cases: [string, () => unknown, string][] = [
-    // `compile` is graded by tests/compiler.test.ts (M1-05T); its stub row left with M1-05.
-    ["simulate", () => simulate([], { clicks: 1 }), "M1-05"],
-    // `validate` is graded by tests/validator.test.ts (M1-06T), whose it.fails
-    // graders stop failing when M1-06 lands; a stub row here would go red then.
-    // `scanDependencies` and `contentHash` landed with M1-07 and are graded by
-    // tests/spell-resolver-deps.graders.test.ts; their stub rows were removed
-    // here the same way, so the list only ever names still-throwing stubs.
-  ];
-
-  it.each(cases)("%s throws NotImplementedError naming its ticket", (_name, call, ticket) => {
-    expect(call).toThrow(NotImplementedError);
-    try {
-      call();
-    } catch (error) {
-      expect((error as NotImplementedError).ticket).toBe(ticket);
-    }
-  });
-});
+// "public API stubs" used to pin each still-throwing entry point to its
+// ticket. `simulate`, the last one, is graded by tests/simulate.graders.test.ts
+// (M1-10), whose it.fails graders stop failing when M1-10 lands; a stub row
+// here would go red then, as it would have for `validate` (M1-06) and
+// `scanDependencies` / `contentHash` (M1-07), whose rows were removed the same
+// way. No stub is left to list.

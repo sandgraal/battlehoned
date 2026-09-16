@@ -2,17 +2,17 @@
  * `@gse/core` — the load-bearing package.
  *
  * The public API is fixed from M0-02 so the editor, the wizard and the AI
- * routes can all be written against it. An entry point that is still a stub
- * throws `NotImplementedError` naming the ticket that fills it in; the
- * schemas, the `!GSE3!` codec (M1-03), the dependency scanner and
- * `contentHash` (M1-07) are real.
+ * routes can all be written against it. Every entry point is real as of
+ * M1-10: the schemas, the `!GSE3!` codec (M1-03), the compiler (M1-05), the
+ * validator (M1-06), the dependency scanner and `contentHash` (M1-07) and
+ * `simulate` (M1-10). `NotImplementedError` stays exported for consumers
+ * that still catch it.
  *
  * Nothing in this package touches the DOM, the network or the filesystem.
  */
 import { decodeGse3, encodeGse3 } from "./codec/gse3";
 import { contentHash as computeContentHash } from "./content-hash";
 import { compileVersion } from "./compiler";
-import { NotImplementedError } from "./errors";
 import type { Collection, Macro, Sequence, Variable, Version } from "./schema";
 import type { Finding } from "./validator";
 
@@ -168,28 +168,16 @@ export function compile(version: Version, options?: CompileOptions): CompiledSte
  */
 export * from "./validator";
 
-export interface SimulationOptions {
-  clicks: number;
-  level?: number;
-  knownSpells?: ReadonlySet<number>;
-}
-
 /**
- * What the button attempts on each click. The simulator does **not** model
- * combat state — GSE cannot read it — and says so in its disclosure.
+ * The per-click analysis lives in `src/analysis/simulate.ts`: `simulate`, the
+ * `SimulationOptions` / `SimulationClick` / `SimulationResult` types,
+ * `SIMULATION_LIMITS` (the fixed disclosure) and `MAX_SIMULATION_CLICKS`. It
+ * walks the compiled steps click by click as the secure button does
+ * (`Storage.lua` `PCallCreateGSE3Button` click handler at 942d137:2894-2918):
+ * one step per click regardless of what the lines do, wrapping to step 1
+ * after the last. Graded by `tests/simulate.graders.test.ts` (M1-10).
  */
-export interface SimulationResult {
-  clicks: { click: number; step: number; attempted: string[] }[];
-  /** Everything this simulation deliberately does not model. */
-  notModelled: string[];
-}
-
-/**
- * @throws NotImplementedError until M1-05.
- */
-export function simulate(_compiled: CompiledStep[], _options: SimulationOptions): SimulationResult {
-  throw new NotImplementedError("M1-05", "simulate()");
-}
+export * from "./analysis/simulate";
 
 /**
  * sha256 of the canonical CBOR encoding — the identity of a Revision.
