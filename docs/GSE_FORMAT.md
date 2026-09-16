@@ -319,6 +319,15 @@ account-wide. A Managed macro is recompiled through `GSE.CompileMacroText`
 the player's macro slots out of combat. **source** `Storage.lua:3086`,
 `Export.lua:560`, `MacroSync.lua:63`.
 
+**verify** (2026-09-16, M0-04): a real GSE 3.3.33 collection export
+(`Midnight` client, WoW build `12.1.0.69814`) writes the field as
+**`manageMacro`** (no `d`), and carries no `Managed` boolean — the observed
+member is `{objectType, name, category, value, text, icon, manageMacro}`. The
+`managedMacro`/`Managed` spelling above is from the addon source; the export
+window emits `manageMacro`. `@gse/core`'s `looseObject` macro schema preserves
+either key verbatim (unknown-field rule), so a lossless round-trip is
+unaffected; reconcile the exact source line when a client build is inspected.
+
 ## 5. Spec and class identity
 
 `MetaData.SpecID` is `0` (Global), a class id `1`–`13`, or a spec id. Class
@@ -359,16 +368,72 @@ with `noExport` or a `!GSE3!+` prefix is refused.
 
 ## 8. Open items (verify)
 
-- Exact `GSEVersion` floor a current client accepts for our output (§1.8).
+### M0-04 real captures (2026-09-16, GSE 3.3.33 build `g942d137`, WoW build `12.1.0.69814`)
+
+Three real `!GSE3!` exports from a GSE 3.3.33 client (a third-party Elfyau
+collection, an owner GSE-Companion export, and an owner all-selected bundle)
+were decoded with the §1.4 Python reference pipeline. What they settle:
+
+- **A 3.3.33 client emits `MetaData.Checksum` on export.** Observed
+  `v1:197a1f40` on a `FixtureAllBlocks` sequence and `v1:01d2cf88` on
+  `GSE-Companion`, both at `GSEVersion` 3333 (≥ `ChecksumMinVersion` 3307,
+  §1.7). Confirms the decode-preserve / encode-omit rule (ADR-0004): the
+  committed real-derived fixtures carry these values as an unknown field and
+  `encode()` drops them (`tests/fixtures-m0-04.test.ts`). **source** owner
+  capture 2026-09-16.
+- **`Versions` is emitted as a gapless CBOR array (major 4), not a map.** Both
+  the single-`Version` `GSE-Companion` and the multi-block `FixtureAllBlocks`
+  carry `Versions` as an array; Loop/If children are unsigned-integer keys
+  (major 0). This confirms the 2026-09-13 (M1-02T) decision below against a
+  real single-Version export. **source** owner capture 2026-09-16.
+- **The block grammar survives a real import → export round-trip on 3.3.33.**
+  (This is the owner's raw client capture — the evidence; the committed
+  `allblocks` fixture is an off-client re-wrap of its bytes, not the raw string.)
+  `FixtureAllBlocks` round-tripped through the client preserving Action, Repeat,
+  Pause(`MS`), Pause(`Clicks`), Loop with all four StepFunctions
+  (`Sequential`, `Priority`, `ReversePriority`, `Random`), If (with a
+  `=GSE.V.…()` `Variable`), Embed, and an inert `KeyPress`/`KeyRelease` pair.
+  **source** owner capture 2026-09-16 (`FixtureAllBlocks`).
+- **A real 3.3.33 client stamps `GSEVersion` 3333** on its exports (Elfyau's
+  wowlazymacros-builder string carries 3300). Our encoder stamps 3300, so a
+  3.3.33 client warns "created with an older version" on our output — a codec
+  follow-up should stamp the current GSE version (§1.8). **source** owner
+  capture 2026-09-16.
+- **Keys and string values are byte strings (major 2).** Every map key and
+  string value in all three captures is major 2, as the encode row of §1.1
+  predicts; the decoder still accepts major 3 for interoperability. **source**
+  owner capture 2026-09-16.
+- **Decoder gap (Gap A): a 3.3.33 collection envelope emits empty member
+  groups as empty CBOR arrays.** In both owner collections, populated
+  `Sequences` is a map (major 5) but empty `Variables` and `Macros` are empty
+  arrays (major 4) — GSE serialises an empty Lua table as an array (§1.1).
+  `normaliseCollection` skips non-map groups, so `CollectionSchema` rejects a
+  real collection with `"expected record, received array"`; `decode()` must
+  normalise an empty array at a collection-group position to `{}`, as it
+  already does for `Versions`/Loop/If. Until that lands, real collection
+  strings are held out of the corpus (their sequence/macro sub-objects are
+  committed re-wrapped instead). See `docs/DATA_SOURCES.md`. **source** owner
+  capture 2026-09-16; needs a codec ticket.
+- **Third-party builder note: a wowlazymacros collection stores a member
+  sequence's variants under `Macros`, not `Versions`.** Current GSE refuses a
+  `!GSE3!` record with `Macros` and no `Versions` on import (§ preamble item 2,
+  `Utils.lua:417`), so this Elfyau export is not importable by a current client
+  as-is; it is not committed. **source** Elfyau capture 2026-09-16.
+
+### Still open
+
+- Exact `GSEVersion` floor a current client accepts for our output (§1.8);
+  M0-04 confirms a 3.3.33 client *stamps* 3333 but not the minimum it *accepts*.
 - Whether `DeserializeCBOR` accepts CBOR text strings (major 3) as map keys
-  in every position, or only for values — emit byte strings (major 2) for
-  both until a real import proves otherwise.
+  in every position, or only for values — captures show the client *emits*
+  byte strings (major 2); emit byte strings for both until a real import of a
+  major-3 key proves acceptance.
 - Behaviour when `Versions` is a CBOR array (gapless from 1) instead of a
-  map — **decided 2026-09-13 (M1-02T):** our encoder always emits a map with
-  integer keys; `decode()` accepts a CBOR array in any integer-keyed position
-  (`Versions`, Loop and If children) and normalises it to the record model
-  before schema validation. The schema stays strict. Confirm with a real
-  single-Version export (M0-04).
+  map — **decided 2026-09-13 (M1-02T); confirmed by a real capture 2026-09-16
+  (M0-04):** our encoder always emits a map with integer keys; `decode()`
+  accepts a CBOR array in any integer-keyed position (`Versions`, Loop and If
+  children) and normalises it to the record model before schema validation. The
+  schema stays strict.
 - CBOR nesting depth: 100 nested containers accepted, 101 rejected, read from
   the API docs' "would exceed 100 levels". Confirm the client counts the same way.
 - Float encoding: shortest (preferred) serialisation, including half-precision

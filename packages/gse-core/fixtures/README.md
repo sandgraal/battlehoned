@@ -4,15 +4,38 @@ Every wire-format claim this package makes is proven against a string that
 came out of the game. This directory is that corpus, and this file is its
 index.
 
-The corpus holds only synthetic strings until the owner's real captures land
-(M0-04). A synthetic row is structure evidence, never sole proof of a
-wire-format claim.
+The corpus holds **real-derived** captures: the block sub-trees, macros and
+Checksums come byte-for-byte from the owner's real GSE 3.3.33 exports
+(2026-09-16, addon build `g942d137`, WoW build `12.1.0.69814`), re-wrapped
+standalone **off-client**, so each is labelled `consent: synthetic` and
+corroborated against the real capture it was cut from (see `captured_by`). A
+synthetic row is structure evidence, never sole proof of a wire-format claim.
+
+The **committed** `allblocks` bytes are that off-client re-wrap, not the raw
+client export string: when §8 says `FixtureAllBlocks` "round-tripped through the
+client", that refers to the owner's uncommitted raw capture (the evidence),
+landing in the corpus verbatim via M1-12 once the codec can decode a real
+collection envelope. What is committed here is the re-wrap of its bytes.
+
+The **raw** owner collection strings (a GSE-Companion export and an
+all-selected bundle) and the third-party Elfyau collection are **not** committed
+yet: `@gse/core` cannot decode a real GSE 3.3.33 collection envelope, because the
+client emits empty member groups (`Variables`, `Macros`) as empty CBOR arrays
+(major 4), not maps — `normaliseCollection` rejects them (M0-04 finding, see
+`docs/GSE_FORMAT.md` §8 and `docs/DATA_SOURCES.md`). Committing a string the
+codec cannot decode would break the round-trip grader, so those raw captures
+wait on the codec fix; the sequence/macro sub-objects they carry are landed
+here re-wrapped instead.
 
 ## Index
 
 | file | kind | spec | gse_version | wow_version | captured_by | consent | edge_cases |
 | ---- | ---- | ---- | ----------- | ----------- | ----------- | ------- | ---------- |
 | `sequence_62_3307_12.1.0_synthetic.gse3` | sequence | 62 | 3307 | 12.1.0 | docs/GSE_FORMAT.md §1.4 (Python reference pipeline, off-client) | synthetic | loop, if, pause-clicks, priority, variable-ref, dependencies |
+| `sequence_1467_3333_12.1.0_allblocks_synthetic.gse3` | sequence | 1467 | 3333 | 12.1.0 | owner GSE 3.3.33 (g942d137) all-selected bundle, WoW build 12.1.0.69814, 2026-09-16; FixtureAllBlocks sub-object re-wrapped standalone off-client (the committed bytes are the off-client re-wrap, not the raw client string — that lands via M1-12); author "GSE-Architect fixtures" (no PII); carries real game Checksum v1:197a1f40 | synthetic | action, repeat, pause-ms, pause-clicks, loop-sequential, loop-priority, loop-reverse-priority, loop-random, if, embed, inert-keypress, checksum-preserved, versions-array |
+| `sequence_1467_3333_12.1.0_companion_synthetic.gse3` | sequence | 1467 | 3333 | 12.1.0 | owner GSE 3.3.33 (g942d137) GSE-Companion export, WoW build 12.1.0.69814, 2026-09-16; re-wrapped standalone off-client; MetaData.Author scrubbed to Fixture@Realm and the now-stale game Checksum dropped (Author edit changes the signed bytes) | synthetic | action, single-version-array |
+| `macro_global_3333_12.1.0_interrupt_synthetic.gse3` | macro | global | 3333 | 12.1.0 | owner GSE 3.3.33 (g942d137) bundle, WoW build 12.1.0.69814, 2026-09-16; Interrupt macro member re-wrapped standalone off-client (no PII: generic @mouseover/@focus targets, no Author field) | synthetic | objecttype-macro |
+| `variable_global_3333_12.1.0_fixtureflag_synthetic.gse3` | variable | global | 3333 | 12.1.0 | funct authored off-client; corroborated by the real FixtureAllBlocks If ref =GSE.V.FixtureFlag() and its Dependencies.Variables (owner 3.3.33 bundle, WoW build 12.1.0.69814, 2026-09-16) | synthetic | objecttype-variable, funct |
 
 ## How a fixture gets here
 
