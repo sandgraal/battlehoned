@@ -1,0 +1,111 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://us.api.blizzard.com/profile/wow/character/test-realm/adventurer?namespace=profile-us"
+    }
+  },
+  "id": 1,
+  "name": "Adventurer",
+  "gender": {
+    "type": "FEMALE",
+    "name": "Female"
+  },
+  "faction": {
+    "type": "HORDE",
+    "name": "Horde"
+  },
+  "race": {
+    "key": {
+      "href": "https://us.api.blizzard.com/data/wow/playable-race/10?namespace=static-12.1.0_68914-us"
+    },
+    "name": "Blood Elf",
+    "id": 10
+  },
+  "character_class": {
+    "key": {
+      "href": "https://us.api.blizzard.com/data/wow/playable-class/1?namespace=static-12.1.0_68914-us"
+    },
+    "name": "Warrior",
+    "id": 1
+  },
+  "active_spec": {
+    "key": {
+      "href": "https://us.api.blizzard.com/data/wow/playable-specialization/73?namespace=static-12.1.0_68914-us"
+    },
+    "name": "Protection",
+    "id": 73
+  },
+  "realm": {
+    "key": {
+      "href": "https://us.api.blizzard.com/data/wow/realm/1?namespace=dynamic-us"
+    },
+    "name": "Test Realm",
+    "id": 1,
+    "slug": "test-realm"
+  },
+  "level": 90,
+  "experience": 0,
+  "achievement_points": 34775,
+  "achievements": {
+    "href": "https://us.api.blizzard.com/profile/wow/character/test-realm/adventurer/achievements?namespace=profile-us"
+  },
+  "titles": {
+    "href": "https://us.api.blizzard.com/profile/wow/character/test-realm/adventurer/titles?namespace=profile-us"
+  },
+  "pvp_summary": {
+    "href": "https://us.api.blizzard.com/profile/wow/character/test-realm/adventurer/pvp-summary?namespace=profile-us"
+  },
+  "encounters": {
+    "href": "https://us.api.blizzard.com/profile/wow/character/test-realm/adventurer/encounters?namespace=profile-us"
+  },
+  "media": {
+    "href": "https://us.api.blizzard.com/profile/wow/character/test-realm/adventurer/character-media?namespace=profile-us"
+  },
+  "average_item_level": 317,
+  "equipped_item_level": 315,
+  "specializations": {
+    "href": "https://us.api.blizzard.com/profile/wow/character/test-realm/adventurer/specializations?namespace=profile-us"
+  },
+  "statistics": {
+    "href": "https://us.api.blizzard.com/profile/wow/character/test-realm/adventurer/statistics?namespace=profile-us"
+  },
+  "mythic_keystone_profile": {
+    "href": "https://us.api.blizzard.com/profile/wow/character/test-realm/adventurer/mythic-keystone-profile?namespace=profile-us"
+  },
+  "equipment": {
+    "href": "https://us.api.blizzard.com/profile/wow/character/test-realm/adventurer/equipment?namespace=profile-us"
+  },
+  "appearance": {
+    "href": "https://us.api.blizzard.com/profile/wow/character/test-realm/adventurer/appearance?namespace=profile-us"
+  },
+  "collections": {
+    "href": "https://us.api.blizzard.com/profile/wow/character/test-realm/adventurer/collections?namespace=profile-us"
+  },
+  "reputations": {
+    "href": "https://us.api.blizzard.com/profile/wow/character/test-realm/adventurer/reputations?namespace=profile-us"
+  },
+  "quests": {
+    "href": "https://us.api.blizzard.com/profile/wow/character/test-realm/adventurer/quests?namespace=profile-us"
+  },
+  "achievements_statistics": {
+    "href": "https://us.api.blizzard.com/profile/wow/character/test-realm/adventurer/achievements/statistics?namespace=profile-us"
+  },
+  "professions": {
+    "href": "https://us.api.blizzard.com/profile/wow/character/test-realm/adventurer/professions?namespace=profile-us"
+  },
+  "covenant_progress": {
+    "chosen_covenant": {
+      "key": {
+        "href": "https://us.api.blizzard.com/data/wow/covenant/2?namespace=static-12.1.0_68914-us"
+      },
+      "name": "Venthyr",
+      "id": 2
+    },
+    "renown_level": 64,
+    "soulbinds": {
+      "href": "https://us.api.blizzard.com/profile/wow/character/test-realm/adventurer/soulbinds?namespace=profile-us"
+    }
+  },
+  "is_remix": false,
+  "name_search": "adventurer"
+}

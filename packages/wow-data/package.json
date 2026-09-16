@@ -6,14 +6,16 @@
   "description": "Versioned World of Warcraft game data: classes, specs, spells, unlock levels, icons.",
   "exports": {
     ".": "./src/index.ts",
-    "./specs": "./src/specs.ts"
+    "./specs": "./src/specs.ts",
+    "./blizzard": "./src/blizzard/index.ts"
   },
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "fetch": "node scripts/build-from-wago.ts fetch",
-    "generate": "node scripts/build-from-wago.ts generate"
+    "generate": "node scripts/build-from-wago.ts generate",
+    "record-blizzard": "node scripts/record-blizzard-fixtures.ts"
   },
   "dependencies": {
     "@gse/core": "workspace:*"
