@@ -36,6 +36,7 @@ here re-wrapped instead.
 | `sequence_1467_3333_12.1.0_companion_synthetic.gse3` | sequence | 1467 | 3333 | 12.1.0 | owner GSE 3.3.33 (g942d137) GSE-Companion export, WoW build 12.1.0.69814, 2026-09-16; re-wrapped standalone off-client; MetaData.Author scrubbed to Fixture@Realm and the now-stale game Checksum dropped (Author edit changes the signed bytes) | synthetic | action, single-version-array |
 | `macro_global_3333_12.1.0_interrupt_synthetic.gse3` | macro | global | 3333 | 12.1.0 | owner GSE 3.3.33 (g942d137) bundle, WoW build 12.1.0.69814, 2026-09-16; Interrupt macro member re-wrapped standalone off-client (no PII: generic @mouseover/@focus targets, no Author field) | synthetic | objecttype-macro |
 | `variable_global_3333_12.1.0_fixtureflag_synthetic.gse3` | variable | global | 3333 | 12.1.0 | funct authored off-client; corroborated by the real FixtureAllBlocks If ref =GSE.V.FixtureFlag() and its Dependencies.Variables (owner 3.3.33 bundle, WoW build 12.1.0.69814, 2026-09-16) | synthetic | objecttype-variable, funct |
+| `collection_global_3333_12.1.0_empty-group-array.gse3` | collection | global | 3333 | 12.1.0 | owner capture (author now `Fixture@Realm`), GSE 3.3.33 build g942d137, WoW 12.1.0.69814, 2026-09-16; author anonymised off-client, which re-encoded the string and dropped the game Checksum | owner | empty-group-array, author-rewritten |
 
 ## How a fixture gets here
 
