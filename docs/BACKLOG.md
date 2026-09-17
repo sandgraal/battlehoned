@@ -1,4 +1,4 @@
-# Backlog — M0 to M7
+# Backlog — M0 to M14
 
 Agent-sized tickets. Each is independently reviewable and has a verifiable acceptance criterion. Dependencies are explicit; anything with no unmet dependency can be worked in parallel.
 
@@ -437,3 +437,150 @@ Load-bearing: a `test-writer` pushes the graders (schema, RLS, revision immutabi
 Extend character import (M7-02) beyond class/spec/level to pre-fill the wizard from the player's own Blizzard profile: the active talent loadout (class + spec + hero talents), read via the Blizzard API as convenience only (ADR-0007 — never a game-data source). The wizard derives this character's known-spell set from it, so the generated sequence and the M4-05 level-slider timeline reflect this character, not just the spec baseline. Stays a pre-fill the player can edit; habits untouched. Talent spell-id → name resolution comes from `@gse/wow-data` (closing the talent-name gap M4-05 flagged), not the API. No combat-state claim — talents change which `/cast` lines are in range, never mid-fight reactivity. Secret boundary unchanged (server-only, no live calls in tests). Absent or unsupported loadout falls back honestly to the spec baseline.
 
 **Acceptance:** with a recorded profile fixture, import pre-fills the talent loadout and the known-spell set derives from it; the player can still edit; an empty or unsupported loadout falls back honestly; the secret never reaches the client bundle or any response or log; no live API call in tests/CI; no combat-state claim in copy; `make ci` green.
+
+---
+
+# M8 — Ship the AI cockpit + server deployment
+
+The AI engine (`app/api/ai/*`, `lib/ai/*`, `lib/workspace/accept-ai-revision.ts`) is built and unit-tested but no component calls it, and it cannot run on the static export. This milestone makes it real. ADR-0014.
+
+## [ ] M8-01 — Vercel deployment with server-side secrets
+**Size:** M · **Depends on:** nothing · **owner** (Vercel project, env vars)
+
+Deploy `apps/web` to Vercel so the AI routes and `/api/character/import` run. `ANTHROPIC_API_KEY` and the Blizzard client secret stay server-side (never in the client bundle, a response or a log — ADR-0013). Keep the static/local build as a supported fallback; the GitHub Pages preview copy must state the AI and character import need the server. Rate limiting and prompt caching (already built) active in production.
+
+**Acceptance:** a deployed URL serves the app; an AI route returns a validated proposal end-to-end against a real key; the secret is absent from the client bundle and from every response/log; the static export still builds and runs offline; `make ci` green.
+
+## [ ] M8-02 — AI panel wired into the editor and workspace
+**Size:** L · **Depends on:** M8-01
+
+Add the front-end surface the AI has never had: explain / critique / refine / revise / library entry points in the editor and workspace, calling the existing routes via `lib/ai/pipeline.ts` and turning an accepted proposal into a stored revision via the existing `lib/workspace/accept-ai-revision.ts`. Proposals are shown for accept/reject, never applied silently (ADR-0018 / hard invariant: AI output is untrusted). Loading, error, rate-limited and "AI unavailable on this build" states. No combat-state claims in any AI-facing copy.
+
+**Acceptance:** from the editor a player can explain, critique, and accept a refine/revise proposal that becomes a new revision; a rejected proposal changes nothing; unavailable-AI (static build) degrades honestly; the honesty lint passes on all new copy; e2e covers the accept path (M9-06); `make ci` green.
+
+---
+
+# M9 — Editor & UX quick wins
+
+The everyday-friction fixes the 2026-09-16 QA sweep found. Independent of each other; parallelisable.
+
+## [ ] M9-01 — Spell-name search in the block editor
+**Size:** M · **Depends on:** nothing
+
+The Action block payload is a bare numeric spell-id input (`components/editor/BlockList.tsx`) with no name/icon feedback, though `@gse/wow-data` resolves 1,027 names everywhere else. Add name search/autocomplete that writes the spell id and shows the resolved name + icon; typing a raw id still works and resolves to a name where known.
+
+**Acceptance:** a player can find a spell by name and the block stores its id; the resolved name/icon shows for known ids; an unknown id is accepted and flagged as unresolved, not lost; `make ci` green.
+
+## [ ] M9-02 — Revision restore
+**Size:** M · **Depends on:** nothing
+
+`components/workspace/RevisionHistoryPanel.tsx` is view-only. Add a restore that creates a **new** revision from an older one (immutability held — never mutate or delete a revision; `parentRevisionId` already exists in the schema), plus export-this-revision. "History you can come back to" becomes true.
+
+**Acceptance:** restoring an older revision produces a new current revision with the old content and correct parent linkage; no existing revision is mutated or removed; the dedupe-by-content-hash path still holds; `make ci` green.
+
+## [ ] M9-03 — File and addon-pack export from the export panel
+**Size:** S · **Depends on:** nothing
+
+`components/workspace/ExportPanel.tsx` copy promises "share it as a file or an addon pack" but offers no button; `lib/addon-pack/*` is built and unwired, and there is no plain file download for over-Nitro strings. Wire both, satisfying `.claude/rules/web.md`.
+
+**Acceptance:** the panel offers a file download and an addon-pack download that produce valid artifacts from the current creation/workspace; an over-limit string offers the file path; copy and buttons agree; `make ci` green.
+
+## [ ] M9-04 — Global navigation shell and honest landing copy
+**Size:** S · **Depends on:** nothing
+
+`app/layout.tsx` has no header/nav and `/workspace` has no link home. Add a persistent shell. Fix the stale, now-false copy in `app/page.tsx` (footer claims the editor/validator/wizard "arrive with M1–M4" — all shipped — and that nothing talks to your Blizzard account — character import does).
+
+**Acceptance:** a persistent nav links landing ↔ workspace; no landing copy asserts an unshipped or contradicted fact; `make ci` green.
+
+## [ ] M9-05 — Preferences and character persistence
+**Size:** M · **Depends on:** nothing
+
+Nothing player-chosen persists: the wizard resets to Paladin/Ret/70 each open and there is no saved character roster or defaults. Add a local (IndexedDB/Dexie) preferences store for last spec/level, click-rate, habits and a character roster. Local-first (ADR-0006); no account.
+
+**Acceptance:** reopening the wizard restores the last spec/level/habits and offers saved characters; clearing storage resets cleanly; no Supabase import; `make ci` green.
+
+## [ ] M9-06 — Expand the Playwright suite
+**Size:** M · **Depends on:** M8-02 (for the AI path)
+
+E2E covers only the landing page and basic CRUD. Add end-to-end coverage of the wizard generate→save flow, block editing, import→validate→export, and the AI accept path (against a recorded fixture, not a live key — ADR-0009).
+
+**Acceptance:** `make e2e` covers wizard, editor, import/export and one AI accept path; no live external call; green.
+
+---
+
+# M10 — Full coverage
+
+Templates today: 13 of 40 specs, all DPS, all `status: "draft"`, none `verified`; 5 classes (Hunter, Priest, Monk, Druid, Evoker) have none. Only Sequences are generated. ADR (coverage) + the honesty invariant.
+
+## [ ] M10-01 — Templates for every class and spec
+**Size:** L · **Depends on:** nothing · **owner** (real captures for verification)
+
+Author rotation templates for the remaining specs, including tanks and healers, with an honest in-UI scope note where a one-button rotation is a poor fit for a spec. Provenance per line as today (`packages/rotations`).
+
+**Acceptance:** every playable spec has a template or an explicit, honest "not a good fit" note; each new template validates and compiles under budget; provenance present; `make test-core`/`make ci` green.
+
+## [ ] M10-02 — Promote templates from draft to verified
+**Size:** L · **Depends on:** M10-01 · **owner** (in-game verification)
+
+Move templates from `draft` toward `verified` against real captures and in-game checks, per the template status enum.
+
+**Acceptance:** promoted templates cite the evidence and date; no `verify:`-tagged claim remains unverified in a `verified` template; `make ci` green.
+
+## [ ] M10-03 — Collection / Variable / Macro generation ("all combos")
+**Size:** L · **Depends on:** M10-01
+
+The wizard and editor currently do Sequences only; opening a Collection/Variable/Macro says "coming later". Add generation and editing for all four creation kinds so a player can build a full combo set for a character.
+
+**Acceptance:** a player can generate/edit a Collection, Variable and Macro (not just a Sequence); each emitted artifact decodes and validates via `@gse/core`; integer keys intact; `make ci` green.
+
+---
+
+# M11 — Rotation quality scoring
+
+ADR-0017. Map a GSE sequence to a SimulationCraft APL and score it; borrow `gse-makrowerkstatt`'s method (MIT, attributed). Depends on the M3-06 corpus.
+
+## [ ] M11-01 — SimC-APL mapping and scoring harness
+**Size:** L · **Depends on:** M3-06
+
+Reconstruct a sequence's step advancement as a SimC APL and produce a quality score vs. a theoretical optimum, plus the DPS-penalty lint heuristics. SimC runs off-browser (backend job or companion — record where in the ADR); never a live SimC binary in tests/CI (ADR-0009). Score is labelled an estimate.
+
+**Acceptance:** a sequence yields a reproducible score against a recorded SimC result fixture; the score is presented as an estimate; attribution to `gse-makrowerkstatt` present; no live SimC in tests; `make ci` green.
+
+---
+
+# M12 — General macro builder
+
+ADR-0016. Plain (non-GSE) WoW macros as a first-class creation type.
+
+## [ ] M12-01 — Plain macro builder (create/edit/delete)
+**Size:** L · **Depends on:** nothing
+
+Add a builder for plain character/account macros with helpers for conditionals, modifiers, `/castsequence`, `#showtooltip` and target lines, reusing macro-line validation where it applies. A distinct creation type, not routed through the GSE codec. Honesty: macro-time `[conditions]` are not combat-state reactivity and copy must not imply otherwise.
+
+**Acceptance:** a player can create, edit and delete a plain macro; validation flags syntax and 255-char limits; no copy implies combat-state reactivity; `make ci` green.
+
+---
+
+# M13 — Local companion app
+
+ADR-0015. A desktop companion that reads/writes the owner's WoW folder and syncs with the web app, under strict trust rules.
+
+## [ ] M13-01 — Companion foundation: read/write WoW folder + sync
+**Size:** L · **Depends on:** M8-01 · **owner** (signing, distribution)
+
+A Tauri/Electron companion that reads/writes WTF SavedVariables and the macro store and syncs creations with the app. Hard rules (ADR-0015): user's own files only; every write transparent/user-initiated; no telemetry; no file contents leave the machine; never modify another addon's data without an explicit action; never produce/strip `!GSE3!+`.
+
+**Acceptance:** the companion imports the user's existing GSE + macros and writes a creation back into the game folder; all ADR-0015 trust rules hold and are covered by tests; nothing is written outside the user's own files without an explicit action; documented plainly for the user.
+
+---
+
+# M14 — Deeper AI coach
+
+ADR-0018. A coaching layer that learns across the player's own revisions and in-game feedback and proactively guides improvement — still bound by no-combat-state.
+
+## [ ] M14-01 — Cross-revision coaching layer
+**Size:** L · **Depends on:** M8-02
+
+Over the existing AI, read a creation's revision graph and feedback and proactively propose the next improvement, grounded in `@gse/core` validation and the rule catalogue (never inventing rules). Proposals only, accept/reject, never silent, never `eval`/URL/path/write. "Learning" = using the player's own stored revisions as context, not training on their data. Never claims mid-fight reactivity.
+
+**Acceptance:** the coach cites a creation's own history/feedback and proposes a validated next revision the player accepts or rejects; no proposal is applied silently; no combat-state claim; no-PII logging on the server holds; `make ci` green.

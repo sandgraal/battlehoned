@@ -151,3 +151,90 @@ turn this into an evidenced finding.
   source-tagged against `TimothyLuke/GSE-Advanced-Macro-Compiler`; used
   for the gse.tools-only fields and the protected-content envelope, which
   are not visible on gse.tools' own marketing pages.
+
+---
+
+## Ecosystem sources and leverage (added 2026-09-16)
+
+Researched 2026-09-16 via a rendering web-fetch of the GitHub repositories
+below; all claims here are **reported** (they passed through an AI
+text-extraction step), and license reads should be re-verified against the
+verbatim `LICENSE` file before any code is reused. No code was copied.
+
+### `TimothyLuke/GSE-Advanced-Macro-Compiler` — the addon (format source of truth)
+
+The GSE WoW addon itself. **License: All Rights Reserved / proprietary**
+(reported: the `LICENSE` carries the MIT warranty-disclaimer paragraph but
+omits the MIT permission grant and states "All Rights Reserved" — treat as
+reference-only; **study the format, never copy the Lua or vendor its
+files**). What is leverageable as reference for our own clean-room
+implementation:
+
+- `GSE/API/Serialisation.lua` — the export envelopes `!GSE3!` (standard)
+  and `!GSE3!+` (protected), and the modern pipeline **CBOR → compress →
+  base64 via Blizzard's built-in `C_EncodingUtil`** (no longer
+  LibSerialize/LibDeflate/AceSerializer). This is a re-verification prompt
+  for our codec (see below).
+- `GSE/API/Codec.lua` — the `!GSE3!+` DRM layer: **ChaCha20 with a key-ID
+  byte and server-held keys**. Confirms the hard line — we never produce or
+  strip it.
+- `GSE/API/Statics.lua` — the canonical block/step vocabulary we may mirror
+  conceptually: actions `Loop`, `If`, `Repeat`, `Action`, `Pause`, `Embed`;
+  modes `Priority`, `Sequential`, `ReversePriority`, `Random`; and
+  `ChecksumMinVersion = 3307` (a version gate).
+
+**Codec re-verification debt (reported → needs a real capture):** current
+GSE3 compresses via `C_EncodingUtil`; our codec uses pako raw-DEFLATE. This
+is not evidence of a defect — the byte-level round-trip test still passes on
+our fixtures — but it warrants a `/patch-day`-style re-verification against a
+fresh real export before we rely on it across a GSE release. Tracked under
+`docs/BACKLOG.md` (M8/patch-day follow-up).
+
+### `Sparxx947/gse-makrowerkstatt` — SimC-APL scoring (MIT)
+
+A Python toolkit (German README) that reconstructs a GSE sequence's step
+advancement as a **SimulationCraft APL** and sims hundreds of patterns to
+score a rotation against a theoretical optimum. **License: MIT** (reported)
+— its method may be studied and reimplemented with attribution. This is the
+basis for our quality-scoring pillar (ADR-0017, M11). Its DPS-penalty rules
+(precombat summon, auto-attack requirements, cooldown timing) are a reusable
+lint checklist. Caveat: it depends on a locally compiled SimC — not a
+browser dependency; runs off-client.
+
+### `JesperLive/gse-companion-disclosure` — a cautionary tale, not a component
+
+A security disclosure (by the author of a competing addon, GRIP-EMS)
+alleging that the **GSE Companion desktop app** (an Electron companion from
+gse.tools) scanned WoW `SavedVariables` on a schedule for a competitor's
+file, could flag accounts server-side, and carried a server-gated routine to
+**delete the competitor's saved sequences**; a related CurseForge DMCA claim
+was reportedly closed in August 2026. These are one party's allegations plus
+a closed DMCA — **reported, unverified**.
+
+Relevance to us: **no direct risk** (we are browser-side and do not run that
+app), but it is the defining reference for our own companion (ADR-0015,
+M13). The lesson we bake in as hard rules: a companion touches only the
+user's own files, operates transparently, sends no telemetry, never
+exfiltrates file contents, and never modifies another addon's data without
+an explicit user action. Our clean trust stance is a feature, in direct
+contrast to this incident.
+
+### `tools.wowlazymacros.com` — incumbent (reaffirmed)
+
+Consistent with the matrix above: a no-login hub whose GSE Builder does
+paste → visual edit → export, alongside a plain Macro Builder, a Key
+Tester + AutoHotkey generator, and Gear Check. Table-stakes for us is the
+paste→edit→export round-trip (handle `!GSE3!`, refuse `!GSE3!+`). We win on a
+true block/step tree editor modelling the `Statics` vocabulary, quality
+scoring (above), and the trust stance (above). Note the AHK generator edges
+toward WoW-ToS gray areas — a positioning we deliberately do not adopt.
+
+### Sources (2026-09-16)
+
+- `https://github.com/TimothyLuke/GSE-Advanced-Macro-Compiler` — repo
+  structure, `LICENSE`, `GSE/API/*.lua` (reported).
+- `https://github.com/Sparxx947/gse-makrowerkstatt` — README, layout,
+  `LICENSE` (reported).
+- `https://github.com/JesperLive/gse-companion-disclosure` — disclosure
+  writeup (reported; author is a competing-addon developer).
+- `https://tools.wowlazymacros.com/` — tool index (reported).

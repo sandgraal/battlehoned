@@ -123,3 +123,25 @@ locks content to Patreon supporters (`docs/COMPETITIVE_LANDSCAPE.md`,
 M0-05) — ours would need its own honesty and consent design, not a copy of
 theirs. None of these ship before the wizard's first paste works for a
 levelling character.
+
+## The wider workbench (2026-09-16)
+
+The tool is growing from a GSE editor into a personal WoW macro workbench.
+The direction (milestones in `docs/ROADMAP.md`, decisions in ADR-0014…0018):
+a server-backed AI that actually runs; a **general macro builder** for plain
+(non-GSE) macros — add, edit, delete, with conditional/modifier helpers; a
+**rotation quality score** so a player can tell if a rotation is good; **full
+class/spec coverage** including tanks and healers, and generation for
+Collections, Variables and Macros, not just Sequences; a **local companion
+app** that pushes macros straight into the WoW folder and pulls existing ones
+back; and an **AI coach** that learns across the player's revisions and
+in-game feedback to guide improvement.
+
+Two things stay fixed no matter how wide the tool gets (ADR-0013). **Honesty:**
+nothing — not the general macro builder's `[conditions]`, not the quality
+score, not the coach — may claim or imply a macro reacts to combat state; a
+score is labelled an estimate. **Correctness and consent:** every emitted
+artifact still decodes and validates via `@gse/core`; the companion touches
+only the user's own files, transparently, and never another addon's data
+without an explicit action. The wider surface is the most tempting place to
+over-claim, which is exactly why these lines hold hardest here.

@@ -1,40 +1,81 @@
 # GSE-Architect
 
-A web tool for World of Warcraft players who use **Gnome Sequencer Enhanced (GSE 3.x)**: build, validate, simulate, store and export GSE Collections, Sequences, Variables and Macros; generate an All-In-One rotation from class, spec and level with a wizard that knows what unlocks when; keep every version; refine with AI that respects what GSE can and cannot do.
+Build World of Warcraft macros that actually work — and keep getting better at them.
 
-**Preview:** <https://sandgraal.github.io/GSE-Architect/> — GitHub Pages hosts the static export of the app only; the AI routes added in M5 need a server (Vercel).
+GSE-Architect is a personal toolkit for players who run **Gnome Sequencer Enhanced
+(GSE 3.x)** one-button rotations. It builds, validates, simulates, stores and exports GSE
+Collections, Sequences, Variables and Macros; it generates a levelling-aware All-In-One
+rotation from your class, spec and level; and it uses AI to explain, critique and revise
+your macros — while staying honest about the one thing GSE can never do.
 
-**Status:** M0 · foundation. The harness, spec and backlog are in place; the code scaffold is the first ticket agents pick up.
+> **The one fact that shapes everything:** GSE cannot read combat state — no buffs,
+> cooldowns, resources, health or enemy count. A GSE "priority" is statistical weighting
+> compiled out of combat, not decision logic. This tool never pretends otherwise. We win on
+> correctness instead: macros that always import, always compile, never stall, and degrade
+> gracefully while you level.
 
-## What makes it different
+**Preview:** <https://sandgraal.github.io/GSE-Architect/> — this is a static export of the
+editor. The AI features and Blizzard character import need a server (moving to Vercel; see
+the [roadmap](docs/ROADMAP.md)), so they don't run on the Pages preview.
 
-- **Exports that import.** `!GSE3!` strings produced from the real wire format (CBOR → raw DEFLATE → Base64), integer keys intact, validated against the 255-character and 255-step limits before the copy button lights up.
-- **Levelling that never stalls.** Plain `/cast <spellID>` priority lines ordered by value, with the unlock level on every line. No `/castsequence` traps.
-- **History you can come back to.** Every save is an immutable revision with a structural diff.
-- **Honest AI.** Claude explains, adapts to how you play, critiques against a rule catalogue, and turns "it stalled at level 23" into a proposed next revision. It never claims GSE reads buffs or cooldowns, because it cannot.
+---
 
-## Documentation
+## What you can do today
 
-| Read this | For |
-|---|---|
-| [`AGENTS.md`](AGENTS.md) | The constitution: invariants, operating mode, conventions |
-| [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) | Architecture, domain model, milestones |
-| [`docs/GSE_FORMAT.md`](docs/GSE_FORMAT.md) | The GSE3 wire format and data model, cited to the addon source |
-| [`docs/MACRO_CONVENTIONS.md`](docs/MACRO_CONVENTIONS.md) | WoW macro rules, GSE limits, the validator rule catalogue, AIO patterns |
-| [`docs/PRODUCT.md`](docs/PRODUCT.md) | Personas, principles, the quality bar |
-| [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | GSE and WoW terms that are named misleadingly |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Architecture decision records |
-| [`docs/BACKLOG.md`](docs/BACKLOG.md) | Agent-sized tickets with acceptance criteria |
-| [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md) | Per-source auth, limits, terms, breakage log |
-| [`docs/AGENT_WORKFLOW.md`](docs/AGENT_WORKFLOW.md) | How work moves: roles, lifecycle, guardrails |
-| [`docs/SETUP.md`](docs/SETUP.md) | Machine setup |
+- **Generate a rotation with the All-In-One wizard.** Pick class, spec and level, toggle a
+  few play habits, and get a priority-based one-button sequence — with the unlock level on
+  every line, a live "grows with you" timeline, and a step-budget preview so you never ship
+  a macro that blows the 255-step ceiling.
+- **Edit every block by hand.** A real tree editor for all GSE block types (Loop, If,
+  Repeat, Action, Pause, Embed), version tabs and routing, live per-block character counts,
+  and a click simulator that shows you what the sequence actually does, step by step.
+- **Validate before you copy.** A 45-rule catalogue (`E_…`/`W_…`) checks macro syntax, GSE
+  limits and levelling traps. The copy button doesn't light up until the export is clean.
+- **Import what you already have.** Paste a `!GSE3!` string — or even a legacy pre-3.2.28
+  string — and edit it. Import is decode-only and never touches protected content.
+- **Export that imports.** Every `!GSE3!` string is produced from the real wire format
+  (CBOR → DEFLATE → Base64) with integer keys intact, so it imports and compiles in game.
+- **Keep every version.** Each save is an immutable revision with a structural diff — a
+  history you can look back through as you refine a rotation over a whole expansion.
+- **Refine with honest AI.** Claude can explain a sequence in plain language, critique it
+  against the rule catalogue (never inventing rules), adapt it to how you play, and turn
+  "it stalled at level 23" into a proposed next revision you accept or reject. It never
+  claims GSE reads combat state, because it cannot.
+- **Pre-fill from your character.** Optionally pull class, spec, level and talent loadout
+  from your Blizzard profile so the generated rotation reflects *your* character.
 
-## How this repository is built
+Everything runs locally in your browser against IndexedDB — no account required to get an
+answer.
 
-A conductor session orchestrates; specialised agents implement, grade, review and ship in isolated worktrees; PRs merge autonomously behind required checks and an independent review. Hooks under `.claude/hooks/` enforce the boundaries and are tested on Python 3.9 and 3.12. Start with `/conduct next`.
+## Where it's going
 
-## Stack
+GSE-Architect is growing from a GSE editor into a broader personal WoW macro workbench.
+The near-term plan:
 
-pnpm + Turborepo · Next.js (App Router) · React 19 · TypeScript strict · Tailwind 4 · Vitest · Playwright · Supabase (optional cloud, later) · Vercel · Anthropic SDK (server-side).
+- **Turn the AI on.** The AI engine is built and tested; the next step is wiring it into
+  the editor and deploying to a server so it runs for real.
+- **Editor quick wins.** Spell-name search (no more typing raw spell IDs), one-click
+  revision restore, and file / addon-pack downloads straight from the export panel.
+- **Full coverage.** Templates for every class and spec — including tanks and healers —
+  and generation for Collections, Variables and Macros, not just Sequences.
+- **Know if a rotation is good.** A quality score that maps your sequence to a
+  SimulationCraft rotation and tells you how close to optimal it runs.
+- **A general macro builder.** Plain (non-GSE) WoW macros too: add, edit and delete them,
+  with helpers for conditionals, modifiers, `/castsequence` and `#showtooltip`.
+- **A local companion app.** Push macros straight into your WoW folder and pull your
+  existing ones back — your files only, transparently, never touching other addons' data.
+- **An AI coach that learns.** Guidance that improves across your revisions and your
+  in-game feedback, proactively suggesting how to make a rotation better.
 
-GSE is by TimothyLuke; World of Warcraft is a trademark of Blizzard Entertainment. This project is not affiliated with either.
+The full milestone plan is in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+## For developers
+
+Architecture, the wire-format spec, the agent workflow, setup and every design decision
+live in [`docs/DEVELOPERS.md`](docs/DEVELOPERS.md) → start there.
+
+---
+
+GSE is by TimothyLuke; World of Warcraft is a trademark of Blizzard Entertainment. This
+project is not affiliated with either, studies the GSE format for interoperability only,
+and never copies its source or produces its protected (`!GSE3!+`) exports.
