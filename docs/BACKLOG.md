@@ -84,7 +84,7 @@ Vitest `it.fails` graders for `packages/gse-core/src/schema/`: every object in `
 
 **Acceptance:** `make test-core` shows the new file's tests as expected failures, 0 errors; report lists stubs.
 
-## [ ] H-01 — Shell guard tripwire gaps and harness review boundary
+## [x] H-01 — Shell guard tripwire gaps and harness review boundary
 **Size:** S · **Depends on:** M0-03 (owner)
 
 The shell guard is a tripwire, not a security boundary (owner decision, 2026-09-14, PR #25). The PR #25 security review found these gaps; main has them too:
@@ -255,6 +255,20 @@ A real owner GSE capture serialises an empty `MetaData.Talents` table as a CBOR 
 
 **Acceptance:** the widened schema decodes the real-shape capture; graders green; `make ci` green; no protected content committed.
 
+## [x] M1-12 — Decode real GSE 3.3.33 collection envelopes (empty groups as CBOR arrays)
+**Size:** S · **Depends on:** M1-03, M1-11
+
+Real GSE 3.3.33 collection exports serialise an empty `Variables`/`Macros`/`Sequences` group as an empty CBOR array, which the record schema rejected — our decoder refused a string the game produced (stop-and-ask, hard invariant). Normalise an empty array at those group positions to an empty record (same class as M1-11 Talents), preserving integer keys, unknown fields and a game `Checksum` (preserved on decode, dropped on encode). Two-author. Lands a real owner collection capture as a fixture.
+
+**Acceptance:** genuine 3.3.33 collection captures decode + validate + round-trip; empty groups normalise to `{}`; a non-empty array at a group position is still rejected; graders green; `make ci` green.
+
+## [x] M1-13 — Validator command whitelist: `/script` and `/stopspelltarget`
+**Size:** XS · **Depends on:** M1-06
+
+The validator raised `E_UNKNOWN_COMMAND` on `/script` (the `/run` Lua alias) and `/stopspelltarget`, both valid WoW macro commands surfaced by real captures. Add them to the command whitelist and document them in `docs/MACRO_CONVENTIONS.md` §1. Two-author. (A proposed GSEVersion-stamp change was dropped by conductor ruling: stamping 3333 would hard-block clients older than 3.3.33 per §1.8; the 3300 lowest-compatible stamp stays.)
+
+**Acceptance:** `/script` + `/stopspelltarget` no longer raise `E_UNKNOWN_COMMAND`; an unknown command still does; graders green; `make ci` green.
+
 ---
 
 # M2 — Editor
@@ -282,7 +296,7 @@ Any supported format in; `!GSE3!` out; length vs Discord limits; human-readable 
 ## [x] M2-05 — Revision history and structural diff
 **Size:** M · **Depends on:** M2-02
 
-## [ ] M2-06 — Click simulator view
+## [x] M2-06 — Click simulator view
 **Size:** M · **Depends on:** M2-03
 
 Per-click attempted lines at a chosen level and click rate, dormant lines highlighted, with the model-limits disclosure.
@@ -353,7 +367,7 @@ Curate a small corpus of real, publicly shared GSE macros (ADR-0012: attributed,
 ## [x] M4-04 — Version routing matrix
 **Size:** M · **Depends on:** M4-02
 
-## [ ] M4-05 — "Grows with you" level slider
+## [x] M4-05 — "Grows with you" level slider
 **Size:** M · **Depends on:** M4-02, M2-06
 
 ---
@@ -371,13 +385,13 @@ Env validation, rate limiting, prompt caching, model constant, request caps, no-
 ## [x] M5-03 — Critique against the rule catalogue
 **Size:** M · **Depends on:** M5-02
 
-## [ ] M5-04 — Feedback loop: in-game report → proposed revision
+## [x] M5-04 — Feedback loop: in-game report → proposed revision
 **Size:** L · **Depends on:** M5-02, M2-05
 
 ## [x] M5-05 — Model-drafted templates with citations (verify)
 **Size:** M · **Depends on:** M5-02, M3-04
 
-## [ ] M5-06 — Import and critique your own macro library
+## [x] M5-06 — Import and critique your own macro library
 **Size:** M · **Depends on:** M5-02, M5-04, M1-03
 
 Let the player paste or import macros they already run and have the tool critique them: decode + validate via `@gse/core`, run the validator catalogue + the M5-02 honesty lint, `simulate()` (M1-10) to surface dormant lines at the player's level, then offer a grounded AI critique and an optional proposed revision reusing the M5-04 revise gate (proposal-only, `applied:false`, immutable accept). Third-party macros the player has rights to are fine for private analysis (ADR-0012/0013); protected (`noExport` / `!GSE3!+`) content is refused with an honest message, never decoded-and-stored. The critique is grounded on `compile()` + `simulate()`, not memory; AI output is untrusted (validated, proposal-only, never `eval`/URL/path/write).
@@ -406,16 +420,16 @@ Load-bearing: a `test-writer` pushes the graders (schema, RLS, revision immutabi
 
 # M7 — Character import and distribution
 
-## [ ] M7-01 — Blizzard API client with fixtures
+## [x] M7-01 — Blizzard API client with fixtures
 **Size:** M · **Depends on:** M0-02 · **owner** (client credentials)
 
-## [ ] M7-02 — Wizard pre-fill from a character
+## [x] M7-02 — Wizard pre-fill from a character
 **Size:** S · **Depends on:** M7-01, M4-01
 
-## [ ] M7-03 — Addon-pack generator
+## [x] M7-03 — Addon-pack generator
 **Size:** M · **Depends on:** M2-04
 
-## [ ] M7-04 — Deeper Blizzard character pre-fill (talents & loadout)
+## [x] M7-04 — Deeper Blizzard character pre-fill (talents & loadout)
 **Size:** M · **Depends on:** M7-01, M7-02
 
 Extend character import (M7-02) beyond class/spec/level to pre-fill the wizard from the player's own Blizzard profile: the active talent loadout (class + spec + hero talents), read via the Blizzard API as convenience only (ADR-0007 — never a game-data source). The wizard derives this character's known-spell set from it, so the generated sequence and the M4-05 level-slider timeline reflect this character, not just the spec baseline. Stays a pre-fill the player can edit; habits untouched. Talent spell-id → name resolution comes from `@gse/wow-data` (closing the talent-name gap M4-05 flagged), not the API. No combat-state claim — talents change which `/cast` lines are in range, never mid-fight reactivity. Secret boundary unchanged (server-only, no live calls in tests). Absent or unsupported loadout falls back honestly to the spec baseline.
