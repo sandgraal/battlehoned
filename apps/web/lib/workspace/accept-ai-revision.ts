@@ -27,13 +27,21 @@ import {
 } from "@gse/core";
 import { createSpellResolver, hasGameVersion } from "@gse/wow-data";
 
+import type { LibraryResponse } from "@/lib/ai/library-handler";
 import type { ReviseResponse } from "@/lib/ai/revise-handler";
 import { saveRevision, type SaveRevisionResult, type WorkspaceDatabase } from "@/lib/store";
 
+/**
+ * The two responses that carry an acceptable AI proposal: the M5-04 feedback
+ * loop (`revise`) and the M5-06 imported-macro critique (`library`). Both
+ * share the `applied`/`proposal`/`accept` shape this module re-checks.
+ */
+export type AcceptableAiResponse = ReviseResponse | LibraryResponse;
+
 export interface AcceptAiRevisionInput {
   creationId: string;
-  /** The `/api/ai/revise` response the player accepted. */
-  response: ReviseResponse;
+  /** The `/api/ai/revise` or `/api/ai/library` response the player accepted. */
+  response: AcceptableAiResponse;
   /**
    * The revision the proposal was made against. Defaults to the creation's
    * current `latestRevisionId`; pin it when the player revised an older
@@ -54,13 +62,13 @@ export class UnacceptableRevisionError extends Error {
  * Re-check the proposal and return the revision to save. Exported so a UI
  * can enable its accept button only for a response that will be accepted.
  */
-export function acceptableRevision(response: ReviseResponse): {
+export function acceptableRevision(response: AcceptableAiResponse): {
   revision: Sequence;
   note: string;
   gameVersion: string;
 } {
-  if (response.kind !== "revise" || response.applied !== false) {
-    throw new UnacceptableRevisionError("not an unapplied revise response");
+  if ((response.kind !== "revise" && response.kind !== "library") || response.applied !== false) {
+    throw new UnacceptableRevisionError("not an unapplied revise or library response");
   }
   const { proposal, accept } = response;
   if (proposal === null || proposal.status !== "valid" || accept === null) {
