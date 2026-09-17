@@ -9,9 +9,11 @@
 export {
   BlizzardApiError,
   BlizzardClient,
+  extractActiveLoadout,
   OAUTH_TOKEN_URL,
   type BlizzardClientOptions,
   type BlizzardRegion,
   type CharacterImport,
+  type CharacterLoadout,
   type FetchLike,
 } from "./client";

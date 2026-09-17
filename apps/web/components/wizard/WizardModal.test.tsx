@@ -517,6 +517,171 @@ describe("WizardModal", () => {
     expect(importCharacter).not.toHaveBeenCalled();
   });
 
+  // --- M7-04: deeper pre-fill — talent loadout drives the known-spell set ---
+
+  /** An import seam resolving a Ret Paladin with a one-talent active loadout. */
+  function importWithLoadout(talentSpellIds: readonly number[]) {
+    return vi.fn(async () => ({
+      level: 70,
+      classId: 2,
+      specId: 70,
+      className: "Paladin",
+      specName: "Retribution",
+      talentSpellIds,
+    }));
+  }
+
+  /** A timeline seam that reflects the passed loadout: marks talent 255937 taken. */
+  function loadoutAwareTimeline(): (
+    specId: number,
+    options?: { characterTalents?: ReadonlySet<number> },
+  ) => WizardTimeline {
+    return (_specId, options) => ({
+      status: "ok",
+      specId: 70,
+      gameVersion: "12.1.0",
+      floor: 10,
+      rows: [
+        { spellId: 1001, name: "Early Strike", unlockLevel: 5, talent: false, granted: false },
+        {
+          spellId: 255937,
+          name: "Chosen Talent",
+          unlockLevel: null,
+          talent: true,
+          granted: false,
+          ...(options?.characterTalents ? { taken: options.characterTalents.has(255937) } : {}),
+        },
+      ],
+    });
+  }
+
+  it("pre-fills the talent loadout and the timeline reflects this character", async () => {
+    const user = userEvent.setup();
+    const importCharacter = importWithLoadout([255937]);
+    render(
+      <WizardModal
+        open
+        onClose={noop}
+        onSave={asyncNoop}
+        importCharacter={importCharacter}
+        timeline={loadoutAwareTimeline()}
+      />,
+    );
+
+    await fillAndImport(user);
+    await waitFor(() => expect(importCharacter).toHaveBeenCalled());
+
+    // The honest note names the loadout it read.
+    expect(screen.getByTestId("wizard-import-result")).toHaveTextContent(/1 talent/);
+
+    // The talent row now reflects this character: taken, not the baseline label.
+    const talent = screen
+      .getAllByTestId("wizard-timeline-entry")
+      .find((el) => el.dataset.spellId === "255937")!;
+    expect(talent).toHaveAttribute("data-taken", "true");
+    expect(talent).toHaveTextContent(/on your talent loadout/i);
+  });
+
+  it("falls back to the spec baseline when no loadout is available", async () => {
+    const user = userEvent.setup();
+    const importCharacter = importWithLoadout([]);
+    render(
+      <WizardModal
+        open
+        onClose={noop}
+        onSave={asyncNoop}
+        importCharacter={importCharacter}
+        timeline={loadoutAwareTimeline()}
+      />,
+    );
+
+    await fillAndImport(user);
+    await waitFor(() => expect(importCharacter).toHaveBeenCalled());
+
+    // The note says it fell back honestly.
+    expect(screen.getByTestId("wizard-import-result")).toHaveTextContent(/spec baseline/i);
+    // With an empty loadout the character is still known — the talent row is
+    // marked "not on your loadout", not left in the anonymous baseline state.
+    const talent = screen
+      .getAllByTestId("wizard-timeline-entry")
+      .find((el) => el.dataset.spellId === "255937")!;
+    expect(talent).toHaveAttribute("data-taken", "false");
+  });
+
+  it("passes the loadout's talent ids to the generator on generate", async () => {
+    const user = userEvent.setup();
+    const importCharacter = importWithLoadout([255937, 375576]);
+    const buildBundle = vi.fn(() => readyReport());
+    render(
+      <WizardModal
+        open
+        onClose={noop}
+        onSave={asyncNoop}
+        importCharacter={importCharacter}
+        buildBundle={buildBundle}
+      />,
+    );
+
+    await fillAndImport(user);
+    await waitFor(() => expect(importCharacter).toHaveBeenCalled());
+    await user.click(screen.getByTestId("wizard-generate"));
+
+    expect(buildBundle).toHaveBeenCalledWith(
+      expect.objectContaining({ specId: 70, talentSpellIds: [255937, 375576] }),
+    );
+  });
+
+  it("drops the loadout from the generator after the player switches spec", async () => {
+    const user = userEvent.setup();
+    const importCharacter = importWithLoadout([255937]);
+    const buildBundle = vi.fn(() => readyReport());
+    render(
+      <WizardModal
+        open
+        onClose={noop}
+        onSave={asyncNoop}
+        importCharacter={importCharacter}
+        buildBundle={buildBundle}
+      />,
+    );
+
+    await fillAndImport(user);
+    await waitFor(() => expect(screen.getByTestId("wizard-spec")).toHaveValue("70"));
+    // Switch to another Paladin spec — the imported loadout no longer applies.
+    fireEvent.change(screen.getByTestId("wizard-spec"), { target: { value: "66" } });
+    await user.click(screen.getByTestId("wizard-generate"));
+
+    expect(buildBundle).toHaveBeenCalledWith(
+      expect.objectContaining({ specId: 66, talentSpellIds: undefined }),
+    );
+  });
+
+  it("the loadout pre-fill copy makes no combat-state claim", async () => {
+    const user = userEvent.setup();
+    const importCharacter = importWithLoadout([255937]);
+    render(
+      <WizardModal
+        open
+        onClose={noop}
+        onSave={asyncNoop}
+        importCharacter={importCharacter}
+        timeline={loadoutAwareTimeline()}
+      />,
+    );
+    await fillAndImport(user);
+    await waitFor(() => expect(importCharacter).toHaveBeenCalled());
+
+    const text =
+      (screen.getByTestId("wizard-import").textContent ?? "") +
+      (screen.getByTestId("wizard-timeline").textContent ?? "");
+    const forbidden = [
+      /react(s|ing)? to (your |the )?(buffs?|cooldowns?|resources?|health|enemy|enemies|target count)/i,
+      /knows when .* is (up|ready|available)/i,
+      /casts? .* when .* (is )?(off cooldown|available|ready|procs)/i,
+    ];
+    for (const pattern of forbidden) expect(text).not.toMatch(pattern);
+  });
+
   // --- M4-05: "grows with you" level slider ---
 
   /** A deterministic timeline seam: one early level line, one late one, one talent. */

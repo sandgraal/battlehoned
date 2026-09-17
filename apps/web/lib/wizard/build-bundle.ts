@@ -20,6 +20,8 @@ import {
 } from "@gse/rotations";
 import { createSpellResolver } from "@gse/wow-data";
 
+import { resolverWithLoadout } from "./character-loadout";
+
 /** The play habits the modal collects, mapped one-to-one onto `GenerationHabits`. */
 export type WizardHabits = GenerationHabits;
 
@@ -32,6 +34,14 @@ export interface WizardInputs {
   specId: number;
   level: number;
   habits: WizardHabits;
+  /**
+   * The imported character's active talent-loadout spell ids (M7-04), if any.
+   * They widen the resolver's known-spell set so the bundle's validation
+   * context reflects *this* character's talents, not just the spec baseline.
+   * CONVENIENCE ONLY (ADR-0007): names still resolve from `@gse/wow-data`.
+   * Absent or `[]` → the spec-baseline path, unchanged.
+   */
+  talentSpellIds?: readonly number[];
 }
 
 /**
@@ -72,7 +82,10 @@ export function buildWizardBundle(
     return { status: "below-floor", specId: inputs.specId, floor, level: inputs.level };
   }
 
-  const resolver = makeResolver(template.gameVersion);
+  // The character's talent loadout (M7-04) widens the known-spell set the
+  // validator sees, so the bundle's context reflects this character. With no
+  // loadout this is the base resolver unchanged (the spec-baseline path).
+  const resolver = resolverWithLoadout(makeResolver(template.gameVersion), inputs.talentSpellIds);
   const bundle = generateBundle({
     template,
     level: inputs.level,

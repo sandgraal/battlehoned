@@ -26,6 +26,13 @@
  * implies the sequence reacts to the fight (a dormant line is a `/cast <id>`
  * the secure button skips until the spell is learned).
  *
+ * Deeper import (M7-04): when a character is imported, its active talent
+ * loadout's spell ids widen the known-spell set, so the timeline's talent rows
+ * and the generated bundle's validation context reflect *this* character, not
+ * just the spec baseline. The ids are a CONVENIENCE (ADR-0007) — names still
+ * resolve from `@gse/wow-data`, falling back to the bare id; a talent only
+ * changes which `/cast` lines are in range, never anything read mid-fight.
+ *
  * The validator-gate / step-budget UI (M4-03) and the version routing matrix
  * (M4-04) are the neighbouring wizard tickets; their seams are left intact.
  */
@@ -55,7 +62,13 @@ import {
   MIN_LEVEL,
   specsOf,
 } from "@/lib/wizard/options";
-import { type WizardTimeline, wizardTimeline } from "@/lib/wizard/timeline";
+import { loadoutTalentSet } from "@/lib/wizard/character-loadout";
+import {
+  type TimelineRow,
+  type WizardTimeline,
+  type WizardTimelineOptions,
+  wizardTimeline,
+} from "@/lib/wizard/timeline";
 
 import type { BlizzardRegion } from "@gse/wow-data/blizzard";
 
@@ -86,7 +99,7 @@ export interface WizardModalProps {
    */
   importCharacter?: ImportCharacter;
   /** Test seam: replace the level-timeline lookup. Defaults to the real `@gse/wow-data`-backed one. */
-  timeline?: (specId: number) => WizardTimeline;
+  timeline?: (specId: number, options?: WizardTimelineOptions) => WizardTimeline;
 }
 
 const DEFAULT_CLASS_ID = 2; // Paladin
@@ -112,6 +125,19 @@ function defaultName(specId: number, level: number): string {
 function formatList(items: readonly string[]): string {
   if (items.length <= 1) return items[0] ?? "";
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/**
+ * The right-hand label for a talent timeline row. When a character is imported
+ * (M7-04), the row says whether this character has the talent; otherwise it
+ * keeps the spec-baseline wording. Never a combat-state claim — a talent just
+ * changes which `/cast` lines are in range for this character.
+ */
+function talentLabel(row: TimelineRow): string {
+  if (row.granted) return "granted by the spec";
+  if (row.taken === true) return "on your talent loadout — in your rotation";
+  if (row.taken === false) return "not on your loadout — take it and it joins the rotation";
+  return "talent — in the rotation once you learn it";
 }
 
 export function WizardModal({
@@ -154,10 +180,25 @@ export function WizardModal({
 
   const specs = useMemo(() => specsOf(classId), [classId]);
 
-  // The level timeline for the current spec — recomputed only when the spec
-  // changes, then read at the chosen level. The slider scrubs `level`, so this
-  // stays put while the "active vs dormant" split re-renders live.
-  const timelineData = useMemo(() => timeline(specId), [timeline, specId]);
+  // The imported character's talent-loadout spell ids (M7-04), as a set for the
+  // timeline's "you have this talent" marks. It only applies while the imported
+  // character still matches the form; any manual edit clears `imported` below.
+  const talentSet = useMemo(
+    () =>
+      imported && imported.specId === specId
+        ? loadoutTalentSet(imported.talentSpellIds ?? [])
+        : undefined,
+    [imported, specId],
+  );
+
+  // The level timeline for the current spec — recomputed when the spec or the
+  // imported loadout changes, then read at the chosen level. The slider scrubs
+  // `level`, so this stays put while the "active vs dormant" split re-renders
+  // live. Passing the loadout makes talent rows reflect this character.
+  const timelineData = useMemo(
+    () => timeline(specId, talentSet ? { characterTalents: talentSet } : undefined),
+    [timeline, specId, talentSet],
+  );
 
   // A level change (slider or number) invalidates any preview and no longer
   // matches an imported character; both controls funnel through here.
@@ -232,12 +273,18 @@ export function WizardModal({
   const generate = useCallback(() => {
     setSaveError(null);
     setSavedName(null);
-    const result = buildBundle({ specId, level, habits });
+    // Pass the imported character's talent loadout (M7-04) only while it still
+    // matches the chosen spec, so the bundle's known-spell context reflects this
+    // character; a manual spec change clears `imported` and falls back to the
+    // spec baseline.
+    const talentSpellIds =
+      imported && imported.specId === specId ? imported.talentSpellIds : undefined;
+    const result = buildBundle({ specId, level, habits, talentSpellIds });
     setOutcome(result);
     if (result.status === "ready") {
       setName(defaultName(specId, level));
     }
-  }, [buildBundle, specId, level, habits]);
+  }, [buildBundle, specId, level, habits, imported]);
 
   const save = useCallback(async () => {
     if (!outcome || outcome.status !== "ready") return;
@@ -310,9 +357,10 @@ export function WizardModal({
         >
           <legend className="px-1 text-sm font-medium">Import from a character (optional)</legend>
           <p className="mb-3 text-xs text-fg-muted">
-            Name a character to pre-fill its class, spec and level. That is all this reads — you
-            still choose how you play below, and you can edit any field. You can also skip this and
-            fill it in yourself.
+            Name a character to pre-fill its class, spec, level and active talent loadout, so the
+            timeline below shows which abilities <em>this</em> character has. That is all this reads
+            — you still choose how you play below, and you can edit any field. You can also skip
+            this and fill it in yourself.
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <label className="flex flex-col gap-1 text-sm" htmlFor={importRegionId}>
@@ -370,8 +418,13 @@ export function WizardModal({
           {imported ? (
             <p data-testid="wizard-import-result" className="mt-2 text-sm text-fg-muted">
               Imported <span className="font-medium text-fg">{imported.specName}</span>{" "}
-              {imported.className} at level {imported.level}. Edit anything below before you
-              generate.
+              {imported.className} at level {imported.level}
+              {imported.talentSpellIds && imported.talentSpellIds.length > 0
+                ? `, with ${imported.talentSpellIds.length} talent${
+                    imported.talentSpellIds.length === 1 ? "" : "s"
+                  } from the active loadout`
+                : " (no talent loadout was available — using the spec baseline)"}
+              . Edit anything below before you generate.
             </p>
           ) : null}
           {importError ? (
@@ -612,12 +665,13 @@ function LevelTimeline({ data, level }: { data: WizardTimeline; level: number })
               data-testid="wizard-timeline-entry"
               data-spell-id={row.spellId}
               data-active="talent"
-              className="flex items-center justify-between gap-3 rounded px-2 py-1 text-fg-muted"
+              data-taken={row.taken === undefined ? undefined : row.taken ? "true" : "false"}
+              className={`flex items-center justify-between gap-3 rounded px-2 py-1 ${
+                row.taken ? "text-fg" : "text-fg-muted"
+              }`}
             >
-              <span>{row.name}</span>
-              <span className="text-xs">
-                {row.granted ? "granted by the spec" : "talent — in the rotation once you learn it"}
-              </span>
+              <span className={row.taken ? "font-medium" : ""}>{row.name}</span>
+              <span className="text-xs">{talentLabel(row)}</span>
             </li>
           ))}
         </ul>

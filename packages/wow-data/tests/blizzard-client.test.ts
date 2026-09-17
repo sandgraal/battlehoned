@@ -14,6 +14,7 @@ import { join } from "node:path";
 import {
   BlizzardClient,
   type BlizzardRegion,
+  extractActiveLoadout,
   type FetchLike,
   OAUTH_TOKEN_URL,
 } from "@gse/wow-data/blizzard";
@@ -27,6 +28,7 @@ function fixture(name: string): unknown {
 
 const tokenResponse = fixture("token-response.json");
 const profileSummary = fixture("character-profile-summary.json") as Record<string, unknown>;
+const specializations = fixture("character-specializations.json") as Record<string, unknown>;
 
 interface RecordedCall {
   url: string;
@@ -40,7 +42,12 @@ interface RecordedCall {
  * test can assert the OAuth flow and namespace, and it THROWS on any
  * unrecognised URL — proving no live call is ever attempted.
  */
-function makeReplayFetch(overrides?: { status?: number; profileBody?: unknown }): {
+function makeReplayFetch(overrides?: {
+  status?: number;
+  profileBody?: unknown;
+  specStatus?: number;
+  specBody?: unknown;
+}): {
   fetch: FetchLike;
   calls: RecordedCall[];
 } {
@@ -61,6 +68,11 @@ function makeReplayFetch(overrides?: { status?: number; profileBody?: unknown })
     if (url.startsWith(OAUTH_TOKEN_URL)) {
       return respond(200, tokenResponse);
     }
+    // The specializations endpoint lives under the character path with a
+    // `/specializations` suffix — match it before the general profile route.
+    if (url.includes("/specializations")) {
+      return respond(overrides?.specStatus ?? 200, overrides?.specBody ?? specializations);
+    }
     if (url.includes("/profile/wow/character/")) {
       const status = overrides?.status ?? 200;
       return respond(status, overrides?.profileBody ?? profileSummary);
@@ -72,7 +84,7 @@ function makeReplayFetch(overrides?: { status?: number; profileBody?: unknown })
 
 function makeClient(
   region: BlizzardRegion = "us",
-  overrides?: { status?: number; profileBody?: unknown },
+  overrides?: { status?: number; profileBody?: unknown; specStatus?: number; specBody?: unknown },
 ): { client: BlizzardClient; calls: RecordedCall[] } {
   const { fetch, calls } = makeReplayFetch(overrides);
   const client = new BlizzardClient({
@@ -180,6 +192,88 @@ describe("BlizzardClient character import", () => {
     await expect(client.importCharacter("test-realm", "Adventurer")).rejects.toThrow(
       /missing level \/ class \/ active spec/,
     );
+  });
+});
+
+describe("BlizzardClient talent loadout (M7-04)", () => {
+  it("reads the active loadout's class/spec/hero talent spell ids from the fixture", async () => {
+    const { client } = makeClient();
+    const loadout = await client.importCharacterLoadout("test-realm", "Adventurer");
+    expect(loadout.specId).toBe(73);
+    // Class (23922, 107574, 46968) + spec (20243, 228920) + hero (436358),
+    // deduped and sorted; the INACTIVE loadout's Bladestorm (227847) is excluded.
+    expect(loadout.talentSpellIds).toEqual([20243, 23922, 46968, 107574, 228920, 436358]);
+    expect(loadout.talentSpellIds).not.toContain(227847);
+  });
+
+  it("sends the profile namespace and Bearer token to the specializations endpoint", async () => {
+    const { client, calls } = makeClient("eu");
+    await client.importCharacterLoadout("Test-Realm", "Adventurer");
+    const specCall = calls.find((c) => c.url.includes("/specializations"));
+    expect(specCall?.url).toContain("https://eu.api.blizzard.com");
+    expect(specCall?.url).toContain("/profile/wow/character/test-realm/adventurer/specializations");
+    expect(specCall?.url).toContain("namespace=profile-eu");
+    expect(specCall?.headers["Authorization"]).toMatch(/^Bearer /);
+  });
+
+  it("throws BlizzardApiError (no secret) when the specializations endpoint errors", async () => {
+    const { client } = makeClient("us", { specStatus: 404 });
+    await expect(client.importCharacterLoadout("test-realm", "Ghost")).rejects.toMatchObject({
+      name: "BlizzardApiError",
+      status: 404,
+    });
+  });
+
+  it("extractActiveLoadout falls back to an empty loadout on an absent/unsupported shape", () => {
+    // No specializations at all (a profile predating talent trees).
+    expect(extractActiveLoadout({})).toEqual({ specId: 0, talentSpellIds: [] });
+    // Active spec named, but the entry carries no loadouts.
+    expect(
+      extractActiveLoadout({
+        active_specialization: { id: 70, name: "Retribution" },
+        specializations: [{ specialization: { id: 70, name: "Retribution" }, loadouts: [] }],
+      }),
+    ).toEqual({ specId: 70, talentSpellIds: [] });
+    // A loadout with no active flag falls back to the first loadout.
+    expect(
+      extractActiveLoadout({
+        active_specialization: { id: 70, name: "Retribution" },
+        specializations: [
+          {
+            specialization: { id: 70, name: "Retribution" },
+            loadouts: [
+              {
+                selected_spec_talents: [
+                  { tooltip: { spell_tooltip: { spell: { id: 999, name: "X" } } } },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    ).toEqual({ specId: 70, talentSpellIds: [999] });
+  });
+
+  it("extractActiveLoadout ignores malformed talent entries without throwing", () => {
+    const loadout = extractActiveLoadout({
+      active_specialization: { id: 70, name: "Retribution" },
+      specializations: [
+        {
+          specialization: { id: 70, name: "Retribution" },
+          loadouts: [
+            {
+              is_active_loadout: true,
+              selected_class_talents: [
+                { tooltip: { spell_tooltip: { spell: { id: 111, name: "Ok" } } } },
+                { tooltip: {} }, // missing spell — skipped, not a throw
+                {} as never, // missing tooltip — skipped
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    expect(loadout).toEqual({ specId: 70, talentSpellIds: [111] });
   });
 });
 

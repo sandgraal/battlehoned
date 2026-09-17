@@ -32,4 +32,42 @@ describe("wizardTimeline", () => {
     const levels = result.rows.filter((r) => !r.talent).map((r) => r.unlockLevel ?? 0);
     expect(levels).toEqual([...levels].sort((a, b) => a - b));
   });
+
+  // --- M7-04: talent rows reflect the imported character's loadout ---
+
+  it("leaves talent rows unmarked (taken undefined) when no character is imported", () => {
+    const result = wizardTimeline(70);
+    if (result.status !== "ok") throw new Error("expected a template");
+    for (const row of result.rows.filter((r) => r.talent)) {
+      expect(row.taken).toBeUndefined();
+    }
+  });
+
+  it("marks talent rows taken / not-taken from the loadout, and never a level row", () => {
+    // Retribution (70) template carries talent id 255937 (a non-granted talent).
+    const result = wizardTimeline(70, { characterTalents: new Set([255937]) });
+    if (result.status !== "ok") throw new Error("expected a template");
+
+    const taken = result.rows.find((r) => r.talent && r.spellId === 255937);
+    expect(taken?.taken).toBe(true);
+
+    const notTaken = result.rows.find((r) => r.talent && !r.granted && r.spellId !== 255937);
+    expect(notTaken).toBeDefined();
+    expect(notTaken?.taken).toBe(false);
+
+    // A level line is gated by level, never by a talent choice — never marked.
+    for (const row of result.rows.filter((r) => !r.talent)) {
+      expect(row.taken).toBeUndefined();
+    }
+  });
+
+  it("still resolves talent names from @gse/wow-data, not the loadout", () => {
+    // The loadout is only a set of ids; names come from the resolver, falling
+    // back to the bare id (the M4-05 talent-name gap) — never invented.
+    const result = wizardTimeline(70, { characterTalents: new Set([255937]) });
+    if (result.status !== "ok") throw new Error("expected a template");
+    for (const row of result.rows) {
+      expect(row.name.length).toBeGreaterThan(0);
+    }
+  });
 });

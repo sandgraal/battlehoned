@@ -10,8 +10,11 @@
  * `secret-boundary.test.ts` enforces that split.
  *
  * Nothing here is a source of truth for game data: the import only pre-fills
- * the wizard's class / spec / level fields, which the player then edits and
- * generates from. Habits, click rate, AoE strategy and cooldown mode are never
+ * the wizard's class / spec / level fields and the character's talent-loadout
+ * spell ids (M7-04), which the player then edits and generates from. The
+ * loadout ids are a CONVENIENCE (ADR-0007) — the wizard uses them to know which
+ * `/cast` lines are in range for this character; their names still resolve from
+ * `@gse/wow-data`. Habits, click rate, AoE strategy and cooldown mode are never
  * imported — the player always chooses those.
  */
 
@@ -41,6 +44,17 @@ export interface CharacterPrefill {
   className: string;
   /** Blizzard's own spec name. */
   specName: string;
+  /**
+   * The spell ids the character's active talent loadout grants (class + spec +
+   * hero), from the Blizzard character-specializations endpoint (M7-04). The
+   * wizard unions these into the known-spell set so the generated sequence and
+   * the level-slider timeline reflect *this* character's talents, not just the
+   * spec baseline. CONVENIENCE ONLY (ADR-0007): the ids' names still resolve
+   * from `@gse/wow-data`. Absent or `[]` when no loadout was available — the
+   * honest spec-baseline fallback. Never combat state — a talent only changes
+   * which `/cast` lines are in range, never anything read mid-fight.
+   */
+  talentSpellIds?: readonly number[];
 }
 
 /** The success/failure envelope the route returns. Never carries a secret. */

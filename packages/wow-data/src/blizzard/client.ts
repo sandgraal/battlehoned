@@ -83,6 +83,28 @@ export interface CharacterImport {
   spec: { id: number; name: string };
 }
 
+/**
+ * The active talent loadout the wizard derives a known-spell set from (M7-04).
+ *
+ * CONVENIENCE ONLY (ADR-0007): the spell ids come from the character's own
+ * Blizzard profile so the wizard can show which `/cast` lines are in range for
+ * *this* character rather than the spec baseline. They are NEVER a game-data
+ * source — the ids' display names are resolved from `@gse/wow-data`, and an id
+ * absent there falls back to the bare number. GSE cannot read combat state, so
+ * a talent only changes which lines are in range, never anything mid-fight.
+ */
+export interface CharacterLoadout {
+  /** The spec the active loadout belongs to (Blizzard spec id), or `0` if unknown. */
+  specId: number;
+  /**
+   * The distinct spell ids the selected class, spec and hero talents grant, as
+   * reported by the character-specializations endpoint, sorted ascending. Empty
+   * when the character has no active loadout or the profile predates talent
+   * trees — the honest spec-baseline fallback.
+   */
+  talentSpellIds: number[];
+}
+
 /** Named reference as returned by the Profile API (`{ id, name, ... }`). */
 interface NamedRef {
   id?: number;
@@ -94,6 +116,73 @@ interface CharacterProfileSummary {
   level?: number;
   character_class?: NamedRef;
   active_spec?: NamedRef;
+}
+
+/**
+ * The subset of the Character Specializations Summary the loadout reader
+ * consumes. Everything is optional: the response is untrusted input and older
+ * or partial profiles omit whole branches, which fall back to an empty loadout.
+ */
+interface TalentSelection {
+  tooltip?: { spell_tooltip?: { spell?: NamedRef } };
+}
+interface Loadout {
+  is_active_loadout?: boolean;
+  selected_class_talents?: TalentSelection[];
+  selected_spec_talents?: TalentSelection[];
+  /** Hero talents (The War Within, 11.0+); absent on older profiles. */
+  selected_hero_talents?: TalentSelection[];
+}
+interface SpecializationEntry {
+  specialization?: NamedRef;
+  loadouts?: Loadout[];
+}
+interface CharacterSpecializations {
+  specializations?: SpecializationEntry[];
+  active_specialization?: NamedRef;
+}
+
+/** The spell id a talent selection grants, or `undefined` when the shape is not what we expect. */
+function talentSpellId(selection: TalentSelection): number | undefined {
+  const id = selection?.tooltip?.spell_tooltip?.spell?.id;
+  return typeof id === "number" ? id : undefined;
+}
+
+/**
+ * Extract the active talent loadout from a character-specializations response.
+ * Pure and defensive (untrusted input): it picks the spec entry matching the
+ * active specialization (else the one carrying an active loadout), then that
+ * spec's active loadout (else its first), and unions the class / spec / hero
+ * talent spell ids. Any missing branch yields an empty loadout — the honest
+ * spec-baseline fallback, never a throw and never a guess.
+ */
+export function extractActiveLoadout(data: CharacterSpecializations): CharacterLoadout {
+  const activeSpecId =
+    typeof data?.active_specialization?.id === "number" ? data.active_specialization.id : 0;
+  const specs = Array.isArray(data?.specializations) ? data.specializations : [];
+  const entry =
+    specs.find((s) => s.specialization?.id === activeSpecId && activeSpecId !== 0) ??
+    specs.find((s) => (s.loadouts ?? []).some((l) => l.is_active_loadout === true));
+  const specId =
+    typeof entry?.specialization?.id === "number" ? entry.specialization.id : activeSpecId;
+
+  const loadouts = Array.isArray(entry?.loadouts) ? entry.loadouts : [];
+  const active = loadouts.find((l) => l.is_active_loadout === true) ?? loadouts[0];
+  if (!active) return { specId, talentSpellIds: [] };
+
+  const ids = new Set<number>();
+  for (const group of [
+    active.selected_class_talents,
+    active.selected_spec_talents,
+    active.selected_hero_talents,
+  ]) {
+    if (!Array.isArray(group)) continue;
+    for (const selection of group) {
+      const id = talentSpellId(selection);
+      if (id !== undefined) ids.add(id);
+    }
+  }
+  return { specId, talentSpellIds: [...ids].sort((a, b) => a - b) };
 }
 
 interface TokenResponse {
@@ -211,6 +300,36 @@ export class BlizzardClient {
       `/profile/wow/character/${slug(realmSlug)}/${slug(characterName)}`,
       `profile-${this.region}`,
     )) as CharacterProfileSummary;
+  }
+
+  /**
+   * Character Specializations Summary (talent loadouts). The response is
+   * untrusted input; {@link extractActiveLoadout} reads only the fields the
+   * wizard consumes and is defensive about every one.
+   */
+  async getCharacterSpecializations(
+    realmSlug: string,
+    characterName: string,
+  ): Promise<CharacterSpecializations> {
+    return (await this.get(
+      `/profile/wow/character/${slug(realmSlug)}/${slug(characterName)}/specializations`,
+      `profile-${this.region}`,
+    )) as CharacterSpecializations;
+  }
+
+  /**
+   * High-level convenience (M7-04): the active talent loadout the wizard derives
+   * a known-spell set from. CONVENIENCE ONLY (ADR-0007) — the ids seed which
+   * `/cast` lines are in range for this character; names come from
+   * `@gse/wow-data`. An absent or unsupported loadout returns an empty
+   * `talentSpellIds`, the honest spec-baseline fallback, never a throw.
+   */
+  async importCharacterLoadout(
+    realmSlug: string,
+    characterName: string,
+  ): Promise<CharacterLoadout> {
+    const data = await this.getCharacterSpecializations(realmSlug, characterName);
+    return extractActiveLoadout(data);
   }
 
   /**

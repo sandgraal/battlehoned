@@ -6,9 +6,11 @@
  * constraint): the browser POSTs `{ region, realm, name }`, this handler calls
  * `@gse/wow-data/blizzard`'s `BlizzardClient` with the secret from
  * `loadBlizzardEnv`, maps the imported class/spec id to `@gse/wow-data`'s
- * identity table, and returns only the level / class / spec the wizard
- * pre-fills. Habits, click rate, AoE strategy and cooldown mode are never
- * imported — the player always chooses those.
+ * identity table, and returns the level / class / spec plus the active talent
+ * loadout's spell ids (M7-04) the wizard pre-fills. The loadout ids are a
+ * CONVENIENCE (ADR-0007) — they seed the wizard's known-spell set; their names
+ * still resolve from `@gse/wow-data`. Habits, click rate, AoE strategy and
+ * cooldown mode are never imported — the player always chooses those.
  *
  * Honesty and resilience (ticket constraints):
  *  - the spec id is mapped through `@gse/wow-data` (`getSpec` / `getClass`) —
@@ -29,6 +31,7 @@ import {
   BlizzardClient,
   type BlizzardRegion,
   type CharacterImport,
+  type CharacterLoadout,
 } from "@gse/wow-data/blizzard";
 import { getClass, getSpec } from "@gse/wow-data";
 import { z } from "zod";
@@ -37,9 +40,15 @@ import { loadBlizzardEnv } from "./env";
 
 import type { CharacterImportResult, CharacterPrefill } from "@/lib/wizard/import-character";
 
-/** The account-independent client the handler needs — just the import call. */
+/**
+ * The account-independent client the handler needs. `importCharacter` is
+ * required (level/spec/class); `importCharacterLoadout` is optional so a stub
+ * client that omits it still type-checks — an absent loadout is the honest
+ * spec-baseline fallback (M7-04), never a failure.
+ */
 export interface CharacterImportClient {
   importCharacter(realmSlug: string, characterName: string): Promise<CharacterImport>;
+  importCharacterLoadout?(realmSlug: string, characterName: string): Promise<CharacterLoadout>;
 }
 
 export interface CharacterImportHandlerDeps {
@@ -74,19 +83,28 @@ function json(body: CharacterImportResult, status: number): Response {
  * the fields with the ids Blizzard returned, and the wizard shows the honest
  * no-template path from there.
  */
-export function toPrefill(imported: CharacterImport): CharacterPrefill {
+export function toPrefill(imported: CharacterImport, loadout?: CharacterLoadout): CharacterPrefill {
   const spec = getSpec(imported.spec.id);
   // Prefer our table's class for the spec (authoritative for the wizard's
   // class → spec grouping); fall back to Blizzard's class id, which shares the
   // 1–13 numbering GSE uses.
   const classId = spec?.classId ?? imported.class.id;
   const knownClass = getClass(classId);
+  // Attach the active loadout's talent spell ids (M7-04). CONVENIENCE ONLY: the
+  // ids seed the wizard's known-spell set; names still resolve from
+  // `@gse/wow-data`. An absent loadout, or one for a different spec than the
+  // active one, falls back to `[]` — the honest spec baseline.
+  const talentSpellIds =
+    loadout && (loadout.specId === imported.spec.id || loadout.specId === 0)
+      ? [...loadout.talentSpellIds]
+      : [];
   return {
     level: imported.level,
     classId,
     specId: imported.spec.id,
     className: knownClass?.name ?? imported.class.name,
     specName: spec?.name ?? imported.spec.name,
+    talentSpellIds,
   };
 }
 
@@ -162,7 +180,18 @@ export function createCharacterImportHandler(
 
     try {
       const imported = await client.importCharacter(realm, name);
-      return json({ ok: true, character: toPrefill(imported) }, 200);
+      // The talent loadout is a convenience within the convenience (M7-04): if
+      // fetching or parsing it fails, we still return level/class/spec and fall
+      // back to the spec baseline — the loadout must never block the import.
+      let loadout: CharacterLoadout | undefined;
+      if (typeof client.importCharacterLoadout === "function") {
+        try {
+          loadout = await client.importCharacterLoadout(realm, name);
+        } catch {
+          loadout = undefined;
+        }
+      }
+      return json({ ok: true, character: toPrefill(imported, loadout) }, 200);
     } catch (error) {
       if (error instanceof BlizzardApiError && error.status === 404) {
         return json(

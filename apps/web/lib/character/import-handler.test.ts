@@ -43,9 +43,15 @@ function fixture(name: string): unknown {
 
 const tokenResponse = fixture("token-response.json");
 const profileSummary = fixture("character-profile-summary.json") as Record<string, unknown>;
+const specializations = fixture("character-specializations.json") as Record<string, unknown>;
 
 /** A replay `fetch` that THROWS on any URL it does not recognise (no live call). */
-function makeReplayFetch(overrides?: { status?: number; profileBody?: unknown }): FetchLike {
+function makeReplayFetch(overrides?: {
+  status?: number;
+  profileBody?: unknown;
+  specStatus?: number;
+  specBody?: unknown;
+}): FetchLike {
   return async (url) => {
     const respond = (status: number, body: unknown) => ({
       ok: status >= 200 && status < 300,
@@ -54,6 +60,9 @@ function makeReplayFetch(overrides?: { status?: number; profileBody?: unknown })
       text: async () => JSON.stringify(body),
     });
     if (url.startsWith(OAUTH_TOKEN_URL)) return respond(200, tokenResponse);
+    if (url.includes("/specializations")) {
+      return respond(overrides?.specStatus ?? 200, overrides?.specBody ?? specializations);
+    }
     if (url.includes("/profile/wow/character/")) {
       return respond(overrides?.status ?? 200, overrides?.profileBody ?? profileSummary);
     }
@@ -62,7 +71,12 @@ function makeReplayFetch(overrides?: { status?: number; profileBody?: unknown })
 }
 
 /** A handler backed by the replay client — env carries a fake secret it never uses. */
-function makeHandler(overrides?: { status?: number; profileBody?: unknown }) {
+function makeHandler(overrides?: {
+  status?: number;
+  profileBody?: unknown;
+  specStatus?: number;
+  specBody?: unknown;
+}) {
   return createCharacterImportHandler({
     env: { BLIZZARD_CLIENT_ID: "test-id", BLIZZARD_CLIENT_SECRET: "test-secret" },
     makeClient: ({ region }) =>
@@ -97,12 +111,14 @@ describe("toPrefill maps through @gse/wow-data, not a hardcoded table", () => {
       spec: { id: 70, name: "Retribution" },
     });
     // Spec 70 is Retribution Paladin (class 2) in `specs.ts`; the table wins.
+    // No loadout was passed, so talentSpellIds falls back to the spec baseline.
     expect(prefill).toEqual({
       level: 70,
       classId: 2,
       specId: 70,
       className: "Paladin",
       specName: "Retribution",
+      talentSpellIds: [],
     });
   });
 
@@ -128,13 +144,15 @@ describe("POST /api/character/import (replayed)", () => {
     const body = await payload(res);
     expect(body).toEqual({
       ok: true,
-      // The fixture is a level-90 Protection Warrior (class 1, spec 73).
+      // The fixture is a level-90 Protection Warrior (class 1, spec 73); the
+      // spec-73 specializations fixture supplies the active loadout's ids.
       character: {
         level: 90,
         classId: 1,
         specId: 73,
         className: "Warrior",
         specName: "Protection",
+        talentSpellIds: [20243, 23922, 46968, 107574, 228920, 436358],
       },
     });
   });
@@ -186,6 +204,59 @@ describe("POST /api/character/import (replayed)", () => {
     const res = await handler(request({ region: "us", realm: "", name: "" }));
     expect(res.status).toBe(400);
     expect((await payload(res)).ok).toBe(false);
+  });
+
+  it("still returns level/class/spec (talents []) when the loadout endpoint errors", async () => {
+    // The specializations call 404s, the profile call succeeds: the import must
+    // not be blocked — the loadout is a convenience within the convenience.
+    const handler = makeHandler({ specStatus: 404 });
+    const res = await handler(request({ region: "us", realm: "test-realm", name: "Adventurer" }));
+    expect(res.status).toBe(200);
+    const body = await payload(res);
+    expect(body.ok).toBe(true);
+    if (body.ok) {
+      expect(body.character.specId).toBe(73);
+      expect(body.character.talentSpellIds).toEqual([]);
+    }
+  });
+
+  it("falls back to [] when the client has no loadout capability", async () => {
+    const handler = createCharacterImportHandler({
+      env: { BLIZZARD_CLIENT_ID: "id", BLIZZARD_CLIENT_SECRET: "secret" },
+      // A client that only knows how to import level/class/spec.
+      makeClient: () => ({
+        importCharacter: async () => ({
+          region: "us" as const,
+          realmSlug: "test-realm",
+          level: 70,
+          class: { id: 2, name: "Paladin" },
+          spec: { id: 70, name: "Retribution" },
+        }),
+      }),
+    });
+    const res = await handler(request({ region: "us", realm: "test-realm", name: "Lightbringer" }));
+    const body = await payload(res);
+    expect(body.ok).toBe(true);
+    if (body.ok) expect(body.character.talentSpellIds).toEqual([]);
+  });
+
+  it("drops the loadout when it belongs to a different spec than the active one", async () => {
+    // The profile is spec 70 (Retribution) but the (default) specializations
+    // fixture is spec 73 (Protection) — a mismatch, so talents are dropped.
+    const handler = makeHandler({
+      profileBody: {
+        level: 70,
+        character_class: { id: 2, name: "Paladin" },
+        active_spec: { id: 70, name: "Retribution" },
+      },
+    });
+    const res = await handler(request({ region: "us", realm: "test-realm", name: "Lightbringer" }));
+    const body = await payload(res);
+    expect(body.ok).toBe(true);
+    if (body.ok) {
+      expect(body.character.specId).toBe(70);
+      expect(body.character.talentSpellIds).toEqual([]);
+    }
   });
 
   it("never echoes a token or secret from a thrown error into the response", async () => {

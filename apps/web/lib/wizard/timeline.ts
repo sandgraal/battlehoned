@@ -18,6 +18,25 @@ import { createSpellResolver } from "@gse/wow-data";
 export interface TimelineRow extends UnlockEntry {
   /** The spell's display name at the template's game version, or the bare id. */
   name: string;
+  /**
+   * True when the imported character's active talent loadout includes this
+   * spell id (M7-04) — the row reflects *this* character, not just the spec
+   * baseline. `undefined` when no character was imported (the spec-baseline
+   * view). Only meaningful for talent rows; a level line is gated by level, not
+   * by a talent choice.
+   */
+  taken?: boolean;
+}
+
+/** Options for {@link wizardTimeline}. */
+export interface WizardTimelineOptions {
+  /**
+   * The imported character's active talent-loadout spell ids (M7-04). When
+   * present, talent rows are marked taken / not taken so the level slider
+   * reflects this character. CONVENIENCE ONLY (ADR-0007) — a set of ids, never
+   * combat state.
+   */
+  characterTalents?: ReadonlySet<number>;
 }
 
 /**
@@ -32,14 +51,23 @@ export type WizardTimeline =
   | { status: "ok"; specId: number; gameVersion: string; floor: number; rows: TimelineRow[] };
 
 /** Build the level timeline for a spec. Defaults the resolver to `@gse/wow-data`. */
-export function wizardTimeline(specId: number): WizardTimeline {
+export function wizardTimeline(
+  specId: number,
+  options: WizardTimelineOptions = {},
+): WizardTimeline {
   const template = getTemplate(specId);
   if (!template) return { status: "none", specId };
 
+  const { characterTalents } = options;
   const resolver = createSpellResolver(template.gameVersion);
   const rows: TimelineRow[] = levelTimeline(template).map((entry) => ({
     ...entry,
     name: resolver.nameOf(entry.spellId) ?? String(entry.spellId),
+    // Mark talent rows against the imported loadout; a level line is never
+    // "taken" by talent, so leave it undefined.
+    ...(entry.talent && characterTalents !== undefined
+      ? { taken: characterTalents.has(entry.spellId) }
+      : {}),
   }));
 
   return {

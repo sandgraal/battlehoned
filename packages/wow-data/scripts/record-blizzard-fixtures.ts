@@ -178,11 +178,19 @@ async function main(): Promise<void> {
       `spec ${imported.spec.name} (${imported.spec.id}).`,
   );
 
-  // Locate the captured raw bodies by matching the request URLs.
+  log(`Fetching talent loadout (specializations) for ${character} @ ${realm}…`);
+  const loadout = await client.importCharacterLoadout(realm, character);
+  log(`  spec ${loadout.specId}, ${loadout.talentSpellIds.length} selected talent spell ids.`);
+
+  // Locate the captured raw bodies by matching the request URLs. The
+  // specializations endpoint lives under the same character path with a
+  // `/specializations` suffix, so match it first.
   let tokenCapture: { status: number; body: unknown } | undefined;
   let profileCapture: { status: number; body: unknown } | undefined;
+  let specializationsCapture: { status: number; body: unknown } | undefined;
   for (const [url, cap] of captures) {
     if (url.includes("oauth.battle.net/token")) tokenCapture = cap;
+    else if (url.includes("/specializations")) specializationsCapture = cap;
     else if (url.includes("/profile/wow/character/")) profileCapture = cap;
   }
 
@@ -199,6 +207,19 @@ async function main(): Promise<void> {
   if (profileCapture) {
     const anon = anonymize(profileCapture.body, { name: character, realm });
     write("character-profile-summary.json", anon);
+  }
+
+  // Character specializations (talent loadout) fixture: fully anonymized. Only
+  // spell ids/names and loadout structure matter to the wizard; the recorder's
+  // deep walk scrubs the character/realm identity out of the nested hrefs. A
+  // real capture replaces the committed SYNTHETIC one; drop its `_provenance`.
+  if (specializationsCapture) {
+    const anon = anonymize(specializationsCapture.body, { name: character, realm }) as Record<
+      string,
+      unknown
+    >;
+    delete anon._provenance;
+    write("character-specializations.json", anon);
   }
 
   log("Done. Review the fixtures, then run: pnpm --filter wow-data test");
