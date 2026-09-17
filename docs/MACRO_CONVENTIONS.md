@@ -28,11 +28,17 @@ Casting and items: `/cast` (`/spell`), `/castsequence`, `/castrandom`,
 `/use`, `/userandom`, `/stopcasting`, `/cancelqueuedspell`, `/cancelaura`,
 `/cancelform`, `/startattack`, `/stopattack`.
 Targeting: `/target`, `/targetenemy`, `/targetfriend`, `/targetlasttarget`,
-`/cleartarget`, `/focus`, `/clearfocus`, `/assist`.
+`/cleartarget`, `/stopspelltarget`, `/focus`, `/clearfocus`, `/assist`.
 Pet: `/petattack`, `/petfollow`, `/petstay`, `/petpassive`, `/petdefensive`,
 `/petassist`, `/petautocaston`, `/petautocastoff`, `/petmoveto`.
 Equipment and movement: `/equip`, `/equipslot`, `/dismount`, `/leavevehicle`.
-Flow and UI: `/click`, `/stopmacro`, `/swapactionbar`, `/changeactionbar`.
+Flow and UI: `/click`, `/stopmacro`, `/swapactionbar`, `/changeactionbar`,
+`/script`.
+Added 2026-09-16 (M1-13): `/script` (the `/run` alias, executes Lua) and
+`/stopspelltarget` (clears the pending spell-targeting cursor) are valid WoW
+macro commands that appeared in a real GSE 3.3.33 export; both were missing
+here and so the validator wrongly raised `E_UNKNOWN_COMMAND`. **source**
+warcraft.wiki.gg *Macro commands*.
 GSE-specific lines: a line starting with `=` (variable call), `--`
 (comment, skips translation), `#showtooltip`.
 Chat commands (`/say`, `/yell`, …) are restricted in combat and are

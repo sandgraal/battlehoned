@@ -31,6 +31,7 @@ export const COMMAND_WHITELIST: ReadonlySet<string> = new Set([
   "targetfriend",
   "targetlasttarget",
   "cleartarget",
+  "stopspelltarget",
   "focus",
   "clearfocus",
   "assist",
@@ -54,6 +55,7 @@ export const COMMAND_WHITELIST: ReadonlySet<string> = new Set([
   "stopmacro",
   "swapactionbar",
   "changeactionbar",
+  "script",
 ]);
 
 /** Chat commands (§1): restricted in combat, a warning inside a sequence body rather than unknown. */
