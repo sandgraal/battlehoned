@@ -39,12 +39,14 @@ Run `scripts/bootstrap-github.sh` (squash-only, ruleset from `.github/rulesets/m
 
 ---
 
-## [ ] M0-04 — Real GSE export captures
+## [x] M0-04 — Real GSE export captures
 **Size:** S · **Depends on:** M0-01 · **owner** (in-game captures)
 
 From a current GSE (3.3.x) client: export at least one Sequence containing every block type (Action, Repeat, Pause in MS and in Clicks, Loop with each step function, If, Embed), one Collection with a sequence + variable + macro, one standalone Variable, one standalone Macro, and one legacy pre-3.2.28 string from a public forum post (URL recorded). Add each with `/fixture` (author rewrite allowed). Record GSE version and WoW build.
 
 **Acceptance:** ≥ 5 fixtures under `packages/gse-core/fixtures/` with index rows; every `!GSE3!` fixture decodes with the Python reference in `docs/GSE_FORMAT.md` §1.4; the **verify** items in `docs/GSE_FORMAT.md` §8 that a capture can settle are updated with dates.
+
+**Note (2026-09-16):** Done — 5+ real fixtures landed (PR #94), the real Collection via M1-12 (PR #95), and §8 verify items settled with dates (Checksum-on-export, block grammar, GSE 3.3.33 / WoW build 12.1.0.69814). The **legacy pre-3.2.28 string is a documented opportunistic gap**: a real legacy export is not reasonably sourceable today — the format was retired in April 2025 (GSE 3.2.28), it has no searchable prefix (anonymous AceSerializer→LibCompress→base64 blob), and the macro-sharing forums that carried them are login-walled or discussion-only. The legacy decode path stays proven by M1-04 + M1-04T graders + §1.6; add a real capture if one ever surfaces.
 
 ---
 
