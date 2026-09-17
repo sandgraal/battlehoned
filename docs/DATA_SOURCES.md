@@ -605,6 +605,29 @@ until M3-02 adds a resolution rule for duplicate names.
   ours. Protected (`noExport` / `!GSE3!+`) strings are not redistributed
   (ADR-0013).
 
+## GitHub GSE3 RegisterAddon packages (real-world macro corpus)
+
+- **Use:** the M3-06 real-world corpus and the wizard/AI structural benchmark
+  (`packages/rotations/corpus/`). Shareable GSE content on GitHub is the
+  **RegisterAddon Lua plugin package** — `loaded.lua` + `sequences_manifest.lua`
+  (or per-spec `gse/*.lua`), whose sequences are plain Lua `MacroVersions`
+  tables, the same format M7-03's addon-pack generates. We ingest those tables:
+  they are plain data, attributable to their author, and decode+validate through
+  `@gse/core` after mapping into the model.
+- **DRM boundary (2026-09-16):** the curated `!GSE3!` export strings people
+  share (gse.tools, forum posts) are overwhelmingly `!GSE3!+` ChaCha20-DRM
+  envelopes — confirmed by `github.com/JesperLive/gse-companion-disclosure` and
+  `github.com/ylt/azerite`. We **refuse** `!GSE3!+`: never produced, never
+  stripped, never added to the corpus (`AGENTS.md`; ADR-0013). So gse.tools's
+  curated exports are effectively out of reach as corpus, and the Lua
+  RegisterAddon tables are the reachable shareable form.
+- **Terms:** ADR-0012 — read and reuse publicly shared macros freely for this
+  private tool; do not bulk-mirror a catalogue. Each corpus `.lua` holds one
+  verbatim, attributed sequence with a provenance row (author as published,
+  source URL, source file, SpecID, game version, pull date). We credit, never
+  rewrite the author out, never present a macro as ours. Blizzard assets are
+  never committed.
+
 ## warcraft.wiki.gg
 
 - **Use:** WoW macro command and conditional reference (`Macro_commands`,
@@ -624,5 +647,6 @@ until M3-02 adds a resolution rule for duplicate names.
 | 2026-09-13 | wago.tools | Several spells relevant to one spec exist as two distinct `SpellID`s with the same name and different (or absent) learn levels, with `SupercedesSpell = 0` on both — the DB2 columns alone do not say which is "the current one" (e.g. `Judgment` 20271@lvl3 vs. 327977@lvl8 for Retribution Paladin; an independent leveling guide corroborates lvl3) | `derive_spec_spells.py` "Duplicate names" output, cross-checked against `icy-veins.com/wow/retribution-paladin-leveling-guide` | M3-02 needs an explicit duplicate-resolution rule (e.g. prefer the row also referenced by `SpecializationSpells`, or the one an independent guide corroborates) before trusting "one row per spell name" |
 | 2026-09-14 | wago.tools | The recipe step-2 exact-`ClassMask` majority vote (validated on Paladin/Warrior in M3-00) picks the **wrong** class kit `SkillLine` for four classes at build `12.1.0.69814`: Hunter, Priest and Druid resolve to the shared placeholder line **810** (whose rows are unnamed `?` entries), and Evoker to the Dracthyr racial line **2808** instead of Evoker's **2810** — the real kit lines (795/804/798/2810) carry most rows as `ClassMask = 0`, so they lose the exact-mask count. | M3-01 generator run + `SkillLine`/`SkillRaceClassInfo` inspection (build `12.1.0.69814`) | M3-01 detects the kit line authoritatively from `SkillRaceClassInfo` × `SkillLine` (`CategoryID == 7` "Class Skills", `DisplayName_lang` == class name), not by vote. Adds `SkillLine` + `SkillRaceClassInfo` to the pipeline's tables. Correct for all 13 classes, cross-checked against a known anchor ability per class. |
 | 2026-09-16 | Blizzard API | M7-01 recorded the first replay fixtures. The client-credentials flow at `https://oauth.battle.net/token` and `GET /profile/wow/character/{realm}/{name}` (namespace `profile-{region}`) both work with an **app-only** token (no `wow.profile` scope) — confirmed live for `us`. The token response also carries a `sub` account-id field (32-hex) alongside `access_token`; both are redacted in the committed fixture. | `packages/wow-data/scripts/record-blizzard-fixtures.ts` run + `fixtures/blizzard/` | Client + fixtures live in `packages/wow-data` (ADR-0007: convenience only, never a game-data source). Access token, `sub`, and character identity (name/realm/guild/ids) are stripped before commit; `tests/blizzard-fixtures-no-secrets.test.ts` + gitleaks enforce it. |
+| 2026-09-16 | GitHub GSE macros (M3-06) | Shareable GSE content on GitHub is the RegisterAddon Lua plugin package (Lua `MacroVersions` tables), **not** `!GSE3!` wire strings. The raw `!GSE3!` exports people curate and share (gse.tools) are overwhelmingly `!GSE3!+` ChaCha20-DRM, which `@gse/core` refuses and we never produce or strip. One source (the warlock plugin manifest) embeds *plain* `!GSE3!` strings, but they carry `Checksum: null`, which `@gse/core` correctly rejects (`MetaData.Checksum` must be a string) — a marker of tool generation, not an in-game export. | `github.com/jordanellis8686-wq/GSE3-DemonHunter-Midnight` and `github.com/jordanellis8686-wq/warlock-gse3-midnight` pulled 2026-09-16; `JesperLive/gse-companion-disclosure`, `ylt/azerite` on the DRM envelope | Corpus ingests the Lua `MacroVersions` tables (`packages/rotations/corpus/`, one attributed sequence per file), mapped into the model and validated. gse.tools curated exports are out of reach (DRM). If `@gse/core` should tolerate `Checksum: null` on decode, that is a separate gse-core (two-author) codec ticket; not done here. |
 | 2026-09-16 | GSE 3.3.33 | **`@gse/core` cannot decode a real GSE 3.3.33 collection envelope (M0-04).** The client serialises an empty Lua member table as an empty CBOR array (major 4): in both owner collection exports, populated `Sequences` is a map but empty `Variables`/`Macros` are arrays. `normaliseCollection` skips non-map groups, so `CollectionSchema` rejects the real string with `"expected record, received array"`. | Owner GSE 3.3.33 (build `g942d137`) captures decoded with the §1.4 Python reference pipeline; `docs/GSE_FORMAT.md` §8 | Codec follow-up ticket: `decode()` normalises an empty array at a collection-group position (`Sequences`/`Variables`/`Macros`) to `{}`, as it already does for `Versions`/Loop/If (integer-keyed positions). Until then the raw real collections are held out of the fixture corpus; their PII-free sequence/macro sub-objects are committed re-wrapped standalone (`consent: synthetic`). No combat-state or Checksum-emission rule is affected. |
 | 2026-09-16 | wowlazymacros | An Elfyau Devastation collection built with the wowlazymacros GSE builder stores its member sequence's variants under `Macros`, not `Versions` (`GSEVersion` 3300). Current GSE refuses a `!GSE3!` record with `Macros` and no `Versions` on import (`Utils.lua:417`), so the string is not importable by a current client as-is. | `https://tools.wowlazymacros.com/gse-builder?name=EA_DE_v0.1&class=evoker&specid=1467&author=Elfyau` decoded with the §1.4 reference pipeline | Not committed. ADR-0012 permits reusing publicly shared macros with a provenance row, but a fixture must decode+validate via `@gse/core`; a third-party builder's non-current schema does not. Prefer real client exports for the corpus. |
