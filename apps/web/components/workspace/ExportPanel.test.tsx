@@ -77,6 +77,65 @@ describe("ExportPanel", () => {
     expect(screen.getByTestId("export-blocked")).toBeInTheDocument();
   });
 
+  it("downloads the !GSE3! string as a file", async () => {
+    const user = userEvent.setup();
+    const onDownload = vi.fn();
+    render(
+      <ExportPanel
+        creationName="Ret single-target"
+        load={async () => sequenceBody()}
+        onClose={() => {}}
+        onDownload={onDownload}
+      />,
+    );
+
+    const fileButton = await screen.findByTestId("export-download-file");
+    await user.click(fileButton);
+    expect(onDownload).toHaveBeenCalledOnce();
+    const file = onDownload.mock.calls[0]?.[0] as { name: string; blob: Blob };
+    expect(file.name).toBe("Ret_single_target.gse.txt");
+    expect(file.blob.type).toContain("text/plain");
+    expect(file.blob.size).toBeGreaterThan(0);
+  });
+
+  it("downloads a valid addon-pack zip", async () => {
+    const user = userEvent.setup();
+    const onDownload = vi.fn();
+    render(
+      <ExportPanel
+        creationName="Ret single-target"
+        load={async () => sequenceBody()}
+        onClose={() => {}}
+        onDownload={onDownload}
+      />,
+    );
+
+    const packButton = await screen.findByTestId("export-download-pack");
+    await user.click(packButton);
+    expect(onDownload).toHaveBeenCalledOnce();
+    const file = onDownload.mock.calls[0]?.[0] as { name: string; blob: Blob };
+    expect(file.name.endsWith(".zip")).toBe(true);
+    expect(file.blob.type).toBe("application/zip");
+    expect(file.blob.size).toBeGreaterThan(0);
+    expect(screen.queryByTestId("export-download-error")).not.toBeInTheDocument();
+  });
+
+  it("disables both download buttons while the model has a validation error (they agree with copy)", async () => {
+    const onDownload = vi.fn();
+    render(
+      <ExportPanel
+        creationName="Broken"
+        load={async () => brokenBody()}
+        onClose={() => {}}
+        onDownload={onDownload}
+      />,
+    );
+
+    expect(await screen.findByTestId("export-copy")).toBeDisabled();
+    expect(screen.getByTestId("export-download-file")).toBeDisabled();
+    expect(screen.getByTestId("export-download-pack")).toBeDisabled();
+  });
+
   it("shows an empty state when the creation has no saved revision", async () => {
     render(<ExportPanel creationName="Fresh" load={async () => null} onClose={() => {}} />);
     expect(await screen.findByTestId("export-empty")).toBeInTheDocument();

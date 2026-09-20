@@ -24,6 +24,7 @@ import {
   kindOf,
   validate,
   type GseObject,
+  type GseObjectKind,
   type ValidationReport,
   type Version,
 } from "@gse/core";
@@ -44,6 +45,10 @@ export interface DiscordLength {
 
 export interface ExportSuccess {
   ok: true;
+  /** The creation's GSE kind, as classified by `@gse/core`. */
+  kind: GseObjectKind;
+  /** The decoded body, re-emitted (via `@gse/core`) for the file and addon-pack paths. */
+  body: GseObject;
   /** The `!GSE3!` import string. Always decodes and, when `!blocked`, validates. */
   encoded: string;
   report: ValidationReport;
@@ -158,6 +163,8 @@ export function buildExport(body: GseObject): ExportOutcome {
 
   return {
     ok: true,
+    kind,
+    body,
     encoded,
     report,
     blocked,

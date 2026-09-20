@@ -4,7 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 
 import type { GseObject } from "@gse/core";
 
-import { buildExport, totalStepCount, type ExportOutcome } from "@/lib/io/export-gse";
+import { buildFileArtifact, buildPackArtifact } from "@/lib/io/export-artifacts";
+import { downloadInBrowser, type DownloadFile } from "@/lib/io/download";
+import {
+  buildExport,
+  totalStepCount,
+  type ExportOutcome,
+  type ExportSuccess,
+} from "@/lib/io/export-gse";
 
 export interface ExportPanelProps {
   creationName: string;
@@ -13,6 +20,8 @@ export interface ExportPanelProps {
   onClose(): void;
   /** Test seam: copy handler. Defaults to the clipboard API. */
   onCopy?(text: string): Promise<void> | void;
+  /** Test seam: file-download handler. Defaults to a browser object-URL download. */
+  onDownload?(file: DownloadFile): void;
 }
 
 type LoadState =
@@ -36,7 +45,7 @@ async function copyToClipboard(text: string): Promise<void> {
  * string), and the copy path is gated on the validator so a player can never
  * copy a macro GSE would reject.
  */
-export function ExportPanel({ creationName, load, onClose, onCopy }: ExportPanelProps) {
+export function ExportPanel({ creationName, load, onClose, onCopy, onDownload }: ExportPanelProps) {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [copied, setCopied] = useState(false);
 
@@ -57,6 +66,7 @@ export function ExportPanel({ creationName, load, onClose, onCopy }: ExportPanel
   }, [load]);
 
   const copy = onCopy ?? copyToClipboard;
+  const download = onDownload ?? downloadInBrowser;
 
   const stepCount = useMemo(() => {
     if (state.status === "ready" && state.outcome.ok) {
@@ -108,10 +118,12 @@ export function ExportPanel({ creationName, load, onClose, onCopy }: ExportPanel
 
       {state.status === "ready" && state.outcome.ok ? (
         <ExportBody
+          creationName={creationName}
           outcome={state.outcome}
           stepCount={stepCount}
           copied={copied}
           onCopy={handleCopy}
+          onDownload={download}
         />
       ) : null}
     </section>
@@ -119,17 +131,40 @@ export function ExportPanel({ creationName, load, onClose, onCopy }: ExportPanel
 }
 
 function ExportBody({
+  creationName,
   outcome,
   stepCount,
   copied,
   onCopy,
+  onDownload,
 }: {
-  outcome: Extract<ExportOutcome, { ok: true }>;
+  creationName: string;
+  outcome: ExportSuccess;
   stepCount: number;
   copied: boolean;
   onCopy(text: string): Promise<void>;
+  onDownload(file: DownloadFile): void;
 }) {
   const { encoded, discord, wrapper, activationSteps, report, blocked } = outcome;
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  function handleFileDownload() {
+    setDownloadError(null);
+    onDownload(buildFileArtifact(creationName, outcome));
+  }
+
+  function handlePackDownload() {
+    setDownloadError(null);
+    try {
+      onDownload(buildPackArtifact(creationName, outcome));
+    } catch (cause) {
+      setDownloadError(
+        cause instanceof Error
+          ? `Could not build the addon pack: ${cause.message}`
+          : "Could not build the addon pack.",
+      );
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -199,6 +234,43 @@ function ExportBody({
           <span data-testid="export-copied" className="text-xs text-fg-muted">
             Copied.
           </span>
+        ) : null}
+      </div>
+
+      <div data-testid="export-downloads" className="space-y-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            data-testid="export-download-file"
+            disabled={blocked}
+            onClick={handleFileDownload}
+            className="rounded-md border border-line bg-background px-4 py-2 text-sm font-semibold text-fg hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Download as a file
+          </button>
+          <button
+            type="button"
+            data-testid="export-download-pack"
+            disabled={blocked}
+            onClick={handlePackDownload}
+            className="rounded-md border border-line bg-background px-4 py-2 text-sm font-semibold text-fg hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Download addon pack
+          </button>
+        </div>
+        <p data-testid="export-download-help" className="text-xs text-fg-muted">
+          {discord.overNitro
+            ? "Too long to paste in a Discord message — send the file, or the addon pack a friend drops into their AddOns folder."
+            : "Save the import string as a file, or an addon pack that registers this creation into GSE on load."}
+        </p>
+        {downloadError ? (
+          <p
+            role="alert"
+            data-testid="export-download-error"
+            className="rounded-md border border-danger bg-surface p-3 text-sm text-danger"
+          >
+            {downloadError}
+          </p>
         ) : null}
       </div>
 
