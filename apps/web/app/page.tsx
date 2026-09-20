@@ -85,8 +85,11 @@ export default function HomePage() {
 
       <footer className="mt-12 border-t border-line pt-6 text-sm text-fg-muted">
         <p>
-          Scaffold (M0-02). The block editor, the validator and the rotation wizard arrive with M1
-          to M4; nothing here talks to gse.tools or to your Blizzard account.
+          The block editor, the validator and the rotation wizard are all here, and everything runs
+          on this device without an account. The one thing that leaves your machine is the
+          wizard&rsquo;s optional &ldquo;import from character&rdquo; step: it looks a character up
+          through Blizzard&rsquo;s public API to pre-fill level, class and spec. That lookup never
+          signs in to your Blizzard account, and nothing here touches gse.tools.
         </p>
       </footer>
     </main>

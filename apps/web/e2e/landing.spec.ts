@@ -19,4 +19,30 @@ test.describe("landing page", () => {
     await page.goto("/");
     await expect(page.getByText(/cannot read buffs, cooldowns, resources/i)).toBeVisible();
   });
+
+  test("makes no false capability or account claim", async ({ page }) => {
+    await page.goto("/");
+    const body = page.locator("body");
+    // The stale scaffold copy is gone: the editor/validator/wizard have shipped.
+    await expect(body).not.toContainText(/arrive with M1/i);
+    // The contradicted account claim is gone: character import does reach Blizzard.
+    await expect(body).not.toContainText(/nothing.*talks to.*your Blizzard account/i);
+  });
+
+  test("has a persistent nav that links landing to workspace and back", async ({ page }) => {
+    await page.goto("/");
+
+    const nav = page.getByRole("navigation", { name: "Primary" });
+    await expect(nav).toBeVisible();
+
+    await nav.getByRole("link", { name: "Workspace" }).click();
+    await expect(page).toHaveURL(/\/workspace$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Workspace" })).toBeVisible();
+
+    // The nav persists on /workspace and links home.
+    await expect(nav).toBeVisible();
+    await nav.getByRole("link", { name: "Home" }).click();
+    await expect(page).not.toHaveURL(/\/workspace$/);
+    await expect(page.getByRole("heading", { level: 1, name: "GSE-Architect" })).toBeVisible();
+  });
 });

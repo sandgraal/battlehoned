@@ -2,6 +2,8 @@ import { themeCustomProperties } from "@gse/ui-tokens";
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties } from "react";
 
+import { SiteHeader } from "@/components/layout/SiteHeader";
+
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -26,7 +28,10 @@ const themeProperties = themeCustomProperties() as CSSProperties;
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" data-theme="dark" style={themeProperties}>
-      <body className="min-h-screen bg-background font-sans text-fg antialiased">{children}</body>
+      <body className="min-h-screen bg-background font-sans text-fg antialiased">
+        <SiteHeader />
+        {children}
+      </body>
     </html>
   );
 }
