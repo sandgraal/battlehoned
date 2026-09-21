@@ -346,7 +346,7 @@ Dropped on 2026-09-14: the macro-line scanner and combat-claim regex edge cases 
 ## [x] M3-05 — Icon resolution and Wowhead tooltip attribution
 **Size:** S · **Depends on:** M3-01
 
-## [ ] M3-06 — Real-world macro corpus and wizard/AI benchmark
+## [x] M3-06 — Real-world macro corpus and wizard/AI benchmark
 **Size:** L · **Depends on:** M3-05, M5-04, ADR-0012
 
 Curate a small corpus of real, publicly shared GSE macros (ADR-0012: attributed, provenance rows, no bulk-mirror; protected content excluded) across the templated specs, and use it to (a) benchmark the wizard's output against how strong authors actually build — structure, block usage, conventions, never a DPS or performance claim — and (b) seed a regression/quality harness for the AI refine/critique routes. Every entry decodes + validates via `@gse/core`; record/replay, no live calls in tests. The benchmark reports structural deltas (what the corpus does that our generator does not, and the reverse) to drive template improvements; it never asserts combat performance or reactivity.
@@ -464,35 +464,35 @@ Add the front-end surface the AI has never had: explain / critique / refine / re
 
 The everyday-friction fixes the 2026-09-16 QA sweep found. Independent of each other; parallelisable.
 
-## [ ] M9-01 — Spell-name search in the block editor
+## [x] M9-01 — Spell-name search in the block editor
 **Size:** M · **Depends on:** nothing
 
 The Action block payload is a bare numeric spell-id input (`components/editor/BlockList.tsx`) with no name/icon feedback, though `@gse/wow-data` resolves 1,027 names everywhere else. Add name search/autocomplete that writes the spell id and shows the resolved name + icon; typing a raw id still works and resolves to a name where known.
 
 **Acceptance:** a player can find a spell by name and the block stores its id; the resolved name/icon shows for known ids; an unknown id is accepted and flagged as unresolved, not lost; `make ci` green.
 
-## [ ] M9-02 — Revision restore
+## [x] M9-02 — Revision restore
 **Size:** M · **Depends on:** nothing
 
 `components/workspace/RevisionHistoryPanel.tsx` is view-only. Add a restore that creates a **new** revision from an older one (immutability held — never mutate or delete a revision; `parentRevisionId` already exists in the schema), plus export-this-revision. "History you can come back to" becomes true.
 
 **Acceptance:** restoring an older revision produces a new current revision with the old content and correct parent linkage; no existing revision is mutated or removed; the dedupe-by-content-hash path still holds; `make ci` green.
 
-## [ ] M9-03 — File and addon-pack export from the export panel
+## [x] M9-03 — File and addon-pack export from the export panel
 **Size:** S · **Depends on:** nothing
 
 `components/workspace/ExportPanel.tsx` copy promises "share it as a file or an addon pack" but offers no button; `lib/addon-pack/*` is built and unwired, and there is no plain file download for over-Nitro strings. Wire both, satisfying `.claude/rules/web.md`.
 
 **Acceptance:** the panel offers a file download and an addon-pack download that produce valid artifacts from the current creation/workspace; an over-limit string offers the file path; copy and buttons agree; `make ci` green.
 
-## [ ] M9-04 — Global navigation shell and honest landing copy
+## [x] M9-04 — Global navigation shell and honest landing copy
 **Size:** S · **Depends on:** nothing
 
 `app/layout.tsx` has no header/nav and `/workspace` has no link home. Add a persistent shell. Fix the stale, now-false copy in `app/page.tsx` (footer claims the editor/validator/wizard "arrive with M1–M4" — all shipped — and that nothing talks to your Blizzard account — character import does).
 
 **Acceptance:** a persistent nav links landing ↔ workspace; no landing copy asserts an unshipped or contradicted fact; `make ci` green.
 
-## [ ] M9-05 — Preferences and character persistence
+## [x] M9-05 — Preferences and character persistence
 **Size:** M · **Depends on:** nothing
 
 Nothing player-chosen persists: the wizard resets to Paladin/Ret/70 each open and there is no saved character roster or defaults. Add a local (IndexedDB/Dexie) preferences store for last spec/level, click-rate, habits and a character roster. Local-first (ADR-0006); no account.
@@ -512,7 +512,7 @@ E2E covers only the landing page and basic CRUD. Add end-to-end coverage of the 
 
 Templates today: 13 of 40 specs, all DPS, all `status: "draft"`, none `verified`; 5 classes (Hunter, Priest, Monk, Druid, Evoker) have none. Only Sequences are generated. ADR (coverage) + the honesty invariant.
 
-## [ ] M10-01 — Templates for every class and spec
+## [x] M10-01 — Templates for every class and spec
 **Size:** L · **Depends on:** nothing · **owner** (real captures for verification)
 
 Author rotation templates for the remaining specs, including tanks and healers, with an honest in-UI scope note where a one-button rotation is a poor fit for a spec. Provenance per line as today (`packages/rotations`).
@@ -552,7 +552,7 @@ Reconstruct a sequence's step advancement as a SimC APL and produce a quality sc
 
 ADR-0016. Plain (non-GSE) WoW macros as a first-class creation type.
 
-## [ ] M12-01 — Plain macro builder (create/edit/delete)
+## [x] M12-01 — Plain macro builder (create/edit/delete)
 **Size:** L · **Depends on:** nothing
 
 Add a builder for plain character/account macros with helpers for conditionals, modifiers, `/castsequence`, `#showtooltip` and target lines, reusing macro-line validation where it applies. A distinct creation type, not routed through the GSE codec. Honesty: macro-time `[conditions]` are not combat-state reactivity and copy must not imply otherwise.

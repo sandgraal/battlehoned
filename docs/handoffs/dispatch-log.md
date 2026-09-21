@@ -148,3 +148,31 @@ note (why escalated, what went wrong, or `-`).
 | 2026-09-16 | M5-05 | code-reviewer | opus-4-8 | 10 out / 1109 in | 24 | 3 | CLEAN | - |
 | 2026-09-16 | M5-05 | domain-reviewer | opus-4-8 | 11 out / 919 in | 18 | 3 | CLEAN | - |
 | 2026-09-16 | M5-05 | pr-shepherd | sonnet-5 | 9 out / 437 in | 12 | 1 | MERGED | - |
+| 2026-09-20 | M9-01 | implementer | opus-4-8 | 38 out / 4581 in | 58 | 12 | PUSHED | spell-name search + Wowhead icon reuse |
+| 2026-09-20 | M9-02 | implementer | opus-4-8 | 48 out / 5587 in | 65 | 13 | PUSHED | restore as dedupe-revert pointer promotion |
+| 2026-09-20 | M9-03 | implementer | opus-4-8 | 24 out / 3155 in | 55 | 8 | PUSHED | file + addon-pack export wiring |
+| 2026-09-20 | M9-04 | implementer | opus-4-8 | 14 out / 1429 in | 33 | 5 | PUSHED | nav shell + honest landing copy |
+| 2026-09-20 | M9-05 | implementer | opus-4-8 | 66 out / 10596 in | 100 | 18 | PUSHED | prefs/roster Dexie; render-phase restore |
+| 2026-09-20 | M10-01 | implementer | opus-4-8 | 232 out / 61574 in | 224 | 63 | PUSHED | 40/40 coverage: 28 templates + 12 notes; extractor SkillLine fix |
+| 2026-09-20 | M12-01 | implementer | opus-4-8 | 53 out / 10033 in | 85 | 16 | PUSHED | plain macro builder; validate() encode-seam, no gse-core change |
+| 2026-09-20 | M9-04 | code-reviewer | opus-4-8 | 4 out / 322 in | 11 | 3 | CLEAN | - |
+| 2026-09-20 | M9-04 | domain-reviewer | opus-4-8 | 9 out / 855 in | 20 | 2 | CLEAN | - |
+| 2026-09-20 | M9-03 | code-reviewer | opus-4-8 | 8 out / 860 in | 21 | 3 | CLEAN | - |
+| 2026-09-20 | M9-03 | domain-reviewer | opus-4-8 | 6 out / 486 in | 16 | 2 | CLEAN | - |
+| 2026-09-20 | M9-04 | pr-shepherd | sonnet-5 | 1 out / 197 in | 6 | 1 | MERGED | - |
+| 2026-09-20 | M9-03 | pr-shepherd | sonnet-5 | 3 out / 270 in | 7 | 1 | MERGED | - |
+| 2026-09-20 | M9-01 | code-reviewer | opus-4-8 | 8 out / 773 in | 20 | 3 | CLEAN | - |
+| 2026-09-20 | M9-01 | domain-reviewer | opus-4-8 | 6 out / 408 in | 11 | 2 | CLEAN | - |
+| 2026-09-20 | M9-02 | code-reviewer | opus-4-8 | 11 out / 859 in | 23 | 3 | CLEAN | ruled pointer-promotion satisfies immutability invariant |
+| 2026-09-20 | M9-02 | domain-reviewer | opus-4-8 | 7 out / 476 in | 12 | 2 | CLEAN | - |
+| 2026-09-20 | M9-01 | pr-shepherd | sonnet-5 | 3 out / 415 in | 11 | 1 | MERGED | - |
+| 2026-09-21 | M12-01 | code-reviewer | opus-4-8 | 11 out / 2043 in | 33 | 3 | CLEAN | confirmed codec bypass via encode seam |
+| 2026-09-21 | M12-01 | domain-reviewer | opus-4-8 | 6 out / 438 in | 12 | 2 | CLEAN | honesty pass on conditional/modifier copy |
+| 2026-09-21 | M9-02 | pr-shepherd | sonnet-5 | 4 out / 383 in | 10 | 1 | MERGED | - |
+| 2026-09-21 | M9-05 | code-reviewer | opus-4-8 | 14 out / 1294 in | 26 | 4 | CLEAN | flagged NUL-byte delimiter (non-blocking) |
+| 2026-09-21 | M9-05 | domain-reviewer | opus-4-8 | 8 out / 598 in | 14 | 2 | CLEAN | - |
+| 2026-09-21 | M12-01 | pr-shepherd | sonnet-5 | 5 out / 734 in | 18 | 3 | MERGED | - |
+| 2026-09-21 | M9-05 | pr-shepherd | sonnet-5 | 7 out / 1513 in | 30 | 10 | MERGED | 1 rebase (import conflict w/ M9-02) |
+| 2026-09-21 | M10-01 | code-reviewer | opus-4-8 | 17 out / 2051 in | 37 | 4 | CLEAN | independent round-trip probe over 15 specs |
+| 2026-09-21 | M10-01 | domain-reviewer | opus-4-8 | 22 out / 2303 in | 33 | 6 | CLEAN | ability names verified vs DB2 fixtures |
+| 2026-09-21 | M10-01 | pr-shepherd | sonnet-5 | 6 out / 1295 in | 30 | 5 | MERGED | 1 rebase (clean) |
