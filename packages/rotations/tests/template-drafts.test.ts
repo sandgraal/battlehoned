@@ -32,7 +32,10 @@ const TEMPLATE_DIR = join(import.meta.dirname, "..", "templates");
 const FIXTURE_DIR = join(import.meta.dirname, "fixtures");
 
 /** The specs M3-04 drafts. Each has a template file and a DB2 fixture. */
-const DRAFTS = [62, 64, 71, 251, 252, 259, 260, 262, 267, 577] as const;
+const DRAFTS = [
+  62, 64, 71, 251, 252, 259, 260, 262, 267, 577, 253, 254, 255, 258, 261, 265, 269, 102, 103, 66,
+  73, 250, 268, 104, 581,
+] as const;
 
 const MAX_LEVEL = 90;
 const MID_LEVEL = 30;

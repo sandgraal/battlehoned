@@ -1,0 +1,99 @@
+{
+  "specId": 253,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M10-01 draft)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/apl_hunter.cpp@774babde (SimulationCraft midnight branch, commit 774babde5ddc7c5fc9f1abb129b473f8a076df70, function beast_mastery, default L86-L93 and st list L134-L140; GPL-3.0, read as data, not vendored)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/253-12.1.0.69814.json)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Beast Mastery Hunter at 12.1.0, drafted (M10-01). Order: the SimulationCraft beast_mastery APL's st list (L134-L140), the list the default routes a single target to when Black Arrow is not talented, reduced by the rule in templates/README.md. Every condition on focus, Frenzy stacks, charges, Bestial Wrath windows, pet procs and cooldown timers is dropped because GSE cannot read them: this is an order, not a decision. Ids and unlocks come from DB2 build 12.1.0.69814; Kill Command, Cobra Shot, Barbed Shot and Wild Thrash exist only as talent nodes in this build, so a levelling Hunter presses baseline Arcane Shot (author line, not in the endgame APL) until they are learned. This is a verify-flagged draft; in-game confirmation is owner ticket M10-02. No opener.",
+  "everyClick": [
+    {
+      "line": "/startattack",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L87",
+      "note": "The APL's auto_shot. Auto attack from the sequence's Repeat block; it is not on the global cooldown."
+    }
+  ],
+  "priority": [
+    {
+      "spellId": 217200,
+      "role": "maintenance",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 102377 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L134",
+      "note": "Barbed Shot, which keeps the pet's Frenzy and has charges. st L134 cast it behind charge and Bestial Wrath conditions that are dropped."
+    },
+    {
+      "spellId": 344572,
+      "role": "burst",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 1 },
+      "verify": true,
+      "verifyReason": "Bestial Wrath shares its name with talent-node spell 19574 (same icon 132127); which id the button uses needs in-game confirmation.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L135",
+      "note": "Bestial Wrath, the damage window. The st list casts it with no condition (L135), so it stays in the body with role burst: W_COOLDOWN_NO_COMBAT does not apply, because the APL presses it as part of the rotation and a [combat] gate would skip it on the click that starts a pull."
+    },
+    {
+      "spellId": 34026,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 102346 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L137",
+      "note": "Kill Command, the focus spender that commands the pet. st L137 cast it behind pet-proc and charge conditions that are dropped."
+    },
+    {
+      "spellId": 193455,
+      "role": "filler",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 102354 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L140",
+      "note": "Cobra Shot, the focus dump. st L140 cast it behind a Bestial Wrath cooldown condition that is dropped."
+    },
+    {
+      "spellId": 185358,
+      "role": "filler",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 2 },
+      "provenance": "author",
+      "note": "Arcane Shot, the baseline focus dump a levelling Hunter presses before Cobra Shot and Kill Command are learned as talents. Not in the endgame APL; kept so the sequence has a line to press at the floor."
+    }
+  ],
+  "aoe": [
+    {
+      "spellId": 1264359,
+      "role": "filler",
+      "unlock": { "kind": "talent", "traitNodeId": 102363 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L136",
+      "note": "Wild Thrash, the cleave the st list adds for more than one enemy (L136). Goes to the top of the AoE variant; enemy count is the player's read, not the sequence's."
+    }
+  ],
+  "cooldowns": [],
+  "excluded": [
+    {
+      "spellId": 147362,
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 186265,
+      "why": "Defensive (damage-reduction cooldown). The player decides.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 109304,
+      "why": "Self-heal. The player decides when to spend it.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": []
+}

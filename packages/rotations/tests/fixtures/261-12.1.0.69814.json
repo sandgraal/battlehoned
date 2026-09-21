@@ -1,0 +1,268 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 261,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 261 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 261 --ids 53,1766,31224,121471,185311,185313,185438,196819,197835,200758,280719,319175 --out /Volumes/Samsung T9/Websites/GSE-Architect/.claude/worktrees/agent-a39f775952470c76f/packages/rotations/tests/fixtures/261-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 4,
+  "classSkillLine": 921,
+  "traitTrees": [852],
+  "spells": [
+    {
+      "spellId": 196819,
+      "name": "Eviscerate",
+      "level": 2,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132292,
+      "spellLevels": [
+        {
+          "baseLevel": 2,
+          "spellLevel": 2,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 1766,
+      "name": "Kick",
+      "level": 6,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132219,
+      "spellLevels": [
+        {
+          "baseLevel": 6,
+          "spellLevel": 6,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 185311,
+      "name": "Crimson Vial",
+      "level": 8,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 1373904,
+      "spellLevels": [
+        {
+          "baseLevel": 8,
+          "spellLevel": 8,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 185438,
+      "name": "Shadowstrike",
+      "level": 10,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 1373912,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 197835,
+      "name": "Shuriken Storm",
+      "level": 11,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 1375677,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 11,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 53,
+      "name": "Backstab",
+      "level": 12,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 132090,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 12,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 319175,
+      "name": "Black Powder",
+      "level": 14,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 608955,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 14,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 1279401,
+      "name": "Shuriken Storm",
+      "level": 20,
+      "source": "spec",
+      "passive": true,
+      "iconFileDataId": 1373913,
+      "spellLevels": [
+        {
+          "baseLevel": 20,
+          "spellLevel": 20,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 185313,
+      "name": "Shadow Dance",
+      "level": 22,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 236279,
+      "spellLevels": [
+        {
+          "baseLevel": 22,
+          "spellLevel": 22,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 280719,
+      "name": "Secret Technique",
+      "level": 25,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 132305,
+      "spellLevels": [
+        {
+          "baseLevel": 25,
+          "spellLevel": 25,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 31224,
+      "name": "Cloak of Shadows",
+      "level": 47,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136177,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 47,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90697,
+          "traitTreeId": 852,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [31224],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": [
+            {
+              "traitCondId": 22766,
+              "grantedRanks": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spellId": 200758,
+      "name": "Gloomblade",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1035040,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90699,
+          "traitTreeId": 852,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [200758],
+          "overridesSpellId": 53,
+          "spentGates": [
+            {
+              "traitCondId": 22763,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 121471,
+      "name": "Shadow Blades",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 376022,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 42,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90726,
+          "traitTreeId": 852,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [121471],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "specId": 102,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M10-01 draft)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/druid/balance_apl.inc@774babde (SimulationCraft midnight branch, commit 774babde5ddc7c5fc9f1abb129b473f8a076df70, balance module, kotg_st list L85-L99, ec_st list L69-L83 and aoe list L42-L60; GPL-3.0, read as data, not vendored)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/102-12.1.0.69814.json)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Balance Druid at 12.1.0, drafted (M10-01). Order: the SimulationCraft balance module's kotg_st list (L85-L99, the Keeper of the Grove single-target list), reduced by the rule in templates/README.md. Every condition on Astral Power, Eclipse state, DoT remaining and cooldown timers is dropped because GSE cannot read them: this is an order, not a decision. Stay in Moonkin Form yourself; the sequence does not toggle the form, and it cannot manage the Eclipse the way the APL does. Convoke the Spirits is held behind Alt. This is a verify-flagged draft; in-game confirmation is owner ticket M10-02. No opener.",
+  "everyClick": [],
+  "priority": [
+    {
+      "spellId": 8921,
+      "role": "maintenance",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 2 },
+      "verify": true,
+      "verifyReason": "Moonfire shares its name with talent spell 164812 and passive 326646 (icon 136096); which id the button uses needs in-game confirmation.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/druid/balance_apl.inc@774babde#L86",
+      "note": "Moonfire, the baseline DoT and the line a levelling Druid keeps up. kotg_st L86 reapplies it behind refresh conditions that are dropped."
+    },
+    {
+      "spellId": 164815,
+      "role": "maintenance",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 13 },
+      "verify": true,
+      "verifyReason": "Sunfire shares its name with talent spell 93402 (icon 236216); which id the button uses needs in-game confirmation.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/druid/balance_apl.inc@774babde#L85",
+      "note": "Sunfire, the second DoT. kotg_st L85 reapplies it behind refresh conditions that are dropped."
+    },
+    {
+      "spellId": 78674,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 82202, "granted": true },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/druid/balance_apl.inc@774babde#L94",
+      "note": "Starsurge, the Astral Power spender. kotg_st L94 casts it behind Astral Power and Eclipse conditions that are dropped."
+    },
+    {
+      "spellId": 194153,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 82201, "granted": true },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/druid/balance_apl.inc@774babde#L83",
+      "note": "Starfire, the Astral Power builder and Solar-Eclipse nuke. ec_st L83 casts it as the fallback with no condition."
+    },
+    {
+      "spellId": 5176,
+      "role": "filler",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 1 },
+      "verify": true,
+      "verifyReason": "Wrath shares its name with spec spell 190984 (icon 535045); which id the button uses needs in-game confirmation.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/druid/balance_apl.inc@774babde#L99",
+      "note": "Wrath, the baseline Astral Power builder and the line a levelling Druid presses first. kotg_st L99 casts it with no condition."
+    }
+  ],
+  "aoe": [
+    {
+      "spellId": 191034,
+      "role": "spender",
+      "swapFor": 78674,
+      "unlock": { "kind": "level", "level": 15 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/druid/balance_apl.inc@774babde#L53",
+      "note": "Starfall, the AoE Astral Power spender; it takes Starsurge's place in the AoE variant. Enemy count is the player's read."
+    }
+  ],
+  "cooldowns": [
+    {
+      "spellId": 391528,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 88206,
+        "spentRequired": 20,
+        "traitCurrencyId": 2800
+      },
+      "verify": true,
+      "verifyReason": "Convoke the Spirits sits on choice node 88206 with Incarnation: Chosen of Elune (394013); a player has only one of them, so the button needs in-game confirmation.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/druid/balance_apl.inc@774babde#L90",
+      "reason": "Convoke the Spirits, a burst cooldown. Held behind Alt so the player commits it on a target worth it."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 22812,
+      "why": "Defensive cooldown. The player decides.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 8936,
+      "why": "Heal. The player decides when to spend it.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The cooldowns in this sequence are gated on Alt. With GSE's option to pause the sequence while Alt is held switched on, a click presses nothing while Alt is held, so those lines never press: turn that option off for Alt. A change to that option needs a reload.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    }
+  ]
+}

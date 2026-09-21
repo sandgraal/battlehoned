@@ -1,0 +1,110 @@
+{
+  "specId": 250,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M10-01 draft)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/apl_death_knight.cpp@774babde (SimulationCraft midnight branch, commit 774babde5ddc7c5fc9f1abb129b473f8a076df70, function blood, default L122, high_prio_actions L144 and deathbringer list L149-L158; GPL-3.0, read as data, not vendored)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/250-12.1.0.69814.json)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Blood Death Knight at 12.1.0, drafted (M10-01). This is the damage priority only. Blood is a tank: a one-button sequence cannot time active mitigation or hold threat, so keep Death Strike timing, Vampiric Blood, Icebound Fortitude and taunt on your bars — the sequence handles the rotation, not the tanking. Order: the SimulationCraft blood APL's deathbringer list (L149-L158), reduced by the rule in templates/README.md. Death and Decay is left out because it is ground-targeted and would need a stub macro. Every condition on runic power, Bone Shield stacks and cooldown timers is dropped because GSE cannot read them. This is a verify-flagged draft; in-game confirmation is owner ticket M10-02. No opener.",
+  "everyClick": [
+    {
+      "line": "/startattack",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_death_knight.cpp@774babde#L122",
+      "note": "The APL's auto_attack. Melee auto attack from the sequence's Repeat block; it is not on the global cooldown."
+    }
+  ],
+  "priority": [
+    {
+      "spellId": 195182,
+      "role": "maintenance",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 76168 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_death_knight.cpp@774babde#L154",
+      "note": "Marrowrend, which builds Bone Shield. deathbringer L154 casts it behind Bone Shield stack conditions that are dropped."
+    },
+    {
+      "spellId": 206930,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 76169 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_death_knight.cpp@774babde#L158",
+      "note": "Heart Strike, the rune builder. deathbringer L158 casts it with no single-target condition."
+    },
+    {
+      "spellId": 50842,
+      "role": "maintenance",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 76170 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_death_knight.cpp@774babde#L156",
+      "note": "Blood Boil, which applies Blood Plague and has charges. deathbringer L156 casts it with no single-target condition."
+    },
+    {
+      "spellId": 49998,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 76071, "granted": true },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_death_knight.cpp@774babde#L155",
+      "note": "Death Strike, the runic-power spender that also heals. deathbringer L155 casts it behind a runic-power condition that is dropped; in a solo sequence it doubles as self-sustain, but its mitigation timing is the player's job."
+    },
+    {
+      "spellId": 316239,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 1 },
+      "provenance": "author",
+      "note": "Rune Strike, the baseline builder a levelling Death Knight presses before Heart Strike is learned as a talent. Not in the endgame APL; kept so the sequence has a line to press at the floor."
+    }
+  ],
+  "aoe": [],
+  "cooldowns": [
+    {
+      "spellId": 49028,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 76138,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_death_knight.cpp@774babde#L144",
+      "reason": "Dancing Rune Weapon, a burst and mitigation cooldown. Held behind Alt so the player commits it when it matters."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 47528,
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 48707,
+      "why": "Defensive (magic absorb). The player decides.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 55233,
+      "why": "Defensive cooldown. The player decides.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The cooldowns in this sequence are gated on Alt. With GSE's option to pause the sequence while Alt is held switched on, a click presses nothing while Alt is held, so those lines never press: turn that option off for Alt. A change to that option needs a reload.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    }
+  ]
+}

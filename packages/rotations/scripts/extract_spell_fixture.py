@@ -11,13 +11,16 @@ gitignored `packages/wow-data/.cache/`.
 
 Rows come from two joins:
 
-1. **Class-baseline and spec rows** -- exactly the recipe in
-   `packages/wow-data/scripts/research/derive_spec_spells.py` (M3-00). This
-   script imports that file's functions rather than re-implementing them, so
-   the two cannot drift: class SkillLine by exact-ClassMask majority,
-   every SkillLineAbility row on it, every SpecializationSpells row for the
-   spec, learn level from SpellLevels (DifficultyID 0, SpellLevel then
-   BaseLevel). These rows carry `level`.
+1. **Class-baseline and spec rows** -- the recipe in
+   `packages/wow-data/scripts/research/derive_spec_spells.py` (M3-00), whose
+   helper functions this script imports rather than re-implementing: every
+   SkillLineAbility row on the class SkillLine, every SpecializationSpells row
+   for the spec, learn level from SpellLevels (DifficultyID 0, SpellLevel then
+   BaseLevel). These rows carry `level`. The one exception is how the class
+   SkillLine itself is found: `detect_class_skill_line` below uses the
+   authoritative SkillRaceClassInfo x SkillLine join (CategoryID 7, class-named
+   `DisplayName_lang`) instead of the M3-00 exact-ClassMask majority, which is
+   wrong for Hunter, Priest and Druid (PR #55; `.claude/rules/game-data.md`).
 
 2. **Talent-tree nodes** -- the M3-00 recipe does not reach the talent tree,
    and in 12.x most rotational spells (Blade of Justice, Bloodthirst,
@@ -70,6 +73,7 @@ documented M3-00 command, the rest are the talent tables this script adds):
     BUILD=12.1.0.69814; mkdir -p "packages/wow-data/.cache/$BUILD" && \\
     for T in ChrClasses ChrSpecialization SkillLineAbility SpellLevels \\
              SpecializationSpells SpellName SpellMisc \\
+             SkillRaceClassInfo SkillLine \\
              SkillLineXTraitTree TraitTree TraitNode TraitNodeEntry \\
              TraitNodeXTraitNodeEntry TraitDefinition TraitCond \\
              TraitNodeXTraitCond TraitNodeGroupXTraitNode \\
@@ -127,6 +131,51 @@ COND_GRANTED = "2"
 
 # SpellMisc.Attributes_0 bit 6: the spell is passive.
 PASSIVE_ATTRIBUTE = 0x40
+
+# SkillLine.CategoryID for a class "kit" skill line.
+SKILL_LINE_CATEGORY_CLASS = "7"
+
+
+def detect_class_skill_line(build_dir: Path, class_id: int, class_name: str) -> str:
+    """The class "kit" SkillLine id, from the authoritative SkillRaceClassInfo x
+    SkillLine join, not the exact-ClassMask majority in derive_spec_spells.
+
+    The M3-00 majority vote (`derive_spec_spells.detect_class_skill_line`) is
+    wrong for Hunter, Priest and Druid at 12.1.0: their baseline abilities pile
+    onto shared SkillLine 810, which has no TraitTree, so the talent join finds
+    no nodes. This is the same defect PR #55 (M3-01) fixed for the TypeScript
+    data generator; `.claude/rules/game-data.md` records it. We apply the same
+    fix here: the class kit is the CategoryID 7 SkillLine whose class-named
+    `DisplayName_lang` matches the class and whose `SkillRaceClassInfo.ClassMask`
+    includes the class bit. This returns the identical id to the majority vote
+    for the ten classes it got right and the correct id for the three it did not.
+    """
+    class_bit = 1 << (class_id - 1)
+    skill_lines = {r["ID"]: r for r in load_csv(build_dir, "SkillLine")}
+    candidates: list[str] = []
+    seen: set[str] = set()
+    for r in load_csv(build_dir, "SkillRaceClassInfo"):
+        try:
+            class_mask = int(r.get("ClassMask", "0") or "0")
+        except ValueError:
+            class_mask = 0
+        skill_id = r["SkillID"]
+        line = skill_lines.get(skill_id)
+        if (
+            line is not None
+            and line.get("CategoryID") == SKILL_LINE_CATEGORY_CLASS
+            and (class_mask & class_bit)
+            and line.get("DisplayName_lang") == class_name
+            and skill_id not in seen
+        ):
+            seen.add(skill_id)
+            candidates.append(skill_id)
+    if len(candidates) != 1:
+        raise SystemExit(
+            f"expected exactly one class SkillLine for {class_name!r} (class {class_id}); "
+            f"got {candidates}"
+        )
+    return candidates[0]
 
 
 def load_research_module() -> ModuleType:
@@ -192,12 +241,16 @@ def baseline_rows(
     chr_specialization = d.load_csv(build_dir, "ChrSpecialization")
     skill_line_ability = d.load_csv(build_dir, "SkillLineAbility")
     specialization_spells = d.load_csv(build_dir, "SpecializationSpells")
+    chr_classes = d.load_csv(build_dir, "ChrClasses")
 
     spec_row = next((r for r in chr_specialization if r["ID"] == str(spec_id)), None)
     if spec_row is None:
         raise SystemExit(f"SpecID {spec_id} not found in ChrSpecialization")
     class_id = int(spec_row["ClassID"])
-    class_skill_line = d.detect_class_skill_line(skill_line_ability, class_id)
+    class_row = next((r for r in chr_classes if r["ID"] == str(class_id)), None)
+    if class_row is None:
+        raise SystemExit(f"class {class_id} not found in ChrClasses")
+    class_skill_line = detect_class_skill_line(build_dir, class_id, class_row["Name_lang"])
 
     rows: list[dict] = []
     for r in skill_line_ability:

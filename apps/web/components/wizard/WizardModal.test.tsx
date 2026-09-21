@@ -464,20 +464,21 @@ describe("WizardModal", () => {
 
   it("falls through to the honest no-template path when the imported spec has none", async () => {
     const user = userEvent.setup();
-    // Protection Warrior (class 1, spec 73) — no rotation template ships for it.
+    // Holy Paladin (class 2, spec 65) — a healer, so no rotation template ships
+    // for it; the wizard shows the honest scope note instead (M10-01).
     const importCharacter = importResolving({
       level: 90,
-      classId: 1,
-      specId: 73,
-      className: "Warrior",
-      specName: "Protection",
+      classId: 2,
+      specId: 65,
+      className: "Paladin",
+      specName: "Holy",
     });
     render(
       <WizardModal open onClose={noop} onSave={asyncNoop} importCharacter={importCharacter} />,
     );
 
     await fillAndImport(user);
-    await waitFor(() => expect(screen.getByTestId("wizard-spec")).toHaveValue("73"));
+    await waitFor(() => expect(screen.getByTestId("wizard-spec")).toHaveValue("65"));
 
     // The import filled the fields; generating shows the honest no-template path.
     await user.click(screen.getByTestId("wizard-generate"));

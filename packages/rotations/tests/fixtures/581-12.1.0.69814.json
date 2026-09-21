@@ -1,0 +1,336 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 581,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 581 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 581 --ids 183752,185123,203720,204021,204596,207407,212084,228477,247454,258920 --out /Volumes/Samsung T9/Websites/GSE-Architect/.claude/worktrees/agent-a39f775952470c76f/packages/rotations/tests/fixtures/581-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 12,
+  "classSkillLine": 1848,
+  "traitTrees": [854],
+  "spells": [
+    {
+      "spellId": 203720,
+      "name": "Demon Spikes",
+      "level": 1,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 1344645,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 228477,
+      "name": "Soul Cleave",
+      "level": 1,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 1344653,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 204596,
+      "name": "Sigil of Flame",
+      "level": 10,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 1344652,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 320794,
+      "name": "Sigil of Flame",
+      "level": 10,
+      "source": "spec",
+      "passive": true,
+      "iconFileDataId": 1344652,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 258920,
+      "name": "Immolation Aura",
+      "level": 11,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 1344649,
+      "spellLevels": [
+        {
+          "baseLevel": 11,
+          "spellLevel": 11,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 185123,
+      "name": "Throw Glaive",
+      "level": 12,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 1305159,
+      "spellLevels": [
+        {
+          "baseLevel": 12,
+          "spellLevel": 12,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 320364,
+      "name": "Immolation Aura",
+      "level": 18,
+      "source": "class-baseline",
+      "passive": true,
+      "iconFileDataId": 1344649,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 18,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 183752,
+      "name": "Disrupt",
+      "level": 19,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 1305153,
+      "spellLevels": [
+        {
+          "baseLevel": 19,
+          "spellLevel": 19,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 320639,
+      "name": "Fel Devastation",
+      "level": 23,
+      "source": "spec",
+      "passive": true,
+      "iconFileDataId": 1450143,
+      "spellLevels": [
+        {
+          "baseLevel": 23,
+          "spellLevel": 23,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 320378,
+      "name": "Immolation Aura",
+      "level": 27,
+      "source": "spec",
+      "passive": true,
+      "iconFileDataId": 1344649,
+      "spellLevels": [
+        {
+          "baseLevel": 27,
+          "spellLevel": 27,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 321028,
+      "name": "Demon Spikes",
+      "level": 33,
+      "source": "spec",
+      "passive": true,
+      "iconFileDataId": 1344645,
+      "spellLevels": [
+        {
+          "baseLevel": 33,
+          "spellLevel": 33,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 320962,
+      "name": "Fiery Brand",
+      "level": 38,
+      "source": "spec",
+      "passive": true,
+      "iconFileDataId": 1344647,
+      "spellLevels": [
+        {
+          "baseLevel": 38,
+          "spellLevel": 38,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 212084,
+      "name": "Fel Devastation",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1450143,
+      "spellLevels": [
+        {
+          "baseLevel": 11,
+          "spellLevel": 11,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90991,
+          "traitTreeId": 854,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [212084],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 204021,
+      "name": "Fiery Brand",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1344647,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90951,
+          "traitTreeId": 854,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [204021],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 207407,
+      "name": "Soul Carver",
+      "level": null,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 1309072,
+      "spellLevels": [],
+      "traitNodes": [
+        {
+          "traitNodeId": 90982,
+          "traitTreeId": 854,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [207407],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 22782,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 20
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 214743,
+      "name": "Soul Carver",
+      "level": null,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 1309072,
+      "spellLevels": [],
+      "traitNodes": []
+    },
+    {
+      "spellId": 247454,
+      "name": "Spirit Bomb",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1097742,
+      "spellLevels": [],
+      "traitNodes": [
+        {
+          "traitNodeId": 90990,
+          "traitTreeId": 854,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [247454],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 204157,
+      "name": "Throw Glaive",
+      "level": null,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 1305159,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "specId": 66,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M10-01 draft)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/apl_paladin.cpp@774babde (SimulationCraft midnight branch, commit 774babde5ddc7c5fc9f1abb129b473f8a076df70, function protection, default L82-L117; GPL-3.0, read as data, not vendored)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/66-12.1.0.69814.json)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Protection Paladin at 12.1.0, drafted (M10-01). This is the damage priority only. Protection is a tank: a one-button sequence cannot time active mitigation or hold threat, so keep Shield of the Righteous, Word of Glory, Ardent Defender and taunt on your bars — the sequence handles the rotation, not the tanking. Order: the SimulationCraft protection APL's default list (L82-L117), reduced by the rule in templates/README.md. Every condition on Holy Power, Avenging Wrath windows, Judgment debuff and cooldown timers is dropped because GSE cannot read them. Hammer of Wrath is left out because its active id has no learn level and its talent node is not granted to Protection in this build's data. Several buttons share a name across a baseline and a spec/talent row, so they are verify-flagged. This is a verify-flagged draft; in-game confirmation is owner ticket M10-02. No opener.",
+  "everyClick": [
+    {
+      "line": "/startattack",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_paladin.cpp@774babde#L82",
+      "note": "The APL's auto_attack. Melee auto attack from the sequence's Repeat block; it is not on the global cooldown."
+    }
+  ],
+  "priority": [
+    {
+      "spellId": 20271,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 3 },
+      "verify": true,
+      "verifyReason": "Judgment shares its name with spec spell 275779 and passives 327977/315867 (icon 135959); which id the button uses needs in-game confirmation.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_paladin.cpp@774babde#L106",
+      "note": "Judgment, the Holy Power builder and the line a levelling Paladin presses first. default L106 casts it with no condition."
+    },
+    {
+      "spellId": 31935,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 81502 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_paladin.cpp@774babde#L102",
+      "note": "Avenger's Shield, the ranged builder that opens a pull. default L102 casts it behind Vanguard conditions that are dropped."
+    },
+    {
+      "spellId": 26573,
+      "role": "maintenance",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 6 },
+      "verify": true,
+      "verifyReason": "Consecration shares its name with spell 81297 and passive 327980 (icon 135926); which id the button uses needs in-game confirmation.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_paladin.cpp@774babde#L103",
+      "note": "Consecration, placed at the Paladin's feet on its short cooldown. default L103 casts it behind an up condition that is dropped."
+    },
+    {
+      "spellId": 204019,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 81469 },
+      "verify": true,
+      "verifyReason": "Blessed Hammer sits on choice node 81469 with Hammer of the Righteous (53595); a player has only one of them, so the button needs in-game confirmation.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_paladin.cpp@774babde#L110",
+      "note": "Blessed Hammer, the builder that fills spare clicks. default L110 casts it behind a Blessed Assurance condition that is dropped."
+    }
+  ],
+  "aoe": [],
+  "cooldowns": [
+    {
+      "spellId": 31884,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 81483,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "verify": true,
+      "verifyReason": "Avenging Wrath shares its name with passives 317872/384376 (icon 135875); which id the button uses needs in-game confirmation.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_paladin.cpp@774babde#L86",
+      "reason": "Avenging Wrath, the burst cooldown. Held behind Alt so the player commits it on a target worth it."
+    },
+    {
+      "spellId": 375576,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 110006,
+        "spentRequired": 8,
+        "traitCurrencyId": 2801
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_paladin.cpp@774babde#L88",
+      "reason": "Divine Toll, a burst that fires Avenger's Shield at several targets. Held behind Alt so the player commits it when it matters."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 96231,
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 53600,
+      "why": "Active mitigation. The player decides when to raise it.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 85673,
+      "why": "Heal. The player decides when to spend Holy Power on it.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 66235,
+      "why": "Defensive cooldown. The player decides.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The cooldowns in this sequence are gated on Alt. With GSE's option to pause the sequence while Alt is held switched on, a click presses nothing while Alt is held, so those lines never press: turn that option off for Alt. A change to that option needs a reload.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    }
+  ]
+}

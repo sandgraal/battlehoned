@@ -19,6 +19,45 @@ rules come from `.claude/rules/wizard.md` and `docs/MACRO_CONVENTIONS.md` §5–
 | `262.json` | Elemental Shaman | `draft` | M3-04 |
 | `267.json` | Destruction Warlock | `draft` | M3-04 |
 | `577.json` | Havoc Demon Hunter | `draft` | M3-04 |
+| `253.json` | Beast Mastery Hunter | `draft` | M10-01 |
+| `254.json` | Marksmanship Hunter | `draft` | M10-01 |
+| `255.json` | Survival Hunter | `draft` | M10-01 |
+| `258.json` | Shadow Priest | `draft` | M10-01 |
+| `261.json` | Subtlety Rogue | `draft` | M10-01 |
+| `265.json` | Affliction Warlock | `draft` | M10-01 |
+| `269.json` | Windwalker Monk | `draft` | M10-01 |
+| `102.json` | Balance Druid | `draft` | M10-01 |
+| `103.json` | Feral Druid | `draft` | M10-01 |
+| `66.json` | Protection Paladin | `draft` (tank) | M10-01 |
+| `73.json` | Protection Warrior | `draft` (tank) | M10-01 |
+| `250.json` | Blood Death Knight | `draft` (tank) | M10-01 |
+| `268.json` | Brewmaster Monk | `draft` (tank) | M10-01 |
+| `104.json` | Guardian Druid | `draft` (tank) | M10-01 |
+| `581.json` | Vengeance Demon Hunter | `draft` (tank) | M10-01 |
+
+## Coverage and scope notes (M10-01)
+
+`src/coverage.ts` answers **every** playable spec (`@gse/wow-data` `SPECS`): a
+template, or an honest scope note when a one-button rotation is a poor fit or
+cannot be sourced. `tests/coverage.test.ts` asserts no spec is left uncovered
+and that no note makes a combat-state claim. The M10-01 tank drafts above are
+the spec's **damage priority only**; each also carries a `fit: "poor"` note
+(active mitigation and threat stay the player's job). Healers carry a
+`fit: "poor"` note and no template — a sequence cannot choose heal targets.
+Specs with no SimulationCraft action list in the midnight branch (Enhancement,
+Augmentation), whose core buttons resolve only to passive/overridden rows
+(Demonology), whose damage spells carry no learn level so the floor cannot be
+met (Devastation), or that are brand-new and still in flux (Devourer) carry a
+`fit: "unavailable"` note until a patch day resolves them.
+
+**Class SkillLine fix.** `scripts/extract_spell_fixture.py` now derives the
+class kit SkillLine from the authoritative `SkillRaceClassInfo × SkillLine`
+join (CategoryID 7, class-named `DisplayName_lang`), not the exact-ClassMask
+majority in `derive_spec_spells.py`, which resolved Hunter, Priest and Druid to
+the shared SkillLine 810 (no TraitTree) and so found no talent nodes — the same
+defect PR #55 fixed for the TypeScript data generator (`.claude/rules/game-data.md`).
+This is what makes the five previously-empty classes (Hunter, Priest, Monk,
+Druid, Evoker) extractable.
 
 The three M3-03 files (`63`, `70`, `72`) are hand-authored at game version
 `12.1.0` and graded by `tests/template-content.test.ts` against their DB2

@@ -1,0 +1,237 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 265,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 265 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 265 --ids 172,686,980,27243,48181,104773,205180,234153,1259790 --out /Volumes/Samsung T9/Websites/GSE-Architect/.claude/worktrees/agent-a39f775952470c76f/packages/rotations/tests/fixtures/265-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 9,
+  "classSkillLine": 849,
+  "traitTrees": [720],
+  "spells": [
+    {
+      "spellId": 686,
+      "name": "Shadow Bolt",
+      "level": 1,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136197,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 172,
+      "name": "Corruption",
+      "level": 2,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136118,
+      "spellLevels": [
+        {
+          "baseLevel": 2,
+          "spellLevel": 2,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 146739,
+      "name": "Corruption",
+      "level": 3,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136118,
+      "spellLevels": [
+        {
+          "baseLevel": 3,
+          "spellLevel": 3,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 104773,
+      "name": "Unending Resolve",
+      "level": 4,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136150,
+      "spellLevels": [
+        {
+          "baseLevel": 4,
+          "spellLevel": 4,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 234153,
+      "name": "Drain Life",
+      "level": 9,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136169,
+      "spellLevels": [
+        {
+          "baseLevel": 9,
+          "spellLevel": 9,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 980,
+      "name": "Agony",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 136139,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 72049,
+          "traitTreeId": 720,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [980],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 48181,
+      "name": "Haunt",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 236298,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 72032,
+          "traitTreeId": 720,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [48181],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 27243,
+      "name": "Seed of Corruption",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 136193,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 72050,
+          "traitTreeId": 720,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [27243],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 205180,
+      "name": "Summon Darkglare",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1416161,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 72034,
+          "traitTreeId": 720,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [205180],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 19163,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 1259790,
+      "name": "Unstable Affliction",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 136228,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 109862,
+          "traitTreeId": 720,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [1259790],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "specId": 254,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M10-01 draft)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/apl_hunter.cpp@774babde (SimulationCraft midnight branch, commit 774babde5ddc7c5fc9f1abb129b473f8a076df70, function marksmanship, default L244-L250 and sentst list L304-L317; GPL-3.0, read as data, not vendored)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/254-12.1.0.69814.json)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Marksmanship Hunter at 12.1.0, drafted (M10-01). Order: the SimulationCraft marksmanship APL's sentst list (L304-L317), the single-target list the default routes to under the Sentinel hero tree, reduced by the rule in templates/README.md. Every condition on focus, Precise Shots, Trueshot windows, Sentinel's Mark, target health and cooldown timers is dropped because GSE cannot read them: this is an order, not a decision. Aimed Shot, Rapid Fire and the cooldowns exist as talent nodes in build 12.1.0.69814, so a levelling Hunter presses baseline Steady Shot and Arcane Shot until they are learned. Trueshot is held behind Alt so the player spends it on a target worth it. This is a verify-flagged draft; in-game confirmation is owner ticket M10-02. No opener.",
+  "everyClick": [
+    {
+      "line": "/startattack",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L244",
+      "note": "The APL's auto_shot. Auto attack from the sequence's Repeat block; it is not on the global cooldown."
+    }
+  ],
+  "priority": [
+    {
+      "spellId": 19434,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 103982 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L315",
+      "note": "Aimed Shot, the signature cast. sentst L315 cast it behind a Sentinel's Mark condition that is dropped."
+    },
+    {
+      "spellId": 212431,
+      "role": "burst",
+      "tags": ["st"],
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 110575,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L304",
+      "note": "Explosive Shot, a short-cooldown nuke. sentst L304 casts it behind set-bonus and talent conditions that are dropped; it stays in the body with role burst because the APL presses it in its ordinary list, so W_COOLDOWN_NO_COMBAT does not apply and a [combat] gate would skip it on the pull."
+    },
+    {
+      "spellId": 257044,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 103961 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L311",
+      "note": "Rapid Fire, the channelled nuke. sentst L311 casts it with no single-target condition."
+    },
+    {
+      "spellId": 53351,
+      "role": "spender",
+      "tags": ["st", "execute"],
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 109490,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L312",
+      "note": "Kill Shot, the execute. sentst L312 cast it behind a Precise Shots condition that is dropped; plain /cast presses nothing when the target is out of execute range."
+    },
+    {
+      "spellId": 185358,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 2 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L314",
+      "note": "Arcane Shot, the Precise Shots spender and a baseline focus dump. sentst L314 cast it behind a Precise Shots condition that is dropped."
+    },
+    {
+      "spellId": 56641,
+      "role": "filler",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 1 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L317",
+      "note": "Steady Shot, the baseline focus builder that fills spare clicks and is what a levelling Hunter presses first."
+    }
+  ],
+  "aoe": [
+    {
+      "spellId": 257620,
+      "role": "spender",
+      "swapFor": 185358,
+      "unlock": { "kind": "level", "level": 10 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L313",
+      "note": "Multi-Shot, the Precise Shots spender for more than one enemy (sentst L313); it takes Arcane Shot's place in the AoE variant. Enemy count is the player's read."
+    },
+    {
+      "spellId": 260243,
+      "role": "filler",
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 103956,
+        "spentRequired": 20,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L306",
+      "note": "Volley, the ground channel the sentst list opens the AoE with (L306). Goes to the top of the AoE variant."
+    }
+  ],
+  "cooldowns": [
+    {
+      "spellId": 288613,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 103947,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L307",
+      "reason": "Trueshot, the burst window. Held behind Alt so it is spent on a target worth it, not at the end of a pull."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 147362,
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 186265,
+      "why": "Defensive (damage-reduction cooldown). The player decides.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 109304,
+      "why": "Self-heal. The player decides when to spend it.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The cooldowns in this sequence are gated on Alt. With GSE's option to pause the sequence while Alt is held switched on, a click presses nothing while Alt is held, so those lines never press: turn that option off for Alt. A change to that option needs a reload.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    }
+  ]
+}

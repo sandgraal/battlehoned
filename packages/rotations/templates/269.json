@@ -1,0 +1,140 @@
+{
+  "specId": 269,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M10-01 draft)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/apl_monk.cpp@774babde (SimulationCraft midnight branch, commit 774babde5ddc7c5fc9f1abb129b473f8a076df70, windwalker::live_apl, default_st list L262-L283, default list L187 and cooldown uses in default_st; GPL-3.0, read as data, not vendored)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/269-12.1.0.69814.json)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Windwalker Monk at 12.1.0, drafted (M10-01). Order: the SimulationCraft windwalker live_apl's default_st list (L262-L283), reduced by the rule in templates/README.md. Every condition on Chi, energy, Combo Strike, Zenith windows and cooldown timers is dropped because GSE cannot read them: this is an order, not a decision. Several buttons share a name across a baseline and a spec/talent row, so they are verify-flagged. The burst cooldowns are held behind Alt. This is a verify-flagged draft; in-game confirmation is owner ticket M10-02. No opener.",
+  "everyClick": [
+    {
+      "line": "/startattack",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_monk.cpp@774babde#L187",
+      "note": "The APL's auto_attack. Melee auto attack from the sequence's Repeat block; it is not on the global cooldown."
+    }
+  ],
+  "priority": [
+    {
+      "spellId": 107428,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 101186, "granted": true },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_monk.cpp@774babde#L282",
+      "note": "Rising Sun Kick, the Chi spender. default_st L282 casts it behind a Combo Strike condition that is dropped."
+    },
+    {
+      "spellId": 117418,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 1 },
+      "verify": true,
+      "verifyReason": "Fists of Fury shares its name with talent spell 113656 (icon 627606); which id the button uses needs in-game confirmation.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_monk.cpp@774babde#L268",
+      "note": "Fists of Fury, the channelled Chi spender. default_st L268 casts it behind a Zenith recharge condition that is dropped."
+    },
+    {
+      "spellId": 100784,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 2 },
+      "verify": true,
+      "verifyReason": "Blackout Kick shares its name with spec spell 261916 (icon 574575); which id the button uses needs in-game confirmation.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_monk.cpp@774babde#L271",
+      "note": "Blackout Kick, the Chi spender. default_st L271 casts it behind Chi and Combo Breaker conditions that are dropped."
+    },
+    {
+      "spellId": 100780,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 1 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_monk.cpp@774babde#L266",
+      "note": "Tiger Palm, the Chi builder and the line a levelling Monk presses first. default_st L266 casts it behind Chi and energy conditions that are dropped."
+    }
+  ],
+  "aoe": [
+    {
+      "spellId": 101546,
+      "role": "spender",
+      "swapFor": 100784,
+      "unlock": { "kind": "level", "level": 7 },
+      "verify": true,
+      "verifyReason": "Spinning Crane Kick shares its name with spell 107270 and passive 343730 (icon 606543); which id the button uses needs in-game confirmation.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_monk.cpp@774babde#L280",
+      "note": "Spinning Crane Kick, the AoE spender; it takes Blackout Kick's place in the AoE variant. Enemy count is the player's read."
+    }
+  ],
+  "cooldowns": [
+    {
+      "spellId": 322109,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": { "kind": "level", "level": 10 },
+      "verify": true,
+      "verifyReason": "Touch of Death shares its name with passives 121128 and 325215 (icon 606552); which id the button uses needs in-game confirmation.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_monk.cpp@774babde#L269",
+      "reason": "Touch of Death, the execute. Held behind Alt so the player fires it on a low-health target rather than wasting it."
+    },
+    {
+      "spellId": 392983,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 101207,
+        "spentRequired": 8,
+        "traitCurrencyId": 3625
+      },
+      "verify": true,
+      "verifyReason": "Strike of the Windlord sits on choice node 101207 with Whirling Dragon Punch (152175); a player has only one of them, so the button needs in-game confirmation.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_monk.cpp@774babde#L267",
+      "reason": "Strike of the Windlord, a burst cooldown. Held behind Alt so the player commits it on a target worth it."
+    },
+    {
+      "spellId": 123904,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": { "kind": "talent", "traitNodeId": 101243, "granted": true },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_monk.cpp@774babde#L195",
+      "reason": "Invoke Xuen, the White Tiger, the burst pet. Held behind Alt so it lines up with the target the player chooses."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 116705,
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 124280,
+      "why": "Defensive cooldown. The player decides.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 116670,
+      "why": "Heal. The player decides when to spend it.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The cooldowns in this sequence are gated on Alt. With GSE's option to pause the sequence while Alt is held switched on, a click presses nothing while Alt is held, so those lines never press: turn that option off for Alt. A change to that option needs a reload.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    }
+  ]
+}
