@@ -37,6 +37,10 @@ export interface BlockEditorProps {
   save: (body: Sequence) => Promise<void>;
   /** Return to the workspace. */
   onClose(): void;
+  /** The stored simulator click rate to start from (M9-05, ms per click). */
+  clickRateMs?: number;
+  /** Persist the chosen simulator click rate (M9-05). */
+  onClickRateChange?(clickRateMs: number): void;
 }
 
 /**
@@ -45,7 +49,14 @@ export interface BlockEditorProps {
  * compiled step count — every number from `@gse/core`. Saving writes a new
  * immutable revision; the old one is never touched.
  */
-export function BlockEditor({ creationName, load, save, onClose }: BlockEditorProps) {
+export function BlockEditor({
+  creationName,
+  load,
+  save,
+  onClose,
+  clickRateMs,
+  onClickRateChange,
+}: BlockEditorProps) {
   const editor = useBlockEditor({ name: creationName, load, save });
   const labelId = useId();
   const versionStepFnId = useId();
@@ -272,6 +283,8 @@ export function BlockEditor({ creationName, load, save, onClose }: BlockEditorPr
               versionKey={editor.activeVersionKey}
               gameVersion={CURRENT_GAME_VERSION}
               knownSpellsAt={knownSpellsAt}
+              clickRateMs={clickRateMs}
+              onClickRateChange={onClickRateChange}
             />
           )}
         </>

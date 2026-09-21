@@ -54,6 +54,7 @@ import {
   IMPORT_REGIONS,
   importCharacterFromBlizzard,
 } from "@/lib/wizard/import-character";
+import type { CharacterRecord, SaveCharacterInput, WizardDefaults } from "@/lib/store";
 import {
   CLASSES,
   coveredSpecNames,
@@ -100,6 +101,25 @@ export interface WizardModalProps {
   importCharacter?: ImportCharacter;
   /** Test seam: replace the level-timeline lookup. Defaults to the real `@gse/wow-data`-backed one. */
   timeline?: (specId: number, options?: WizardTimelineOptions) => WizardTimeline;
+  /**
+   * The last spec/level/habits to restore on open (M9-05). `null` means nothing
+   * is stored yet (keep the built-in defaults); `undefined` means the store is
+   * still loading — the modal keeps its defaults until real values arrive, then
+   * seeds the form once. Local-first (ADR-0006); no account.
+   */
+  wizardDefaults?: WizardDefaults | null;
+  /**
+   * Persist the current spec/level/habits (M9-05). Called after the restore has
+   * been applied, whenever the player changes a field, so the next open resumes
+   * where they left off. Absent in tests that do not exercise persistence.
+   */
+  onWizardDefaultsChange?(defaults: WizardDefaults): void;
+  /** The saved character roster to offer, most-recently-saved first (M9-05). */
+  savedCharacters?: readonly CharacterRecord[];
+  /** Save (or refresh) the just-imported character to the local roster (M9-05). */
+  onSaveCharacter?(input: SaveCharacterInput): void | Promise<unknown>;
+  /** Remove a character from the local roster (M9-05). */
+  onRemoveCharacter?(id: string): void | Promise<void>;
 }
 
 const DEFAULT_CLASS_ID = 2; // Paladin
@@ -147,6 +167,11 @@ export function WizardModal({
   buildBundle = buildWizardBundle,
   importCharacter = importCharacterFromBlizzard,
   timeline = wizardTimeline,
+  wizardDefaults,
+  onWizardDefaultsChange,
+  savedCharacters,
+  onSaveCharacter,
+  onRemoveCharacter,
 }: WizardModalProps) {
   const titleId = useId();
   const classSelectId = useId();
@@ -219,6 +244,38 @@ export function WizardModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
+  // Restore the last spec/level/habits when the wizard opens (M9-05), so it no
+  // longer resets to Paladin/Ret/70 every time. This is React's sanctioned
+  // "adjust state while rendering" pattern rather than an effect: it seeds the
+  // form from the stored preference exactly once per open, as soon as the value
+  // is available (the store loads asynchronously, so it may arrive after open).
+  // `restoreApplied` also gates the persist effect below, so the built-in
+  // defaults never clobber what is on disk before the restore has run.
+  const [restoreApplied, setRestoreApplied] = useState(false);
+  if (!open && restoreApplied) {
+    // Re-arm on close so the next open restores afresh.
+    setRestoreApplied(false);
+  } else if (open && !restoreApplied && wizardDefaults !== undefined) {
+    // `undefined` means the store is still loading (or the wizard is used with
+    // no preferences wired); wait for a real `null`/value before seeding.
+    if (wizardDefaults) {
+      setClassId(wizardDefaults.classId);
+      setSpecId(wizardDefaults.specId);
+      setLevel(wizardDefaults.level);
+      setHabits(wizardDefaults.habits);
+    }
+    setRestoreApplied(true);
+  }
+
+  // Persist the spec/level/habits whenever they change, once the restore has
+  // run (M9-05). Fire-and-forget through the parent callback: local storage is
+  // a convenience, never on the critical path — a save failure never blocks the
+  // wizard.
+  useEffect(() => {
+    if (!open || !restoreApplied) return;
+    onWizardDefaultsChange?.({ classId, specId, level, habits });
+  }, [open, restoreApplied, classId, specId, level, habits, onWizardDefaultsChange]);
+
   const onPickClass = useCallback((nextClassId: number) => {
     setClassId(nextClassId);
     const firstSpec = specsOf(nextClassId)[0];
@@ -269,6 +326,44 @@ export function WizardModal({
       setImporting(false);
     }
   }, [importCharacter, importRegion, importRealm, importName]);
+
+  // Prefill the form from a saved-roster character (M9-05), exactly as a fresh
+  // import would: class / spec / level and the talent loadout, which the player
+  // can still edit before generating. Local data only — no network call.
+  const applySavedCharacter = useCallback((character: CharacterRecord) => {
+    setClassId(character.classId);
+    setSpecId(character.specId);
+    setLevel(character.level);
+    setImported({
+      level: character.level,
+      classId: character.classId,
+      specId: character.specId,
+      className: character.className,
+      specName: character.specName,
+      talentSpellIds: character.talentSpellIds,
+    });
+    setImportError(null);
+    setOutcome(null);
+    setSavedName(null);
+  }, []);
+
+  // Save the just-imported character to the local roster (M9-05), so it is
+  // offered on the next open without another Blizzard call. The region/realm/
+  // name come from what the player typed; the rest from the import result.
+  const saveImportedToRoster = useCallback(() => {
+    if (!imported || !onSaveCharacter) return;
+    void onSaveCharacter({
+      region: importRegion,
+      realm: importRealm.trim(),
+      name: importName.trim(),
+      classId: imported.classId,
+      specId: imported.specId,
+      level: imported.level,
+      className: imported.className,
+      specName: imported.specName,
+      talentSpellIds: imported.talentSpellIds,
+    });
+  }, [imported, onSaveCharacter, importRegion, importRealm, importName]);
 
   const generate = useCallback(() => {
     setSaveError(null);
@@ -362,6 +457,49 @@ export function WizardModal({
             — you still choose how you play below, and you can edit any field. You can also skip
             this and fill it in yourself.
           </p>
+          {savedCharacters && savedCharacters.length > 0 ? (
+            <div data-testid="wizard-roster" className="mb-3">
+              <p className="mb-1 text-xs font-medium text-fg-muted">
+                Saved characters — kept on this device only, no account needed. Pick one to
+                pre-fill.
+              </p>
+              <ul className="flex flex-col gap-1.5">
+                {savedCharacters.map((character) => (
+                  <li
+                    key={character.id}
+                    data-testid="wizard-roster-entry"
+                    data-character-id={character.id}
+                    className="flex items-center justify-between gap-2 rounded-md border border-line bg-surface px-3 py-2 text-sm"
+                  >
+                    <button
+                      type="button"
+                      data-testid="wizard-roster-use"
+                      onClick={() => applySavedCharacter(character)}
+                      className="min-w-0 flex-1 truncate text-left text-fg hover:text-accent"
+                    >
+                      <span className="font-medium">{character.name}</span>
+                      <span className="text-fg-muted">
+                        {" "}
+                        — {character.specName} {character.className}, level {character.level} (
+                        {character.realm}-{character.region.toUpperCase()})
+                      </span>
+                    </button>
+                    {onRemoveCharacter ? (
+                      <button
+                        type="button"
+                        data-testid="wizard-roster-remove"
+                        onClick={() => void onRemoveCharacter(character.id)}
+                        aria-label={`Remove ${character.name} from saved characters`}
+                        className="shrink-0 text-xs text-fg-muted hover:text-danger"
+                      >
+                        Remove
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <label className="flex flex-col gap-1 text-sm" htmlFor={importRegionId}>
               <span className="font-medium">Region</span>
@@ -426,6 +564,19 @@ export function WizardModal({
                 : " (no talent loadout was available — using the spec baseline)"}
               . Edit anything below before you generate.
             </p>
+          ) : null}
+          {imported &&
+          onSaveCharacter &&
+          importRealm.trim().length > 0 &&
+          importName.trim().length > 0 ? (
+            <button
+              type="button"
+              data-testid="wizard-roster-save"
+              onClick={saveImportedToRoster}
+              className="mt-2 rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-fg hover:border-accent"
+            >
+              Save this character for next time
+            </button>
           ) : null}
           {importError ? (
             <p role="alert" data-testid="wizard-import-error" className="mt-2 text-sm text-danger">

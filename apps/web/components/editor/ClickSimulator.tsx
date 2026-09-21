@@ -28,6 +28,14 @@ export interface ClickSimulatorProps {
    * When `undefined`, no line is graded dormant and the disclosure says so.
    */
   knownSpellsAt?: (level: number) => ReadonlySet<number>;
+  /**
+   * The stored click rate to start from (M9-05, ms per click). `undefined` keeps
+   * the GSE default; a value arriving later (the local preference loads async)
+   * seeds the select once. Local-first (ADR-0006); no account.
+   */
+  clickRateMs?: number;
+  /** Persist the chosen click rate (M9-05). Called on every change. */
+  onClickRateChange?(clickRateMs: number): void;
 }
 
 /**
@@ -46,11 +54,30 @@ export function ClickSimulator({
   versionKey,
   gameVersion,
   knownSpellsAt,
+  clickRateMs: initialClickRateMs,
+  onClickRateChange,
 }: ClickSimulatorProps) {
   const [level, setLevel] = useState<number>(DEFAULT_LEVEL);
-  const [clickRateMs, setClickRateMs] = useState<number>(DEFAULT_CLICK_RATE_MS);
+  const [clickRateMs, setClickRateMs] = useState<number>(
+    initialClickRateMs ?? DEFAULT_CLICK_RATE_MS,
+  );
   const levelId = useId();
   const clickRateId = useId();
+
+  // Seed the select from the stored preference once it loads (M9-05). The
+  // preference loads asynchronously, so it may arrive after mount; apply it a
+  // single time (React's "adjust state while rendering" pattern, not an effect)
+  // and then leave the player's choice alone.
+  const [rateRestored, setRateRestored] = useState(initialClickRateMs !== undefined);
+  if (!rateRestored && initialClickRateMs !== undefined) {
+    setClickRateMs(initialClickRateMs);
+    setRateRestored(true);
+  }
+
+  const changeClickRate = (next: number) => {
+    setClickRateMs(next);
+    onClickRateChange?.(next);
+  };
 
   const knownSpells = useMemo(
     () => (knownSpellsAt ? knownSpellsAt(level) : undefined),
@@ -107,7 +134,7 @@ export function ClickSimulator({
             id={clickRateId}
             data-testid="sim-click-rate"
             value={clickRateMs}
-            onChange={(event) => setClickRateMs(Number(event.target.value))}
+            onChange={(event) => changeClickRate(Number(event.target.value))}
             className="rounded-md border border-line bg-background px-2 py-1 text-sm text-fg"
           >
             {CLICK_RATE_OPTIONS_MS.map((ms) => (

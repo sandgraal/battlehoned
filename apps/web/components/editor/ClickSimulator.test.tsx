@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Sequence, Version } from "@gse/core";
 
@@ -125,5 +125,53 @@ describe("ClickSimulator", () => {
       />,
     );
     expect(screen.getByTestId("sim-empty")).toBeInTheDocument();
+  });
+
+  // --- M9-05: the click rate is a remembered preference ---
+
+  it("starts from a stored click rate when one is provided", () => {
+    render(
+      <ClickSimulator
+        body={seqWith(castVersion(100))}
+        versionKey={1}
+        gameVersion="12.1.0"
+        clickRateMs={100}
+      />,
+    );
+    expect(screen.getByTestId("sim-click-rate")).toHaveValue("100");
+  });
+
+  it("persists the chosen click rate", async () => {
+    const user = userEvent.setup();
+    const onClickRateChange = vi.fn();
+    render(
+      <ClickSimulator
+        body={seqWith(castVersion(100))}
+        versionKey={1}
+        gameVersion="12.1.0"
+        onClickRateChange={onClickRateChange}
+      />,
+    );
+
+    await user.selectOptions(screen.getByTestId("sim-click-rate"), "100");
+    expect(onClickRateChange).toHaveBeenLastCalledWith(100);
+  });
+
+  it("seeds the click rate once the stored preference loads after mount", () => {
+    const { rerender } = render(
+      <ClickSimulator body={seqWith(castVersion(100))} versionKey={1} gameVersion="12.1.0" />,
+    );
+    // Default GSE rate before the preference arrives.
+    expect(screen.getByTestId("sim-click-rate")).toHaveValue("250");
+
+    rerender(
+      <ClickSimulator
+        body={seqWith(castVersion(100))}
+        versionKey={1}
+        gameVersion="12.1.0"
+        clickRateMs={100}
+      />,
+    );
+    expect(screen.getByTestId("sim-click-rate")).toHaveValue("100");
   });
 });

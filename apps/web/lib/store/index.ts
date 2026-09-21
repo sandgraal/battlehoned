@@ -25,12 +25,27 @@ export {
   workspaceExportSchema,
 } from "./workspace-io";
 export type { ImportResult, WorkspaceExport } from "./workspace-io";
+export {
+  getPreferences,
+  listCharacters,
+  PREFERENCES_ID,
+  removeCharacter,
+  saveCharacter,
+  saveClickRate,
+  savePreferences,
+  saveWizardDefaults,
+} from "./preferences";
 export type {
+  CharacterRecord,
   CreationKind,
   CreationRecord,
   GseBody,
+  HabitsPref,
+  PreferencesRecord,
   RevisionRecord,
   RevisionSource,
+  SaveCharacterInput,
+  WizardDefaults,
   WorkspaceKind,
   WorkspaceRecord,
 } from "./types";

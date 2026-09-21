@@ -10,12 +10,22 @@
  */
 import Dexie, { type Table } from "dexie";
 
-import type { CreationRecord, RevisionRecord, WorkspaceRecord } from "./types";
+import type {
+  CharacterRecord,
+  CreationRecord,
+  PreferencesRecord,
+  RevisionRecord,
+  WorkspaceRecord,
+} from "./types";
 
 export class WorkspaceDatabase extends Dexie {
   workspaces!: Table<WorkspaceRecord, string>;
   creations!: Table<CreationRecord, string>;
   revisions!: Table<RevisionRecord, string>;
+  // M9-05 — local-first preferences and character roster. Additive tables on a
+  // version bump; the existing tables are inherited unchanged.
+  preferences!: Table<PreferencesRecord, string>;
+  characters!: Table<CharacterRecord, string>;
 
   constructor(name = "gse-architect") {
     super(name);
@@ -30,6 +40,16 @@ export class WorkspaceDatabase extends Dexie {
       creations: "id, workspaceId, name",
       revisions:
         "id, creationId, parentRevisionId, createdAt, contentHash, &[creationId+contentHash]",
+    });
+    // Version 2 (M9-05): the preferences singleton and the character roster.
+    // `preferences` is keyed by a fixed id (one row per local workspace).
+    // `characters` is keyed by id and ordered by `savedAt`; identity dedupe is
+    // by a case-normalised region/realm/name done in a transaction in
+    // `saveCharacter`, so the player's display casing on the label is preserved
+    // and re-saving the same character refreshes it in place.
+    this.version(2).stores({
+      preferences: "id",
+      characters: "id, savedAt",
     });
   }
 }

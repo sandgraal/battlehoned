@@ -8,6 +8,7 @@ import type { Sequence } from "@gse/core";
 import { BlockEditor } from "@/components/editor/BlockEditor";
 import { WizardModal, type WizardSaveInput } from "@/components/wizard/WizardModal";
 import { useWorkspace } from "@/lib/workspace/use-workspace";
+import { usePreferences } from "@/lib/store/use-preferences";
 import type { RevisionRecord, WorkspaceDatabase } from "@/lib/store";
 
 import { CollectionsTree } from "./CollectionsTree";
@@ -39,6 +40,11 @@ export function WorkspaceView({ makeDb }: WorkspaceViewProps) {
   // and injected by tests. It never changes across a mount, so calling the hook
   // unconditionally with it obeys the rules of hooks.
   const workspace = useWorkspace(makeDb);
+  // Local-first preferences and character roster (M9-05). Shares the same local
+  // database as the workspace (the default name, or the test-injected one), so
+  // the wizard resumes the last spec/level/habits and offers saved characters.
+  // No account, no Supabase — ADR-0006.
+  const preferences = usePreferences(makeDb);
   const [openId, setOpenId] = useState<string | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);
   const [exportId, setExportId] = useState<string | null>(null);
@@ -130,6 +136,8 @@ export function WorkspaceView({ makeDb }: WorkspaceViewProps) {
           load={loadBody}
           save={saveBody}
           onClose={() => setOpenId(null)}
+          clickRateMs={preferences.clickRateMs ?? undefined}
+          onClickRateChange={preferences.saveClickRate}
         />
       </main>
     );
@@ -195,7 +203,16 @@ export function WorkspaceView({ makeDb }: WorkspaceViewProps) {
         </div>
       </section>
 
-      <WizardModal open={wizardOpen} onClose={() => setWizardOpen(false)} onSave={saveBundle} />
+      <WizardModal
+        open={wizardOpen}
+        onClose={() => setWizardOpen(false)}
+        onSave={saveBundle}
+        wizardDefaults={preferences.wizardDefaults}
+        onWizardDefaultsChange={preferences.saveWizardDefaults}
+        savedCharacters={preferences.characters}
+        onSaveCharacter={preferences.saveCharacter}
+        onRemoveCharacter={preferences.removeCharacter}
+      />
 
       {workspace.status === "loading" ? (
         <p data-testid="workspace-loading" className="text-sm text-fg-muted">

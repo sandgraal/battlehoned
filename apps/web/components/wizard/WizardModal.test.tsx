@@ -7,6 +7,7 @@ import type { Finding, Sequence } from "@gse/core";
 
 import type { WizardOutcome } from "@/lib/wizard/build-bundle";
 import type { WizardTimeline } from "@/lib/wizard/timeline";
+import type { CharacterRecord, WizardDefaults } from "@/lib/store";
 
 import { WizardModal, type WizardSaveInput } from "./WizardModal";
 
@@ -789,5 +790,197 @@ describe("WizardModal", () => {
 
     fireEvent.change(screen.getByTestId("wizard-level-slider"), { target: { value: "33" } });
     expect(screen.queryByTestId("wizard-preview")).not.toBeInTheDocument();
+  });
+});
+
+// --- M9-05: preferences and character roster ---
+
+describe("WizardModal preferences and roster (M9-05)", () => {
+  const FURY: WizardDefaults = {
+    classId: 1,
+    specId: 72,
+    level: 80,
+    habits: { cooldowns: false, aoe: true, pet: false, autoTarget: false },
+  };
+
+  function rosterCharacter(over: Partial<CharacterRecord> = {}): CharacterRecord {
+    return {
+      id: "char-1",
+      region: "us",
+      realm: "Area 52",
+      name: "Bootybay",
+      classId: 2,
+      specId: 70,
+      level: 68,
+      className: "Paladin",
+      specName: "Retribution",
+      talentSpellIds: [12345],
+      savedAt: "2026-09-20T00:00:00.000Z",
+      ...over,
+    };
+  }
+
+  it("restores the last spec/level/habits when reopened", () => {
+    render(<WizardModal open onClose={noop} onSave={asyncNoop} wizardDefaults={FURY} />);
+
+    expect(screen.getByTestId("wizard-class")).toHaveValue("1");
+    expect(screen.getByTestId("wizard-spec")).toHaveValue("72");
+    expect(screen.getByTestId("wizard-level")).toHaveValue(80);
+    expect((screen.getByTestId("wizard-habit-aoe") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByTestId("wizard-habit-cooldowns") as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("keeps the built-in Paladin/Ret/70 defaults when nothing is stored", () => {
+    render(<WizardModal open onClose={noop} onSave={asyncNoop} wizardDefaults={null} />);
+
+    expect(screen.getByTestId("wizard-class")).toHaveValue("2");
+    expect(screen.getByTestId("wizard-spec")).toHaveValue("70");
+    expect(screen.getByTestId("wizard-level")).toHaveValue(70);
+  });
+
+  it("waits for the store to load, then restores once the preference arrives", () => {
+    const { rerender } = render(
+      <WizardModal open onClose={noop} onSave={asyncNoop} wizardDefaults={undefined} />,
+    );
+    // Still loading: the built-in defaults stand.
+    expect(screen.getByTestId("wizard-level")).toHaveValue(70);
+
+    rerender(<WizardModal open onClose={noop} onSave={asyncNoop} wizardDefaults={FURY} />);
+    expect(screen.getByTestId("wizard-level")).toHaveValue(80);
+    expect(screen.getByTestId("wizard-spec")).toHaveValue("72");
+  });
+
+  it("persists spec/level/habits changes so the next open resumes them", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <WizardModal
+        open
+        onClose={noop}
+        onSave={asyncNoop}
+        wizardDefaults={null}
+        onWizardDefaultsChange={onChange}
+      />,
+    );
+
+    await user.click(screen.getByTestId("wizard-habit-pet"));
+
+    const last = onChange.mock.calls.at(-1)?.[0] as WizardDefaults | undefined;
+    expect(last?.habits.pet).toBe(true);
+  });
+
+  it("does not overwrite a stored preference before the restore has been applied", () => {
+    const onChange = vi.fn();
+    // `undefined` means the store is still loading; the modal must not write its
+    // built-in defaults over what is on disk before the real value arrives.
+    render(
+      <WizardModal
+        open
+        onClose={noop}
+        onSave={asyncNoop}
+        wizardDefaults={undefined}
+        onWizardDefaultsChange={onChange}
+      />,
+    );
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("offers saved characters and pre-fills the form from one", async () => {
+    const user = userEvent.setup();
+    render(
+      <WizardModal
+        open
+        onClose={noop}
+        onSave={asyncNoop}
+        wizardDefaults={null}
+        savedCharacters={[rosterCharacter()]}
+      />,
+    );
+
+    const entry = screen.getByTestId("wizard-roster-entry");
+    expect(entry).toHaveTextContent(/Bootybay/);
+    expect(entry).toHaveTextContent(/Retribution Paladin/);
+
+    await user.click(screen.getByTestId("wizard-roster-use"));
+
+    expect(screen.getByTestId("wizard-class")).toHaveValue("2");
+    expect(screen.getByTestId("wizard-spec")).toHaveValue("70");
+    expect(screen.getByTestId("wizard-level")).toHaveValue(68);
+    expect(screen.getByTestId("wizard-import-result")).toHaveTextContent(/Retribution Paladin/);
+  });
+
+  it("makes no combat-state claim in the roster copy", () => {
+    render(
+      <WizardModal
+        open
+        onClose={noop}
+        onSave={asyncNoop}
+        wizardDefaults={null}
+        savedCharacters={[rosterCharacter()]}
+      />,
+    );
+    const text = screen.getByTestId("wizard-roster").textContent ?? "";
+    expect(text).not.toMatch(/buff|cooldown|resource|health|enemy|proc/i);
+  });
+
+  it("saves an imported character to the roster", async () => {
+    const user = userEvent.setup();
+    const onSaveCharacter = vi.fn();
+    const importCharacter = vi.fn(async () => ({
+      level: 68,
+      classId: 2,
+      specId: 70,
+      className: "Paladin",
+      specName: "Retribution",
+      talentSpellIds: [999],
+    }));
+    render(
+      <WizardModal
+        open
+        onClose={noop}
+        onSave={asyncNoop}
+        wizardDefaults={null}
+        importCharacter={importCharacter}
+        onSaveCharacter={onSaveCharacter}
+      />,
+    );
+
+    await user.type(screen.getByTestId("wizard-import-realm"), "Area 52");
+    await user.type(screen.getByTestId("wizard-import-name"), "Bootybay");
+    await user.click(screen.getByTestId("wizard-import-submit"));
+    await waitFor(() => expect(importCharacter).toHaveBeenCalled());
+
+    await user.click(screen.getByTestId("wizard-roster-save"));
+
+    expect(onSaveCharacter).toHaveBeenCalledTimes(1);
+    const saved = onSaveCharacter.mock.calls[0]?.[0];
+    expect(saved).toMatchObject({
+      region: "us",
+      realm: "Area 52",
+      name: "Bootybay",
+      classId: 2,
+      specId: 70,
+      level: 68,
+      talentSpellIds: [999],
+    });
+  });
+
+  it("removes a saved character from the roster", async () => {
+    const user = userEvent.setup();
+    const onRemoveCharacter = vi.fn();
+    render(
+      <WizardModal
+        open
+        onClose={noop}
+        onSave={asyncNoop}
+        wizardDefaults={null}
+        savedCharacters={[rosterCharacter({ id: "to-remove" })]}
+        onRemoveCharacter={onRemoveCharacter}
+      />,
+    );
+
+    await user.click(screen.getByTestId("wizard-roster-remove"));
+    expect(onRemoveCharacter).toHaveBeenCalledWith("to-remove");
   });
 });

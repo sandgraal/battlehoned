@@ -286,4 +286,50 @@ describe("WorkspaceView", () => {
     expect(saved!.gameVersion).toBe("12.1.0");
     expect((saved!.body as { MetaData: { SpecID: number } }).MetaData.SpecID).toBe(70);
   });
+
+  it("restores the wizard's last spec/level/habits from local storage on reopen (M9-05)", async () => {
+    const user = userEvent.setup();
+    dbCounter += 1;
+    const name = `ws-view-prefs-${Date.now()}-${dbCounter}`;
+    // Fresh Dexie instances sharing the one underlying IndexedDB, so a remount
+    // reads what the first session wrote — the real "close the app and reopen".
+    const first = render(<WorkspaceView makeDb={() => createWorkspaceDatabase(name)} />);
+    await screen.findByTestId("tree-empty");
+
+    await user.click(screen.getByTestId("wizard-launch"));
+    await screen.findByTestId("wizard-modal");
+    await user.clear(screen.getByTestId("wizard-level"));
+    await user.type(screen.getByTestId("wizard-level"), "55");
+    await user.click(screen.getByTestId("wizard-habit-pet"));
+
+    // Wait until the preference has actually landed in IndexedDB.
+    const probe = createWorkspaceDatabase(name);
+    await waitFor(async () => {
+      const prefs = await probe.preferences.get("local");
+      expect(prefs?.wizard?.level).toBe(55);
+      expect(prefs?.wizard?.habits.pet).toBe(true);
+    });
+
+    // Reopen the app: unmount and mount a fresh view on the same database.
+    first.unmount();
+    render(<WorkspaceView makeDb={() => createWorkspaceDatabase(name)} />);
+    await screen.findByTestId("tree-empty");
+    await user.click(screen.getByTestId("wizard-launch"));
+    await screen.findByTestId("wizard-modal");
+
+    await waitFor(() => {
+      expect(screen.getByTestId("wizard-level")).toHaveValue(55);
+    });
+    expect((screen.getByTestId("wizard-habit-pet") as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("offers no saved characters on a fresh install and does not crash (M9-05)", async () => {
+    const user = userEvent.setup();
+    renderWorkspace();
+    await screen.findByTestId("tree-empty");
+    await user.click(screen.getByTestId("wizard-launch"));
+    await screen.findByTestId("wizard-modal");
+    // No roster yet: the saved-characters list is simply absent.
+    expect(screen.queryByTestId("wizard-roster")).not.toBeInTheDocument();
+  });
 });

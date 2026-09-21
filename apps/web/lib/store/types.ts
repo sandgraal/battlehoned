@@ -57,6 +57,76 @@ export interface CreationRecord {
   deletedAt: string | null;
 }
 
+/**
+ * The wizard play-habit toggles, persisted as a preference (M9-05). Structurally
+ * the wizard's `WizardHabits` (`@gse/rotations` `GenerationHabits`); kept as a
+ * plain local shape so the store never depends on the rotations package. Every
+ * habit is a compile-time switch, never combat state — GSE cannot read the fight.
+ */
+export interface HabitsPref {
+  cooldowns: boolean;
+  aoe: boolean;
+  pet: boolean;
+  autoTarget: boolean;
+}
+
+/**
+ * The last spec/level/habits the wizard was run with (M9-05), restored when the
+ * wizard reopens so it no longer resets to Paladin/Ret/70 each time.
+ */
+export interface WizardDefaults {
+  classId: number;
+  specId: number;
+  level: number;
+  habits: HabitsPref;
+}
+
+/**
+ * The single local preferences row (M9-05). Local-first (ADR-0006): it lives in
+ * IndexedDB on this device, needs no account, and is safe to clear — a missing
+ * row means "no preference yet", never an error.
+ */
+export interface PreferencesRecord {
+  /** Fixed singleton key — there is one preferences row per local workspace. */
+  id: string;
+  /** Last wizard class/spec/level/habits, or `null` before the first run. */
+  wizard: WizardDefaults | null;
+  /** Last simulator click rate (ms per click), or `null` for the GSE default. */
+  clickRateMs: number | null;
+  /** ISO-8601 UTC timestamp of the last write. */
+  updatedAt: string;
+}
+
+/**
+ * A character saved to the local roster (M9-05). Offered by the wizard on reopen
+ * to pre-fill class / spec / level and the active talent loadout, exactly as an
+ * import would. Purely local (ADR-0006); nothing here talks to an account, and
+ * the region/realm/name are the player's own note, never sent anywhere on load.
+ */
+export interface CharacterRecord {
+  id: string;
+  region: string;
+  realm: string;
+  name: string;
+  classId: number;
+  specId: number;
+  level: number;
+  /** Class display name, as imported — for the roster label. */
+  className: string;
+  /** Spec display name, as imported — for the roster label. */
+  specName: string;
+  /**
+   * The active talent-loadout spell ids at save time (M7-04). A convenience
+   * (ADR-0007): names still resolve from `@gse/wow-data`. Never combat state.
+   */
+  talentSpellIds?: readonly number[];
+  /** ISO-8601 UTC timestamp of when the character was saved or last refreshed. */
+  savedAt: string;
+}
+
+/** The fields needed to save a character to the roster — the record without its stored keys. */
+export type SaveCharacterInput = Omit<CharacterRecord, "id" | "savedAt">;
+
 export interface RevisionRecord {
   id: string;
   creationId: string;
