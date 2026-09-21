@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useState } from "react";
 
 import type { Sequence } from "@gse/core";
@@ -162,6 +163,17 @@ export function WorkspaceView({ makeDb }: WorkspaceViewProps) {
         <p className="mt-2 max-w-2xl text-sm text-fg-muted">
           Your sequences, collections, variables and macros live here on this device — no account
           needed. Everything is kept as immutable revisions, so you can always come back and revise.
+        </p>
+        <p className="mt-2 text-sm text-fg-muted">
+          Want an ordinary WoW macro instead of a GSE sequence?{" "}
+          <Link
+            href="/macros"
+            data-testid="macros-link"
+            className="font-medium text-accent hover:underline"
+          >
+            Open the plain macro builder
+          </Link>
+          .
         </p>
       </header>
 
