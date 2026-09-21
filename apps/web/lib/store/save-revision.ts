@@ -92,6 +92,69 @@ export async function saveRevision(
   });
 }
 
+export interface RestoreRevisionInput {
+  creationId: string;
+  /** The older revision whose content becomes current again. */
+  revisionId: string;
+  /**
+   * Provenance recorded if the restore ever writes a row. In practice it always
+   * dedupes (an existing revision's content is already stored), so this is
+   * informational only. Defaults to `"editor"`.
+   */
+  source?: RevisionSource;
+  note?: string;
+}
+
+/**
+ * Restore an older revision as the creation's current one (M9-02).
+ *
+ * "History you can come back to" without breaking immutability: a restore never
+ * mutates or deletes a revision. It re-saves the chosen revision's body through
+ * the one immutable write path — which, because that content already exists for
+ * the creation, dedupes onto the existing row rather than writing a duplicate
+ * (`[creationId+contentHash]` is unique, §9) — and then advances the creation's
+ * `latestRevisionId` to the restored revision so its content is current again.
+ * A dedupe leaves the pointer where `saveRevision` found it, so promoting it
+ * here is what makes the restore take effect (this is the "dedupe-revert" the
+ * history view already models as `currentIsNewest === false`).
+ *
+ * The restored revision keeps its original `parentRevisionId` — the parent
+ * linkage is immutable and stays correct. No new row is written when the
+ * content is unchanged, so the parent chain and every existing revision are
+ * left exactly as they were.
+ *
+ * @throws Error if the creation or the revision does not exist, or the revision
+ * belongs to a different creation.
+ */
+export async function restoreRevision(
+  db: WorkspaceDatabase,
+  input: RestoreRevisionInput,
+): Promise<SaveRevisionResult> {
+  const source = await db.revisions.get(input.revisionId);
+  if (!source || source.creationId !== input.creationId) {
+    throw new Error(
+      `restoreRevision: revision ${input.revisionId} is not part of creation ${input.creationId}`,
+    );
+  }
+
+  // Re-save the old body. Identical content dedupes onto the existing row, so
+  // this proves the dedupe path still holds and never duplicates a revision.
+  const result = await saveRevision(db, {
+    creationId: input.creationId,
+    body: source.body,
+    gameVersion: source.gameVersion,
+    gseVersionEmitted: source.gseVersionEmitted,
+    source: input.source ?? "editor",
+    note: input.note ?? "",
+  });
+
+  // Promote the exact revision the player chose to current. A dedupe left the
+  // pointer untouched, so without this the restore would not take effect.
+  await db.creations.update(input.creationId, { latestRevisionId: input.revisionId });
+
+  return { revision: source, deduped: result.deduped };
+}
+
 /** One revision by id, or `undefined` if the id is unknown. Read-only. */
 export async function getRevision(
   db: WorkspaceDatabase,

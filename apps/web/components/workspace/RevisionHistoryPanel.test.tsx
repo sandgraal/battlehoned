@@ -71,6 +71,8 @@ describe("RevisionHistoryPanel", () => {
       <RevisionHistoryPanel
         creation={creation({ latestRevisionId: latestId })}
         loadRevisions={() => Promise.resolve(revisions)}
+        onRestore={() => {}}
+        onExport={() => {}}
         onClose={() => {}}
       />,
     );
@@ -90,6 +92,8 @@ describe("RevisionHistoryPanel", () => {
       <RevisionHistoryPanel
         creation={creation({ latestRevisionId: latestId })}
         loadRevisions={() => Promise.resolve(revisions)}
+        onRestore={() => {}}
+        onExport={() => {}}
         onClose={() => {}}
       />,
     );
@@ -109,10 +113,42 @@ describe("RevisionHistoryPanel", () => {
       <RevisionHistoryPanel
         creation={creation()}
         loadRevisions={() => Promise.resolve([])}
+        onRestore={() => {}}
+        onExport={() => {}}
         onClose={() => {}}
       />,
     );
     expect(await screen.findByTestId("revision-history-empty")).toBeInTheDocument();
+  });
+
+  it("restores an older, non-current revision and exports a chosen revision", async () => {
+    const user = userEvent.setup();
+    const onRestore = vi.fn(() => Promise.resolve());
+    const onExport = vi.fn();
+    const { revisions, latestId } = twoRevisions();
+    render(
+      <RevisionHistoryPanel
+        creation={creation({ latestRevisionId: latestId })}
+        loadRevisions={() => Promise.resolve(revisions)}
+        onRestore={onRestore}
+        onExport={onExport}
+        onClose={() => {}}
+      />,
+    );
+
+    const timeline = await screen.findByTestId("revision-timeline");
+    const entries = within(timeline).getAllByTestId("revision-entry");
+    const current = entries[0]!; // rev-2 (current)
+    const older = entries[1]!; // rev-1 (older)
+
+    // The current revision offers no restore (it is already current); the older one does.
+    expect(within(current).queryByTestId("restore-revision")).toBeNull();
+    await user.click(within(older).getByTestId("restore-revision"));
+    expect(onRestore).toHaveBeenCalledWith("rev-1");
+
+    // Every revision can be exported on its own.
+    await user.click(within(current).getByTestId("export-revision"));
+    expect(onExport.mock.calls[0]![0].id).toBe("rev-2");
   });
 
   it("recomputes the diff when the compared revisions change", async () => {
@@ -122,6 +158,8 @@ describe("RevisionHistoryPanel", () => {
       <RevisionHistoryPanel
         creation={creation({ latestRevisionId: latestId })}
         loadRevisions={() => Promise.resolve(revisions)}
+        onRestore={() => {}}
+        onExport={() => {}}
         onClose={() => {}}
       />,
     );
@@ -139,6 +177,8 @@ describe("RevisionHistoryPanel", () => {
       <RevisionHistoryPanel
         creation={creation()}
         loadRevisions={() => Promise.resolve([])}
+        onRestore={() => {}}
+        onExport={() => {}}
         onClose={onClose}
       />,
     );

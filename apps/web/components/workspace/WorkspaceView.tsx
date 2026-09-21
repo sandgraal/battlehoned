@@ -7,7 +7,7 @@ import type { Sequence } from "@gse/core";
 import { BlockEditor } from "@/components/editor/BlockEditor";
 import { WizardModal, type WizardSaveInput } from "@/components/wizard/WizardModal";
 import { useWorkspace } from "@/lib/workspace/use-workspace";
-import type { WorkspaceDatabase } from "@/lib/store";
+import type { RevisionRecord, WorkspaceDatabase } from "@/lib/store";
 
 import { CollectionsTree } from "./CollectionsTree";
 import { CreateCreationForm } from "./CreateCreationForm";
@@ -41,6 +41,9 @@ export function WorkspaceView({ makeDb }: WorkspaceViewProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);
   const [exportId, setExportId] = useState<string | null>(null);
+  // When set, the export panel exports this specific revision rather than the
+  // creation's current one (M9-02). Cleared whenever the export target changes.
+  const [exportRevisionId, setExportRevisionId] = useState<string | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
 
   // The AIO wizard's save seam (M4-01): wrap the bundle's Sequence model into a
@@ -65,10 +68,42 @@ export function WorkspaceView({ makeDb }: WorkspaceViewProps) {
   const exportCreation = workspace.active.find((c) => c.id === exportId) ?? null;
 
   const loadExportBody = useCallback(async () => {
+    if (exportRevisionId) {
+      const body = await workspace.loadRevisionBody(exportRevisionId);
+      return body ?? null;
+    }
     if (!exportId) return null;
     const body = await workspace.loadBody(exportId);
     return body ?? null;
-  }, [exportId, workspace]);
+  }, [exportId, exportRevisionId, workspace]);
+
+  // Open the export panel for the current creation's latest revision (tree control).
+  const openLatestExport = useCallback((id: string) => {
+    setExportRevisionId(null);
+    setExportId(id);
+  }, []);
+
+  // Open the export panel for one specific revision (history panel control).
+  const openRevisionExport = useCallback(
+    (revision: RevisionRecord) => {
+      setExportRevisionId(revision.id);
+      setExportId(historyId);
+    },
+    [historyId],
+  );
+
+  const closeExport = useCallback(() => {
+    setExportId(null);
+    setExportRevisionId(null);
+  }, []);
+
+  const restoreRevision = useCallback(
+    (revisionId: string) => {
+      if (!historyId) return Promise.resolve();
+      return workspace.restoreRevision(historyId, revisionId);
+    },
+    [historyId, workspace],
+  );
 
   const loadBody = useCallback(async () => {
     if (!openId) return null;
@@ -178,16 +213,20 @@ export function WorkspaceView({ makeDb }: WorkspaceViewProps) {
               onDelete={workspace.remove}
               onOpen={setOpenId}
               onViewHistory={setHistoryId}
-              onExport={setExportId}
+              onExport={openLatestExport}
             />
           </section>
           {exportCreation ? (
             <section aria-labelledby="export-heading">
               <ExportPanel
-                key={exportCreation.id}
-                creationName={exportCreation.name}
+                key={exportRevisionId ?? exportCreation.id}
+                creationName={
+                  exportRevisionId
+                    ? `${exportCreation.name} · revision #${exportRevisionId.slice(0, 8)}`
+                    : exportCreation.name
+                }
                 load={loadExportBody}
-                onClose={() => setExportId(null)}
+                onClose={closeExport}
               />
             </section>
           ) : null}
@@ -197,6 +236,8 @@ export function WorkspaceView({ makeDb }: WorkspaceViewProps) {
                 key={historyCreation.id}
                 creation={historyCreation}
                 loadRevisions={workspace.loadRevisions}
+                onRestore={restoreRevision}
+                onExport={openRevisionExport}
                 onClose={() => setHistoryId(null)}
               />
             </section>

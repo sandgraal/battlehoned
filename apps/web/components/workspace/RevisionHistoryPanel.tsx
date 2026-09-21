@@ -10,6 +10,15 @@ export interface RevisionHistoryPanelProps {
   creation: CreationRecord;
   /** Reads a creation's revisions; injected by the workspace hook (or a test). */
   loadRevisions(creationId: string): Promise<RevisionRecord[]>;
+  /**
+   * Restore an older revision as the creation's current one (M9-02). The store
+   * keeps immutability: it re-saves the old body (which dedupes onto the
+   * existing row) and moves the current pointer — no revision is edited or
+   * deleted. Resolves once the current pointer has moved.
+   */
+  onRestore(revisionId: string): void | Promise<void>;
+  /** Export one specific revision's stored body (M9-02). */
+  onExport(revision: RevisionRecord): void;
   onClose(): void;
 }
 
@@ -50,10 +59,13 @@ function optionLabel(revision: RevisionRecord): string {
 export function RevisionHistoryPanel({
   creation,
   loadRevisions,
+  onRestore,
+  onExport,
   onClose,
 }: RevisionHistoryPanelProps) {
   const [status, setStatus] = useState<Status>("loading");
   const [revisions, setRevisions] = useState<RevisionRecord[]>([]);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
   // `null` means "use the default"; a set value is the player's explicit choice.
   const [fromSel, setFromSel] = useState<string | null>(null);
   const [toSel, setToSel] = useState<string | null>(null);
@@ -115,6 +127,15 @@ export function RevisionHistoryPanel({
     })).filter((g) => g.changes.length > 0);
   }, [diff]);
 
+  async function handleRestore(revisionId: string) {
+    setRestoringId(revisionId);
+    try {
+      await onRestore(revisionId);
+    } finally {
+      setRestoringId(null);
+    }
+  }
+
   return (
     <section
       role="dialog"
@@ -129,9 +150,10 @@ export function RevisionHistoryPanel({
             History — {creation.name}
           </h2>
           <p className="mt-1 text-sm text-fg-muted">
-            A read-only timeline of your saved revisions and a structural diff of the blocks,
-            version tabs and fields that changed between two of them. Revisions are immutable, so
-            nothing here edits or deletes them.
+            A timeline of your saved revisions and a structural diff of the blocks, version tabs and
+            fields that changed between two of them. Restoring an older revision brings its content
+            back as the current one; because revisions are immutable, nothing here is ever edited or
+            deleted. You can also export any single revision.
           </p>
         </div>
         <button
@@ -210,6 +232,31 @@ export function RevisionHistoryPanel({
                     branch point ({node.childIds.length})
                   </span>
                 ) : null}
+                <span className="ml-auto flex shrink-0 items-center gap-2">
+                  {node.isCurrent ? null : (
+                    <button
+                      type="button"
+                      data-testid="restore-revision"
+                      data-revision-id={node.revision.id}
+                      disabled={restoringId !== null}
+                      onClick={() => handleRestore(node.revision.id)}
+                      aria-label={`Restore revision #${shortId(node.revision.id)}`}
+                      className="rounded-md border border-line px-2 py-1 text-xs text-fg-muted hover:text-fg disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {restoringId === node.revision.id ? "Restoring…" : "Restore"}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    data-testid="export-revision"
+                    data-revision-id={node.revision.id}
+                    onClick={() => onExport(node.revision)}
+                    aria-label={`Export revision #${shortId(node.revision.id)}`}
+                    className="rounded-md border border-line px-2 py-1 text-xs text-fg-muted hover:text-fg"
+                  >
+                    Export
+                  </button>
+                </span>
               </li>
             ))}
           </ol>

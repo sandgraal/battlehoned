@@ -29,6 +29,7 @@ import {
   listRevisions as storeListRevisions,
   renameCreation as storeRenameCreation,
   restoreCreation as storeRestoreCreation,
+  restoreRevision as storeRestoreRevision,
   saveRevision as storeSaveRevision,
   softDeleteCreation as storeSoftDeleteCreation,
   type CreationKind,
@@ -77,6 +78,18 @@ export interface UseWorkspaceResult {
    * yet. The block editor (M2-03) seeds a fresh sequence when this is `null`.
    */
   loadBody(creationId: string): Promise<GseBody | null>;
+  /**
+   * One revision's stored body by id, or `null` if unknown. Lets the export
+   * panel export a specific older revision, not only the current one (M9-02).
+   */
+  loadRevisionBody(revisionId: string): Promise<GseBody | null>;
+  /**
+   * Restore an older revision as the creation's current one (M9-02): re-save its
+   * body (which dedupes onto the existing row — no revision is mutated, deleted
+   * or duplicated) and advance the creation's current pointer to it. Refreshes
+   * the tree so the moved pointer is reflected.
+   */
+  restoreRevision(creationId: string, revisionId: string): Promise<void>;
   /**
    * Save a body as a new immutable revision from the editor. Never mutates an
    * existing revision (`saveRevision`); refreshes the tree so a first save
@@ -244,6 +257,23 @@ export function useWorkspace(
     return revision ? revision.body : null;
   }, []);
 
+  const loadRevisionBody = useCallback(async (revisionId: string): Promise<GseBody | null> => {
+    const db = dbRef.current;
+    if (!db) return null;
+    const revision = await storeGetRevision(db, revisionId);
+    return revision ? revision.body : null;
+  }, []);
+
+  const restoreRevision = useCallback(
+    async (creationId: string, revisionId: string) => {
+      const db = dbRef.current;
+      if (!db) throw new Error("The workspace is not open.");
+      await storeRestoreRevision(db, { creationId, revisionId });
+      await refresh();
+    },
+    [refresh],
+  );
+
   const saveBody = useCallback(
     async (creationId: string, body: GseObject) => {
       const db = dbRef.current;
@@ -295,6 +325,8 @@ export function useWorkspace(
     restore,
     loadRevisions,
     loadBody,
+    loadRevisionBody,
+    restoreRevision,
     saveBody,
     saveBundle,
   };

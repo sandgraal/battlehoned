@@ -1,15 +1,65 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import { decode, type GseObject } from "@gse/core";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createWorkspaceDatabase } from "@/lib/store";
+import {
+  createCreation as storeCreateCreation,
+  createWorkspace as storeCreateWorkspace,
+  createWorkspaceDatabase,
+  saveRevision,
+  type WorkspaceDatabase,
+} from "@/lib/store";
 
 import { WorkspaceView } from "./WorkspaceView";
 
 afterEach(cleanup);
+
+const FIXTURE = path.resolve(
+  import.meta.dirname,
+  "../../../../packages/gse-core/fixtures/sequence_62_3307_12.1.0_synthetic.gse3",
+);
+
+/** The decoded corpus sequence, optionally with a touched MetaData field. */
+function seqBody(author?: string): GseObject {
+  const body = decode(readFileSync(FIXTURE, "utf8").trim()).value as Record<string, unknown>;
+  if (author !== undefined) {
+    const metadata = (body["MetaData"] as Record<string, unknown> | undefined) ?? {};
+    body["MetaData"] = { ...metadata, Author: author };
+  }
+  return body as GseObject;
+}
+
+/** Seed a creation with two distinct revisions; returns their ids. */
+async function seedTwoRevisions(db: WorkspaceDatabase) {
+  const workspace = await storeCreateWorkspace(db);
+  const creation = await storeCreateCreation(db, {
+    workspaceId: workspace.id,
+    kind: "sequence",
+    name: "Ret",
+  });
+  const first = await saveRevision(db, {
+    creationId: creation.id,
+    body: seqBody("first"),
+    gameVersion: "12.1.0",
+    gseVersionEmitted: 3300,
+    source: "editor",
+  });
+  const second = await saveRevision(db, {
+    creationId: creation.id,
+    body: seqBody("second"),
+    gameVersion: "12.1.0",
+    gseVersionEmitted: 3300,
+    source: "editor",
+  });
+  return { creationId: creation.id, firstId: first.revision.id, secondId: second.revision.id };
+}
 
 let dbCounter = 0;
 function renderWorkspace() {
@@ -128,6 +178,69 @@ describe("WorkspaceView", () => {
     expect(within(panel).getByText("History — Ret")).toBeInTheDocument();
     // A creation with no saved revisions yet shows the history empty state.
     expect(await screen.findByTestId("revision-history-empty")).toBeInTheDocument();
+  });
+
+  it("restores an older revision as the new current one from the history panel", async () => {
+    const user = userEvent.setup();
+    dbCounter += 1;
+    const db = createWorkspaceDatabase(`ws-view-restore-${Date.now()}-${dbCounter}`);
+    const { creationId, firstId, secondId } = await seedTwoRevisions(db);
+
+    render(<WorkspaceView makeDb={() => db} />);
+    await screen.findByText("Ret");
+
+    // The current revision starts as the newest (second) save.
+    expect((await db.creations.get(creationId))?.latestRevisionId).toBe(secondId);
+
+    await user.click(screen.getByRole("button", { name: "Revision history for Ret" }));
+    const panel = await screen.findByTestId("revision-history");
+
+    // Restore the older revision (first). Its row carries the restore control;
+    // the current one does not.
+    await user.click(
+      within(panel).getByRole("button", { name: `Restore revision #${firstId.slice(0, 8)}` }),
+    );
+
+    // The store moved the current pointer to the older revision — no new row.
+    await waitFor(async () => {
+      expect((await db.creations.get(creationId))?.latestRevisionId).toBe(firstId);
+    });
+    expect(await db.revisions.where("creationId").equals(creationId).count()).toBe(2);
+
+    // The current badge now sits on the restored (older) revision's row.
+    await waitFor(() => {
+      const currentBadge = within(screen.getByTestId("revision-history")).getByTestId(
+        "badge-current",
+      );
+      const row = currentBadge.closest("[data-revision-id]");
+      expect(row?.getAttribute("data-revision-id")).toBe(firstId);
+    });
+  });
+
+  it("exports a specific older revision from the history panel", async () => {
+    const user = userEvent.setup();
+    dbCounter += 1;
+    const db = createWorkspaceDatabase(`ws-view-export-rev-${Date.now()}-${dbCounter}`);
+    const { firstId } = await seedTwoRevisions(db);
+
+    render(<WorkspaceView makeDb={() => db} />);
+    await screen.findByText("Ret");
+
+    await user.click(screen.getByRole("button", { name: "Revision history for Ret" }));
+    const panel = await screen.findByTestId("revision-history");
+
+    await user.click(
+      within(panel).getByRole("button", { name: `Export revision #${firstId.slice(0, 8)}` }),
+    );
+
+    // The export panel opens, titled for the chosen revision, and produces a string.
+    const exportPanel = await screen.findByTestId("export-panel");
+    expect(
+      within(exportPanel).getByText(new RegExp(`revision #${firstId.slice(0, 8)}`)),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(within(exportPanel).getByTestId("export-string")).toBeInTheDocument();
+    });
   });
 
   it("keeps the create button disabled until a name is entered", async () => {
