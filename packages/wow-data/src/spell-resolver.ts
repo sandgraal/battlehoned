@@ -168,6 +168,34 @@ export function spellsForSpec(
   );
 }
 
+/** A spell the version's data names: its id and its display name at that version. */
+export interface NamedSpell {
+  readonly spellId: number;
+  readonly name: string;
+}
+
+/**
+ * Every spell id the version's data names, as `{ spellId, name }`, sorted by
+ * name then id. This is the id universe a name search draws on (M9-01): the
+ * search shows names, but a caller stores the *id* it maps to (ADR-0012, "no
+ * spell names where an id exists"). Names can collide across ranks, so a name
+ * may appear on more than one id here — each id is listed once. It reports only
+ * what the version's data holds; a version it never generated throws, like
+ * {@link createSpellResolver}.
+ */
+export function allSpells(gameVersion: string = CURRENT_GAME_VERSION): readonly NamedSpell[] {
+  const data = DATA_BY_VERSION[gameVersion];
+  if (!data) {
+    throw new Error(
+      `no game data for version ${JSON.stringify(gameVersion)}; ` +
+        `available: ${AVAILABLE_GAME_VERSIONS.join(", ")}`,
+    );
+  }
+  return Object.entries(data.spells)
+    .map(([idStr, row]) => ({ spellId: Number(idStr), name: row.name }))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.spellId - b.spellId);
+}
+
 function buildResolver(data: GameData): SpellResolver {
   const { spells, spellLevels, icons, specs } = data;
 

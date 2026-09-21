@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
+  allSpells,
   AVAILABLE_GAME_VERSIONS,
   createSpellResolver,
   CURRENT_GAME_VERSION,
@@ -106,6 +107,43 @@ describe("nameOf / idOf / iconOf", () => {
     expect(resolver.nameOf(999_999_999)).toBeUndefined();
     expect(resolver.idOf("Not A Real Spell")).toBeUndefined();
     expect(resolver.iconOf(999_999_999)).toBeUndefined();
+  });
+});
+
+describe("allSpells — the name-search id universe (M9-01)", () => {
+  const rows = allSpells();
+
+  it("names every spell id in the version, once per id", () => {
+    expect(rows.length).toBe(Object.keys(spells).length);
+    const ids = new Set(rows.map((row) => row.spellId));
+    expect(ids.size).toBe(rows.length); // each id listed exactly once
+    for (const row of rows) {
+      expect(row.name).toBe(spells[String(row.spellId)]?.name);
+    }
+  });
+
+  it("carries the Retribution anchors, each mapping back through the resolver", () => {
+    const byId = new Map(rows.map((row) => [row.spellId, row.name]));
+    expect(byId.get(CRUSADER_STRIKE)).toBe("Crusader Strike");
+    expect(byId.get(TEMPLARS_VERDICT)).toBe("Templar's Verdict");
+    // A name a search picks resolves to an id that carries that same name.
+    const id = resolver.idOf("Templar's Verdict");
+    expect(id).toBe(TEMPLARS_VERDICT);
+    expect(resolver.nameOf(id!)).toBe("Templar's Verdict");
+  });
+
+  it("is ordered by name then id", () => {
+    for (let i = 1; i < rows.length; i++) {
+      const prev = rows[i - 1]!;
+      const cur = rows[i]!;
+      const byName = prev.name.localeCompare(cur.name);
+      expect(byName <= 0).toBe(true);
+      if (byName === 0) expect(prev.spellId).toBeLessThan(cur.spellId);
+    }
+  });
+
+  it("throws for a game version it holds no data for", () => {
+    expect(() => allSpells("9.9.9")).toThrow(/no game data for version "9.9.9"/);
   });
 });
 

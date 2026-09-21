@@ -17,7 +17,9 @@ import {
   resolveSpellIcon,
   WOWHEAD_ATTRIBUTION_TEXT,
   WOWHEAD_SPELL_URL_BASE,
+  WOWHEAD_TOOLTIP_CONFIG,
   WOWHEAD_TOOLTIP_SCRIPT,
+  WOWHEAD_TOOLTIP_SRC,
   wowheadSpellLink,
   wowheadSpellUrl,
 } from "@gse/wow-data";
@@ -76,6 +78,22 @@ describe("Wowhead attribution constants and helpers", () => {
     );
     // iconizeLinks is what draws the icon; it must stay on.
     expect(WOWHEAD_TOOLTIP_SCRIPT).toContain("iconizeLinks: true");
+  });
+
+  it("exposes the loader src and config as the same values the snippet embeds", () => {
+    // A web client that loads the loader itself (next/script) uses these; they
+    // are the two halves of WOWHEAD_TOOLTIP_SCRIPT, so keep them in step.
+    expect(WOWHEAD_TOOLTIP_SRC).toBe("https://wow.zamimg.com/js/tooltips.js");
+    expect(WOWHEAD_TOOLTIP_SCRIPT).toContain(`src="${WOWHEAD_TOOLTIP_SRC}"`);
+    expect(WOWHEAD_TOOLTIP_CONFIG).toEqual({
+      colorLinks: true,
+      iconizeLinks: true,
+      renameLinks: true,
+    });
+    expect(WOWHEAD_TOOLTIP_CONFIG.iconizeLinks).toBe(true); // draws the icon
+    for (const key of Object.keys(WOWHEAD_TOOLTIP_CONFIG)) {
+      expect(WOWHEAD_TOOLTIP_SCRIPT).toContain(`${key}: true`);
+    }
   });
 
   it("builds a Wowhead spell URL from an id", () => {

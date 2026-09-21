@@ -21,6 +21,7 @@ import { FindingList } from "./FindingList";
 import { StepFunctionSelect } from "./StepFunctionSelect";
 import { VersionRouting } from "./VersionRouting";
 import { VersionTabs } from "./VersionTabs";
+import { WowheadTooltips } from "./WowheadTooltips";
 
 /** `SpecID` 0 is Global — no class chosen — so spell knowledge cannot be graded. */
 const GLOBAL_SPEC_ID = 0;
@@ -170,6 +171,10 @@ export function BlockEditor({ creationName, load, save, onClose }: BlockEditorPr
 
           {view === "edit" ? (
             <>
+              {/* The Wowhead widget draws spell icons and tooltips for the
+                  spell anchors SpellField renders (the app's sanctioned icon
+                  path; no committed Blizzard art). Loaded once for the editor. */}
+              <WowheadTooltips />
               <div className="rounded-md border border-line bg-surface p-4">
                 <div className="mb-4 grid gap-3 sm:grid-cols-2">
                   <div className="flex flex-col gap-1">

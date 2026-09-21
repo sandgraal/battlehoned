@@ -30,6 +30,25 @@ import type { SpellResolver } from "@gse/core";
 export const WOWHEAD_SPELL_URL_BASE = "https://www.wowhead.com/spell=";
 
 /**
+ * The `src` of the official Wowhead tooltip loader — the one external script a
+ * web client loads, unmodified, to iconise and tooltip spell anchors. A page
+ * that draws icons loads exactly this URL (`docs/DATA_SOURCES.md` → "Wowhead
+ * tooltips"); it is the src half of {@link WOWHEAD_TOOLTIP_SCRIPT}.
+ */
+export const WOWHEAD_TOOLTIP_SRC = "https://wow.zamimg.com/js/tooltips.js";
+
+/**
+ * The `whTooltips` config the loader reads before it runs. `iconizeLinks` is
+ * what draws the spell icon in front of an anchor, so it must stay on for icon
+ * display; the config half of {@link WOWHEAD_TOOLTIP_SCRIPT}.
+ */
+export const WOWHEAD_TOOLTIP_CONFIG = Object.freeze({
+  colorLinks: true,
+  iconizeLinks: true,
+  renameLinks: true,
+});
+
+/**
  * The Wowhead tooltip loader, verbatim from the official install page
  * (`https://www.wowhead.com/tooltips`, confirmed 2026-09-13, see
  * `docs/DATA_SOURCES.md` → "Wowhead tooltips"). The terms require the

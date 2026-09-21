@@ -26,6 +26,7 @@ import {
 import { GSE_BLOCK_CHAR_LIMIT } from "@/lib/editor/limits";
 
 import { FindingList } from "./FindingList";
+import { SpellField } from "./SpellField";
 import { StepFunctionSelect } from "./StepFunctionSelect";
 
 /** The payload field each secure-button `type` writes (`docs/GSE_FORMAT.md` §2.3). */
@@ -380,40 +381,46 @@ function ActionFields({
         </select>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${fieldId}-payload`} className={labelClass()}>
-          {isMacroText
-            ? "Macro text"
-            : payloadKey === "spell"
-              ? "Spell id"
+      {payloadKey === "spell" ? (
+        <SpellField
+          fieldId={fieldId}
+          value={payloadValue}
+          onIdChange={(next) => onChange(setBlockField(block, "spell", coerceIdField(next)))}
+        />
+      ) : (
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${fieldId}-payload`} className={labelClass()}>
+            {isMacroText
+              ? "Macro text"
               : payloadKey === "item"
                 ? "Item id"
                 : payloadKey === "toy"
                   ? "Toy id"
                   : "Action"}
-        </label>
-        {isMacroText ? (
-          <textarea
-            id={`${fieldId}-payload`}
-            data-testid="action-payload"
-            value={payloadValue}
-            rows={2}
-            onChange={(event) => onChange(setBlockField(block, payloadKey, event.target.value))}
-            className={`${inputClass()} font-mono`}
-          />
-        ) : (
-          <input
-            id={`${fieldId}-payload`}
-            data-testid="action-payload"
-            value={payloadValue}
-            inputMode={ID_PAYLOAD_TYPES.has(secureType) ? "numeric" : "text"}
-            onChange={(event) =>
-              onChange(setBlockField(block, payloadKey, coerceIdField(event.target.value)))
-            }
-            className={inputClass()}
-          />
-        )}
-      </div>
+          </label>
+          {isMacroText ? (
+            <textarea
+              id={`${fieldId}-payload`}
+              data-testid="action-payload"
+              value={payloadValue}
+              rows={2}
+              onChange={(event) => onChange(setBlockField(block, payloadKey, event.target.value))}
+              className={`${inputClass()} font-mono`}
+            />
+          ) : (
+            <input
+              id={`${fieldId}-payload`}
+              data-testid="action-payload"
+              value={payloadValue}
+              inputMode={ID_PAYLOAD_TYPES.has(secureType) ? "numeric" : "text"}
+              onChange={(event) =>
+                onChange(setBlockField(block, payloadKey, coerceIdField(event.target.value)))
+              }
+              className={inputClass()}
+            />
+          )}
+        </div>
+      )}
 
       {withInterval ? (
         <div className="flex flex-col gap-1">
