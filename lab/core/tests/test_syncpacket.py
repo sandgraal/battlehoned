@@ -265,3 +265,113 @@ def test_dumped_times_carry_an_offset() -> None:
     dumped = SyncPacket.model_validate(constructed_packet()).model_dump(mode="json")
     assert dumped["items"][0]["started_at"].endswith("Z")
     assert dumped["items"][1]["taken_at"].endswith("Z")
+
+
+@pytest.mark.parametrize(
+    ("label", "over"),
+    [
+        (
+            "constructed-lowercase-class",
+            {"classes": [{"class_name": "rogue", "opponents": 1, "wins": 0, "losses": 0}]},
+        ),
+        (
+            "constructed-localized-class",
+            {"classes": [{"class_name": "Schurke", "opponents": 1, "wins": 0, "losses": 0}]},
+        ),
+        (
+            "constructed-class-with-space",
+            {"classes": [{"class_name": "DEATH KNIGHT", "opponents": 1, "wins": 0, "losses": 0}]},
+        ),
+        (
+            "constructed-opponent-class-name",
+            {
+                "opponents": [
+                    {"name": "a", "class_name": "<b>", "fights": 1, "wins": 0, "losses": 1}
+                ]
+            },
+        ),
+        ("constructed-bracket-markup", {"bracket": "20-29<script>"}),
+        ("constructed-bracket-word", {"bracket": "twink"}),
+        ("constructed-bracket-three-digits", {"bracket": "100"}),
+        ("constructed-map-markup", {"map_name": "<img src=x>"}),
+        ("constructed-map-digit", {"map_name": "Warsong Gulch 2"}),
+        ("constructed-map-url", {"map_name": "example.invalid/x"}),
+        ("constructed-map-too-long", {"map_name": "a" * 65}),
+        ("constructed-map-bidi", {"map_name": "Warsong\u202eGulch"}),
+        ("constructed-map-control", {"map_name": "Warsong\nGulch"}),
+    ],
+)
+def test_constructed_bad_public_text_is_refused(label: str, over: dict[str, Any]) -> None:
+    with pytest.raises(ValidationError):
+        MatchSummary.model_validate(constructed_match(**over))
+
+
+@pytest.mark.parametrize(
+    "map_name", ["Alterac Valley", "Vallée d'Alterac", "전쟁노래 협곡", "Eye of the Storm"]
+)
+def test_constructed_localized_map_names_are_taken(map_name: str) -> None:
+    assert MatchSummary.model_validate(constructed_match(map_name=map_name)).map_name == map_name
+
+
+@pytest.mark.parametrize("class_name", ["warrior", "Warrior", "W", "DEATHKNIGHTDEATHKN"])
+def test_constructed_bad_snapshot_class_is_refused(class_name: str) -> None:
+    with pytest.raises(ValidationError):
+        CharacterSnapshot.model_validate(constructed_snapshot(class_name=class_name))
+
+
+def test_class_and_bracket_tokens_are_taken() -> None:
+    match = MatchSummary.model_validate(constructed_match(bracket="29"))
+    assert match.bracket == "29"
+    snapshot = CharacterSnapshot.model_validate(constructed_snapshot(class_name="DEATHKNIGHT"))
+    assert snapshot.class_name == "DEATHKNIGHT"
+
+
+GOOD_ITEM = {"slot": "head", "item_id": 1, "enchant_id": None, "gem_ids": []}
+
+
+@pytest.mark.parametrize(
+    ("label", "over"),
+    [
+        ("constructed-gear-text", {"gear": "invalid"}),
+        ("constructed-gear-item-text", {"gear": ["invalid"]}),
+        ("constructed-gear-unknown-slot", {"gear": [GOOD_ITEM | {"slot": "finger"}]}),
+        ("constructed-gear-zero-item", {"gear": [GOOD_ITEM | {"item_id": 0}]}),
+        ("constructed-gear-negative-enchant", {"gear": [GOOD_ITEM | {"enchant_id": -1}]}),
+        ("constructed-gear-five-gems", {"gear": [GOOD_ITEM | {"gem_ids": [1, 2, 3, 4, 5]}]}),
+        ("constructed-gear-zero-gem", {"gear": [GOOD_ITEM | {"gem_ids": [0]}]}),
+        ("constructed-gear-gem-text", {"gear": [GOOD_ITEM | {"gem_ids": "1,2"}]}),
+        ("constructed-gear-extra-key", {"gear": [GOOD_ITEM | {"name": "x"}]}),
+        ("constructed-gear-20-items", {"gear": [GOOD_ITEM] * 20}),
+        ("constructed-talents-markup", {"talents": "<b>x</b>"}),
+        ("constructed-talents-space", {"talents": "a b"}),
+        ("constructed-talents-too-long", {"talents": "a" * 513}),
+        ("constructed-talents-empty", {"talents": ""}),
+        ("constructed-talents-number", {"talents": 5}),
+        ("constructed-binds-text", {"binds": "64"}),
+        (
+            "constructed-binds-word-count",
+            {"binds": {"binds": "not-a-count", "account_macros": 0, "character_macros": 0}},
+        ),
+        (
+            "constructed-binds-negative",
+            {"binds": {"binds": -1, "account_macros": 0, "character_macros": 0}},
+        ),
+        ("constructed-binds-missing-key", {"binds": {"binds": 1, "account_macros": 0}}),
+        (
+            "constructed-binds-extra-key",
+            {"binds": {"binds": 1, "account_macros": 0, "character_macros": 0, "text": "x"}},
+        ),
+        ("constructed-level-zero", {"level": 0}),
+        ("constructed-level-text", {"level": "high"}),
+    ],
+)
+def test_constructed_bad_snapshot_shape_is_refused(label: str, over: dict[str, Any]) -> None:
+    with pytest.raises(ValidationError):
+        CharacterSnapshot.model_validate(constructed_snapshot(**over))
+
+
+def test_every_slot_once_is_taken() -> None:
+    slots = list(syncpacket.GearSlot.__args__)
+    assert len(slots) == syncpacket.MAX_GEAR == 19
+    gear = [GOOD_ITEM | {"slot": slot, "enchant_id": 0} for slot in slots]
+    assert len(CharacterSnapshot.model_validate(constructed_snapshot(gear=gear)).gear or []) == 19

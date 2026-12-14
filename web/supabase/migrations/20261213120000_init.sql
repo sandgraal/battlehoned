@@ -19,6 +19,14 @@
 --
 -- The packet's shape is wowlab_core.syncpacket (schema_version 1); this file
 -- checks the same bounds again, because the site must not trust its client.
+--
+-- Public text is held to tokens where it can be: class names are the client's
+-- uppercase class tokens and a bracket is a level range. map_name is the one
+-- residual free text a public recap shows that the uploader controls (the
+-- client's map name, which may be localized): it is capped at 64 characters
+-- of letters, spaces, ' and -, with non-ASCII letters allowed for other
+-- locales and no other ASCII, control or bidi character. The page must still
+-- render it as text, never as markup.
 
 -- ---------------------------------------------------------------------------
 -- Shape checks: the public jsonb columns hold only typed, bounded fields, so
@@ -37,7 +45,7 @@ as $$
 $$;
 
 -- matches.classes: at most 80 objects of exactly
--- {class_name: text of 1 to 64 characters, opponents, wins, losses: counts}.
+-- {class_name: an uppercase class token, opponents, wins, losses: counts}.
 create function public._valid_classes(v jsonb)
 returns boolean
 language sql
@@ -51,7 +59,7 @@ as $$
         or (select array_agg(k order by k) from jsonb_object_keys(e) k)
           <> array['class_name', 'losses', 'opponents', 'wins']
         or jsonb_typeof(e -> 'class_name') <> 'string'
-        or char_length(e ->> 'class_name') not between 1 and 64
+        or (e ->> 'class_name') !~ '^[A-Z]{2,16}$'
         or not public._is_count(e -> 'opponents')
         or not public._is_count(e -> 'wins')
         or not public._is_count(e -> 'losses')
@@ -71,6 +79,76 @@ as $$
       = array['enemy_team', 'player_team']
     and public._is_count(v -> 'player_team')
     and public._is_count(v -> 'enemy_team')
+  );
+$$;
+
+-- characters.snapshot: exactly the CharacterSnapshot of wowlab_core.syncpacket,
+-- as sync_ingest rebuilds it. gear is null or at most 19 items, one per slot
+-- of the closed slot list; talents null or an export or points string; binds
+-- null or three counts. Keep in step with the Pydantic model.
+create function public._valid_gear_item(e jsonb)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select jsonb_typeof(e) = 'object'
+    and (select array_agg(k order by k) from jsonb_object_keys(e) k)
+      = array['enchant_id', 'gem_ids', 'item_id', 'slot']
+    and jsonb_typeof(e -> 'slot') = 'string'
+    and (e ->> 'slot') = any (array['head', 'neck', 'shoulder', 'shirt', 'chest', 'waist', 'legs', 'feet', 'wrist', 'hands', 'finger1', 'finger2', 'trinket1', 'trinket2', 'back', 'main_hand', 'off_hand', 'ranged', 'tabard'])
+    and public._is_count(e -> 'item_id') and (e ->> 'item_id')::bigint >= 1
+    and (jsonb_typeof(e -> 'enchant_id') = 'null' or public._is_count(e -> 'enchant_id'))
+    and jsonb_typeof(e -> 'gem_ids') = 'array'
+    and jsonb_array_length(e -> 'gem_ids') <= 4
+    and not exists (
+      select 1 from jsonb_array_elements(e -> 'gem_ids') g
+      where not public._is_count(g) or (g #>> '{}')::bigint < 1
+    );
+$$;
+
+create function public._valid_snapshot(v jsonb)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select v is null or (
+    jsonb_typeof(v) = 'object'
+    and (select array_agg(k order by k) from jsonb_object_keys(v) k)
+      = array['binds', 'character', 'class_name', 'gear', 'level', 'taken_at', 'talents', 'type']
+    and v ->> 'type' = 'character'
+    and jsonb_typeof(v -> 'character') = 'object'
+    and (select array_agg(k order by k) from jsonb_object_keys(v -> 'character') k)
+      = array['name', 'realm', 'region']
+    and jsonb_typeof(v -> 'taken_at') = 'string'
+    and public._is_count(v -> 'level') and (v ->> 'level')::integer between 1 and 100
+    and jsonb_typeof(v -> 'class_name') = 'string' and (v ->> 'class_name') ~ '^[A-Z]{2,16}$'
+    and (jsonb_typeof(v -> 'talents') = 'null'
+      or (jsonb_typeof(v -> 'talents') = 'string'
+        -- Postgres caps a regex bound at 255, so the length is checked apart.
+        and (v ->> 'talents') ~ '^[A-Za-z0-9+/=._:-]+$'
+        and char_length(v ->> 'talents') <= 512))
+    and (jsonb_typeof(v -> 'gear') = 'null' or (
+      jsonb_typeof(v -> 'gear') = 'array'
+      and jsonb_array_length(v -> 'gear') <= 19
+      and not exists (
+        select 1 from jsonb_array_elements(v -> 'gear') e where not public._valid_gear_item(e)
+      )
+      and (select count(distinct e ->> 'slot') from jsonb_array_elements(v -> 'gear') e)
+        = jsonb_array_length(v -> 'gear')
+    ))
+    and (jsonb_typeof(v -> 'binds') = 'null' or (
+      jsonb_typeof(v -> 'binds') = 'object'
+      and (select array_agg(k order by k) from jsonb_object_keys(v -> 'binds') k)
+        = array['account_macros', 'binds', 'character_macros']
+      and public._is_count(v -> 'binds' -> 'binds')
+      and public._is_count(v -> 'binds' -> 'account_macros')
+      and public._is_count(v -> 'binds' -> 'character_macros')
+      and (v -> 'binds' ->> 'binds')::bigint <= 1000000
+      and (v -> 'binds' ->> 'account_macros')::bigint <= 1000000
+      and (v -> 'binds' ->> 'character_macros')::bigint <= 1000000
+    ))
   );
 $$;
 
@@ -101,6 +179,8 @@ revoke all on function public._is_count(jsonb) from public, anon, authenticated;
 revoke all on function public._valid_classes(jsonb) from public, anon, authenticated;
 revoke all on function public._valid_team_score(jsonb) from public, anon, authenticated;
 revoke all on function public._packet_time(text) from public, anon, authenticated;
+revoke all on function public._valid_gear_item(jsonb) from public, anon, authenticated;
+revoke all on function public._valid_snapshot(jsonb) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Tables
@@ -118,13 +198,16 @@ create table public.characters (
   realm text not null check (char_length(realm) between 1 and 64),
   name text not null check (char_length(name) between 1 and 64),
   level integer check (level between 1 and 100),
-  class_name text check (char_length(class_name) between 1 and 64),
+  class_name text check (class_name ~ '^[A-Z]{2,16}$'),
   -- Whether the player has proved the character is theirs. Until then a
   -- public recap names it only as "an unclaimed character". Claiming comes
   -- with Battle.net sign-in (M26-09) or the companion's proof from the
   -- install; nothing sets it yet.
   claimed boolean not null default false,
-  snapshot jsonb check (snapshot is null or octet_length(snapshot::text) <= 65536),
+  -- Rebuilt by sync_ingest from typed fields only and held to that shape here.
+  snapshot jsonb check (
+    octet_length(snapshot::text) <= 65536 and public._valid_snapshot(snapshot)
+  ),
   snapshot_at timestamptz check (snapshot_at is null or isfinite(snapshot_at)),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -139,9 +222,10 @@ create table public.matches (
   character_id uuid not null,
   -- The packet's stable match id (a SHA-256 of character, map and start).
   match_id text not null check (match_id ~ '^[0-9a-f]{64}$'),
-  map_name text not null check (char_length(map_name) between 1 and 128),
+  -- Residual free text the uploader controls; see the header.
+  map_name text not null check (map_name ~ '^[^\x01-\x1f\x21-\x26\x28-\x2c\x2e-\x40\x5b-\x60\x7b-\x7f\u0080-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]{1,64}$'),
   kind text not null check (kind in ('battleground', 'arena')),
-  bracket text check (char_length(bracket) between 1 and 16),
+  bracket text check (bracket ~ '^[0-9]{1,2}(-[0-9]{1,2})?$'),
   level integer check (level between 1 and 100),
   started_at timestamptz not null check (isfinite(started_at)),
   duration_seconds integer not null check (duration_seconds between 0 and 86400),
@@ -171,7 +255,7 @@ create table public.match_opponents (
   match_id uuid not null,
   player_id uuid not null references public.players (id) on delete cascade,
   name text not null check (char_length(name) between 1 and 64),
-  class_name text check (char_length(class_name) between 1 and 64),
+  class_name text check (class_name ~ '^[A-Z]{2,16}$'),
   fights integer not null check (fights >= 0),
   wins integer not null check (wins >= 0),
   losses integer not null check (losses >= 0),
@@ -459,6 +543,7 @@ declare
   scopes text[];
   item jsonb;
   ch jsonb;
+  snap jsonb;
   char_id uuid;
   recap_id uuid;
   written_matches integer := 0;
@@ -593,10 +678,54 @@ begin
       if octet_length(item::text) > 65536 then
         raise exception 'character snapshot is too large' using errcode = '54000';
       end if;
+      if coalesce(jsonb_typeof(item -> 'gear'), 'null') not in ('array', 'null')
+         or coalesce(jsonb_typeof(item -> 'talents'), 'null') not in ('string', 'null')
+         or coalesce(jsonb_typeof(item -> 'binds'), 'null') not in ('object', 'null')
+         or exists (
+           select 1 from jsonb_array_elements(
+             case when jsonb_typeof(item -> 'gear') = 'array' then item -> 'gear' else '[]' end
+           ) e
+           where jsonb_typeof(e) <> 'object'
+             or coalesce(jsonb_typeof(e -> 'gem_ids'), 'array') <> 'array'
+         ) then
+        raise exception 'character snapshot is malformed' using errcode = '22023';
+      end if;
+      -- Rebuilt from typed fields only; characters.snapshot's check holds the shape.
+      snap := jsonb_build_object(
+        'type', 'character',
+        'character', jsonb_build_object(
+          'name', ch ->> 'name', 'realm', ch ->> 'realm', 'region', ch ->> 'region'
+        ),
+        'taken_at', item ->> 'taken_at',
+        'level', (item ->> 'level')::integer,
+        'class_name', item ->> 'class_name',
+        'gear', case when jsonb_typeof(item -> 'gear') = 'array' then (
+          select coalesce(jsonb_agg(jsonb_build_object(
+            'slot', e ->> 'slot',
+            'item_id', (e ->> 'item_id')::integer,
+            'enchant_id', (e ->> 'enchant_id')::integer,
+            'gem_ids', (
+              select coalesce(jsonb_agg((g #>> '{}')::integer order by gord), '[]'::jsonb)
+              from jsonb_array_elements(coalesce(e -> 'gem_ids', '[]'::jsonb))
+                with ordinality as gx (g, gord)
+            )
+          ) order by ord), '[]'::jsonb)
+          from jsonb_array_elements(item -> 'gear') with ordinality as x (e, ord)
+        ) end,
+        'talents', item -> 'talents',
+        'binds', case when jsonb_typeof(item -> 'binds') = 'object' then jsonb_build_object(
+          'binds', (item -> 'binds' ->> 'binds')::integer,
+          'account_macros', (item -> 'binds' ->> 'account_macros')::integer,
+          'character_macros', (item -> 'binds' ->> 'character_macros')::integer
+        ) end
+      );
+      if not public._valid_snapshot(snap) then
+        raise exception 'character snapshot is malformed' using errcode = '22023';
+      end if;
       update public.characters c set
         level = (item ->> 'level')::integer,
         class_name = item ->> 'class_name',
-        snapshot = item,
+        snapshot = snap,
         snapshot_at = public._packet_time(item ->> 'taken_at'),
         updated_at = now()
       where c.id = char_id

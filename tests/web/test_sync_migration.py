@@ -626,6 +626,30 @@ def test_constructed_hostile_classes_and_team_score_are_stripped(
         ("constructed-score-missing-key", {"team_score": {"player_team": 1}}),
         ("constructed-score-is-array", {"team_score": [1, 2]}),
         ("constructed-score-is-text", {"team_score": "3-1"}),
+        (
+            "constructed-lowercase-class",
+            {"classes": [{"class_name": "rogue", "opponents": 1, "wins": 0, "losses": 0}]},
+        ),
+        (
+            "constructed-markup-class",
+            {"classes": [{"class_name": "<b>X</b>", "opponents": 1, "wins": 0, "losses": 0}]},
+        ),
+        (
+            "constructed-opponent-class",
+            {
+                "opponents": [
+                    {"name": "a", "class_name": "Rogue Ninja", "fights": 1, "wins": 0, "losses": 1}
+                ]
+            },
+        ),
+        ("constructed-bracket-markup", {"bracket": "20-29<script>"}),
+        ("constructed-bracket-word", {"bracket": "twink"}),
+        ("constructed-map-markup", {"map_name": "<img src=x>"}),
+        ("constructed-map-digit", {"map_name": "Warsong Gulch 2"}),
+        ("constructed-map-url", {"map_name": "example.invalid/x"}),
+        ("constructed-map-too-long", {"map_name": "a" * 65}),
+        ("constructed-map-bidi", {"map_name": "Warsong\u202eGulch"}),
+        ("constructed-map-control", {"map_name": "Warsong\tGulch"}),
     ],
 )
 def test_constructed_bad_public_fields_are_refused(
@@ -910,3 +934,146 @@ def test_ci_pulls_the_pinned_image() -> None:
     workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert f"run: docker pull {IMAGE}\n" in workflow
     assert "@sha256:" in IMAGE
+
+
+@pytest.mark.parametrize("class_name", ["warrior", "Warrior", "W", "<b>"])
+def test_constructed_bad_snapshot_class_is_refused(
+    pg: Postgres, world: dict[str, Any], class_name: str
+) -> None:
+    packet = _raw_packet("Constructedbadclass")
+    packet["items"][1]["class_name"] = class_name
+    _send(pg, world["token_a"], packet, ok=False)
+    assert (
+        pg.value("select count(*) from public.characters where name = 'Constructedbadclass';")
+        == "0"
+    )
+
+
+@pytest.mark.parametrize("map_name", ["Vallée d'Alterac", "전쟁노래 협곡"])
+def test_constructed_localized_map_names_are_taken(
+    pg: Postgres, world: dict[str, Any], map_name: str
+) -> None:
+    name = "Constructedlocale" + ("a" if map_name.startswith("V") else "b")
+    out = json.loads(_send(pg, world["token_a"], _raw_packet(name, map_name=map_name), ok=True))
+    recap = out["recaps"][0]["recap_id"]
+    assert pg.value(f"select map_name from public.matches where id = '{recap}';") == map_name
+
+
+GOOD_ITEM: dict[str, Any] = {"slot": "head", "item_id": 1, "enchant_id": None, "gem_ids": []}
+GEAR_SLOTS = [
+    "head",
+    "neck",
+    "shoulder",
+    "shirt",
+    "chest",
+    "waist",
+    "legs",
+    "feet",
+    "wrist",
+    "hands",
+    "finger1",
+    "finger2",
+    "trinket1",
+    "trinket2",
+    "back",
+    "main_hand",
+    "off_hand",
+    "ranged",
+    "tabard",
+]
+
+
+def _snapshot_packet(name: str, **over: Any) -> dict[str, Any]:
+    packet = _raw_packet(name)
+    packet["scopes"] = ["matches", "gear_talents", "binds_macros"]
+    packet["items"][1].update(over)
+    return packet
+
+
+@pytest.mark.parametrize(
+    ("label", "over"),
+    [
+        ("constructed-gear-text", {"gear": "invalid"}),
+        ("constructed-gear-object", {"gear": {"head": 1}}),
+        ("constructed-gear-item-text", {"gear": ["invalid"]}),
+        ("constructed-gear-unknown-slot", {"gear": [GOOD_ITEM | {"slot": "finger"}]}),
+        ("constructed-gear-repeated-slot", {"gear": [GOOD_ITEM, GOOD_ITEM]}),
+        ("constructed-gear-zero-item", {"gear": [GOOD_ITEM | {"item_id": 0}]}),
+        ("constructed-gear-word-item", {"gear": [GOOD_ITEM | {"item_id": "sword"}]}),
+        ("constructed-gear-negative-enchant", {"gear": [GOOD_ITEM | {"enchant_id": -1}]}),
+        ("constructed-gear-five-gems", {"gear": [GOOD_ITEM | {"gem_ids": [1, 2, 3, 4, 5]}]}),
+        ("constructed-gear-zero-gem", {"gear": [GOOD_ITEM | {"gem_ids": [0]}]}),
+        ("constructed-gear-gem-text", {"gear": [GOOD_ITEM | {"gem_ids": "1,2"}]}),
+        ("constructed-gear-gem-object", {"gear": [GOOD_ITEM | {"gem_ids": [{"id": 1}]}]}),
+        (
+            "constructed-gear-20-items",
+            {"gear": [GOOD_ITEM | {"slot": s} for s in GEAR_SLOTS] + [GOOD_ITEM]},
+        ),
+        ("constructed-talents-markup", {"talents": "<b>x</b>"}),
+        ("constructed-talents-too-long", {"talents": "a" * 513}),
+        ("constructed-talents-empty", {"talents": ""}),
+        ("constructed-talents-number", {"talents": 5}),
+        ("constructed-binds-text", {"binds": "64"}),
+        (
+            "constructed-binds-word-count",
+            {"binds": {"binds": "not-a-count", "account_macros": 0, "character_macros": 0}},
+        ),
+        (
+            "constructed-binds-negative",
+            {"binds": {"binds": -1, "account_macros": 0, "character_macros": 0}},
+        ),
+        (
+            "constructed-binds-too-many",
+            {"binds": {"binds": 1000001, "account_macros": 0, "character_macros": 0}},
+        ),
+        ("constructed-binds-missing-key", {"binds": {"binds": 1, "account_macros": 0}}),
+        ("constructed-level-zero", {"level": 0}),
+        ("constructed-level-text", {"level": "high"}),
+    ],
+)
+def test_constructed_bad_snapshot_shape_is_refused(
+    pg: Postgres, world: dict[str, Any], label: str, over: dict[str, Any]
+) -> None:
+    name = "Constructedbadsnap"
+    _send(pg, world["token_a"], _snapshot_packet(name, **over), ok=False)
+    assert pg.value(f"select count(*) from public.characters where name = '{name}';") == "0"
+
+
+def test_constructed_snapshot_is_rebuilt_from_typed_fields(
+    pg: Postgres, world: dict[str, Any]
+) -> None:
+    name = "Constructedsnapok"
+    gear = [GOOD_ITEM | {"slot": s, "enchant_id": 0, "gem_ids": [7]} for s in GEAR_SLOTS]
+    gear[0] = gear[0] | {"tooltip": A_OPPONENT}  # constructed extra key: stripped
+    binds = {"binds": 64, "account_macros": 3, "character_macros": 9, "note": A_OPPONENT}
+    packet = _snapshot_packet(name, gear=gear, binds=binds, talents="AbC+/=._:-09", extra=A_KILLER)
+    _send(pg, world["token_a"], packet, ok=True)
+    stored = json.loads(
+        pg.value(f"select snapshot::text from public.characters where name = '{name}';")
+    )
+    assert set(stored) == {
+        "type",
+        "character",
+        "taken_at",
+        "level",
+        "class_name",
+        "gear",
+        "talents",
+        "binds",
+    }
+    assert len(stored["gear"]) == 19 and set(stored["gear"][0]) == {
+        "slot",
+        "item_id",
+        "enchant_id",
+        "gem_ids",
+    }
+    assert stored["binds"] == {"binds": 64, "account_macros": 3, "character_macros": 9}
+    assert stored["talents"] == "AbC+/=._:-09"
+    text = json.dumps(stored)
+    assert A_OPPONENT not in text and A_KILLER not in text
+    # The column's check holds the shape even for the owner role.
+    error = pg.fails(
+        "update public.characters set snapshot = jsonb_set(snapshot, '{gear}', '\"invalid\"')"
+        f" where name = '{name}';"
+    )
+    assert "check" in error.lower()

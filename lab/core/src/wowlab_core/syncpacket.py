@@ -108,10 +108,24 @@ PRIVATE: dict[str, Any] = {"x-private": True}
 
 MAX_ITEMS = 200
 MAX_PLAYERS = 80
-MAX_GEAR = 30
+MAX_GEAR = 19
 
 Name = Annotated[str, StringConstraints(min_length=1, max_length=64)]
 Label = Annotated[str, StringConstraints(min_length=1, max_length=128)]
+# A class file token as the client writes it (WARRIOR, DEATHKNIGHT), never
+# a localized class name.
+ClassToken = Annotated[str, StringConstraints(pattern=r"^[A-Z]{2,16}$")]
+# A level bracket: "29" or "20-29".
+Bracket = Annotated[str, StringConstraints(pattern=r"^[0-9]{1,2}(-[0-9]{1,2})?$")]
+# The client's (possibly localized) map name, which the uploader controls and
+# a public recap shows: ASCII letters, space, ' and -, and non-ASCII letters
+# for other locales; no other ASCII, no control or bidi characters. The same
+# class is checked by the site's migration.
+MAP_NAME_PATTERN = (
+    r"^[^\x00-\x1f\x21-\x26\x28-\x2c\x2e-\x40\x5b-\x60\x7b-\x7f"
+    r"\u0080-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]{1,64}$"
+)
+MapName = Annotated[str, StringConstraints(pattern=MAP_NAME_PATTERN)]
 Count = Annotated[int, Field(ge=0, le=1_000_000)]
 Amount = Annotated[int, Field(ge=0, le=10**12)]
 GameId = Annotated[int, Field(ge=1, le=2**31 - 1)]
@@ -203,6 +217,31 @@ REPORT_MODELS: Final[Mapping[str, str]] = {
 """Each kind's report model, as `module:Name`: the model the command's help
 names ("JSON: ..."). Imported only when a report is checked
 (`report_model`), so this module does not load the CLI."""
+# The 19 equipment slots, by the client's slot number 1 to 19
+# (gear_slots.toml); the site's migration holds the same list.
+GearSlot = Literal[
+    "head",
+    "neck",
+    "shoulder",
+    "shirt",
+    "chest",
+    "waist",
+    "legs",
+    "feet",
+    "wrist",
+    "hands",
+    "finger1",
+    "finger2",
+    "trinket1",
+    "trinket2",
+    "back",
+    "main_hand",
+    "off_hand",
+    "ranged",
+    "tabard",
+]
+# A talent string: an export code or a points string, never free text.
+TALENTS_PATTERN = r"^[A-Za-z0-9+/=._:-]{1,512}$"
 
 
 class _Model(BaseModel):
@@ -247,7 +286,7 @@ class OpponentRecord(_Model):
     """The player's running record against one opponent in this match."""
 
     name: Name = Field(json_schema_extra=PRIVATE)
-    class_name: Name | None = None
+    class_name: ClassToken | None = None
     fights: Count
     wins: Count
     losses: Count
@@ -258,7 +297,7 @@ class ClassRecord(_Model):
 
     Class-level counts are public (ADR-0050 decision 7)."""
 
-    class_name: Name
+    class_name: ClassToken
     opponents: Count
     wins: Count
     losses: Count
@@ -291,10 +330,10 @@ class MatchSummary(_Model):
     type: Literal["match"] = "match"
     match_id: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
     character: CharacterRef
-    map_name: Label
+    map_name: MapName
     map_id: GameId | None = None
     kind: MatchKind
-    bracket: Annotated[str, StringConstraints(min_length=1, max_length=16)] | None = None
+    bracket: Bracket | None = None
     level: Annotated[int, Field(ge=1, le=100)] | None = None
     started_at: AwareDatetime
     duration_seconds: Annotated[int, Field(ge=0, le=86_400)]
@@ -323,9 +362,9 @@ class MatchSummary(_Model):
 class GearItem(_Model):
     """One equipped item: its id, its enchant and its gems."""
 
-    slot: Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,24}$")]
+    slot: GearSlot
     item_id: GameId
-    enchant_id: GameId | None = None
+    enchant_id: Annotated[int, Field(ge=0, le=2**31 - 1)] | None = None
     gem_ids: list[GameId] = Field(default_factory=list, max_length=4)
 
 
@@ -345,9 +384,9 @@ class CharacterSnapshot(_Model):
     character: CharacterRef
     taken_at: AwareDatetime
     level: Annotated[int, Field(ge=1, le=100)]
-    class_name: Name
+    class_name: ClassToken
     gear: list[GearItem] | None = Field(default=None, max_length=MAX_GEAR)
-    talents: Annotated[str, StringConstraints(max_length=512)] | None = None
+    talents: Annotated[str, StringConstraints(pattern=TALENTS_PATTERN)] | None = None
     binds: BindsSummary | None = None
 
     @field_validator("gear")
