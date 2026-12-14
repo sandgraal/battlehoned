@@ -332,3 +332,29 @@ globals:
     property: read-only
   C_ChatInfo.IsLoggingCombat:
     property: read-only
+
+  # --- Addon errors and resource use (Diagnostics.lua, M25-23, ADR-0047) ---
+  # All [verify]: each tested for before it is called. The error handler is
+  # read and set once a session, chained to the one in place; debugstack is
+  # called from the handler. The rest only from the `resources` section's
+  # sample, out of combat (C_CVar.GetCVar above reads scriptProfile).
+  geterrorhandler:
+    property: read-only
+  seterrorhandler:
+    property: read-only
+  debugstack:
+    property: read-only
+  C_AddOns.GetNumAddOns:
+    property: read-only
+  C_AddOns.GetAddOnInfo:
+    property: read-only
+  C_AddOns.IsAddOnLoaded:
+    property: read-only
+  GetAddOnMemoryUsage:
+    property: read-only
+  UpdateAddOnMemoryUsage:
+    property: read-only
+  GetAddOnCPUUsage:
+    property: read-only
+  UpdateAddOnCPUUsage:
+    property: read-only
