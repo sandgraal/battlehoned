@@ -5568,3 +5568,180 @@ Gates M25-40. If the owner declines ADR-0049, M25-40 is closed as declined and M
 **Size:** S · **Depends on:** M25-01 to M25-31, M25-33 to M25-54, M25-17T, M25-O1
 
 `docs/handoffs/M25-review.md`.
+
+# Milestone M26 — The battleground companion
+
+Opened 2026-12-13 by owner decision in session ("build as much new stuff as you can overnight … I would like to see the new web UI ready"), alongside M25's last tickets. Under ADR-0050 (with its amendment of 2026-12-13) and ADR-0051. Plan and metrics: `docs/handoffs/M26-web-companion.md`. The hosted database is the Supabase project `bg-companion` (ref `prfydbxypuuhdctkehzx`, us-east-1), created 2026-12-13 with the owner's approval of its $10/month cost. The site's name is still the owner's to pick, so "bg-companion" is a working name only.
+
+## [ ] M26-04 — The `web/` app: scaffold, CI, and the first pages
+**Size:** L · **Depends on:** — · **ADR:** 0050, 0051
+
+**What:** a Next.js (App Router) app under `web/`, in strict TypeScript, with Node 22 as its target. Dependencies are pinned in `web/package-lock.json`.
+- **CI:** the CI job "Web: lint, typecheck, tests" (`npm ci`, `tsc --noEmit`, ESLint, Vitest, a Playwright smoke test on the built app) in `.github/workflows/`, plus `make web`.
+- **Pages:**
+  - the landing page: what the companion does, and how to connect it;
+  - a match recap at `/r/[id]`, showing provisional or final;
+  - the signed-in player's match history at `/me`, with win rate by battleground and by bracket;
+  - `/privacy`;
+  - a Blizzard attribution footer.
+- **Quiet launch:** `noindex` on every page and in `robots.txt`, and no analytics script.
+- **Data:** read through `@supabase/supabase-js` from `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. With neither set, the app renders from the constructed demo data in `web/fixtures/` and says so on the page.
+- **Privacy:** opponent names show only to the uploader. Public recap pages and share cards show the player's own figures and class-level counts only (ADR-0050 decision 7).
+
+**Acceptance:**
+- the CI job is green;
+- a Playwright test renders each page from the fixtures;
+- a test that a public recap page holds no opponent name;
+- reviewed also by `security-reviewer`.
+
+## [ ] M26-05 — The sync packet, the database schema, and the generated types
+**Size:** M · **Depends on:** — · **ADR:** 0050
+
+- **The packet:** Pydantic models for the versioned summary packet the companion and the CLI send: a match summary and the character's gear, talents and binds summary. They live in `lab/core/src/wowlab_core/syncpacket.py`.
+- **The schema:** a JSON Schema export (`scripts/gen_sync_schema.py` → `web/src/generated/sync-schema.json`) and the TypeScript types generated from it (`web/src/generated/sync.ts`). A `--check` mode in CI fails on drift.
+- **The database:** SQL migrations under `web/supabase/migrations/`: players, characters, matches, match_players (with an `opponent` flag), devices (hashed device tokens) and invites.
+  - **Row-level security on every table.** A player reads and writes only their own rows. Public recap rows expose only the player's own figures.
+  - **Deletion** cascades from the player.
+
+**Acceptance:**
+- **Packets:** model tests, and a round-trip test from a constructed packet to the TypeScript types.
+- **Schema:** the migrations apply to a fresh Postgres in a test (local Supabase or a Postgres container; skipped with a reason where Docker is missing). An RLS test proves one player cannot read another player's rows, or an opponent name through the public view.
+- **Review:** reviewed also by `security-reviewer`.
+
+## [ ] M26-06 — Match cutting and the local recap
+**Size:** M · **Depends on:** M26-05
+
+**Cutting:** split a combat log into battleground matches from `ZONE_CHANGE` (ignoring segments under 60 s). Join each with the lab-addon's saved scoreboard (`wowlab crew matches`), and build the M26-05 match summary:
+- the result, the length, and the map;
+- the player's damage, healing, killing blows and deaths;
+- who killed the player, with what and when;
+- each opponent's and each class's record.
+
+**Provisional and final:** a summary is *provisional* while the exit `ZONE_CHANGE` is missing, and *final* once it's there (ADR-0050, amendment of 2026-12-13).
+
+**The command:** `wowlab recap [--last|--match N] [--json]` prints it. It is read-only (L1).
+
+**Acceptance:**
+- **Tests:** on the real combat-log fixtures under `lab/core/tests/fixtures/`, plus constructed, labelled logs for the provisional case and for the short blip.
+- **Sweep:** the L1 sweep group entry.
+- **Review:** reviewed also by `domain-reviewer`.
+
+## [ ] M26-07 — `wowlab sync`: invite login, opt-in scopes, and the sync log
+**Size:** M · **Depends on:** M26-05, M26-06
+
+**Login:** `wowlab sync login` takes a one-time invite code from the site and keeps the device token it gets back under the user data directory, never in the install. This is the quiet-launch login. Battle.net sign-in (M26-09) replaces it for new players.
+
+**Scopes:** `wowlab sync scopes` sets the opt-in scopes per character: match summaries, gear and talents, binds and macros.
+
+**Sending:** `wowlab sync` sends what is new, after showing the packet the first time, and `--show` shows it again. `wowlab sync log` lists what was sent, and `wowlab sync pause` stops sending.
+
+**The endpoint:** `POST /api/sync` in `web/` checks the device token and the schema, and writes through RLS.
+
+**Acceptance:**
+- **Tests:** CLI tests against a recorded endpoint, and web route tests (bad token, bad packet, a scope not opted in).
+- **Offline:** nothing is sent without login, scopes and confirmation, and the CLI still works offline.
+- **Review:** reviewed also by `security-reviewer`.
+
+## [ ] M26-08 — Live recap push and the share card
+**Size:** S · **Depends on:** M26-04, M26-07
+
+**Live push:** the `/me` page subscribes with Supabase Realtime and shows a new recap as soon as it syncs, marked provisional, and replaces it when the final one arrives.
+
+**The share card:** `/r/[id]` gets an Open Graph image (`@vercel/og`) showing the player's own figures only.
+
+**Acceptance:** tests for the push handler and for the card's contents (no opponent names).
+
+## [ ] M26-09 — Battle.net sign-in
+**Size:** M · **Depends on:** M26-04 · **Owner:** the Battle.net client and the site's domain
+
+**Sign-in:** Battle.net OAuth through Supabase Auth's custom provider or the app's own route. It claims characters from `/profile/user/wow` if it lists Forever characters; otherwise a character is claimed through the companion.
+
+**Deletion:** unlinking or deleting an account removes the player's data within a day.
+
+**Acceptance:**
+- **Tests:** route tests on recorded responses.
+- **Review:** reviewed also by `security-reviewer`.
+- **Owner:** registers the Battle.net client and sets its secret in Vercel.
+
+## [ ] M26-10 — Bracket readiness on the site
+**Size:** M · **Depends on:** M26-04, M26-05
+
+`char twink` on the web: for each slot, the gap to the bracket's best, where to get the item, and its level or quest gate, with ForeverTwinking links. It is built from the gear in a synced packet, or from a lookup with Blizzard's API (cached 30 days, with the fetch time shown).
+
+**Acceptance:** page tests on fixtures, plus a test that marks a field missing from the API as missing.
+
+## [ ] M26-11 — Report sync: the local reports, privately on the site
+**Size:** M · **Depends on:** M26-05, M26-07 · **ADR:** 0050 (amendment of 2026-12-14)
+
+**The scope:** a fourth sync scope, `reports`. With it, `wowlab sync` sends the `--json` report of each allowlisted read command for each opted-in character:
+- `char show`, `char gear`, `char spells`, `char simc`, `char pvp` and `char history`;
+- `talents char`;
+- `binds list`, `binds coach` and `macros list`/`check`;
+- `addons list`, `check`, `scan`, `errors`, `usage` and `crashes`;
+- `log practice-trends`;
+- `market history`;
+- `state plan`;
+- `snap list`;
+- `doctor`.
+
+**The crew book never goes up** (ADR-0036; ADR-0050 decision 6), and neither does anything carrying account-level identifiers, which stay redacted as in ADR-0032.
+
+**Storage:** reports go into a `reports` table (player_id, character_id, kind, schema version, body jsonb capped at 512 KiB, synced_at), private to the uploader under RLS.
+
+**Generated types:** `scripts/gen_sync_schema.py` also writes `web/src/generated/reports.ts` from the report Pydantic models.
+
+**Acceptance:**
+- an allowlist test;
+- a redaction test;
+- an RLS test showing the table is private;
+- the generated types under `--check`;
+- reviewed also by `security-reviewer`.
+
+## [ ] M26-12 — Web parity: the character page
+**Size:** L · **Depends on:** M26-04, M26-11
+
+`/c/[id]` for the signed-in player's own characters, matching the local Character tab from synced reports:
+- banner, paperdoll gear (Wowhead icons from wow.zamimg.com) and twink gaps;
+- talents, spells and the codex (printable);
+- the SimulationCraft text with Copy, Today and notes (read-only), links, and the Timeline.
+
+Each panel says when its report was synced. Built on fixture reports produced by running the CLI on the repo's captured install.
+
+**Acceptance:** Playwright on fixtures, on phone and desktop. Panels with no synced report say so.
+
+## [ ] M26-13 — Web parity: keybinds and macros
+**Size:** L · **Depends on:** M26-04, M26-11
+
+**What it shows:** the keyboard map with modifier layers, macros, `macros check` findings, the coach's findings, and macros on no action bar. Edits (bind, unbind, swap, macro text) build a **proposal file** the player downloads and applies with `wowlab char proposal --apply` (or the companion). The site never writes to the player's machine (ADR-0050 decision 9).
+
+**Acceptance:** Playwright on fixtures, plus a test that a downloaded proposal validates against the proposal schema.
+
+## [ ] M26-14 — Web parity: addons
+**Size:** M · **Depends on:** M26-04, M26-11
+
+**What it shows:** the addons table with status chips, size and last-changed date, Issues, scan findings, errors and resource use, crashes, and update availability (from GitHub releases, shown and linked). Install, update, enable/disable and backup stay local actions; the page shows the exact command for each.
+
+**Acceptance:** Playwright on fixtures.
+
+## [ ] M26-15 — Web parity: practice, history and economy
+**Size:** M · **Depends on:** M26-04, M26-11
+
+**What it shows:**
+- practice trends and goals;
+- the season view from synced matches: win rate by battleground, bracket and class matchup;
+- Economy price history and sudden moves, from `market history` reports;
+- desired-state drift from `state plan`;
+- snapshots and backups (`snap list`) as a read-only list.
+
+**Acceptance:** Playwright on fixtures.
+
+## [ ] M26-16 — Apply on my PC: the plan queue
+**Size:** M · **Depends on:** M26-07, M26-13 · **ADR:** 0050 (amendment of 2026-12-14, "Pull plans")
+
+**The site side:** an **Apply on my PC** button on every editing view (keybinds, macros, addons, profiles) queues the plan in a `plans` table. The table is private to the owner under RLS, and plans expire after 24 hours.
+
+**The companion and CLI side:** `wowlab sync apply` fetches pending plans with an outgoing request only. For each plan it shows the full change and asks for confirmation, refusing while the client runs. It applies through the existing proposal or apply paths, which go through `guard` with a snapshot and undo, then marks the plan applied or declined.
+
+**Acceptance:**
+- **Tests:** no listening socket; nothing applied without local confirmation; an expired plan refused; another player's plan unreadable (RLS test); `wowlab undo` reverses an applied plan.
+- **Review:** reviewed also by `security-reviewer`.
