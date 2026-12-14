@@ -117,9 +117,9 @@ ALLOWED: Mapping[str, frozenset[str]] = {
     "release.yml": frozenset({CHECKOUT, SETUP_UV, UPLOAD, DOWNLOAD, ATTEST, PYPI_PUBLISH}),
     "windows.yml": frozenset({CHECKOUT, SETUP_UV}),
     # ADR-0051, M26-04: the web app's job. Node is downloaded at a pinned,
-    # checksummed release rather than through setup-node, so checkout is the
-    # only action.
-    "web.yml": frozenset({CHECKOUT}),
+    # checksummed release rather than through setup-node. M26-20 added the
+    # paths filter, so the check reports on every pull request.
+    "web.yml": frozenset({CHECKOUT, PATHS_FILTER}),
 }
 
 Finding = tuple[str, str]
