@@ -6,6 +6,8 @@ import simcRow from "../../fixtures/character/level-30/char-simc.json";
 import spellsRow from "../../fixtures/character/level-30/char-spells.json";
 import twinkRow from "../../fixtures/character/level-30/char-twink.json";
 import talentsRow from "../../fixtures/character/level-30/talents-char.json";
+import edgeGearRow from "../../fixtures/character/edge/char-gear.json";
+import edgeHistoryRow from "../../fixtures/character/edge/char-history.json";
 import {
   banner,
   largeIcon,
@@ -310,9 +312,28 @@ describe("the timeline", () => {
     expect(latest?.levelGain).toBe(17);
     const kinds = new Set(latest?.changes.map((c) => c.kind));
     expect(kinds).toEqual(new Set(["gear", "profession", "talents"]));
-    // The shirt's link changed (the crafter field), not the item: not news.
-    expect(latest?.changes.some((c) => c.text.startsWith("Shirt"))).toBe(false);
+    // The same shirt, another instance: listed, as the report lists it.
+    expect(latest?.changes.map((c) => c.text)).toContain("Shirt: Brown Linen Shirt, crafter field");
     expect(latest?.changes.some((c) => c.text === "Off Hand: emptied")).toBe(true);
     expect(view.entries[1]?.first).toBe(true);
+  });
+});
+
+describe("the review's edge cases (constructed: fixtures/character/edge)", () => {
+  it("keeps a same-item upgrade the report lists", () => {
+    const h = must(readReport("char history", edgeHistoryRow.body));
+    const latest = timelineView(h).entries[0];
+    expect(latest?.changes.map((c) => c.text)).toEqual(["Feet: Spidersilk Boots, item level 25 → 30"]);
+    const other = { ...h, rows: h.rows.map((r) => ({ ...r, gear_changes: r.gear_changes.map((g) => ({ ...g, differs: ["enchant", "gems"] })) })) };
+    const text = timelineView(other).entries[0]?.changes[0]?.text;
+    expect(text).toBe("Feet: Spidersilk Boots, enchant, gems");
+  });
+
+  it("reads a gear report with no today block", () => {
+    const body: unknown = edgeGearRow.body;
+    expect("today" in (body as Record<string, unknown>)).toBe(false);
+    const g = must(readReport("char gear", body));
+    expect(todayView(g).professions).toEqual([]);
+    expect(banner(g).name).toBe("Sandgraal Rizzen");
   });
 });

@@ -14,6 +14,8 @@
 
 import damagedGear from "../../fixtures/character/damaged/char-gear.json";
 import demoCharacters from "../../fixtures/character/demo-characters.json";
+import edgeGear from "../../fixtures/character/edge/char-gear.json";
+import edgeHistory from "../../fixtures/character/edge/char-history.json";
 import hostileGear from "../../fixtures/character/hostile/char-gear.json";
 import hostileSimc from "../../fixtures/character/hostile/char-simc.json";
 import hostileTalents from "../../fixtures/character/hostile/talents-char.json";
@@ -108,6 +110,8 @@ const DEMO_ROWS: Record<string, unknown> = {
   "hostile/char-simc": hostileSimc,
   "hostile/talents-char": hostileTalents,
   "damaged/char-gear": damagedGear,
+  "edge/char-gear": edgeGear,
+  "edge/char-history": edgeHistory,
 };
 
 interface DemoCharacter {

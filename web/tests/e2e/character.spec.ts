@@ -223,3 +223,21 @@ test("a damaged report says it could not be read, and the page still renders", a
   await expect(page.getByTestId("not-synced-char-gear").first()).toContainText("This report could not be read");
   expect(problems).toEqual([]);
 });
+
+test("a same-item upgrade shows in the Timeline and the codex; a gear report with no today renders", async ({
+  page,
+}) => {
+  await stubIcons(page);
+  const problems = watch(page);
+  const res = await page.goto("/c/constructed-edge-cases");
+  expect(res?.status()).toBe(200);
+  await expect(page.getByTestId("char-name")).toHaveText("Sandgraal Rizzen");
+  await expect(page.getByTestId("synced-char-gear").first()).toContainText("Synced");
+  await expect(page.getByTestId("timeline-entry").first()).toContainText(
+    "Feet: Spidersilk Boots, item level 25 → 30",
+  );
+  const codex = await page.goto("/c/constructed-edge-cases/codex");
+  expect(codex?.status()).toBe(200);
+  await expect(page.getByTestId("codex")).toContainText("Feet: Spidersilk Boots, item level 25 → 30");
+  expect(problems).toEqual([]);
+});

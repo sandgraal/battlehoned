@@ -897,13 +897,23 @@ export function timelineView(history: CharHistoryReport): TimelineView {
       const before = g.before === null || g.before === undefined ? null : rec(g.before);
       const after = g.after === null || g.after === undefined ? null : rec(g.after);
       if (!after && !before) continue;
-      // A link-only difference (the crafter field, say) is not news on a timeline.
-      if (before && after && num(before.item_id) === num(after.item_id)) continue;
+      // Every change the report lists is kept, as the local Timeline keeps it:
+      // the report already leaves out a slot whose item instance is the same
+      // (charhistory's instance_differs), so a listed same-item change is an
+      // enchant, gems, bonus ids or item level gained.
       const slot = slotName(num(g.slot), g.slot_name);
       const ilvl = after ? num(after.item_level) : null;
-      const text = after
-        ? `${slot}: ${visible(str(after.name) || "an item")}${ilvl !== null ? ` (${ilvl})` : ""}`
-        : `${slot}: emptied`;
+      const name = after ? visible(str(after.name) || "an item") : "";
+      const differs = arr(g.differs).filter((d): d is string => typeof d === "string").map(visible);
+      const sameItem = before !== null && after !== null && num(before.item_id) === num(after.item_id) && !differs.includes("item id");
+      let text: string;
+      if (!after) text = `${slot}: emptied`;
+      else if (sameItem) {
+        const was = num(before.item_level);
+        const parts = differs.filter((d) => d !== "item level");
+        if (differs.includes("item level")) parts.push(`item level ${dash(was)} → ${dash(ilvl)}`);
+        text = `${slot}: ${name}, ${parts.length ? parts.join(", ") : "a different instance"}`;
+      } else text = `${slot}: ${name}${ilvl !== null ? ` (${ilvl})` : ""}`;
       const id = after ? num(after.item_id) : null;
       changes.push({ kind: "gear", text, icon: largeIcon(id !== null ? icons.get(id) : null) });
     }
