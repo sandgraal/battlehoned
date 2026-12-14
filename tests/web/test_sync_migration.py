@@ -1,0 +1,879 @@
+"""The site's first migration, applied to a throwaway Postgres (M26-05).
+
+`web/supabase/migrations/*_init.sql` is applied to a fresh `postgres` container
+behind a minimal stand-in for what Supabase provides (the `anon` and
+`authenticated` roles, `auth.users` and `auth.uid()`, which reads the
+`request.jwt.claim.sub` setting as Supabase's does). The tests then act as
+two signed-in players and as an anonymous visitor, through the same functions
+the site and the companion call: `create_invite`, `redeem_invite`,
+`sync_ingest` and `public_recap`.
+
+They prove row-level security (player B reads none of player A's rows and
+cannot delete them, and no player inserts directly or uses a sequence), that
+the public recap holds no opponent or killer name, rebuilds its class counts
+and team score from typed fields, names only a claimed character and cannot
+be listed, that a packet time needs an ISO-8601 offset and must be finite, that a final summary replaces its
+provisional one in place, that bad tokens, versions and scopes are refused,
+and that deleting a player removes every row.
+
+Skipped with a reason when Docker is missing, its daemon is down, or the
+pinned image is not already present (the test never pulls one: no network
+from tests). To run it: `docker pull` the pinned `IMAGE` below.
+
+Every packet and player here is constructed; the names are made up.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import time
+import uuid
+from collections.abc import Iterator
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from wowlab_core.syncpacket import (
+    CharacterRef,
+    CharacterSnapshot,
+    ClassRecord,
+    GearItem,
+    Killer,
+    MatchSummary,
+    OpponentRecord,
+    PlayerFigures,
+    SyncPacket,
+    make_match_id,
+)
+
+ROOT = Path(__file__).resolve().parents[2]
+MIGRATIONS = sorted((ROOT / "web" / "supabase" / "migrations").glob("*.sql"))
+# Pinned by digest; the CI step "Pull the Postgres image for the migration
+# test" in .github/workflows/ci.yml pulls exactly this (test below).
+IMAGE = "postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67"
+TABLES = ("players", "characters", "matches", "match_opponents", "devices", "invites", "sync_log")
+
+# What Supabase provides before any migration runs, reduced to what this one uses.
+SUPABASE_STAND_IN = """
+create role anon nologin;
+create role authenticated nologin;
+create role service_role nologin bypassrls;
+create schema auth;
+create table auth.users (id uuid primary key);
+create function auth.uid() returns uuid language sql stable as $$
+  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+$$;
+grant usage on schema auth to anon, authenticated;
+grant execute on function auth.uid() to anon, authenticated;
+grant usage on schema public to anon, authenticated;
+-- Supabase grants every new table and function in public to these roles by
+-- default; the migration must revoke what it does not mean to give.
+alter default privileges in schema public grant all on tables to anon, authenticated;
+alter default privileges in schema public grant all on functions to anon, authenticated;
+alter default privileges in schema public grant all on sequences to anon, authenticated;
+"""
+
+PLAYER_A = "00000000-0000-4000-8000-00000000000a"
+PLAYER_B = "00000000-0000-4000-8000-00000000000b"
+A_OPPONENT = "Constructedfoeofa"
+A_KILLER = "Constructedkillerofa"
+
+
+def _docker_reason() -> str | None:
+    if not MIGRATIONS:
+        return "no migration under web/supabase/migrations"
+    if shutil.which("docker") is None:
+        return "docker is not on PATH"
+    info = subprocess.run(["docker", "info"], capture_output=True, text=True, timeout=30)
+    if info.returncode != 0:
+        return "the docker daemon is not running"
+    image = subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True, timeout=30)
+    if image.returncode != 0:
+        return f"{IMAGE} is not present (docker pull {IMAGE}); tests never pull"
+    return None
+
+
+class Postgres:
+    def __init__(self, name: str) -> None:
+        self.name = name
+
+    def run(
+        self, sql: str, *, role: str | None = None, uid: str | None = None, check: bool = True
+    ) -> subprocess.CompletedProcess[str]:
+        prelude = ["begin;"]
+        if role:
+            prelude.append(f"set local role {role};")
+        if uid:
+            prelude.append(f"set local request.jwt.claim.sub = '{uid}';")
+        script = "\n".join([*prelude, sql, "commit;"]) + "\n"
+        done = subprocess.run(
+            [
+                "docker",
+                "exec",
+                "-i",
+                self.name,
+                "psql",
+                "-X",
+                "-q",
+                "-At",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-U",
+                "postgres",
+                "-d",
+                "postgres",
+            ],
+            input=script,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        if check and done.returncode != 0:
+            raise AssertionError(f"psql failed: {done.stderr}")
+        return done
+
+    def value(self, sql: str, **kw: Any) -> str:
+        return self.run(sql, **kw).stdout.strip()
+
+    def fails(self, sql: str, **kw: Any) -> str:
+        done = self.run(sql, check=False, **kw)
+        assert done.returncode != 0, f"expected failure, got {done.stdout!r}"
+        return done.stderr
+
+
+@pytest.fixture(scope="module")
+def pg() -> Iterator[Postgres]:
+    reason = _docker_reason()
+    if reason:
+        pytest.skip(reason)
+    name = f"wowlab-m26-05-pg-{uuid.uuid4().hex[:12]}"
+    subprocess.run(
+        [
+            "docker",
+            "run",
+            "-d",
+            "--rm",
+            "--name",
+            name,
+            "-e",
+            "POSTGRES_HOST_AUTH_METHOD=trust",
+            "--network",
+            "none",
+            IMAGE,
+        ],
+        check=True,
+        capture_output=True,
+        timeout=60,
+    )
+    try:
+        deadline = time.monotonic() + 60
+        db = Postgres(name)
+        while True:
+            # pg_isready passes during the image's init restart; a query proves it.
+            probe = subprocess.run(
+                ["docker", "exec", name, "psql", "-U", "postgres", "-Atc", "select 1"],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            if probe.returncode == 0 and probe.stdout.strip() == "1":
+                time.sleep(1)
+                again = subprocess.run(
+                    ["docker", "exec", name, "psql", "-U", "postgres", "-Atc", "select 1"],
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                )
+                if again.returncode == 0:
+                    break
+            if time.monotonic() > deadline:
+                raise AssertionError(f"postgres did not start: {probe.stderr}")
+            time.sleep(0.5)
+        db.run(SUPABASE_STAND_IN)
+        for migration in MIGRATIONS:
+            db.run(migration.read_text(encoding="utf-8"))
+        db.run(f"insert into auth.users (id) values ('{PLAYER_A}'), ('{PLAYER_B}');")
+        yield db
+    finally:
+        subprocess.run(["docker", "rm", "-f", name], capture_output=True, timeout=60)
+
+
+def _q(value: str) -> str:
+    return "'" + value.replace("'", "''") + "'"
+
+
+def constructed_match(me: CharacterRef, *, status: str, opponent: str, killer: str) -> MatchSummary:
+    start = datetime(2026, 12, 13, 20, 0, tzinfo=UTC)
+    return MatchSummary(
+        match_id=make_match_id(me, "Warsong Gulch", start),
+        character=me,
+        map_name="Warsong Gulch",
+        kind="battleground",
+        bracket="20-29",
+        level=29,
+        started_at=start,
+        duration_seconds=600 if status == "provisional" else 1200,
+        result="unknown" if status == "provisional" else "win",
+        status=status,  # type: ignore[arg-type]
+        player=PlayerFigures(damage=1000, healing=50, killing_blows=4, deaths=1),
+        killers=[Killer(name=killer, spell="Backstab", spell_id=53, at_seconds=100.0)],
+        opponents=[OpponentRecord(name=opponent, class_name="ROGUE", fights=3, wins=2, losses=1)],
+        classes=[ClassRecord(class_name="ROGUE", opponents=2, wins=2, losses=1)],
+    )
+
+
+def constructed_packet(me: CharacterRef, *, status: str, opponent: str, killer: str) -> str:
+    snapshot = CharacterSnapshot(
+        character=me,
+        taken_at=datetime(2026, 12, 13, 21, 0, tzinfo=UTC),
+        level=29,
+        class_name="WARRIOR",
+        gear=[GearItem(slot="head", item_id=1234)],
+        talents="constructed",
+    )
+    packet = SyncPacket(
+        client_version="0.7.0",
+        scopes=["matches", "gear_talents"],
+        items=[constructed_match(me, status=status, opponent=opponent, killer=killer), snapshot],
+    )
+    return packet.model_dump_json()
+
+
+def _login(pg: Postgres, player: str) -> str:
+    code = pg.value("select public.create_invite();", role="authenticated", uid=player)
+    token = pg.value(f"select public.redeem_invite({_q(code)});", role="anon")
+    assert token.startswith("wld_") and len(token) == 4 + 64
+    return token
+
+
+def _ingest(pg: Postgres, token: str, packet: str) -> dict[str, Any]:
+    out = pg.value(f"select public.sync_ingest({_q(token)}, {_q(packet)}::jsonb);", role="anon")
+    return json.loads(out)  # type: ignore[no-any-return]
+
+
+@pytest.fixture(scope="module")
+def world(pg: Postgres) -> dict[str, Any]:
+    a = CharacterRef(name="Constructeda", realm="Constructed Realm", region="us")
+    b = CharacterRef(name="Constructedb", realm="Constructed Realm", region="us")
+    token_a, token_b = _login(pg, PLAYER_A), _login(pg, PLAYER_B)
+    first = _ingest(
+        pg,
+        token_a,
+        constructed_packet(a, status="provisional", opponent=A_OPPONENT, killer=A_KILLER),
+    )
+    final = _ingest(
+        pg, token_a, constructed_packet(a, status="final", opponent=A_OPPONENT, killer=A_KILLER)
+    )
+    _ingest(
+        pg,
+        token_b,
+        constructed_packet(
+            b, status="final", opponent="Constructedfoeofb", killer="Constructedkillerofb"
+        ),
+    )
+    return {"a": a, "token_a": token_a, "token_b": token_b, "first": first, "final": final}
+
+
+def test_every_public_table_has_row_level_security(pg: Postgres) -> None:
+    rows = pg.value(
+        "select relname || ':' || relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace"
+        " where n.nspname = 'public' and c.relkind = 'r' order by relname;"
+    ).splitlines()
+    assert sorted(rows) == sorted(f"{table}:true" for table in TABLES)
+
+
+def test_token_and_code_are_stored_only_as_hashes(pg: Postgres, world: dict[str, Any]) -> None:
+    hashes = pg.value("select token_hash from public.devices;").splitlines()
+    assert world["token_a"] not in hashes
+    assert len(hashes) >= 2 and all(len(h) == 64 for h in hashes)
+    dump = pg.value("select row_to_json(d)::text from public.devices d;")
+    assert world["token_a"].removeprefix("wld_") not in dump
+
+
+def test_final_replaces_provisional_in_place(pg: Postgres, world: dict[str, Any]) -> None:
+    first, final = world["first"]["recaps"][0], world["final"]["recaps"][0]
+    assert first["recap_id"] == final["recap_id"]
+    status = pg.value(f"select status from public.matches where id = {_q(final['recap_id'])};")
+    assert status == "final"
+    # A late provisional never replaces the final one.
+    late = _ingest(
+        pg,
+        world["token_a"],
+        constructed_packet(world["a"], status="provisional", opponent=A_OPPONENT, killer=A_KILLER),
+    )
+    assert late["matches"] == 0 and late["recaps"][0]["recap_id"] == final["recap_id"]
+    assert (
+        pg.value(f"select status from public.matches where id = {_q(final['recap_id'])};")
+        == "final"
+    )
+    count = pg.value(f"select count(*) from public.match_opponents where player_id = '{PLAYER_A}';")
+    assert count == "1"
+
+
+@pytest.mark.parametrize("table", TABLES)
+def test_player_b_reads_none_of_player_as_rows(
+    pg: Postgres, world: dict[str, Any], table: str
+) -> None:
+    owner = "id" if table == "players" else "player_id"
+    seen = pg.value(
+        f"select count(*) from public.{table} where {owner} = '{PLAYER_A}';",
+        role="authenticated",
+        uid=PLAYER_B,
+    )
+    assert seen == "0"
+    mine = pg.value(f"select count(*) from public.{table};", role="authenticated", uid=PLAYER_B)
+    assert int(mine) >= 1
+    assert pg.value(f"select count(*) from public.{table} where {owner} = '{PLAYER_A}';") != "0"
+
+
+def test_player_b_sees_no_opponent_name_of_player_a(pg: Postgres, world: dict[str, Any]) -> None:
+    text = pg.value(
+        "select coalesce(string_agg(t::text, ' '), '') from ("
+        " select row_to_json(m)::text t from public.matches m"
+        " union all select row_to_json(o)::text from public.match_opponents o) s;",
+        role="authenticated",
+        uid=PLAYER_B,
+    )
+    assert A_OPPONENT not in text and A_KILLER not in text
+    assert "Constructedfoeofb" in text
+
+
+def test_player_b_cannot_write_into_or_delete_player_as_rows(
+    pg: Postgres, world: dict[str, Any]
+) -> None:
+    recap = world["final"]["recaps"][0]["recap_id"]
+    for player in (PLAYER_A, PLAYER_B):
+        error = pg.fails(
+            f"insert into public.match_opponents (match_id, player_id, name, fights, wins, losses)"
+            f" values ('{recap}', '{player}', 'Constructedx', 1, 1, 0);",
+            role="authenticated",
+            uid=PLAYER_B,
+        )
+        assert "permission denied" in error
+    for table in TABLES:
+        owner = "id" if table == "players" else "player_id"
+        pg.run(
+            f"delete from public.{table} where {owner} = '{PLAYER_A}';",
+            role="authenticated",
+            uid=PLAYER_B,
+        )
+    assert pg.value(f"select count(*) from public.matches where player_id = '{PLAYER_A}';") == "1"
+    assert pg.value(f"select count(*) from public.players where id = '{PLAYER_A}';") == "1"
+
+
+# Every write goes through sync_ingest: no direct insert, even of a player's own rows.
+DIRECT_INSERTS = {
+    "characters": "insert into public.characters (player_id, region, realm, name)"
+    " values ('{me}', 'us', 'Constructed Realm', 'Constructeddirect');",
+    "matches": "insert into public.matches (player_id, character_id, match_id, map_name, kind,"
+    " started_at, duration_seconds, result, status, damage, healing, killing_blows, deaths,"
+    " summary) select '{me}', c.id, repeat('a', 64), 'Warsong Gulch', 'battleground', now(),"
+    " 1, 'win', 'final', 0, 0, 0, 0, '{{}}' from public.characters c limit 1;",
+    "match_opponents": "insert into public.match_opponents (match_id, player_id, name, fights,"
+    " wins, losses) select m.id, '{me}', 'Constructedx', 1, 1, 0 from public.matches m limit 1;",
+    "devices": "insert into public.devices (player_id, token_hash) values ('{me}', repeat('0', 64));",
+    "invites": "insert into public.invites (player_id, code_hash) values ('{me}', repeat('0', 64));",
+    "sync_log": "insert into public.sync_log (player_id, schema_version, scopes, packet_bytes)"
+    " values ('{me}', 1, '{{matches}}', 1);",
+}
+
+
+@pytest.mark.parametrize("table", sorted(DIRECT_INSERTS))
+def test_a_player_cannot_insert_their_own_rows_directly(
+    pg: Postgres, world: dict[str, Any], table: str
+) -> None:
+    sql = DIRECT_INSERTS[table].format(me=PLAYER_B)
+    assert "permission denied" in pg.fails(sql, role="authenticated", uid=PLAYER_B)
+
+
+def test_sequences_are_not_granted(pg: Postgres) -> None:
+    sequences = pg.value(
+        "select c.oid::regclass::text from pg_class c join pg_namespace n on n.oid = c.relnamespace"
+        " where n.nspname = 'public' and c.relkind = 'S' order by 1;"
+    ).splitlines()
+    assert sequences == ["match_opponents_id_seq", "sync_log_id_seq"]
+    for seq in sequences:
+        for role in ("anon", "authenticated"):
+            for privilege in ("usage", "select", "update"):
+                granted = pg.value(
+                    f"select has_sequence_privilege('{role}', 'public.{seq}', '{privilege}');"
+                )
+                assert granted == "f", (seq, role, privilege)
+    # The stand-in does grant new sequences, as Supabase does, so the revoke is what holds.
+    probe = pg.value(
+        "create sequence public.constructed_probe_seq;"
+        " select has_sequence_privilege('anon', 'public.constructed_probe_seq', 'usage');"
+        " drop sequence public.constructed_probe_seq;"
+    )
+    assert probe == "t"
+
+
+def test_no_update_and_no_direct_device_writes(pg: Postgres, world: dict[str, Any]) -> None:
+    pg.fails(
+        f"update public.matches set damage = 0 where player_id = '{PLAYER_B}';",
+        role="authenticated",
+        uid=PLAYER_B,
+    )
+    pg.fails(
+        f"insert into public.devices (player_id, token_hash) values ('{PLAYER_B}', '{'0' * 64}');",
+        role="authenticated",
+        uid=PLAYER_B,
+    )
+
+
+@pytest.mark.parametrize("relation", [*TABLES, "public_recaps"])
+def test_anon_reads_no_table_and_cannot_list_recaps(
+    pg: Postgres, world: dict[str, Any], relation: str
+) -> None:
+    error = pg.fails(f"select count(*) from public.{relation};", role="anon")
+    assert "permission denied" in error
+
+
+def test_public_recap_holds_the_players_figures_and_no_opponent_name(
+    pg: Postgres, world: dict[str, Any]
+) -> None:
+    recap = world["final"]["recaps"][0]["recap_id"]
+    row = json.loads(
+        pg.value(f"select row_to_json(r)::text from public.public_recap('{recap}') r;", role="anon")
+    )
+    # Unclaimed: no name, realm or region, only the class and the level.
+    assert row["character_claimed"] is False
+    assert row["character_name"] == "an unclaimed character"
+    assert row["character_realm"] is None and row["character_region"] is None
+    assert row["character_class"] == "WARRIOR" and row["character_level"] == 29
+    assert "Constructeda" not in json.dumps(row)
+    assert row["damage"] == 1000 and row["killing_blows"] == 4 and row["status"] == "final"
+    assert row["classes"] == [{"class_name": "ROGUE", "opponents": 2, "wins": 2, "losses": 1}]
+    text = json.dumps(row)
+    assert A_OPPONENT not in text and A_KILLER not in text
+    assert "summary" not in row and "player_id" not in row
+    # The view itself, every row, holds no opponent or killer name.
+    everything = pg.value(
+        "select coalesce(string_agg(row_to_json(r)::text, ' '), '') from public.public_recaps r;"
+    )
+    assert "Constructedfoeof" not in everything and "Constructedkillerof" not in everything
+    unknown = pg.value(f"select count(*) from public.public_recap('{uuid.uuid4()}');", role="anon")
+    assert unknown == "0"
+
+
+def test_public_recap_names_a_claimed_character(pg: Postgres, world: dict[str, Any]) -> None:
+    me = CharacterRef(name="Constructedclaimed", realm="Constructed Realm", region="eu")
+    packet = constructed_packet(me, status="final", opponent=A_OPPONENT, killer=A_KILLER)
+    recap = _ingest(pg, world["token_a"], packet)["recaps"][0]["recap_id"]
+    # Claiming arrives with M26-09; here the owner role sets it directly.
+    pg.run(f"update public.characters set claimed = true where name = '{me.name}';")
+    row = json.loads(
+        pg.value(f"select row_to_json(r)::text from public.public_recap('{recap}') r;", role="anon")
+    )
+    assert row["character_claimed"] is True
+    assert (row["character_name"], row["character_realm"], row["character_region"]) == (
+        "Constructedclaimed",
+        "Constructed Realm",
+        "eu",
+    )
+    assert A_OPPONENT not in json.dumps(row) and A_KILLER not in json.dumps(row)
+
+
+def _raw_packet(name: str, **match_over: Any) -> dict[str, Any]:
+    """A constructed packet as raw JSON, so it can hold what the models refuse."""
+    me = CharacterRef(name=name, realm="Constructed Realm", region="us")
+    packet = json.loads(
+        constructed_packet(me, status="final", opponent=A_OPPONENT, killer=A_KILLER)
+    )
+    packet["items"][0].update(match_over)
+    return packet
+
+
+def _send(pg: Postgres, token: str, packet: dict[str, Any], *, ok: bool) -> str:
+    sql = f"select public.sync_ingest({_q(token)}, {_q(json.dumps(packet))}::jsonb);"
+    return pg.value(sql, role="anon") if ok else pg.fails(sql, role="anon")
+
+
+def test_constructed_hostile_classes_and_team_score_are_stripped(
+    pg: Postgres, world: dict[str, Any]
+) -> None:
+    hostile_class = {
+        "class_name": "ROGUE",
+        "opponents": 1,
+        "wins": 0,
+        "losses": 1,
+        "names": [A_OPPONENT],
+        "killers": [{"name": A_KILLER}],
+    }
+    hostile_score = {"player_team": 2, "enemy_team": 3, "names": [A_OPPONENT]}
+    packet = _raw_packet("Constructedhostile", classes=[hostile_class], team_score=hostile_score)
+    recap = json.loads(_send(pg, world["token_a"], packet, ok=True))["recaps"][0]["recap_id"]
+    stored = json.loads(
+        pg.value(
+            f"select json_build_array(classes, team_score)::text from public.matches where id = '{recap}';"
+        )
+    )
+    assert stored == [
+        [{"class_name": "ROGUE", "opponents": 1, "wins": 0, "losses": 1}],
+        {"player_team": 2, "enemy_team": 3},
+    ]
+    pg.run("update public.characters set claimed = true where name = 'Constructedhostile';")
+    row = pg.value(
+        f"select row_to_json(r)::text from public.public_recap('{recap}') r;", role="anon"
+    )
+    assert A_OPPONENT not in row and A_KILLER not in row and "names" not in row
+
+
+@pytest.mark.parametrize(
+    ("label", "over"),
+    [
+        (
+            "constructed-900kb-extra-key",
+            {
+                "classes": [
+                    {
+                        "class_name": "MAGE",
+                        "opponents": 1,
+                        "wins": 0,
+                        "losses": 0,
+                        "pad": "x" * 900_000,
+                    }
+                ]
+            },
+        ),
+        (
+            "constructed-900kb-class-name",
+            {"classes": [{"class_name": "x" * 900_000, "opponents": 1, "wins": 0, "losses": 0}]},
+        ),
+        (
+            "constructed-900kb-team-score",
+            {"team_score": {"player_team": 1, "enemy_team": 1, "pad": "x" * 900_000}},
+        ),
+        (
+            "constructed-class-name-too-long",
+            {"classes": [{"class_name": "x" * 65, "opponents": 1, "wins": 0, "losses": 0}]},
+        ),
+        (
+            "constructed-negative-count",
+            {"classes": [{"class_name": "MAGE", "opponents": -1, "wins": 0, "losses": 0}]},
+        ),
+        (
+            "constructed-fractional-count",
+            {"classes": [{"class_name": "MAGE", "opponents": 1.5, "wins": 0, "losses": 0}]},
+        ),
+        ("constructed-class-not-object", {"classes": ["MAGE"]}),
+        (
+            "constructed-81-classes",
+            {"classes": [{"class_name": "MAGE", "opponents": 1, "wins": 0, "losses": 0}] * 81},
+        ),
+        ("constructed-score-missing-key", {"team_score": {"player_team": 1}}),
+        ("constructed-score-is-array", {"team_score": [1, 2]}),
+        ("constructed-score-is-text", {"team_score": "3-1"}),
+        (
+            "constructed-lowercase-class",
+            {"classes": [{"class_name": "rogue", "opponents": 1, "wins": 0, "losses": 0}]},
+        ),
+        (
+            "constructed-markup-class",
+            {"classes": [{"class_name": "<b>X</b>", "opponents": 1, "wins": 0, "losses": 0}]},
+        ),
+        (
+            "constructed-opponent-class",
+            {
+                "opponents": [
+                    {"name": "a", "class_name": "Rogue Ninja", "fights": 1, "wins": 0, "losses": 1}
+                ]
+            },
+        ),
+        ("constructed-bracket-markup", {"bracket": "20-29<script>"}),
+        ("constructed-bracket-word", {"bracket": "twink"}),
+        ("constructed-map-markup", {"map_name": "<img src=x>"}),
+        ("constructed-map-digit", {"map_name": "Warsong Gulch 2"}),
+        ("constructed-map-url", {"map_name": "example.invalid/x"}),
+        ("constructed-map-too-long", {"map_name": "a" * 65}),
+        ("constructed-map-bidi", {"map_name": "Warsong\u202eGulch"}),
+        ("constructed-map-control", {"map_name": "Warsong\tGulch"}),
+    ],
+)
+def test_constructed_bad_public_fields_are_refused(
+    pg: Postgres, world: dict[str, Any], label: str, over: dict[str, Any]
+) -> None:
+    name = "Constructedbad"
+    before = pg.value(f"select count(*) from public.characters where name = '{name}';")
+    _send(pg, world["token_a"], _raw_packet(name, **over), ok=False)
+    assert (
+        pg.value(f"select count(*) from public.characters where name = '{name}';") == before == "0"
+    )
+
+
+@pytest.mark.parametrize(
+    "when",
+    [
+        "infinity",
+        "-infinity",
+        "now",
+        "today",
+        "2026-12-13T20:00:00",
+        "2026-12-13",
+        "20261213T200000Z",
+        "",
+    ],
+)
+def test_constructed_bad_times_are_refused(pg: Postgres, world: dict[str, Any], when: str) -> None:
+    error = _send(pg, world["token_a"], _raw_packet("Constructedtime", started_at=when), ok=False)
+    assert "ISO-8601" in error or "finite" in error
+    snapshot = _raw_packet("Constructedtime")
+    snapshot["items"][1]["taken_at"] = when
+    error = _send(pg, world["token_a"], snapshot, ok=False)
+    assert "ISO-8601" in error or "finite" in error
+
+
+def test_constructed_offset_times_are_taken(pg: Postgres, world: dict[str, Any]) -> None:
+    packet = _raw_packet("Constructedoffset", started_at="2026-12-13T14:00:00.250-06:00")
+    # The match id hashes the UTC start; the server does not recompute it.
+    out = json.loads(_send(pg, world["token_a"], packet, ok=True))
+    recap = out["recaps"][0]["recap_id"]
+    started = pg.value(
+        f"select to_char(started_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS') from public.matches where id = '{recap}';"
+    )
+    assert started == "2026-12-13 20:00:00.250"
+
+
+def test_bad_token_version_scope_and_reused_invite_are_refused(
+    pg: Postgres, world: dict[str, Any]
+) -> None:
+    good = constructed_packet(world["a"], status="final", opponent=A_OPPONENT, killer=A_KILLER)
+    assert "invalid device token" in pg.fails(
+        f"select public.sync_ingest('wld_constructed', {_q(good)}::jsonb);", role="anon"
+    )
+    v2 = json.loads(good) | {"schema_version": 2}
+    assert "schema_version" in pg.fails(
+        f"select public.sync_ingest({_q(world['token_a'])}, {_q(json.dumps(v2))}::jsonb);",
+        role="anon",
+    )
+    no_scope = json.loads(good) | {"scopes": ["gear_talents"]}
+    assert "scope matches" in pg.fails(
+        f"select public.sync_ingest({_q(world['token_a'])}, {_q(json.dumps(no_scope))}::jsonb);",
+        role="anon",
+    )
+    bad_kind = json.loads(good)
+    bad_kind["items"][0]["kind"] = "raid"
+    pg.fails(
+        f"select public.sync_ingest({_q(world['token_a'])}, {_q(json.dumps(bad_kind))}::jsonb);",
+        role="anon",
+    )
+    code = pg.value("select public.create_invite();", role="authenticated", uid=PLAYER_B)
+    pg.value(f"select public.redeem_invite({_q(code)});", role="anon")
+    assert "invalid invite" in pg.fails(f"select public.redeem_invite({_q(code)});", role="anon")
+    assert "sign in" in pg.fails("select public.create_invite();", role="authenticated")
+
+
+def test_anon_cannot_call_the_helpers_or_create_invites(
+    pg: Postgres, world: dict[str, Any]
+) -> None:
+    for call in (
+        "public._secret_hash('x')",
+        "public._new_secret('x')",
+        "public.create_invite()",
+        "public._packet_time('2026-12-13T20:00:00Z')",
+        "public._valid_classes('[]')",
+        "public._valid_team_score(null)",
+        "public._is_count('1')",
+    ):
+        assert "permission denied" in pg.fails(f"select {call};", role="anon")
+
+
+def test_definer_functions_pin_search_path(pg: Postgres) -> None:
+    rows = pg.value(
+        "select proname || ':' || coalesce(array_to_string(proconfig, ','), '') from pg_proc p"
+        " join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and prosecdef"
+        " order by proname;"
+    ).splitlines()
+    assert rows == [
+        'create_invite:search_path=""',
+        'public_recap:search_path=""',
+        'redeem_invite:search_path=""',
+        'sync_ingest:search_path=""',
+    ]
+
+
+def test_deleting_a_player_removes_every_row(pg: Postgres, world: dict[str, Any]) -> None:
+    # Two more constructed players, so this test leaves A and B to the others.
+    c_id, d_id = str(uuid.uuid4()), str(uuid.uuid4())
+    pg.run(f"insert into auth.users (id) values ('{c_id}'), ('{d_id}');")
+    for player, name in ((c_id, "Constructedc"), (d_id, "Constructedd")):
+        me = CharacterRef(name=name, realm="Constructed Realm", region="us")
+        packet = constructed_packet(
+            me, status="final", opponent="Constructedfoe", killer="Constructedk"
+        )
+        _ingest(pg, _login(pg, player), packet)
+        pg.run(
+            f"insert into public.invites (player_id, code_hash) values ('{player}', '{'e' * 63}{name[-1]}');"
+        )
+
+    def remaining(player: str) -> dict[str, str]:
+        found = {}
+        for table in TABLES:
+            owner = "id" if table == "players" else "player_id"
+            found[table] = pg.value(
+                f"select count(*) from public.{table} where {owner} = '{player}';"
+            )
+        return found
+
+    assert all(count != "0" for count in remaining(c_id).values())
+    # The player deletes their own account row: everything cascades.
+    pg.run(f"delete from public.players where id = '{c_id}';", role="authenticated", uid=c_id)
+    assert set(remaining(c_id).values()) == {"0"}
+    # Deleting the auth user (unlinking Battle.net) cascades too.
+    assert all(count != "0" for count in remaining(d_id).values())
+    pg.run(f"delete from auth.users where id = '{d_id}';")
+    assert set(remaining(d_id).values()) == {"0"}
+    assert pg.value(f"select count(*) from public.players where id = '{PLAYER_A}';") == "1"
+
+
+def test_ci_pulls_the_pinned_image() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert f"run: docker pull {IMAGE}\n" in workflow
+    assert "@sha256:" in IMAGE
+
+
+@pytest.mark.parametrize("class_name", ["warrior", "Warrior", "W", "<b>"])
+def test_constructed_bad_snapshot_class_is_refused(
+    pg: Postgres, world: dict[str, Any], class_name: str
+) -> None:
+    packet = _raw_packet("Constructedbadclass")
+    packet["items"][1]["class_name"] = class_name
+    _send(pg, world["token_a"], packet, ok=False)
+    assert (
+        pg.value("select count(*) from public.characters where name = 'Constructedbadclass';")
+        == "0"
+    )
+
+
+@pytest.mark.parametrize("map_name", ["Vallée d'Alterac", "전쟁노래 협곡"])
+def test_constructed_localized_map_names_are_taken(
+    pg: Postgres, world: dict[str, Any], map_name: str
+) -> None:
+    name = "Constructedlocale" + ("a" if map_name.startswith("V") else "b")
+    out = json.loads(_send(pg, world["token_a"], _raw_packet(name, map_name=map_name), ok=True))
+    recap = out["recaps"][0]["recap_id"]
+    assert pg.value(f"select map_name from public.matches where id = '{recap}';") == map_name
+
+
+GOOD_ITEM: dict[str, Any] = {"slot": "head", "item_id": 1, "enchant_id": None, "gem_ids": []}
+GEAR_SLOTS = [
+    "head",
+    "neck",
+    "shoulder",
+    "shirt",
+    "chest",
+    "waist",
+    "legs",
+    "feet",
+    "wrist",
+    "hands",
+    "finger1",
+    "finger2",
+    "trinket1",
+    "trinket2",
+    "back",
+    "main_hand",
+    "off_hand",
+    "ranged",
+    "tabard",
+]
+
+
+def _snapshot_packet(name: str, **over: Any) -> dict[str, Any]:
+    packet = _raw_packet(name)
+    packet["scopes"] = ["matches", "gear_talents", "binds_macros"]
+    packet["items"][1].update(over)
+    return packet
+
+
+@pytest.mark.parametrize(
+    ("label", "over"),
+    [
+        ("constructed-gear-text", {"gear": "invalid"}),
+        ("constructed-gear-object", {"gear": {"head": 1}}),
+        ("constructed-gear-item-text", {"gear": ["invalid"]}),
+        ("constructed-gear-unknown-slot", {"gear": [GOOD_ITEM | {"slot": "finger"}]}),
+        ("constructed-gear-repeated-slot", {"gear": [GOOD_ITEM, GOOD_ITEM]}),
+        ("constructed-gear-zero-item", {"gear": [GOOD_ITEM | {"item_id": 0}]}),
+        ("constructed-gear-word-item", {"gear": [GOOD_ITEM | {"item_id": "sword"}]}),
+        ("constructed-gear-negative-enchant", {"gear": [GOOD_ITEM | {"enchant_id": -1}]}),
+        ("constructed-gear-five-gems", {"gear": [GOOD_ITEM | {"gem_ids": [1, 2, 3, 4, 5]}]}),
+        ("constructed-gear-zero-gem", {"gear": [GOOD_ITEM | {"gem_ids": [0]}]}),
+        ("constructed-gear-gem-text", {"gear": [GOOD_ITEM | {"gem_ids": "1,2"}]}),
+        ("constructed-gear-gem-object", {"gear": [GOOD_ITEM | {"gem_ids": [{"id": 1}]}]}),
+        (
+            "constructed-gear-20-items",
+            {"gear": [GOOD_ITEM | {"slot": s} for s in GEAR_SLOTS] + [GOOD_ITEM]},
+        ),
+        ("constructed-talents-markup", {"talents": "<b>x</b>"}),
+        ("constructed-talents-too-long", {"talents": "a" * 513}),
+        ("constructed-talents-empty", {"talents": ""}),
+        ("constructed-talents-number", {"talents": 5}),
+        ("constructed-binds-text", {"binds": "64"}),
+        (
+            "constructed-binds-word-count",
+            {"binds": {"binds": "not-a-count", "account_macros": 0, "character_macros": 0}},
+        ),
+        (
+            "constructed-binds-negative",
+            {"binds": {"binds": -1, "account_macros": 0, "character_macros": 0}},
+        ),
+        (
+            "constructed-binds-too-many",
+            {"binds": {"binds": 1000001, "account_macros": 0, "character_macros": 0}},
+        ),
+        ("constructed-binds-missing-key", {"binds": {"binds": 1, "account_macros": 0}}),
+        ("constructed-level-zero", {"level": 0}),
+        ("constructed-level-text", {"level": "high"}),
+    ],
+)
+def test_constructed_bad_snapshot_shape_is_refused(
+    pg: Postgres, world: dict[str, Any], label: str, over: dict[str, Any]
+) -> None:
+    name = "Constructedbadsnap"
+    _send(pg, world["token_a"], _snapshot_packet(name, **over), ok=False)
+    assert pg.value(f"select count(*) from public.characters where name = '{name}';") == "0"
+
+
+def test_constructed_snapshot_is_rebuilt_from_typed_fields(
+    pg: Postgres, world: dict[str, Any]
+) -> None:
+    name = "Constructedsnapok"
+    gear = [GOOD_ITEM | {"slot": s, "enchant_id": 0, "gem_ids": [7]} for s in GEAR_SLOTS]
+    gear[0] = gear[0] | {"tooltip": A_OPPONENT}  # constructed extra key: stripped
+    binds = {"binds": 64, "account_macros": 3, "character_macros": 9, "note": A_OPPONENT}
+    packet = _snapshot_packet(name, gear=gear, binds=binds, talents="AbC+/=._:-09", extra=A_KILLER)
+    _send(pg, world["token_a"], packet, ok=True)
+    stored = json.loads(
+        pg.value(f"select snapshot::text from public.characters where name = '{name}';")
+    )
+    assert set(stored) == {
+        "type",
+        "character",
+        "taken_at",
+        "level",
+        "class_name",
+        "gear",
+        "talents",
+        "binds",
+    }
+    assert len(stored["gear"]) == 19 and set(stored["gear"][0]) == {
+        "slot",
+        "item_id",
+        "enchant_id",
+        "gem_ids",
+    }
+    assert stored["binds"] == {"binds": 64, "account_macros": 3, "character_macros": 9}
+    assert stored["talents"] == "AbC+/=._:-09"
+    text = json.dumps(stored)
+    assert A_OPPONENT not in text and A_KILLER not in text
+    # The column's check holds the shape even for the owner role.
+    error = pg.fails(
+        "update public.characters set snapshot = jsonb_set(snapshot, '{gear}', '\"invalid\"')"
+        f" where name = '{name}';"
+    )
+    assert "check" in error.lower()
