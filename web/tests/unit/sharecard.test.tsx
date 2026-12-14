@@ -81,7 +81,7 @@ describe("the share card's content", () => {
 
 describe("card text", () => {
   it("shows a control or bidi character as its code, never applies it", () => {
-    expect(cardText("Tinker‮spark")).toBe("Tinker[U+202E]spark");
+    expect(cardText("Tinker\u202espark")).toBe("Tinker[U+202E]spark");
     expect(cardText("a\u0007b c")).toBe("a[U+0007]b[U+2028]c");
   });
 
@@ -90,7 +90,7 @@ describe("card text", () => {
     expect(cardText("Варсонг")).toBe("???????");
     expect(cardText("戦場")).toBe("??");
     expect(cardText("🔥")).toBe("?");
-    for (const ch of cardText("x‮y Варсонг 🔥 Łódź")) {
+    for (const ch of cardText("x\u202ey Варсонг 🔥 Łódź")) {
       expect(fontHas(ch.codePointAt(0) ?? 0)).toBe(true);
     }
   });
