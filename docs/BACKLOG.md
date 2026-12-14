@@ -5669,3 +5669,68 @@ Opened 2026-12-13 by owner decision in session ("build as much new stuff as you 
 `char twink` on the web: for each slot, the gap to the bracket's best, where to get the item, and its level or quest gate, with ForeverTwinking links. It is built from the gear in a synced packet, or from a lookup with Blizzard's API (cached 30 days, with the fetch time shown).
 
 **Acceptance:** page tests on fixtures, plus a test that marks a field missing from the API as missing.
+
+## [ ] M26-11 — Report sync: the local reports, privately on the site
+**Size:** M · **Depends on:** M26-05, M26-07 · **ADR:** 0050 (amendment of 2026-12-14)
+
+**The scope:** a fourth sync scope, `reports`. With it, `wowlab sync` sends the `--json` report of each allowlisted read command for each opted-in character:
+- `char show`, `char gear`, `char spells`, `char simc`, `char pvp` and `char history`;
+- `talents char`;
+- `binds list`, `binds coach` and `macros list`/`check`;
+- `addons list`, `check`, `scan`, `errors`, `usage` and `crashes`;
+- `log practice-trends`;
+- `market history`;
+- `state plan`;
+- `snap list`;
+- `doctor`.
+
+**The crew book never goes up** (ADR-0036; ADR-0050 decision 6), and neither does anything carrying account-level identifiers, which stay redacted as in ADR-0032.
+
+**Storage:** reports go into a `reports` table (player_id, character_id, kind, schema version, body jsonb capped at 512 KiB, synced_at), private to the uploader under RLS.
+
+**Generated types:** `scripts/gen_sync_schema.py` also writes `web/src/generated/reports.ts` from the report Pydantic models.
+
+**Acceptance:**
+- an allowlist test;
+- a redaction test;
+- an RLS test showing the table is private;
+- the generated types under `--check`;
+- reviewed also by `security-reviewer`.
+
+## [ ] M26-12 — Web parity: the character page
+**Size:** L · **Depends on:** M26-04, M26-11
+
+`/c/[id]` for the signed-in player's own characters, matching the local Character tab from synced reports:
+- banner, paperdoll gear (Wowhead icons from wow.zamimg.com) and twink gaps;
+- talents, spells and the codex (printable);
+- the SimulationCraft text with Copy, Today and notes (read-only), links, and the Timeline.
+
+Each panel says when its report was synced. Built on fixture reports produced by running the CLI on the repo's captured install.
+
+**Acceptance:** Playwright on fixtures, on phone and desktop. Panels with no synced report say so.
+
+## [ ] M26-13 — Web parity: keybinds and macros
+**Size:** L · **Depends on:** M26-04, M26-11
+
+**What it shows:** the keyboard map with modifier layers, macros, `macros check` findings, the coach's findings, and macros on no action bar. Edits (bind, unbind, swap, macro text) build a **proposal file** the player downloads and applies with `wowlab char proposal --apply` (or the companion). The site never writes to the player's machine (ADR-0050 decision 9).
+
+**Acceptance:** Playwright on fixtures, plus a test that a downloaded proposal validates against the proposal schema.
+
+## [ ] M26-14 — Web parity: addons
+**Size:** M · **Depends on:** M26-04, M26-11
+
+**What it shows:** the addons table with status chips, size and last-changed date, Issues, scan findings, errors and resource use, crashes, and update availability (from GitHub releases, shown and linked). Install, update, enable/disable and backup stay local actions; the page shows the exact command for each.
+
+**Acceptance:** Playwright on fixtures.
+
+## [ ] M26-15 — Web parity: practice, history and economy
+**Size:** M · **Depends on:** M26-04, M26-11
+
+**What it shows:**
+- practice trends and goals;
+- the season view from synced matches: win rate by battleground, bracket and class matchup;
+- Economy price history and sudden moves, from `market history` reports;
+- desired-state drift from `state plan`;
+- snapshots and backups (`snap list`) as a read-only list.
+
+**Acceptance:** Playwright on fixtures.
