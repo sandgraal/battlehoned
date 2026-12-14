@@ -5948,15 +5948,20 @@ Each panel says when its report was synced. Built on fixture reports produced by
 **Why:** a harness, docs or `web/` pull request waits about 80 minutes on Python tests that cannot see its change.
 
 **What:** in `.github/workflows/ci.yml`, beside `docs_only`, add an output for "no Python surface". ADR-0052 decision 1 defines it: no change under `lab/`, `scripts/`, `tests/`, `pyproject.toml`, `uv.lock`, the Makefile or `.github/`, and no doc a test reads.
-- When it is true, the "Lint, typecheck, tests" job runs only `make lint` and `pytest tests/repo tests/harness tests/scripts`. It reports a genuine SUCCESS under the same name, never skipped.
+- When it is true, the "Lint, typecheck, tests" job runs only `make lint` and the narrow test set. It reports a genuine SUCCESS under the same name, never skipped.
+- The narrow test set is every test that reads a path outside the Python surface:
+  - `tests/repo`, `tests/harness`, `tests/scripts` and `tests/web`, with the Postgres service the migration test needs;
+  - any test elsewhere found by grep to read `web/`, `.claude/`, `AGENTS.md` or `CLAUDE.md`, for example `lab/core/tests/test_sync*.py`, `test_filemap.py` and `test_ui_parity.py`.
+
+  Keep the list in one place, and pin it with a test that fails when a test outside it starts reading those paths, like `tests/repo/test_doc_tests_filter.py`.
 - A failure of the filter runs the full suite (`!cancelled()`, as today).
 - A push to `main` always takes the full path.
 - Pin the paths and the push rule with a test under `tests/repo/`, like `test_push_runs_everything.py`.
 
 **Acceptance:**
-- the test pins the filter;
-- a harness-only test PR shows the narrow job green in minutes, and a `lab/` PR still runs everything (links to both runs);
-- `scripts/wait_checks.py` exits 0 on the narrow run;
+- the tests pin the filter and the narrow set;
+- a harness-only PR and a `web/`-only PR each show the narrow job green in minutes, and a `lab/` PR still runs everything (links to all three runs);
+- the shepherd's CI wait (`scripts/wait_checks.py`, from #902) exits 0 on the narrow run;
 - reviewed by `security-reviewer` (`.github/`).
 
 ## [ ] M26-34 — Pull requests run the core plus the areas they touch
