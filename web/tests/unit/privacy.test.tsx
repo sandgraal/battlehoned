@@ -5,7 +5,9 @@ import { PublicRecapView } from "@/components/PublicRecapView";
 import { demoSource, demoSummaries } from "@/lib/data";
 import { toPublicRecap } from "@/lib/privacy";
 import type { MatchSummary } from "@/lib/types";
-import { parsePublicRecap } from "@/lib/validate";
+import { publicRecapFromRow } from "@/lib/validate";
+
+import { constructedRow } from "./rows";
 
 // ADR-0050 decision 7: a public recap shows the player's own figures and
 // class-level counts, never another player's name.
@@ -60,12 +62,35 @@ describe("public recap privacy", () => {
   });
 
   it("a database row that leaks names is cut back to the allowlist", () => {
-    // Constructed: a public view that wrongly exposes the full summary.
+    // Constructed: a public_recap row that wrongly carries the private
+    // summary, the opponent list and the killers.
     const m = matches[0];
     if (!m) throw new Error("no fixtures");
-    const leaky = { ...toPublicRecap(m), opponents: m.opponents, killed_by: m.killed_by };
-    const json = JSON.stringify(parsePublicRecap(leaky));
+    const leaky = {
+      ...constructedRow(),
+      summary: m,
+      opponents: m.opponents,
+      killers: m.killed_by,
+      killed_by: m.killed_by,
+    };
+    const recap = publicRecapFromRow(leaky);
+    const json = JSON.stringify(recap);
     for (const name of names) expect(json).not.toContain(name);
+    const html = renderToStaticMarkup(<PublicRecapView recap={recap} />);
+    for (const name of names) expect(html).not.toContain(name);
+  });
+
+  it("an unclaimed character's recap shows no name, only class and level", () => {
+    const recap = publicRecapFromRow({
+      ...constructedRow(),
+      character_name: null,
+      character_class: "Mage",
+    });
+    expect(recap.player.name).toBeNull();
+    const html = renderToStaticMarkup(<PublicRecapView recap={recap} />);
+    expect(html).toContain("An unclaimed character");
+    expect(html).toContain("level 29 Mage");
+    expect(html).not.toContain("Tinkerspark");
   });
 
   it("an unknown or malformed id finds nothing", async () => {

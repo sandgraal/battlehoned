@@ -30,6 +30,8 @@ npx playwright test         # smoke tests against `next start`
 With `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` both
 set (in `web/.env.local`, gitignored, or Vercel's environment), the site reads
 Supabase with the publishable key, so row-level security decides every read.
+A public recap is read only through the `public_recap(recap_id uuid)`
+function, one recap by its random id; recaps cannot be listed.
 With either unset it renders the constructed demo data in `fixtures/` and says
 so in a banner on every page. Both are `NEXT_PUBLIC_` values, which Next
 inlines at build time: change them, then rebuild.

@@ -1,10 +1,10 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 import demoMatches from "../../fixtures/matches.json";
 import { buildHistory, type History } from "./history";
 import { toPublicRecap } from "./privacy";
 import type { MatchSummary, PublicRecap } from "./types";
-import { parseMatchSummary, parsePublicRecap } from "./validate";
+import { parseMatchSummary, publicRecapFromRow } from "./validate";
 
 /**
  * Where the site reads its data from.
@@ -16,8 +16,9 @@ import { parseMatchSummary, parsePublicRecap } from "./validate";
  * - `demo`: either is unset. Pages render from the constructed fixtures in
  *   `web/fixtures/` and say so.
  *
- * The table and view names (`public_recaps`) are this ticket's assumption;
- * M26-05 owns the schema and the swap is local to this file.
+ * The database side is M26-05's: a public recap is read only through the
+ * security-definer function `public_recap(recap_id uuid)`; its view is not
+ * granted, so nobody can list recaps.
  */
 
 export type DataMode = "demo" | "supabase";
@@ -88,31 +89,50 @@ export function demoSource(): DataSource {
 
 // ─── supabase ───────────────────────────────────────────────────────────────
 
-const PUBLIC_COLUMNS =
-  "match_id,status,map,bracket,result,started_at,duration_s,player,stats,killed_by,classes,opponent_count";
+/**
+ * The part of the database the site calls, typed for supabase-js. M26-05's
+ * generated database types replace it.
+ */
+export interface Database {
+  public: {
+    Tables: Record<string, never>;
+    Views: Record<string, never>;
+    Functions: {
+      public_recap: { Args: { recap_id: string }; Returns: Record<string, unknown>[] };
+    };
+    Enums: Record<string, never>;
+    CompositeTypes: Record<string, never>;
+  };
+}
+
+/** A database recap id: the matches row's random UUID, the share id. */
+export function isRecapUuid(id: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+}
 
 export function supabaseSource(
   config: SupabaseConfig,
-  client: ReturnType<typeof createClient> = createClient(config.url, config.publishableKey, {
+  client: SupabaseClient<Database> = createClient<Database>(config.url, config.publishableKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   }),
 ): DataSource {
   return {
     mode: "supabase",
     async getPublicRecap(id) {
-      if (!isRecapId(id)) return null;
-      const { data, error } = await client
-        .from("public_recaps")
-        .select(PUBLIC_COLUMNS)
-        .eq("match_id", id)
-        .maybeSingle();
-      if (error) throw new Error(`public_recaps: ${error.message}`);
-      // Untyped until M26-05's schema lands, so read as unknown and checked.
-      const row: unknown = data;
-      if (row === null || row === undefined) return null;
-      // Rebuilt from an allowlist: a column the view should not expose is
-      // dropped here as well (ADR-0050 decision 7).
-      return parsePublicRecap(row);
+      // The function takes a uuid; anything else would only be a database
+      // error, so it is never sent.
+      if (!isRecapUuid(id)) return null;
+      // Recaps are not listable: the only public read is this function, one
+      // recap by its random id.
+      const { data, error } = await client.rpc("public_recap", { recap_id: id });
+      if (error) throw new Error(`public_recap: ${error.message}`);
+      const rows: unknown = data;
+      if (rows === null || rows === undefined) return null;
+      const first: unknown = Array.isArray(rows) ? rows[0] : rows;
+      if (first === null || first === undefined) return null;
+      // Rebuilt from an allowlist: a column the function should not return
+      // is dropped here as well (ADR-0050 decision 7).
+      return publicRecapFromRow(first);
     },
     getHistory() {
       // No session exists until Battle.net sign-in (M26-09); nothing private

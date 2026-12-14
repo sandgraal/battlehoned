@@ -9,6 +9,25 @@ import {
 } from "@/lib/format";
 import type { PublicRecap } from "@/lib/types";
 
+/** "level 29 Mage · Alliance · bracket 20-29 · 19:02", leaving out what is missing. */
+function subtitle(recap: PublicRecap): string {
+  const { player } = recap;
+  const who = [
+    player.level !== null ? `level ${player.level}` : null,
+    player.class !== null ? className(player.class) : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return [
+    who || null,
+    player.faction,
+    recap.bracket !== null ? `bracket ${recap.bracket}` : null,
+    formatDuration(recap.duration_s),
+  ]
+    .filter((part): part is string => Boolean(part))
+    .join(" · ");
+}
+
 /**
  * The public recap. It takes a `PublicRecap` and nothing else, so it has no
  * opponent name to show: the player's own figures and class-level counts only
@@ -28,12 +47,14 @@ export function PublicRecapView({ recap }: { recap: PublicRecap }) {
           <ResultTag result={recap.result} /> <span className="recap-map">{recap.map}</span>
         </h1>
         <p className="recap-sub">
-          <span className={classColor(player.class)}>{player.name}</span>
-          <span className="muted">
-            {" "}
-            · level {player.level} {className(player.class)} · {player.faction} · bracket{" "}
-            {recap.bracket} · {formatDuration(recap.duration_s)}
-          </span>
+          {player.name !== null ? (
+            <span className={player.class ? classColor(player.class) : undefined}>
+              {player.name}
+            </span>
+          ) : (
+            <span data-testid="unclaimed">An unclaimed character</span>
+          )}
+          <span className="muted">{` · ${subtitle(recap)}`}</span>
         </p>
         {recap.status === "provisional" ? (
           <p className="note">
@@ -68,8 +89,13 @@ export function PublicRecapView({ recap }: { recap: PublicRecap }) {
       <div className="grid-2">
         <section aria-labelledby="deaths" className="panel">
           <h2 id="deaths">How you died</h2>
-          {recap.killed_by.length === 0 ? (
-            <p className="muted">You did not die this match.</p>
+          {recap.stats.deaths === 0 ? (
+            <p className="muted">No deaths this match.</p>
+          ) : recap.killed_by.length === 0 ? (
+            <p className="muted">
+              {recap.stats.deaths} {recap.stats.deaths === 1 ? "death" : "deaths"}. Who landed each
+              killing blow is shown only to the player who played the match.
+            </p>
           ) : (
             <ol className="timeline">
               {recap.killed_by.map((d, i) => (

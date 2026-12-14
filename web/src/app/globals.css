@@ -278,7 +278,8 @@ main.wrap {
   color: var(--loss);
 }
 
-.result-draw {
+.result-draw,
+.result-unknown {
   color: var(--draw);
 }
 

@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `${resultLabel(recap.result)} in ${recap.map}`;
   // The card text holds the player's own figures only, like the page.
   const description =
-    `${recap.player.name}: ${formatNumber(recap.stats.damage)} damage, ` +
+    `${recap.player.name ?? "An unclaimed character"}: ${formatNumber(recap.stats.damage)} damage, ` +
     `${formatNumber(recap.stats.healing)} healing, ${recap.stats.killing_blows} killing blows, ` +
     `${recap.stats.deaths} deaths.`;
   const base = await origin();

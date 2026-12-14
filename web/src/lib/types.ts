@@ -9,7 +9,7 @@
  */
 
 /** The battleground's outcome for the player's side. */
-export type MatchResult = "win" | "loss" | "draw";
+export type MatchResult = "win" | "loss" | "draw" | "unknown";
 
 /**
  * Provisional while the exit ZONE_CHANGE has not reached the log; final once
@@ -105,20 +105,36 @@ export interface PublicDeath {
 }
 
 /**
+ * The character on a public recap. Every field may be missing: the database's
+ * public recap leaves the name out for a character nobody has claimed, and
+ * does not carry every field the full summary has.
+ */
+export interface PublicPlayer {
+  /** Null for an unclaimed character: the page says "an unclaimed character". */
+  name: string | null;
+  realm: string | null;
+  class: ClassToken | null;
+  faction: Faction | null;
+  level: number | null;
+}
+
+/**
  * A recap as a public page or share card may show it: the player's own
  * figures and class-level counts only. No field here can hold another
- * player's name; `toPublicRecap` builds it field by field.
+ * player's name; `toPublicRecap` and `publicRecapFromRow` build it field by
+ * field.
  */
 export interface PublicRecap {
   match_id: string;
   status: RecapStatus;
   map: string;
-  bracket: string;
+  bracket: string | null;
   result: MatchResult;
   started_at: string;
   duration_s: number;
-  player: PlayerRef;
+  player: PublicPlayer;
   stats: PlayerStats;
+  /** Empty when the source keeps who killed the player private. */
   killed_by: PublicDeath[];
   classes: ClassRecord[];
   /** How many opponents the summary names; the count only. */

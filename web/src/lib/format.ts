@@ -39,7 +39,16 @@ export function formatRate(rate: number): string {
 }
 
 export function resultLabel(result: MatchResult): string {
-  return result === "win" ? "Victory" : result === "loss" ? "Defeat" : "Draw";
+  switch (result) {
+    case "win":
+      return "Victory";
+    case "loss":
+      return "Defeat";
+    case "draw":
+      return "Draw";
+    case "unknown":
+      return "Result unknown";
+  }
 }
 
 /** ISO 8601 → "13 Dec 2026, 21:04 UTC", fixed to UTC so the page is stable. */
