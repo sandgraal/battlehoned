@@ -1156,6 +1156,12 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - **Decision 9 is widened: the companion pulls plans.** A signed-in player may press **Apply on my PC** on the site, which queues the plan (a bind layout, a macro edit, an addon set, a profile, a proposal file) in their own account. The companion and the CLI (`wowlab sync apply`) fetch pending plans with an outgoing request only. Each plan is shown on the player's machine and needs the player's confirmation there, with the client closed, before the local tool applies it through `guard`, with a snapshot first and undo (L2). Nothing on the player's machine listens for the site, and a plan never applies without that local confirmation. Plans expire after 24 hours and are private to their owner under RLS.
 - **Decision 12's asset rule is kept:** extracted game assets are never served from the site.
 
+**Amendment (2026-12-14, M26-11; owner decision in session: "Keep it synced", answering whether report sync should keep sending `char pvp` or keep it local; Accepted 2026-12-14; the status edit was made by the conductor on the owner's explicit instruction):** with the opt-in `reports` scope, report sync may send the `char pvp` report. That report is the account's match tallies and fights read from the crew database, with opponent names. This is the owner deciding otherwise under the consequence "the crew book stays off the site … unless the owner decides otherwise", for these match records only. Unchanged:
+- The crew book's ratings and notes (ADR-0036) are never sent.
+- Opponent names stay private to the uploader (decision 7).
+- Nothing is sent without the `reports` scope.
+- `wowlab`'s network disclosure says all of this before the player opts in.
+
 ---
 
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`
