@@ -273,7 +273,7 @@ jobs:
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.no_python_surface == 'true'
         run: |
           mapfile -t narrow < <(grep -v -E '^[[:space:]]*(#|$)' .github/narrow-tests.txt)
-          uv run --frozen pytest -q -n auto --dist worksteal -m "not live and not serial" -- "${narrow[@]}"
+          uv run --frozen pytest -q -n auto --dist worksteal -m "not live and not serial" "${narrow[@]}"
       - name: wowlab --version
         if: needs.changes.result != 'success' || (needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.no_python_surface != 'true')
         run: uv run --frozen wowlab --version

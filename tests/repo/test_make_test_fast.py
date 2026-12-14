@@ -146,7 +146,7 @@ CI_PYTEST = {
         ["-q", *GATE_SERIAL_TESTS],
         # The narrow set of a PR with no Python surface (M26-33): the paths come
         # from .github/narrow-tests.txt (tests/repo/test_narrow_ci.py).
-        ["-q", "-n", "auto", "--dist", "worksteal", "-m", PARALLEL, "--", "${narrow[@]}"],
+        ["-q", "-n", "auto", "--dist", "worksteal", "-m", PARALLEL, "${narrow[@]}"],
         ["-q", "tests/repo/test_bidi_controls.py"],
     ],
     "harness": [["-q", "tests/harness"]],
