@@ -9,12 +9,12 @@ game's text: printed only through `_say`, which escapes control characters;
 """
 
 from collections.abc import Sequence
-from typing import Annotated
+from typing import Annotated, NamedTuple
 
 import pydantic
 import typer
 
-from wowlab_core import combatlog, labaddon, layout, recap, region, worldpvp
+from wowlab_core import combatlog, install, labaddon, layout, recap, region, worldpvp
 from wowlab_core.cli._cmd_live import _live_book
 from wowlab_core.cli._cmd_log import _logs_dir
 from wowlab_core.cli._common import (
@@ -194,51 +194,37 @@ def _recap_pick(last: bool, number: int | None) -> int | None:
     return 1 if last else number
 
 
-@app.command("recap", short_help="Your battlegrounds from the combat log, newest first.")
-@_handled
-def recap_command(
-    last: Annotated[
-        bool, typer.Option("--last", help="Show the newest match alone, in full.")
-    ] = False,
-    number: Annotated[
-        int | None,
-        typer.Option(
-            "--match",
-            metavar="N",
-            help="Show match N of the list alone, in full (1 is the newest).",
-            show_default=False,
-        ),
-    ] = None,
-    account: AccountOpt = None,
-    root: RootOpt = None,
-    flavor: FlavorOpt = None,
-    json_out: JsonOpt = False,
-    notes_out: NotesOpt = False,
-) -> None:
-    """The battlegrounds and arenas the combat logs show, newest first: the
-    map, how long, the result from the crew book's scoreboard, your damage,
-    healing, killing blows and deaths, and whether the recap is provisional
-    (the line leaving the match is not in the log yet) or final. With --last
-    or --match N, one match in full: who killed you, with what and when,
-    your record against each opponent and each class. Reads only.
+class _RecapFound(NamedTuple):
+    """What `_recap_found` read: the matches, newest first; why there are
+    none (None when there are some); the logs left unread; and what the
+    report names besides: how many characters are yours, how many logs
+    were read, and the region."""
 
-    \f
-    JSON: RecapReport."""
-    shown = _recap_pick(last, number)
-    inst, chosen, lay = _open_char(root, flavor, account)
-    acct = _select_account(lay, account)
+    found: list[recap.RecapMatch]
+    words: str | None
+    unread: list[str]
+    characters: int
+    logs: int
+    region: str | None
+
+
+def _recap_found(
+    inst: install.Install, chosen: install.Flavor, lay: layout.Layout, account: str
+) -> _RecapFound:
+    """Every match the flavor's combat logs show for the account: what
+    `wowlab recap` lists and `wowlab sync` sends (M26-07)."""
     # Imported here, as `live recap` does: only `crew` loads the crew
     # database's module until it is needed.
     from wowlab_core import crewdb
     from wowlab_core.cli._cmd_crew import _owner_guids
 
-    owners, _without = _owner_guids(lay, acct.folder)
+    owners, _without = _owner_guids(lay, account)
     folder = _logs_dir(lay)
     logs = combatlog.find_logs(folder)[-_RECAP_MAX_LOGS:] if folder is not None else []
-    book = _live_book(lay, acct.folder)
+    book = _live_book(lay, account)
     second = layout.has_second_names(lay)
     try:
-        pvp_maps = crewdb.world_maps(chosen.folder, acct.folder)
+        pvp_maps = crewdb.world_maps(chosen.folder, account)
     except crewdb.CrewDbError:
         pvp_maps = set()
     pvp_maps |= {m.map_id for m in book.matches if m.map_id is not None}
@@ -272,7 +258,7 @@ def recap_command(
             is_pvp=is_pvp,
             book=book.matches,
             players=players,
-            characters=_recap_characters(lay, acct.folder),
+            characters=_recap_characters(lay, account),
             region=where,
             book_region=book_region,
             second_names=second,
@@ -281,6 +267,45 @@ def recap_command(
         )
         if not found:
             words = "The combat logs show no battleground or arena."
+    shown_region = where or (region.region_of(book_region) if book_region else None)
+    return _RecapFound(found, words, unread, len(owners), len(logs), shown_region)
+
+
+@app.command("recap", short_help="Your battlegrounds from the combat log, newest first.")
+@_handled
+def recap_command(
+    last: Annotated[
+        bool, typer.Option("--last", help="Show the newest match alone, in full.")
+    ] = False,
+    number: Annotated[
+        int | None,
+        typer.Option(
+            "--match",
+            metavar="N",
+            help="Show match N of the list alone, in full (1 is the newest).",
+            show_default=False,
+        ),
+    ] = None,
+    account: AccountOpt = None,
+    root: RootOpt = None,
+    flavor: FlavorOpt = None,
+    json_out: JsonOpt = False,
+    notes_out: NotesOpt = False,
+) -> None:
+    """The battlegrounds and arenas the combat logs show, newest first: the
+    map, how long, the result from the crew book's scoreboard, your damage,
+    healing, killing blows and deaths, and whether the recap is provisional
+    (the line leaving the match is not in the log yet) or final. With --last
+    or --match N, one match in full: who killed you, with what and when,
+    your record against each opponent and each class. Reads only.
+
+    \f
+    JSON: RecapReport."""
+    shown = _recap_pick(last, number)
+    inst, chosen, lay = _open_char(root, flavor, account)
+    acct = _select_account(lay, account)
+    got = _recap_found(inst, chosen, lay, acct.folder)
+    found, words, unread = got.found, got.words, got.unread
     total = len(found)
     listed: Sequence[recap.RecapMatch] = found
     if shown is not None and total:
@@ -300,12 +325,12 @@ def recap_command(
     report = RecapReport(
         flavor_folder=chosen.folder,
         account=acct.folder,
-        characters=len(owners),
-        logs=len(logs),
+        characters=got.characters,
+        logs=got.logs,
         shown=shown,
         total=total,
         matches=list(listed),
-        region=where or (region.region_of(book_region) if book_region else None),
+        region=got.region,
         words=words,
         unread=unread,
         lines=lines,

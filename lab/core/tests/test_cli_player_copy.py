@@ -743,6 +743,17 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
         ["mcp", "log"],
         ["mcp", "allow", "crew"],
         ["mcp", "deny", "crew"],
+        # M26-07: the companion site's sync, with no site set and no login in
+        # the sandbox: every leaf says what it did or why it did nothing, and
+        # nothing goes over the network (login refuses before asking).
+        ["sync", "config"],
+        ["sync", "scopes"],
+        ["sync", "log"],
+        ["sync", "pause"],
+        ["sync", "resume"],
+        ["sync", "logout"],
+        ["sync", "login", "wli_" + "0" * 64],
+        ["sync", "--dry-run"],
         ["snap", "diff", "{A}", "{B}"],
         # M16-04: the archive is written outside the install, then read back
         # (the store already holds it, so the import adds nothing).

@@ -488,7 +488,8 @@ def _open_gamedata() -> Iterator[gamedata.GameData]:
     Blizzard's profile API, ADR-0040 (2), `artsgdb`, SteamGridDB's art,
     ADR-0041 (2), and `addonfetch` with its first reader `addongithub`, the
     addon sites, asked by `addonupdates`, and `addonarchive`, the addon
-    archive download, ADR-0043). Tests replace this with
+    archive download, ADR-0043, and `sync`, the companion site's RPC
+    calls on the player's `wowlab sync`, ADR-0050). Tests replace this with
     one that replays recordings."""
     source = gamedata.WagoSource()
     try:

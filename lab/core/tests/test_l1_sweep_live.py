@@ -215,6 +215,14 @@ EXCLUDED: dict[str, str] = {
     "mcp allow": "needs a terminal and writes wowlab's settings folder",
     "mcp deny": "writes wowlab's settings folder",
     "mcp log": "reads wowlab's MCP call log, which only `wowlab mcp` writes; test_mcp.py grades it",
+    # M26-07: the companion site (test_cli_sync.py grades these). `sync log`
+    # and `sync scopes` with no change run; `wowlab sync` itself, which
+    # sends, is the group's callback, not a leaf, so no run reaches it.
+    "sync config": "writes wowlab's settings folder",
+    "sync login": "sends an invite code to the site and writes wowlab's data folder",
+    "sync logout": "removes the device token from wowlab's data folder",
+    "sync pause": "writes wowlab's sync state in its user data directory",
+    "sync resume": "writes wowlab's sync state in its user data directory",
 }
 
 
@@ -785,6 +793,13 @@ def run_install(inst: install.Install, sweep: Sweep) -> None:
     sweep.cli("install", "show", "--json")
     # M22-11: reads wowlab's data folder only; asks Blizzard nothing.
     sweep.cli("blizzard", "status", "--json")
+    # M26-07: wowlab's own sync state, read only; asks the site nothing.
+    sweep.cli("sync", "log", "--json")
+    sweep.cli("sync", "scopes", "--json")
+    # `wowlab sync --dry-run` builds the packets from the opted-in characters
+    # and prints them: it reads the install and wowlab's state, sends nothing
+    # and writes nothing (the group's callback, so no leaf names it).
+    sweep.cli("sync", "--dry-run", "--json")
     # M23-08: wowlab's art folder, read only (no argument to `level`).
     sweep.cli("art", "list", "--json")
     sweep.cli("art", "level", "--json")
@@ -1617,6 +1632,8 @@ GROUP_LEAVES = {
         "doctor",
         "install show",
         "blizzard status",
+        "sync log",
+        "sync scopes",
         "art list",
         "art level",
         "share show",

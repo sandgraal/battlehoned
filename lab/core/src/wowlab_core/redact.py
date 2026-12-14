@@ -130,6 +130,31 @@ def realm_forms(realm: str) -> list[str]:
     return forms
 
 
+# ─── finding an identifier (M26-07) ─────────────────────────────────────────
+
+# Each identifier shape and the words a refusal names it by; the value is
+# never named.
+IDENTIFIER_SHAPES: tuple[tuple[str, re.Pattern[bytes]], ...] = (
+    ("an email address", EMAIL_RE),
+    ("a BattleTag", BATTLETAG_RE),
+    ("a character GUID", GUID_RE),
+    ("a Battle.net account GUID", ACCOUNT_GUID_RE),
+    ("a guild GUID", GUILD_GUID_RE),
+    ("a community GUID", CLUB_GUID_RE),
+)
+
+
+def identifier_kinds(data: bytes | str) -> list[str]:
+    """The identifier shapes `data` holds (an email address, a BattleTag, a
+    GUID of any family above, a home folder's path), by name, in the order
+    above; empty when it holds none. Never returns the value found."""
+    raw = data.encode("utf-8", "surrogatepass") if isinstance(data, str) else data
+    found = [words for words, pattern in IDENTIFIER_SHAPES if pattern.search(raw)]
+    if _HOME_SHAPE_RE.search(raw.decode("utf-8", "replace")):
+        found.append("a home folder's path")
+    return found
+
+
 # ─── redaction for sharing (wowlab doctor --redact) ──────────────────────────
 
 CHARACTER = "<CHARACTER>"
