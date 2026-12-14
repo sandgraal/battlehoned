@@ -148,6 +148,12 @@ export interface LookupItem {
   itemLevel: number | null;
   enchantments: string[];
   wowhead: string | null;
+  /**
+   * The item's bonus lists (a random suffix is one), or null when Blizzard
+   * did not return the field. Readiness (M26-22) scores a random-suffix item
+   * only when this names its suffix.
+   */
+  bonusIds: number[] | null;
 }
 
 export interface LookupView {
@@ -156,6 +162,10 @@ export interface LookupView {
   fields: ProfileField[];
   /** Null when Blizzard returned no equipment. */
   items: LookupItem[] | null;
+  /** The profile's level, class id and race id (M26-22, readiness); null when not returned. */
+  level: number | null;
+  classId: number | null;
+  raceId: number | null;
   portrait: string | null;
   /** The words of every field Blizzard did not return, once each. */
   missing: string[];
@@ -248,7 +258,20 @@ function item(row: unknown): LookupItem {
       .filter((t): t is string => t !== null)
       .slice(0, 8),
     wowhead: wowheadItem(id),
+    bonusIds: bonusList(r.bonus_list),
   };
+}
+
+/** A reply's `bonus_list`: whole numbers only, at most 32; null when the field is absent or not a list. */
+function bonusList(v: unknown): number[] | null {
+  if (!Array.isArray(v)) return null;
+  return v.filter((n): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0).slice(0, 32);
+}
+
+/** An object's whole `id` from 1 up, else null. */
+function idOf(v: unknown): number | null {
+  const n = rec(v).id;
+  return typeof n === "number" && Number.isSafeInteger(n) && n > 0 ? n : null;
 }
 
 /**
@@ -281,6 +304,9 @@ export function lookupView(q: LookupQuery, answers: Answers, fetchedAt: string):
     name: `${first} ${second}`,
     fields,
     items,
+    level: whole(p.level),
+    classId: idOf(p.character_class),
+    raceId: idOf(p.race),
     portrait,
     missing: [...missing],
     fetchedAt,

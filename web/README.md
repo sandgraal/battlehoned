@@ -58,6 +58,40 @@ from the local tool's `link_sites.toml` and `bnet_games.toml` through
 `uv run python scripts/gen_web_links.py` from the repository root; CI runs it
 with `--check`.
 
+### Readiness for a looked-up character
+
+A lookup shows the bracket readiness view (ADR-0050 decision 4; M26-22): what
+the character wears, from Blizzard, against each slot's best items for the
+bracket, counted by the same `readinessView` as a synced character's
+readiness page (`src/lib/lookupReadiness.ts`). The bracket is the one of the
+character's level, or `?bracket=` when the visitor picks another.
+
+The best items come from `src/generated/twink-best.json`, which
+`uv run python scripts/gen_web_twink.py` writes and CI checks with `--check`
+(`tests/scripts/test_gen_web_twink.py`). Never edit it by hand.
+
+- **Data source.** The generator runs the local `char twink`
+  (`wowlab_core.twink`, with the shipped `twink.toml`) over the wago.tools
+  game tables recorded in `lab/core/tests/fixtures/wago/`, build 1.60.1.70888
+  (recorded 2026-11-23; provenance in `lab/core/tests/fixtures/README.md`).
+  The table is keyed by build (L5) and holds item ids, names, scores, stats,
+  required levels and Wowhead and ForeverTwinking addresses: no icon, no art,
+  no extracted asset.
+- **Scope.** The recordings are subsets cut to the items an Undead warlock's
+  lists (affliction weights) need at brackets 19 and 29, where the fixture
+  index records that the subsets give the full tables' lists. So the table
+  has lists for that class, race and those brackets only; for anything else
+  the page says it has none, and offers the brackets it has. Widening it needs
+  a recording of the full tables.
+- **Missing, never guessed.** A worn item the table does not hold, or a
+  random-suffix item whose suffix Blizzard did not name (`bonus_list`), is
+  listed as not scored, with why, and left out of the percentage. The table
+  has neither the game's hotfix cache nor QuestieDB, which only a player's
+  own game folder has: items only the hotfix cache knows are absent, and no
+  item says where it comes from.
+- **Server only.** The table is about 330 KB, so only server components read
+  it; a page gets the rendered view.
+
 ## Rules this code keeps
 
 - **Opponent names are private to the uploader.** Public recaps go through

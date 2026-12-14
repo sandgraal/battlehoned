@@ -458,3 +458,67 @@ def test_the_notes_count_and_name_the_user_file_constructed(
     one = " ".join(twink._notes(tables, 29, 29, twink._LeftOut(1, 1, 1), 5, None))
     assert "1 item that needs standing" in one and "was left out" in one
     assert "1 item named as a test" in one and "1 item with no required level was" in one
+
+
+# ─── one item scored as a worn one (M26-22) ──────────────────────────────────
+
+
+def _score(
+    tables: twink.TwinkTables,
+    config: twink.TwinkConfig,
+    item_id: int,
+    bonus: list[int],
+    bracket: int = 29,
+    weights: str = "affliction",
+) -> twink.TwinkWorn:
+    return twink.score_worn(
+        tables,
+        config,
+        item_id=item_id,
+        name="as shown",
+        bonus_ids=bonus,
+        class_file="WARLOCK",
+        weights_name=weights,
+        bracket=bracket,
+        version=VERSION,
+    )
+
+
+def test_score_worn_scores_an_item_as_the_panel_scores_it(
+    tables: twink.TwinkTables, config: twink.TwinkConfig
+) -> None:
+    # Spidersilk Boots: 11.8 with the affliction weights, as `char twink`
+    # scores them worn by the macos-70888 warlock (test_cli_char_twink).
+    boots = _score(tables, config, 4320, [])
+    assert (boots.item_id, boots.name, boots.score, boots.required_level) == (
+        4320,
+        "as shown",
+        11.8,
+        20,
+    )
+    assert boots.above_cap is False and boots.stats_from == "game tables"
+    assert _score(tables, config, 4320, [], bracket=19).above_cap is True
+    # The same item, listed as a candidate, has the same score.
+    feet = [
+        c for s in _panel(tables, config, "WARLOCK", 29).slots if s.slot == 8 for c in s.candidates
+    ]
+    assert next(c.score for c in feet if c.item_id == 4320) == boots.score
+
+
+def test_score_worn_takes_the_suffix_its_bonus_lists_name(
+    tables: twink.TwinkTables, config: twink.TwinkConfig
+) -> None:
+    eagle = _score(tables, config, 15972, [12718])
+    assert eagle.suffix is not None and eagle.suffix.name == "of the Eagle"
+    assert eagle.score == 3.6 and eagle.suffix.score == 3.6
+    assert _score(tables, config, 15972, []).suffix is None
+
+
+def test_score_worn_says_why_an_item_is_not_scored_constructed(
+    tables: twink.TwinkTables, config: twink.TwinkConfig
+) -> None:
+    missing = _score(tables, config, 10289, [])  # no ItemSparse row in the copy
+    assert missing.score is None and missing.unscored is not None
+    assert "hotfix" in missing.unscored
+    with pytest.raises(twink.TwinkError, match="no weight set 'nope'"):
+        _score(tables, config, 4320, [], weights="nope")

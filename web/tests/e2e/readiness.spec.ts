@@ -140,8 +140,47 @@ test("the example answer marks every field Blizzard does not return as missing",
     "href",
     "https://www.wowhead.com/forever/item=10289",
   );
-  await expect(page.getByTestId("lookup-readiness-note")).toContainText("only the wowlab app on your computer");
+  // Level 30 twinks at 39, which the site's best-item table has no lists for: said, and 19 and 29 offered.
+  await expect(page.getByTestId("lookup-readiness-missing")).toContainText("no level 39 bracket");
+  await expect(page.getByTestId("lookup-bracket-29")).toHaveAttribute("href", "/lookup/example?bracket=29");
+  await expect(page.getByTestId("lookup-bracket-19")).toHaveAttribute("href", "/lookup/example?bracket=19");
   await expect(page.getByTestId("lookup-result")).toContainText("Character data from Blizzard Entertainment");
   await expectNoHorizontalScroll(page);
   expect(problems).toEqual([]);
+});
+
+test("the example answer shows readiness for the looked-up gear at a bracket the table has (M26-22)", async ({ page }) => {
+  const problems = await guard(page);
+  await page.goto("/lookup/example");
+  await page.getByTestId("lookup-bracket-29").click();
+  await expect(page).toHaveURL(/\/lookup\/example\?bracket=29$/);
+  const ready = page.getByTestId("lookup-readiness");
+  await expect(ready.getByTestId("ready-summary")).toContainText("ready for the level 29 bracket");
+  await expect(ready.getByTestId("ready-percent")).toHaveText(/^\d+%$/);
+  await expect(ready.getByTestId("ready-counts")).toContainText("3 worn items are not scored");
+  await expect(ready.getByTestId("ready-planner")).toHaveAttribute(
+    "href",
+    "https://forevertwinking.com/planner?class=warlock&race=undead&bracket=l29",
+  );
+  await expect(ready.getByTestId("lookup-readiness-source")).toContainText("build 1.60.1.70888");
+  await expect(ready.getByTestId("lookup-readiness-source")).toContainText("wago.tools");
+  await expect(ready.getByTestId("lookup-brackets")).toContainText("level 19");
+  // Feet: the worn Spidersilk Boots against Defiler's Cloth Boots, an upgrade of 1.6.
+  const feet = ready.getByTestId("ready-8");
+  await expect(feet).toContainText("Spidersilk Boots");
+  await expect(feet).toContainText("Defiler's Cloth Boots");
+  await expect(feet.locator(".gap-chip")).toHaveText("+1.6");
+  await expect(feet).toContainText("Requires level 28");
+  // Head: an item the table does not hold is not scored, and says why; never guessed.
+  await expect(ready.getByTestId("ready-1")).toContainText("Not scored: the site's best-item table does not hold this item");
+  // Legs: empty, so the gap is the best item's whole score.
+  await expect(ready.getByTestId("ready-7").locator(".gap-chip")).toHaveText("+23.2");
+  await expect(ready.getByTestId("ready-sources-absent")).toContainText("QuestieDB");
+  await expectNoHorizontalScroll(page);
+  expect(problems).toEqual([]);
+});
+
+test("the example refuses a bracket the table does not list, and falls back to the level's", async ({ page }) => {
+  await page.goto("/lookup/example?bracket=30");
+  await expect(page.getByTestId("lookup-readiness-missing")).toContainText("no level 39 bracket");
 });

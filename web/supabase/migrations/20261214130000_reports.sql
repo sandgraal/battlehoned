@@ -23,7 +23,7 @@
 -- creates a character only while the player has fewer than 50, and refuses
 -- a packet after which the player's reports would hold more than 32 MiB of
 -- body text; both with errcode 54000, and nothing of that packet is written.
--- (sync_ingest creates characters with no such cap; a follow-up.)
+-- (sync_ingest has the same 50-character cap, M26-25.)
 
 create table public.reports (
   id uuid primary key default gen_random_uuid(),

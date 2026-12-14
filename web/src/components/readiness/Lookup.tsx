@@ -1,8 +1,10 @@
 import Link from "next/link";
 
 import { ItemIcon } from "@/components/character/ItemIcon";
+import { ReadinessSlots, ReadinessSummary } from "@/components/readiness/Readiness";
 import { REGIONS, type LookupView } from "@/lib/blizzard";
 import { formatDate } from "@/lib/format";
+import type { LookupReadiness } from "@/lib/lookupReadiness";
 
 /** "Not returned by Blizzard": a field the API did not give, shown as missing, never guessed. */
 export function Missing() {
@@ -39,7 +41,80 @@ export function LookupForm({ region, name, realm }: { region?: string; name?: st
   );
 }
 
-export function LookupResultView({ view, cached }: { view: LookupView; cached: boolean }) {
+/** The links to the other brackets the table has for this character. */
+function BracketLinks({
+  brackets,
+  current,
+  href,
+}: {
+  brackets: number[];
+  current: number | null;
+  href: (bracket: number) => string;
+}) {
+  const others = brackets.filter((b) => b !== current);
+  if (others.length === 0) return null;
+  return (
+    <p className="small" data-testid="lookup-brackets">
+      {current !== null ? "Other brackets: " : "Brackets with lists: "}
+      {others.map((b, i) => (
+        <span key={b}>
+          {i > 0 ? ", " : ""}
+          <Link href={href(b)} data-testid={`lookup-bracket-${b}`}>
+            level {b}
+          </Link>
+        </span>
+      ))}
+      .
+    </p>
+  );
+}
+
+/**
+ * Bracket readiness for the looked-up gear (M26-22): the same summary and
+ * slot rows as a synced character's readiness page, from the site's
+ * best-item table, or why there is none.
+ */
+export function LookupReadinessView({
+  readiness,
+  bracketHref,
+}: {
+  readiness: LookupReadiness;
+  bracketHref: (bracket: number) => string;
+}) {
+  if (readiness.status === "missing") {
+    return (
+      <div data-testid="lookup-readiness">
+        <p data-testid="lookup-readiness-missing">{readiness.reason}</p>
+        <BracketLinks brackets={readiness.brackets} current={null} href={bracketHref} />
+      </div>
+    );
+  }
+  return (
+    <div data-testid="lookup-readiness">
+      <ReadinessSummary view={readiness.view} />
+      <BracketLinks brackets={readiness.brackets} current={readiness.bracket} href={bracketHref} />
+      <p className="small muted" data-testid="lookup-readiness-source">
+        The bracket&apos;s best items are the wowlab app&apos;s twink lists ({readiness.scopeWords}),
+        worked out from the game tables of build {readiness.build}: {readiness.recorded}. They leave out what only a player&apos;s own game folder has: items
+        the server sends as hotfixes, and where each item comes from. A worn item the table cannot
+        score is listed as not scored.
+      </p>
+      <ReadinessSlots view={readiness.view} />
+    </div>
+  );
+}
+
+export function LookupResultView({
+  view,
+  cached,
+  readiness,
+  bracketHref,
+}: {
+  view: LookupView;
+  cached: boolean;
+  readiness: LookupReadiness;
+  bracketHref: (bracket: number) => string;
+}) {
   return (
     <section className="panel" data-testid="lookup-result" aria-labelledby="lookup-name">
       <div className="lookup-card">
@@ -116,12 +191,7 @@ export function LookupResultView({ view, cached }: { view: LookupView; cached: b
       ) : null}
 
       <h3>Bracket readiness</h3>
-      <p data-testid="lookup-readiness-note">
-        Readiness needs each slot&apos;s best items for the bracket, and only the wowlab app on your
-        computer has those: it scores items from the game&apos;s own item tables. Blizzard&apos;s
-        profile does not give them. For now, readiness comes from the twink report the companion
-        syncs: install wowlab, sync this character, and open its readiness page.
-      </p>
+      <LookupReadinessView readiness={readiness} bracketHref={bracketHref} />
       <p className="small muted">
         Character data from Blizzard Entertainment&apos;s API. <Link href="/privacy">Privacy</Link>
       </p>

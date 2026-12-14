@@ -14,7 +14,8 @@ cannot delete them, and no player inserts directly or uses a sequence), that
 the public recap holds no opponent or killer name, rebuilds its class counts
 and team score from typed fields, names only a claimed character and cannot
 be listed, that a packet time needs an ISO-8601 offset and must be finite, that a final summary replaces its
-provisional one in place, that bad tokens, versions and scopes are refused,
+provisional one in place, that a player holds at most 50 characters
+(M26-25), that bad tokens, versions and scopes are refused,
 and that deleting a player removes every row. For `reports` (M26-11): the
 table is private like the others, a report replaces the stored one of its
 character and kind only when it is newer, a kind outside the allowlist (every
@@ -1324,3 +1325,132 @@ def test_constructed_reports_hold_at_most_32_mib_per_player(pg: Postgres) -> Non
         )
         == "0"
     )
+
+
+# ---------------------------------------------------------------------------
+# The per-player character cap (M26-25, migration *_ingest_character_cap.sql)
+# ---------------------------------------------------------------------------
+#
+# Constructed: a player of its own (PLAYER_G), so no count above moves. The
+# first 49 characters go in directly as the owner role; sync_ingest makes the
+# 50th.
+
+PLAYER_G = "00000000-0000-4000-8000-0000000000a7"
+MAX_CHARACTERS = 50  # sync_ingest's and sync_reports' max_characters
+
+
+def _cap_char(n: int) -> CharacterRef:
+    return CharacterRef(name=f"Constructedcap{n:02d}", realm="Constructed Realm", region="us")
+
+
+def _cap_packet(*chars: CharacterRef) -> str:
+    matches = [
+        constructed_match(c, status="final", opponent="Constructedfoeofg", killer="Constructedkg")
+        for c in chars
+    ]
+    return SyncPacket(client_version="0.7.0", scopes=["matches"], items=matches).model_dump_json()
+
+
+def _g_count(pg: Postgres, table: str) -> int:
+    return int(pg.value(f"select count(*) from public.{table} where player_id = '{PLAYER_G}';"))
+
+
+@pytest.fixture(scope="module")
+def capped(pg: Postgres) -> dict[str, Any]:
+    pg.run(f"insert into auth.users (id) values ('{PLAYER_G}');")
+    token = _login(pg, PLAYER_G)
+    values = ", ".join(
+        f"('{PLAYER_G}', 'us', 'Constructed Realm', '{_cap_char(n).name}')"
+        for n in range(1, MAX_CHARACTERS)
+    )
+    pg.run(f"insert into public.characters (player_id, region, realm, name) values {values};")
+    assert _g_count(pg, "characters") == MAX_CHARACTERS - 1
+    # The 50th is created through sync_ingest: under the cap, so it is taken.
+    out = _ingest(pg, token, _cap_packet(_cap_char(MAX_CHARACTERS)))
+    assert out["matches"] == 1
+    assert _g_count(pg, "characters") == MAX_CHARACTERS
+    return {"token": token}
+
+
+def test_at_the_cap_an_existing_character_still_upserts(
+    pg: Postgres, capped: dict[str, Any]
+) -> None:
+    before = _g_count(pg, "matches")
+    out = _ingest(pg, capped["token"], _cap_packet(_cap_char(1), _cap_char(MAX_CHARACTERS)))
+    assert out["matches"] == 1  # the 50th's match was already in; the 1st's is new
+    assert _g_count(pg, "matches") == before + 1
+    assert _g_count(pg, "characters") == MAX_CHARACTERS
+
+
+def test_the_51st_new_character_is_refused_and_the_packet_rolled_back(
+    pg: Postgres, capped: dict[str, Any]
+) -> None:
+    counts = {t: _g_count(pg, t) for t in ("characters", "matches", "match_opponents", "sync_log")}
+    # An existing character first, so a partial write would be visible.
+    packet = _cap_packet(_cap_char(2), _cap_char(MAX_CHARACTERS + 1))
+    error = pg.fails(
+        f"\\set VERBOSITY verbose\nselect public.sync_ingest({_q(capped['token'])}, {_q(packet)}::jsonb);",
+        role="anon",
+    )
+    assert "54000" in error and f"at most {MAX_CHARACTERS} characters" in error
+    assert {t: _g_count(pg, t) for t in counts} == counts
+    name = _cap_char(MAX_CHARACTERS + 1).name
+    assert pg.value(f"select count(*) from public.characters where name = '{name}';") == "0"
+
+
+def test_one_packet_cannot_cross_the_cap(pg: Postgres) -> None:
+    """A player at 49 sending two new characters in one packet: the second is
+    refused, and so is the first (one transaction)."""
+    player = "00000000-0000-4000-8000-0000000000a8"
+    pg.run(f"insert into auth.users (id) values ('{player}');")
+    token = _login(pg, player)
+    values = ", ".join(
+        f"('{player}', 'us', 'Constructed Realm', '{_cap_char(n).name}')"
+        for n in range(1, MAX_CHARACTERS)
+    )
+    pg.run(f"insert into public.characters (player_id, region, realm, name) values {values};")
+    packet = _cap_packet(_cap_char(MAX_CHARACTERS), _cap_char(MAX_CHARACTERS + 1))
+    error = pg.fails(f"select public.sync_ingest({_q(token)}, {_q(packet)}::jsonb);", role="anon")
+    assert f"at most {MAX_CHARACTERS} characters" in error
+    count = pg.value(f"select count(*) from public.characters where player_id = '{player}';")
+    assert count == str(MAX_CHARACTERS - 1)
+
+
+def test_the_cap_migration_adds_only_the_cap() -> None:
+    """The function is the final-updates migration's, byte for byte, but for
+    the constant and the check before the character upsert."""
+    final = next(p for p in MIGRATIONS if p.name.endswith("_final_updates.sql"))
+    cap = next(p for p in MIGRATIONS if p.name.endswith("_ingest_character_cap.sql"))
+    assert MIGRATIONS.index(cap) > MIGRATIONS.index(final)
+    # The latest definition of sync_ingest wins; nothing after the cap redefines it.
+    later = MIGRATIONS[MIGRATIONS.index(cap) + 1 :]
+    assert not any("function public.sync_ingest(" in p.read_text(encoding="utf-8") for p in later)
+    start_text = "create or replace function public.sync_ingest("
+    old = final.read_text(encoding="utf-8")
+    new = cap.read_text(encoding="utf-8")
+    want = (
+        old[old.index(start_text) :]
+        .replace(
+            "  bytes integer;\nbegin\n",
+            "  bytes integer;\n  max_characters constant integer := 50;\nbegin\n",
+            1,
+        )
+        .replace(
+            "    ch := item -> 'character';\n\n",
+            "    ch := item -> 'character';\n\n"
+            "    if not exists (\n"
+            "      select 1 from public.characters c\n"
+            "      where c.player_id = dev.player_id\n"
+            "        and c.region = ch ->> 'region' and c.realm = ch ->> 'realm'"
+            " and c.name = ch ->> 'name'\n"
+            "    ) and (\n"
+            "      select count(*) from public.characters c where c.player_id = dev.player_id\n"
+            "    ) >= max_characters then\n"
+            "      raise exception 'a player keeps at most % characters', max_characters\n"
+            "        using errcode = '54000';\n"
+            "    end if;\n\n",
+            1,
+        )
+    )
+    assert new[new.index(start_text) :] == want
+    assert f"constant integer := {MAX_CHARACTERS};" in want

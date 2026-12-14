@@ -1,0 +1,409 @@
+/**
+ * Readiness for a looked-up character (M26-22, ADR-0050 decision 4).
+ *
+ * A lookup has the character's gear from Blizzard but none of the game
+ * tables that pick a bracket's best items. `src/generated/twink-best.json`
+ * carries them: `scripts/gen_web_twink.py` runs the local `char twink` over
+ * recorded wago.tools game tables (build-keyed, L5) and writes, per build,
+ * class, race and weight set, each bracket slot's best items and a score for
+ * every weapon and armour piece of those tables. Never edit it by hand.
+ *
+ * This module sets the looked-up gear against that table in the shape of a
+ * synced `char twink` report and hands it to the same `readinessView` the
+ * synced readiness page uses, so both pages count the same way. Its rules
+ * are `twink.build_panel`'s, nothing more: a slot's gap is the best item's
+ * score less the worn item's; an empty slot, or a worn item that needs a
+ * level above the bracket's, counts as nothing; a worn item the table cannot
+ * score is listed as not scored, with why, and left out of the percentage.
+ * Nothing is guessed: an item the table does not hold, a random-suffix item
+ * whose suffix Blizzard did not name, and a class, race or bracket the table
+ * has no lists for are all said in words.
+ *
+ * Server-only: the table is about 300 KiB, so only server components import
+ * this module, and only the rendered view reaches a page.
+ */
+
+import generated from "@/generated/twink-best.json";
+import type { LookupItem, LookupView } from "./blizzard";
+import { wowheadItem } from "./links";
+import { readinessView, type ReadinessView } from "./readiness";
+import type { CharTwinkReport, TwinkCandidate, TwinkSlot, TwinkWorn } from "@/generated/reports";
+
+// ─── the generated table ─────────────────────────────────────────────────────
+
+export interface TableItem {
+  name: string;
+  required_level: number;
+  score: number | null;
+  unscored: string | null;
+  stats_from: "game tables" | "hotfix cache" | null;
+  /** Bonus list id: the item scored with that suffix (`score`), and the suffix's own part. */
+  suffixes: Record<string, { name: string | null; score: number | null; suffix_score: number }>;
+}
+
+export interface TableBracket {
+  planner: string | null;
+  planner_absent: string | null;
+  slots: { slot: number; slot_name: string | null; candidates: TwinkCandidate[] }[];
+}
+
+export interface TableScope {
+  class_file: string;
+  class_id: number;
+  race_id: number;
+  class_word: string;
+  race_word: string;
+  weights_name: string;
+  weight_sets: string[];
+  weights: Record<string, number>;
+  brackets: Record<string, TableBracket>;
+  items: Record<string, TableItem>;
+}
+
+export interface BestTable {
+  brackets: number[];
+  top: number;
+  notes: string[];
+  builds: Record<string, { recorded: string; scopes: TableScope[] }>;
+}
+
+/** The generated table. Its shape is the generator's; `tests/unit/lookupReadiness.test.ts` checks it. */
+export const BEST_TABLE = generated as unknown as BestTable;
+
+// ─── Blizzard's slots ────────────────────────────────────────────────────────
+
+/**
+ * Blizzard's profile API names each equipment slot by a `slot.type` word;
+ * these are the client's slot numbers `char twink` uses (the local slot
+ * table: 1 Head … 19 Tabard). A word not listed here is not set against any
+ * slot.
+ */
+export const BLIZZARD_SLOT: Readonly<Record<string, number>> = {
+  HEAD: 1,
+  NECK: 2,
+  SHOULDER: 3,
+  SHIRT: 4,
+  CHEST: 5,
+  WAIST: 6,
+  LEGS: 7,
+  FEET: 8,
+  WRIST: 9,
+  HANDS: 10,
+  FINGER_1: 11,
+  FINGER_2: 12,
+  TRINKET_1: 13,
+  TRINKET_2: 14,
+  BACK: 15,
+  MAIN_HAND: 16,
+  OFF_HAND: 17,
+  RANGED: 18,
+  TABARD: 19,
+};
+
+// ─── what the lookup shows ───────────────────────────────────────────────────
+
+export interface LookupReadinessReady {
+  status: "ready";
+  view: ReadinessView;
+  bracket: number;
+  /** Brackets the table has lists for, for this character's class and race. */
+  brackets: number[];
+  /** "asked" when the visitor picked it, else from the character's level. */
+  bracketFrom: "asked" | "level" | "first" | "last";
+  build: string;
+  /** Where the table's game tables came from, in the generator's words. */
+  recorded: string;
+  /** Whom the table's lists are for: "undead warlock, affliction weights". */
+  scopeWords: string;
+}
+
+export interface LookupReadinessMissing {
+  status: "missing";
+  /** Why there is no readiness, in this site's words. */
+  reason: string;
+  bracket: number | null;
+  /** Brackets the table does have for this character, to offer instead. */
+  brackets: number[];
+}
+
+export type LookupReadiness = LookupReadinessReady | LookupReadinessMissing;
+
+const UNSCORED = {
+  noId: "Blizzard did not return the item's id",
+  notInTable:
+    "the site's best-item table does not hold this item (it holds only the items its recorded game tables have)",
+  noSuffix:
+    "it has random suffixes and Blizzard did not say which one it has, so its stats are not known",
+} as const;
+
+const SOURCES_ABSENT =
+  "the site's best-item table does not say where items come from; the wowlab app on your computer reads that from the QuestieDB addon";
+
+/** "1.60.1.70888" before "1.60.1.71037": by each dotted part as a number. */
+function newerFirst(a: string, b: string): number {
+  const pa = a.split(".").map(Number);
+  const pb = b.split(".").map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
+    const d = (pb[i] ?? 0) - (pa[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+/** The bracket a character of `level` twinks at: `twink.default_bracket`'s rule. */
+export function defaultBracket(
+  brackets: readonly number[],
+  level: number | null,
+): { bracket: number; from: "level" | "first" | "last" } | null {
+  const first = brackets[0];
+  const last = brackets[brackets.length - 1];
+  if (first === undefined || last === undefined) return null;
+  if (level === null) return { bracket: first, from: "first" };
+  for (const cap of brackets) if (level <= cap) return { bracket: cap, from: "level" };
+  return { bracket: last, from: "last" };
+}
+
+/** A bracket the visitor asked for: one of the table's brackets, else null. */
+export function parseBracket(v: unknown, table: BestTable = BEST_TABLE): number | null {
+  if (typeof v !== "string" || !/^[0-9]{1,4}$/.test(v)) return null;
+  const n = Number(v);
+  return table.brackets.includes(n) ? n : null;
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+function worn(item: LookupItem, scope: TableScope, bracket: number): TwinkWorn {
+  const base: TwinkWorn = {
+    item_id: item.itemId,
+    name: item.name ?? "Unnamed item",
+    suffix: null,
+    score: null,
+    unscored: null,
+    stats: [],
+    required_level: null,
+    above_cap: false,
+    wowhead: item.wowhead ?? wowheadItem(item.itemId),
+    stats_from: null,
+    icon: null,
+    source: null,
+    sources: [],
+    source_counts: {},
+    // Forever's replies carry no item level: missing, never filled in from the table.
+    item_level: item.itemLevel,
+  };
+  if (item.itemId === null) return { ...base, unscored: UNSCORED.noId };
+  const t = scope.items[String(item.itemId)];
+  if (t === undefined) return { ...base, unscored: UNSCORED.notInTable };
+  const known = {
+    ...base,
+    name: item.name ?? t.name,
+    required_level: t.required_level,
+    above_cap: t.required_level > bracket,
+    stats_from: t.stats_from,
+  };
+  const suffixIds = Object.keys(t.suffixes);
+  if (suffixIds.length > 0) {
+    if (item.bonusIds === null) return { ...known, unscored: UNSCORED.noSuffix };
+    const id = item.bonusIds.find((b) => String(b) in t.suffixes);
+    if (id !== undefined) {
+      const s = t.suffixes[String(id)];
+      if (s) {
+        return {
+          ...known,
+          suffix: { id, name: s.name, score: s.suffix_score, stats: [] },
+          score: s.score,
+          unscored: null,
+        };
+      }
+    }
+    // Blizzard named the item's bonus lists and none is a suffix: its own stats, as the local tool scores a link with none.
+  }
+  return { ...known, score: t.score, unscored: t.unscored };
+}
+
+/** `twink._gap_words`, word for word. */
+function gapWords(best: TwinkCandidate | null, w: TwinkWorn | null, gap: number | null): string {
+  if (best === null) return "no candidate in the game tables for this slot";
+  if (w !== null && w.above_cap) {
+    return `the worn item needs a level above this bracket's, so it counts as nothing; the best candidate scores ${best.score}`;
+  }
+  if (w === null) return `the slot is empty; the best candidate scores ${best.score}`;
+  if (gap === null) return "the worn item is not scored, so the gap is not known";
+  if (gap <= 0) return "the worn item is as good as the best candidate, or better";
+  return `the best candidate scores ${gap} more`;
+}
+
+function slotOf(
+  s: TableBracket["slots"][number],
+  w: TwinkWorn | null,
+): TwinkSlot {
+  // As `build_panel`: a worn item above the bracket's cap counts as an empty slot.
+  const against = w !== null && !w.above_cap ? w : null;
+  const candidates = s.candidates.map((c): TwinkCandidate => ({
+    ...c,
+    worn:
+      w !== null && w.item_id === c.item_id && (w.suffix?.id ?? null) === (c.suffix?.id ?? null),
+    score_gain: against === null ? c.score : against.score === null ? null : round2(c.score - against.score),
+    // The per-stat comparison needs the worn item's stats, which the table does not carry.
+    stat_changes: null,
+  }));
+  const best = candidates[0] ?? null;
+  let gap: number | null = null;
+  if (best !== null) {
+    if (against === null) gap = best.score;
+    else if (against.score !== null) gap = round2(best.score - against.score);
+  }
+  const verdict: TwinkSlot["verdict"] =
+    best === null ? "no_candidates" : gap === null ? "not_scored" : gap > 0 ? "better" : "best";
+  return {
+    slot: s.slot,
+    slot_name: s.slot_name,
+    worn: w,
+    candidates,
+    gap,
+    gap_words: gapWords(best, w, gap),
+    verdict,
+  };
+}
+
+/** A lookup's gear against one scope and bracket of the table, as a `char twink` report. */
+export function lookupReport(
+  view: LookupView,
+  items: LookupItem[],
+  build: string,
+  scope: TableScope,
+  bracket: number,
+  bracketFrom: LookupReadinessReady["bracketFrom"],
+  table: BestTable = BEST_TABLE,
+): CharTwinkReport {
+  const lists = scope.brackets[String(bracket)];
+  if (lists === undefined) throw new Error(`no bracket ${bracket} in the table`);
+  const bySlot = new Map<number, LookupItem>();
+  for (const it of items) {
+    const n = BLIZZARD_SLOT[it.slot];
+    if (n !== undefined && !bySlot.has(n)) bySlot.set(n, it);
+  }
+  const slots = lists.slots.map((s) => {
+    const it = bySlot.get(s.slot);
+    return slotOf(s, it === undefined ? null : worn(it, scope, bracket));
+  });
+  let words = `Level ${bracket} bracket, weights ${scope.weights_name}`;
+  const notes = [...table.notes];
+  if (view.level !== null && view.level > bracket) {
+    words += `: this character is level ${view.level}, above the bracket's top level`;
+    notes.push(
+      `This character is level ${view.level}; a bracket's battlegrounds take characters up to its top level only.`,
+    );
+  }
+  return {
+    character: view.name,
+    file: "",
+    mtime_ns: 0,
+    flavor_folder: "",
+    config_source: "default",
+    downloaded: [],
+    icons_absent: null,
+    twink: {
+      bracket,
+      brackets: [...table.brackets],
+      bracket_from: bracketFrom,
+      level: view.level,
+      class_file: scope.class_file,
+      race_id: scope.race_id,
+      weights_name: scope.weights_name,
+      weight_sets: [...scope.weight_sets],
+      weights: { ...scope.weights },
+      weights_source: "default",
+      tables_build: build,
+      slots,
+      planner: lists.planner,
+      planner_absent: lists.planner_absent,
+      gear_without_details: 0,
+      gear_in_item: 0,
+      no_level_left_out: 0,
+      by_name_left_out: 0,
+      config_file: null,
+      other_side_left_out: 0,
+      hotfix_cache: null,
+      words,
+      notes,
+      sources_read: false,
+      sources_absent: SOURCES_ABSENT,
+      sources_detail: null,
+    },
+  };
+}
+
+function scopeWords(scope: TableScope): string {
+  return `${scope.race_word} ${scope.class_word}, ${scope.weights_name} weights`;
+}
+
+/**
+ * Readiness for a lookup, at `asked` (a bracket the visitor picked) or at
+ * the bracket of the character's level. The newest build whose table has
+ * lists for the character's class and race, and the bracket, is used.
+ */
+export function lookupReadiness(
+  view: LookupView,
+  asked: number | null = null,
+  table: BestTable = BEST_TABLE,
+): LookupReadiness {
+  if (view.items === null) {
+    return {
+      status: "missing",
+      reason: "Blizzard did not return what the character wears, so there is nothing to set against the bracket's best.",
+      bracket: null,
+      brackets: [],
+    };
+  }
+  if (view.classId === null || view.raceId === null) {
+    return {
+      status: "missing",
+      reason: "Blizzard did not return the character's class or race, and the bracket's best items depend on both.",
+      bracket: null,
+      brackets: [],
+    };
+  }
+  const chosen = asked !== null ? { bracket: asked, from: "asked" as const } : defaultBracket(table.brackets, view.level);
+  const bracket = chosen?.bracket ?? null;
+  const matches = Object.entries(table.builds)
+    .sort(([a], [b]) => newerFirst(a, b))
+    .flatMap(([build, b]) =>
+      b.scopes
+        .filter((s) => s.class_id === view.classId && s.race_id === view.raceId)
+        .map((scope) => ({ build, recorded: b.recorded, scope })),
+    );
+  const covered = [...new Set(matches.flatMap((m) => Object.keys(m.scope.brackets).map(Number)))].sort((a, b) => a - b);
+  if (matches.length === 0) {
+    const has = Object.values(table.builds)
+      .flatMap((b) => b.scopes.map(scopeWords))
+      .filter((w, i, all) => all.indexOf(w) === i);
+    return {
+      status: "missing",
+      reason: `The site's best-item table has no lists for this character's class and race yet. It has lists for: ${has.join("; ") || "nothing yet"}.`,
+      bracket,
+      brackets: [],
+    };
+  }
+  const hit = bracket === null ? undefined : matches.find((m) => String(bracket) in m.scope.brackets);
+  if (hit === undefined || bracket === null || chosen === null) {
+    return {
+      status: "missing",
+      reason: `The site's best-item table has no level ${bracket ?? "?"} bracket for this character's class and race yet.`,
+      bracket,
+      brackets: covered,
+    };
+  }
+  return {
+    status: "ready",
+    view: readinessView(lookupReport(view, view.items, hit.build, hit.scope, bracket, chosen.from, table)),
+    bracket,
+    brackets: covered,
+    bracketFrom: chosen.from,
+    build: hit.build,
+    recorded: hit.recorded,
+    scopeWords: scopeWords(hit.scope),
+  };
+}
