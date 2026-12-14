@@ -1,0 +1,34 @@
+# A wowlab proposal, made on the Keybinds page. Nothing is changed until you apply it
+# on your computer, with the game closed: wowlab checks it against your character first.
+character = "Sandgraal-Rizzen"
+
+[[change]]
+op = "unbind"
+key = "F"
+
+[[change]]
+op = "bind"
+key = "V"
+command = "MULTIACTIONBAR2BUTTON2"
+
+[[change]]
+op = "unbind"
+key = "SHIFT-W"
+
+[[change]]
+op = "unbind"
+key = "6"
+
+[[change]]
+op = "bind"
+key = "G"
+command = "ACTIONBUTTON8"
+
+[[change]]
+op = "unbind"
+key = "ALT-6"
+
+[[change]]
+op = "bind"
+key = "T"
+command = "ACTIONBUTTON9"

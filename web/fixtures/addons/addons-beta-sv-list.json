@@ -1,0 +1,152 @@
+{
+  "type": "report",
+  "kind": "sv list",
+  "character": {
+    "name": "Labcharb",
+    "realm": "Labrealmf",
+    "region": "us"
+  },
+  "schema_version": "c277a92f37de6fe4",
+  "synced_at": "2026-12-14T00:08:00Z",
+  "body": {
+    "flavor_folder": "_classic_beta_",
+    "files": [
+      {
+        "path": "WTF/Account/<ACCOUNT>/1/Labcharb-Labrealmf/SavedVariables/WowLab.lua",
+        "scope": "character",
+        "addon": "WowLab",
+        "blizzard": false,
+        "backup": false,
+        "account": "<ACCOUNT>",
+        "realm_folder": "1",
+        "character_folder": "Labcharb-Labrealmf",
+        "size": 23009,
+        "mtime_ns": 1797228493710522822,
+        "entry_id": "character-savedvariables"
+      },
+      {
+        "path": "WTF/Account/<ACCOUNT>/1/Labchard-Labrealmg/SavedVariables/WowLab.lua",
+        "scope": "character",
+        "addon": "WowLab",
+        "blizzard": false,
+        "backup": false,
+        "account": "<ACCOUNT>",
+        "realm_folder": "1",
+        "character_folder": "Labchard-Labrealmg",
+        "size": 22600,
+        "mtime_ns": 1797228493708742886,
+        "entry_id": "character-savedvariables"
+      },
+      {
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/Blizzard_AuctionHouseUI.lua",
+        "scope": "account",
+        "addon": "Blizzard_AuctionHouseUI",
+        "blizzard": false,
+        "backup": false,
+        "account": "<ACCOUNT>",
+        "realm_folder": null,
+        "character_folder": null,
+        "size": 2360,
+        "mtime_ns": 1797228493717537773,
+        "entry_id": "account-savedvariables"
+      },
+      {
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/Blizzard_GamepadSmartNavigation.lua",
+        "scope": "account",
+        "addon": "Blizzard_GamepadSmartNavigation",
+        "blizzard": false,
+        "backup": false,
+        "account": "<ACCOUNT>",
+        "realm_folder": null,
+        "character_folder": null,
+        "size": 37,
+        "mtime_ns": 1797228493718409658,
+        "entry_id": "account-savedvariables"
+      },
+      {
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/DBM-Party-Vanilla.lua",
+        "scope": "account",
+        "addon": "DBM-Party-Vanilla",
+        "blizzard": false,
+        "backup": false,
+        "account": "<ACCOUNT>",
+        "realm_folder": null,
+        "character_folder": null,
+        "size": 19592,
+        "mtime_ns": 1797228493723187210,
+        "entry_id": "account-savedvariables"
+      },
+      {
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/DBM-StatusBarTimers.lua",
+        "scope": "account",
+        "addon": "DBM-StatusBarTimers",
+        "blizzard": false,
+        "backup": false,
+        "account": "<ACCOUNT>",
+        "realm_folder": null,
+        "character_folder": null,
+        "size": 3680,
+        "mtime_ns": 1797228493719803215,
+        "entry_id": "account-savedvariables"
+      },
+      {
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/RareScanner.lua",
+        "scope": "account",
+        "addon": "RareScanner",
+        "blizzard": false,
+        "backup": false,
+        "account": "<ACCOUNT>",
+        "realm_folder": null,
+        "character_folder": null,
+        "size": 23,
+        "mtime_ns": 1797228493719225000,
+        "entry_id": "account-savedvariables"
+      },
+      {
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/RareScanner.lua.bak",
+        "scope": "account",
+        "addon": "RareScanner",
+        "blizzard": false,
+        "backup": true,
+        "account": "<ACCOUNT>",
+        "realm_folder": null,
+        "character_folder": null,
+        "size": 23,
+        "mtime_ns": 1797228493721496441,
+        "entry_id": "savedvariables-backup"
+      },
+      {
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/Syndicator.lua",
+        "scope": "account",
+        "addon": "Syndicator",
+        "blizzard": false,
+        "backup": false,
+        "account": "<ACCOUNT>",
+        "realm_folder": null,
+        "character_folder": null,
+        "size": 14484,
+        "mtime_ns": 1797228493722275450,
+        "entry_id": "account-savedvariables"
+      },
+      {
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/WowLab.lua",
+        "scope": "account",
+        "addon": "WowLab",
+        "blizzard": false,
+        "backup": false,
+        "account": "<ACCOUNT>",
+        "realm_folder": null,
+        "character_folder": null,
+        "size": 36,
+        "mtime_ns": 1797228493720801975,
+        "entry_id": "account-savedvariables"
+      }
+    ],
+    "notes": [
+      "SavedVariables are written at logout, /reload or a clean exit: these files are from the last save, not the session in progress, and a running client overwrites them at its next save."
+    ],
+    "orphans": false,
+    "unreadable": false,
+    "read_failures": []
+  }
+}

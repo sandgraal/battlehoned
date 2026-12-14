@@ -1,0 +1,1129 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+import { CopyButton } from "@/components/character/CopyButton";
+import { ReportPanel } from "@/components/character/ReportPanel";
+import {
+  bindableCommand,
+  commandWords,
+  fullKey,
+  KEY_GROUPS,
+  KIND_WORDS,
+  LAYERS,
+  layerOf,
+  LENGTH_LIMIT,
+  bodyLength,
+  type CoachView,
+  type FixView,
+  type KeyRow,
+  type LayerId,
+  type MacroCheckView,
+  type MacroView,
+  type UnusedView,
+} from "@/lib/keybinds";
+import {
+  applyCommands,
+  commandUnknown,
+  UNKNOWN_COMMAND_WORDS,
+  changeWords,
+  copyKeys,
+  effectiveCommand,
+  keyChange,
+  proposalDocument,
+  proposalFileName,
+  proposalProblems,
+  proposalToml,
+  swapChanges,
+  withChange,
+  withoutChange,
+  type Change,
+  type Scope,
+} from "@/lib/proposal";
+import type { KeySource } from "@/lib/characters";
+import type { PageKind } from "@/lib/reports";
+import { visible, visibleLines } from "@/lib/safetext";
+
+export interface WorkbenchProps {
+  /** The character folder a proposal names; null when no report says. */
+  character: string | null;
+  /** The reports' `<realm folder>/<character folder>`, for the commands' `--character`. */
+  characterSpec: string | null;
+  /** The player's other characters with a synced bindings file, to copy keys from. */
+  sources: KeySource[];
+  keys: KeyRow[] | null;
+  bindNotes: string[];
+  macros: MacroView[] | null;
+  check: MacroCheckView | null;
+  coach: CoachView | null;
+  unused: UnusedView | null;
+  synced: Partial<Record<PageKind, string | null>>;
+  unreadable: PageKind[];
+  sheetHref: string;
+}
+
+const words = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+export function Workbench(props: WorkbenchProps) {
+  const [changes, setChanges] = useState<Change[]>([]);
+  const bad = (k: PageKind) => props.unreadable.includes(k);
+  const synced = (k: PageKind) => (bad(k) ? null : (props.synced[k] ?? null));
+  const rows = useMemo(() => new Map((props.keys ?? []).map((r) => [r.key, r])), [props.keys]);
+
+  return (
+    <>
+      <ReportPanel id="keys" title="Keys" kind="binds list" synced={synced("binds list")} unreadable={bad("binds list")}>
+        {props.keys ? <KeyMap rows={rows} notes={props.bindNotes} sheetHref={props.sheetHref} sources={props.sources} changes={changes} setChanges={setChanges} /> : null}
+      </ReportPanel>
+
+      <ChangesPanel character={props.character} characterSpec={props.characterSpec} changes={changes} setChanges={setChanges} />
+
+      <ReportPanel id="coach" title="What the coach found" kind="binds coach" synced={synced("binds coach")} unreadable={bad("binds coach")}>
+        {props.coach ? <Coach view={props.coach} changes={changes} setChanges={setChanges} /> : null}
+      </ReportPanel>
+
+      <ReportPanel id="macros" title="Macros" kind="macros list" synced={synced("macros list")} unreadable={bad("macros list")}>
+        {props.macros ? <Macros macros={props.macros} changes={changes} setChanges={setChanges} /> : null}
+      </ReportPanel>
+
+      <div className="char-grid char-grid-even">
+        <ReportPanel id="macro-check" title="Macro check" kind="macros check" synced={synced("macros check")} unreadable={bad("macros check")}>
+          {props.check ? <MacroCheck view={props.check} /> : null}
+        </ReportPanel>
+        <ReportPanel id="no-bar" title="Macros on no action bar" kind="macros check" synced={synced("macros check")} unreadable={bad("macros check")}>
+          {props.unused ? <Unused view={props.unused} changes={changes} setChanges={setChanges} /> : null}
+        </ReportPanel>
+      </div>
+
+      {changes.length ? (
+        <a className="kb-float no-print" href="#changes" data-testid="changes-float">
+          {words(changes.length, "change")} · review
+        </a>
+      ) : null}
+    </>
+  );
+}
+
+type Edit = { changes: Change[]; setChanges: (c: Change[]) => void };
+
+// ─── the keyboard map ────────────────────────────────────────────────────────
+
+function KeyMap({
+  rows,
+  notes,
+  sheetHref,
+  sources,
+  changes,
+  setChanges,
+}: { rows: Map<string, KeyRow>; notes: string[]; sheetHref: string; sources: KeySource[] } & Edit) {
+  const [layer, setLayer] = useState<LayerId>("none");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [swapFrom, setSwapFrom] = useState<string | null>(null);
+  const [said, setSaid] = useState<string>("");
+
+  const counts = Object.fromEntries(LAYERS.map((l) => [l.id, 0])) as Record<LayerId, number>;
+  for (const r of rows.values()) {
+    const at = layerOf(r.key);
+    if (at && r.kind !== "cleared") counts[at] += 1;
+  }
+  const others = [...rows.values()].filter((r) => layerOf(r.key) === null);
+  // Changes to keys no report names yet (a fix's free key) are drawn too.
+  const changedOnly = changes.filter((c): c is Extract<Change, { key: string }> => "key" in c && !rows.has(c.key));
+
+  function pick(key: string) {
+    if (swapFrom !== null && swapFrom !== key) {
+      const a = rows.get(swapFrom);
+      const b = rows.get(key);
+      const ka = { key: swapFrom, command: a?.command ?? null, known: !a || a.command !== null };
+      const kb = { key, command: b?.command ?? null, known: !b || b.command !== null };
+      const unknown = [ka, kb].find((k) => commandUnknown(k, changes));
+      const next = unknown ? null : swapChanges(changes, ka, kb);
+      if (unknown) {
+        setSaid(
+          `${visible(ka.key)} and ${visible(kb.key)} cannot be swapped: ${visible(unknown.key)} is bound, but ${UNKNOWN_COMMAND_WORDS}.`,
+        );
+      } else if (next) {
+        setChanges(next);
+        setSaid(`Swapped ${visible(swapFrom)} and ${visible(key)}: two changes added.`);
+      } else {
+        setSaid(`${visible(swapFrom)} and ${visible(key)} cannot be swapped here: one holds no command a proposal can bind.`);
+      }
+      setSwapFrom(null);
+      setSelected(key);
+      return;
+    }
+    setSwapFrom(null);
+    setSaid("");
+    setSelected(selected === key ? null : key);
+  }
+
+  return (
+    <div className="kb" data-testid="keymap">
+      <div className="seg" role="group" aria-label="Modifier layer">
+        {LAYERS.map((l) => (
+          <button
+            key={l.id}
+            type="button"
+            className="seg-btn"
+            aria-pressed={layer === l.id}
+            data-testid={`layer-${l.id}`}
+            onClick={() => {
+              setLayer(l.id);
+            }}
+          >
+            {l.label}
+            <span className="seg-n">{counts[l.id]}</span>
+          </button>
+        ))}
+      </div>
+      <Legend />
+      {swapFrom !== null ? (
+        <p className="kb-swap-say" role="status" data-testid="swap-say">
+          Pick the key to swap with {visible(swapFrom)}.{" "}
+          <button
+            type="button"
+            className="linkish"
+            onClick={() => {
+              setSwapFrom(null);
+            }}
+          >
+            Cancel
+          </button>
+        </p>
+      ) : null}
+      {said ? (
+        <p className="small" role="status" data-testid="keymap-said">
+          {said}
+        </p>
+      ) : null}
+
+      <div className="kb-groups">
+        {KEY_GROUPS.map((g) => (
+          <div key={g.id} className={`kb-group kb-${g.id}`}>
+            <h3>{g.title}</h3>
+            <div className="kb-scroll">
+              {g.rows.map((row, ri) => (
+                <div key={ri} className="kb-row">
+                  {row.map((cap, ci) => {
+                    if (!cap) return <span key={`gap-${ci}`} className="kb-gap" aria-hidden="true" />;
+                    const key = fullKey(layer, cap.key);
+                    return (
+                      <KeyCap
+                        key={cap.key}
+                        full={key}
+                        label={cap.label}
+                        width={cap.width}
+                        row={rows.get(key) ?? null}
+                        change={keyChange(changes, key)}
+                        selected={selected === key}
+                        swapping={swapFrom === key}
+                        onPick={pick}
+                      />
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {selected !== null ? (
+        <KeyDetail
+          key={selected}
+          keyName={selected}
+          row={rows.get(selected) ?? null}
+          rows={rows}
+          changes={changes}
+          setChanges={setChanges}
+          onSwap={() => {
+            setSwapFrom(selected);
+            setSaid("");
+          }}
+          onClose={() => {
+            setSelected(null);
+          }}
+        />
+      ) : (
+        <p className="muted small">Pick a key to see what it does, and to bind, unbind or swap it.</p>
+      )}
+
+      {others.length || changedOnly.length ? (
+        <div className="kb-others" data-testid="other-keys">
+          <h3>Keys the drawing does not hold</h3>
+          <p className="muted small">Chords of two or more modifiers, Cmd (Meta), a left or right modifier, and keys not on the drawing.</p>
+          <ul>
+            {others.map((r) => (
+              <li key={r.key}>
+                <button type="button" className={`kb-chip kind-${r.kind}`} data-testid={`other-${r.keyShown}`} onClick={() => {
+                  pick(r.key);
+                }}>
+                  <span className="kbd">{r.keyShown}</span> {r.what || r.commandShown}
+                </button>
+                {keyChange(changes, r.key) ? <span className="kb-changed-tag">changed</span> : null}
+              </li>
+            ))}
+            {changedOnly.map((c) => (
+              <li key={c.key}>
+                <span className="kbd">{visible(c.key)}</span> <span className="kb-changed-tag">{changeWords(c, commandWords)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      <CopyKeys rows={rows} sources={sources} changes={changes} setChanges={setChanges} />
+
+      <p className="small muted">
+        <a href={sheetHref} data-testid="sheet-link">
+          Open the cheat sheet
+        </a>{" "}
+        to print the keys as they are saved; your changes are not on it until you apply them.
+      </p>
+      {notes.length ? (
+        <ul className="char-notes small muted">
+          {notes.map((n, i) => (
+            <li key={i}>{n}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+function Legend() {
+  const kinds: (keyof typeof KIND_WORDS)[] = ["spell", "macro", "item", "button", "command", "cleared", "free"];
+  return (
+    <ul className="kb-legend" aria-label="Colours">
+      {kinds.map((k) => (
+        <li key={k}>
+          <span className={`kb-swatch kind-${k}`} aria-hidden="true" />
+          {KIND_WORDS[k]}
+        </li>
+      ))}
+      <li>
+        <span className="kb-swatch kb-swatch-changed" aria-hidden="true" />
+        your change
+      </li>
+    </ul>
+  );
+}
+
+function KeyCap({
+  full,
+  label,
+  width,
+  row,
+  change,
+  selected,
+  swapping,
+  onPick,
+}: {
+  full: string;
+  label: string;
+  width?: string;
+  row: KeyRow | null;
+  change: Change | null;
+  selected: boolean;
+  swapping: boolean;
+  onPick: (key: string) => void;
+}) {
+  const kind = row ? row.kind : "free";
+  const what = change ? (change.op === "bind" ? commandWords(change.command) : "unbound") : row ? row.what || row.commandShown : "";
+  const said = `${visible(full)}: ${what || KIND_WORDS.free}${change ? " (your change)" : ""}`;
+  return (
+    <button
+      type="button"
+      className={`kb-key kind-${kind}${width ? ` ${width}` : ""}${change ? " changed" : ""}${selected ? " selected" : ""}${swapping ? " swapping" : ""}`}
+      aria-pressed={selected}
+      aria-label={said}
+      title={said}
+      data-testid={`key-${full}`}
+      onClick={() => {
+        onPick(full);
+      }}
+    >
+      <span className="kb-cap">{label}</span>
+      <span className="kb-what">{what}</span>
+    </button>
+  );
+}
+
+function KeyDetail({
+  keyName,
+  row,
+  rows,
+  changes,
+  setChanges,
+  onSwap,
+  onClose,
+}: {
+  keyName: string;
+  row: KeyRow | null;
+  rows: Map<string, KeyRow>;
+  onSwap: () => void;
+  onClose: () => void;
+} & Edit) {
+  // The commands a key may be bound to: the bindable ones the reports name.
+  const commands = useMemo(() => {
+    const all = new Set<string>();
+    for (const r of rows.values()) if (r.command && bindableCommand(r.command)) all.add(r.command);
+    return [...all].sort();
+  }, [rows]);
+  const [target, setTarget] = useState<string>("");
+  const change = keyChange(changes, keyName);
+  const current = effectiveCommand(row?.command ?? null, changes, keyName);
+  const editable = row ? row.editable : true;
+  // Bound, by the coach's spell list, to a command the reports do not give.
+  const unknown = row ? commandUnknown({ key: keyName, command: row.command, known: row.command !== null }, changes) : false;
+  const shown = visible(keyName);
+
+  return (
+    <div className="kb-detail" data-testid="key-detail" aria-live="polite">
+      <div className="kb-detail-head">
+        <h3>
+          <span className="kbd">{shown}</span>
+        </h3>
+        <button type="button" className="linkish" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      {row ? (
+        <dl className="kb-facts">
+          <dt>Holds</dt>
+          <dd data-testid="key-holds">
+            {row.what || row.commandShown || "—"} <span className="muted">({KIND_WORDS[row.kind]})</span>
+          </dd>
+          {row.command !== null ? (
+            <>
+              <dt>Command</dt>
+              <dd className="mono">{visible(row.command)}</dd>
+            </>
+          ) : null}
+          <dt>Read from</dt>
+          <dd>{row.from.join(" and ")}</dd>
+        </dl>
+      ) : (
+        <p className="muted">No report names this key: nothing is bound to it, or the game keeps it at a default the file leaves out.</p>
+      )}
+      {change ? (
+        <p className="kb-your-change" data-testid="key-change">
+          Your change: {changeWords(change, commandWords)}.{" "}
+          <button
+            type="button"
+            className="linkish"
+            onClick={() => {
+              setChanges(withoutChange(changes, change));
+            }}
+          >
+            Undo
+          </button>
+        </p>
+      ) : null}
+      {!editable ? (
+        <p className="warn small" data-testid="key-not-editable">
+          This key&apos;s name holds characters that are shown as codes; it cannot be changed here.
+        </p>
+      ) : (
+        <div className="kb-actions">
+          <label className="kb-bind">
+            <span>Bind to</span>
+            <select
+              value={target}
+              data-testid="bind-select"
+              onChange={(e) => {
+                setTarget(e.target.value);
+              }}
+            >
+              <option value="">a command…</option>
+              {commands.map((c) => (
+                <option key={c} value={c}>
+                  {commandWords(c)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            className="button button-ghost button-small"
+            disabled={!target || target === current}
+            data-testid="bind"
+            onClick={() => {
+              setChanges(withChange(changes, { op: "bind", key: keyName, command: target }));
+            }}
+          >
+            Bind
+          </button>
+          <button
+            type="button"
+            className="button button-ghost button-small"
+            disabled={current === null || unknown}
+            data-testid="unbind"
+            onClick={() => {
+              setChanges(withChange(changes, { op: "unbind", key: keyName }));
+            }}
+          >
+            Unbind
+          </button>
+          <button
+            type="button"
+            className="button button-ghost button-small"
+            data-testid="swap"
+            disabled={unknown}
+            onClick={onSwap}
+          >
+            Swap with…
+          </button>
+          {unknown ? (
+            <p className="small warn kb-unknown" data-testid="key-unknown">
+              This key is bound, but {UNKNOWN_COMMAND_WORDS}: it cannot be unbound or swapped here, and a copy leaves it
+              alone. Binding it to a command replaces what is on it.
+            </p>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── the coach ───────────────────────────────────────────────────────────────
+
+function fixAdded(changes: Change[], fix: FixView): boolean {
+  return fix.changes.every((f) => {
+    const c = keyChange(changes, f.key);
+    if (!c) return false;
+    return f.op === "bind" ? c.op === "bind" && c.command === f.command : c.op === "unbind";
+  });
+}
+
+function Coach({ view, changes, setChanges }: { view: CoachView } & Edit) {
+  return (
+    <div className="coach" data-testid="coach">
+      <p>
+        <strong data-testid="coach-count">{words(view.findings, "finding")}</strong>
+        {view.log ? (
+          <>
+            {" "}
+            · from <span className="mono">{view.log}</span>
+            {view.casts !== null ? `, ${words(view.casts, "cast")} of yours` : ""}
+          </>
+        ) : null}
+      </p>
+      {view.warning ? (
+        <p className="note" data-testid="coach-warning">
+          {view.warning}
+        </p>
+      ) : null}
+      {view.recordError ? <p className="warn">{view.recordError}</p> : null}
+      {view.sections.map((s) => (
+        <section key={s.id} className="coach-section" data-testid={`coach-${s.id}`}>
+          <h3>
+            {s.title} <span className="seg-n">{s.items.length}</span>
+          </h3>
+          <p className="muted small">{s.about}</p>
+          {s.items.length === 0 ? (
+            <p className="muted small">None found.</p>
+          ) : (
+            <ul className="coach-list">
+              {s.items.map((item) => (
+                <li key={item.id} className="coach-item" data-testid="coach-item">
+                  <p className="coach-title">
+                    <strong>{item.title}</strong>
+                    {item.keys.map((k) => (
+                      <span key={k} className="kbd">
+                        {k}
+                      </span>
+                    ))}
+                  </p>
+                  <p className="small">{item.detail}</p>
+                  {item.fix ? (
+                    <p className="coach-fix small">
+                      <span>Fix: {item.fix.words}</span>{" "}
+                      {item.fix.usable ? (
+                        <button
+                          type="button"
+                          className="button button-ghost button-small"
+                          disabled={fixAdded(changes, item.fix)}
+                          data-testid="add-fix"
+                          onClick={() => {
+                            let next = changes;
+                            for (const f of item.fix?.changes ?? []) next = withChange(next, f);
+                            setChanges(next);
+                          }}
+                        >
+                          {fixAdded(changes, item.fix) ? "Added" : "Add to my changes"}
+                        </button>
+                      ) : (
+                        <span className="warn">this fix names a key or command a proposal cannot</span>
+                      )}
+                    </p>
+                  ) : item.noFix ? (
+                    <p className="muted small">No fix: {item.noFix}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+      {view.cannotJudge.length ? (
+        <div data-testid="coach-cannot-judge">
+          <h3>Could not judge</h3>
+          <ul className="small">
+            {view.cannotJudge.map((c, i) => (
+              <li key={i}>{c}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {view.caveats.length || view.notes.length ? (
+        <details className="small muted">
+          <summary>How the coach reads your keys</summary>
+          <ul>
+            {[...view.caveats, ...view.notes].map((n, i) => (
+              <li key={i}>{n}</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
+// ─── macros ──────────────────────────────────────────────────────────────────
+
+function macroChange(changes: Change[], m: { scope: Scope; id: string }): Change | null {
+  return (
+    changes.find((c) => (c.op === "macro set" || c.op === "macro remove") && c.scope === m.scope && c.id === m.id) ?? null
+  );
+}
+
+function Macros({ macros, changes, setChanges }: { macros: MacroView[] } & Edit) {
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const added = changes.filter((c): c is Extract<Change, { op: "macro add" }> => c.op === "macro add");
+  const account = macros.filter((m) => m.scope === "account").length;
+  return (
+    <div className="macros" data-testid="macros">
+      <p>
+        <strong>{words(macros.length - account, "character macro")}</strong> · <strong>{words(account, "account macro")}</strong>
+      </p>
+      <ul className="macro-list">
+        {macros.map((m) => {
+          const at = `${m.scope}:${m.id}`;
+          const change = macroChange(changes, m);
+          const isEditing = editing === at;
+          const len = isEditing ? bodyLength(draft).characters : m.characters;
+          return (
+            <li key={at} className={`macro${change ? " changed" : ""}`} data-testid="macro">
+              <div className="macro-head">
+                <span className={`badge badge-${m.scope}`}>{m.scope}</span>
+                <strong className="macro-name" data-testid="macro-name">
+                  {m.nameShown.trim() ? m.nameShown : <span className="muted">(no name)</span>}
+                </strong>
+                <span className="muted small mono">{m.idShown}</span>
+                {m.onNoBar ? <span className="badge badge-provisional">on no bar</span> : null}
+              </div>
+              {isEditing ? (
+                <label className="macro-edit">
+                  <span className="small muted">The macro&apos;s text</span>
+                  <textarea
+                    value={draft}
+                    rows={Math.min(10, Math.max(3, draft.split("\n").length + 1))}
+                    data-testid="macro-textarea"
+                    onChange={(e) => {
+                      setDraft(e.target.value);
+                    }}
+                  />
+                </label>
+              ) : m.bodyShown !== null ? (
+                <pre className="macro-body mono" data-testid="macro-body">
+                  {change?.op === "macro set" ? visibleLines(change.body) : m.bodyShown}
+                </pre>
+              ) : (
+                <p className="muted small">Its text is not synced: the companion sends the {m.scope === "account" ? "character's" : "account's"} macros list.</p>
+              )}
+              <p className={`small ${len !== null && len > LENGTH_LIMIT ? "warn" : "muted"}`} data-testid="macro-length">
+                {len ?? "?"} of {LENGTH_LIMIT} characters{m.complete ? "" : " · the file ended inside this macro"}
+              </p>
+              {m.findings.length ? (
+                <ul className="macro-findings small">
+                  {m.findings.map((f, i) => (
+                    <li key={i}>
+                      <span className="mono">{f.rule}</span>: {f.detail}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {change ? (
+                <p className="kb-your-change small" data-testid="macro-change">
+                  Your change: {changeWords(change)}.{" "}
+                  <button
+                    type="button"
+                    className="linkish"
+                    onClick={() => {
+                      setChanges(withoutChange(changes, change));
+                    }}
+                  >
+                    Undo
+                  </button>
+                </p>
+              ) : null}
+              <div className="macro-actions">
+                {isEditing ? (
+                  <>
+                    <button
+                      type="button"
+                      className="button button-small"
+                      data-testid="macro-save"
+                      disabled={draft === m.body}
+                      onClick={() => {
+                        setChanges(withChange(changes, { op: "macro set", scope: m.scope, id: m.id, body: draft, name: m.name }));
+                        setEditing(null);
+                      }}
+                    >
+                      Keep this change
+                    </button>
+                    <button
+                      type="button"
+                      className="button button-ghost button-small"
+                      onClick={() => {
+                        setEditing(null);
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    {m.body !== null && m.safe && m.addressable ? (
+                      <button
+                        type="button"
+                        className="button button-ghost button-small"
+                        data-testid="macro-edit"
+                        onClick={() => {
+                          setEditing(at);
+                          setDraft(change?.op === "macro set" ? change.body : (m.body ?? ""));
+                        }}
+                      >
+                        Edit
+                      </button>
+                    ) : m.body !== null && !m.safe ? (
+                      <span className="small warn" data-testid="macro-not-editable">
+                        Not editable here: its text holds characters that are shown as codes.
+                      </span>
+                    ) : null}
+                    {m.body !== null ? (
+                      // A line feed inside one of its lines makes it unsafe: then even the line breaks are refused.
+                      <CopyButton text={m.body} allowNewlines={m.safe} testId="macro-copy" />
+                    ) : null}
+                    {m.addressable ? (
+                      <button
+                        type="button"
+                        className="button button-ghost button-small"
+                        data-testid="macro-remove"
+                        disabled={change?.op === "macro remove"}
+                        onClick={() => {
+                          setChanges(withChange(changes, { op: "macro remove", scope: m.scope, id: m.id, name: m.name }));
+                        }}
+                      >
+                        Remove
+                      </button>
+                    ) : null}
+                  </>
+                )}
+              </div>
+            </li>
+          );
+        })}
+        {added.map((c, i) => (
+          <li key={`new-${i}`} className="macro changed" data-testid="macro-new">
+            <div className="macro-head">
+              <span className={`badge badge-${c.scope}`}>{c.scope}</span>
+              <strong>{visible(c.name)}</strong>
+              <span className="badge badge-provisional">new</span>
+            </div>
+            <pre className="macro-body mono">{visibleLines(c.body)}</pre>
+            <button
+              type="button"
+              className="linkish small"
+              onClick={() => {
+                setChanges(withoutChange(changes, c));
+              }}
+            >
+              Undo
+            </button>
+          </li>
+        ))}
+      </ul>
+      <NewMacro changes={changes} setChanges={setChanges} />
+    </div>
+  );
+}
+
+function NewMacro({ changes, setChanges }: Edit) {
+  const [scope, setScope] = useState<Scope>("character");
+  const [name, setName] = useState("");
+  const [body, setBody] = useState("");
+  const n = bodyLength(body).characters;
+  return (
+    <details className="macro-new-form" data-testid="macro-add-form">
+      <summary>Add a macro</summary>
+      <div className="macro-new-fields">
+        <label>
+          <span>For</span>
+          <select
+            value={scope}
+            onChange={(e) => {
+              setScope(e.target.value === "account" ? "account" : "character");
+            }}
+          >
+            <option value="character">this character</option>
+            <option value="account">every character of the account</option>
+          </select>
+        </label>
+        <label>
+          <span>Name</span>
+          <input
+            value={name}
+            maxLength={16}
+            data-testid="macro-add-name"
+            onChange={(e) => {
+              setName(e.target.value);
+            }}
+          />
+        </label>
+        <label className="macro-edit">
+          <span>Text</span>
+          <textarea
+            value={body}
+            rows={4}
+            data-testid="macro-add-body"
+            onChange={(e) => {
+              setBody(e.target.value);
+            }}
+          />
+        </label>
+        <p className={`small ${n > LENGTH_LIMIT ? "warn" : "muted"}`}>
+          {n} of {LENGTH_LIMIT} characters
+        </p>
+        <button
+          type="button"
+          className="button button-small"
+          disabled={!name || !body}
+          data-testid="macro-add"
+          onClick={() => {
+            setChanges([...changes, { op: "macro add", scope, name, body }]);
+            setName("");
+            setBody("");
+          }}
+        >
+          Add to my changes
+        </button>
+      </div>
+    </details>
+  );
+}
+
+function MacroCheck({ view }: { view: MacroCheckView }) {
+  return (
+    <div data-testid="macro-check">
+      <p>
+        <strong data-testid="macro-check-count">{words(view.total, "finding")}</strong> in{" "}
+        {words(view.findings.length, "macro")}
+      </p>
+      {view.recordError ? <p className="warn">{view.recordError}</p> : null}
+      <ul className="check-list">
+        {view.findings.map((g) => (
+          <li key={`${g.scope}:${g.id}`}>
+            <p>
+              <span className={`badge badge-${g.scope}`}>{g.scope}</span>{" "}
+              <strong>{g.name.trim() ? g.name : <span className="muted">(no name)</span>}</strong>{" "}
+              <span className="muted small mono">{g.id}</span>
+            </p>
+            <ul className="small">
+              {g.items.map((f, i) => (
+                <li key={i}>
+                  <span className="mono">{f.rule}</span>
+                  {f.line !== null ? <span className="muted"> (line {f.line})</span> : null}: {f.detail}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+      {view.cannotJudge.length ? (
+        <>
+          <h3>Could not judge</h3>
+          <ul className="small" data-testid="macro-cannot-judge">
+            {view.cannotJudge.map((c, i) => (
+              <li key={i}>{c}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      <details className="small muted">
+        <summary>How the check counts</summary>
+        <p>Length: {view.lengthUnit}.</p>
+        <ul>
+          {view.notes.map((n, i) => (
+            <li key={i}>{n}</li>
+          ))}
+        </ul>
+      </details>
+    </div>
+  );
+}
+
+function Unused({ view, changes, setChanges }: { view: UnusedView } & Edit) {
+  return (
+    <div data-testid="no-bar">
+      {view.macros.length ? (
+        <>
+          <p>
+            <strong data-testid="no-bar-count">{words(view.macros.length, "macro")}</strong> on no action button the
+            lab-addon recorded. One that another macro, a key or an addon runs is still in use: check before you remove it.
+          </p>
+          <ul className="no-bar-list">
+            {view.macros.map((m) => {
+              const change = macroChange(changes, m);
+              return (
+                <li key={`${m.scope}:${m.id}`} data-testid="no-bar-macro">
+                  <span>
+                    {m.scope === "account" ? "Account" : "Character"} macro “{m.nameShown}”
+                  </span>
+                  {m.scope === "account" ? (
+                    <span className="small muted"> An account macro is shared by every character; only this one&apos;s bars were checked.</span>
+                  ) : m.addressable ? (
+                    <button
+                      type="button"
+                      className="button button-ghost button-small"
+                      disabled={change?.op === "macro remove"}
+                      data-testid="no-bar-remove"
+                      onClick={() => {
+                        setChanges(withChange(changes, { op: "macro remove", scope: m.scope, id: m.id, name: m.name }));
+                      }}
+                    >
+                      {change?.op === "macro remove" ? "Removal added" : "Remove"}
+                    </button>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ) : (
+        <p className="muted">
+          {view.cannotJudge.length ? "" : "Every macro is on an action bar."}
+          {view.atLeast !== null ? (
+            <>
+              At least <strong data-testid="no-bar-at-least">{view.atLeast}</strong> macros are on no action bar, but the check
+              cannot say which.
+            </>
+          ) : null}
+        </p>
+      )}
+      {view.cannotJudge.length ? (
+        <ul className="small muted">
+          {view.cannotJudge.map((c, i) => (
+            <li key={i}>{c}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+// ─── your changes and the proposal file ──────────────────────────────────────
+
+function ChangesPanel({
+  character,
+  characterSpec,
+  changes,
+  setChanges,
+}: { character: string | null; characterSpec: string | null } & Edit) {
+  const problems = proposalProblems(character, changes);
+  const ready = changes.length > 0 && problems.length === 0 && character !== null;
+  const text = ready && character ? proposalToml(proposalDocument(character, changes)) : "";
+  const file = character ? proposalFileName(character) : "character-keybinds.toml";
+  const commands = applyCommands(changes, file, characterSpec);
+
+  function download() {
+    const blob = new Blob([text], { type: "application/toml" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 1000);
+  }
+
+  return (
+    <section id="changes" className="panel kb-changes" aria-labelledby="changes-title" data-testid="changes">
+      <header className="report-head">
+        <h2 id="changes-title">Your changes</h2>
+        {changes.length ? (
+          <div className="report-actions">
+            <button
+              type="button"
+              className="button button-ghost button-small"
+              data-testid="changes-clear"
+              onClick={() => {
+                setChanges([]);
+              }}
+            >
+              Clear all
+            </button>
+          </div>
+        ) : null}
+      </header>
+      <p className="muted small">
+        Nothing here changes the game. Each edit is a line below; together they make one proposal file you download and
+        apply on your computer with wowlab, with the game closed. wowlab checks it against your character, shows the plan
+        and asks first, takes a snapshot, and <code>wowlab undo</code> puts every file back.
+      </p>
+      {changes.length === 0 ? (
+        <p data-testid="changes-none">No changes yet: bind, unbind or swap a key, edit a macro, or add a coach&apos;s fix.</p>
+      ) : (
+        <ol className="change-list" data-testid="change-list">
+          {changes.map((c, i) => (
+            <li key={i} data-testid="change">
+              <span>{changeWords(c, commandWords)}</span>
+              <button
+                type="button"
+                className="linkish small"
+                aria-label={`Remove this change: ${changeWords(c, commandWords)}`}
+                onClick={() => {
+                  setChanges(withoutChange(changes, c));
+                }}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+      {changes.length && problems.length ? (
+        <ul className="warn small" data-testid="changes-problems">
+          {problems.map((p, i) => (
+            <li key={i}>
+              {p.index !== null ? `Change ${p.index + 1}: ` : ""}
+              {p.text}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {ready ? (
+        <div className="proposal" data-testid="proposal">
+          <div className="proposal-actions">
+            <button type="button" className="button" data-testid="proposal-download" onClick={download}>
+              Download {file}
+            </button>
+            <span className="apply-later">
+              <button type="button" className="button button-ghost" disabled data-testid="apply-on-pc" aria-describedby="apply-on-pc-why">
+                Apply on my PC
+              </button>
+              <span id="apply-on-pc-why" className="small muted">
+                Coming with the companion app: it will apply this for you, after you confirm on your computer.
+              </span>
+            </span>
+          </div>
+          {commands ? (
+            <>
+          <p className="small">Then, in a terminal on your computer, with the game closed:</p>
+          <ol className="proposal-steps small">
+            <li>
+              Check it (writes nothing): <code data-testid="command-check">{commands.check}</code>{" "}
+              <CopyButton text={commands.check} label="Copy" testId="copy-check" />
+            </li>
+            <li>
+              Apply it: <code data-testid="command-apply">{commands.apply}</code>{" "}
+              <CopyButton text={commands.apply} label="Copy" testId="copy-apply" />
+            </li>
+          </ol>
+          <p className="small muted">From a source checkout, put <code>uv run</code> before each command.</p>
+            </>
+          ) : (
+            <p className="small warn" data-testid="commands-none">
+              The reports name this character in a way a command cannot carry: apply the file with wowlab binds coach
+              --apply and pick the character with --character.
+            </p>
+          )}
+          <details>
+            <summary className="small">The file</summary>
+            <pre className="mono proposal-text" data-testid="proposal-text">
+              {visibleLines(text)}
+            </pre>
+          </details>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+// ─── copy the keys of another character ──────────────────────────────────────
+
+function CopyKeys({ rows, sources, changes, setChanges }: { rows: Map<string, KeyRow>; sources: KeySource[] } & Edit) {
+  const [from, setFrom] = useState(sources[0]?.id ?? "");
+  const [said, setSaid] = useState("");
+  if (!sources.length) return null;
+  const label = (s: KeySource) => `${visible(s.folder)} (${visible(s.id)})`;
+  return (
+    <div className="kb-copy" data-testid="copy-keys">
+      <h3>Copy the keys of another character</h3>
+      <p className="muted small">
+        Each key their bindings file names goes to the same command here, as changes you can check. Keys that run a spell,
+        item, macro or click bound straight to them are left alone. A copy can only use commands this character already
+        has on a key; their other keys are left as they are here until the companion syncs this character&apos;s full key
+        list.
+      </p>
+      <div className="kb-actions">
+        <label className="kb-bind">
+          <span>From</span>
+          <select
+            value={from}
+            data-testid="copy-from"
+            onChange={(e) => {
+              setFrom(e.target.value);
+            }}
+          >
+            {sources.map((s) => (
+              <option key={s.id} value={s.id}>
+                {label(s)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          className="button button-ghost button-small"
+          data-testid="copy-keys-go"
+          onClick={() => {
+            const source = sources.find((s) => s.id === from);
+            if (!source) return;
+            const r = copyKeys(changes, rows, source.bindings);
+            setChanges(r.changes);
+            const name = label(source);
+            let text = r.made
+              ? `Copied ${words(r.made, "key change")} from ${name} into Your changes.`
+              : `Nothing to copy: these keys are already ${name}'s.`;
+            if (r.left) text += ` ${words(r.left, "key")} of theirs left as it is here: this character has no key for its command.`;
+            if (r.kept) text += ` ${words(r.kept, "key")} here runs a spell, item, macro or click bound to it and was left alone.`;
+            setSaid(text);
+          }}
+        >
+          Copy their keys
+        </button>
+      </div>
+      {said ? (
+        <p className="small" role="status" data-testid="copy-said">
+          {said}
+        </p>
+      ) : null}
+    </div>
+  );
+}

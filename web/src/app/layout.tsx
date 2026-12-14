@@ -50,6 +50,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <nav aria-label="Site">
               <Link href="/me">My matches</Link>
               {demo ? <Link href={`/c/${DEMO_CHARACTER}`}>Character</Link> : null}
+              <Link href="/addons">Addons</Link>
               {demo ? <Link href="/economy">Economy</Link> : null}
               {demo ? <Link href="/backups">Backups</Link> : null}
               <Link href="/privacy">Privacy</Link>

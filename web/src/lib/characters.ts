@@ -31,6 +31,16 @@ import m11Simc from "../../fixtures/reports/char-simc.json";
 import m11Spells from "../../fixtures/reports/char-spells.json";
 import m11Talents from "../../fixtures/reports/talents-char.json";
 import m11Twink from "../../fixtures/reports/char-twink.json";
+import kbBinds from "../../fixtures/keybinds/constructed/binds-list.json";
+import kbCoach from "../../fixtures/keybinds/constructed/binds-coach.json";
+import kbCheck from "../../fixtures/keybinds/constructed/macros-check.json";
+import kbMacros from "../../fixtures/keybinds/constructed/macros-list.json";
+import hostileBinds from "../../fixtures/keybinds/hostile/binds-list.json";
+import hostileMacros from "../../fixtures/keybinds/hostile/macros-list.json";
+import m11Binds from "../../fixtures/reports/binds-list.json";
+import m11Coach from "../../fixtures/reports/binds-coach.json";
+import m11Check from "../../fixtures/reports/macros-check.json";
+import m11Macros from "../../fixtures/reports/macros-list.json";
 import { supabaseConfig } from "./data";
 import { isPageKind, PAGE_KINDS, readReport, type CharacterReports, type PageKind, type SyncedReport } from "./reports";
 
@@ -110,6 +120,16 @@ const DEMO_ROWS: Record<string, unknown> = {
   "hostile/char-simc": hostileSimc,
   "hostile/talents-char": hostileTalents,
   "damaged/char-gear": damagedGear,
+  "reports/binds-list": m11Binds,
+  "reports/binds-coach": m11Coach,
+  "reports/macros-list": m11Macros,
+  "reports/macros-check": m11Check,
+  "keybinds/constructed/binds-list": kbBinds,
+  "keybinds/constructed/binds-coach": kbCoach,
+  "keybinds/constructed/macros-list": kbMacros,
+  "keybinds/constructed/macros-check": kbCheck,
+  "keybinds/hostile/binds-list": hostileBinds,
+  "keybinds/hostile/macros-list": hostileMacros,
   "edge/char-gear": edgeGear,
   "edge/char-history": edgeHistory,
 };
@@ -184,4 +204,44 @@ export function getCharacter(id: string, env: Env = process.env): Promise<Charac
   // private is read without one. Sign-in passes its session's client to
   // readCharacterReports.
   return Promise.resolve({ kind: "signed-out" });
+}
+
+// ─── the player's other characters' keys (M26-13) ───────────────────────────
+
+/** Another character of the player's, with the lines of its synced bindings file. */
+export interface KeySource {
+  id: string;
+  /** Its character folder, raw (shown through `visible`). */
+  folder: string;
+  bindings: { key: string; action: string }[];
+}
+
+function keySource(id: string, result: CharacterResult): KeySource | null {
+  if (result.kind !== "ok") return null;
+  const body = result.reports["binds list"]?.body;
+  if (!body) return null;
+  const bindings: KeySource["bindings"] = [];
+  for (const b of Array.isArray(body.bindings) ? (body.bindings as unknown[]) : []) {
+    const r = (typeof b === "object" && b !== null ? b : {}) as Record<string, unknown>;
+    if (typeof r.key === "string" && r.key && typeof r.action === "string") bindings.push({ key: r.key, action: r.action });
+  }
+  const spec = typeof body.character === "string" ? body.character : "";
+  return { id, folder: spec.slice(spec.lastIndexOf("/") + 1) || id, bindings };
+}
+
+/**
+ * The player's other characters that have a synced `binds list`, for "Copy
+ * the keys of another character". In the demo, the other demo characters.
+ * Signed in, it reads the player's own rows under row-level security; until
+ * sign-in exists (M26-09) there is no player, so none.
+ */
+export function getKeySources(id: string, env: Env = process.env): Promise<KeySource[]> {
+  if (!isDemo(env)) return Promise.resolve([]);
+  const out: KeySource[] = [];
+  for (const other of demoCharacterIds()) {
+    if (other === id) continue;
+    const source = keySource(other, demoCharacter(other));
+    if (source && source.bindings.length) out.push(source);
+  }
+  return Promise.resolve(out);
 }

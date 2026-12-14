@@ -1,0 +1,71 @@
+{
+  "type": "report",
+  "kind": "macros list",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "387d48df94bc7e47",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+    "scope": "character",
+    "account": "<ACCOUNT>",
+    "character": "1/Sandgraal-Rizzen",
+    "macros": [
+      {
+        "id": "0100000000000001",
+        "name": "Fear",
+        "icon": "136183",
+        "body_lines": [
+          "#showtooltip Fear",
+          "/cast [@mouseover,harm,nodead][] Fear"
+        ],
+        "complete": true
+      },
+      {
+        "id": "0100000000000002",
+        "name": "Mount up",
+        "icon": "132261",
+        "body_lines": [
+          "/use Brown Horse Bridle"
+        ],
+        "complete": true
+      },
+      {
+        "id": "0100000000000003",
+        "name": "Dance",
+        "icon": "134400",
+        "body_lines": [
+          "/dance"
+        ],
+        "complete": true
+      },
+      {
+        "id": "0100000000000004",
+        "name": "Portal",
+        "icon": "134400",
+        "body_lines": [
+          "#showtooltip",
+          "/s Summoning a portal now, please click the stone and stand still until it finishes. Summoning a portal now, please click the stone and stand still until it finishes. Summoning a portal now, please click the stone and stand still until it finishes. "
+        ],
+        "complete": true
+      },
+      {
+        "id": "0100000000000005",
+        "name": "Pet attack",
+        "icon": "134400",
+        "body_lines": [
+          "/petattack",
+          "#showtooltip"
+        ],
+        "complete": true
+      }
+    ],
+    "unknown_lines": 0,
+    "notes": [
+      "(the server can replace this file at login when macro sync is on; see wowlab doctor)"
+    ]
+  }
+}
