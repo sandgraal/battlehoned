@@ -1,0 +1,122 @@
+import type { Banner as BannerData, SiteButton } from "@/lib/character";
+import { siteMark } from "@/lib/character";
+import { formatDate } from "@/lib/format";
+
+const CLASS_HEX: Record<string, string> = {
+  WARRIOR: "#c69b6d",
+  PALADIN: "#f48cba",
+  HUNTER: "#aad372",
+  ROGUE: "#fff468",
+  PRIEST: "#ffffff",
+  SHAMAN: "#2f8fff",
+  MAGE: "#3fc7eb",
+  WARLOCK: "#a58bf5",
+  DRUID: "#ff7c0a",
+  DEATHKNIGHT: "#c41e3a",
+  MONK: "#00ff98",
+  DEMONHUNTER: "#a330c9",
+  EVOKER: "#33937f",
+};
+
+/** The class colour as a CSS custom property, or the site's gold. */
+export function classStyle(token: string | null): React.CSSProperties {
+  return { ["--cls" as string]: (token && CLASS_HEX[token]) ?? "#d6b25e" };
+}
+
+export function SiteButtons({ buttons }: { buttons: SiteButton[] }) {
+  if (buttons.length === 0) return null;
+  const groups: [string, SiteButton[]][] = [
+    ["Profiles", buttons.filter((b) => b.group === "profiles")],
+    ["Tools", buttons.filter((b) => b.group === "tools")],
+  ];
+  return (
+    <nav className="site-row" aria-label="Links" data-testid="char-links">
+      {groups
+        .filter(([, list]) => list.length > 0)
+        .map(([title, list]) => (
+          <div className="site-group" role="group" aria-label={title} key={title}>
+            <span className="site-group-title">{title}</span>
+            {list.map((b) => (
+              <a
+                key={b.key}
+                className="site-btn"
+                data-site={b.site}
+                href={b.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`${b.siteName}: ${b.label}, in a new tab`}
+              >
+                <span className="site-mark" aria-hidden="true">
+                  {siteMark(b.siteName)}
+                </span>
+                <span className="site-label">{b.label}</span>
+              </a>
+            ))}
+          </div>
+        ))}
+    </nav>
+  );
+}
+
+export function CharacterBanner({
+  banner,
+  buttons,
+  synced,
+}: {
+  banner: BannerData;
+  buttons: SiteButton[];
+  synced: string | null;
+}) {
+  return (
+    <section className="char-hero" style={classStyle(banner.classToken)} aria-label="The character" data-testid="char-banner">
+      <div className="char-hero-art" aria-hidden="true">
+        <span className="char-hero-sigil">{banner.className?.[0] ?? "?"}</span>
+      </div>
+      <div className="char-hero-body">
+        <div className="char-level" aria-label={banner.level !== null ? `Level ${banner.level}` : "Level not recorded"}>
+          <span>{banner.level ?? "?"}</span>
+        </div>
+        <div className="char-who">
+          <h1 className="char-name" data-testid="char-name">
+            {banner.name}
+          </h1>
+          <p className="char-line">
+            <span className="char-class">{banner.line}</span>
+            {banner.region ? <span className="char-region">{banner.region}</span> : null}
+          </p>
+          {banner.guild ? (
+            <p className="char-guild">
+              <span className="muted">Guild</span>{" "}
+              {banner.guildUrl ? (
+                <a href={banner.guildUrl} target="_blank" rel="noopener noreferrer">
+                  &lt;{banner.guild}&gt;
+                </a>
+              ) : (
+                <span>&lt;{banner.guild}&gt;</span>
+              )}
+            </p>
+          ) : null}
+        </div>
+        <dl className="char-figures">
+          <div>
+            <dt>Item level</dt>
+            <dd data-testid="char-ilvl">{banner.itemLevel}</dd>
+          </div>
+          <div>
+            <dt>Last saved</dt>
+            <dd>{banner.savedAt ? <time dateTime={banner.savedAt}>{formatDate(banner.savedAt).replace(/, .*$/, "")}</time> : "—"}</dd>
+          </div>
+        </dl>
+      </div>
+      <div className="char-hero-foot">
+        <SiteButtons buttons={buttons} />
+        {synced ? (
+          <p className="synced synced-hero" data-testid="synced-banner">
+            <span className="synced-dot" aria-hidden="true" />
+            Gear synced <time dateTime={synced}>{formatDate(synced)}</time>
+          </p>
+        ) : null}
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,173 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// The character page (M26-12) on the built app, rendering from the report
+// fixtures in web/fixtures/reports/ (real CLI output on the captured
+// install). Wowhead's icon host is answered locally: no test reaches a live
+// service (ADR-0012).
+
+const FULL = "/c/sandgraal-rizzen";
+const FIRST_SYNC = "/c/sandgraal-rizzen-first-sync";
+
+// A 1 x 1 PNG, constructed: the stand-in for every icon.
+const PIXEL = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64",
+);
+
+async function stubIcons(page: Page): Promise<string[]> {
+  const asked: string[] = [];
+  await page.route("https://wow.zamimg.com/**", async (route) => {
+    asked.push(route.request().url());
+    await route.fulfill({ status: 200, contentType: "image/png", body: PIXEL });
+  });
+  return asked;
+}
+
+function watch(page: Page) {
+  const problems: string[] = [];
+  page.on("console", (msg) => {
+    if (/Content Security Policy|Content-Security-Policy/i.test(msg.text())) problems.push(msg.text());
+  });
+  page.on("pageerror", (err) => problems.push(err.message));
+  return problems;
+}
+
+async function expectNoHorizontalScroll(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+}
+
+test("the character page draws every panel from its synced report", async ({ page }) => {
+  const asked = await stubIcons(page);
+  const problems = watch(page);
+  const res = await page.goto(FULL);
+  expect(res?.status()).toBe(200);
+  expect(res?.headers()["content-security-policy"]).toContain("img-src 'self' data: https://wow.zamimg.com");
+  expect(res?.headers()["x-robots-tag"]).toContain("noindex");
+  await page.waitForLoadState("networkidle");
+
+  // The banner, and the page says it is private and a demo.
+  await expect(page.getByTestId("char-name")).toHaveText("Sandgraal Rizzen");
+  await expect(page.getByTestId("char-banner")).toContainText("Level 30 · Undead Warlock");
+  await expect(page.getByTestId("char-banner")).toContainText("Booty Bay Cartel");
+  await expect(page.getByTestId("char-ilvl")).toHaveText("28.1");
+  await expect(page.getByTestId("private-note")).toContainText("Only you see this page");
+  await expect(page.getByTestId("demo-banner")).toBeVisible();
+
+  // Every panel says when its report was synced; none says it is missing.
+  for (const kind of ["char-gear", "char-twink", "talents-char", "char-spells", "char-simc", "char-history"]) {
+    await expect(page.getByTestId(`panel-${kind}`).first()).toBeVisible();
+    await expect(page.getByTestId(`synced-${kind}`).first()).toContainText("Synced");
+    await expect(page.getByTestId(`not-synced-${kind}`)).toHaveCount(0);
+  }
+
+  // The paperdoll: Wowhead links, icons, quality colours, an empty slot, a gap.
+  const shirt = page.getByTestId("slot-4");
+  await expect(shirt).toContainText("Brown Linen Shirt");
+  await expect(shirt.locator("a.doll-item")).toHaveAttribute("href", "https://www.wowhead.com/forever/item=4344");
+  await expect(shirt.locator("a.doll-item")).toHaveClass(/q-common/);
+  await expect(shirt.locator("img")).toHaveAttribute(
+    "src",
+    "https://wow.zamimg.com/images/wow/icons/large/inv_shirt_02.jpg",
+  );
+  await expect(page.getByTestId("slot-6").locator("a.doll-item")).toHaveClass(/q-rare/);
+  await expect(page.getByTestId("slot-17")).toContainText("Empty");
+  await expect(page.getByTestId("gap-17")).toHaveText("+13.3");
+  expect(asked.length).toBeGreaterThan(0);
+  expect(asked.every((u) => u.startsWith("https://wow.zamimg.com/images/wow/icons/large/"))).toBe(true);
+
+  // Twink gaps, talents, Today, the timeline and the links.
+  await expect(page.getByTestId("twink")).toContainText("7 slots");
+  await page.getByTestId("gap-17").click();
+  await expect(page).toHaveURL(/#twink-slot-17$/);
+  await expect(page.getByTestId("talent-tree")).toHaveCount(3);
+  await expect(page.getByTestId("loadout")).toHaveText("CIdBa0K/6fjlwoPQnhZ43PxtUAAAAAAgZmLwcBMzFcB");
+  await expect(page.getByTestId("note")).toContainText("Level 30 now");
+  await expect(page.getByTestId("timeline-entry")).toHaveCount(2);
+  await expect(page.getByTestId("char-links").getByRole("link", { name: /Armory/ })).toHaveAttribute(
+    "href",
+    /^https:\/\/worldofwarcraft\.blizzard\.com\//,
+  );
+
+  expect(problems).toEqual([]);
+  await expectNoHorizontalScroll(page);
+});
+
+test("spells filter by key and no key", async ({ page }) => {
+  await stubIcons(page);
+  await page.goto(FULL);
+  const spells = page.getByTestId("spells").getByTestId("spell");
+  await expect(spells).toHaveCount(64);
+  await page.getByTestId("spells-filter-no-key").click();
+  await expect(page.getByTestId("spells-filter-no-key")).toHaveAttribute("aria-pressed", "true");
+  await expect(spells).toHaveCount(19);
+  // A key of its own (15 spells) or a key on a macro that casts it (11 more).
+  await page.getByTestId("spells-filter-key").click();
+  await expect(spells).toHaveCount(26);
+  await page.getByTestId("spells-filter-all").click();
+  await expect(spells).toHaveCount(64);
+});
+
+test("the SimulationCraft text copies", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await stubIcons(page);
+  await page.goto(FULL);
+  await expect(page.getByTestId("simc-text")).toContainText('warlock="Sandgraal"');
+  await page.getByTestId("simc-copy").click();
+  await expect(page.getByTestId("simc-copy")).toHaveText("Copied");
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain("# SimulationCraft profile for simc-forever");
+});
+
+test("panels whose report is not synced say so", async ({ page }) => {
+  await stubIcons(page);
+  await page.goto(FIRST_SYNC);
+  await expect(page.getByTestId("char-name")).toHaveText("Sandgraal Rizzen");
+  await expect(page.getByTestId("synced-char-gear").first()).toContainText("Synced");
+  for (const kind of ["char-twink", "talents-char", "char-spells", "char-simc", "char-history"]) {
+    await expect(page.getByTestId(`not-synced-${kind}`)).toContainText("Not synced yet");
+    await expect(page.getByTestId(`synced-${kind}`)).toHaveCount(0);
+  }
+  // Without the twink report the paperdoll claims no gap.
+  await expect(page.locator(".gap-chip")).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
+});
+
+test("the codex is a printable book of the character", async ({ page }) => {
+  await stubIcons(page);
+  const problems = watch(page);
+  await page.goto(FULL);
+  await page.getByTestId("codex-link").click();
+  await expect(page).toHaveURL(/\/c\/sandgraal-rizzen\/codex$/);
+  const codex = page.getByTestId("codex");
+  await expect(codex.getByRole("heading", { level: 1 })).toHaveText("Sandgraal Rizzen");
+  for (const part of ["Gear", "Professions", "Talents", "Journal"]) {
+    await expect(codex.getByRole("heading", { level: 2, name: part })).toBeVisible();
+  }
+  await expect(codex).toContainText("Staff of Soran'ruk");
+  await expect(page.getByTestId("print")).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".site-header")).toBeHidden();
+  await expect(page.getByTestId("print")).toBeHidden();
+  await expect(codex.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(problems).toEqual([]);
+  await page.emulateMedia({ media: "screen" });
+  await expectNoHorizontalScroll(page);
+});
+
+test("the codex of a first sync says which parts are not synced", async ({ page }) => {
+  await stubIcons(page);
+  await page.goto(`${FIRST_SYNC}/codex`);
+  await expect(page.getByTestId("codex")).toContainText("Staff of Soran'ruk");
+  await expect(page.getByTestId("not-synced-talents-char")).toBeVisible();
+  await expect(page.getByTestId("not-synced-char-history")).toBeVisible();
+});
+
+test("an unknown character is a 404", async ({ page }) => {
+  const res = await page.goto("/c/no-such-character");
+  expect(res?.status()).toBe(404);
+  const bad = await page.goto("/c/no-such-character/codex");
+  expect(bad?.status()).toBe(404);
+});

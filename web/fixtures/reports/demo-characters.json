@@ -1,0 +1,23 @@
+{
+  "characters": [
+    {
+      "id": "sandgraal-rizzen",
+      "about": "Every report synced.",
+      "synced": {
+        "char-gear": "2026-12-01T02:06:12Z",
+        "char-twink": "2026-12-01T02:06:14Z",
+        "talents-char": "2026-12-01T02:06:13Z",
+        "char-spells": "2026-12-01T02:06:13Z",
+        "char-simc": "2026-12-01T02:06:14Z",
+        "char-history": "2026-12-01T02:06:15Z"
+      }
+    },
+    {
+      "id": "sandgraal-rizzen-first-sync",
+      "about": "The same character after its first sync, with only its gear sent: every other panel says it is not synced yet.",
+      "synced": {
+        "char-gear": "2026-12-01T02:06:12Z"
+      }
+    }
+  ]
+}
