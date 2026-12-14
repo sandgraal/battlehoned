@@ -63,7 +63,6 @@ def _battleground_logs(maps: dict[int, int]) -> list[Path]:
 
 
 @pytest.mark.parser
-@pytest.mark.xfail(strict=True, reason="M22-O1: no real slice with a kill or death in a match yet")
 def test_a_real_battleground_slice_keeps_its_killing_blows_and_deaths() -> None:
     maps = _maps()
     logs = _battleground_logs(maps)
