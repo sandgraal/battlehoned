@@ -1,15 +1,17 @@
 -- The battleground companion's first schema (M26-05; ADR-0050).
 --
 -- Tables: players, characters, matches, match_opponents, devices, invites,
--- sync_log. Every table has row-level security; a signed-in player selects,
--- inserts and deletes only their own rows, and every row cascades from
--- players, which cascades from auth.users (ADR-0050 decision 8).
+-- sync_log. Every table has row-level security; a signed-in player selects
+-- and deletes only their own rows, every other write goes through the
+-- security-definer functions below, and every row cascades from players,
+-- which cascades from auth.users (ADR-0050 decision 8).
 --
 -- Opponent names (match_opponents, and the killers and opponents inside
 -- matches.summary) are private to the uploader (ADR-0050 decision 7). The
 -- public recap is the view public_recaps, read only through
 -- public_recap(id), so a recap is readable by anyone holding its random id
--- and the recaps cannot be listed.
+-- and the recaps cannot be listed. It names a character only once the
+-- character is claimed (characters.claimed).
 --
 -- Writes from the companion and `wowlab sync` go through sync_ingest(), and a
 -- device token comes from redeem_invite(); both are security definer with an
@@ -17,6 +19,88 @@
 --
 -- The packet's shape is wowlab_core.syncpacket (schema_version 1); this file
 -- checks the same bounds again, because the site must not trust its client.
+
+-- ---------------------------------------------------------------------------
+-- Shape checks: the public jsonb columns hold only typed, bounded fields, so
+-- nothing a client adds (a name, a killer) can reach a public recap.
+-- ---------------------------------------------------------------------------
+
+-- A non-negative JSON integer below 2^31.
+create function public._is_count(v jsonb)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select v is not null and jsonb_typeof(v) = 'number'
+    and v::text ~ '^[0-9]{1,10}$' and v::text::bigint <= 2147483647;
+$$;
+
+-- matches.classes: at most 80 objects of exactly
+-- {class_name: text of 1 to 64 characters, opponents, wins, losses: counts}.
+create function public._valid_classes(v jsonb)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select jsonb_typeof(v) = 'array' and jsonb_array_length(v) <= 80
+    and not exists (
+      select 1 from jsonb_array_elements(v) e
+      where jsonb_typeof(e) <> 'object'
+        or (select array_agg(k order by k) from jsonb_object_keys(e) k)
+          <> array['class_name', 'losses', 'opponents', 'wins']
+        or jsonb_typeof(e -> 'class_name') <> 'string'
+        or char_length(e ->> 'class_name') not between 1 and 64
+        or not public._is_count(e -> 'opponents')
+        or not public._is_count(e -> 'wins')
+        or not public._is_count(e -> 'losses')
+    );
+$$;
+
+-- matches.team_score: null, or exactly {player_team, enemy_team: counts}.
+create function public._valid_team_score(v jsonb)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select v is null or (
+    jsonb_typeof(v) = 'object'
+    and (select array_agg(k order by k) from jsonb_object_keys(v) k)
+      = array['enemy_team', 'player_team']
+    and public._is_count(v -> 'player_team')
+    and public._is_count(v -> 'enemy_team')
+  );
+$$;
+
+-- A packet time: ISO-8601 with a date, a time and an offset, and finite.
+-- Refuses 'infinity', 'now', 'today' and zone-less text, which a bare cast takes.
+create function public._packet_time(v text)
+returns timestamptz
+language plpgsql
+stable
+set search_path = ''
+as $$
+declare
+  at timestamptz;
+begin
+  if v is null
+     or v !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$' then
+    raise exception 'time is not ISO-8601 with an offset' using errcode = '22007';
+  end if;
+  at := v::timestamptz;
+  if not isfinite(at) then
+    raise exception 'time is not finite' using errcode = '22007';
+  end if;
+  return at;
+end;
+$$;
+
+revoke all on function public._is_count(jsonb) from public, anon, authenticated;
+revoke all on function public._valid_classes(jsonb) from public, anon, authenticated;
+revoke all on function public._valid_team_score(jsonb) from public, anon, authenticated;
+revoke all on function public._packet_time(text) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Tables
@@ -35,8 +119,13 @@ create table public.characters (
   name text not null check (char_length(name) between 1 and 64),
   level integer check (level between 1 and 100),
   class_name text check (char_length(class_name) between 1 and 64),
-  snapshot jsonb,
-  snapshot_at timestamptz,
+  -- Whether the player has proved the character is theirs. Until then a
+  -- public recap names it only as "an unclaimed character". Claiming comes
+  -- with Battle.net sign-in (M26-09) or the companion's proof from the
+  -- install; nothing sets it yet.
+  claimed boolean not null default false,
+  snapshot jsonb check (snapshot is null or octet_length(snapshot::text) <= 65536),
+  snapshot_at timestamptz check (snapshot_at is null or isfinite(snapshot_at)),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (player_id, region, realm, name),
@@ -54,7 +143,7 @@ create table public.matches (
   kind text not null check (kind in ('battleground', 'arena')),
   bracket text check (char_length(bracket) between 1 and 16),
   level integer check (level between 1 and 100),
-  started_at timestamptz not null,
+  started_at timestamptz not null check (isfinite(started_at)),
   duration_seconds integer not null check (duration_seconds between 0 and 86400),
   result text not null check (result in ('win', 'loss', 'draw', 'unknown')),
   status text not null check (status in ('provisional', 'final')),
@@ -62,11 +151,13 @@ create table public.matches (
   healing bigint not null check (healing >= 0),
   killing_blows integer not null check (killing_blows >= 0),
   deaths integer not null check (deaths >= 0),
-  -- Public: class-level counts and the team score.
-  classes jsonb not null default '[]'::jsonb check (jsonb_typeof(classes) = 'array'),
-  team_score jsonb check (team_score is null or jsonb_typeof(team_score) = 'object'),
+  -- Public: class-level counts and the team score, rebuilt by sync_ingest
+  -- from typed fields only and held to that shape here.
+  classes jsonb not null default '[]'::jsonb check (public._valid_classes(classes)),
+  team_score jsonb check (public._valid_team_score(team_score)),
   -- The whole packet item, private fields included; never in a public view.
-  summary jsonb not null check (jsonb_typeof(summary) = 'object'),
+  summary jsonb not null
+    check (jsonb_typeof(summary) = 'object' and octet_length(summary::text) <= 262144),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (player_id, match_id),
@@ -145,15 +236,18 @@ revoke all on table
   public.players, public.characters, public.matches, public.match_opponents,
   public.devices, public.invites, public.sync_log
 from public, anon, authenticated;
+-- Supabase grants new sequences to anon and authenticated by default.
+revoke all on all sequences in schema public from public, anon, authenticated;
 
--- The player's own data: read, add, delete.
-grant select, insert, delete on table
-  public.players, public.characters, public.matches, public.match_opponents
+-- A player reads and deletes their own rows. Every write goes through the
+-- security-definer functions below (create_invite, redeem_invite,
+-- sync_ingest), which hold the shape checks; a player inserts only their
+-- own players row.
+grant select, delete on table
+  public.players, public.characters, public.matches, public.match_opponents,
+  public.devices, public.invites, public.sync_log
 to authenticated;
-
--- Written only by redeem_invite, create_invite and sync_ingest: read, delete.
-grant select, delete on table public.devices, public.invites, public.sync_log
-to authenticated;
+grant insert on table public.players to authenticated;
 
 alter table public.players enable row level security;
 alter table public.characters enable row level security;
@@ -172,22 +266,16 @@ create policy players_delete_own on public.players
 
 create policy characters_select_own on public.characters
   for select to authenticated using (player_id = (select auth.uid()));
-create policy characters_insert_own on public.characters
-  for insert to authenticated with check (player_id = (select auth.uid()));
 create policy characters_delete_own on public.characters
   for delete to authenticated using (player_id = (select auth.uid()));
 
 create policy matches_select_own on public.matches
   for select to authenticated using (player_id = (select auth.uid()));
-create policy matches_insert_own on public.matches
-  for insert to authenticated with check (player_id = (select auth.uid()));
 create policy matches_delete_own on public.matches
   for delete to authenticated using (player_id = (select auth.uid()));
 
 create policy match_opponents_select_own on public.match_opponents
   for select to authenticated using (player_id = (select auth.uid()));
-create policy match_opponents_insert_own on public.match_opponents
-  for insert to authenticated with check (player_id = (select auth.uid()));
 create policy match_opponents_delete_own on public.match_opponents
   for delete to authenticated using (player_id = (select auth.uid()));
 
@@ -207,17 +295,21 @@ create policy sync_log_delete_own on public.sync_log
   for delete to authenticated using (player_id = (select auth.uid()));
 
 -- ---------------------------------------------------------------------------
--- The public recap: the player's own figures, class-level counts and the
--- character's name and realm. No opponent name, no killer, no summary.
+-- The public recap: the player's own figures, class-level counts and, for a
+-- claimed character only, its name and realm. No opponent name, no killer,
+-- no summary.
 -- ---------------------------------------------------------------------------
 
 create view public.public_recaps
 with (security_invoker = true, security_barrier = true) as
 select
   m.id,
-  c.name as character_name,
-  c.realm as character_realm,
-  c.region as character_region,
+  c.claimed as character_claimed,
+  case when c.claimed then c.name else 'an unclaimed character' end as character_name,
+  case when c.claimed then c.realm end as character_realm,
+  case when c.claimed then c.region end as character_region,
+  c.class_name as character_class,
+  c.level as character_level,
   m.map_name,
   m.kind,
   m.bracket,
@@ -427,7 +519,8 @@ begin
          or coalesce(jsonb_typeof(item -> 'killers'), 'array') <> 'array'
          or coalesce(jsonb_array_length(item -> 'killers'), 0) > 80
          or coalesce(jsonb_typeof(item -> 'classes'), 'array') <> 'array'
-         or coalesce(jsonb_array_length(item -> 'classes'), 0) > 80 then
+         or coalesce(jsonb_array_length(item -> 'classes'), 0) > 80
+         or coalesce(jsonb_typeof(item -> 'team_score'), 'null') not in ('object', 'null') then
         raise exception 'match is malformed' using errcode = '22023';
       end if;
 
@@ -439,13 +532,25 @@ begin
       ) values (
         dev.player_id, char_id, item ->> 'match_id', item ->> 'map_name',
         item ->> 'kind', item ->> 'bracket', (item ->> 'level')::integer,
-        (item ->> 'started_at')::timestamptz, (item ->> 'duration_seconds')::integer,
+        public._packet_time(item ->> 'started_at'), (item ->> 'duration_seconds')::integer,
         item ->> 'result', item ->> 'status',
         (item -> 'player' ->> 'damage')::bigint, (item -> 'player' ->> 'healing')::bigint,
         (item -> 'player' ->> 'killing_blows')::integer,
         (item -> 'player' ->> 'deaths')::integer,
-        coalesce(item -> 'classes', '[]'::jsonb),
-        nullif(item -> 'team_score', 'null'::jsonb),
+        (
+          select coalesce(jsonb_agg(jsonb_build_object(
+            'class_name', e ->> 'class_name',
+            'opponents', (e ->> 'opponents')::integer,
+            'wins', (e ->> 'wins')::integer,
+            'losses', (e ->> 'losses')::integer
+          ) order by ord), '[]'::jsonb)
+          from jsonb_array_elements(coalesce(item -> 'classes', '[]'::jsonb))
+            with ordinality as x (e, ord)
+        ),
+        case when jsonb_typeof(item -> 'team_score') = 'object' then jsonb_build_object(
+          'player_team', (item -> 'team_score' ->> 'player_team')::integer,
+          'enemy_team', (item -> 'team_score' ->> 'enemy_team')::integer
+        ) end,
         item
       )
       on conflict (player_id, match_id) do update set
@@ -492,10 +597,10 @@ begin
         level = (item ->> 'level')::integer,
         class_name = item ->> 'class_name',
         snapshot = item,
-        snapshot_at = (item ->> 'taken_at')::timestamptz,
+        snapshot_at = public._packet_time(item ->> 'taken_at'),
         updated_at = now()
       where c.id = char_id
-        and (c.snapshot_at is null or c.snapshot_at <= (item ->> 'taken_at')::timestamptz);
+        and (c.snapshot_at is null or c.snapshot_at <= public._packet_time(item ->> 'taken_at'));
       written_characters := written_characters + 1;
 
     else

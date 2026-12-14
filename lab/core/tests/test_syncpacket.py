@@ -248,3 +248,19 @@ def test_private_marks_reach_the_json_schema() -> None:
     for name in public:
         assert "x-private" not in defs["MatchSummary"]["properties"][name]
     assert "x-private" not in defs["ClassRecord"]["properties"]["class_name"]
+
+
+@pytest.mark.parametrize(
+    "when", ["infinity", "-infinity", "now", "today", "2026-12-13T20:00:00", "2026-12-13", ""]
+)
+def test_constructed_bad_times_are_refused(when: str) -> None:
+    with pytest.raises(ValidationError):
+        MatchSummary.model_validate(constructed_match(started_at=when))
+    with pytest.raises(ValidationError):
+        CharacterSnapshot.model_validate(constructed_snapshot(taken_at=when))
+
+
+def test_dumped_times_carry_an_offset() -> None:
+    dumped = SyncPacket.model_validate(constructed_packet()).model_dump(mode="json")
+    assert dumped["items"][0]["started_at"].endswith("Z")
+    assert dumped["items"][1]["taken_at"].endswith("Z")

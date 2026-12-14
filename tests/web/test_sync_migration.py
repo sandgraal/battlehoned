@@ -9,14 +9,16 @@ the site and the companion call: `create_invite`, `redeem_invite`,
 `sync_ingest` and `public_recap`.
 
 They prove row-level security (player B reads none of player A's rows and
-cannot add to or delete them), that the public recap holds no opponent or
-killer name and cannot be listed, that a final summary replaces its
+cannot delete them, and no player inserts directly or uses a sequence), that
+the public recap holds no opponent or killer name, rebuilds its class counts
+and team score from typed fields, names only a claimed character and cannot
+be listed, that a packet time needs an ISO-8601 offset and must be finite, that a final summary replaces its
 provisional one in place, that bad tokens, versions and scopes are refused,
 and that deleting a player removes every row.
 
 Skipped with a reason when Docker is missing, its daemon is down, or the
 pinned image is not already present (the test never pulls one: no network
-from tests). To run it: `docker pull postgres:17-alpine`.
+from tests). To run it: `docker pull` the pinned `IMAGE` below.
 
 Every packet and player here is constructed; the names are made up.
 """
@@ -50,7 +52,9 @@ from wowlab_core.syncpacket import (
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATIONS = sorted((ROOT / "web" / "supabase" / "migrations").glob("*.sql"))
-IMAGE = "postgres:17-alpine"
+# Pinned by digest; the CI step "Pull the Postgres image for the migration
+# test" in .github/workflows/ci.yml pulls exactly this (test below).
+IMAGE = "postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67"
 TABLES = ("players", "characters", "matches", "match_opponents", "devices", "invites", "sync_log")
 
 # What Supabase provides before any migration runs, reduced to what this one uses.
@@ -70,6 +74,7 @@ grant usage on schema public to anon, authenticated;
 -- default; the migration must revoke what it does not mean to give.
 alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant all on functions to anon, authenticated;
+alter default privileges in schema public grant all on sequences to anon, authenticated;
 """
 
 PLAYER_A = "00000000-0000-4000-8000-00000000000a"
@@ -341,19 +346,14 @@ def test_player_b_cannot_write_into_or_delete_player_as_rows(
     pg: Postgres, world: dict[str, Any]
 ) -> None:
     recap = world["final"]["recaps"][0]["recap_id"]
-    pg.fails(
-        f"insert into public.match_opponents (match_id, player_id, name, fights, wins, losses)"
-        f" values ('{recap}', '{PLAYER_A}', 'Constructedx', 1, 1, 0);",
-        role="authenticated",
-        uid=PLAYER_B,
-    )
-    # B's own player id with A's match: the foreign key to (match, player) refuses it.
-    pg.fails(
-        f"insert into public.match_opponents (match_id, player_id, name, fights, wins, losses)"
-        f" values ('{recap}', '{PLAYER_B}', 'Constructedx', 1, 1, 0);",
-        role="authenticated",
-        uid=PLAYER_B,
-    )
+    for player in (PLAYER_A, PLAYER_B):
+        error = pg.fails(
+            f"insert into public.match_opponents (match_id, player_id, name, fights, wins, losses)"
+            f" values ('{recap}', '{player}', 'Constructedx', 1, 1, 0);",
+            role="authenticated",
+            uid=PLAYER_B,
+        )
+        assert "permission denied" in error
     for table in TABLES:
         owner = "id" if table == "players" else "player_id"
         pg.run(
@@ -363,6 +363,53 @@ def test_player_b_cannot_write_into_or_delete_player_as_rows(
         )
     assert pg.value(f"select count(*) from public.matches where player_id = '{PLAYER_A}';") == "1"
     assert pg.value(f"select count(*) from public.players where id = '{PLAYER_A}';") == "1"
+
+
+# Every write goes through sync_ingest: no direct insert, even of a player's own rows.
+DIRECT_INSERTS = {
+    "characters": "insert into public.characters (player_id, region, realm, name)"
+    " values ('{me}', 'us', 'Constructed Realm', 'Constructeddirect');",
+    "matches": "insert into public.matches (player_id, character_id, match_id, map_name, kind,"
+    " started_at, duration_seconds, result, status, damage, healing, killing_blows, deaths,"
+    " summary) select '{me}', c.id, repeat('a', 64), 'Warsong Gulch', 'battleground', now(),"
+    " 1, 'win', 'final', 0, 0, 0, 0, '{{}}' from public.characters c limit 1;",
+    "match_opponents": "insert into public.match_opponents (match_id, player_id, name, fights,"
+    " wins, losses) select m.id, '{me}', 'Constructedx', 1, 1, 0 from public.matches m limit 1;",
+    "devices": "insert into public.devices (player_id, token_hash) values ('{me}', repeat('0', 64));",
+    "invites": "insert into public.invites (player_id, code_hash) values ('{me}', repeat('0', 64));",
+    "sync_log": "insert into public.sync_log (player_id, schema_version, scopes, packet_bytes)"
+    " values ('{me}', 1, '{{matches}}', 1);",
+}
+
+
+@pytest.mark.parametrize("table", sorted(DIRECT_INSERTS))
+def test_a_player_cannot_insert_their_own_rows_directly(
+    pg: Postgres, world: dict[str, Any], table: str
+) -> None:
+    sql = DIRECT_INSERTS[table].format(me=PLAYER_B)
+    assert "permission denied" in pg.fails(sql, role="authenticated", uid=PLAYER_B)
+
+
+def test_sequences_are_not_granted(pg: Postgres) -> None:
+    sequences = pg.value(
+        "select c.oid::regclass::text from pg_class c join pg_namespace n on n.oid = c.relnamespace"
+        " where n.nspname = 'public' and c.relkind = 'S' order by 1;"
+    ).splitlines()
+    assert sequences == ["match_opponents_id_seq", "sync_log_id_seq"]
+    for seq in sequences:
+        for role in ("anon", "authenticated"):
+            for privilege in ("usage", "select", "update"):
+                granted = pg.value(
+                    f"select has_sequence_privilege('{role}', 'public.{seq}', '{privilege}');"
+                )
+                assert granted == "f", (seq, role, privilege)
+    # The stand-in does grant new sequences, as Supabase does, so the revoke is what holds.
+    probe = pg.value(
+        "create sequence public.constructed_probe_seq;"
+        " select has_sequence_privilege('anon', 'public.constructed_probe_seq', 'usage');"
+        " drop sequence public.constructed_probe_seq;"
+    )
+    assert probe == "t"
 
 
 def test_no_update_and_no_direct_device_writes(pg: Postgres, world: dict[str, Any]) -> None:
@@ -393,7 +440,12 @@ def test_public_recap_holds_the_players_figures_and_no_opponent_name(
     row = json.loads(
         pg.value(f"select row_to_json(r)::text from public.public_recap('{recap}') r;", role="anon")
     )
-    assert row["character_name"] == "Constructeda" and row["character_realm"] == "Constructed Realm"
+    # Unclaimed: no name, realm or region, only the class and the level.
+    assert row["character_claimed"] is False
+    assert row["character_name"] == "an unclaimed character"
+    assert row["character_realm"] is None and row["character_region"] is None
+    assert row["character_class"] == "WARRIOR" and row["character_level"] == 29
+    assert "Constructeda" not in json.dumps(row)
     assert row["damage"] == 1000 and row["killing_blows"] == 4 and row["status"] == "final"
     assert row["classes"] == [{"class_name": "ROGUE", "opponents": 2, "wins": 2, "losses": 1}]
     text = json.dumps(row)
@@ -406,6 +458,160 @@ def test_public_recap_holds_the_players_figures_and_no_opponent_name(
     assert "Constructedfoeof" not in everything and "Constructedkillerof" not in everything
     unknown = pg.value(f"select count(*) from public.public_recap('{uuid.uuid4()}');", role="anon")
     assert unknown == "0"
+
+
+def test_public_recap_names_a_claimed_character(pg: Postgres, world: dict[str, Any]) -> None:
+    me = CharacterRef(name="Constructedclaimed", realm="Constructed Realm", region="eu")
+    packet = constructed_packet(me, status="final", opponent=A_OPPONENT, killer=A_KILLER)
+    recap = _ingest(pg, world["token_a"], packet)["recaps"][0]["recap_id"]
+    # Claiming arrives with M26-09; here the owner role sets it directly.
+    pg.run(f"update public.characters set claimed = true where name = '{me.name}';")
+    row = json.loads(
+        pg.value(f"select row_to_json(r)::text from public.public_recap('{recap}') r;", role="anon")
+    )
+    assert row["character_claimed"] is True
+    assert (row["character_name"], row["character_realm"], row["character_region"]) == (
+        "Constructedclaimed",
+        "Constructed Realm",
+        "eu",
+    )
+    assert A_OPPONENT not in json.dumps(row) and A_KILLER not in json.dumps(row)
+
+
+def _raw_packet(name: str, **match_over: Any) -> dict[str, Any]:
+    """A constructed packet as raw JSON, so it can hold what the models refuse."""
+    me = CharacterRef(name=name, realm="Constructed Realm", region="us")
+    packet = json.loads(
+        constructed_packet(me, status="final", opponent=A_OPPONENT, killer=A_KILLER)
+    )
+    packet["items"][0].update(match_over)
+    return packet
+
+
+def _send(pg: Postgres, token: str, packet: dict[str, Any], *, ok: bool) -> str:
+    sql = f"select public.sync_ingest({_q(token)}, {_q(json.dumps(packet))}::jsonb);"
+    return pg.value(sql, role="anon") if ok else pg.fails(sql, role="anon")
+
+
+def test_constructed_hostile_classes_and_team_score_are_stripped(
+    pg: Postgres, world: dict[str, Any]
+) -> None:
+    hostile_class = {
+        "class_name": "ROGUE",
+        "opponents": 1,
+        "wins": 0,
+        "losses": 1,
+        "names": [A_OPPONENT],
+        "killers": [{"name": A_KILLER}],
+    }
+    hostile_score = {"player_team": 2, "enemy_team": 3, "names": [A_OPPONENT]}
+    packet = _raw_packet("Constructedhostile", classes=[hostile_class], team_score=hostile_score)
+    recap = json.loads(_send(pg, world["token_a"], packet, ok=True))["recaps"][0]["recap_id"]
+    stored = json.loads(
+        pg.value(
+            f"select json_build_array(classes, team_score)::text from public.matches where id = '{recap}';"
+        )
+    )
+    assert stored == [
+        [{"class_name": "ROGUE", "opponents": 1, "wins": 0, "losses": 1}],
+        {"player_team": 2, "enemy_team": 3},
+    ]
+    pg.run("update public.characters set claimed = true where name = 'Constructedhostile';")
+    row = pg.value(
+        f"select row_to_json(r)::text from public.public_recap('{recap}') r;", role="anon"
+    )
+    assert A_OPPONENT not in row and A_KILLER not in row and "names" not in row
+
+
+@pytest.mark.parametrize(
+    ("label", "over"),
+    [
+        (
+            "constructed-900kb-extra-key",
+            {
+                "classes": [
+                    {
+                        "class_name": "MAGE",
+                        "opponents": 1,
+                        "wins": 0,
+                        "losses": 0,
+                        "pad": "x" * 900_000,
+                    }
+                ]
+            },
+        ),
+        (
+            "constructed-900kb-class-name",
+            {"classes": [{"class_name": "x" * 900_000, "opponents": 1, "wins": 0, "losses": 0}]},
+        ),
+        (
+            "constructed-900kb-team-score",
+            {"team_score": {"player_team": 1, "enemy_team": 1, "pad": "x" * 900_000}},
+        ),
+        (
+            "constructed-class-name-too-long",
+            {"classes": [{"class_name": "x" * 65, "opponents": 1, "wins": 0, "losses": 0}]},
+        ),
+        (
+            "constructed-negative-count",
+            {"classes": [{"class_name": "MAGE", "opponents": -1, "wins": 0, "losses": 0}]},
+        ),
+        (
+            "constructed-fractional-count",
+            {"classes": [{"class_name": "MAGE", "opponents": 1.5, "wins": 0, "losses": 0}]},
+        ),
+        ("constructed-class-not-object", {"classes": ["MAGE"]}),
+        (
+            "constructed-81-classes",
+            {"classes": [{"class_name": "MAGE", "opponents": 1, "wins": 0, "losses": 0}] * 81},
+        ),
+        ("constructed-score-missing-key", {"team_score": {"player_team": 1}}),
+        ("constructed-score-is-array", {"team_score": [1, 2]}),
+        ("constructed-score-is-text", {"team_score": "3-1"}),
+    ],
+)
+def test_constructed_bad_public_fields_are_refused(
+    pg: Postgres, world: dict[str, Any], label: str, over: dict[str, Any]
+) -> None:
+    name = "Constructedbad"
+    before = pg.value(f"select count(*) from public.characters where name = '{name}';")
+    _send(pg, world["token_a"], _raw_packet(name, **over), ok=False)
+    assert (
+        pg.value(f"select count(*) from public.characters where name = '{name}';") == before == "0"
+    )
+
+
+@pytest.mark.parametrize(
+    "when",
+    [
+        "infinity",
+        "-infinity",
+        "now",
+        "today",
+        "2026-12-13T20:00:00",
+        "2026-12-13",
+        "20261213T200000Z",
+        "",
+    ],
+)
+def test_constructed_bad_times_are_refused(pg: Postgres, world: dict[str, Any], when: str) -> None:
+    error = _send(pg, world["token_a"], _raw_packet("Constructedtime", started_at=when), ok=False)
+    assert "ISO-8601" in error or "finite" in error
+    snapshot = _raw_packet("Constructedtime")
+    snapshot["items"][1]["taken_at"] = when
+    error = _send(pg, world["token_a"], snapshot, ok=False)
+    assert "ISO-8601" in error or "finite" in error
+
+
+def test_constructed_offset_times_are_taken(pg: Postgres, world: dict[str, Any]) -> None:
+    packet = _raw_packet("Constructedoffset", started_at="2026-12-13T14:00:00.250-06:00")
+    # The match id hashes the UTC start; the server does not recompute it.
+    out = json.loads(_send(pg, world["token_a"], packet, ok=True))
+    recap = out["recaps"][0]["recap_id"]
+    started = pg.value(
+        f"select to_char(started_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS') from public.matches where id = '{recap}';"
+    )
+    assert started == "2026-12-13 20:00:00.250"
 
 
 def test_bad_token_version_scope_and_reused_invite_are_refused(
@@ -440,7 +646,15 @@ def test_bad_token_version_scope_and_reused_invite_are_refused(
 def test_anon_cannot_call_the_helpers_or_create_invites(
     pg: Postgres, world: dict[str, Any]
 ) -> None:
-    for call in ("public._secret_hash('x')", "public._new_secret('x')", "public.create_invite()"):
+    for call in (
+        "public._secret_hash('x')",
+        "public._new_secret('x')",
+        "public.create_invite()",
+        "public._packet_time('2026-12-13T20:00:00Z')",
+        "public._valid_classes('[]')",
+        "public._valid_team_score(null)",
+        "public._is_count('1')",
+    ):
         assert "permission denied" in pg.fails(f"select {call};", role="anon")
 
 
@@ -490,3 +704,9 @@ def test_deleting_a_player_removes_every_row(pg: Postgres, world: dict[str, Any]
     pg.run(f"delete from auth.users where id = '{d_id}';")
     assert set(remaining(d_id).values()) == {"0"}
     assert pg.value(f"select count(*) from public.players where id = '{PLAYER_A}';") == "1"
+
+
+def test_ci_pulls_the_pinned_image() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert f"run: docker pull {IMAGE}\n" in workflow
+    assert "@sha256:" in IMAGE
