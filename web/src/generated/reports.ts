@@ -19,6 +19,8 @@ export const REPORT_KINDS = [
   "addons check",
   "addons scan",
   "addons crashes",
+  "addons errors",
+  "addons usage",
   "addons updates",
   "sv list",
   "sv list --orphans",
@@ -50,6 +52,8 @@ export const REPORT_SCHEMA_VERSIONS = {
   "addons check": "11521adc3e7d2854",
   "addons scan": "114989166da77fec",
   "addons crashes": "8a4380df36dfbba9",
+  "addons errors": "544a872222bdd7b8",
+  "addons usage": "49a95c5d04a16b11",
   "addons updates": "0b12c6a6bd7f9b33",
   "sv list": "c277a92f37de6fe4",
   "sv list --orphans": "c277a92f37de6fe4",
@@ -193,6 +197,13 @@ export interface AddonsCrashesReport {
   notes: string[];
 }
 
+/** `wowlab addons errors --json`. */
+export interface AddonsErrorsReport {
+  flavor_folder: string;
+  errors: ErrorsSummary;
+  notes: string[];
+}
+
 export interface AddonsHealth {
   addons: AddonHealth[];
   api: ApiCheck;
@@ -231,6 +242,13 @@ export interface AddonsUpdatesReport {
   key_used: boolean;
   requests: number;
   checks: Check[];
+  notes: string[];
+}
+
+/** `wowlab addons usage --json`. */
+export interface AddonsUsageReport {
+  flavor_folder: string;
+  usage: UsageSummary;
   notes: string[];
 }
 
@@ -1293,6 +1311,28 @@ export interface Entry {
   name: string | null;
 }
 
+/**
+ * The errors one addon raised (`addon`; "" when no folder is named in
+ * the message or stack), the most seen first, and their count together.
+ * `interface`: the folder is one of the game's own interface addons
+ * (`Blizzard_*`).
+ */
+export interface ErrorGroup {
+  addon: string;
+  count: number;
+  errors: KeptError[];
+  interface: boolean;
+}
+
+export type Errors = unknown;
+
+export interface ErrorsSummary {
+  groups: ErrorGroup[];
+  records: RecordState[];
+  files_read: number;
+  files_not_read: number;
+}
+
 export interface FileLine {
   raw: string;
   ending: "" | "\n" | "\r\n";
@@ -1544,6 +1584,21 @@ export interface HealthFlag {
 }
 
 /**
+ * One addon in the newest samples: memory at the last sample and at
+ * its peak (KiB), and, where `scriptProfile` was on, CPU time per minute
+ * over its samples (milliseconds; None with fewer than two samples) and
+ * in all since the UI loaded.
+ */
+export interface HeavyAddon {
+  name: string;
+  kib: number;
+  peak_kib: number;
+  samples: number;
+  cpu_ms: number | null;
+  cpu_ms_per_minute: number | null;
+}
+
+/**
  * One equipped item as a record holds it: the link's bracketed text,
  * its item id, and the client's item level at the save.
  */
@@ -1629,6 +1684,25 @@ export interface Installation {
 export interface InvalidManifest {
   name: string;
   reason: string;
+}
+
+/**
+ * One distinct error: the message and stack as kept, where it was
+ * raised (`file` inside the addon folder and `line`, when the message or
+ * stack names one), how many times it was seen on every character
+ * together, `time()` first and last seen, and the characters
+ * (`<realm or digits folder>/<character folder>`) whose file holds it.
+ */
+export interface KeptError {
+  message: string;
+  stack: string | null;
+  file: string | null;
+  line: number | null;
+  count: number;
+  first_seen: number | null;
+  last_seen: number | null;
+  clipped: boolean;
+  characters: string[];
 }
 
 export interface KeyCost {
@@ -2217,6 +2291,23 @@ export interface RecordMatch {
   also_installed_by: string[];
 }
 
+/**
+ * What one character's record says about the switch: `state` is
+ * `kept` (the record is there), `off` (switched off with /wowlab skip),
+ * `absent` (another reason) or `none` (a lab-addon from before M25-23);
+ * `handler` and `paused` as the record holds them.
+ */
+export interface RecordState {
+  character: string;
+  state: "kept" | "off" | "absent" | "none";
+  handler: string | null;
+  paused: boolean;
+  seen: number;
+  dropped: number;
+  missed: number;
+  secret: number;
+}
+
 /** What the tables decide the plan cannot be. */
 export interface Refusal {
   kind: "unknown_tree" | "unknown_node" | "unknown_entry" | "entry_not_on_node" | "rank_above_max" | "over_currency_cap";
@@ -2230,6 +2321,8 @@ export interface RepoFound {
   found_by: string;
   directive: string | null;
 }
+
+export type Resources = unknown;
 
 /**
  * The wowlab that is running and where it runs from (M16-122): the
@@ -2785,6 +2878,27 @@ export interface UnreadableCopy {
 
 export type UptimeSource = "on_units" | "on_you";
 
+/**
+ * The newest samples any character's record holds (`character`), or
+ * none: whether any record has the switch on (`on`), whether CPU was
+ * sampled (`cpu`: "on", "off", or None when not known; `cpu_absent`, why
+ * not when it was on), the first and last sample time, and the addons ranked
+ * by memory at the last sample.
+ */
+export interface UsageSummary {
+  character: string | null;
+  on: boolean;
+  cpu: "on" | "off" | null;
+  cpu_absent: string | null;
+  first_at: number | null;
+  last_at: number | null;
+  samples: number;
+  dormant: string | null;
+  addons: HeavyAddon[];
+  files_read: number;
+  files_not_read: number;
+}
+
 export interface VerifyReport {
   objects_checked: number;
   manifests_checked: number;
@@ -2842,6 +2956,8 @@ export interface ReportBodies {
   "addons check": AddonsCheckReport;
   "addons scan": AddonsScanReport;
   "addons crashes": AddonsCrashesReport;
+  "addons errors": AddonsErrorsReport;
+  "addons usage": AddonsUsageReport;
   "addons updates": AddonsUpdatesReport;
   "sv list": SvListReport;
   "sv list --orphans": SvListReport;
