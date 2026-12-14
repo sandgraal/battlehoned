@@ -574,3 +574,21 @@ def test_constructed_character_ref() -> None:
     assert isinstance(held, syncpacket.CharacterRef) and held.realm == "Rizzen Realm"
     assert "region" in str(syncpacket.character_ref(name="A", realm="B"))
     assert "realm" in str(syncpacket.character_ref(name="A", region="us"))
+
+
+def test_constructed_the_logging_character_seen_only_as_a_target_keeps_its_owner(
+    tmp_path: Path,
+) -> None:
+    """Two saved characters; the one writing the log appears only as the
+    target of a foe's swings (flags mine and player), never as a source."""
+    lines = [
+        zone(100, instance=MAP_ID, name=MAP),
+        hits_you(FOE_A, 110),
+        hits_you(FOE_A, 200),
+        zone(400),
+    ]
+    path = _write(tmp_path, "WoWCombatLog-040126_021630.txt", log(*lines))
+    two: dict[str, str | None] = {OWNER_GUID: None, "Player-9999-0000000F": None}
+    (m,) = recap.matches([path], two, is_pvp=_wsg, characters={OWNER_GUID: ME}, region="us")
+    assert m.owner_guid == OWNER_GUID
+    assert m.summary_words != "the log does not show which of your characters played it"
