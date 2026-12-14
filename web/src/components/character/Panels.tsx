@@ -1,6 +1,5 @@
-import { sentence, type TimelineView, type TodayView } from "@/lib/character";
+import { sentence, type SimcView, type TimelineView, type TodayView } from "@/lib/character";
 import { formatDate } from "@/lib/format";
-import type { CharSimcReport } from "@/lib/reports";
 
 import { CopyButton } from "./CopyButton";
 import { ItemIcon } from "./ItemIcon";
@@ -42,6 +41,18 @@ export function Today({ view }: { view: TodayView }) {
           ))}
         </ul>
       )}
+      <h3 className="sub-title">Bags</h3>
+      {view.bags ? (
+        <p className={view.bags.nearlyFull ? "bags bags-full" : "bags"} data-testid="bags">
+          {view.bags.nearlyFull ? <strong>Bags nearly full: </strong> : null}
+          {view.bags.free} of {view.bags.slots} slots free {view.bags.scope}
+          <span className="small muted"> · as Syndicator last saved them</span>
+        </p>
+      ) : (
+        <p className="muted small" data-testid="bags">
+          {view.bagsAbsent ? sentence(view.bagsAbsent) : "No bags recorded."}
+        </p>
+      )}
       {view.absent.length ? (
         <ul className="absent small muted">
           {view.absent.map((a) => (
@@ -53,24 +64,29 @@ export function Today({ view }: { view: TodayView }) {
   );
 }
 
-export function Simc({ report }: { report: CharSimcReport }) {
-  const p = report.profile;
-  if (!p) return <p className="muted">The report holds no profile for this character.</p>;
+export function Simc({ view }: { view: SimcView }) {
   return (
     <div className="simc" data-testid="simc">
       <div className="simc-bar">
         <p className="small muted">
-          For simc-forever{p.record_build ? `; saved by game build ${p.record_build}` : ""}.
+          For simc-forever{view.recordBuild ? `; saved by game build ${view.recordBuild}` : ""}.
         </p>
-        <CopyButton text={p.text} label="Copy the profile" testId="simc-copy" />
+        <CopyButton text={view.text} label="Copy the profile" testId="simc-copy" allowNewlines />
       </div>
       <pre className="simc-text" tabIndex={0} data-testid="simc-text">
-        {p.text}
+        {view.shownText}
       </pre>
-      {p.note ? (
+      {view.leftOut.length ? (
+        <ul className="simc-left small" data-testid="simc-left-out">
+          {view.leftOut.map((l) => (
+            <li key={l}>Left out: {l}</li>
+          ))}
+        </ul>
+      ) : null}
+      {view.note ? (
         <details className="notes">
           <summary>About this profile</summary>
-          <p className="small">{p.note}</p>
+          <p className="small">{view.note}</p>
         </details>
       ) : null}
     </div>

@@ -7,9 +7,10 @@ import { ItemIcon } from "@/components/character/ItemIcon";
 import { PrintButton } from "@/components/character/PrintButton";
 import { NotSynced } from "@/components/character/ReportPanel";
 import { SignedOut } from "@/components/character/SignedOut";
-import { banner, paperdoll, talentsView, timelineView, todayView } from "@/lib/character";
+import { attempt, banner, paperdoll, talentsView, timelineView, todayView } from "@/lib/character";
 import { getCharacter } from "@/lib/characters";
 import { formatDate } from "@/lib/format";
+import type { PageKind } from "@/lib/reports";
 
 import "../../character.css";
 
@@ -22,8 +23,9 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const result = await getCharacter(id);
-  const gear = result.kind === "ok" ? result.reports["char-gear"]?.body : undefined;
-  return { title: gear ? `Codex: ${banner(gear).name}` : "Codex" };
+  const gear = result.kind === "ok" ? result.reports["char gear"]?.body : undefined;
+  const b = gear ? attempt(() => banner(gear)) : null;
+  return { title: b?.ok ? `Codex: ${b.value.name}` : "Codex" };
 }
 
 /** A printable book of the character, as the local tab's "Open the codex". */
@@ -32,16 +34,24 @@ export default async function CodexPage({ params }: Props) {
   const result = await getCharacter(id);
   if (result.kind === "not-found") notFound();
   if (result.kind === "signed-out") return <SignedOut />;
-  const { reports, unreadable } = result;
-  const gear = reports["char-gear"]?.body ?? null;
-  const talents = reports["talents-char"]?.body ?? null;
-  const history = reports["char-history"]?.body ?? null;
-  const b = gear ? banner(gear) : null;
-  const doll = gear ? paperdoll(gear) : null;
-  const slots = doll ? [...doll.left, ...doll.right, ...doll.bottom].sort((x, y) => x.slot - y.slot) : [];
-  const today = gear ? todayView(gear) : null;
-  const tv = talents ? talentsView(talents, gear) : null;
-  const tl = history ? timelineView(history) : null;
+  const { reports } = result;
+  const unreadable = new Set<PageKind>(result.unreadable);
+  function view<T>(kind: PageKind, map: () => T | null): T | null {
+    const r = attempt(map);
+    if (r.ok) return r.value;
+    unreadable.add(kind);
+    return null;
+  }
+  const gear = reports["char gear"]?.body ?? null;
+  const talents = reports["talents char"]?.body ?? null;
+  const history = reports["char history"]?.body ?? null;
+  const b = view("char gear", () => (gear ? banner(gear) : null));
+  const doll = view("char gear", () => (gear ? paperdoll(gear) : null));
+  const today = view("char gear", () => (gear ? todayView(gear) : null));
+  const tv = view("talents char", () => (talents ? talentsView(talents, b ? gear : null) : null));
+  const tl = view("char history", () => (history ? timelineView(history) : null));
+  const gearOk = !unreadable.has("char gear");
+  const slots = doll && gearOk ? [...doll.left, ...doll.right, ...doll.bottom].sort((x, y) => x.slot - y.slot) : [];
 
   return (
     <div className="codex" data-testid="codex">
@@ -68,8 +78,8 @@ export default async function CodexPage({ params }: Props) {
 
         <section className="codex-part">
           <h2>Gear</h2>
-          {!gear || !doll ? (
-            <NotSynced kind="char-gear" unreadable={unreadable.includes("char-gear")} />
+          {!gearOk || !doll ? (
+            <NotSynced kind="char gear" unreadable={unreadable.has("char gear")} />
           ) : (
             <>
               <p className="codex-sub">Equipped item level {doll.itemLevel}</p>
@@ -104,8 +114,8 @@ export default async function CodexPage({ params }: Props) {
 
         <section className="codex-part">
           <h2>Professions</h2>
-          {!today ? (
-            <NotSynced kind="char-gear" unreadable={unreadable.includes("char-gear")} />
+          {!gearOk || !today ? (
+            <NotSynced kind="char gear" unreadable={unreadable.has("char gear")} />
           ) : today.professions.length === 0 ? (
             <p className="muted">{today.professionsAbsent ?? "None recorded."}</p>
           ) : (
@@ -128,7 +138,7 @@ export default async function CodexPage({ params }: Props) {
         <section className="codex-part">
           <h2>Talents</h2>
           {!tv ? (
-            <NotSynced kind="talents-char" unreadable={unreadable.includes("talents-char")} />
+            <NotSynced kind="talents char" unreadable={unreadable.has("talents char")} />
           ) : (
             <>
               <p className="codex-sub">
@@ -146,7 +156,7 @@ export default async function CodexPage({ params }: Props) {
                     )),
                 )}
               </ul>
-              {tv.loadout ? <p className="mono codex-loadout">{tv.loadout}</p> : null}
+              {tv.loadoutShown ? <p className="mono codex-loadout">{tv.loadoutShown}</p> : null}
             </>
           )}
         </section>
@@ -154,7 +164,7 @@ export default async function CodexPage({ params }: Props) {
         <section className="codex-part">
           <h2>Journal</h2>
           {!tl ? (
-            <NotSynced kind="char-history" unreadable={unreadable.includes("char-history")} />
+            <NotSynced kind="char history" unreadable={unreadable.has("char history")} />
           ) : (
             <ol className="codex-journal">
               {tl.entries.map((e) => (

@@ -10,16 +10,19 @@ import { SignedOut } from "@/components/character/SignedOut";
 import { Spells } from "@/components/character/Spells";
 import { Talents } from "@/components/character/Talents";
 import {
+  attempt,
   banner,
   paperdoll,
+  simcView,
   siteButtons,
+  spellsView,
   talentsView,
   timelineView,
   todayView,
   twinkView,
 } from "@/lib/character";
-import { getCharacter } from "@/lib/characters";
-import type { ReportKind } from "@/lib/reports";
+import { getCharacter, isDemo } from "@/lib/characters";
+import type { PageKind } from "@/lib/reports";
 
 import "../character.css";
 
@@ -33,8 +36,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const result = await getCharacter(id);
   if (result.kind !== "ok") return { title: "Character" };
-  const gear = result.reports["char-gear"]?.body;
-  return { title: gear ? banner(gear).name : "Character" };
+  const gear = result.reports["char gear"]?.body;
+  const b = gear ? attempt(() => banner(gear)) : null;
+  return { title: b?.ok ? b.value.name : "Character" };
 }
 
 export default async function CharacterPage({ params }: Props) {
@@ -43,24 +47,57 @@ export default async function CharacterPage({ params }: Props) {
   if (result.kind === "not-found") notFound();
   if (result.kind === "signed-out") return <SignedOut />;
 
-  const { reports, unreadable } = result;
-  const synced = (k: ReportKind): string | null => reports[k]?.synced_at ?? null;
-  const bad = (k: ReportKind): boolean => unreadable.includes(k);
-  const gear = reports["char-gear"]?.body ?? null;
-  const twink = reports["char-twink"]?.body ?? null;
-  const b = gear ? banner(gear) : null;
+  const { reports } = result;
+  const unreadable = new Set<PageKind>(result.unreadable);
+  const gear = reports["char gear"]?.body ?? null;
+  const twink = reports["char twink"]?.body ?? null;
+  const talents = reports["talents char"]?.body ?? null;
+  const spells = reports["char spells"]?.body ?? null;
+  const simc = reports["char simc"]?.body ?? null;
+  const history = reports["char history"]?.body ?? null;
+
+  // Each view is mapped once; a body that passed the shape check but is
+  // wrong deeper down marks its kind unreadable instead of failing the page.
+  function view<T>(kind: PageKind, body: unknown, map: () => T): T | null {
+    if (body === null) return null;
+    const r = attempt(map);
+    if (r.ok) return r.value;
+    unreadable.add(kind);
+    return null;
+  }
+  const twinkV = view("char twink", twink, () => (twink ? twinkView(twink) : null));
+  const usable = twinkV ? twink : null;
+  const b = view("char gear", gear, () => (gear ? banner(gear) : null));
+  const doll = view("char gear", gear, () => (gear ? paperdoll(gear, usable) : null));
+  const buttons = view("char gear", gear, () => (gear ? siteButtons(gear, usable) : null));
+  const today = view("char gear", gear, () => (gear ? todayView(gear) : null));
+  const talentsV = view("talents char", talents, () => (talents ? talentsView(talents, b ? gear : null) : null));
+  const spellsOk = view("char spells", spells, () => (spells ? spellsView(spells) : null));
+  const simcV = view("char simc", simc, () => (simc ? simcView(simc) : null));
+  const timelineV = view("char history", history, () => (history ? timelineView(history) : null));
+
+  const gearOk = !unreadable.has("char gear");
+  const synced = (k: PageKind): string | null => (unreadable.has(k) ? null : (reports[k]?.synced_at ?? null));
+  const bad = (k: PageKind): boolean => unreadable.has(k);
+  const demo = isDemo();
 
   return (
-    <div className="char-page" style={classStyle(b?.classToken ?? null)} data-testid="character-page">
+    <div className="char-page" style={classStyle(gearOk ? (b?.classToken ?? null) : null)} data-testid="character-page">
       <p className="private-note" data-testid="private-note">
-        <span aria-hidden="true">🔒</span> Only you see this page. In this preview it shows a demo
-        character: a real one, read by wowlab from its own captured test install, not made up.
+        <span aria-hidden="true">🔒</span> Only you see this page.
+        {demo ? (
+          <>
+            {" "}
+            In this preview it shows a demo character: a real one, read by wowlab from its own
+            captured test install, not made up.
+          </>
+        ) : null}
       </p>
 
-      {gear && b ? (
-        <CharacterBanner banner={b} buttons={siteButtons(gear, twink)} synced={synced("char-gear")} />
+      {gearOk && b && buttons ? (
+        <CharacterBanner banner={b} buttons={buttons} synced={synced("char gear")} />
       ) : (
-        <ReportPanel id="banner" title="Character" kind="char-gear" synced={null} unreadable={bad("char-gear")} />
+        <ReportPanel id="banner" title="Character" kind="char gear" synced={synced("char gear")} unreadable={bad("char gear")} />
       )}
 
       <nav className="char-jump" aria-label="On this page">
@@ -76,32 +113,32 @@ export default async function CharacterPage({ params }: Props) {
       </nav>
 
       <div className="char-grid">
-        <ReportPanel id="gear" title="Gear" kind="char-gear" synced={synced("char-gear")} unreadable={bad("char-gear")} className="panel-gear">
-          {gear && b ? <Paperdoll doll={paperdoll(gear, twink)} banner={b} /> : null}
+        <ReportPanel id="gear" title="Gear" kind="char gear" synced={synced("char gear")} unreadable={bad("char gear")} className="panel-gear">
+          {doll && b ? <Paperdoll doll={doll} banner={b} /> : null}
         </ReportPanel>
-        <ReportPanel id="today" title="Today" kind="char-gear" synced={synced("char-gear")} unreadable={bad("char-gear")} className="panel-today">
-          {gear ? <Today view={todayView(gear)} /> : null}
+        <ReportPanel id="today" title="Today" kind="char gear" synced={synced("char gear")} unreadable={bad("char gear")} className="panel-today">
+          {today ? <Today view={today} /> : null}
         </ReportPanel>
       </div>
 
-      <ReportPanel id="twink" title="Twink gaps" kind="char-twink" synced={synced("char-twink")} unreadable={bad("char-twink")}>
-        {twink ? <TwinkGaps view={twinkView(twink)} /> : null}
+      <ReportPanel id="twink" title="Twink gaps" kind="char twink" synced={synced("char twink")} unreadable={bad("char twink")}>
+        {twinkV ? <TwinkGaps view={twinkV} /> : null}
       </ReportPanel>
 
-      <ReportPanel id="talents" title="Talents" kind="talents-char" synced={synced("talents-char")} unreadable={bad("talents-char")}>
-        {reports["talents-char"] ? <Talents view={talentsView(reports["talents-char"].body, gear)} /> : null}
+      <ReportPanel id="talents" title="Talents" kind="talents char" synced={synced("talents char")} unreadable={bad("talents char")}>
+        {talentsV ? <Talents view={talentsV} /> : null}
       </ReportPanel>
 
-      <ReportPanel id="spells" title="Spells" kind="char-spells" synced={synced("char-spells")} unreadable={bad("char-spells")}>
-        {reports["char-spells"] ? <Spells report={reports["char-spells"].body} /> : null}
+      <ReportPanel id="spells" title="Spells" kind="char spells" synced={synced("char spells")} unreadable={bad("char spells")}>
+        {spells && spellsOk ? <Spells report={spells} /> : null}
       </ReportPanel>
 
       <div className="char-grid char-grid-even">
-        <ReportPanel id="timeline" title="Timeline" kind="char-history" synced={synced("char-history")} unreadable={bad("char-history")}>
-          {reports["char-history"] ? <Timeline view={timelineView(reports["char-history"].body)} /> : null}
+        <ReportPanel id="timeline" title="Timeline" kind="char history" synced={synced("char history")} unreadable={bad("char history")}>
+          {timelineV ? <Timeline view={timelineV} /> : null}
         </ReportPanel>
-        <ReportPanel id="simc" title="SimulationCraft" kind="char-simc" synced={synced("char-simc")} unreadable={bad("char-simc")}>
-          {reports["char-simc"] ? <Simc report={reports["char-simc"].body} /> : null}
+        <ReportPanel id="simc" title="SimulationCraft" kind="char simc" synced={synced("char simc")} unreadable={bad("char simc")}>
+          {simcV ? <Simc view={simcV} /> : null}
         </ReportPanel>
       </div>
 

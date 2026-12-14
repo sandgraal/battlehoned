@@ -1,42 +1,37 @@
 import type { ReactNode } from "react";
 
 import { formatDate } from "@/lib/format";
-import type { ReportKind } from "@/lib/reports";
+import { kindSlug, type PageKind } from "@/lib/reports";
 
-/** The command each kind is the `--json` report of, for the panel's footnote. */
-export const REPORT_COMMAND: Record<ReportKind, string> = {
-  "char-gear": "wowlab char gear",
-  "char-twink": "wowlab char twink",
-  "talents-char": "wowlab talents char",
-  "char-spells": "wowlab char spells",
-  "char-simc": "wowlab char simc",
-  "char-history": "wowlab char history",
-};
+/** The command a kind is the `--json` report of: the kind is the command's words. */
+export function reportCommand(kind: PageKind): string {
+  return `wowlab ${kind}`;
+}
 
 /** When a report was synced, or that it was not. */
-export function SyncedLine({ synced, kind }: { synced: string | null; kind: ReportKind }) {
+export function SyncedLine({ synced, kind }: { synced: string | null; kind: PageKind }) {
   if (synced === null) return null;
   return (
-    <p className="synced" data-testid={`synced-${kind}`}>
+    <p className="synced" data-testid={`synced-${kindSlug(kind)}`}>
       <span className="synced-dot" aria-hidden="true" />
       Synced <time dateTime={synced}>{formatDate(synced)}</time>
     </p>
   );
 }
 
-export function NotSynced({ kind, unreadable }: { kind: ReportKind; unreadable: boolean }) {
+export function NotSynced({ kind, unreadable }: { kind: PageKind; unreadable: boolean }) {
   return (
-    <div className="not-synced" data-testid={`not-synced-${kind}`}>
+    <div className="not-synced" data-testid={`not-synced-${kindSlug(kind)}`}>
       {unreadable ? (
         <p>
           <strong>This report could not be read.</strong> The companion sent a{" "}
-          <code>{REPORT_COMMAND[kind]}</code> report in a shape this page does not know. It shows
+          <code>{reportCommand(kind)}</code> report in a shape this page does not know. It shows
           again after the next sync with a current companion.
         </p>
       ) : (
         <p>
           <strong>Not synced yet.</strong> This panel fills in when the companion sends this
-          character&apos;s <code>{REPORT_COMMAND[kind]}</code> report, after your next logout with
+          character&apos;s <code>{reportCommand(kind)}</code> report, after your next logout with
           the reports scope turned on.
         </p>
       )}
@@ -60,7 +55,7 @@ export function ReportPanel({
 }: {
   id: string;
   title: string;
-  kind: ReportKind;
+  kind: PageKind;
   synced: string | null;
   unreadable?: boolean;
   className?: string;
@@ -73,7 +68,7 @@ export function ReportPanel({
       id={id}
       className={`panel report-panel${className ? ` ${className}` : ""}`}
       aria-labelledby={`${id}-title`}
-      data-testid={`panel-${kind}`}
+      data-testid={`panel-${kindSlug(kind)}`}
     >
       <header className="report-head">
         <h2 id={`${id}-title`}>{title}</h2>

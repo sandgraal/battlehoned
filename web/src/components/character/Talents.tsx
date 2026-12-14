@@ -93,14 +93,14 @@ export function Talents({ view }: { view: TalentsView }) {
         </div>
       )}
 
-      {view.loadout ? (
+      {view.loadout && view.loadoutShown ? (
         <div className="loadout">
           <p className="small muted">Loadout string, as the game exported it at the save</p>
           <div className="loadout-row">
             <code className="mono" data-testid="loadout">
-              {view.loadout}
+              {view.loadoutShown}
             </code>
-            <CopyButton text={view.loadout} />
+            <CopyButton text={view.loadout} testId="loadout-copy" />
           </div>
           {view.loadoutWords ? <p className="small muted">{view.loadoutWords}</p> : null}
         </div>

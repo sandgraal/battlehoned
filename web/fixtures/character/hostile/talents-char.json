@@ -1,0 +1,2166 @@
+{
+  "type": "report",
+  "kind": "talents char",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "2f2ad3e802be2a8a",
+  "synced_at": "2026-12-01T02:06:13Z",
+  "body": {
+    "flavor_folder": "_forever_",
+    "account": "<ACCOUNT>",
+    "character": "1/Sandgraal-Rizzen",
+    "chosen_by": "latest",
+    "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
+    "mtime_ns": 1796090400000000000,
+    "recorded_client_build": "1.60.1.71139",
+    "level": 30,
+    "spec_id": 1490,
+    "class_id": 9,
+    "class_name": "Warlock",
+    "class_absent": null,
+    "absent": null,
+    "config_id": 3676769,
+    "tree_id": 1116,
+    "loadout": "CIdBa0K\u202e/6fj",
+    "loadout_absent": null,
+    "loadout_check": "agrees",
+    "loadout_words": "The loadout string holds the same ranks as the recorded talents.",
+    "build": "1.60.1.70888",
+    "tables_missing": [],
+    "tree": {
+      "build": "1.60.1.70888",
+      "id": 1116,
+      "system_id": 10,
+      "label": "tree 1116, system 10: Improved Life Tap, Suppression, Improved Corruption, Improved Health Funnel, Improved Imp, Demonic Embrace, Unholy Power, Destructive Reach, Improved Shadow Bolt, Bane",
+      "pools": [
+        {
+          "id": 3820,
+          "type": 2,
+          "sourced_max": 51
+        }
+      ],
+      "classic_trees": [
+        {
+          "label": "left",
+          "node_group_id": 11629,
+          "nodes": 17
+        },
+        {
+          "label": "middle",
+          "node_group_id": 11636,
+          "nodes": 19
+        },
+        {
+          "label": "right",
+          "node_group_id": 11637,
+          "nodes": 16
+        }
+      ],
+      "nodes": [
+        {
+          "id": 105921,
+          "name": "Improved Life Tap",
+          "classic": "left",
+          "row": 1,
+          "pos_x": 1020,
+          "pos_y": 2120,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130651,
+              "definition_id": 135452,
+              "max_ranks": 2,
+              "entry_type": 1,
+              "spell_id": 18182,
+              "name": "Improved Life Tap"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105925,
+          "name": "Suppression",
+          "classic": "left",
+          "row": 1,
+          "pos_x": 1620,
+          "pos_y": 2130,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130655,
+              "definition_id": 135456,
+              "max_ranks": 5,
+              "entry_type": 1,
+              "spell_id": 18174,
+              "name": "Suppression"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105924,
+          "name": "Improved Corruption",
+          "classic": "left",
+          "row": 1,
+          "pos_x": 2220,
+          "pos_y": 2130,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130654,
+              "definition_id": 135455,
+              "max_ranks": 5,
+              "entry_type": 1,
+              "spell_id": 17810,
+              "name": "Improved Corruption"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105923,
+          "name": "Malediction",
+          "classic": "left",
+          "row": 2,
+          "pos_x": 1020,
+          "pos_y": 2730,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130653,
+              "definition_id": 135454,
+              "max_ranks": 2,
+              "entry_type": 1,
+              "spell_id": 1225177,
+              "name": "Malediction"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105922,
+          "name": "Soul Harvesting",
+          "classic": "left",
+          "row": 2,
+          "pos_x": 1620,
+          "pos_y": 2730,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130652,
+              "definition_id": 135453,
+              "max_ranks": 2,
+              "entry_type": 1,
+              "spell_id": 437032,
+              "name": "Soul Harvesting"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105920,
+          "name": "Improved Drains",
+          "classic": "left",
+          "row": 2,
+          "pos_x": 2220,
+          "pos_y": 2730,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130650,
+              "definition_id": 135451,
+              "max_ranks": 3,
+              "entry_type": 1,
+              "spell_id": 403511,
+              "name": "Improved Drains"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105919,
+          "name": "Improved Bane of Agony",
+          "classic": "left",
+          "row": 3,
+          "pos_x": 1020,
+          "pos_y": 3330,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130649,
+              "definition_id": 135450,
+              "max_ranks": 2,
+              "entry_type": 1,
+              "spell_id": 18827,
+              "name": "Improved Bane of Agony"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105918,
+          "name": "Fel Concentration",
+          "classic": "left",
+          "row": 3,
+          "pos_x": 1620,
+          "pos_y": 3330,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130648,
+              "definition_id": 135449,
+              "max_ranks": 3,
+              "entry_type": 1,
+              "spell_id": 17783,
+              "name": "Fel Concentration"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105916,
+          "name": "Amplify Curse",
+          "classic": "left",
+          "row": 3,
+          "pos_x": 2220,
+          "pos_y": 3320,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130646,
+              "definition_id": 135447,
+              "max_ranks": 1,
+              "entry_type": 1,
+              "spell_id": 18288,
+              "name": "Amplify Curse"
+            }
+          ],
+          "after": [],
+          "before": [
+            105913
+          ]
+        },
+        {
+          "id": 105917,
+          "name": "Pandemic",
+          "classic": "left",
+          "row": 3,
+          "pos_x": 2820,
+          "pos_y": 3330,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130647,
+              "definition_id": 135448,
+              "max_ranks": 3,
+              "entry_type": 1,
+              "spell_id": 427712,
+              "name": "Pandemic"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 110876,
+          "name": "Malevolence",
+          "classic": "left",
+          "row": 4,
+          "pos_x": 1020,
+          "pos_y": 3930,
+          "type": 0,
+          "entries": [
+            {
+              "id": 137874,
+              "definition_id": 142628,
+              "max_ranks": 5,
+              "entry_type": 1,
+              "spell_id": 1310949,
+              "name": "Malevolence"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105914,
+          "name": "Nightfall",
+          "classic": "left",
+          "row": 4,
+          "pos_x": 1620,
+          "pos_y": 3930,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130644,
+              "definition_id": 135445,
+              "max_ranks": 2,
+              "entry_type": 1,
+              "spell_id": 18094,
+              "name": "Nightfall"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105913,
+          "name": "Curse of Exhaustion",
+          "classic": "left",
+          "row": 4,
+          "pos_x": 2220,
+          "pos_y": 3930,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130643,
+              "definition_id": 135444,
+              "max_ranks": 1,
+              "entry_type": 1,
+              "spell_id": 18223,
+              "name": "Curse of Exhaustion"
+            }
+          ],
+          "after": [
+            105916
+          ],
+          "before": []
+        },
+        {
+          "id": 105912,
+          "name": "Siphon Life",
+          "classic": "left",
+          "row": 5,
+          "pos_x": 1620,
+          "pos_y": 4530,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130642,
+              "definition_id": 135443,
+              "max_ranks": 1,
+              "entry_type": 1,
+              "spell_id": 18265,
+              "name": "Siphon Life"
+            }
+          ],
+          "after": [],
+          "before": [
+            105909
+          ]
+        },
+        {
+          "id": 105911,
+          "name": "Soul Siphon",
+          "classic": "left",
+          "row": 5,
+          "pos_x": 2220,
+          "pos_y": 4530,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130641,
+              "definition_id": 135442,
+              "max_ranks": 3,
+              "entry_type": 1,
+              "spell_id": 17804,
+              "name": "Soul Siphon"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105910,
+          "name": "Shadow Mastery",
+          "classic": "left",
+          "row": 6,
+          "pos_x": 2220,
+          "pos_y": 5130,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130640,
+              "definition_id": 135441,
+              "max_ranks": 5,
+              "entry_type": 1,
+              "spell_id": 18271,
+              "name": "Shadow Mastery"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105909,
+          "name": "Wrack",
+          "classic": "left",
+          "row": 7,
+          "pos_x": 1620,
+          "pos_y": 5730,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130639,
+              "definition_id": 135440,
+              "max_ranks": 1,
+              "entry_type": 1,
+              "spell_id": 1316697,
+              "name": "Wrack"
+            }
+          ],
+          "after": [
+            105912
+          ],
+          "before": []
+        },
+        {
+          "id": 105905,
+          "name": "Improved Health Funnel",
+          "classic": "middle",
+          "row": 1,
+          "pos_x": 5020,
+          "pos_y": 2130,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130635,
+              "definition_id": 135436,
+              "max_ranks": 2,
+              "entry_type": 1,
+              "spell_id": 18703,
+              "name": "Improved Health Funnel"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105908,
+          "name": "Improved Imp",
+          "classic": "middle",
+          "row": 1,
+          "pos_x": 5620,
+          "pos_y": 2130,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130638,
+              "definition_id": 135439,
+              "max_ranks": 3,
+              "entry_type": 1,
+              "spell_id": 18694,
+              "name": "Improved Imp"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105907,
+          "name": "Demonic Embrace",
+          "classic": "middle",
+          "row": 1,
+          "pos_x": 6220,
+          "pos_y": 2130,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130637,
+              "definition_id": 135438,
+              "max_ranks": 5,
+              "entry_type": 1,
+              "spell_id": 18697,
+              "name": "Demonic Embrace"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105906,
+          "name": "Unholy Power",
+          "classic": "middle",
+          "row": 1,
+          "pos_x": 6820,
+          "pos_y": 2130,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130636,
+              "definition_id": 135437,
+              "max_ranks": 5,
+              "entry_type": 1,
+              "spell_id": 18769,
+              "name": "Unholy Power"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105902,
+          "name": "Demonic Aegis",
+          "classic": "middle",
+          "row": 2,
+          "pos_x": 5020,
+          "pos_y": 2730,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130632,
+              "definition_id": 135433,
+              "max_ranks": 2,
+              "entry_type": 1,
+              "spell_id": 1235316,
+              "name": "Demonic Aegis"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105904,
+          "name": "Improved Voidwalker",
+          "classic": "middle",
+          "row": 2,
+          "pos_x": 5620,
+          "pos_y": 2730,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130634,
+              "definition_id": 135435,
+              "max_ranks": 3,
+              "entry_type": 1,
+              "spell_id": 18705,
+              "name": "Improved Voidwalker"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105903,
+          "name": "Fel Vitality",
+          "classic": "middle",
+          "row": 2,
+          "pos_x": 6220,
+          "pos_y": 2730,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130633,
+              "definition_id": 135434,
+              "max_ranks": 3,
+              "entry_type": 1,
+              "spell_id": 18731,
+              "name": "Fel Vitality"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105899,
+          "name": "Demonic Energies",
+          "classic": "middle",
+          "row": 2,
+          "pos_x": 6820,
+          "pos_y": 2730,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130629,
+              "definition_id": 135430,
+              "max_ranks": 2,
+              "entry_type": 1,
+              "spell_id": 1225214,
+              "name": "Demonic Energies"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105901,
+          "name": "Improved Sayaad",
+          "classic": "middle",
+          "row": 3,
+          "pos_x": 5020,
+          "pos_y": 3330,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130631,
+              "definition_id": 135432,
+              "max_ranks": 3,
+              "entry_type": 1,
+              "spell_id": 18754,
+              "name": "Improved Sayaad"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105900,
+          "name": "Demonic Sacrifice",
+          "classic": "middle",
+          "row": 3,
+          "pos_x": 5620,
+          "pos_y": 3330,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130630,
+              "definition_id": 135431,
+              "max_ranks": 1,
+              "entry_type": 1,
+              "spell_id": 18788,
+              "name": "Demonic Sacrifice"
+            }
+          ],
+          "after": [],
+          "before": [
+            105892
+          ]
+        },
+        {
+          "id": 105898,
+          "name": "Master Summoner",
+          "classic": "middle",
+          "row": 3,
+          "pos_x": 6220,
+          "pos_y": 3330,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130628,
+              "definition_id": 135429,
+              "max_ranks": 2,
+              "entry_type": 1,
+              "spell_id": 18709,
+              "name": "Master Summoner"
+            }
+          ],
+          "after": [],
+          "before": [
+            105895
+          ]
+        },
+        {
+          "id": 105897,
+          "name": "Decimation",
+          "classic": "middle",
+          "row": 4,
+          "pos_x": 5020,
+          "pos_y": 3930,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130627,
+              "definition_id": 135428,
+              "max_ranks": 2,
+              "entry_type": 1,
+              "spell_id": 440870,
+              "name": "Decimation"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105895,
+          "name": "Fel Domination",
+          "classic": "middle",
+          "row": 4,
+          "pos_x": 6220,
+          "pos_y": 3930,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130625,
+              "definition_id": 135426,
+              "max_ranks": 1,
+              "entry_type": 1,
+              "spell_id": 18708,
+              "name": "Fel Domination"
+            }
+          ],
+          "after": [
+            105898
+          ],
+          "before": []
+        },
+        {
+          "id": 105896,
+          "name": "Demonic Brand",
+          "classic": "middle",
+          "row": 4,
+          "pos_x": 6820,
+          "pos_y": 3930,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130626,
+              "definition_id": 135427,
+              "max_ranks": 3,
+              "entry_type": 1,
+              "spell_id": 1293695,
+              "name": "Demonic Brand"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105894,
+          "name": "Improved Felhunter",
+          "classic": "middle",
+          "row": 5,
+          "pos_x": 5020,
+          "pos_y": 4530,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130624,
+              "definition_id": 135425,
+              "max_ranks": 3,
+              "entry_type": 1,
+              "spell_id": 1225217,
+              "name": "Improved Felhunter"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105892,
+          "name": "Soul Link",
+          "classic": "middle",
+          "row": 5,
+          "pos_x": 5620,
+          "pos_y": 4530,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130622,
+              "definition_id": 135423,
+              "max_ranks": 1,
+              "entry_type": 1,
+              "spell_id": 19028,
+              "name": "Soul Link"
+            }
+          ],
+          "after": [
+            105900
+          ],
+          "before": [
+            105890
+          ]
+        },
+        {
+          "id": 105893,
+          "name": "Demonic Knowledge",
+          "classic": "middle",
+          "row": 5,
+          "pos_x": 6220,
+          "pos_y": 4530,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130623,
+              "definition_id": 135424,
+              "max_ranks": 3,
+              "entry_type": 1,
+              "spell_id": 412732,
+              "name": "Demonic Knowledge"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105891,
+          "name": "Master Demonologist",
+          "classic": "middle",
+          "row": 6,
+          "pos_x": 6220,
+          "pos_y": 5130,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130621,
+              "definition_id": 135422,
+              "max_ranks": 5,
+              "entry_type": 1,
+              "spell_id": 23785,
+              "name": "Master Demonologist"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105890,
+          "name": "Demonic Pact",
+          "classic": "middle",
+          "row": 7,
+          "pos_x": 5620,
+          "pos_y": 5730,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130620,
+              "definition_id": 135421,
+              "max_ranks": 1,
+              "entry_type": 1,
+              "spell_id": 425464,
+              "name": "Demonic Pact"
+            }
+          ],
+          "after": [
+            105892
+          ],
+          "before": []
+        },
+        {
+          "id": 105881,
+          "name": "Destructive Reach",
+          "classic": "right",
+          "row": 1,
+          "pos_x": 9080,
+          "pos_y": 2130,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130611,
+              "definition_id": 135412,
+              "max_ranks": 2,
+              "entry_type": 1,
+              "spell_id": 17917,
+              "name": "Destructive Reach"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105889,
+          "name": "Improved Shadow Bolt",
+          "classic": "right",
+          "row": 1,
+          "pos_x": 9680,
+          "pos_y": 2130,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130619,
+              "definition_id": 135420,
+              "max_ranks": 5,
+              "entry_type": 1,
+              "spell_id": 17793,
+              "name": "Improved Shadow Bolt"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105888,
+          "name": "Bane",
+          "classic": "right",
+          "row": 1,
+          "pos_x": 10280,
+          "pos_y": 2130,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130618,
+              "definition_id": 135419,
+              "max_ranks": 5,
+              "entry_type": 1,
+              "spell_id": 17788,
+              "name": "Bane"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105885,
+          "name": "Molten Skin",
+          "classic": "right",
+          "row": 2,
+          "pos_x": 9080,
+          "pos_y": 2730,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130615,
+              "definition_id": 135416,
+              "max_ranks": 5,
+              "entry_type": 1,
+              "spell_id": 1225220,
+              "name": "Molten Skin"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105887,
+          "name": "Cataclysm",
+          "classic": "right",
+          "row": 2,
+          "pos_x": 9680,
+          "pos_y": 2730,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130617,
+              "definition_id": 135418,
+              "max_ranks": 3,
+              "entry_type": 1,
+              "spell_id": 17778,
+              "name": "Cataclysm"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105886,
+          "name": "Aftermath",
+          "classic": "right",
+          "row": 2,
+          "pos_x": 10280,
+          "pos_y": 2730,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130616,
+              "definition_id": 135417,
+              "max_ranks": 5,
+              "entry_type": 1,
+              "spell_id": 18119,
+              "name": "Aftermath"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105883,
+          "name": "Ruin",
+          "classic": "right",
+          "row": 3,
+          "pos_x": 9680,
+          "pos_y": 3330,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130613,
+              "definition_id": 135414,
+              "max_ranks": 5,
+              "entry_type": 1,
+              "spell_id": 17959,
+              "name": "Ruin"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105884,
+          "name": "Shadowburn",
+          "classic": "right",
+          "row": 3,
+          "pos_x": 10280,
+          "pos_y": 3330,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130614,
+              "definition_id": 135415,
+              "max_ranks": 1,
+              "entry_type": 1,
+              "spell_id": 17877,
+              "name": "Shadowburn"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105882,
+          "name": "Intensity",
+          "classic": "right",
+          "row": 4,
+          "pos_x": 9080,
+          "pos_y": 3930,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130612,
+              "definition_id": 135413,
+              "max_ranks": 3,
+              "entry_type": 1,
+              "spell_id": 18135,
+              "name": "Intensity"
+            }
+          ],
+          "after": [],
+          "before": [
+            105878
+          ]
+        },
+        {
+          "id": 105879,
+          "name": "Agonizing Flames",
+          "classic": "right",
+          "row": 4,
+          "pos_x": 9680,
+          "pos_y": 3930,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130609,
+              "definition_id": 135410,
+              "max_ranks": 3,
+              "entry_type": 1,
+              "spell_id": 17927,
+              "name": "Agonizing Flames"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105880,
+          "name": "Conflagrate",
+          "classic": "right",
+          "row": 4,
+          "pos_x": 10280,
+          "pos_y": 3930,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130610,
+              "definition_id": 135411,
+              "max_ranks": 1,
+              "entry_type": 1,
+              "spell_id": 1293817,
+              "name": "Conflagrate"
+            }
+          ],
+          "after": [],
+          "before": [
+            105877
+          ]
+        },
+        {
+          "id": 105878,
+          "name": "Pyroclasm",
+          "classic": "right",
+          "row": 5,
+          "pos_x": 9080,
+          "pos_y": 4530,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130608,
+              "definition_id": 135409,
+              "max_ranks": 2,
+              "entry_type": 1,
+              "spell_id": 18073,
+              "name": "Pyroclasm"
+            }
+          ],
+          "after": [
+            105882
+          ],
+          "before": []
+        },
+        {
+          "id": 105876,
+          "name": "Bane of Havoc",
+          "classic": "right",
+          "row": 5,
+          "pos_x": 9680,
+          "pos_y": 4530,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130606,
+              "definition_id": 135407,
+              "max_ranks": 1,
+              "entry_type": 1,
+              "spell_id": 1225228,
+              "name": "Bane of Havoc"
+            }
+          ],
+          "after": [],
+          "before": [
+            105874
+          ]
+        },
+        {
+          "id": 105877,
+          "name": "Fire and Brimstone",
+          "classic": "right",
+          "row": 5,
+          "pos_x": 10280,
+          "pos_y": 4530,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130607,
+              "definition_id": 135408,
+              "max_ranks": 3,
+              "entry_type": 1,
+              "spell_id": 412751,
+              "name": "Fire and Brimstone"
+            }
+          ],
+          "after": [
+            105880
+          ],
+          "before": []
+        },
+        {
+          "id": 105875,
+          "name": "Shadow and Flame",
+          "classic": "right",
+          "row": 6,
+          "pos_x": 10280,
+          "pos_y": 5130,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130605,
+              "definition_id": 135406,
+              "max_ranks": 5,
+              "entry_type": 1,
+              "spell_id": 426316,
+              "name": "Shadow and Flame"
+            }
+          ],
+          "after": [],
+          "before": []
+        },
+        {
+          "id": 105874,
+          "name": "Incinerate",
+          "classic": "right",
+          "row": 7,
+          "pos_x": 9680,
+          "pos_y": 5730,
+          "type": 0,
+          "entries": [
+            {
+              "id": 130604,
+              "definition_id": 135405,
+              "max_ranks": 1,
+              "entry_type": 1,
+              "spell_id": 412758,
+              "name": "Incinerate"
+            }
+          ],
+          "after": [
+            105876
+          ],
+          "before": []
+        }
+      ],
+      "edges": [
+        {
+          "id": 124805,
+          "left": 105912,
+          "right": 105909,
+          "type": 2,
+          "visual_style": 1
+        },
+        {
+          "id": 131987,
+          "left": 105898,
+          "right": 105895,
+          "type": 2,
+          "visual_style": 1
+        },
+        {
+          "id": 131991,
+          "left": 105892,
+          "right": 105890,
+          "type": 2,
+          "visual_style": 1
+        },
+        {
+          "id": 131992,
+          "left": 105900,
+          "right": 105892,
+          "type": 2,
+          "visual_style": 1
+        },
+        {
+          "id": 131993,
+          "left": 105882,
+          "right": 105878,
+          "type": 2,
+          "visual_style": 1
+        },
+        {
+          "id": 132635,
+          "left": 105876,
+          "right": 105874,
+          "type": 2,
+          "visual_style": 1
+        },
+        {
+          "id": 132636,
+          "left": 105880,
+          "right": 105877,
+          "type": 2,
+          "visual_style": 1
+        },
+        {
+          "id": 136547,
+          "left": 105916,
+          "right": 105913,
+          "type": 2,
+          "visual_style": 1
+        }
+      ],
+      "gates": [
+        {
+          "id": 43497,
+          "cond_type": 0,
+          "spent_required": 30,
+          "required_level": 0,
+          "node_group_id": 11629,
+          "node_id": 0,
+          "counted": [
+            105909,
+            105910,
+            105911,
+            105912,
+            105913,
+            105914,
+            105916,
+            105917,
+            105918,
+            105919,
+            105920,
+            105921,
+            105922,
+            105923,
+            105924,
+            105925,
+            110876
+          ],
+          "locked": [
+            105909
+          ],
+          "classic": "left",
+          "locks_read": true
+        },
+        {
+          "id": 43498,
+          "cond_type": 0,
+          "spent_required": 25,
+          "required_level": 0,
+          "node_group_id": 12805,
+          "node_id": 0,
+          "counted": [
+            105911,
+            105912,
+            105913,
+            105914,
+            105916,
+            105917,
+            105918,
+            105919,
+            105920,
+            105921,
+            105922,
+            105923,
+            105924,
+            105925,
+            110876
+          ],
+          "locked": [
+            105910
+          ],
+          "classic": "left",
+          "locks_read": true
+        },
+        {
+          "id": 43499,
+          "cond_type": 0,
+          "spent_required": 20,
+          "required_level": 0,
+          "node_group_id": 12806,
+          "node_id": 0,
+          "counted": [
+            105913,
+            105914,
+            105916,
+            105917,
+            105918,
+            105919,
+            105920,
+            105921,
+            105922,
+            105923,
+            105924,
+            105925,
+            110876
+          ],
+          "locked": [
+            105911,
+            105912
+          ],
+          "classic": "left",
+          "locks_read": true
+        },
+        {
+          "id": 43500,
+          "cond_type": 0,
+          "spent_required": 15,
+          "required_level": 0,
+          "node_group_id": 12807,
+          "node_id": 0,
+          "counted": [
+            105916,
+            105917,
+            105918,
+            105919,
+            105920,
+            105921,
+            105922,
+            105923,
+            105924,
+            105925
+          ],
+          "locked": [
+            105913,
+            105914,
+            110876
+          ],
+          "classic": "left",
+          "locks_read": true
+        },
+        {
+          "id": 43501,
+          "cond_type": 0,
+          "spent_required": 10,
+          "required_level": 0,
+          "node_group_id": 12808,
+          "node_id": 0,
+          "counted": [
+            105920,
+            105921,
+            105922,
+            105923,
+            105924,
+            105925
+          ],
+          "locked": [
+            105916,
+            105917,
+            105918,
+            105919
+          ],
+          "classic": "left",
+          "locks_read": true
+        },
+        {
+          "id": 43502,
+          "cond_type": 0,
+          "spent_required": 5,
+          "required_level": 0,
+          "node_group_id": 12809,
+          "node_id": 0,
+          "counted": [
+            105921,
+            105924,
+            105925
+          ],
+          "locked": [
+            105920,
+            105922,
+            105923
+          ],
+          "classic": "left",
+          "locks_read": true
+        },
+        {
+          "id": 43503,
+          "cond_type": 0,
+          "spent_required": 30,
+          "required_level": 0,
+          "node_group_id": 11636,
+          "node_id": 0,
+          "counted": [
+            105890,
+            105891,
+            105892,
+            105893,
+            105894,
+            105895,
+            105896,
+            105897,
+            105898,
+            105899,
+            105900,
+            105901,
+            105902,
+            105903,
+            105904,
+            105905,
+            105906,
+            105907,
+            105908
+          ],
+          "locked": [
+            105890
+          ],
+          "classic": "middle",
+          "locks_read": true
+        },
+        {
+          "id": 43504,
+          "cond_type": 0,
+          "spent_required": 25,
+          "required_level": 0,
+          "node_group_id": 12810,
+          "node_id": 0,
+          "counted": [
+            105892,
+            105893,
+            105894,
+            105895,
+            105896,
+            105897,
+            105898,
+            105899,
+            105900,
+            105901,
+            105902,
+            105903,
+            105904,
+            105905,
+            105906,
+            105907,
+            105908
+          ],
+          "locked": [
+            105891
+          ],
+          "classic": "middle",
+          "locks_read": true
+        },
+        {
+          "id": 43505,
+          "cond_type": 0,
+          "spent_required": 20,
+          "required_level": 0,
+          "node_group_id": 12811,
+          "node_id": 0,
+          "counted": [
+            105895,
+            105896,
+            105897,
+            105898,
+            105899,
+            105900,
+            105901,
+            105902,
+            105903,
+            105904,
+            105905,
+            105906,
+            105907,
+            105908
+          ],
+          "locked": [
+            105892,
+            105893,
+            105894
+          ],
+          "classic": "middle",
+          "locks_read": true
+        },
+        {
+          "id": 43506,
+          "cond_type": 0,
+          "spent_required": 15,
+          "required_level": 0,
+          "node_group_id": 12812,
+          "node_id": 0,
+          "counted": [
+            105898,
+            105899,
+            105900,
+            105901,
+            105902,
+            105903,
+            105904,
+            105905,
+            105906,
+            105907,
+            105908
+          ],
+          "locked": [
+            105895,
+            105896,
+            105897
+          ],
+          "classic": "middle",
+          "locks_read": true
+        },
+        {
+          "id": 43507,
+          "cond_type": 0,
+          "spent_required": 10,
+          "required_level": 0,
+          "node_group_id": 12813,
+          "node_id": 0,
+          "counted": [
+            105899,
+            105902,
+            105903,
+            105904,
+            105905,
+            105906,
+            105907,
+            105908
+          ],
+          "locked": [
+            105898,
+            105900,
+            105901
+          ],
+          "classic": "middle",
+          "locks_read": true
+        },
+        {
+          "id": 43508,
+          "cond_type": 0,
+          "spent_required": 5,
+          "required_level": 0,
+          "node_group_id": 12814,
+          "node_id": 0,
+          "counted": [
+            105905,
+            105906,
+            105907,
+            105908
+          ],
+          "locked": [
+            105899,
+            105902,
+            105903,
+            105904
+          ],
+          "classic": "middle",
+          "locks_read": true
+        },
+        {
+          "id": 43509,
+          "cond_type": 0,
+          "spent_required": 30,
+          "required_level": 0,
+          "node_group_id": 11637,
+          "node_id": 0,
+          "counted": [
+            105874,
+            105875,
+            105876,
+            105877,
+            105878,
+            105879,
+            105880,
+            105881,
+            105882,
+            105883,
+            105884,
+            105885,
+            105886,
+            105887,
+            105888,
+            105889
+          ],
+          "locked": [
+            105874
+          ],
+          "classic": "right",
+          "locks_read": true
+        },
+        {
+          "id": 43510,
+          "cond_type": 0,
+          "spent_required": 25,
+          "required_level": 0,
+          "node_group_id": 12815,
+          "node_id": 0,
+          "counted": [
+            105876,
+            105877,
+            105878,
+            105879,
+            105880,
+            105881,
+            105882,
+            105883,
+            105884,
+            105885,
+            105886,
+            105887,
+            105888,
+            105889
+          ],
+          "locked": [
+            105875
+          ],
+          "classic": "right",
+          "locks_read": true
+        },
+        {
+          "id": 43511,
+          "cond_type": 0,
+          "spent_required": 20,
+          "required_level": 0,
+          "node_group_id": 12816,
+          "node_id": 0,
+          "counted": [
+            105879,
+            105880,
+            105881,
+            105882,
+            105883,
+            105884,
+            105885,
+            105886,
+            105887,
+            105888,
+            105889
+          ],
+          "locked": [
+            105876,
+            105877,
+            105878
+          ],
+          "classic": "right",
+          "locks_read": true
+        },
+        {
+          "id": 43512,
+          "cond_type": 0,
+          "spent_required": 15,
+          "required_level": 0,
+          "node_group_id": 12817,
+          "node_id": 0,
+          "counted": [
+            105881,
+            105883,
+            105884,
+            105885,
+            105886,
+            105887,
+            105888,
+            105889
+          ],
+          "locked": [
+            105879,
+            105880,
+            105882
+          ],
+          "classic": "right",
+          "locks_read": true
+        },
+        {
+          "id": 43513,
+          "cond_type": 0,
+          "spent_required": 10,
+          "required_level": 0,
+          "node_group_id": 12818,
+          "node_id": 0,
+          "counted": [
+            105881,
+            105885,
+            105886,
+            105887,
+            105888,
+            105889
+          ],
+          "locked": [
+            105883,
+            105884
+          ],
+          "classic": "right",
+          "locks_read": true
+        },
+        {
+          "id": 43514,
+          "cond_type": 0,
+          "spent_required": 5,
+          "required_level": 0,
+          "node_group_id": 12819,
+          "node_id": 0,
+          "counted": [
+            105881,
+            105888,
+            105889
+          ],
+          "locked": [
+            105885,
+            105886,
+            105887
+          ],
+          "classic": "right",
+          "locks_read": true
+        }
+      ],
+      "notes": [
+        "Rows are read from each node's height in the tables; an edge leads from a node to the node it opens, which is read as the lower one.",
+        "A gate's counted nodes and the nodes it locks are wowlab's reading of the tables, not yet confirmed in the game.",
+        "A class tree is three trees side by side in one: wowlab reads them, left to right, from the tables' outermost node groups, and counts a gate's points in its own tree [verify].",
+        "Checked against build 1.60.1.70888's exported tables only: not hotfixes the server sends, and not what the character has learned or can afford when it applies the plan."
+      ]
+    },
+    "plan": {
+      "name": "recorded talents",
+      "path": null,
+      "saved_build": null,
+      "recorded_client_build": "1.60.1.71139",
+      "origin": "imported",
+      "build": "1.60.1.70888",
+      "tree": 1116,
+      "tree_label": "tree 1116, system 10: Improved Life Tap, Suppression, Improved Corruption, Improved Health Funnel, Improved Imp, Demonic Embrace, Unholy Power, Destructive Reach, Improved Shadow Bolt, Bane",
+      "spent": 21,
+      "classic_points": [
+        {
+          "label": "left",
+          "spent": 21
+        },
+        {
+          "label": "middle",
+          "spent": 0
+        },
+        {
+          "label": "right",
+          "spent": 0
+        }
+      ],
+      "pool": 51,
+      "points_held": 21,
+      "level": 30,
+      "nodes": [
+        {
+          "node": 105874,
+          "name": "Incinerate",
+          "rank": 0,
+          "max_ranks": 1,
+          "entry": 130604
+        },
+        {
+          "node": 105875,
+          "name": "Shadow and Flame",
+          "rank": 0,
+          "max_ranks": 5,
+          "entry": 130605
+        },
+        {
+          "node": 105876,
+          "name": "Bane of Havoc",
+          "rank": 0,
+          "max_ranks": 1,
+          "entry": 130606
+        },
+        {
+          "node": 105877,
+          "name": "Fire and Brimstone",
+          "rank": 0,
+          "max_ranks": 3,
+          "entry": 130607
+        },
+        {
+          "node": 105878,
+          "name": "Pyroclasm",
+          "rank": 0,
+          "max_ranks": 2,
+          "entry": 130608
+        },
+        {
+          "node": 105879,
+          "name": "Agonizing Flames",
+          "rank": 0,
+          "max_ranks": 3,
+          "entry": 130609
+        },
+        {
+          "node": 105880,
+          "name": "Conflagrate",
+          "rank": 0,
+          "max_ranks": 1,
+          "entry": 130610
+        },
+        {
+          "node": 105881,
+          "name": "Destructive Reach",
+          "rank": 0,
+          "max_ranks": 2,
+          "entry": 130611
+        },
+        {
+          "node": 105882,
+          "name": "Intensity",
+          "rank": 0,
+          "max_ranks": 3,
+          "entry": 130612
+        },
+        {
+          "node": 105883,
+          "name": "Ruin",
+          "rank": 0,
+          "max_ranks": 5,
+          "entry": 130613
+        },
+        {
+          "node": 105884,
+          "name": "Shadowburn",
+          "rank": 0,
+          "max_ranks": 1,
+          "entry": 130614
+        },
+        {
+          "node": 105885,
+          "name": "Molten Skin",
+          "rank": 0,
+          "max_ranks": 5,
+          "entry": 130615
+        },
+        {
+          "node": 105886,
+          "name": "Aftermath",
+          "rank": 0,
+          "max_ranks": 5,
+          "entry": 130616
+        },
+        {
+          "node": 105887,
+          "name": "Cataclysm",
+          "rank": 0,
+          "max_ranks": 3,
+          "entry": 130617
+        },
+        {
+          "node": 105888,
+          "name": "Bane",
+          "rank": 0,
+          "max_ranks": 5,
+          "entry": 130618
+        },
+        {
+          "node": 105889,
+          "name": "Improved Shadow Bolt",
+          "rank": 0,
+          "max_ranks": 5,
+          "entry": 130619
+        },
+        {
+          "node": 105890,
+          "name": "Demonic Pact",
+          "rank": 0,
+          "max_ranks": 1,
+          "entry": 130620
+        },
+        {
+          "node": 105891,
+          "name": "Master Demonologist",
+          "rank": 0,
+          "max_ranks": 5,
+          "entry": 130621
+        },
+        {
+          "node": 105892,
+          "name": "Soul Link",
+          "rank": 0,
+          "max_ranks": 1,
+          "entry": 130622
+        },
+        {
+          "node": 105893,
+          "name": "Demonic Knowledge",
+          "rank": 0,
+          "max_ranks": 3,
+          "entry": 130623
+        },
+        {
+          "node": 105894,
+          "name": "Improved Felhunter",
+          "rank": 0,
+          "max_ranks": 3,
+          "entry": 130624
+        },
+        {
+          "node": 105895,
+          "name": "Fel Domination",
+          "rank": 0,
+          "max_ranks": 1,
+          "entry": 130625
+        },
+        {
+          "node": 105896,
+          "name": "Demonic Brand",
+          "rank": 0,
+          "max_ranks": 3,
+          "entry": 130626
+        },
+        {
+          "node": 105897,
+          "name": "Decimation",
+          "rank": 0,
+          "max_ranks": 2,
+          "entry": 130627
+        },
+        {
+          "node": 105898,
+          "name": "Master Summoner",
+          "rank": 0,
+          "max_ranks": 2,
+          "entry": 130628
+        },
+        {
+          "node": 105899,
+          "name": "Demonic Energies",
+          "rank": 0,
+          "max_ranks": 2,
+          "entry": 130629
+        },
+        {
+          "node": 105900,
+          "name": "Demonic Sacrifice",
+          "rank": 0,
+          "max_ranks": 1,
+          "entry": 130630
+        },
+        {
+          "node": 105901,
+          "name": "Improved Sayaad",
+          "rank": 0,
+          "max_ranks": 3,
+          "entry": 130631
+        },
+        {
+          "node": 105902,
+          "name": "Demonic Aegis",
+          "rank": 0,
+          "max_ranks": 2,
+          "entry": 130632
+        },
+        {
+          "node": 105903,
+          "name": "Fel Vitality",
+          "rank": 0,
+          "max_ranks": 3,
+          "entry": 130633
+        },
+        {
+          "node": 105904,
+          "name": "Improved Voidwalker",
+          "rank": 0,
+          "max_ranks": 3,
+          "entry": 130634
+        },
+        {
+          "node": 105905,
+          "name": "Improved Health Funnel",
+          "rank": 0,
+          "max_ranks": 2,
+          "entry": 130635
+        },
+        {
+          "node": 105906,
+          "name": "Unholy Power",
+          "rank": 0,
+          "max_ranks": 5,
+          "entry": 130636
+        },
+        {
+          "node": 105907,
+          "name": "Demonic Embrace",
+          "rank": 0,
+          "max_ranks": 5,
+          "entry": 130637
+        },
+        {
+          "node": 105908,
+          "name": "Improved Imp",
+          "rank": 0,
+          "max_ranks": 3,
+          "entry": 130638
+        },
+        {
+          "node": 105909,
+          "name": "Wrack",
+          "rank": 0,
+          "max_ranks": 1,
+          "entry": 130639
+        },
+        {
+          "node": 105910,
+          "name": "Shadow Mastery",
+          "rank": 0,
+          "max_ranks": 5,
+          "entry": 130640
+        },
+        {
+          "node": 105911,
+          "name": "Soul Siphon",
+          "rank": 0,
+          "max_ranks": 3,
+          "entry": 130641
+        },
+        {
+          "node": 105912,
+          "name": "Siphon Life",
+          "rank": 0,
+          "max_ranks": 1,
+          "entry": 130642
+        },
+        {
+          "node": 105913,
+          "name": "Curse of Exhaustion",
+          "rank": 1,
+          "max_ranks": 1,
+          "entry": 130643
+        },
+        {
+          "node": 105914,
+          "name": "Nightfall",
+          "rank": 2,
+          "max_ranks": 2,
+          "entry": 130644
+        },
+        {
+          "node": 105916,
+          "name": "Amplify Curse",
+          "rank": 1,
+          "max_ranks": 1,
+          "entry": 130646
+        },
+        {
+          "node": 105917,
+          "name": "Pandemic",
+          "rank": 2,
+          "max_ranks": 3,
+          "entry": 130647
+        },
+        {
+          "node": 105918,
+          "name": "Fel Concentration",
+          "rank": 0,
+          "max_ranks": 3,
+          "entry": 130648
+        },
+        {
+          "node": 105919,
+          "name": "Improved Bane of Agony",
+          "rank": 2,
+          "max_ranks": 2,
+          "entry": 130649
+        },
+        {
+          "node": 105920,
+          "name": "Improved Drains",
+          "rank": 2,
+          "max_ranks": 3,
+          "entry": 130650
+        },
+        {
+          "node": 105921,
+          "name": "Improved Life Tap",
+          "rank": 0,
+          "max_ranks": 2,
+          "entry": 130651
+        },
+        {
+          "node": 105922,
+          "name": "Soul Harvesting",
+          "rank": 0,
+          "max_ranks": 2,
+          "entry": 130652
+        },
+        {
+          "node": 105923,
+          "name": "Malediction",
+          "rank": 2,
+          "max_ranks": 2,
+          "entry": 130653
+        },
+        {
+          "node": 105924,
+          "name": "Improved Corruption",
+          "rank": 5,
+          "max_ranks": 5,
+          "entry": 130654
+        },
+        {
+          "node": 105925,
+          "name": "Suppression",
+          "rank": 2,
+          "max_ranks": 5,
+          "entry": 130655
+        },
+        {
+          "node": 110876,
+          "name": "Malevolence",
+          "rank": 2,
+          "max_ranks": 5,
+          "entry": 137874
+        }
+      ],
+      "refused": false,
+      "refusals": [],
+      "notes": [
+        {
+          "kind": "build_differs",
+          "message": "the plan was made against build 1.60.1.71139, checked against 1.60.1.70888",
+          "unverified": "whether the trees are the same in both builds",
+          "node": null,
+          "entry": null
+        }
+      ],
+      "changes": null,
+      "remarks": []
+    },
+    "plans": [],
+    "damaged": [],
+    "remarks": [
+      "The talents were recorded by client 1.60.1.71139; the tree and maximum ranks are build 1.60.1.70888's, so a rank the tables refuse may be the build change, not the character.",
+      "The tables do not confirm whether the trees are the same in both builds.",
+      "The talents are the class talents the lab-addon recorded at the character's last logout or /reload, not changes made since; the loadout string is the one the game exported then.",
+      "The recorded rank is taken as the one the character committed; wowlab cannot yet tell whether it also counts a change not yet applied, or ranks the game grants rather than the character buys.",
+      "The class is the one the build's specialization table gives the recorded spec 1490.",
+      "Rows are read from each node's height in the tables; an edge leads from a node to the node it opens, which is read as the lower one.",
+      "A gate's counted nodes and the nodes it locks are wowlab's reading of the tables, not yet confirmed in the game.",
+      "A class tree is three trees side by side in one: wowlab reads them, left to right, from the tables' outermost node groups, and counts a gate's points in its own tree [verify].",
+      "Checked against build 1.60.1.70888's exported tables only: not hotfixes the server sends, and not what the character has learned or can afford when it applies the plan.",
+      "A plan is data: nothing here changes the game. The game keeps talents on its server, so a plan is applied in the game's talent window."
+    ]
+  }
+}

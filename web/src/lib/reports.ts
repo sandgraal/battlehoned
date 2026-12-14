@@ -1,136 +1,69 @@
 /**
- * The synced `--json` reports the character page reads (M26-12), typed for
- * only the fields the page uses.
+ * The synced reports the character page reads (M26-12). The kinds, the row
+ * shape and the report types are M26-11's, generated from the Pydantic
+ * models into `src/generated/reports.ts`; this module only picks the kinds
+ * the page draws and checks a body before a mapper reads it.
  *
- * Interim: M26-11 generates the full types from the report Pydantic models
- * into `src/generated/reports.ts`. When it lands, each interface below is
- * replaced by a re-export of the generated one, e.g.
- * `export type { CharGearReport } from "@/generated/reports";`, and the
- * mappers in `character.ts` stay as they are.
- *
- * A report kind is the command's words joined by "-": `char gear` is
- * `char-gear`, `talents char` is `talents-char`.
+ * `char twink` is not in the generated kinds yet (M26-11 adds it); until it
+ * is, its type is the local `CharTwinkReport` below, typed for only the
+ * fields the page reads. When the generated one lands, that interface
+ * becomes a re-export.
  */
 
-export const REPORT_KINDS = [
-  "char-gear",
-  "char-twink",
-  "talents-char",
-  "char-spells",
-  "char-simc",
-  "char-history",
+import type {
+  CharGearReport,
+  CharHistoryReport,
+  CharSimcReport,
+  CharSpellsReport,
+  ReportKind as SyncedKind,
+  TalentsCharReport,
+} from "@/generated/reports";
+
+export type {
+  CharGearReport,
+  CharHistoryReport,
+  CharSimcReport,
+  CharSpellsReport,
+  TalentsCharReport,
+} from "@/generated/reports";
+
+/** The kinds the character page draws, as the command is typed after `wowlab`. */
+export const PAGE_KINDS = [
+  "char gear",
+  "char twink",
+  "talents char",
+  "char spells",
+  "char simc",
+  "char history",
 ] as const;
 
-export type ReportKind = (typeof REPORT_KINDS)[number];
+export type PageKind = (typeof PAGE_KINDS)[number];
 
-export function isReportKind(s: string): s is ReportKind {
-  return (REPORT_KINDS as readonly string[]).includes(s);
+// Every page kind but `char twink` is one M26-11 syncs; this fails to
+// compile if a kind is renamed there.
+type Synced = Exclude<PageKind, "char twink">;
+export const PAGE_KINDS_ARE_SYNCED: Synced extends SyncedKind ? true : never = true;
+
+export function isPageKind(s: string): s is PageKind {
+  return (PAGE_KINDS as readonly string[]).includes(s);
 }
 
-/** One row of the `reports` table, as the page reads it. */
+/** A kind as an id fragment: "char gear" → "char-gear". */
+export function kindSlug(kind: PageKind): string {
+  return kind.replace(/\s+/g, "-");
+}
+
+/** One row of the `reports` table, as the page reads it (M26-11). */
 export interface SyncedReport<T = unknown> {
-  kind: ReportKind;
+  kind: PageKind;
   /** ISO 8601: when the companion sent it. */
   synced_at: string;
-  schema_version: number | null;
+  /** A digest of the report model's schema: 16 hex digits. */
+  schema_version: string | null;
   body: T;
 }
 
-// ─── shared ──────────────────────────────────────────────────────────────────
-
-export interface SiteLink {
-  link: string;
-  site: string;
-  site_name: string;
-  label: string;
-  url?: string | null;
-  why?: string | null;
-}
-
-// ─── char gear ───────────────────────────────────────────────────────────────
-
-export interface GearSlot {
-  slot: number;
-  slot_name: string;
-  item_id: number | null;
-  name: string | null;
-  /** "Poor", "Common", "Uncommon", "Rare", "Epic", … */
-  quality: string | null;
-  item_level: number | null;
-  enchant_id: number | null;
-  bonus_ids: number[];
-}
-
-export interface Profession {
-  skill_line: number;
-  name: string | null;
-  rank: number;
-  max_rank: number;
-  to_cap: number | null;
-}
-
-export interface CharGearReport {
-  character: string;
-  mtime_ns: number;
-  level: number | null;
-  level_absent: string | null;
-  identity: {
-    race_id: number | null;
-    class_id: number | null;
-    class_file: string | null;
-  };
-  names: {
-    build: string | null;
-    spec: string | null;
-    race: string | null;
-    class_name: string | null;
-  };
-  average: {
-    equipped: number | null;
-    overall: number | null;
-    pvp: number | null;
-    absent: string | null;
-  };
-  slots: GearSlot[];
-  empty_slots: { slot: number; slot_name: string }[];
-  first_name: string | null;
-  second_name: string | null;
-  folder_name: string | null;
-  game_name: string | null;
-  region: string | null;
-  item_icons: { slot: number; url: string }[];
-  icons_absent: string | null;
-  today: {
-    saved_ns: number | null;
-    rested_absent: string | null;
-    bags: unknown;
-    bags_absent: string | null;
-    professions: Profession[];
-    professions_absent: string | null;
-    note: { text: string; saved_at: string } | null;
-    note_absent: string | null;
-  } | null;
-  talents: {
-    link: SiteLink | null;
-    ranks: string | null;
-    tables_build: string | null;
-    record_build: string | null;
-    table_note: string | null;
-  } | null;
-  links: {
-    profiles: SiteLink[];
-    guild: string | null;
-    guild_absent: string | null;
-    guild_link: SiteLink | null;
-  } | null;
-  item_links: { slot: number; link: SiteLink }[];
-  purist: SiteLink | null;
-  dressing: { url: string; site: string; note: string } | null;
-  saved_links: { site: string; kind?: string; url: string; label?: string }[];
-  notes: string[];
-}
-
-// ─── char twink ──────────────────────────────────────────────────────────────
+// ─── char twink (local until M26-11 generates it) ────────────────────────────
 
 export interface TwinkStat {
   stat: number;
@@ -150,8 +83,6 @@ export interface TwinkItem {
   source: string | null;
   icon: string | null;
   worn?: boolean;
-  binds_on_pickup?: boolean;
-  score_gain?: number | null;
 }
 
 export interface TwinkSlot {
@@ -161,7 +92,7 @@ export interface TwinkSlot {
   candidates: TwinkItem[];
   gap: number | null;
   gap_words: string | null;
-  /** "better", "best", "none", … as the report words it. */
+  /** "better", "not_scored", … as the report words it. */
   verdict: string | null;
 }
 
@@ -183,172 +114,124 @@ export interface CharTwinkReport {
   };
 }
 
-// ─── talents char ────────────────────────────────────────────────────────────
-
-export interface TalentNode {
-  id: number;
-  name: string | null;
-  classic: string | null;
-  row: number | null;
-  pos_x: number;
-  pos_y: number;
-  entries: { id: number; max_ranks: number; spell_id: number | null; name: string | null }[];
-  before: number[];
-}
-
-export interface TalentsCharReport {
-  character: string;
-  mtime_ns: number;
-  level: number | null;
-  class_name: string | null;
-  loadout: string | null;
-  loadout_absent: string | null;
-  loadout_words: string | null;
-  build: string | null;
-  recorded_client_build: string | null;
-  tables_missing: string[];
-  tree: {
-    classic_trees: { label: string; nodes: number }[];
-    nodes: TalentNode[];
-    edges: { left: number; right: number }[];
-  } | null;
-  plan: {
-    spent: number;
-    pool: number | null;
-    classic_points: { label: string; spent: number }[];
-    nodes: { node: number; name: string | null; rank: number; max_ranks: number }[];
-  } | null;
-  remarks: string[];
-}
-
-// ─── char spells ─────────────────────────────────────────────────────────────
-
-export interface SpellRow {
-  slot: number;
-  skill_line: number;
-  type: string;
-  spell_id: number | null;
-  name: string | null;
-  subtext: string | null;
-  passive: boolean;
-  off_spec: boolean;
-  icon: string | null;
-  link: SiteLink | null;
-  action_slots: number[];
-  keys: { key: string; slot: number | null; through_macro: boolean; direct: boolean }[];
-  macro_keys: { key: string; macro: string; slot: number | null }[];
-  rank_has_key: boolean;
-}
-
-export interface CharSpellsReport {
-  character: string;
-  record_mtime_ns: number | null;
-  absent: string | null;
-  skill_lines: { index: number; offset: number; count: number; hidden: boolean }[];
-  spells: SpellRow[];
-  no_key: number[];
-  may_be_via_macro: number[];
-  icons_absent: string | null;
-  keys_absent: string | null;
-  notes: string[];
-}
-
-// ─── char simc ───────────────────────────────────────────────────────────────
-
-export interface CharSimcReport {
-  character: string;
-  mtime_ns: number;
-  profile: {
-    text: string;
-    name: string | null;
-    left_out: unknown[];
-    record_build: string | null;
-    data_build: string | null;
-    source_repository: string | null;
-    note: string | null;
-  } | null;
-  notes: string[];
-}
-
-// ─── char history ────────────────────────────────────────────────────────────
-
-export interface HistoryItem {
-  name: string | null;
-  item_id: number | null;
-  item_level: number | null;
-}
-
-export interface HistoryRow {
-  saved_at_ns: number;
-  live: boolean;
-  level: number | null;
-  item_level: number | null;
-  spec_name: string | null;
-  changed_from_ns: number | null;
-  gear_changes: {
-    slot: number;
-    slot_name: string;
-    before: HistoryItem | null;
-    after: HistoryItem | null;
-    differs: string[];
-  }[];
-  profession_changes: {
-    skill_line: number;
-    name: string | null;
-    before: number | null;
-    after: number | null;
-    max_before: number | null;
-    max_after: number | null;
-  }[];
-  talents_changed: boolean | null;
-  spec_changed_from_name: string | null;
-}
-
-export interface CharHistoryReport {
-  character: string;
-  rows: HistoryRow[];
-  item_icons: { item_id: number; url: string }[];
-  notes: string[];
-}
-
 export interface ReportBodies {
-  "char-gear": CharGearReport;
-  "char-twink": CharTwinkReport;
-  "talents-char": TalentsCharReport;
-  "char-spells": CharSpellsReport;
-  "char-simc": CharSimcReport;
-  "char-history": CharHistoryReport;
+  "char gear": CharGearReport;
+  "char twink": CharTwinkReport;
+  "talents char": TalentsCharReport;
+  "char spells": CharSpellsReport;
+  "char simc": CharSimcReport;
+  "char history": CharHistoryReport;
 }
 
 /** The reports synced for one character; a kind not synced yet is absent. */
-export type CharacterReports = { [K in ReportKind]?: SyncedReport<ReportBodies[K]> };
+export type CharacterReports = { [K in PageKind]?: SyncedReport<ReportBodies[K]> };
 
-// ─── a light shape check ─────────────────────────────────────────────────────
+// ─── the shape check ─────────────────────────────────────────────────────────
 
-/** The keys each kind must carry for the page to read it. */
-const REQUIRED: Record<ReportKind, readonly string[]> = {
-  "char-gear": ["character", "slots", "empty_slots", "identity", "names", "average"],
-  "char-twink": ["character", "twink"],
-  "talents-char": ["character", "tables_missing", "remarks"],
-  "char-spells": ["character", "spells", "skill_lines"],
-  "char-simc": ["character", "profile"],
-  "char-history": ["character", "rows"],
+type Want = "array" | "object" | "object?" | "string" | "string?" | "number" | "number?" | "any";
+
+/**
+ * Every top-level field a mapper reads, and what it must be. The mappers
+ * also read inside these; a body wrong there is caught where the page maps
+ * it (`attempt` in character.ts) and shown as unreadable too.
+ */
+const FIELDS: Record<PageKind, Record<string, Want>> = {
+  "char gear": {
+    character: "string",
+    mtime_ns: "number",
+    identity: "object",
+    names: "object",
+    average: "object",
+    slots: "array",
+    empty_slots: "array",
+    item_icons: "array",
+    item_links: "array",
+    saved_links: "array",
+    level: "number?",
+    first_name: "string?",
+    second_name: "string?",
+    folder_name: "string?",
+    game_name: "string?",
+    region: "string?",
+    icons_absent: "string?",
+    today: "object?",
+    talents: "object",
+    links: "object",
+    purist: "object",
+    dressing: "object",
+  },
+  "char twink": { character: "string", twink: "object" },
+  "talents char": {
+    character: "string",
+    tables_missing: "array",
+    remarks: "array",
+    tree: "object?",
+    plan: "object?",
+    loadout: "string?",
+    loadout_words: "string?",
+  },
+  "char spells": {
+    spells: "array",
+    skill_lines: "array",
+    no_key: "array",
+    may_be_via_macro: "array",
+    absent: "string?",
+    keys_absent: "string?",
+  },
+  "char simc": { character: "string", profile: "object" },
+  "char history": { character: "string", rows: "array", item_icons: "array" },
+};
+
+const NESTED: Partial<Record<PageKind, (b: Record<string, unknown>) => boolean>> = {
+  "char gear": (b) => {
+    const today = b.today as Record<string, unknown> | null;
+    return today === null || (Array.isArray(today.professions) || today.professions === null);
+  },
+  "char twink": (b) => {
+    const t = b.twink as Record<string, unknown>;
+    return Array.isArray(t.slots) && Array.isArray(t.brackets) && Array.isArray(t.notes) && typeof t.bracket === "number";
+  },
+  "char simc": (b) => {
+    const p = b.profile as Record<string, unknown>;
+    return typeof p.text === "string" && Array.isArray(p.left_out);
+  },
 };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
+function fits(v: unknown, want: Want): boolean {
+  switch (want) {
+    case "array":
+      return Array.isArray(v);
+    case "object":
+      return isRecord(v);
+    case "object?":
+      return v === null || v === undefined || isRecord(v);
+    case "string":
+      return typeof v === "string";
+    case "string?":
+      return v === null || v === undefined || typeof v === "string";
+    case "number":
+      return typeof v === "number";
+    case "number?":
+      return v === null || v === undefined || typeof v === "number";
+    case "any":
+      return true;
+  }
+}
+
 /**
  * The report as its kind, or null when the body lacks what the page reads.
  * A report that is not the shape is shown as unreadable, never guessed at.
  */
-export function readReport<K extends ReportKind>(kind: K, body: unknown): ReportBodies[K] | null {
+export function readReport<K extends PageKind>(kind: K, body: unknown): ReportBodies[K] | null {
   if (!isRecord(body)) return null;
-  for (const key of REQUIRED[kind]) if (!(key in body)) return null;
-  if (kind === "char-gear" && !Array.isArray(body.slots)) return null;
-  if (kind === "char-spells" && !Array.isArray(body.spells)) return null;
-  if (kind === "char-history" && !Array.isArray(body.rows)) return null;
-  if (kind === "char-twink" && !(isRecord(body.twink) && Array.isArray(body.twink.slots))) return null;
+  for (const [key, want] of Object.entries(FIELDS[kind])) {
+    if (!fits(body[key], want)) return null;
+  }
+  const nested = NESTED[kind];
+  if (nested && !nested(body)) return null;
   return body as unknown as ReportBodies[K];
 }

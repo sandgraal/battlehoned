@@ -1,0 +1,63 @@
+{
+  "type": "report",
+  "kind": "binds list",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "a38fc490fc1274cc",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/bindings-cache.wtf",
+    "scope": "character",
+    "account": "<ACCOUNT>",
+    "character": "1/Sandgraal-Rizzen",
+    "bindings": [
+      {
+        "key": "BUTTON3",
+        "action": "MULTIACTIONBAR1BUTTON2",
+        "line": 1
+      },
+      {
+        "key": "Q",
+        "action": "MULTIACTIONBAR1BUTTON1",
+        "line": 2
+      },
+      {
+        "key": "E",
+        "action": "MULTIACTIONBAR1BUTTON3",
+        "line": 3
+      },
+      {
+        "key": "NUMPADPLUS",
+        "action": "NONE",
+        "line": 4
+      },
+      {
+        "key": "NUMPADMINUS",
+        "action": "NONE",
+        "line": 5
+      },
+      {
+        "key": "ALT-I",
+        "action": "ITEMTREE_OPEN",
+        "line": 6
+      },
+      {
+        "key": "BUTTON5",
+        "action": "NONE",
+        "line": 7
+      },
+      {
+        "key": ";",
+        "action": "QUESTIE_TOGGLE_JOURNEY",
+        "line": 8
+      }
+    ],
+    "unknown_lines": 0,
+    "notes": [
+      "(the server can replace this file at login when binding sync is on; see wowlab doctor)"
+    ]
+  }
+}

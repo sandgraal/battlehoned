@@ -1,21 +1,24 @@
 import { describe, expect, it } from "vitest";
 
-import gearRaw from "../../fixtures/reports/char-gear.json";
-import historyRaw from "../../fixtures/reports/char-history.json";
-import spellsRaw from "../../fixtures/reports/char-spells.json";
-import twinkRaw from "../../fixtures/reports/char-twink.json";
-import talentsRaw from "../../fixtures/reports/talents-char.json";
+import gearRow from "../../fixtures/character/level-30/char-gear.json";
+import historyRow from "../../fixtures/character/level-30/char-history.json";
+import simcRow from "../../fixtures/character/level-30/char-simc.json";
+import spellsRow from "../../fixtures/character/level-30/char-spells.json";
+import twinkRow from "../../fixtures/character/level-30/char-twink.json";
+import talentsRow from "../../fixtures/character/level-30/talents-char.json";
 import {
   banner,
   largeIcon,
   nsToIso,
   oneDecimal,
+  attempt,
   paperdoll,
   PAPERDOLL,
   playerNotes,
   quality,
   safeUrl,
   sentence,
+  simcView,
   siteButtons,
   siteMark,
   spellsView,
@@ -27,18 +30,19 @@ import {
 import { readReport, type CharGearReport } from "@/lib/reports";
 
 // The fixtures are real `--json` output of the CLI on the repository's
-// captured install (fixtures/reports/README.md).
+// captured install, as report rows (fixtures/character/README.md).
 
 function must<T>(v: T | null): T {
   if (v === null) throw new Error("fixture does not have its kind's shape");
   return v;
 }
 
-const gear = must(readReport("char-gear", gearRaw));
-const twink = must(readReport("char-twink", twinkRaw));
-const talents = must(readReport("talents-char", talentsRaw));
-const spells = must(readReport("char-spells", spellsRaw));
-const history = must(readReport("char-history", historyRaw));
+const gear = must(readReport("char gear", gearRow.body));
+const twink = must(readReport("char twink", twinkRow.body));
+const talents = must(readReport("talents char", talentsRow.body));
+const spells = must(readReport("char spells", spellsRow.body));
+const history = must(readReport("char history", historyRow.body));
+const simc = must(readReport("char simc", simcRow.body));
 
 describe("small helpers", () => {
   it("turns a report's nanoseconds into ISO time", () => {
@@ -104,11 +108,11 @@ describe("the banner", () => {
   it("falls back to the folder name and the class token", () => {
     const bare: CharGearReport = {
       ...gear,
-      game_name: null,
-      first_name: null,
+      game_name: "",
+      first_name: "",
       second_name: null,
       names: { build: null, spec: null, race: null, class_name: null },
-      links: null,
+      links: { ...gear.links, guild: null, guild_link: null },
     };
     const b = banner(bare);
     expect(b.name).toBe("Sandgraal-Rizzen");
@@ -238,11 +242,33 @@ describe("Today", () => {
     expect(view.note).toMatch(/^Level 30 now/);
     expect(view.professions.find((p) => p.name === "Tailoring")).toMatchObject({ rank: 133, max: 150, pct: 89 });
     expect(view.professions.some((p) => p.name === "Skill line 356")).toBe(true);
-    expect(view.absent.length).toBe(2);
+    expect(view.absent.length).toBe(1);
+    // Constructed bags in the fixture (its README): 1 of 20 general slots free.
+    expect(view.bags).toEqual({ free: 1, slots: 20, scope: "in general bags", nearlyFull: true });
+    expect(view.bagsAbsent).toBeNull();
   });
 
   it("is empty without a Today block", () => {
     expect(todayView({ ...gear, today: null }).professions).toEqual([]);
+  });
+});
+
+describe("SimulationCraft", () => {
+  it("keeps the profile to copy and draws what was left out", () => {
+    const view = simcView(simc);
+    expect(view.text).toContain('warlock="Sandgraal"');
+    expect(view.shownText).toBe(view.text);
+    expect(view.leftOut).toEqual([]);
+    const left = simcView({ ...simc, profile: { ...simc.profile, left_out: [{ what: "name", why: "the record holds none" }] } });
+    expect(left.leftOut).toEqual(["name: the record holds none"]);
+  });
+});
+
+describe("a body wrong deeper than the shape check", () => {
+  it("is caught where it is mapped, not thrown at the page", () => {
+    const broken = { ...twink, twink: { ...twink.twink, slots: [{ slot: 1, candidates: null }] } };
+    expect(attempt(() => twinkView(broken as unknown as typeof twink)).ok).toBe(false);
+    expect(attempt(() => twinkView(twink)).ok).toBe(true);
   });
 });
 
@@ -261,7 +287,7 @@ describe("links", () => {
     ]);
     const hostile = siteButtons({
       ...gear,
-      purist: { link: "x", site: "x", site_name: "X", label: "X", url: "javascript:alert(1)" },
+      purist: { link: "x", site: "x", site_name: "X", label: "X", url: "javascript:alert(1)", left_out: [] },
     });
     expect(hostile.some((b) => b.url.startsWith("javascript"))).toBe(false);
   });

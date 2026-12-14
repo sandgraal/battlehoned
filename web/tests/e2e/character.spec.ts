@@ -1,12 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// The character page (M26-12) on the built app, rendering from the report
-// fixtures in web/fixtures/reports/ (real CLI output on the captured
-// install). Wowhead's icon host is answered locally: no test reaches a live
+// The character page (M26-12) on the built app, rendering from report rows
+// in M26-11's shape: its fixtures in web/fixtures/reports/ and this page's
+// own in web/fixtures/character/ (real CLI output on the captured install,
+// and two constructed characters: hostile text and a damaged body). Wowhead's icon host is answered locally: no test reaches a live
 // service (ADR-0012).
 
 const FULL = "/c/sandgraal-rizzen";
 const FIRST_SYNC = "/c/sandgraal-rizzen-first-sync";
+const M2611 = "/c/sandgraal-rizzen-13";
+const HOSTILE = "/c/constructed-hostile-text";
+const DAMAGED = "/c/constructed-damaged";
 
 // A 1 x 1 PNG, constructed: the stand-in for every icon.
 const PIXEL = Buffer.from(
@@ -85,6 +89,7 @@ test("the character page draws every panel from its synced report", async ({ pag
   await expect(page.getByTestId("talent-tree")).toHaveCount(3);
   await expect(page.getByTestId("loadout")).toHaveText("CIdBa0K/6fjlwoPQnhZ43PxtUAAAAAAgZmLwcBMzFcB");
   await expect(page.getByTestId("note")).toContainText("Level 30 now");
+  await expect(page.getByTestId("bags")).toContainText("Bags nearly full: 1 of 20 slots free in general bags");
   await expect(page.getByTestId("timeline-entry")).toHaveCount(2);
   await expect(page.getByTestId("char-links").getByRole("link", { name: /Armory/ })).toHaveAttribute(
     "href",
@@ -170,4 +175,52 @@ test("an unknown character is a 404", async ({ page }) => {
   expect(res?.status()).toBe(404);
   const bad = await page.goto("/c/no-such-character/codex");
   expect(bad?.status()).toBe(404);
+});
+
+test("M26-11's report rows draw, and char twink says it is not synced", async ({ page }) => {
+  await stubIcons(page);
+  const problems = watch(page);
+  const res = await page.goto(M2611);
+  expect(res?.status()).toBe(200);
+  await expect(page.getByTestId("char-banner")).toContainText("Level 13");
+  await expect(page.getByTestId("not-synced-char-twink")).toContainText("Not synced yet");
+  await expect(page.getByTestId("not-synced-char-twink")).toContainText("wowlab char twink");
+  for (const kind of ["char-gear", "talents-char", "char-spells", "char-simc", "char-history"]) {
+    await expect(page.getByTestId(`synced-${kind}`).first()).toContainText("Synced");
+  }
+  await expect(page.getByTestId("simc-left-out")).toContainText("Left out: name: the record holds none");
+  await expect(page.getByTestId("bags")).toContainText("Syndicator");
+  expect(problems).toEqual([]);
+});
+
+test("control and format characters are shown as codes, and never copied", async ({ page }) => {
+  await stubIcons(page);
+  await page.goto(HOSTILE);
+  const code = "a⟨U+202E⟩b⟨U+0007⟩⟨U+000D⟩⟨U+000A⟩c d";
+  await expect(page.getByTestId("slot-1")).toContainText(`Hat ${code}`);
+  await expect(page.getByTestId("note")).toContainText(`Note ${code}`);
+  await expect(page.getByTestId("char-links")).toContainText(`Armory ${code}`);
+  await expect(page.getByTestId("simc-text")).toContainText("# a⟨U+202E⟩b⟨U+0007⟩⟨U+000D⟩");
+  await expect(page.getByTestId("loadout")).toHaveText("CIdBa0K⟨U+202E⟩/6fj");
+  // Nothing on the page applies the override: no raw U+202E in its text.
+  const text = await page.locator("main").innerText();
+  expect(text).not.toMatch(/[\u202e\u0007]/);
+  // Copy is refused, and says why.
+  await expect(page.getByTestId("simc-copy")).toBeDisabled();
+  await expect(page.getByTestId("simc-copy-refused")).toContainText("U+202E");
+  await expect(page.getByTestId("loadout-copy")).toBeDisabled();
+  await expect(page.getByTestId("loadout-copy-refused")).toContainText("U+202E");
+});
+
+test("a damaged report says it could not be read, and the page still renders", async ({ page }) => {
+  await stubIcons(page);
+  const problems = watch(page);
+  const res = await page.goto(DAMAGED);
+  expect(res?.status()).toBe(200);
+  await expect(page.getByTestId("not-synced-char-gear").first()).toContainText("This report could not be read");
+  await expect(page.getByTestId("synced-char-simc")).toContainText("Synced");
+  const codex = await page.goto(`${DAMAGED}/codex`);
+  expect(codex?.status()).toBe(200);
+  await expect(page.getByTestId("not-synced-char-gear").first()).toContainText("This report could not be read");
+  expect(problems).toEqual([]);
 });

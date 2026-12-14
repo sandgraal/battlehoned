@@ -1,0 +1,559 @@
+{
+  "type": "report",
+  "kind": "char gear",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "1a85474e845bc5a7",
+  "synced_at": "2026-12-01T02:06:12Z",
+  "body": {
+    "character": "1/Sandgraal-Rizzen",
+    "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
+    "mtime_ns": 1796090400000000000,
+    "spec": {
+      "id": 1490,
+      "index": 1,
+      "api": "C_SpecializationInfo",
+      "absent": null
+    },
+    "identity": {
+      "race_id": 5,
+      "race_id_absent": null,
+      "sex": 0,
+      "sex_absent": null,
+      "sex_raw": 2,
+      "sex_raw_absent": null,
+      "class_id": 9,
+      "class_id_absent": null,
+      "class_file": "WARLOCK",
+      "class_file_absent": null
+    },
+    "level": 30,
+    "level_absent": null,
+    "names": {
+      "build": "1.60.1.70888",
+      "spec": "Warlock",
+      "race": "Undead",
+      "class_name": "Warlock"
+    },
+    "average": {
+      "equipped": 28.0625,
+      "overall": 28.0625,
+      "pvp": 28.0625,
+      "absent": null
+    },
+    "slots": [
+      {
+        "slot": 1,
+        "slot_name": "Head",
+        "raw_link": "|cnIQ2:|Hitem:10289::::::::30:1490::1:1:12761::::::|h[Durable Hat of Shadow Wrath]|h|r",
+        "item_id": 10289,
+        "name": "Durable Hat of Shadow Wrath",
+        "colour": "nIQ2:",
+        "quality": "Uncommon",
+        "item_level": 32,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [
+          12761
+        ],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 2,
+        "slot_name": "Neck",
+        "raw_link": "|cnIQ2:|Hitem:12028::::::::30:1490:::1:12755::::::|h[Basalt Necklace of the Knight]|h|r",
+        "item_id": 12028,
+        "name": "Basalt Necklace of the Knight",
+        "colour": "nIQ2:",
+        "quality": "Uncommon",
+        "item_level": 32,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [
+          12755
+        ],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 3,
+        "slot_name": "Shoulder",
+        "raw_link": "|cnIQ2:|Hitem:6617::::::::30:1490:::1:12761::::::|h[Sage's Mantle of Shadow Wrath]|h|r",
+        "item_id": 6617,
+        "name": "Sage's Mantle of Shadow Wrath",
+        "colour": "nIQ2:",
+        "quality": "Uncommon",
+        "item_level": 30,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [
+          12761
+        ],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 4,
+        "slot_name": "Shirt",
+        "raw_link": "|cnIQ1:|Hitem:4344::::::::30:1490::::::::Player-9999-00000001:|h[Brown Linen Shirt]|h|r",
+        "item_id": 4344,
+        "name": "Brown Linen Shirt",
+        "colour": "nIQ1:",
+        "quality": "Common",
+        "item_level": 7,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 5,
+        "slot_name": "Chest",
+        "raw_link": "|cnIQ2:|Hitem:14184:8484:::::::30:1490:::1:12734::::::|h[Watcher's Robes of Magic]|h|r",
+        "item_id": 14184,
+        "name": "Watcher's Robes of Magic",
+        "colour": "nIQ2:",
+        "quality": "Uncommon",
+        "item_level": 30,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": 8484,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [
+          12734
+        ],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 6,
+        "slot_name": "Waist",
+        "raw_link": "|cnIQ3:|Hitem:6908::::::::30:1490::1::1:28:5237:::::|h[Ghamoo-ra's Bind]|h|r",
+        "item_id": 6908,
+        "name": "Ghamoo-ra's Bind",
+        "colour": "nIQ3:",
+        "quality": "Rare",
+        "item_level": 27,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [],
+        "upgrade": {
+          "mask": null,
+          "modifiers": [
+            {
+              "type": 28,
+              "value": 5237,
+              "raw": [
+                "28",
+                "5237"
+              ]
+            }
+          ]
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 7,
+        "slot_name": "Legs",
+        "raw_link": "|cnIQ3:|Hitem:253943::::::::30:1490::::::::Player-9999-00000001:|h[Filigreed Shadow Leggings]|h|r",
+        "item_id": 253943,
+        "name": "Filigreed Shadow Leggings",
+        "colour": "nIQ3:",
+        "quality": "Rare",
+        "item_level": 25,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 8,
+        "slot_name": "Feet",
+        "raw_link": "|cnIQ3:|Hitem:4320::::::::30:1490::::::::Player-9999-00000001:|h[Spidersilk Boots]|h|r",
+        "item_id": 4320,
+        "name": "Spidersilk Boots",
+        "colour": "nIQ3:",
+        "quality": "Rare",
+        "item_level": 25,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 9,
+        "slot_name": "Wrist",
+        "raw_link": "|cnIQ2:|Hitem:251486:254:::::::30:1490::11:::::::|h[Tabitha's Cuffs]|h|r",
+        "item_id": 251486,
+        "name": "Tabitha's Cuffs",
+        "colour": "nIQ2:",
+        "quality": "Uncommon",
+        "item_level": 24,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": 254,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 10,
+        "slot_name": "Hands",
+        "raw_link": "|cnIQ2:|Hitem:7047:8484:::::::30:1490::::::::Player-9998-00000001:|h[Hands of Darkness]|h|r",
+        "item_id": 7047,
+        "name": "Hands of Darkness",
+        "colour": "nIQ2:",
+        "quality": "Uncommon",
+        "item_level": 29,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": 8484,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 11,
+        "slot_name": "Finger 1",
+        "raw_link": "|cnIQ2:|Hitem:12009::::::::30:1490:::1:12748::::::|h[Tundra Ring of the Physician]|h|r",
+        "item_id": 12009,
+        "name": "Tundra Ring of the Physician",
+        "colour": "nIQ2:",
+        "quality": "Uncommon",
+        "item_level": 33,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [
+          12748
+        ],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 12,
+        "slot_name": "Finger 2",
+        "raw_link": "|cnIQ3:|Hitem:6414::::::::30:1490::11:::::::|h[Seal of Sylvanas]|h|r",
+        "item_id": 6414,
+        "name": "Seal of Sylvanas",
+        "colour": "nIQ3:",
+        "quality": "Rare",
+        "item_level": 29,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 13,
+        "slot_name": "Trinket 1",
+        "raw_link": "|cnIQ2:|Hitem:276895::::::::30:1490::11:::::::|h[Transformative Cocoon]|h|r",
+        "item_id": 276895,
+        "name": "Transformative Cocoon",
+        "colour": "nIQ2:",
+        "quality": "Uncommon",
+        "item_level": 30,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 14,
+        "slot_name": "Trinket 2",
+        "raw_link": "|cnIQ3:|Hitem:21566::::::::30:1490::14:::::::|h[Rune of Perfection]|h|r",
+        "item_id": 21566,
+        "name": "Rune of Perfection",
+        "colour": "nIQ3:",
+        "quality": "Rare",
+        "item_level": 25,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 15,
+        "slot_name": "Back",
+        "raw_link": "|cnIQ2:|Hitem:6614::::::::30:1490:::1:12761::::::|h[Sage's Cloak of Shadow Wrath]|h|r",
+        "item_id": 6614,
+        "name": "Sage's Cloak of Shadow Wrath",
+        "colour": "nIQ2:",
+        "quality": "Uncommon",
+        "item_level": 28,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [
+          12761
+        ],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 16,
+        "slot_name": "Main Hand",
+        "raw_link": "|cnIQ3:|Hitem:15109::::::::30:1490::11:::::::|h[Staff of Soran'ruk]|h|r",
+        "item_id": 15109,
+        "name": "Staff of Soran'ruk",
+        "colour": "nIQ3:",
+        "quality": "Rare",
+        "item_level": 25,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 18,
+        "slot_name": "Ranged",
+        "raw_link": "|cnIQ3:|Hitem:7001::::::::30:1490::11:::::::|h[Gravestone Scepter]|h|r",
+        "item_id": 7001,
+        "name": "Gravestone Scepter",
+        "colour": "nIQ3:",
+        "quality": "Rare",
+        "item_level": 29,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": false
+      }
+    ],
+    "empty_slots": [
+      {
+        "slot": 17,
+        "slot_name": "Off Hand"
+      },
+      {
+        "slot": 19,
+        "slot_name": "Tabard"
+      }
+    ],
+    "notes": [
+      "WowLab.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
+      "Slot names and quality words: the shipped default gear_slots.toml, community documentation for Retail, [verify] on Forever; a gear_slots.toml in wowlab's user config folder replaces any value it sets.",
+      "Item names are each link's bracketed text; nothing is fetched. The link fields past the item id (enchant, gems, suffix, specialization, bonus ids) are named as community documentation names them [verify]; \"upgrade\" (field 10 and the modifier pairs) is the older documentation's name for those fields, and the upgrade track itself is carried in bonus ids.",
+      "Item levels and the averages are the client's figures as recorded, never derived from bonus ids. The averages are GetAverageItemLevel's returns, not the mean of the item levels listed, and how the client computes them is not known.",
+      "overall: on Retail, the best items owned, bags included (community documentation, [verify] on Forever)."
+    ],
+    "first_name": "Sandgraal",
+    "second_name": "Rizzen",
+    "folder_name": "Sandgraal-Rizzen",
+    "game_name": "Sandgraal Rizzen",
+    "region": "us",
+    "region_absent": null,
+    "icons_absent": null,
+    "today": {
+      "saved_ns": 1796090400000000000,
+      "rested_absent": "no file wowlab reads records rested XP",
+      "bags": {
+        "slots": 36,
+        "free": 3,
+        "general_slots": 20,
+        "general_free": 1,
+        "general_only": true,
+        "nearly_full": true,
+        "file": "WTF/Account/<ACCOUNT>/SavedVariables/Syndicator.lua"
+      },
+      "bags_absent": null,
+      "professions": [
+        {
+          "skill_line": 197,
+          "name": "Tailoring",
+          "rank": 133,
+          "max_rank": 150,
+          "to_cap": 17
+        },
+        {
+          "skill_line": 393,
+          "name": "Skinning",
+          "rank": 211,
+          "max_rank": 225,
+          "to_cap": 14
+        },
+        {
+          "skill_line": 129,
+          "name": "First Aid",
+          "rank": 112,
+          "max_rank": 150,
+          "to_cap": 38
+        },
+        {
+          "skill_line": 356,
+          "name": null,
+          "rank": 1,
+          "max_rank": 75,
+          "to_cap": 74
+        },
+        {
+          "skill_line": 185,
+          "name": "Cooking",
+          "rank": 171,
+          "max_rank": 225,
+          "to_cap": 54
+        }
+      ],
+      "professions_absent": null,
+      "note": {
+        "text": "Level 30 now. Plan the 39 bracket before the next level: feet and wrists first.",
+        "saved_at": "2026-12-14T06:10:52Z"
+      },
+      "note_absent": null,
+      "backup": {
+        "subtree": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen",
+        "name_stem": "Sandgraal-Rizzen",
+        "files": [
+          "AddOns.txt",
+          "bindings-cache.wtf",
+          "chat-cache.txt",
+          "click-bindings-cache.txt",
+          "config-cache.wtf",
+          "edit-mode-cache-character.txt",
+          "flagged-cache-character.txt",
+          "layout-local.txt",
+          "macros-cache.txt",
+          "tts-cache-character.txt"
+        ],
+        "folders": [
+          "SavedVariables"
+        ]
+      }
+    },
+    "talents": {
+      "link": {
+        "link": "talents",
+        "site": "wowforeverbuilds",
+        "site_name": "WoW Forever Builds",
+        "label": "Open my talents",
+        "url": "https://wowforeverbuilds.com/talents/warlock?b=0252022012221&race=undead"
+      },
+      "ranks": "0252022012221",
+      "tables_build": "1.60.1.70888",
+      "record_build": "1.60.1.71139",
+      "table_note": "The record was saved by 1.60.1.71139; its talents were placed with the game tables of 1.60.1.70888, whose layout may differ.",
+      "download": [],
+      "download_build": null
+    },
+    "purist": {
+      "link": "purist_look",
+      "site": "purist",
+      "site_name": "Purist",
+      "label": "Purist",
+      "url": "https://purist.pages.dev/#2|Sandgraal%20Rizzen|5.0.1.1.9.forever|0.0.0||10289,6617,4344,14184,6908,253943,4320,251486,7047,7001,6614,15109",
+      "left_out": [
+        "the face and hair: the record holds no barber-shop visit"
+      ]
+    },
+    "flavor_folder": "_forever_",
+    "dressing": {
+      "url": "https://www.wowhead.com/forever/dressing-room#fV80s0x89c877JccA8cQz8z4V8cQz8z4M8cQz8mbg8cPg8zwZ87czwK4808MVy808Mco808zinu808zwn808mny87VMmH87c",
+      "site": "Wowhead",
+      "note": "Opens Wowhead's forever dressing room in your browser when you click it; wowlab itself sends nothing. The address holds race 5, body type 0, class 9, level 30 (the record's), and the item ids of 12 equipped items, each with its bonus id when it has one. Left out, with no slot in the room: slot 2 Neck, slot 11 Finger 1, slot 12 Finger 2, slot 13 Trinket 1, slot 14 Trinket 2. The look is the room's default for the race (the record's customization is not passed). Whether the room draws this client's items is [verify]."
+    }
+  }
+}
