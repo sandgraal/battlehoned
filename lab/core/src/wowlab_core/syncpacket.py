@@ -43,9 +43,11 @@ the network.
 from __future__ import annotations
 
 import contextlib
+import decimal
 import functools
 import hashlib
 import json
+import math
 import os
 import re
 import urllib.parse
@@ -137,8 +139,8 @@ MatchStatus = Literal["provisional", "final"]
 Scope = Literal["matches", "gear_talents", "binds_macros", "reports"]
 
 MAX_REPORT_BYTES = 512 * 1024
-"""A report body's cap, as JSON text in Postgres's `jsonb` spelling (`", "`
-and `": "` between items), which `reports.body` checks again."""
+"""A report body's cap, as JSON text in Postgres's `jsonb` spelling
+(`body_bytes`), which `reports.body` checks again with the same number."""
 
 ReportKind = Literal[
     "char show",
@@ -477,8 +479,65 @@ def report_schema_version(kind: str) -> str:
 
 
 def body_bytes(body: Mapping[str, Any]) -> int:
-    """`body`'s size as Postgres writes a `jsonb` value as text."""
-    return len(json.dumps(body, ensure_ascii=False).encode("utf-8"))
+    """`body`'s size in bytes as Postgres writes a `jsonb` value as text
+    (`octet_length(body::text)`, what `reports.body` caps): `", "` and
+    `": "` between items, text as UTF-8 with the same escapes as Python's,
+    and each number as `numeric` prints it, in full with no exponent
+    (`1e-07` is `0.0000001`, `1.5e+20` is `150000000000000000000`)."""
+    return _jsonb_size(body)
+
+
+def _jsonb_size(value: Any) -> int:
+    if isinstance(value, str):
+        return len(json.dumps(value, ensure_ascii=False).encode("utf-8"))
+    if value is None or value is True:
+        return 4
+    if value is False:
+        return 5
+    if isinstance(value, int):
+        return len(str(value))
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            return 0  # refused by `ReportItem` before it is sent
+        return len(format(decimal.Decimal(repr(value)), "f"))
+    if isinstance(value, Mapping):
+        items = [_jsonb_size(str(k)) + 2 + _jsonb_size(v) for k, v in value.items()]
+        return 2 + sum(items) + 2 * max(len(items) - 1, 0)
+    if isinstance(value, list | tuple):
+        parts = [_jsonb_size(v) for v in value]
+        return 2 + sum(parts) + 2 * max(len(parts) - 1, 0)
+    raise TypeError(f"not JSON: {type(value).__name__}")
+
+
+def _unstorable(value: Any) -> str | None:
+    """What in `value` the site's `jsonb` column cannot store: a U+0000 in
+    a string or a key, or a number that is not finite."""
+    if isinstance(value, str):
+        return "a U+0000 character" if "\x00" in value else None
+    if isinstance(value, float) and not math.isfinite(value):
+        return "a number that is not finite"
+    if isinstance(value, list):
+        for v in value:
+            found = _unstorable(v)
+            if found is not None:
+                return found
+    if isinstance(value, dict):
+        for k, v in value.items():
+            found = _unstorable(k) or _unstorable(v)
+            if found is not None:
+                return found
+    return None
+
+
+def _no_nul(value: Any) -> Any:
+    """`value` with each U+0000 replaced by U+FFFD, keys included."""
+    if isinstance(value, str):
+        return value.replace("\x00", "\ufffd")
+    if isinstance(value, list):
+        return [_no_nul(v) for v in value]
+    if isinstance(value, dict):
+        return {_no_nul(k): _no_nul(v) for k, v in value.items()}
+    return value
 
 
 def redact_body(value: Any, replace: Callable[[str], str]) -> Any:
@@ -826,6 +885,11 @@ class ReportItem(_Model):
     def _body_is_the_report(self) -> ReportItem:
         if self.schema_version != report_schema_version(self.kind):
             raise ValueError(f"schema_version is not the current one of {self.kind!r}")
+        # Postgres's jsonb stores neither (code review of M26-11): the
+        # server would refuse the whole packet.
+        unstorable = _unstorable(self.body)
+        if unstorable is not None:
+            raise ValueError(f"the report holds {unstorable}, which the site cannot store")
         size = body_bytes(self.body)
         if size > MAX_REPORT_BYTES:
             raise ValueError(f"the report is {size} bytes, over {MAX_REPORT_BYTES}")
@@ -867,6 +931,7 @@ def make_report_item(
        account folders of the install and of wowlab's store (and
        `accounts`), email addresses, BattleTags, GUIDs, the home folder,
        the login in a path, keys and tokens;
+    0. each U+0000 replaced with U+FFFD, which `jsonb` cannot store;
     2. a `PathSanitizer` for the install (its flavor folders as discovery
        finds them), with wowlab's user data and config directories and
        every spelling of the home folder as the other roots."""
@@ -889,7 +954,9 @@ def make_report_item(
         ],
         replace=replace,
     )
-    clean = paths.body(redact_body(dict(body), replace))
+    # A U+0000 (which jsonb cannot store) becomes U+FFFD first, as the
+    # client's own text may hold one; a number that is not finite is refused.
+    clean = paths.body(redact_body(_no_nul(dict(body)), replace))
     return ReportItem.model_validate(
         {
             "kind": kind,

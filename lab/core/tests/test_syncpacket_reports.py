@@ -251,20 +251,62 @@ def test_constructed_stale_schema_version_is_refused() -> None:
         )
 
 
-def test_constructed_body_over_the_cap_is_refused() -> None:
+def _padded(size: int) -> dict[str, Any]:
+    """The `snap list` fixture, its label padded so the body is `size` bytes."""
     body = fixture("snap list")
-    body["snapshots"][0]["label"] = "x" * MAX_REPORT_BYTES
+    body["snapshots"][0]["label"] = ""
+    body["snapshots"][0]["label"] = "x" * (size - syncpacket.body_bytes(body))
+    assert syncpacket.body_bytes(body) == size
+    return body
+
+
+def test_constructed_body_at_the_cap_is_taken_and_one_byte_over_refused() -> None:
+    validate("snap list", _padded(MAX_REPORT_BYTES))
     with pytest.raises(ValidationError, match="bytes, over"):
-        validate("snap list", body)
-    body["snapshots"][0]["label"] = "x" * (MAX_REPORT_BYTES - syncpacket.body_bytes(body) - 16)
-    assert syncpacket.body_bytes(body) <= MAX_REPORT_BYTES
-    validate("snap list", body)
+        validate("snap list", _padded(MAX_REPORT_BYTES + 1))
 
 
-def test_body_bytes_is_the_jsonb_text_size() -> None:
-    # Postgres writes jsonb with ", " and ": " (and keys sorted by length,
-    # which does not change the size); non-ASCII stays as UTF-8.
-    assert syncpacket.body_bytes({"a": [1, 2], "é": "x"}) == len('{"a": [1, 2], "é": "x"}'.encode())
+@pytest.mark.parametrize(
+    ("label", "value", "spelled"),
+    [
+        ("constructed-ints", {"a": [1, -2, 0]}, '{"a": [1, -2, 0]}'),
+        ("constructed-text", {"é": 'x\n"y\u0001'}, '{"é": "x\\n\\"y\\u0001"}'),
+        ("constructed-literals", [True, False, None], "[true, false, null]"),
+        ("constructed-small-float", [1e-07], "[0.0000001]"),
+        ("constructed-large-float", [1.5e20], "[150000000000000000000]"),
+        ("constructed-plain-float", [1.0, 0.25, -3.5], "[1.0, 0.25, -3.5]"),
+        ("constructed-empty", {"a": {}, "b": []}, '{"a": {}, "b": []}'),
+    ],
+)
+def test_body_bytes_spells_as_postgres_does(label: str, value: Any, spelled: str) -> None:
+    # What Postgres 17 prints for each (checked against the server in
+    # tests/web/test_sync_migration.py).
+    assert syncpacket._jsonb_size(value) == len(spelled.encode("utf-8"))
+
+
+@pytest.mark.parametrize("where", ["value", "key"])
+def test_constructed_nul_is_refused_and_replaced(where: str, player: Player) -> None:
+    # Code review: Postgres's jsonb rejects U+0000, so the site would refuse
+    # the whole packet; the model refuses it, `make_report_item` replaces it.
+    body = fixture("binds coach")
+    if where == "value":
+        body["unseen"] = "constructed\x00text"
+    else:
+        body["costs"]["table"]["keys"]["constructed\x00key"] = 1
+    with pytest.raises(ValidationError, match="U\\+0000") as error:
+        validate("binds coach", body)
+    assert "constructed" not in str(error.value)
+    item = make_report_item("binds coach", ME, body, install_root=player.root)
+    text = json.dumps(item.body, ensure_ascii=False)
+    assert "\x00" not in text and "constructed\ufffd" in text
+
+
+@pytest.mark.parametrize("number", [float("nan"), float("inf"), float("-inf")])
+def test_constructed_number_that_is_not_finite_is_refused(number: float) -> None:
+    body = fixture("char pvp")
+    body["world_kills"] = number
+    with pytest.raises(ValidationError, match="not finite"):
+        validate("char pvp", body)
 
 
 # --- errors never show the body (security review L1) ---

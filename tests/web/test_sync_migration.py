@@ -919,6 +919,51 @@ def test_anon_and_b_cannot_delete_player_as_reports(pg: Postgres, world: dict[st
     assert pg.value(f"select count(*) from public.reports where player_id = '{PLAYER_A}';") != "0"
 
 
+def test_body_bytes_is_what_postgres_measures(pg: Postgres) -> None:
+    # The client's size check measures as the server does (code review of
+    # M26-11): numbers in full, ", " and ": ", UTF-8, the same escapes.
+    body = {
+        "small": [1e-07, 2.5e-10],
+        "large": [1.5e20, -7e22],
+        "plain": [1.0, 0.25, -3.5, 0, -12, 2**40],
+        "text": 'é→ \n\t"q" \\ \u0001 \u007f \u2028',
+        "nested": {"a": [True, False, None, {}, []], "ü": {"b": "c"}},
+    }
+    measured = pg.value(f"select octet_length({_q(json.dumps(body))}::jsonb::text);")
+    assert int(measured) == syncpacket.body_bytes(body)
+
+
+def _report_of_size(size: int) -> str:
+    """A reports packet whose one body is `size` bytes as jsonb text."""
+    me = CharacterRef(name="Constructedcap", realm="Constructed Realm", region="us")
+    item = json.loads(REPORT_FIXTURE.read_text(encoding="utf-8"))
+    item["character"] = me.model_dump()
+    body = item["body"]
+    body["snapshots"][0]["label"] = ""
+    body["snapshots"][0]["label"] = "x" * (size - syncpacket.body_bytes(body))
+    assert syncpacket.body_bytes(body) == size
+    return json.dumps(
+        {"schema_version": 1, "client_version": "0.7.0", "scopes": ["reports"], "items": [item]}
+    )
+
+
+def test_body_at_the_cap_is_taken_and_one_byte_over_refused(
+    pg: Postgres, world: dict[str, Any]
+) -> None:
+    at_cap = _report_of_size(syncpacket.MAX_REPORT_BYTES)
+    ReportItem.model_validate(json.loads(at_cap)["items"][0])  # the client agrees
+    token = world["token_a"]
+    sql = f"select public.sync_reports({_q(token)}, {_q(at_cap)}::jsonb);"
+    assert json.loads(pg.value(sql, role="anon")) == {"reports": 1}
+    over = _report_of_size(syncpacket.MAX_REPORT_BYTES + 1)
+    pg.fails(f"select public.sync_reports({_q(token)}, {_q(over)}::jsonb);", role="anon")
+
+
+def test_postgres_refuses_a_nul_so_the_client_must_not_send_one(pg: Postgres) -> None:
+    error = pg.fails("""select '{"a": "x\\u0000y"}'::jsonb::text;""")
+    assert "0000" in error
+
+
 def test_the_migration_allows_exactly_the_report_kinds() -> None:
     text = REPORTS_MIGRATION.read_text(encoding="utf-8")
     block = re.search(r"kind text not null check \(kind in \((.*?)\)\)", text, re.S)
