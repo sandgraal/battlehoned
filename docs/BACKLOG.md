@@ -5802,3 +5802,31 @@ Each panel says when its report was synced. Built on fixture reports produced by
 **What:** the lookup (M26-10) and the Python `bnet` client are graded on constructed answers only. Once the owner sets `BLIZZARD_CLIENT_ID`/`BLIZZARD_CLIENT_SECRET`, capture one real Forever profile, equipment and media reply through `scripts/lab_capture.py`, with a provenance row. Replay them through the web tests and `test_bnet.py`, and add an owner `@live` check (L8).
 
 **Acceptance:** the real capture with its provenance row, the replay tests, and the `@live` test.
+
+## [ ] M26-24 — `char show` syncs for a character wearing crafted gear
+**Size:** S · **Depends on:** M26-11 · **Sources:** M26-11 code and security reviews
+
+**The bug:** report sync redacts the crafter's GUID inside an item link to `<GUID>`. `ItemLinkV5`'s pattern then rejects the link, so `char show` is skipped for any character wearing a crafted item, which includes the owner's real record. Blank the GUID field inside the link (keep the link's shape), or let the link pattern accept the redaction placeholder. The GUID must still never leave the machine.
+
+**Acceptance:** a real fixture with crafted gear builds a `char show` report item, and no GUID is in it.
+
+## [ ] M26-25 — A per-player character cap in `sync_ingest`
+**Size:** XS · **Depends on:** M26-07 · **Sources:** M26-11 security review
+
+**What:** `sync_reports` caps characters at 50 per player, but `sync_ingest` still creates characters with no cap. Apply the same cap (errcode `54000`) in a new migration that redefines `sync_ingest` and keeps the final-update rule, and consider a per-device rate limit for both functions.
+
+**Acceptance:** migration tests for the cap; the final-update tests still pass.
+
+## [ ] M26-26 — `char twink` from cached tables only, so sync can send it
+**Size:** S · **Depends on:** M26-11 · **Sources:** M26-11 security review
+
+**What:** sync leaves out `char twink` because it downloads game tables from wago.tools when they're missing, and sync promises no request but the site's. Give `char twink` a cache-only mode that never fetches and says what's missing. Sync then passes it and adds the kind back, so the site's twink panel gets a synced report.
+
+**Acceptance:** sync's no-network test covers `char twink` with an empty cache (skipped with a note) and a filled one (sent).
+
+## [ ] M26-27 — Apply on my PC goes live with sign-in
+**Size:** XS · **Depends on:** M26-09, M26-16
+
+**What:** `planSetup()` in `web/src/lib/plans.ts` returns `off` until a player session exists, so the Apply on my PC buttons are hidden. Once Battle.net sign-in lands, wire `planSetup` to the session, and give the queueing path a Playwright test against a local Supabase or a mocked client.
+
+**Acceptance:** the buttons show when signed in and queue a plan, a test covers that path, and they stay hidden when signed out.
