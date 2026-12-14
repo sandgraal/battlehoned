@@ -158,8 +158,10 @@ const FIELDS: Record<PageKind, Record<string, Want>> = {
 
 const NESTED: Partial<Record<PageKind, (b: Record<string, unknown>) => boolean>> = {
   "char gear": (b) => {
-    const today = b.today as Record<string, unknown> | null;
-    return today === null || (Array.isArray(today.professions) || today.professions === null);
+    // `today` missing reads as null: an older report, or one that holds none.
+    const today = b.today as Record<string, unknown> | null | undefined;
+    if (today === null || today === undefined) return true;
+    return Array.isArray(today.professions) || today.professions === null || today.professions === undefined;
   },
   "char twink": (b) => {
     const t = b.twink as Record<string, unknown>;

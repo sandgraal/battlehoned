@@ -1,0 +1,523 @@
+{
+  "type": "report",
+  "kind": "char history",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "8535dc02dd58005d",
+  "synced_at": "2026-12-01T02:06:15Z",
+  "body": {
+    "flavor_folder": "_forever_",
+    "account": "<ACCOUNT>",
+    "character": "1/Sandgraal-Rizzen",
+    "chosen_by": "--character",
+    "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
+    "names_build": "1.60.1.70888",
+    "rows": [
+      {
+        "saved_at_ns": 1794538800000000000,
+        "snapshots": [
+          "20261214T060755.724542Z-fa817c11"
+        ],
+        "live": false,
+        "same_bytes_as_ns": null,
+        "record_schema": 4,
+        "client_version": "1.60.1",
+        "level": 13,
+        "level_absent": null,
+        "item_level": 8.1875,
+        "item_level_absent": null,
+        "spec": {
+          "id": 1490,
+          "index": 1,
+          "api": "C_SpecializationInfo",
+          "absent": null
+        },
+        "spec_name": "Warlock",
+        "changed_from_ns": null,
+        "gear_changes": [],
+        "gear_not_compared": "the first record",
+        "currency_changes": [],
+        "currencies_not_compared": "the first record",
+        "currency_panel_changed": null,
+        "profession_changes": [],
+        "professions_not_compared": "the first record",
+        "talents_changed": null,
+        "talents_not_compared": "the first record",
+        "spec_changed_from": null,
+        "spec_changed_from_name": null
+      },
+      {
+        "saved_at_ns": 1796090400000000000,
+        "snapshots": [],
+        "live": false,
+        "same_bytes_as_ns": null,
+        "record_schema": 5,
+        "client_version": "1.60.1",
+        "level": 30,
+        "level_absent": null,
+        "item_level": 28.0625,
+        "item_level_absent": null,
+        "spec": {
+          "id": 1490,
+          "index": 1,
+          "api": "C_SpecializationInfo",
+          "absent": null
+        },
+        "spec_name": "Warlock",
+        "changed_from_ns": 1794538800000000000,
+        "gear_changes": [
+          {
+            "slot": 1,
+            "slot_name": "Head",
+            "before": null,
+            "after": {
+              "name": "Durable Hat of Shadow Wrath",
+              "item_id": 10289,
+              "item_level": 32,
+              "link": "|cnIQ2:|Hitem:10289::::::::30:1490::1:1:12761::::::|h[Durable Hat of Shadow Wrath]|h|r"
+            },
+            "differs": []
+          },
+          {
+            "slot": 2,
+            "slot_name": "Neck",
+            "before": null,
+            "after": {
+              "name": "Basalt Necklace of the Knight",
+              "item_id": 12028,
+              "item_level": 32,
+              "link": "|cnIQ2:|Hitem:12028::::::::30:1490:::1:12755::::::|h[Basalt Necklace of the Knight]|h|r"
+            },
+            "differs": []
+          },
+          {
+            "slot": 3,
+            "slot_name": "Shoulder",
+            "before": null,
+            "after": {
+              "name": "Sage's Mantle of Shadow Wrath",
+              "item_id": 6617,
+              "item_level": 30,
+              "link": "|cnIQ2:|Hitem:6617::::::::30:1490:::1:12761::::::|h[Sage's Mantle of Shadow Wrath]|h|r"
+            },
+            "differs": []
+          },
+          {
+            "slot": 4,
+            "slot_name": "Shirt",
+            "before": {
+              "name": "Brown Linen Shirt",
+              "item_id": 4344,
+              "item_level": 7,
+              "link": "|cnIQ1:|Hitem:4344::::::::13:1490:::::::::|h[Brown Linen Shirt]|h|r"
+            },
+            "after": {
+              "name": "Brown Linen Shirt",
+              "item_id": 4344,
+              "item_level": 7,
+              "link": "|cnIQ1:|Hitem:4344::::::::30:1490::::::::Player-9999-00000001:|h[Brown Linen Shirt]|h|r"
+            },
+            "differs": [
+              "crafter field"
+            ]
+          },
+          {
+            "slot": 5,
+            "slot_name": "Chest",
+            "before": {
+              "name": "Barbaric Linen Vest",
+              "item_id": 2578,
+              "item_level": 14,
+              "link": "|cnIQ2:|Hitem:2578::::::::13:1490:::::::::|h[Barbaric Linen Vest]|h|r"
+            },
+            "after": {
+              "name": "Watcher's Robes of Magic",
+              "item_id": 14184,
+              "item_level": 30,
+              "link": "|cnIQ2:|Hitem:14184:8484:::::::30:1490:::1:12734::::::|h[Watcher's Robes of Magic]|h|r"
+            },
+            "differs": [
+              "item id"
+            ]
+          },
+          {
+            "slot": 6,
+            "slot_name": "Waist",
+            "before": {
+              "name": "Aboriginal Sash of the Sorcerer",
+              "item_id": 14113,
+              "item_level": 15,
+              "link": "|cnIQ2:|Hitem:14113::::::::13:1490:::1:12745::::::|h[Aboriginal Sash of the Sorcerer]|h|r"
+            },
+            "after": {
+              "name": "Ghamoo-ra's Bind",
+              "item_id": 6908,
+              "item_level": 27,
+              "link": "|cnIQ3:|Hitem:6908::::::::30:1490::1::1:28:5237:::::|h[Ghamoo-ra's Bind]|h|r"
+            },
+            "differs": [
+              "item id"
+            ]
+          },
+          {
+            "slot": 7,
+            "slot_name": "Legs",
+            "before": {
+              "name": "Handstitched Linen Britches",
+              "item_id": 4309,
+              "item_level": 14,
+              "link": "|cnIQ2:|Hitem:4309::::::::13:1490:::::::::|h[Handstitched Linen Britches]|h|r"
+            },
+            "after": {
+              "name": "Filigreed Shadow Leggings",
+              "item_id": 253943,
+              "item_level": 25,
+              "link": "|cnIQ3:|Hitem:253943::::::::30:1490::::::::Player-9999-00000001:|h[Filigreed Shadow Leggings]|h|r"
+            },
+            "differs": [
+              "item id"
+            ]
+          },
+          {
+            "slot": 8,
+            "slot_name": "Feet",
+            "before": {
+              "name": "Willow Boots of the Owl",
+              "item_id": 6537,
+              "item_level": 15,
+              "link": "|cnIQ2:|Hitem:6537::::::::13:1490::1:1:12720:1:28:5256:::::|h[Willow Boots of the Owl]|h|r"
+            },
+            "after": {
+              "name": "Spidersilk Boots",
+              "item_id": 4320,
+              "item_level": 25,
+              "link": "|cnIQ3:|Hitem:4320::::::::30:1490::::::::Player-9999-00000001:|h[Spidersilk Boots]|h|r"
+            },
+            "differs": [
+              "item id"
+            ]
+          },
+          {
+            "slot": 9,
+            "slot_name": "Wrist",
+            "before": {
+              "name": "Willow Bracers of the Owl",
+              "item_id": 6543,
+              "item_level": 15,
+              "link": "|cnIQ2:|Hitem:6543::::::::13:1490::1:1:12720:1:28:5256:::::|h[Willow Bracers of the Owl]|h|r"
+            },
+            "after": {
+              "name": "Tabitha's Cuffs",
+              "item_id": 251486,
+              "item_level": 24,
+              "link": "|cnIQ2:|Hitem:251486:254:::::::30:1490::11:::::::|h[Tabitha's Cuffs]|h|r"
+            },
+            "differs": [
+              "item id"
+            ]
+          },
+          {
+            "slot": 10,
+            "slot_name": "Hands",
+            "before": {
+              "name": "Willow Gloves of the Sorcerer",
+              "item_id": 6541,
+              "item_level": 16,
+              "link": "|cnIQ2:|Hitem:6541::::::::13:1490:::1:12745::::::|h[Willow Gloves of the Sorcerer]|h|r"
+            },
+            "after": {
+              "name": "Hands of Darkness",
+              "item_id": 7047,
+              "item_level": 29,
+              "link": "|cnIQ2:|Hitem:7047:8484:::::::30:1490::::::::Player-9998-00000001:|h[Hands of Darkness]|h|r"
+            },
+            "differs": [
+              "item id"
+            ]
+          },
+          {
+            "slot": 11,
+            "slot_name": "Finger 1",
+            "before": null,
+            "after": {
+              "name": "Tundra Ring of the Physician",
+              "item_id": 12009,
+              "item_level": 33,
+              "link": "|cnIQ2:|Hitem:12009::::::::30:1490:::1:12748::::::|h[Tundra Ring of the Physician]|h|r"
+            },
+            "differs": []
+          },
+          {
+            "slot": 12,
+            "slot_name": "Finger 2",
+            "before": null,
+            "after": {
+              "name": "Seal of Sylvanas",
+              "item_id": 6414,
+              "item_level": 29,
+              "link": "|cnIQ3:|Hitem:6414::::::::30:1490::11:::::::|h[Seal of Sylvanas]|h|r"
+            },
+            "differs": []
+          },
+          {
+            "slot": 13,
+            "slot_name": "Trinket 1",
+            "before": null,
+            "after": {
+              "name": "Transformative Cocoon",
+              "item_id": 276895,
+              "item_level": 30,
+              "link": "|cnIQ2:|Hitem:276895::::::::30:1490::11:::::::|h[Transformative Cocoon]|h|r"
+            },
+            "differs": []
+          },
+          {
+            "slot": 14,
+            "slot_name": "Trinket 2",
+            "before": null,
+            "after": {
+              "name": "Rune of Perfection",
+              "item_id": 21566,
+              "item_level": 25,
+              "link": "|cnIQ3:|Hitem:21566::::::::30:1490::14:::::::|h[Rune of Perfection]|h|r"
+            },
+            "differs": []
+          },
+          {
+            "slot": 15,
+            "slot_name": "Back",
+            "before": {
+              "name": "Reinforced Linen Cape",
+              "item_id": 2580,
+              "item_level": 12,
+              "link": "|cnIQ2:|Hitem:2580::::::::13:1490:::::::::|h[Reinforced Linen Cape]|h|r"
+            },
+            "after": {
+              "name": "Sage's Cloak of Shadow Wrath",
+              "item_id": 6614,
+              "item_level": 28,
+              "link": "|cnIQ2:|Hitem:6614::::::::30:1490:::1:12761::::::|h[Sage's Cloak of Shadow Wrath]|h|r"
+            },
+            "differs": [
+              "item id"
+            ]
+          },
+          {
+            "slot": 16,
+            "slot_name": "Main Hand",
+            "before": {
+              "name": "Curved Dagger of Magic",
+              "item_id": 2632,
+              "item_level": 14,
+              "link": "|cnIQ2:|Hitem:2632::::::::13:1490::1:1:12917:1:28:5256:::::|h[Curved Dagger of Magic]|h|r"
+            },
+            "after": {
+              "name": "Staff of Soran'ruk",
+              "item_id": 15109,
+              "item_level": 25,
+              "link": "|cnIQ3:|Hitem:15109::::::::30:1490::11:::::::|h[Staff of Soran'ruk]|h|r"
+            },
+            "differs": [
+              "item id"
+            ]
+          },
+          {
+            "slot": 17,
+            "slot_name": "Off Hand",
+            "before": {
+              "name": "Native Branch of the Owl",
+              "item_id": 15970,
+              "item_level": 15,
+              "link": "|cnIQ2:|Hitem:15970::::::::13:1490:::1:12720::::::|h[Native Branch of the Owl]|h|r"
+            },
+            "after": null,
+            "differs": []
+          },
+          {
+            "slot": 18,
+            "slot_name": "Ranged",
+            "before": {
+              "name": "Lesser Magic Wand",
+              "item_id": 11287,
+              "item_level": 15,
+              "link": "|cnIQ2:|Hitem:11287::::::::13:1490:::::::::|h[Lesser Magic Wand]|h|r"
+            },
+            "after": {
+              "name": "Gravestone Scepter",
+              "item_id": 7001,
+              "item_level": 29,
+              "link": "|cnIQ3:|Hitem:7001::::::::30:1490::11:::::::|h[Gravestone Scepter]|h|r"
+            },
+            "differs": [
+              "item id"
+            ]
+          }
+        ],
+        "gear_not_compared": null,
+        "currency_changes": [
+          {
+            "id": 1792,
+            "name": null,
+            "before": null,
+            "after": 7693
+          },
+          {
+            "id": 3402,
+            "name": null,
+            "before": null,
+            "after": 35
+          }
+        ],
+        "currencies_not_compared": null,
+        "currency_panel_changed": null,
+        "profession_changes": [
+          {
+            "skill_line": 129,
+            "name": "First Aid",
+            "before": 37,
+            "after": 112,
+            "max_before": 75,
+            "max_after": 150,
+            "listed_before": true,
+            "listed_after": true
+          },
+          {
+            "skill_line": 185,
+            "name": "Cooking",
+            "before": 17,
+            "after": 171,
+            "max_before": 75,
+            "max_after": 225,
+            "listed_before": true,
+            "listed_after": true
+          },
+          {
+            "skill_line": 197,
+            "name": "Tailoring",
+            "before": 21,
+            "after": 133,
+            "max_before": 75,
+            "max_after": 150,
+            "listed_before": true,
+            "listed_after": true
+          },
+          {
+            "skill_line": 393,
+            "name": "Skinning",
+            "before": 90,
+            "after": 211,
+            "max_before": 150,
+            "max_after": 225,
+            "listed_before": true,
+            "listed_after": true
+          }
+        ],
+        "professions_not_compared": null,
+        "talents_changed": true,
+        "talents_not_compared": null,
+        "spec_changed_from": null,
+        "spec_changed_from_name": null
+      },
+      {
+        "saved_at_ns": 1796349600000000000,
+        "snapshots": [],
+        "live": true,
+        "same_bytes_as_ns": null,
+        "record_schema": 5,
+        "client_version": "1.60.1",
+        "level": 30,
+        "level_absent": null,
+        "item_level": 28.375,
+        "item_level_absent": null,
+        "spec": {
+          "id": 1490,
+          "index": 1,
+          "api": "C_SpecializationInfo",
+          "absent": null
+        },
+        "spec_name": "Warlock",
+        "changed_from_ns": 1796090400000000000,
+        "gear_changes": [
+          {
+            "slot": 8,
+            "slot_name": "Feet",
+            "before": {
+              "name": "Spidersilk Boots",
+              "item_id": 4320,
+              "item_level": 25,
+              "link": "|cnIQ3:|Hitem:4320::::::::30:1490::::::::Player-9999-00000001:|h[Spidersilk Boots]|h|r"
+            },
+            "after": {
+              "name": "Spidersilk Boots",
+              "item_id": 4320,
+              "item_level": 30,
+              "link": "|cnIQ3:|Hitem:4320::::::::30:1490::::::::Player-9999-00000001:|h[Spidersilk Boots]|h|r"
+            },
+            "differs": [
+              "item level"
+            ]
+          }
+        ],
+        "gear_not_compared": null,
+        "currency_changes": [],
+        "currencies_not_compared": null,
+        "currency_panel_changed": null,
+        "profession_changes": [],
+        "professions_not_compared": null,
+        "talents_changed": null,
+        "talents_not_compared": null,
+        "spec_changed_from": null,
+        "spec_changed_from_name": null
+      }
+    ],
+    "unreadable": [],
+    "damaged_snapshots": [],
+    "snapshots_searched": 1,
+    "snapshots_holding": 1,
+    "notes": [
+      "WowLab.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
+      "The addon records no time; the time shown is the file's modification time.",
+      "One row per save: copies with the same save time are one record, however many snapshots hold it. A restore gives the file a new time, so a restored record shows again as a later row, marked with the save whose contents it has.",
+      "Item names are each link's bracketed text, and item levels and the average are the client's figures as recorded; nothing is fetched.",
+      "A gear change is a slot whose item differs: another item id; the same item id as a different instance (another enchant, gems, bonus ids or modifiers in its link); or the same instance whose item level, the client's figure, changed. A link also carries the character's level and spec, and its name and colour are display text; none of these is counted as a change to the item.",
+      "Currencies are what the currency panel listed through your filter and collapsed headers at that save; a currency under a collapsed header is not listed, so a row says when the panel was read differently.",
+      "Spec and currency names come from game-data tables already downloaded for the installed client (wowlab db2 fetch), even for older saves; without them the id is shown.",
+      "A profession change is a skill or a skill cap that differs from the save before, by its skill line. A talent change is a class talent export string that differs between two saves of the same client build and spec; across builds or specs (a patch can reshape a tree, and the string names the spec) or when a save holds no string, it is the purchased talents of the active class config, by tree and node. A spec switch is named on its own talent line."
+    ],
+    "texts": [],
+    "item_icons": [
+      {
+        "item_id": 4320,
+        "url": "https://wow.zamimg.com/images/wow/icons/medium/inv_boots_05.jpg"
+      },
+      {
+        "item_id": 4344,
+        "url": "https://wow.zamimg.com/images/wow/icons/medium/inv_shirt_02.jpg"
+      },
+      {
+        "item_id": 7047,
+        "url": "https://wow.zamimg.com/images/wow/icons/medium/inv_gauntlets_22.jpg"
+      },
+      {
+        "item_id": 15109,
+        "url": "https://wow.zamimg.com/images/wow/icons/medium/inv_staff_09.jpg"
+      },
+      {
+        "item_id": 21566,
+        "url": "https://wow.zamimg.com/images/wow/icons/medium/inv_misc_rune_05.jpg"
+      },
+      {
+        "item_id": 251486,
+        "url": "https://wow.zamimg.com/images/wow/icons/medium/inv_bracer_10.jpg"
+      },
+      {
+        "item_id": 253943,
+        "url": "https://wow.zamimg.com/images/wow/icons/medium/inv_pants_11.jpg"
+      }
+    ],
+    "icons_absent": null
+  }
+}

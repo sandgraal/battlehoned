@@ -14,6 +14,8 @@
 
 import damagedGear from "../../fixtures/character/damaged/char-gear.json";
 import demoCharacters from "../../fixtures/character/demo-characters.json";
+import edgeGear from "../../fixtures/character/edge/char-gear.json";
+import edgeHistory from "../../fixtures/character/edge/char-history.json";
 import hostileGear from "../../fixtures/character/hostile/char-gear.json";
 import hostileSimc from "../../fixtures/character/hostile/char-simc.json";
 import hostileTalents from "../../fixtures/character/hostile/talents-char.json";
@@ -128,6 +130,8 @@ const DEMO_ROWS: Record<string, unknown> = {
   "keybinds/constructed/macros-check": kbCheck,
   "keybinds/hostile/binds-list": hostileBinds,
   "keybinds/hostile/macros-list": hostileMacros,
+  "edge/char-gear": edgeGear,
+  "edge/char-history": edgeHistory,
 };
 
 interface DemoCharacter {

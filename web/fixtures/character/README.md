@@ -68,3 +68,13 @@ demo characters and which rows each has "synced".
 
 - `char pvp`: its figures come from the crew book, which is never synced
   (ADR-0036; ADR-0050 decision 6). The codex says PvP records stay local.
+
+## `edge/`: constructed (PR review, 2026-12-14)
+
+- `edge/char-gear.json`: the `level-30` gear body without its `today` block,
+  as an older report sends it. The page must render, with Today empty.
+- `edge/char-history.json`: the `level-30` history with a third save, three
+  days after the second, whose only change is the Feet slot's same item
+  (Spidersilk Boots) at item level 30 instead of 25, `differs: ["item level"]`,
+  as `charhistory.instance_differs` words it. The Timeline and the codex must
+  show it.
