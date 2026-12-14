@@ -81,7 +81,7 @@ describe("parseLookup: strict input", () => {
     [{ region: "us", name: "a%2fb", realm: "B" }, "name"],
     [{ region: "us", name: "A".repeat(25), realm: "B" }, "name"],
     [{ region: "us", name: "A".repeat(500), realm: "B" }, "name"],
-    [{ region: "us", name: "A‮B", realm: "C" }, "name"],
+    [{ region: "us", name: "A\u202eB", realm: "C" }, "name"],
     [{ region: "us", name: "Sandgraal", realm: "" }, "realm"],
     [{ region: "us", name: "Sandgraal", realm: "Riz zen" }, "realm"],
     [{ region: "us", name: "Sandgraal", realm: "Rizzen?x=1" }, "realm"],
@@ -196,7 +196,7 @@ describe("lookupView: a field Blizzard does not return is missing, never guessed
   });
 
   it("shows hostile text from an answer as visible codes", () => {
-    const v = lookupView(Q, { profile: { ...profile, guild: { name: "a‮b" } }, equipment, media }, NOW.toISOString());
+    const v = lookupView(Q, { profile: { ...profile, guild: { name: "a\u202eb" } }, equipment, media }, NOW.toISOString());
     expect(v.fields.find((x) => x.key === "guild")?.value).toBe("a⟨U+202E⟩b");
   });
 });

@@ -159,7 +159,7 @@ describe("gates", () => {
   });
 
   it("shows a hostile quest name as visible codes", () => {
-    expect(questGates([{ kind: "quest", id: 1, name: "a‮b", level: 1 }])[0]?.name).toBe("a⟨U+202E⟩b");
+    expect(questGates([{ kind: "quest", id: 1, name: "a\u202eb", level: 1 }])[0]?.name).toBe("a⟨U+202E⟩b");
   });
 
   it("asks no level for a required level of 0 or 1", () => {
