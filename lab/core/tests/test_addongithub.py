@@ -223,6 +223,48 @@ def test_a_github_profile_or_another_site_is_no_repository_constructed(tmp_path:
     assert addongithub.repo_from_toc(addon) == (None, ())
 
 
+CAPTURED = Path(__file__).resolve().parent / "fixtures" / "macos-70888" / "forever"
+
+
+def test_auctionators_category_is_no_repository_and_nothing_is_asked() -> None:
+    # The captured `Auctionator.toc` (fixtures index row) says
+    # `## X-Category: Auction/Economy`, which reads as `owner/repo` but names
+    # no repository (M26-18). Its `X-Website` is a CurseForge address.
+    [addon] = [a for a in layout.Layout(CAPTURED).addons() if a.name == "Auctionator"]
+    assert any(
+        d.key == "X-Category" and d.value.strip() == "Auction/Economy"
+        for toc in addon.tocs
+        if toc.document is not None
+        for d in toc.document.directives
+    )
+    assert addongithub.repo_from_toc(addon) == (None, ())
+    [planned] = addonupdates.plan([addon], None, None)
+    assert planned.repo is None and planned.repos_named == ()
+    replay = Replay()
+    [check] = addonupdates.ask([planned], replay)
+    assert check.state == "no_source" and check.status is None
+    assert replay.asked == []
+
+
+@pytest.mark.parametrize(
+    ("line", "repo"),
+    [
+        ("## X-Category: Auction/Economy", None),
+        ("## X-Website: Questie/Questie", None),
+        ("## X-Github: Questie/Questie", "Questie/Questie"),
+        ("## X-GitHub-Repo: Questie/Questie", "Questie/Questie"),
+        ("## X-Repository: Questie/Questie", "Questie/Questie"),
+        ("## X-Category: https://github.com/Questie/Questie", "Questie/Questie"),
+    ],
+)
+def test_a_bare_owner_repo_counts_only_where_a_repository_is_named_constructed(
+    tmp_path: Path, line: str, repo: str | None
+) -> None:
+    addon = _addon(tmp_path, "Some", f"## Title: Some\n{line}\nSome.lua\n")
+    found, _ = addongithub.repo_from_toc(addon)
+    assert (found.repo if found is not None else None) == repo
+
+
 # ─── the check ───────────────────────────────────────────────────────────────
 
 
