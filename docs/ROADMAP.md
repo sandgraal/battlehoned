@@ -10,7 +10,7 @@ This page is for the owner. `docs/BACKLOG.md` is the agents' spec, with acceptan
 - **M:** about a day.
 - **L:** several days.
 
-*Last updated 2026-12-14, after #893 and #897, and the owner's acceptance of every recommendation in section 4.*
+*Last updated 2026-12-14, after #893 and #897, and the owner's acceptance of every recommendation in section 4. The exact state of work in flight at the end of 2026-12-14 is in [`docs/handoffs/M26-handoff-2026-12-14.md`](handoffs/M26-handoff-2026-12-14.md).*
 
 ---
 
