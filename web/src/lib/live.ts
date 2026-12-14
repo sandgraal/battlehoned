@@ -10,9 +10,13 @@ import type { MatchResult, PlayerStats, RecapStatus } from "./types";
  * (the companion's `sync_ingest` upserts on `(player_id, match_id)`, so the
  * final arrives as an UPDATE of the same row).
  *
- * The subscription goes through row-level security with the player's own
- * session (the publishable key plus the player's access token), never the
- * service key. In demo mode, or signed out, no subscription is made.
+ * The subscription uses the player's own session (the publishable key plus
+ * the player's access token), never the service key. Realtime checks each
+ * INSERT and UPDATE against row-level security for that session, so only the
+ * player's own rows arrive. A DELETE is neither filtered nor checked against
+ * RLS: every signed-in subscriber gets the deleted row's id (the default
+ * replica identity, the primary key), and nothing else. In demo mode, or
+ * signed out, no subscription is made.
  */
 
 /** A recap as the live panel shows it: the row's own figures, nothing private. */
@@ -121,7 +125,9 @@ export function liveRecapFromRow(row: unknown): LiveRecap | null {
  *   row id) replaces it in place; a new one goes on top.
  * - A provisional event never replaces a final one: the final recap is the
  *   one a share link shows, and it does not go back.
- * - DELETE removes the row by id (the player deleted the recap).
+ * - DELETE removes the row by id when it is one shown here. A DELETE event
+ *   may be another player's (Realtime applies neither the filter nor RLS to
+ *   deletes, and sends only the id), so an id not in the list changes nothing.
  * - An event whose row does not parse leaves the list as it was.
  */
 export function applyMatchChange(list: readonly LiveRecap[], change: MatchChange): LiveRecap[] {
@@ -162,8 +168,9 @@ export interface LiveHandlers {
 
 /**
  * Subscribes to the player's own `matches` rows and returns the function that
- * ends the subscription. The filter narrows the stream to the player; RLS is
- * what enforces it. A player id that is not a UUID is never sent (it would be
+ * ends the subscription. For INSERT and UPDATE the filter narrows the stream
+ * to the player and RLS enforces it; for DELETE Realtime applies neither, and
+ * every subscriber gets the deleted row's id only. A player id that is not a UUID is never sent (it would be
  * spliced into the filter), so nothing is subscribed.
  */
 export function subscribeToMatches(

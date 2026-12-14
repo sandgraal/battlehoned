@@ -52,3 +52,8 @@ test("/me in demo mode says live updates are off and opens no socket", async ({ 
   await page.waitForLoadState("networkidle");
   expect(sockets.filter((u) => /supabase/.test(u))).toEqual([]);
 });
+
+test("/me is sent private, no-store", async ({ request }) => {
+  const res = await request.get("/me");
+  expect(res.headers()["cache-control"]).toBe("private, no-store");
+});
