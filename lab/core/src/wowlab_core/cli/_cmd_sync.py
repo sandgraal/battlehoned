@@ -70,6 +70,7 @@ from wowlab_core.cli._common import (
     RootOpt,
     _client_running,
     _confirm,
+    _discover,
     _emit,
     _handled,
     _is_lab_file,
@@ -995,9 +996,9 @@ def _run_plan(
         )
 
 
-def _journal_length(store: snapshot.SnapshotStore) -> int | None:
+def _journal(store: snapshot.SnapshotStore) -> tuple[guard.HistoryRecord, ...] | None:
     try:
-        return len(guard.history(store=store.path))
+        return guard.history(store=store.path)
     except guard.GuardError:
         return None
 
@@ -1011,11 +1012,12 @@ def _apply_plan(
     flavor: str | None,
 ) -> _PlanOutcome:
     """Apply one plan through its apply path and say what came of it:
-    `applied` when it wrote (or the files already said what it asks),
-    `declined` when the player said no, `waiting` when it failed or the
-    question had no answer (end of input)."""
+    `applied` when a write it made was committed (or the files already said
+    what it asks, with nothing asked), `declined` when the player said no,
+    and `waiting` otherwise: it failed, its write was rolled back, the
+    question had no answer (end of input), or the journal cannot be read."""
     answers: list[bool | None] = []
-    before = _journal_length(store)
+    before = _journal(store)
     reset = _CONFIRM_ANSWERS.set(answers)
     failed = False
     try:
@@ -1024,14 +1026,47 @@ def _apply_plan(
         failed = True
     finally:
         _CONFIRM_ANSWERS.reset(reset)
-    after = _journal_length(store)
-    if before is not None and after is not None and after > before:
-        return "applied"
+    after = _journal(store)
+    if before is not None and after is not None:
+        known = {r.id for r in before}
+        # A write that rolled back is journaled too (`rolled_back`,
+        # `rollback_incomplete`): only a committed record is a plan applied.
+        if any(r.state == "committed" for r in after if r.id not in known):
+            return "applied"
     if answers and answers[-1] is False:
         return "declined"
-    if not failed and (not answers or answers[-1] is True):
+    if not failed and not answers:
         return "applied"
     return "waiting"
+
+
+def _at_a_terminal() -> bool:
+    """Whether a person can answer here: stdin and stderr are both terminals.
+    The tests replace this; nothing else does."""
+    try:
+        return sys.stdin.isatty() and sys.stderr.isatty()
+    except (AttributeError, ValueError):
+        return False
+
+
+_PLAN_NO_TERMINAL = (
+    "`wowlab sync apply` asks you about each plan, so it runs only in a terminal (its input "
+    "and its error output both a terminal); no plan was fetched or applied"
+)
+_PLAN_UNKNOWN_CLIENT = (
+    "wowlab could not tell whether the game is running, so no plan was fetched or applied: "
+    "plans are applied only when the game is known to be closed"
+)
+
+
+def _refuse_unless_closed(inst: install.Install) -> None:
+    """Refuse unless the client is known to be closed in every flavor folder
+    of the install, the one a profile was saved from included."""
+    states = [_client_running(inst, f) for f in inst.flavors]
+    if any(s is True for s in states):
+        raise CliError(_PLAN_RUNNING, EXIT_REFUSED)
+    if any(s is None for s in states):
+        raise CliError(_PLAN_UNKNOWN_CLIENT, EXIT_REFUSED)
 
 
 def _mark(site: sync.Site, token: sync.DeviceToken, plan_id: str, outcome: _PlanOutcome) -> None:
@@ -1054,15 +1089,21 @@ def sync_apply(
     apply each one only if you say yes here. Asks the site with one outgoing
     request; nothing on this computer listens for the site.
 
-    Each plan shows its whole change first, as the local command for it
-    does (`binds coach --apply` for key bindings and macros, `addons
-    enable|disable`, `profile apply`), and asks; the answer is no unless you
-    type yes, and there is no --yes. It writes through the write gate: the
-    game must be closed (with it running, nothing is fetched), a snapshot is
-    taken first, and `wowlab undo` reverses it. A plan past its 24 hours, or
-    one wowlab cannot read, is refused. The site is then told each plan was
-    applied or declined; a plan that failed stays waiting there until it
-    expires."""
+    Runs only in a terminal: a person answers each question. Each plan
+    shows its whole change first, as the local command for it does (`binds
+    coach --apply` for key bindings and macros, `addons enable|disable`,
+    `profile apply`), and asks; the answer is no unless you type yes, and
+    there is no --yes. It writes through the write gate: the game must be
+    known to be closed in every game folder of the install (otherwise
+    nothing is fetched), a snapshot is taken first, and `wowlab undo`
+    reverses it. A plan past its 24 hours, or one wowlab cannot read, is
+    refused. The site is then told each plan was applied or declined; a
+    plan that failed, or whose write was rolled back, stays waiting there
+    until it expires.
+
+    --account and --flavor choose where key binding, macro and addon plans
+    are applied; a profile plan goes back to the game folder and accounts it
+    was saved from, as `profile apply` does without --into-flavor."""
     site = _site_or_raise()
     token = sync.read_device()
     if token is None:
@@ -1070,9 +1111,10 @@ def sync_apply(
             "this computer is not logged in, so no plan was fetched; log in with "
             "`wowlab sync login`"
         )
-    inst, chosen, _ = _open(root, flavor)
-    if _client_running(inst, chosen) is True:
-        raise CliError(_PLAN_RUNNING, EXIT_REFUSED)
+    if not _at_a_terminal():
+        raise CliError(_PLAN_NO_TERMINAL, EXIT_REFUSED)
+    inst, _ = _discover(root)
+    _refuse_unless_closed(inst)
     entries = sync.pending_plans(site, token)[: syncplan.MAX_PLANS]
     if not entries:
         _say(f"No plans are waiting on {site.host}.")
@@ -1103,6 +1145,7 @@ def sync_apply(
             counts["refused"] += 1
             continue
         _say("  Nothing changes unless you say yes below.")
+        _say("  If you did not queue this on the site yourself, answer no.")
         outcome = _apply_plan(plan, store, account=account, root=root, flavor=flavor)
         counts[outcome] += 1
         if outcome == "waiting":

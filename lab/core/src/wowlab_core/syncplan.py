@@ -32,7 +32,7 @@ from __future__ import annotations
 import re
 import unicodedata
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Final, Literal
 
 from pydantic import (
@@ -48,9 +48,11 @@ from pydantic import (
 from wowlab_core.errors import WowlabError
 
 __all__ = [
+    "LIFETIME",
     "MAX_CHANGES",
     "MAX_PLANS",
     "SCHEMA_VERSION",
+    "SKEW",
     "AddonsPlan",
     "BindChange",
     "MacroAddChange",
@@ -76,6 +78,10 @@ MAX_CHANGES: Final = 500
 """At most this many changes in one proposal plan (`proposal.MAX_CHANGES`)."""
 MAX_PLANS: Final = 20
 """The site returns at most this many pending plans at once."""
+LIFETIME: Final = timedelta(hours=24)
+"""A plan expires this long after it was queued, whatever the site says."""
+SKEW: Final = timedelta(minutes=5)
+"""How far in this computer's future a plan's queue time may be (clock skew)."""
 
 
 class PlanError(WowlabError, ValueError):
@@ -268,6 +274,10 @@ def parse_plan(raw: object) -> Plan:
         raise PlanError("its kind is not one wowlab applies")
     created = _stamp(raw, "created_at")
     expires = _stamp(raw, "expires_at")
+    if expires <= created or expires - created > LIFETIME:
+        raise PlanError("its expiry is not within 24 hours of when it was queued")
+    if created > datetime.now(UTC) + SKEW:
+        raise PlanError("it says it was queued in the future, by this computer's clock")
     try:
         body = _BODY_OF[kind].model_validate(raw.get("body"))
     except ValidationError as exc:
@@ -281,8 +291,10 @@ def parse_plan(raw: object) -> Plan:
 
 
 def expired(plan: Plan, now: datetime | None = None) -> bool:
-    """Whether the plan's 24 hours are over by this computer's clock."""
-    return (now or datetime.now(UTC)) >= plan.expires_at
+    """Whether the plan is over by this computer's clock: at its expiry, or
+    24 hours after it was queued, whichever is first."""
+    end = min(plan.expires_at, plan.created_at + LIFETIME)
+    return (now or datetime.now(UTC)) >= end
 
 
 # ─── what the apply paths take ───────────────────────────────────────────────

@@ -35,6 +35,9 @@ from test_bnet import no_network  # noqa: F401  (autouse: every connection refus
 from typer.testing import CliRunner
 
 from wowlab_core import cli, guard, httpsget, install, sync
+from wowlab_core.cli import _cmd_sync
+
+REAL_TERMINAL_CHECK = _cmd_sync._at_a_terminal
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos-70888"
@@ -195,6 +198,10 @@ def flavor(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def site(monkeypatch: pytest.MonkeyPatch) -> Site:
     fake = Site()
     monkeypatch.setattr(sync, "urllib_send", fake)
+    # The test hook: CliRunner's input is no terminal, and `sync apply` runs
+    # only at one. `test_piped_input_applies_nothing_and_fetches_nothing`
+    # puts the real check back.
+    monkeypatch.setattr(cli, "_at_a_terminal", lambda: True)
     done = run("sync", "config", "--url", URL, "--key", KEY)
     assert done.exit_code == 0, done.output
     done = run("sync", "login", CODE)
@@ -238,6 +245,7 @@ def test_yes_applies_through_guard_marks_it_applied_and_undo_reverses_it(
     assert "CTRL-F11: no line in this file -> JUMP" in done.stdout
     assert "ALT-I: ITEMTREE_OPEN -> NONE" in done.stdout
     assert f"replace  {CHAR_BINDS}" in done.stdout
+    assert "If you did not queue this on the site yourself, answer no." in done.stdout
     after = (flavor / CHAR_BINDS).read_bytes()
     assert after == binds_before.replace(
         b"bind ALT-I ITEMTREE_OPEN\r\n", b"bind ALT-I NONE\r\n"
@@ -292,7 +300,8 @@ def test_constructed_expired_plan_is_refused_unasked(site: Site, flavor: Path) -
     before = tree(flavor)
     site.plans = [
         proposal_plan(
-            created_at=_stamp(timedelta(hours=-25)), expires_at=_stamp(timedelta(hours=-1))
+            created_at=(gone := datetime.now(UTC) - timedelta(hours=25)).isoformat(),
+            expires_at=(gone + timedelta(hours=24)).isoformat(),
         )
     ]
     done = run("sync", "apply", input="y\n")
@@ -445,3 +454,57 @@ def test_no_plans(site: Site, flavor: Path) -> None:
     done = run("sync", "apply")
     assert done.exit_code == 0, (done.stdout, done.stderr)
     assert "No plans are waiting on constructedsite.supabase.co." in done.stdout
+
+
+def test_piped_input_applies_nothing_and_fetches_nothing(
+    site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A yes must come from a person: with the real check, CliRunner's piped
+    input is no terminal, so even "y" applies nothing and nothing is fetched."""
+    monkeypatch.setattr(cli, "_at_a_terminal", REAL_TERMINAL_CHECK)
+    before = tree(flavor)
+    site.plans = [proposal_plan()]
+    done = run("sync", "apply", input="y\n")
+    assert done.exit_code == 3, (done.stdout, done.stderr)
+    assert "runs only in a terminal" in done.stderr
+    assert site.requests == []
+    assert tree(flavor) == before
+    assert guard.history() == ()
+
+
+def test_refused_when_it_cannot_tell_whether_the_client_runs(
+    site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def unreadable(*args: object, **kwargs: object) -> Any:
+        raise psutil.AccessDenied()  # constructed: the process table cannot be read
+
+    monkeypatch.setattr(psutil, "process_iter", unreadable)
+    monkeypatch.setattr(cli, "_client_running", lambda inst, chosen: None)
+    before = tree(flavor)
+    site.plans = [proposal_plan()]
+    done = run("sync", "apply", input="y\n")
+    assert done.exit_code == 3, (done.stdout, done.stderr)
+    assert "could not tell whether the game is running" in done.stderr
+    assert site.requests == []
+    assert tree(flavor) == before
+
+
+def test_a_write_that_rolled_back_stays_waiting(
+    site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import typer
+
+    addons = flavor / CHAR_ADDONS
+    plan = make_plan("addons", {"character": SPEC, "addon": "Necrosis", "state": "enabled"})
+    site.plans = [plan]
+
+    def yes_after_a_change(*args: object, **kwargs: object) -> bool:
+        addons.write_bytes(addons.read_bytes() + b"Other: enabled\n")  # constructed race
+        return True
+
+    monkeypatch.setattr(typer, "confirm", yes_after_a_change)
+    done = run("sync", "apply")
+    (record,) = guard.history()
+    assert record.state != "committed"
+    assert site.marks == [], (done.stdout, done.stderr)
+    assert "1 left waiting" in done.stdout

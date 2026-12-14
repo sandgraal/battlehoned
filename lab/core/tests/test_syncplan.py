@@ -288,3 +288,44 @@ def test_mark_plan() -> None:
         )
     with pytest.raises(sync.SyncUnavailableError):
         sync.mark_plan(site(), token(), plan_id, "applied", send=answer(200, "declined"))
+
+
+def test_constructed_expiry_past_24_hours_is_refused() -> None:
+    now = datetime.now(UTC)
+    with pytest.raises(syncplan.PlanError, match="within 24 hours"):
+        syncplan.parse_plan(
+            raw("profile", {"profile": "keys"}, expires_at=(now + timedelta(days=30)).isoformat())
+        )
+    with pytest.raises(syncplan.PlanError, match="within 24 hours"):
+        syncplan.parse_plan(
+            raw("profile", {"profile": "keys"}, expires_at=(now - timedelta(hours=1)).isoformat())
+        )
+
+
+def test_constructed_plan_queued_in_the_future_is_refused() -> None:
+    later = datetime.now(UTC) + timedelta(hours=2)
+    with pytest.raises(syncplan.PlanError, match="future"):
+        syncplan.parse_plan(
+            raw(
+                "profile",
+                {"profile": "keys"},
+                created_at=later.isoformat(),
+                expires_at=(later + timedelta(hours=1)).isoformat(),
+            )
+        )
+    # A little skew is taken.
+    soon = datetime.now(UTC) + timedelta(minutes=2)
+    syncplan.parse_plan(
+        raw(
+            "profile",
+            {"profile": "keys"},
+            created_at=soon.isoformat(),
+            expires_at=(soon + timedelta(hours=24)).isoformat(),
+        )
+    )
+
+
+def test_expired_24_hours_after_it_was_queued() -> None:
+    plan = syncplan.parse_plan(raw("profile", {"profile": "keys"}))
+    assert not syncplan.expired(plan, plan.created_at + timedelta(hours=23))
+    assert syncplan.expired(plan, plan.created_at + syncplan.LIFETIME)
