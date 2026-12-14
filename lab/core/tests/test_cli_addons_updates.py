@@ -155,6 +155,21 @@ def test_all_asks_only_folders_with_a_repository_constructed(game: Path, github:
     }
 
 
+def test_auctionators_category_asks_nothing(game: Path, github: Server) -> None:
+    # The captured Auctionator folder (`fixtures/macos-70888/`), whose TOC
+    # says `## X-Category: Auction/Economy`: no repository, no request (M26-18).
+    shutil.copytree(
+        FIXTURES / "macos-70888" / "forever" / "Interface" / "AddOns" / "Auctionator",
+        game / FLAVOR / "Interface" / "AddOns" / "Auctionator",
+    )
+    report = _report("Auctionator")
+    assert github.seen == []
+    [check] = report.checks
+    assert check.folders == ("Auctionator",) and check.state == "no_source"
+    assert check.repo is None and check.repos_named == ()
+    assert report.requests == 0
+
+
 def test_a_repository_named_for_a_folder_is_asked_constructed(game: Path, github: Server) -> None:
     report = _report("DBM-Challenges", "--repo", "DeadlyBossMods/DeadlyBossMods")
     assert [u for u, _ in github.seen] == [DBM_URL]

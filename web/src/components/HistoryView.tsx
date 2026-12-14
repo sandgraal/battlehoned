@@ -1,15 +1,6 @@
-import Link from "next/link";
+import type { ReactNode } from "react";
 
-import { ResultTag } from "@/components/ResultTag";
-import { StatusBadge } from "@/components/StatusBadge";
-import {
-  className,
-  classColor,
-  formatDate,
-  formatDuration,
-  formatNumber,
-  formatRate,
-} from "@/lib/format";
+import { className, classColor, formatRate } from "@/lib/format";
 import type { History, WinRate } from "@/lib/history";
 
 function RateTable({ title, rows, id }: { title: string; rows: WinRate[]; id: string }) {
@@ -45,9 +36,10 @@ function RateTable({ title, rows, id }: { title: string; rows: WinRate[]; id: st
 
 /**
  * The player's own history. Private: it names opponents, so it is rendered
- * only on `/me`, for the player whose matches these are.
+ * only on `/me`, for the player whose matches these are. `live` is the
+ * Recent matches panel, which the live push keeps current (M26-08).
  */
-export function HistoryView({ history }: { history: History }) {
+export function HistoryView({ history, live }: { history: History; live: ReactNode }) {
   const { overall } = history;
   return (
     <div className="history" data-testid="history">
@@ -151,31 +143,7 @@ export function HistoryView({ history }: { history: History }) {
         </section>
       </div>
 
-      <section aria-labelledby="recent" className="panel">
-        <h2 id="recent">Recent matches</h2>
-        <ul className="match-list" data-testid="match-list">
-          {history.matches.map((m) => (
-            <li key={m.match_id}>
-              <Link href={`/r/${m.match_id}`} className="match-link">
-                <span className="match-main">
-                  <ResultTag result={m.result} />
-                  <span>{m.map}</span>
-                  <StatusBadge status={m.status} />
-                </span>
-                <span className="match-meta muted">
-                  <span className={classColor(m.player.class)}>{m.player.name}</span> ·{" "}
-                  {m.bracket} · {formatDuration(m.duration_s)} ·{" "}
-                  {formatNumber(m.stats.damage)} dmg · {m.stats.killing_blows} KB ·{" "}
-                  {m.stats.deaths} deaths · {formatDate(m.started_at)}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <p className="muted small">
-          Provisional matches are listed but not counted until their final recap arrives.
-        </p>
-      </section>
+      {live}
     </div>
   );
 }

@@ -43,3 +43,13 @@ export function securityHeaders(dev: boolean): { key: string; value: string }[] 
     },
   ];
 }
+
+/**
+ * The player's private pages. `/me` will carry the signed-in player's session
+ * (M26-09), so a shared cache must never keep it: `private, no-store`.
+ */
+export const PRIVATE_PATHS = ["/me", "/me/:path*"] as const;
+
+export function privateHeaders(): { key: string; value: string }[] {
+  return [{ key: "Cache-Control", value: "private, no-store" }];
+}

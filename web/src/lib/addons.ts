@@ -24,6 +24,7 @@ import type {
   UpdateCheck,
 } from "./addons-types";
 import { REPORT_COMMANDS, REPORT_KIND_OF } from "./addons-types";
+import { copySafe, visible } from "./safetext";
 
 // ─── guards ─────────────────────────────────────────────────────────────────
 
@@ -57,31 +58,11 @@ export function str(v: unknown): string | null {
   return typeof v === "string" && v !== "" ? v : null;
 }
 
-/**
- * Control, format and line or paragraph separator characters (C0, C1, bidi
- * overrides, zero-width marks): the local page's `UNSAFE`, the same class.
- * The page's only escape is `visible` and `hasUnsafe` below; M26-12's shared
- * `lib/safetext.ts` replaces both with one import when it lands.
+/*
+ * Report text is shown through `visible` and a command is refused when a word
+ * is not `copySafe`: the site's one escape, `lib/safetext.ts`, which the
+ * character, keybinds and proposal pages use too (M26-21).
  */
-export const UNSAFE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
-const HAS_UNSAFE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
-
-/** "\u001b" → "⟨U+001B⟩". */
-function escapeChar(ch: string): string {
-  return `⟨U+${(ch.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}⟩`;
-}
-
-/**
- * Text as it may be shown: every unsafe character written as ⟨U+XXXX⟩, as
- * the local page's `visible()` writes it. React escapes the rest.
- */
-export function visible(text: string): string {
-  return text.replace(UNSAFE, escapeChar);
-}
-
-export function hasUnsafe(text: string): boolean {
-  return HAS_UNSAFE.test(text);
-}
 
 // ─── words and numbers ─────────────────────────────────────────────────────
 
@@ -186,7 +167,7 @@ export const REFUSED_UNSAFE =
  * terminal would act on the character (a paste-jacking escape, a newline).
  */
 export function localCommand(...words: string[]): LocalCommand {
-  if (words.some(hasUnsafe)) {
+  if (!words.every((w) => copySafe(w))) {
     return { command: [LOCAL_COMMAND, ...words.map((w) => shellWord(visible(w)))].join(" "), refused: REFUSED_UNSAFE };
   }
   return { command: [LOCAL_COMMAND, ...words.map(shellWord)].join(" ") };

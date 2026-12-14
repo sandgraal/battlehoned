@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { contentSecurityPolicy, securityHeaders } from "@/lib/headers";
+import { contentSecurityPolicy, PRIVATE_PATHS, privateHeaders, securityHeaders } from "@/lib/headers";
 
 function header(name: string): string | undefined {
   return securityHeaders(false).find((h) => h.key === name)?.value;
@@ -40,5 +40,12 @@ describe("security headers", () => {
     expect(header("X-Robots-Tag")).toContain("noindex");
     expect(header("X-Content-Type-Options")).toBe("nosniff");
     expect(header("X-Frame-Options")).toBe("DENY");
+  });
+});
+
+describe("private pages", () => {
+  it("/me is never kept by a shared cache (M26-08, ahead of M26-09's session)", () => {
+    expect(PRIVATE_PATHS).toContain("/me");
+    expect(privateHeaders()).toEqual([{ key: "Cache-Control", value: "private, no-store" }]);
   });
 });
