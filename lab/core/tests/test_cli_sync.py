@@ -202,7 +202,7 @@ def matches(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[syncpacket.MatchSu
     found: list[syncpacket.MatchSummary] = []
 
     def fake(*args: object, **kwargs: object) -> tuple[list[Any], None]:
-        return list(found), None
+        return [(None, m) for m in found], None
 
     monkeypatch.setattr(cli, "_sync_matches", fake)
     yield found

@@ -796,6 +796,10 @@ def run_install(inst: install.Install, sweep: Sweep) -> None:
     # M26-07: wowlab's own sync state, read only; asks the site nothing.
     sweep.cli("sync", "log", "--json")
     sweep.cli("sync", "scopes", "--json")
+    # `wowlab sync --dry-run` builds the packets from the opted-in characters
+    # and prints them: it reads the install and wowlab's state, sends nothing
+    # and writes nothing (the group's callback, so no leaf names it).
+    sweep.cli("sync", "--dry-run", "--json")
     # M23-08: wowlab's art folder, read only (no argument to `level`).
     sweep.cli("art", "list", "--json")
     sweep.cli("art", "level", "--json")

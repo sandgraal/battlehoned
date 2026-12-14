@@ -45,6 +45,7 @@ from wowlab_core import (
     syncpacket,
     worldpvp,
 )
+from wowlab_core.cli._cmd_live import _live_book
 from wowlab_core.cli._cmd_log import _logs_dir
 from wowlab_core.cli._cmd_recap import _recap_found
 from wowlab_core.cli._common import (
@@ -176,9 +177,9 @@ def sync_config(
     json_out: JsonOpt = False,
 ) -> None:
     """Set or show the site wowlab syncs with: its https address and its
-    publishable key, kept in wowlab's settings folder. WOWLAB_SYNC_URL and
-    WOWLAB_SYNC_KEY replace them when set. A secret key is refused. Asks
-    the site nothing.
+    publishable key, kept in wowlab's settings folder. Two environment
+    variables, listed in the docs, replace them when set. A secret key is
+    refused. Asks the site nothing.
 
     \f
     JSON: SyncConfigReport."""
@@ -471,7 +472,10 @@ _TALENTS = re.compile(syncpacket.TALENTS_PATTERN)
 _CLASS_TOKEN = re.compile(r"[A-Z]{2,16}")
 
 
-_MatchCache = dict[tuple[str, str], tuple[list[syncpacket.MatchSummary], str | None]]
+# Each summary with the game id of the character recap counted (None when
+# the reader does not say), and why there are none.
+_Found = tuple[list[tuple[str | None, syncpacket.MatchSummary]], str | None]
+_MatchCache = dict[tuple[str, str], _Found]
 
 
 def _sync_matches(
@@ -480,7 +484,7 @@ def _sync_matches(
     lay: layout.Layout,
     account: str,
     cache: _MatchCache | None = None,
-) -> tuple[list[syncpacket.MatchSummary], str | None]:
+) -> _Found:
     """Every match summary the flavor's combat logs give for the account
     (`wowlab recap`'s, provisional ones included), and why there are none.
     A run reads each flavor's and account's logs once (`cache`)."""
@@ -488,7 +492,7 @@ def _sync_matches(
     if cache is not None and key in cache:
         return cache[key]
     read = _recap_found(inst, chosen, lay, account)
-    summaries = [m.summary for m in read.found if m.summary is not None]
+    summaries = [(m.owner_guid, m.summary) for m in read.found if m.summary is not None]
     unsent = [m for m in read.found if m.summary is None]
     words = read.words
     if unsent and words is None:
@@ -531,17 +535,24 @@ def _own_unit_name(lay: layout.Layout, name: str, second_names: bool) -> str | N
     return None
 
 
-def _game_name(record: labaddon.CharDB, folder: str, second_names: bool) -> str:
-    """The character's game name as the readers give it, `wowlab recap`'s
-    rule: the record's own name (with the second name on a flavor with
-    second names), else the character folder's name."""
+def _identity_name(record: labaddon.CharDB, second_names: bool) -> str | None:
+    """The character's game name as the record gives it, `wowlab recap`'s
+    rule (`_recap_characters`): the identity name, with the second name on a
+    flavor with second names; None when the record holds none."""
     ident = getattr(record, "identity", None)
-    if isinstance(ident, labaddon.IdentityV5) and isinstance(ident.name, str) and ident.name:
-        if second_names and isinstance(ident.second_name, str) and ident.second_name:
-            return f"{ident.name}-{ident.second_name}"
-        if not second_names:
-            return ident.name
-    return folder
+    if not isinstance(ident, labaddon.IdentityV5):
+        return None
+    name = ident.name if isinstance(ident.name, str) and ident.name else None
+    if name is not None and second_names and isinstance(ident.second_name, str):
+        name = f"{name}-{ident.second_name}"
+    return name
+
+
+def _identity_guid(record: labaddon.CharDB) -> str | None:
+    ident = getattr(record, "identity", None)
+    if isinstance(ident, labaddon.IdentityV5) and isinstance(ident.guid, str) and ident.guid:
+        return ident.guid
+    return None
 
 
 def _slot_token(slot: int) -> syncpacket.GearSlot | None:
@@ -636,9 +647,9 @@ def _sync_identity_realm(record: labaddon.CharDB) -> str | None:
 
 def _sync_items(
     row: sync.CharacterScopes, root: Path | None, cache: _MatchCache | None = None
-) -> tuple[list[syncpacket.SyncItem], syncpacket.CharacterRef | None, list[str]]:
-    """What one opted-in character holds within its scopes, its reference
-    on the wire, and why anything was left out."""
+) -> tuple[list[syncpacket.SyncItem], list[str]]:
+    """What one opted-in character holds within its scopes, and why anything
+    was left out. Each item names its character with its own ref."""
     try:
         inst, chosen, lay = _open(root, row.flavor)
         acct = _select_account(lay, row.account)
@@ -646,39 +657,59 @@ def _sync_items(
         target, _, _ = _lab_char_file(acct, files, row.character)
         record = _listed(labaddon.read_char, lay, target.path)
     except (WowlabError, OSError) as exc:
-        return [], None, [f"{row.character} ({row.flavor}): not read ({exc})"]
+        return [], [f"{row.character} ({row.flavor}): not read ({exc})"]
     second = layout.has_second_names(lay)
-    name = _game_name(record, target.character_folder or "", second)
-    try:
-        where = region.read(lay.flavor_path, root=lay.install_root).region
-    except (WowlabError, OSError):
-        where = None
-    made = syncpacket.character_ref(
-        name=name,
-        realm=_sync_identity_realm(record),
-        unit_name=_own_unit_name(lay, name, second),
-        second_names=second,
-        region=where,
-    )
-    if isinstance(made, str):
-        return [], None, [f"{row.character}: {made}; nothing of it was sent"]
-    ref = made
+    own_name = _identity_name(record, second)
+    folder_name = target.character_folder or ""
     scopes = set(row.scopes)
     items: list[syncpacket.SyncItem] = []
     notes: list[str] = []
     if "matches" in scopes:
+        # Each summary keeps the ref recap made from its own match's log;
+        # it is this character's when recap counted this character's game
+        # id, or, where either side gives none, when the names agree.
         found, why = _sync_matches(inst, chosen, lay, acct.folder, cache)
-        items += [m for m in found if m.character == ref]
+        guid = _identity_guid(record)
+        names = {n for n in (own_name, folder_name) if n}
+        for owner, summary in found:
+            if owner is not None and guid is not None:
+                if owner == guid:
+                    items.append(summary)
+            elif summary.character.name in names:
+                items.append(summary)
         if why:
             notes.append(why)
     if scopes & {"gear_talents", "binds_macros"}:
-        seconds, nanos = divmod(target.mtime_ns, 1_000_000_000)
-        taken = datetime.fromtimestamp(seconds, UTC) + timedelta(microseconds=nanos // 1000)
-        snap, why_list = _snapshot(record, ref, taken, scopes)
-        notes += why_list
-        if snap is not None:
-            items.append(snap)
-    return items, ref, notes
+        # The snapshot's ref, by recap's rules: the region from Config.wtf,
+        # else the crew book's; the name from the record, else the unit
+        # name; the realm from the unit name in the newest logs, else the
+        # record's.
+        try:
+            where = region.read(lay.flavor_path, root=lay.install_root).region
+        except (WowlabError, OSError):
+            where = None
+        try:
+            held = _live_book(lay, acct.folder).book
+        except (WowlabError, OSError):
+            held = None
+        made = syncpacket.character_ref(
+            name=own_name,
+            realm=_sync_identity_realm(record),
+            unit_name=_own_unit_name(lay, own_name or folder_name, second),
+            second_names=second,
+            region=where,
+            book_region=held.region if held is not None else None,
+        )
+        if isinstance(made, str):
+            notes.append(f"{row.character}: its snapshot was not sent: {made}")
+        else:
+            seconds, nanos = divmod(target.mtime_ns, 1_000_000_000)
+            taken = datetime.fromtimestamp(seconds, UTC) + timedelta(microseconds=nanos // 1000)
+            snap, why_list = _snapshot(record, made, taken, scopes)
+            notes += why_list
+            if snap is not None:
+                items.append(snap)
+    return items, notes
 
 
 def _packet_lines(packets: list[syncpacket.SyncPacket]) -> None:
@@ -771,12 +802,12 @@ def _sync_send(
     skipped: list[str] = []
     cache: _MatchCache = {}
     for row in rows:
-        found, ref, why = _sync_items(row, root, cache)
+        found, why = _sync_items(row, root, cache)
         skipped += [w for w in why if w not in skipped]
-        if ref is not None:
-            key = sync.character_key(ref)
+        for item in found:
+            key = sync.character_key(item.character)
             allowed[key] = [s for s in sync.SCOPES if s in {*allowed.get(key, []), *row.scopes}]
-            items += found
+        items += [i for i in found if i not in items]
     fresh = [i for i in items if state.is_new(i)]
     packets = sync.packets_of(fresh, allowed)
     base: dict[str, object] = {

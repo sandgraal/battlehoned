@@ -877,3 +877,91 @@ def test_constructed_snapshot_is_rebuilt_from_typed_fields(
         f" where name = '{name}';"
     )
     assert "check" in error.lower()
+
+
+# ─── a corrected final (M26-07, migration *_final_updates.sql) ───────────────
+#
+# Constructed: a player of its own (PLAYER_F), so the counts the tests above
+# take of players A and B do not move.
+
+PLAYER_F = "00000000-0000-4000-8000-0000000000f1"
+
+
+@pytest.fixture(scope="module")
+def corrected(pg: Postgres) -> dict[str, Any]:
+    pg.run(f"insert into auth.users (id) values ('{PLAYER_F}');")
+    me = CharacterRef(name="Constructedf", realm="Constructed Realm", region="us")
+    token = _login(pg, PLAYER_F)
+    first = _ingest(pg, token, _final_packet(me, result="win"))
+    return {"me": me, "token": token, "first": first}
+
+
+def _final_packet(me: CharacterRef, *, result: str, status: str = "final") -> str:
+    match = constructed_match(
+        me, status=status, opponent="Constructedfoeoff", killer="Constructedkilleroff"
+    )
+    match = MatchSummary.model_validate(match.model_dump() | {"result": result})
+    return SyncPacket(client_version="0.7.0", scopes=["matches"], items=[match]).model_dump_json()
+
+
+def _row(pg: Postgres, recap_id: str) -> tuple[str, str]:
+    out = pg.value(f"select result || ',' || status from public.matches where id = {_q(recap_id)};")
+    result, status = out.split(",")
+    return result, status
+
+
+def test_a_corrected_final_replaces_the_final_and_keeps_its_share_id(
+    pg: Postgres, corrected: dict[str, Any]
+) -> None:
+    rid = corrected["first"]["recaps"][0]["recap_id"]
+    _ingest(pg, corrected["token"], _final_packet(corrected["me"], result="win"))
+    assert _row(pg, rid) == ("win", "final")
+    again = _ingest(pg, corrected["token"], _final_packet(corrected["me"], result="loss"))
+    assert again["matches"] == 1 and again["recaps"][0]["recap_id"] == rid
+    assert _row(pg, rid) == ("loss", "final")
+    count = pg.value(f"select count(*) from public.matches where player_id = '{PLAYER_F}';")
+    assert count == "1"
+
+
+def test_an_identical_final_is_a_no_op(pg: Postgres, corrected: dict[str, Any]) -> None:
+    packet = _final_packet(corrected["me"], result="draw")
+    first = _ingest(pg, corrected["token"], packet)
+    assert first["matches"] == 1
+    before = pg.value(f"select updated_at from public.matches where player_id = '{PLAYER_F}';")
+    same = _ingest(pg, corrected["token"], packet)
+    assert same["matches"] == 0
+    assert same["recaps"][0]["recap_id"] == first["recaps"][0]["recap_id"]
+    after = pg.value(f"select updated_at from public.matches where player_id = '{PLAYER_F}';")
+    assert after == before
+
+
+def test_a_provisional_never_overwrites_a_final(pg: Postgres, corrected: dict[str, Any]) -> None:
+    rid = corrected["first"]["recaps"][0]["recap_id"]
+    late = _ingest(
+        pg,
+        corrected["token"],
+        _final_packet(corrected["me"], result="unknown", status="provisional"),
+    )
+    assert late["matches"] == 0 and late["recaps"][0]["recap_id"] == rid
+    assert _row(pg, rid)[1] == "final"
+    assert _row(pg, rid)[0] != "unknown"
+
+
+def test_the_final_updates_migration_changes_only_the_conflict_rule() -> None:
+    """The function is the init migration's, byte for byte, but for the one
+    `where` line and `create or replace`."""
+    init = (MIGRATIONS[0]).read_text(encoding="utf-8")
+    later = next(p for p in MIGRATIONS if p.name.endswith("_final_updates.sql")).read_text(
+        encoding="utf-8"
+    )
+    start = init.index("create function public.sync_ingest(")
+    end_text = "grant execute on function public.sync_ingest(text, jsonb) to anon, authenticated;\n"
+    body = init[start : init.index(end_text, start) + len(end_text)]
+    want = body.replace(
+        "create function public.sync_ingest(", "create or replace function public.sync_ingest(", 1
+    ).replace(
+        "      where m.status = 'provisional'\n",
+        "      where m.status = 'provisional'\n"
+        "         or (excluded.status = 'final' and m.summary is distinct from excluded.summary)\n",
+    )
+    assert later.endswith(want)
