@@ -30,6 +30,7 @@
 
 import { bindableCommand, codePoints, LENGTH_LIMIT, proposableKey } from "./keybinds";
 import { copySafe, visible } from "./safetext";
+import { posixWord, quoteCommand } from "./shellquote";
 
 export type Scope = "account" | "character";
 
@@ -225,18 +226,30 @@ export function proposalFileName(character: string): string {
 }
 
 /**
- * The `--character` value for the commands: the reports' own
- * `<realm folder>/<character folder>` ("1/Sandgraal-Rizzen"), which names
- * one character even when two share a name. Only letters, digits, space and
- * `_ . / -` are allowed (a letter may be any script's: "Zoë"); a value with
- * a space is put in single quotes, which a POSIX shell and PowerShell read
- * alike. Anything else (a quote of any kind, `$`, a backtick, a control or
- * format character), a leading `-`, or no value is refused: null, never
- * quoted.
+ * Whether the reports' `<realm folder>/<character folder>` value
+ * ("1/Sandgraal-Rizzen"), which names one character even when two share a
+ * name, may go into a command as `--character`. Only letters, digits, space
+ * and `_ . / -` are allowed (a letter may be any script's: "Zoë"). Anything
+ * else (a quote of any kind, `$`, a backtick, a control or format
+ * character), a leading `-`, or no value is refused, never quoted.
+ */
+function characterAllowed(spec: string | null): spec is string {
+  return !!spec && !spec.startsWith("-") && /^[\p{L}\p{N}_./ -]+$/u.test(spec);
+}
+
+/**
+ * The `--character` value for a POSIX shell: as it is, or single-quoted
+ * when it holds a space (`shellquote.posixWord`). Null when refused
+ * (`characterAllowed`).
  */
 export function characterArgument(spec: string | null): string | null {
-  if (!spec || spec.startsWith("-") || !/^[\p{L}\p{N}_./ -]+$/u.test(spec)) return null;
-  return spec.includes(" ") ? `'${spec}'` : spec;
+  return characterAllowed(spec) ? posixWord(spec) : null;
+}
+
+/** One shell's check and apply commands. */
+export interface ApplyCommands {
+  check: string;
+  apply: string;
 }
 
 /**
@@ -245,20 +258,23 @@ export function characterArgument(spec: string | null): string | null {
  * when only macros do. Both check the proposal, show the plan and ask before
  * writing; `char proposal --file` only checks. Each names the character
  * (`--character`): without it, `char proposal` checks the character whose
- * lab-addon file was written last. Null when the reports name no character
- * the commands can carry.
+ * lab-addon file was written last. `check` and `apply` are for a POSIX
+ * shell, `powershell` holds the same two for PowerShell (M26-19). Null when
+ * the reports name no character the commands can carry.
  */
 export function applyCommands(
   changes: Change[],
   fileName: string,
   characterSpec: string | null,
-): { check: string; apply: string } | null {
-  const who = characterArgument(characterSpec);
-  if (who === null) return null;
+): (ApplyCommands & { powershell: ApplyCommands }) | null {
+  if (!characterAllowed(characterSpec)) return null;
   const keys = changes.some((c) => "key" in c);
+  const check = ["wowlab", "char", "proposal", "--file", fileName, "--character", characterSpec];
+  const apply = ["wowlab", ...(keys ? ["binds", "coach"] : ["macros", "fix"]), "--apply", fileName, "--character", characterSpec];
   return {
-    check: `wowlab char proposal --file ${fileName} --character ${who}`,
-    apply: `wowlab ${keys ? "binds coach" : "macros fix"} --apply ${fileName} --character ${who}`,
+    check: quoteCommand("posix", check),
+    apply: quoteCommand("posix", apply),
+    powershell: { check: quoteCommand("powershell", check), apply: quoteCommand("powershell", apply) },
   };
 }
 

@@ -31,6 +31,7 @@ FULL_STEPS = {
     "npm ci",
     "Typecheck",
     "ESLint",
+    "Shells for the quoting tests",
     "Unit tests (Vitest)",
     "Build",
     "Install Chromium headless shell for Playwright",

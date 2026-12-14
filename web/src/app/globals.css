@@ -613,3 +613,32 @@ main.wrap {
 .live-reconnecting {
   color: var(--provisional);
 }
+
+/* The shell switch for copied commands (M26-19). */
+.shell-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  border: 0;
+}
+
+.shell-switch legend {
+  float: left;
+  margin-right: 0.5rem;
+  padding: 0;
+}
+
+.shell-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+}
+
+.shell-option:has(input:disabled) {
+  cursor: default;
+  opacity: 0.7;
+}

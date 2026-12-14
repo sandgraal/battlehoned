@@ -1,7 +1,11 @@
 import { expect, test } from "@playwright/test";
 
+import { POSIX_KEPT } from "./shell";
+
 // The addons page (M26-14), on the built app, from the fixture reports in
 // web/fixtures/reports/ (demo mode: no live service is reached).
+
+test.use({ storageState: POSIX_KEPT });
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/addons");
@@ -139,5 +143,55 @@ test("never offers a control that writes from the site", async ({ page }) => {
   const buttons = await page.locator("main button").allTextContents();
   for (const b of buttons) expect(b).toBe("Copy");
   await expect(page.getByTestId("local-only")).toContainText("This site never writes to your game folder.");
-  await expect(page.getByTestId("local-only")).toContainText("macOS or Linux shell");
+  await expect(page.getByTestId("local-only")).toContainText("Pick the shell you paste into");
+});
+
+test("with no clipboard, Copy selects the command alone, never the prompt", async ({ page }) => {
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: () => Promise.reject(new Error("no clipboard")) },
+    });
+  });
+  const questie = page.locator('[data-flavor="_forever_"] [data-addon="Questie"]');
+  await questie.getByText("Commands", { exact: true }).click();
+  const second = questie.getByTestId("local-command").nth(1);
+  for (const [shell, want] of [
+    ["posix", "uv run wowlab addons update --flavor=_forever_ -- Questie"],
+    ["powershell", "uv run wowlab addons update --flavor=_forever_ '--' Questie"],
+  ] as const) {
+    await page.getByTestId(`shell-${shell}`).first().check();
+    await expect(second).toHaveAttribute("data-shell", shell);
+    await second.getByRole("button").click();
+    await expect(second.getByRole("status")).toHaveText("Selected: press Ctrl+C or ⌘C");
+    const selected = await page.evaluate(() => window.getSelection()?.toString() ?? "");
+    expect(selected).toBe(want);
+    expect(selected).not.toMatch(/^(PS>|\$)/);
+  }
+});
+
+test("the shell switch gives every command in its PowerShell form", async ({ page, context, browserName }) => {
+  const questie = page.locator('[data-flavor="_forever_"] [data-addon="Questie"]');
+  await questie.getByText("Commands", { exact: true }).click();
+  const commands = questie.getByTestId("local-command");
+  await page.getByTestId("shell-powershell").first().check();
+  await expect(commands.first()).toHaveAttribute("data-shell", "powershell");
+  const texts = await commands.locator("code").allTextContents();
+  expect(texts.map((t) => t.replace(/^PS>\s*/, ""))).toEqual([
+    "uv run wowlab addons disable --character=1/Sandgraal-Rizzen --flavor=_forever_ '--' Questie",
+    "uv run wowlab addons update --flavor=_forever_ '--' Questie",
+    "uv run wowlab addons pin --flavor=_forever_ '--' Questie",
+    expect.stringMatching(
+      /^uv run wowlab profile save --subtree=Interface\/AddOns\/Questie --flavor=_forever_ '--' addon-forever-Questie-\d{8}-\d{6}$/,
+    ),
+    "uv run wowlab profile list",
+  ]);
+  if (browserName === "chromium") {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await commands.nth(1).getByRole("button").click();
+    await expect(commands.nth(1).getByRole("button")).toHaveText("Copied");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      "uv run wowlab addons update --flavor=_forever_ '--' Questie",
+    );
+  }
 });
