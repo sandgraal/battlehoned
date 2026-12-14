@@ -51,8 +51,23 @@ def _queue(pg: Postgres, player: str, kind: str, body: object) -> str:
     )
 
 
+def _page(pg: Postgres, token: str, after: str | None = None) -> tuple[str, dict[str, Any]]:
+    """One page of `plans_pending`: its JSON text, and the page."""
+    cursor = "null" if after is None else f"{_q(after)}::uuid"
+    text = pg.value(f"select public.plans_pending({_q(token)}, {cursor});", role="anon")
+    return text, json.loads(text)
+
+
 def _pending(pg: Postgres, token: str) -> list[dict[str, Any]]:
-    return json.loads(pg.value(f"select public.plans_pending({_q(token)});", role="anon"))  # type: ignore[no-any-return]
+    """Every pending plan, page by page, as the device reads them."""
+    plans: list[dict[str, Any]] = []
+    after = None
+    while True:
+        _, page = _page(pg, token, after)
+        plans += page["plans"]
+        if not page["more"]:
+            return plans
+        after = page["plans"][-1]["id"]
 
 
 def _mark(pg: Postgres, token: str, plan: str, outcome: str, *, ok: bool = True) -> str:
@@ -330,3 +345,55 @@ def test_a_signed_in_player_without_a_device_cannot_queue(pg: Postgres) -> None:
         uid=player,
     )
     assert "foreign key" in error
+
+
+BODY_CAP = 196608  # one plan's body, 192 KiB
+REPLY_CAP = 256 * 1024  # what the device reads of a reply (sync.MAX_REPLY_BYTES)
+
+
+def _max_size_proposal() -> dict[str, Any]:
+    """A proposal body as large as the cap allows (constructed)."""
+    change = {
+        "op": "macro set",
+        "scope": "account",
+        "id": "0100000000000001",
+        "body": "\u00e9" * 255,
+    }
+    changes: list[dict[str, str]] = []
+    while True:
+        bigger = {"character": CHARACTER, "changes": [*changes, change]}
+        if len(json.dumps(bigger, ensure_ascii=False).encode()) > BODY_CAP - 2048:
+            return {"character": CHARACTER, "changes": changes}
+        changes.append(change)
+
+
+def test_a_full_queue_of_max_size_plans_drains_page_by_page(pg: Postgres) -> None:
+    player, token = _player(pg)
+    body = _max_size_proposal()
+    queued = [_queue(pg, player, "proposal", body) for _ in range(20)]
+    seen: list[str] = []
+    after = None
+    for _ in range(25):
+        text, page = _page(pg, token, after)
+        assert len(text.encode()) < REPLY_CAP
+        assert page["plans"]
+        seen += [p["id"] for p in page["plans"]]
+        if not page["more"]:
+            break
+        after = page["plans"][-1]["id"]
+    assert seen == queued
+    # A body past the cap is refused (another player, whose queue is empty).
+    player, _ = _player(pg)
+    too_big = {"character": CHARACTER, "changes": body["changes"][:1] * 500}
+    assert "violates check constraint" in pg.fails(
+        f"insert into public.plans (kind, body) values ('proposal', {_q(json.dumps(too_big))}::jsonb);",
+        role="authenticated",
+        uid=player,
+    )
+
+
+def test_a_page_after_another_players_plan_is_refused(pg: Postgres, two: dict[str, Any]) -> None:
+    plan = _queue(pg, two["a"], "profile", PROFILE)
+    assert "no such plan" in pg.fails(
+        f"select public.plans_pending({_q(two['token_b'])}, {_q(plan)}::uuid);", role="anon"
+    )

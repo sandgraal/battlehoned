@@ -1616,6 +1616,17 @@ yes, False for no, None for no answer (end of input). `sync apply` reads it
 to tell a plan the player declined from one that failed (M26-16)."""
 
 
+_CONFIRM_RECHECK: contextvars.ContextVar[Callable[[], str | None] | None] = contextvars.ContextVar(
+    "_CONFIRM_RECHECK", default=None
+)
+"""While set, called after a yes and before `_confirm` returns, which in
+every write path is just before the write gate opens its transaction: a
+refusal in wowlab's own words, or None to go on. A refusal counts as no
+answer (None in `_CONFIRM_ANSWERS`) and exits `EXIT_REFUSED` with nothing
+written. `sync apply` sets it to refuse a plan that expired while the
+question waited (M26-16); no other caller sets it."""
+
+
 def _confirm(question: str, yes: bool) -> None:
     if yes:
         return
@@ -1627,9 +1638,16 @@ def _confirm(question: str, yes: bool) -> None:
         agreed = False
         answered = None
         _note("")
+    recheck = _CONFIRM_RECHECK.get()
+    refusal = recheck() if agreed and recheck is not None else None
+    if refusal is not None:
+        answered = None
     answers = _CONFIRM_ANSWERS.get()
     if answers is not None:
         answers.append(answered)
+    if refusal is not None:
+        _note(refusal)
+        raise typer.Exit(EXIT_REFUSED)
     if not agreed:
         _note(CONFIRM_DECLINED)
         raise typer.Exit(EXIT_ERROR)

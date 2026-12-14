@@ -190,7 +190,9 @@ create table public.plans (
   schema_version integer not null default 1 check (schema_version = 1),
   kind text not null check (kind in ('proposal', 'addons', 'profile')),
   body jsonb not null
-    constraint plans_body check (octet_length(body::text) <= 262144 and public._valid_plan(kind, body)),
+    -- 192 KiB: one plan always fits a page of plans_pending, whose reply the
+    -- device reads up to 256 KiB.
+    constraint plans_body check (octet_length(body::text) <= 196608 and public._valid_plan(kind, body)),
   status text not null default 'pending'
     check (status in ('pending', 'applied', 'declined', 'expired')),
   created_at timestamptz not null default now(),
@@ -255,9 +257,14 @@ create policy plans_delete_own on public.plans
 -- The device's two calls (the token check is sync_ingest's)
 -- ---------------------------------------------------------------------------
 
--- The device's player's pending plans, oldest first, at most 20. A pending
--- plan past its expiry is marked expired first and not returned.
-create function public.plans_pending(device_token text)
+-- One page of the device's player's pending plans, oldest first: {"plans":
+-- [...], "more": true when pending plans are left after this page}. A page
+-- holds plans whose bodies add up to at most 192 KiB (always at least one,
+-- and no body is larger), so a reply stays well under the 256 KiB the device
+-- reads and a full queue of the largest plans drains page by page. after_id,
+-- the last plan of the previous page, starts the next page after it. A
+-- pending plan past its expiry is marked expired first and not returned.
+create function public.plans_pending(device_token text, after_id uuid default null)
 returns jsonb
 language plpgsql
 volatile
@@ -266,7 +273,13 @@ set search_path = ''
 as $$
 declare
   dev public.devices%rowtype;
-  found_plans jsonb;
+  cursor_at timestamptz;
+  cursor_id uuid;
+  p record;
+  page jsonb := '[]'::jsonb;
+  used integer := 0;
+  size integer;
+  more boolean := false;
 begin
   if device_token is null or char_length(device_token) > 128 then
     raise exception 'invalid device token' using errcode = '28000';
@@ -277,38 +290,47 @@ begin
     raise exception 'invalid device token' using errcode = '28000';
   end if;
 
-  update public.plans p set status = 'expired', decided_at = now()
-  where p.player_id = dev.player_id and p.status = 'pending' and p.expires_at <= now();
+  update public.plans q set status = 'expired', decided_at = now()
+  where q.player_id = dev.player_id and q.status = 'pending' and q.expires_at <= now();
 
-  select coalesce(
-    jsonb_agg(
-      jsonb_build_object(
-        'id', q.id,
-        'schema_version', q.schema_version,
-        'kind', q.kind,
-        'body', q.body,
-        'created_at', q.created_at,
-        'expires_at', q.expires_at
-      )
-      order by q.created_at, q.id
-    ),
-    '[]'::jsonb
-  ) into found_plans
-  from (
-    select p.id, p.schema_version, p.kind, p.body, p.created_at, p.expires_at
-    from public.plans p
-    where p.player_id = dev.player_id and p.status = 'pending'
-    order by p.created_at, p.id
-    limit 20
-  ) q;
+  if after_id is not null then
+    select q.created_at, q.id into cursor_at, cursor_id from public.plans q
+    where q.id = after_id and q.player_id = dev.player_id;
+    if not found then
+      raise exception 'no such plan' using errcode = 'P0002';
+    end if;
+  end if;
+
+  for p in
+    select q.id, q.schema_version, q.kind, q.body, q.created_at, q.expires_at
+    from public.plans q
+    where q.player_id = dev.player_id and q.status = 'pending'
+      and (cursor_id is null or (q.created_at, q.id) > (cursor_at, cursor_id))
+    order by q.created_at, q.id
+  loop
+    size := octet_length(p.body::text);
+    if jsonb_array_length(page) > 0 and used + size > 196608 then
+      more := true;
+      exit;
+    end if;
+    used := used + size;
+    page := page || jsonb_build_array(jsonb_build_object(
+      'id', p.id,
+      'schema_version', p.schema_version,
+      'kind', p.kind,
+      'body', p.body,
+      'created_at', p.created_at,
+      'expires_at', p.expires_at
+    ));
+  end loop;
 
   update public.devices d set last_seen_at = now() where d.id = dev.id;
-  return found_plans;
+  return jsonb_build_object('plans', page, 'more', more);
 end;
 $$;
 
-revoke all on function public.plans_pending(text) from public;
-grant execute on function public.plans_pending(text) to anon, authenticated;
+revoke all on function public.plans_pending(text, uuid) from public;
+grant execute on function public.plans_pending(text, uuid) to anon, authenticated;
 
 -- Mark one of the device's player's pending plans applied or declined. A plan
 -- of another player, or one that is no longer pending, is refused. What the

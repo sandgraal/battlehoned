@@ -60,6 +60,7 @@ from wowlab_core.cli._cmd_profile import profile_apply
 from wowlab_core.cli._cmd_recap import _recap_found
 from wowlab_core.cli._common import (
     _CONFIRM_ANSWERS,
+    _CONFIRM_RECHECK,
     EXIT_REFUSED,
     EXIT_USAGE,
     AccountOpt,
@@ -1020,13 +1021,22 @@ def _apply_plan(
     question had no answer (end of input), or the journal cannot be read."""
     answers: list[bool | None] = []
     before = _journal(store)
+
+    def still_open() -> str | None:
+        # Checked after the yes, just before the write gate opens.
+        if syncplan.expired(plan):
+            return _PLAN_EXPIRED_DURING
+        return None
+
     reset = _CONFIRM_ANSWERS.set(answers)
+    reset_recheck = _CONFIRM_RECHECK.set(still_open)
     failed = False
     try:
         _handled(_run_plan)(plan, account=account, root=root, flavor=flavor)
     except typer.Exit:
         failed = True
     finally:
+        _CONFIRM_RECHECK.reset(reset_recheck)
         _CONFIRM_ANSWERS.reset(reset)
     after = _journal(store)
     if before is not None and after is not None:
@@ -1051,6 +1061,10 @@ def _at_a_terminal() -> bool:
         return False
 
 
+_PLAN_EXPIRED_DURING = (
+    "The plan expired while the question waited, so nothing was written. Queue it again "
+    "on the site to apply it."
+)
 _PLAN_NO_TERMINAL = (
     "`wowlab sync apply` asks you about each plan, so it runs only in a terminal (its input "
     "and its error output both a terminal); no plan was fetched or applied"

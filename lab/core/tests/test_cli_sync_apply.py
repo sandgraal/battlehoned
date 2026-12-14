@@ -110,6 +110,26 @@ def make_plan(kind: str, body: dict[str, Any], **over: Any) -> dict[str, Any]:
     } | over
 
 
+PAGE_BUDGET = 196608  # the migration's page budget and body cap, 192 KiB
+
+
+def page_of(plans: list[dict[str, Any]], after: str | None) -> dict[str, Any]:
+    """One page of `plans_pending`, as the migration builds it: after the
+    plan `after`, oldest first, bodies adding up to the budget (at least one)."""
+    start = 0
+    if after is not None:
+        start = next(i for i, p in enumerate(plans) if p["id"] == after) + 1
+    page: list[dict[str, Any]] = []
+    used = 0
+    for plan in plans[start:]:
+        size = len(json.dumps(plan["body"], ensure_ascii=False).encode())
+        if page and used + size > PAGE_BUDGET:
+            return {"plans": page, "more": True}
+        used += size
+        page.append(plan)
+    return {"plans": page, "more": False}
+
+
 class Site:
     """A constructed stand-in for `plans_pending` and `plan_mark`."""
 
@@ -135,7 +155,9 @@ class Site:
         if body.get("device_token") not in self.tokens:
             return self._error(403, "28000", "invalid device token")
         if function == "plans_pending":
-            return httpsget.Reply(200, json.dumps(self.plans).encode())
+            return httpsget.Reply(
+                200, json.dumps(page_of(self.plans, body.get("after_id"))).encode()
+            )
         if function == "plan_mark":
             ids = {p["id"] for p in self.plans}
             if body["plan_id"] not in ids:
@@ -548,3 +570,40 @@ def test_an_unknown_flavor_fetches_nothing(site: Site, flavor: Path) -> None:
     done = run("sync", "apply", "--flavor", "_nosuch_", input="y\n")
     assert done.exit_code == 2, (done.stdout, done.stderr)
     assert site.requests == []
+
+
+@pytest.mark.parametrize("kind", ["proposal", "addons"])
+def test_a_plan_that_expires_during_the_question_writes_nothing(
+    site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch, kind: str
+) -> None:
+    """The yes comes after the plan's end: nothing is written and the plan
+    is not marked (the site marks it expired itself)."""
+    import typer
+
+    from wowlab_core import syncplan
+
+    plan = (
+        proposal_plan()
+        if kind == "proposal"
+        else make_plan("addons", {"character": SPEC, "addon": "Necrosis", "state": "enabled"})
+    )
+    site.plans = [plan]
+    before = tree(flavor)
+    over = {"now": False}
+    real_expired = syncplan.expired
+
+    def expired(p: Any, now: Any = None) -> bool:
+        return True if over["now"] else real_expired(p, now)
+
+    def yes_too_late(*args: object, **kwargs: object) -> bool:
+        over["now"] = True  # the clock passes the plan's end while the question waits
+        return True
+
+    monkeypatch.setattr(syncplan, "expired", expired)
+    monkeypatch.setattr(typer, "confirm", yes_too_late)
+    done = run("sync", "apply")
+    assert "expired while the question waited" in done.stderr, (done.stdout, done.stderr)
+    assert tree(flavor) == before
+    assert guard.history() == ()
+    assert site.marks == []
+    assert "1 left waiting" in done.stdout

@@ -245,7 +245,7 @@ def answer(status: int, body: object) -> sync.Send:
 
 
 def test_pending_plans_sends_the_token_only_to_its_own_site() -> None:
-    send = answer(200, [])
+    send = answer(200, {"plans": [], "more": False})
     with pytest.raises(sync.SyncNotLoggedInError):
         sync.pending_plans(site(), token("https://othersite.supabase.co"), send=send)
     assert send.sent == []  # type: ignore[attr-defined]
@@ -255,9 +255,49 @@ def test_pending_plans_sends_the_token_only_to_its_own_site() -> None:
     assert json.loads(request.body) == {"device_token": TOKEN}
 
 
-def test_pending_plans_refuses_an_answer_that_is_not_a_list() -> None:
-    with pytest.raises(sync.SyncUnavailableError):
-        sync.pending_plans(site(), token(), send=answer(200, {"plans": []}))
+def test_pending_plans_refuses_an_answer_that_is_not_a_page() -> None:
+    for body in ({"plans": []}, [], {"plans": {}, "more": False}, {"plans": [], "more": 1}):
+        with pytest.raises(sync.SyncUnavailableError):
+            sync.pending_plans(site(), token(), send=answer(200, body))
+
+
+BODY_CAP = 196608  # the migration's cap on one plan's body, 192 KiB
+
+
+def max_size_proposal() -> dict[str, Any]:
+    """A proposal body as large as the cap allows: macro bodies of 255
+    two-byte characters, added while the body fits (constructed)."""
+    changes: list[dict[str, str]] = []
+    change = {"op": "macro set", "scope": "account", "id": "0100000000000001", "body": "é" * 255}
+    while True:
+        bigger = {"character": "1/Sandgraal-Rizzen", "changes": [*changes, change]}
+        if len(json.dumps(bigger, ensure_ascii=False).encode()) > BODY_CAP:
+            return {"character": "1/Sandgraal-Rizzen", "changes": changes}
+        changes.append(change)
+
+
+def test_a_full_queue_of_max_size_plans_drains_page_by_page() -> None:
+    from test_cli_sync_apply import page_of
+
+    body = max_size_proposal()
+    assert len(json.dumps(body, ensure_ascii=False).encode()) > BODY_CAP - 1024
+    queue = [raw("proposal", body) for _ in range(syncplan.MAX_PLANS)]
+    replies: list[int] = []
+
+    def send(request: sync.RpcRequest) -> httpsget.Reply:
+        args = json.loads(request.body)
+        data = json.dumps(page_of(queue, args.get("after_id")), ensure_ascii=False).encode()
+        replies.append(len(data))
+        if len(data) > sync.MAX_REPLY_BYTES:  # what `httpsget` does past its cap
+            return httpsget.Reply(200, data[: sync.MAX_REPLY_BYTES], too_large=True)
+        return httpsget.Reply(200, data)
+
+    got = sync.pending_plans(site(), token(), send=send)
+    assert [p["id"] for p in got] == [p["id"] for p in queue]  # type: ignore[index]
+    assert len(replies) == syncplan.MAX_PLANS
+    assert max(replies) < sync.MAX_REPLY_BYTES
+    for entry in got:
+        syncplan.parse_plan(entry)
 
 
 def test_a_bad_token_is_an_auth_error() -> None:

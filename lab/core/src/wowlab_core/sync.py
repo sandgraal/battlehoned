@@ -899,19 +899,44 @@ _REVOKED = (
 )
 
 
+_MAX_PLAN_PAGES = 20
+_MAX_PLANS = 20
+
+
 def pending_plans(site: Site, token: DeviceToken, *, send: Send | None = None) -> list[object]:
-    """This account's pending plans (`plans_pending`, M26-16), as the site
-    sent them: one outgoing request with the device token, and each entry
-    still to be checked by `syncplan.parse_plan`. The site marks a plan past
-    its 24 hours expired and leaves it out."""
+    """This account's pending plans (`plans_pending`, M26-16), oldest first,
+    as the site sent them: outgoing requests with the device token, one per
+    page, each entry still to be checked by `syncplan.parse_plan`. The site
+    pages them so each reply stays under `MAX_REPLY_BYTES` (a page's bodies
+    add up to at most 192 KiB), and marks a plan past its 24 hours expired
+    and leaves it out. At most 20 pages and 20 plans are read."""
     _token_for(site, token, "no plan was fetched")
-    try:
-        answer = _call(site, "plans_pending", {"device_token": token.secret()}, send)
-    except SyncAuthError:
-        raise SyncAuthError(_REVOKED) from None
-    if not isinstance(answer, list):
-        raise SyncUnavailableError("the site's list of plans was not one wowlab reads")
-    return answer
+    plans: list[object] = []
+    after: str | None = None
+    for _ in range(_MAX_PLAN_PAGES):
+        args: dict[str, object] = {"device_token": token.secret()}
+        if after is not None:
+            args["after_id"] = after
+        try:
+            answer = _call(site, "plans_pending", args, send)
+        except SyncAuthError:
+            raise SyncAuthError(_REVOKED) from None
+        page = answer.get("plans") if isinstance(answer, dict) else None
+        more = answer.get("more") if isinstance(answer, dict) else None
+        if not isinstance(page, list) or not isinstance(more, bool):
+            raise SyncUnavailableError("the site's list of plans was not one wowlab reads")
+        plans.extend(page)
+        if not more or not page or len(plans) >= _MAX_PLANS:
+            break
+        last = page[-1]
+        last_id = last.get("id") if isinstance(last, dict) else None
+        try:
+            after = str(uuid.UUID(last_id)) if isinstance(last_id, str) else None
+        except ValueError:
+            after = None
+        if after is None:
+            break
+    return plans
 
 
 def mark_plan(
