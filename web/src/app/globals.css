@@ -591,3 +591,11 @@ main.wrap {
   color: var(--gold-2);
   font: 0.9rem var(--mono);
 }
+
+/* The live panel on /me (M26-08). */
+.live {
+  margin-bottom: 16px;
+}
+.live-reconnecting {
+  color: var(--provisional);
+}

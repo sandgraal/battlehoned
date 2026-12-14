@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { ResultTag } from "@/components/ResultTag";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -45,9 +46,10 @@ function RateTable({ title, rows, id }: { title: string; rows: WinRate[]; id: st
 
 /**
  * The player's own history. Private: it names opponents, so it is rendered
- * only on `/me`, for the player whose matches these are.
+ * only on `/me`, for the player whose matches these are. `live` is the live
+ * panel (M26-08), shown under the heading.
  */
-export function HistoryView({ history }: { history: History }) {
+export function HistoryView({ history, live }: { history: History; live?: ReactNode }) {
   const { overall } = history;
   return (
     <div className="history" data-testid="history">
@@ -57,6 +59,8 @@ export function HistoryView({ history }: { history: History }) {
           Only you see this page. Opponent names here are never shown on a shared recap.
         </p>
       </header>
+
+      {live}
 
       <dl className="tiles">
         <div className="tile">
