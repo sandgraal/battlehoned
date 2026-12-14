@@ -122,8 +122,8 @@
       ],
       "addons_txt": [
         {
-          "path": "WTF/Account/90000001#6/Labrealmb Partb Partc Partd/Labchard/AddOns.txt",
-          "account": "90000001#6",
+          "path": "WTF/Account/<ACCOUNT>/Labrealmb Partb Partc Partd/Labchard/AddOns.txt",
+          "account": "<ACCOUNT>",
           "realm_folder": "Labrealmb Partb Partc Partd",
           "character_folder": "Labchard",
           "listed": 2,
@@ -133,11 +133,11 @@
       ],
       "first_names": [
         {
-          "account": "90000001#6",
+          "account": "<ACCOUNT>",
           "first_name": "Labcharb"
         },
         {
-          "account": "90000001#6",
+          "account": "<ACCOUNT>",
           "first_name": "Labchard"
         }
       ]

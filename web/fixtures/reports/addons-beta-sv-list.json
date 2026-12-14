@@ -12,12 +12,12 @@
     "flavor_folder": "_classic_beta_",
     "files": [
       {
-        "path": "WTF/Account/90000001#6/1/Labcharb-Labrealmf/SavedVariables/WowLab.lua",
+        "path": "WTF/Account/<ACCOUNT>/1/Labcharb-Labrealmf/SavedVariables/WowLab.lua",
         "scope": "character",
         "addon": "WowLab",
         "blizzard": false,
         "backup": false,
-        "account": "90000001#6",
+        "account": "<ACCOUNT>",
         "realm_folder": "1",
         "character_folder": "Labcharb-Labrealmf",
         "size": 23009,
@@ -25,12 +25,12 @@
         "entry_id": "character-savedvariables"
       },
       {
-        "path": "WTF/Account/90000001#6/1/Labchard-Labrealmg/SavedVariables/WowLab.lua",
+        "path": "WTF/Account/<ACCOUNT>/1/Labchard-Labrealmg/SavedVariables/WowLab.lua",
         "scope": "character",
         "addon": "WowLab",
         "blizzard": false,
         "backup": false,
-        "account": "90000001#6",
+        "account": "<ACCOUNT>",
         "realm_folder": "1",
         "character_folder": "Labchard-Labrealmg",
         "size": 22600,
@@ -38,12 +38,12 @@
         "entry_id": "character-savedvariables"
       },
       {
-        "path": "WTF/Account/90000001#6/SavedVariables/Blizzard_AuctionHouseUI.lua",
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/Blizzard_AuctionHouseUI.lua",
         "scope": "account",
         "addon": "Blizzard_AuctionHouseUI",
         "blizzard": false,
         "backup": false,
-        "account": "90000001#6",
+        "account": "<ACCOUNT>",
         "realm_folder": null,
         "character_folder": null,
         "size": 2360,
@@ -51,12 +51,12 @@
         "entry_id": "account-savedvariables"
       },
       {
-        "path": "WTF/Account/90000001#6/SavedVariables/Blizzard_GamepadSmartNavigation.lua",
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/Blizzard_GamepadSmartNavigation.lua",
         "scope": "account",
         "addon": "Blizzard_GamepadSmartNavigation",
         "blizzard": false,
         "backup": false,
-        "account": "90000001#6",
+        "account": "<ACCOUNT>",
         "realm_folder": null,
         "character_folder": null,
         "size": 37,
@@ -64,12 +64,12 @@
         "entry_id": "account-savedvariables"
       },
       {
-        "path": "WTF/Account/90000001#6/SavedVariables/DBM-Party-Vanilla.lua",
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/DBM-Party-Vanilla.lua",
         "scope": "account",
         "addon": "DBM-Party-Vanilla",
         "blizzard": false,
         "backup": false,
-        "account": "90000001#6",
+        "account": "<ACCOUNT>",
         "realm_folder": null,
         "character_folder": null,
         "size": 19592,
@@ -77,12 +77,12 @@
         "entry_id": "account-savedvariables"
       },
       {
-        "path": "WTF/Account/90000001#6/SavedVariables/DBM-StatusBarTimers.lua",
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/DBM-StatusBarTimers.lua",
         "scope": "account",
         "addon": "DBM-StatusBarTimers",
         "blizzard": false,
         "backup": false,
-        "account": "90000001#6",
+        "account": "<ACCOUNT>",
         "realm_folder": null,
         "character_folder": null,
         "size": 3680,
@@ -90,12 +90,12 @@
         "entry_id": "account-savedvariables"
       },
       {
-        "path": "WTF/Account/90000001#6/SavedVariables/RareScanner.lua",
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/RareScanner.lua",
         "scope": "account",
         "addon": "RareScanner",
         "blizzard": false,
         "backup": false,
-        "account": "90000001#6",
+        "account": "<ACCOUNT>",
         "realm_folder": null,
         "character_folder": null,
         "size": 23,
@@ -103,12 +103,12 @@
         "entry_id": "account-savedvariables"
       },
       {
-        "path": "WTF/Account/90000001#6/SavedVariables/RareScanner.lua.bak",
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/RareScanner.lua.bak",
         "scope": "account",
         "addon": "RareScanner",
         "blizzard": false,
         "backup": true,
-        "account": "90000001#6",
+        "account": "<ACCOUNT>",
         "realm_folder": null,
         "character_folder": null,
         "size": 23,
@@ -116,12 +116,12 @@
         "entry_id": "savedvariables-backup"
       },
       {
-        "path": "WTF/Account/90000001#6/SavedVariables/Syndicator.lua",
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/Syndicator.lua",
         "scope": "account",
         "addon": "Syndicator",
         "blizzard": false,
         "backup": false,
-        "account": "90000001#6",
+        "account": "<ACCOUNT>",
         "realm_folder": null,
         "character_folder": null,
         "size": 14484,
@@ -129,12 +129,12 @@
         "entry_id": "account-savedvariables"
       },
       {
-        "path": "WTF/Account/90000001#6/SavedVariables/WowLab.lua",
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/WowLab.lua",
         "scope": "account",
         "addon": "WowLab",
         "blizzard": false,
         "backup": false,
-        "account": "90000001#6",
+        "account": "<ACCOUNT>",
         "realm_folder": null,
         "character_folder": null,
         "size": 36,

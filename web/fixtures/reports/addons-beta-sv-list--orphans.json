@@ -12,12 +12,12 @@
     "flavor_folder": "_classic_beta_",
     "files": [
       {
-        "path": "WTF/Account/90000001#6/SavedVariables/DBM-Party-Vanilla.lua",
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/DBM-Party-Vanilla.lua",
         "scope": "account",
         "addon": "DBM-Party-Vanilla",
         "blizzard": false,
         "backup": false,
-        "account": "90000001#6",
+        "account": "<ACCOUNT>",
         "realm_folder": null,
         "character_folder": null,
         "size": 19592,
@@ -25,12 +25,12 @@
         "entry_id": "account-savedvariables"
       },
       {
-        "path": "WTF/Account/90000001#6/SavedVariables/DBM-StatusBarTimers.lua",
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/DBM-StatusBarTimers.lua",
         "scope": "account",
         "addon": "DBM-StatusBarTimers",
         "blizzard": false,
         "backup": false,
-        "account": "90000001#6",
+        "account": "<ACCOUNT>",
         "realm_folder": null,
         "character_folder": null,
         "size": 3680,
@@ -38,12 +38,12 @@
         "entry_id": "account-savedvariables"
       },
       {
-        "path": "WTF/Account/90000001#6/SavedVariables/RareScanner.lua",
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/RareScanner.lua",
         "scope": "account",
         "addon": "RareScanner",
         "blizzard": false,
         "backup": false,
-        "account": "90000001#6",
+        "account": "<ACCOUNT>",
         "realm_folder": null,
         "character_folder": null,
         "size": 23,
@@ -51,12 +51,12 @@
         "entry_id": "account-savedvariables"
       },
       {
-        "path": "WTF/Account/90000001#6/SavedVariables/RareScanner.lua.bak",
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/RareScanner.lua.bak",
         "scope": "account",
         "addon": "RareScanner",
         "blizzard": false,
         "backup": true,
-        "account": "90000001#6",
+        "account": "<ACCOUNT>",
         "realm_folder": null,
         "character_folder": null,
         "size": 23,
@@ -64,12 +64,12 @@
         "entry_id": "savedvariables-backup"
       },
       {
-        "path": "WTF/Account/90000001#6/SavedVariables/Syndicator.lua",
+        "path": "WTF/Account/<ACCOUNT>/SavedVariables/Syndicator.lua",
         "scope": "account",
         "addon": "Syndicator",
         "blizzard": false,
         "backup": false,
-        "account": "90000001#6",
+        "account": "<ACCOUNT>",
         "realm_folder": null,
         "character_folder": null,
         "size": 14484,
