@@ -70,7 +70,7 @@ describe("collecting report rows", () => {
     const { reports, unreadable } = collectReports([
       { kind: "char gear", synced_at: "2026-12-01T02:00:00Z", schema_version: "1a85474e845bc5a7", body: gearBody },
       { kind: "char gear", synced_at: "2026-11-01T02:00:00Z", schema_version: "1a85474e845bc5a7", body: {} },
-      { kind: "binds list", synced_at: "2026-12-01T02:00:00Z", body: {} },
+      { kind: "char pvp", synced_at: "2026-12-01T02:00:00Z", body: {} },
       { kind: "char-gear", synced_at: "2026-12-02T02:00:00Z", body: gearBody },
       { kind: "char simc", synced_at: "not a date", body: {} },
       null,

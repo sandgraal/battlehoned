@@ -51,6 +51,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Link href="/me">My matches</Link>
               <Link href="/lookup">Lookup</Link>
               {demo ? <Link href={`/c/${DEMO_CHARACTER}`}>Character</Link> : null}
+              <Link href="/addons">Addons</Link>
               <Link href="/privacy">Privacy</Link>
             </nav>
           </div>

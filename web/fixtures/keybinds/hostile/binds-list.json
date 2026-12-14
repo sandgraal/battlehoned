@@ -1,0 +1,43 @@
+{
+  "type": "report",
+  "kind": "binds list",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "a38fc490fc1274cc",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/bindings-cache.wtf",
+    "scope": "character",
+    "account": "<ACCOUNT>",
+    "character": "1/Sandgraal-Rizzen",
+    "bindings": [
+      {
+        "key": "Q",
+        "action": "MULTIACTIONBAR1BUTTON1",
+        "line": 2
+      },
+      {
+        "key": "E",
+        "action": "SPELL a\u202eb\u0007\r\nc d",
+        "line": 3
+      },
+      {
+        "key": "Ka\u202eb\u0007\r\nc d",
+        "action": "TOGGLEWORLDMAP",
+        "line": 4
+      },
+      {
+        "key": "SHIFT-\u202e",
+        "action": "JUMP",
+        "line": 5
+      }
+    ],
+    "unknown_lines": 0,
+    "notes": [
+      "(the server can replace this file at login when binding sync is on; see wowlab doctor)"
+    ]
+  }
+}
