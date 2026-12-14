@@ -859,6 +859,9 @@ def run_commands(inst: install.Install, sweep: Sweep) -> None:
         # the archives (M25-22).
         sweep.cli("addons", "scan", *fl, "--json")
         sweep.cli("addons", "crashes", *fl, "--json")
+        # Reads the lab-addon's saved errors and resource samples (M25-23).
+        sweep.cli("addons", "errors", *fl, "--json")
+        sweep.cli("addons", "usage", *fl, "--json")
         # Reads only wowlab's own price history (M25-35).
         sweep.cli("market", "history", *fl, "--json")
         # Reads the flavor's QuestieDB and the cached item and zone tables
@@ -1093,6 +1096,8 @@ def run_ui(inst: install.Install, sweep: Sweep) -> None:
                 (["addons", "check"], fl),
                 (["addons", "scan"], fl),
                 (["addons", "crashes"], fl),
+                (["addons", "errors"], fl),
+                (["addons", "usage"], fl),
                 (["cvar", "list"], fl),
                 (["sv", "list"], fl),
                 (["char", "list"], {**fl, "summary": True}),

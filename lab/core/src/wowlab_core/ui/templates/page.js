@@ -8877,6 +8877,7 @@
     }
     if (name === "addons") alone(sourcesSay, () => loadSources());
     if (name === "addons") alone(crashesSay, () => loadCrashes());
+    if (name === "addons") alone(runtimeSay, () => loadRuntime());
     if (name === "gaps") loadGaps();
     if (name === "crew") loadCrew();
     if (name === "lookup") byId("lookup-query").focus();
@@ -14750,6 +14751,175 @@
     byId("fields").addEventListener(event, () => {
       if (pending !== null) clearConfirm();
     });
+  }
+
+  // ─── addon errors and resource use (M25-23) ───
+  // Per flavor the hub's report lists, the `errors` of `addons errors
+  // --json` (every error the lab-addon kept on the characters, grouped by
+  // addon, the most seen first, with the file and line the command found)
+  // and the `usage` of `addons usage --json` (the newest samples, heaviest
+  // first). Read the first time the Addons view is shown, after the crash
+  // reports, one run at a time. Nothing here edits anything.
+
+  const runtime = {
+    asked: null,
+    flavors: [], // per flavor folder: { flavor, errors, usage, error }
+  };
+
+  function runtimeSay(text, isError) {
+    const node = byId("runtime-status");
+    announce(node, text, Boolean(isError));
+    node.classList.toggle("error", Boolean(isError));
+  }
+
+  function loadRuntime() {
+    if (!runtime.asked) {
+      runtime.asked = (async () => {
+        await loadHub();
+        if (!hub.report) {
+          runtime.asked = null;
+          return;
+        }
+        await (crashes.asked || Promise.resolve()).then(undefined, () => undefined);
+        const folders = [...new Set(hub.report.flavors || [])];
+        if (!folders.length) {
+          runtimeSay("wowlab found no flavor folder to read.", false);
+          return;
+        }
+        runtimeSay("Reading the errors and resource use WowLab kept…", false);
+        const read = [];
+        for (const folder of folders) {
+          const errors = await runJson(["addons", "errors"], { flavor: folder }, false, true);
+          const usage = await runJson(["addons", "usage"], { flavor: folder }, false, true);
+          read.push(runtimeRead(folder, errors, usage));
+        }
+        runtime.flavors = read;
+        runtimeSay("", false);
+        drawRuntime();
+      })();
+    }
+    return runtime.asked;
+  }
+
+  function runtimeRead(folder, errorsReply, usageReply) {
+    const errors = errorsReply.data && typeof errorsReply.data === "object" ? errorsReply.data.errors : null;
+    const usage = usageReply.data && typeof usageReply.data === "object" ? usageReply.data.usage : null;
+    const ok = errors && typeof errors === "object" && Array.isArray(errors.groups) &&
+      usage && typeof usage === "object" && Array.isArray(usage.addons);
+    if (!ok) {
+      const reply = !errors ? errorsReply : usageReply;
+      return {
+        flavor: folder, errors: null, usage: null,
+        error: reply.error ? shown(reply.error) : "wowlab addons errors or usage printed something this page does not know.",
+      };
+    }
+    return { flavor: folder, errors, usage, error: "" };
+  }
+
+  function runtimeWhen(seconds) {
+    const n = hubNum(seconds);
+    return n === null ? "an unknown time" : new Date(n * 1000).toLocaleString();
+  }
+
+  // One error: how many times, where, the message's first line; the stack below, folded.
+  function runtimeError(error) {
+    const item = make("li");
+    item.className = "crashes-item";
+    const where = hubStr(error.file) ? visible(error.file) + ":" + (hubNum(error.line) ?? "?") : "no file named";
+    item.appendChild(make("strong", grouped(hubNum(error.count) || 0) + "x " + where));
+    const message = hubStr(error.message) || "";
+    item.appendChild(make("span", " " + visible(message.split("\n")[0])));
+    const chars = Array.isArray(error.characters) ? error.characters.filter((c) => typeof c === "string") : [];
+    crashesLine(item, "crashes-file", "last seen " + runtimeWhen(error.last_seen) +
+      (chars.length ? ", on " + chars.map(visible).join(", ") : "") +
+      (error.clipped ? "; cut to WowLab's limit" : ""));
+    if (hubStr(error.stack)) {
+      const fold = make("details");
+      fold.appendChild(make("summary", "Stack"));
+      const pre = make("pre", error.stack.split("\n").map(visible).join("\n"));
+      pre.className = "runtime-stack";
+      fold.appendChild(pre);
+      item.appendChild(fold);
+    }
+    return item;
+  }
+
+  function runtimeGroup(group) {
+    const item = make("li");
+    const name = hubStr(group.addon) ? visible(group.addon) : "The game's own code (no addon named)";
+    item.appendChild(make("strong", name + ": " + grouped(hubNum(group.count) || 0)));
+    const list = make("ul");
+    list.className = "crashes-list";
+    list.replaceChildren(...objects(group.errors).map(runtimeError));
+    item.appendChild(list);
+    return item;
+  }
+
+  function runtimeKib(n) {
+    return n >= 1024 ? (n / 1024).toFixed(1) + " MiB" : grouped(n) + " KiB";
+  }
+
+  function runtimeBlocks(read, several) {
+    const errorsBox = make("li");
+    const usageBox = make("li");
+    if (several) {
+      errorsBox.appendChild(make("h4", visible(read.flavor)));
+      usageBox.appendChild(make("h4", visible(read.flavor)));
+    }
+    if (read.error) {
+      crashesLine(errorsBox, "crashes-error", read.error);
+      return [errorsBox, usageBox];
+    }
+    const groups = objects(read.errors.groups);
+    const records = objects(read.errors.records);
+    if (!groups.length) {
+      const kept = records.some((r) => r.state === "kept");
+      crashesLine(errorsBox, "crashes-clear", kept ? "No addon errors kept."
+        : "No character's saved data holds addon errors yet. wowlab addon install lab updates the WowLab addon; then play, and log out or type /reload.");
+    } else {
+      const list = make("ul");
+      list.className = "crashes-list";
+      list.replaceChildren(...groups.map(runtimeGroup));
+      errorsBox.appendChild(list);
+    }
+    for (const r of records) {
+      if (r.state === "kept" && hubStr(r.handler) && r.handler !== "chained") {
+        crashesLine(errorsBox, "crashes-clear", visible(r.character) + ": WowLab's error handler was " +
+          ({ refused: "refused: another addon keeps it to itself", replaced: "replaced later by another addon's",
+            missing: "not available in this game", "not set": "not set (paused)" }[r.handler] || "not set") + ".");
+      }
+    }
+    const usage = read.usage;
+    const rows = objects(usage.addons);
+    if (!rows.length) {
+      crashesLine(usageBox, "crashes-clear", usage.on
+        ? "Sampling is on; the game writes the samples at the next logout or /reload."
+        : "No samples kept. Type /wowlab resources on in the game, play a few minutes out of combat, and log out or type /reload.");
+    } else {
+      crashesLine(usageBox, "crashes-file", grouped(hubNum(usage.samples) || 0) + " samples on " +
+        visible(hubStr(usage.character) || "") + ", to " + runtimeWhen(usage.last_at) +
+        (usage.cpu === "on" ? "" : "; CPU not sampled: the game's scriptProfile setting was off."));
+      const list = make("ul");
+      list.className = "crashes-list";
+      list.replaceChildren(...rows.map((row) => {
+        const item = make("li");
+        item.className = "crashes-item";
+        item.appendChild(make("strong", visible(hubStr(row.name) || "")));
+        const cpu = hubNum(row.cpu_ms_per_minute);
+        item.appendChild(make("span", " " + runtimeKib(hubNum(row.kib) || 0) + " (peak " +
+          runtimeKib(hubNum(row.peak_kib) || 0) + ")" + (cpu === null ? "" : ", CPU " + cpu + " ms a minute")));
+        return item;
+      }));
+      usageBox.appendChild(list);
+    }
+    return [errorsBox, usageBox];
+  }
+
+  function drawRuntime() {
+    const several = runtime.flavors.length > 1;
+    const blocks = runtime.flavors.map((r) => runtimeBlocks(r, several));
+    byId("runtime-errors").replaceChildren(...blocks.map((b) => b[0]));
+    byId("runtime-usage").replaceChildren(...blocks.map((b) => b[1]));
   }
 
   // ─── share strings (M22-19) ───

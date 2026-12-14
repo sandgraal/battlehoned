@@ -178,6 +178,8 @@ __all__ = [
     "ActionBars",
     "ActionBarsV5",
     "ActionSlot",
+    "AddonError",
+    "AddonUsage",
     "AllCharacters",
     "ApiProbe",
     "Binding",
@@ -198,6 +200,7 @@ __all__ = [
     "Customization",
     "CustomizationImport",
     "CustomizationV2",
+    "Errors",
     "FolderFacts",
     "Gathered",
     "GearSlotV5",
@@ -213,6 +216,7 @@ __all__ = [
     "NoCustomizationError",
     "NotLookedAt",
     "Place",
+    "Resources",
     "Spellbook",
     "SpellbookItem",
     "SpellbookLine",
@@ -274,6 +278,9 @@ SECTION_KEYS: tuple[str, ...] = (
     "macros",
     # Schema 5 (M20-19): the combat-log switch.
     "combatlog",
+    # Schema 5 (M25-23): addon errors and resource use.
+    "errors",
+    "resources",
 )
 
 # The addon's absent reason for a section in the skip list (Core.lua).
@@ -1821,6 +1828,125 @@ class CombatLog(_Section):
     refused_in_combat: Count | None = None
 
 
+# ─── addon errors and resource use (M25-23, ADR-0047) ────────────────────────
+
+# The bounds Diagnostics.lua keeps (ADR-0047): at most 200 distinct errors, a
+# message cut at 2048 bytes and a stack at 4096; at most 60 samples of at most
+# 200 addons. A cut can split a UTF-8 character, so the text an error holds
+# is repaired here rather than refused (`_error_text`); a file over a bound
+# is refused, since the addon cannot have written it.
+ERROR_LIMIT = 200
+ERROR_MESSAGE_LIMIT = 2048
+ERROR_STACK_LIMIT = 4096
+ADDON_FOLDER_LIMIT = 64
+SAMPLE_LIMIT = 60
+SAMPLED_ADDON_LIMIT = 200
+ERROR_HANDLER_STATES: tuple[str, ...] = ("chained", "refused", "replaced", "missing", "not set")
+_ERROR_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ud800-\udfff]")
+
+
+def _error_text(limit: int) -> Callable[[Any], Any]:
+    """An error's message or stack as the client gave it, cut by the addon:
+    any text of 1 to `limit` characters. A character the addon's byte cut
+    split (a lone surrogate from `luadata`) and a control character other
+    than a line break or tab become U+FFFD, so the text always encodes and
+    prints; nothing else is changed."""
+
+    def repair(value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        if not 0 < len(value) <= limit:
+            raise ValueError(f"the text is not 1 to {limit} characters")
+        return _ERROR_CONTROL.sub("\ufffd", value)
+
+    return repair
+
+
+ErrorMessage = Annotated[str, BeforeValidator(_error_text(ERROR_MESSAGE_LIMIT))]
+ErrorStack = Annotated[str, BeforeValidator(_error_text(ERROR_STACK_LIMIT))]
+# An addon folder name as an error's path or GetAddOnInfo names it.
+AddonFolder = Annotated[str, StringConstraints(pattern=r"^[^\x00-\x1f\x7f-\x9f/\\:]{1,64}$")]
+
+
+class AddonError(_Record):
+    """One distinct error the lab-addon kept (`errors.list`): the message
+    and stack as the client gave them (cut at the bounds; `clipped` when
+    either was cut), the addon folder the message (or else the stack)
+    names, how many times it was seen, and `time()` when it was first and
+    last seen."""
+
+    message: ErrorMessage
+    stack: ErrorStack | None = None
+    addon: AddonFolder | None = None
+    count: Annotated[int, Field(ge=1, le=INT_BOUND)]
+    first_seen: Int | None = None
+    last_seen: Int | None = None
+    clipped: bool | None = None
+
+
+class Errors(_Section):
+    """`errors` (M25-23, ADR-0047): the Lua errors the client's error
+    handler saw, kept by the lab-addon. `handler`: what setting wowlab's
+    handler did this session: `chained` (set; the one it replaced is still
+    called), `refused` (another addon keeps the handler to itself),
+    `replaced` (another addon set its own later), `missing` (the client
+    gave none), `not set` (paused). `paused`: `/wowlab errors off`. `seen`
+    counts every error that reached it, `dropped` the distinct ones dropped
+    at the cap (the one seen longest ago first), `missed` those not queued
+    because its queue was full, `secret` those not kept because the error
+    was a secret value; each kept across sessions until `/wowlab errors
+    clear`."""
+
+    handler: Literal["chained", "refused", "replaced", "missing", "not set"] | None = None
+    paused: bool | None = None
+    cleared: bool | None = None
+    seen: Count | None = None
+    dropped: Count | None = None
+    missed: Count | None = None
+    secret: Count | None = None
+    list_: Annotated[Lst[AddonError], Field(max_length=ERROR_LIMIT)] = Field(
+        alias="list", default_factory=list
+    )
+
+
+class AddonUsage(_Record):
+    """One addon's samples in `resources.addons`: memory in KiB and, where
+    `scriptProfile` was on, CPU in milliseconds since the UI loaded, each
+    value the samples' last ones, aligned to the end of `sampled_at`."""
+
+    name: AddonFolder
+    kib: Annotated[Lst[Count], Field(max_length=SAMPLE_LIMIT)]
+    cpu_ms: Annotated[Lst[Count], Field(max_length=SAMPLE_LIMIT)] | None = None
+
+
+class Resources(_Section):
+    """`resources` (M25-23, ADR-0047): per-addon memory, and CPU where the
+    `scriptProfile` setting was already on (`cpu`), sampled by the
+    lab-addon at most once a minute out of combat while `on`. `sampled_at`
+    holds `time()` of each sample of the session that wrote it (at most 60,
+    oldest dropped); `carried` when no sample was taken in that session and
+    these are the one before's; `dormant` when the client could not be
+    asked."""
+
+    on: bool
+    cpu: Literal["on", "off"] | None = None
+    carried: bool | None = None
+    dormant: Reason | None = None
+    sampled_at: Annotated[Lst[Int], Field(max_length=SAMPLE_LIMIT)] | None = None
+    addons: Annotated[Lst[AddonUsage], Field(max_length=SAMPLED_ADDON_LIMIT)] | None = None
+
+    reason_fields: ClassVar[tuple[str, ...]] = ("dormant",)
+    dormant_clipped: ClippedReason | None = None
+
+    @model_validator(mode="after")
+    def _aligned(self) -> Self:
+        times = len(self.sampled_at or [])
+        for row in self.addons or []:
+            if len(row.kib) > times or len(row.cpu_ms or []) > times:
+                raise ValueError("an addon holds more samples than the record's sample times")
+        return self
+
+
 class Gathered(_Record):
     """One entry of `gathered`: a section key and `time()` at its last
     gather in the session that wrote the file. `at_logout` (M20-17): True
@@ -1888,6 +2014,14 @@ class CharDBV5(CharDBV4):
     # M20-19: from a lab-addon with the combat-log switch; absent before it.
     combatlog: (
         Annotated[Annotated[CombatLog, Tag(_P)] | Annotated[AbsentSection, Tag(_A)], _SPLIT] | None
+    ) = None
+    # M25-23: from a lab-addon with addon errors and resource use; absent
+    # before it, so every older record reads as before.
+    errors: (
+        Annotated[Annotated[Errors, Tag(_P)] | Annotated[AbsentSection, Tag(_A)], _SPLIT] | None
+    ) = None
+    resources: (
+        Annotated[Annotated[Resources, Tag(_P)] | Annotated[AbsentSection, Tag(_A)], _SPLIT] | None
     ) = None
 
 

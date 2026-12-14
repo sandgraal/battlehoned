@@ -1553,6 +1553,17 @@ PLUMBING_STORES: dict[tuple[str, str, str], str] = {
         'ns.On("ADDON_LOADED")',
         "ns . state [ section . key ] = record",
     ): "a carry result, checked as a table (test_every_gather_and_carry_returns_checked_values)",
+    # M25-23: the error queue (never saved; the errors gather keeps each
+    # value only after checking its type) and the gather's dedupe index.
+    ("Diagnostics.lua", "queue", "last [ 5 ] = now"): "the time of a queued error's last repeat",
+    ("Diagnostics.lua", "queue", "{} = text"): "a cut copy of the error's message, queued",
+    ("Diagnostics.lua", "queue", "{} = trace"): "a cut copy of the error's stack, queued",
+    ("Diagnostics.lua", "queue", "{} = now"): "the time the error was first seen, queued",
+    (
+        "Diagnostics.lua",
+        "remember",
+        'stacks [ entry . stack or "" ] = entry',
+    ): "the dedupe index of the kept errors, by message and stack; never saved",
 }
 
 
@@ -1691,6 +1702,14 @@ class _Flow:
             and [x.text for x in t[head - 6 : head - 2]] == ["ns", ".", "On", "("]
         ):
             return f'ns.On("{t[head - 2].text}")'
+        # M25-23: the error handler Diagnostics.lua hands to the client.
+        if head >= 4 and [x.text for x in t[head - 4 : head]] == [
+            "pcall",
+            "(",
+            "seterrorhandler",
+            ",",
+        ]:
+            return "seterrorhandler(handler)"
         return f"function@{t[head].line}"
 
     def function_at(self, i: int) -> _Block | None:
@@ -2801,6 +2820,9 @@ def test_skip_section_keys_are_the_plan_keys() -> None:
         "macros",
         # Schema 5 (M20-19): the combat-log switch.
         "combatlog",
+        # Schema 5 (M25-23): addon errors and resource use.
+        "errors",
+        "resources",
     }
 
 
@@ -3793,6 +3815,38 @@ SECTIONLESS_API: dict[tuple[str, str, str], tuple[dict[str, int], str]] = {
         "the gather's race id, and the PLAYER_ENTERING_WORLD check that drops a carried "
         "record made for another race",
     ),
+    # M25-23 (ADR-0047): the error handler, handed to the client by the errors
+    # section's gather (HANDED_ON). The client calls it on every Lua error, so
+    # it runs outside every section: it reads only the error, the stack and
+    # the clock, queues them (never saved; the gather checks and keeps them),
+    # and always calls the handler it replaced with the same arguments. It
+    # queues nothing once the section is switched off or paused.
+    ("Diagnostics.lua", "seterrorhandler(handler)", "..."): (
+        {"value": 2},
+        "the error and the rest of the handler's arguments: the first taken as the message, "
+        "all passed unchanged to the handler this one replaced",
+    ),
+    ("Diagnostics.lua", "seterrorhandler(handler)", "debugstack"): (
+        {"test": 1, "call": 1},
+        "the stack where the error was raised",
+    ),
+    ("Diagnostics.lua", "queue", "message"): (
+        {"test": 1, "value": 1},
+        "the error: tested as text, then cut",
+    ),
+    ("Diagnostics.lua", "queue", "time"): ({"call": 1}, "when the error was seen"),
+    ("Diagnostics.lua", "queue", "pending"): (
+        {"test": 3, "value": 2},
+        "the queue: its last entry, its length, and the new entry (bounded, never saved)",
+    ),
+    ("Diagnostics.lua", "queue", "missed"): (
+        {"store": 1, "value": 1},
+        "errors not queued because the queue was full",
+    ),
+    ("Diagnostics.lua", "seterrorhandler(handler)", "previous"): (
+        {"test": 1, "call": 1},
+        "the handler this one replaced, always called with the same arguments",
+    ),
 }
 
 # Each named function that holds a SECTIONLESS_API reference, with the only
@@ -3815,6 +3869,8 @@ SECTIONLESS_CALLERS: dict[tuple[str, str], dict[tuple[str, str], int]] = {
     },
     ("Core.lua", "startFirstPass"): {("Core.lua", 'ns.On("PLAYER_ENTERING_WORLD")'): 1},
     ("Core.lua", "clientInfo"): {("Core.lua", "ns.Write"): 1},
+    # M25-23: called only by the error handler.
+    ("Diagnostics.lua", "queue"): {("Diagnostics.lua", "seterrorhandler(handler)"): 1},
     # M20-13: `gather` and `ns.Write` read the clock (SECTIONLESS_API).
     ("Core.lua", "gather"): {
         ("Core.lua", "gatherDirty"): 1,
@@ -3895,6 +3951,22 @@ HANDED_ON: dict[tuple[str, str, str], str] = {
     ("Core.lua", "ns.Wake", "timerAfter ( seconds , function ( ) wake ( key , event ) end )"): (
         "a timer that runs `wake`: the immediate section's gather, through `gather`, which "
         "returns at once for a section switched off"
+    ),
+    # M25-23 (ADR-0047): the errors section sets the client's error handler,
+    # once a session. The handler outlives `/wowlab skip errors`, since a
+    # handler another addon chained after it cannot be taken back; it then
+    # queues nothing (`queue` returns once ns.state.errors is not the live
+    # record) and only hands each error on to the handler it replaced.
+    (
+        "Diagnostics.lua",
+        "install",
+        "pcall ( seterrorhandler , function ( ... ) local stack = nil "
+        'if type ( debugstack ) == "function" then '
+        "local okStack , trace = pcall ( debugstack , 2 ) if okStack then stack = trace end end "
+        "queue ( ( ... ) , stack ) if previous then return previous ( ... ) end end )",
+    ): (
+        "the error handler: queues the error (queue cannot raise) and always calls the handler it "
+        "replaced; queues nothing once the section is switched off or paused"
     ),
 }
 
@@ -8272,6 +8344,7 @@ _NOT_CREW = (
     "Actions.lua",
     "Identity.lua",
     "CombatLog.lua",
+    "Diagnostics.lua",
     "crew.lua",
     "CREW.lua",
     "Crew.LUA",
@@ -9314,6 +9387,10 @@ _M20_13_IMMEDIATE = ("Customization.lua", "customization")
 # a log it turned off for idling back on, nothing else) is pinned in
 # tests/addon/test_m20_19_combatlog.py.
 _M20_19_IMMEDIATE = ("CombatLog.lua", "combatlog")
+# M25-23 (ADR-0047): the error handler is set, and its queue read, on the
+# event itself (entering the world, the end of a fight, logout); the
+# resource sampler asks for its own timer the same way.
+_M25_23_IMMEDIATE = (("Diagnostics.lua", "errors"), ("Diagnostics.lua", "resources"))
 
 
 def _m20_13_immediate_keys(path: Path) -> list[str]:
@@ -9343,10 +9420,10 @@ def _m20_13_immediate_keys(path: Path) -> list[str]:
 
 def _m20_13_immediate_problems(path: Path) -> list[str]:
     return [
-        f"{path.name}: section {key} is immediate; only the barber-shop section and the "
-        "combat-log switch may be"
+        f"{path.name}: section {key} is immediate; only the barber-shop section, the "
+        "combat-log switch and the addon errors and resource use may be"
         for key in _m20_13_immediate_keys(path)
-        if (path.name, key) not in (_M20_13_IMMEDIATE, _M20_19_IMMEDIATE)
+        if (path.name, key) not in (_M20_13_IMMEDIATE, _M20_19_IMMEDIATE, *_M25_23_IMMEDIATE)
     ]
 
 
