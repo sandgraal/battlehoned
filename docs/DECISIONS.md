@@ -126,6 +126,8 @@ ADR-0001 to ADR-0011 and ADR-0015 to ADR-0018 belonged to Bronze, retired 2026-0
 
 **Amended by (2026-12-01, ADR-0049; accepted):** `wowlab mcp` hands the player's own data to the player's own Claude Code over stdio, on ADR-0049's terms (no socket, a call log, the crew switch); Claude Code then sends it to its model provider at the player's choice.
 
+**Superseded in part by ADR-0050 (accepted 2026-12-13):** "never deployed as a service", "never uploads anything it reads", and "no accounts, no authentication, no hosting, no telemetry" no longer bind. On ADR-0050's terms, wowlab has a public site, Battle.net accounts, opt-in sync of the player's own data, and one cookieless page counter. The scrub rules and the link amendments stand.
+
 ---
 
 ## ADR-0020 — The core is a flavor-agnostic Python package in the uv workspace
@@ -367,6 +369,8 @@ The decision itself is unchanged. This amendment only stages it, so that the fir
 
 *Dated note 2026-12-07 (conductor decision, owner informed in session; built in M25-19, #834):* `binds coach` and `macros fix` take a proposal as text (`--proposal TEXT`) besides a file (`--apply PROPOSAL`, a path). The UI may drive a keybind or macro write only through the text form, run as a plan and then Confirm: the confirm token binds the argv that carries the text, and the plan's `target_sha256` pins the bytes. `apply` stays refused from the UI; no file path is ever taken from the page.
 
+**Superseded in part by ADR-0050 (accepted 2026-12-13):** `wowlab ui` is frozen at the M25 release and gets fixes only. The site of ADR-0050 replaces it as the main interface.
+
 ---
 
 ## ADR-0030 — Languages: one per purpose, each admitted by an ADR
@@ -468,6 +472,8 @@ Consequences: a release grows by two downloads of tens of megabytes each, and th
 **Amendment (2026-11-30; Accepted 2026-11-30 — owner decision in session: "drop both apps and ship PyPI only"; the status edit was made by the conductor on the owner's explicit instruction):** the 2026-11-12 amendment is withdrawn. Releases carry the wheel, the sdist and `SHA256SUMS` on GitHub, and the same wheel and sdist on PyPI, and nothing else. There is no macOS app and no Windows binary. Why: wowlab is unannounced and used by the owner, who installs from PyPI. Before v0.5.0, the Mac zip was downloaded 6 to 13 times a release. Each release spent build, smoke-test and attach jobs on it, plus docs and test pins that followed its text. The removal covers `packaging/`, `.github/workflows/macos-app.yml` and `windows-app.yml`, the app jobs in `release.yml`, the PyInstaller dependency group, `tests/packaging/`, and the app helper scripts, and the app text in the README, `INSTALL.md`, `docs/LAB_PLAN.md`, `docs/DATA_SOURCES.md` and the release-notes template (ticket M22-31). The suites that run the Lab on macOS (`macos.yml`) and the paused Windows suite are not app builds and are unchanged. Unchanged: no installer, no auto-update, the trust model, and L1 to L8. Bringing an app back needs a new amendment; the removed files stay in the history.
 
 **Amended by (2026-12-01, ADR-0043; accepted with it on 2026-12-01):** the Lab may download addon archives from GitHub, Wago and CurseForge on the player's click, sending the player's key and the ids of the addons asked about. Nothing is uploaded; the trust model's other terms stand.
+
+**Superseded in part by ADR-0050 (accepted 2026-12-13):** "no hosting, no service, no accounts" and "nothing read from an install is ever uploaded" no longer bind, on ADR-0050's terms. The tagged-release install and the trust model for the local tool stand.
 
 ---
 
@@ -995,6 +1001,8 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - Decision 1: the `simc` path is set **in a terminal only**. The UI refuses `char simc --set-path`, as it refuses `art key set`, so the page can never choose a program to run. The path must be a regular file outside any install.
 - New decision 4, simc's own writes stay out of the install: simc runs with its working directory under the user data directory. Every output option (`output=`, `html=`, `json2=`, `save=` and any other that names a file) is set only by wowlab, to a path in that directory. The profile writer refuses or escapes a newline, `=` at the start of a line, or any control character in a string read from the install (character, realm, item names), so no such string can add an option (L1).
 
+**Superseded by ADR-0050 (accepted 2026-12-13):** wowlab stops building toward running simc-forever and links to WoWSims Forever instead. `char simc`'s profile export stays usable and gets no new tickets.
+
 ## ADR-0049 — lab-mcp: the player's own Claude Code may read the player's data through a local MCP server
 
 **Status:** Accepted (2026-12-01). Drafted by the conductor for M25-40, from the owner's pick of lab-mcp from the ideas menu on 2026-12-01. Owner decision in session ("Accept ADR-0049"); the conductor made the status edit on the owner's explicit instruction.
@@ -1016,7 +1024,7 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 
 ## ADR-0050 — wowlab becomes a battleground companion: a public site, a background companion, and the addon
 
-**Status:** Proposed (2026-12-13, reshaped the same day). Drafted by the conductor from two inputs. The first is the owner's answers in session on 2026-12-13. The second is the independent product review the owner asked for, `docs/handoffs/product-reckoning-2026-12-13.md`, whose direction the owner chose in session ("Reshape it"). The owner accepts or changes it; no agent does.
+**Status:** Accepted (2026-12-13; proposed and reshaped the same day). Accepted 2026-12-13: owner decision in session ("Accept both"). The conductor made the status edit on the owner's explicit instruction. Drafted by the conductor from two inputs. The first is the owner's answers in session on 2026-12-13. The second is the independent product review the owner asked for, `docs/handoffs/product-reckoning-2026-12-13.md`, whose direction the owner chose in session ("Reshape it").
 
 **Supersedes (in part):**
 - **ADR-0019:** "never deployed as a service", "never uploads anything it reads", and "No accounts, no authentication, no hosting, … no telemetry" in its Consequences. Its scrub rules for the repository, and every amendment about links, stand.
@@ -1125,7 +1133,7 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`
 
-**Status:** Proposed (2026-12-13). Drafted by the conductor from the owner's pick in session on 2026-12-13 ("TypeScript + Next.js"). The owner accepts or changes it.
+**Status:** Accepted (2026-12-13; proposed the same day). Accepted 2026-12-13: owner decision in session ("Accept both"). The conductor made the status edit on the owner's explicit instruction. Drafted by the conductor from the owner's pick in session on 2026-12-13 ("TypeScript + Next.js").
 
 **Context:** ADR-0030 admits each language with its purpose, its one place, how it is verified and what it may not do. It names npm, bundlers and compilers as things that need an ADR. The web app of ADR-0050 runs on Vercel, signs in with Battle.net and stores data in Supabase. All three have first-class TypeScript support, and Python on Vercel is a second-class runtime.
 

@@ -8841,7 +8841,7 @@ older wording of §6.10 resolves there.*
 
 ## M26 — The battleground companion
 
-Owner decision, 2026-12-10, reshaped 2026-12-13 (proposed ADR-0050, ADR-0051; [product review](handoffs/product-reckoning-2026-12-13.md)). M25 ships as the local release. M26 builds the battleground companion for Forever:
+Owner decision, 2026-12-10, reshaped 2026-12-13 (ADR-0050 and ADR-0051, accepted 2026-12-13; [product review](handoffs/product-reckoning-2026-12-13.md)). M25 ships as the local release. M26 builds the battleground companion for Forever:
 - a public site that replaces the local UI;
 - a background companion that recaps every match from the combat log;
 - the lab-addon.

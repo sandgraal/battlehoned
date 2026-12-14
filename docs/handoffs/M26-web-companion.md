@@ -1,13 +1,13 @@
 # M26: the battleground companion
 
-Owner direction, 2026-12-10. Reshaped on 2026-12-13 by the owner's answers in session and the independent product review the owner asked for ([product-reckoning-2026-12-13.md](product-reckoning-2026-12-13.md)). Both are recorded in proposed ADR-0050 and ADR-0051.
+Owner direction, 2026-12-10. Reshaped on 2026-12-13 by the owner's answers in session and the independent product review the owner asked for ([product-reckoning-2026-12-13.md](product-reckoning-2026-12-13.md)). Both are recorded in ADR-0050 and ADR-0051, accepted by the owner on 2026-12-13.
 
 **What it is:** "The battleground companion for Forever: every match you play, recapped automatically; your bracket gear gap; your rivals." It has three parts:
 - a public site (Vercel, Supabase, Next.js under `web/`), whose name contains neither "WoW" nor "Warcraft";
 - a background companion, run by double-click and Windows first, that tails the combat log and syncs summaries;
 - the lab-addon.
 
-The local `wowlab ui` is frozen at the M25 release. Nothing below starts until the owner accepts both ADRs and the `AGENTS.md` amendment they need.
+The local `wowlab ui` is frozen at the M25 release.
 
 **One rule until the day-90 numbers are met:** no ticket that is not in the core loop (ADR-0050, decision 2).
 
