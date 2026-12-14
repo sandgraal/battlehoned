@@ -515,6 +515,24 @@
           ],
           "not_scanned": [],
           "walk_incomplete": false
+        },
+        {
+          "name": "Questie",
+          "files_scanned": 0,
+          "bytes_scanned": 0,
+          "counts": {
+            "toc_file_missing": 1
+          },
+          "flags": [
+            {
+              "kind": "toc_file_missing",
+              "file": "Questie.toc",
+              "line": 4,
+              "detail": "names Questie.lua, which is not in the folder"
+            }
+          ],
+          "not_scanned": [],
+          "walk_incomplete": false
         }
       ],
       "api": {

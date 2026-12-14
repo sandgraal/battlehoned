@@ -366,7 +366,7 @@ def test_schema_file_names_its_generator() -> None:
 
 
 def _report_fixture(kind: str) -> dict[str, Any]:
-    path = REPORT_FIXTURES / (kind.replace(" ", "-") + ".json")
+    path = REPORT_FIXTURES / (kind.replace(" --", "--").replace(" ", "-") + ".json")
     return json.loads(path.read_text(encoding="utf-8"))  # type: ignore[no-any-return]
 
 

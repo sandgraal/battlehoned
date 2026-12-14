@@ -9,7 +9,7 @@
   "schema_version": "83cc3c9a1ca97ecd",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
-    "store": "<HOME>/wowlab/market/prices.json",
+    "store": "<path>",
     "asked": [],
     "not_found": [],
     "days": 60,

@@ -15,7 +15,9 @@ an account folder or a token. It has four shapes:
   opted into and the items.
 
 A report is the command's own `--json` output, checked against the command's
-own model (`report_model`), with every account-level identifier replaced
+own model (`report_model`), with every absolute path rewritten (`PathSanitizer`:
+install-relative inside the install, `<path>` elsewhere; ADR-0050 decision 6)
+and every account-level identifier replaced
 (`make_report_item`; ADR-0032 as amended 2026-11-23: account folders, email
 addresses, BattleTags, GUIDs, the home folder and the login name; character,
 realm and guild names stay). Only the commands in `REPORT_MODELS` are
@@ -40,10 +42,13 @@ the network.
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import hashlib
 import json
-from collections.abc import Callable, Mapping
+import os
+import re
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Annotated, Any, Final, Literal, get_args
 
@@ -60,7 +65,10 @@ from pydantic import (
 from wowlab_core import redact
 
 __all__ = [
+    "ABSOLUTE_PATH_RE",
+    "INSTALL",
     "MAX_REPORT_BYTES",
+    "PATH",
     "PRIVATE",
     "REPORT_KINDS",
     "REPORT_MODELS",
@@ -73,6 +81,7 @@ __all__ = [
     "Killer",
     "MatchSummary",
     "OpponentRecord",
+    "PathSanitizer",
     "PlayerFigures",
     "ReportItem",
     "ReportKind",
@@ -130,6 +139,10 @@ ReportKind = Literal[
     "addons check",
     "addons scan",
     "addons crashes",
+    "addons updates",
+    "sv list",
+    "sv list --orphans",
+    "sv list --unreadable",
     "log practice-trends",
     "market history",
     "state plan",
@@ -138,7 +151,14 @@ ReportKind = Literal[
 ]
 """The read commands whose `--json` report may be synced (M26-11), as the
 command is typed after `wowlab`. A closed list: anything else, every `crew`
-command first, is refused."""
+command first, is refused.
+
+`sv list` is three kinds, because its `--orphans` and `--unreadable` cannot
+be combined and each is its own view (the site keeps the latest of each);
+the body's own `orphans` and `unreadable` flags must agree with the kind.
+`addons updates` is the report of a run the player made: a sync sends what
+that run found and never runs the command itself, which is the one that
+asks GitHub (ADR-0043)."""
 
 REPORT_KINDS: Final[tuple[str, ...]] = get_args(ReportKind)
 
@@ -158,6 +178,10 @@ REPORT_MODELS: Final[Mapping[str, str]] = {
     "addons check": "wowlab_core.cli._cmd_addons:AddonsCheckReport",
     "addons scan": "wowlab_core.cli._cmd_addons:AddonsScanReport",
     "addons crashes": "wowlab_core.cli._cmd_addoncrashes:AddonsCrashesReport",
+    "addons updates": "wowlab_core.cli._cmd_addonupdates:AddonsUpdatesReport",
+    "sv list": "wowlab_core.cli._cmd_sv:SvListReport",
+    "sv list --orphans": "wowlab_core.cli._cmd_sv:SvListReport",
+    "sv list --unreadable": "wowlab_core.cli._cmd_sv:SvListReport",
     "log practice-trends": "wowlab_core.cli._cmd_practice:PracticeTrendsReport",
     "market history": "wowlab_core.cli._cmd_market:MarketHistoryReport",
     "state plan": "wowlab_core.cli._cmd_state:StatePlanReport",
@@ -325,6 +349,7 @@ def _report_models() -> dict[str, type[BaseModel]]:
     from wowlab_core.cli import (
         _cmd_addoncrashes,
         _cmd_addons,
+        _cmd_addonupdates,
         _cmd_binds,
         _cmd_char,
         _cmd_charpvp,
@@ -335,6 +360,7 @@ def _report_models() -> dict[str, type[BaseModel]]:
         _cmd_practice,
         _cmd_snap,
         _cmd_state,
+        _cmd_sv,
         _cmd_talents,
     )
 
@@ -354,6 +380,10 @@ def _report_models() -> dict[str, type[BaseModel]]:
         "addons check": _cmd_addons.AddonsCheckReport,
         "addons scan": _cmd_addons.AddonsScanReport,
         "addons crashes": _cmd_addoncrashes.AddonsCrashesReport,
+        "addons updates": _cmd_addonupdates.AddonsUpdatesReport,
+        "sv list": _cmd_sv.SvListReport,
+        "sv list --orphans": _cmd_sv.SvListReport,
+        "sv list --unreadable": _cmd_sv.SvListReport,
         "log practice-trends": _cmd_practice.PracticeTrendsReport,
         "market history": _cmd_market.MarketHistoryReport,
         "state plan": _cmd_state.StatePlanReport,
@@ -422,6 +452,160 @@ def _first_identifier(value: Any) -> str | None:
     return None
 
 
+# ─── paths (ADR-0050 decision 6: paths are never synced) ──────────────────────
+
+INSTALL = "<install>"
+"""What the install root itself becomes; a path inside it loses the root."""
+PATH = "<path>"
+"""What any other absolute path becomes, the user data directory included."""
+
+# Where a path can start: not inside a word, a URL, a placeholder or another path.
+_PATH_START = r"(?<![\w.:/\\~<>\[\]-])"
+# An absolute path inside text: `/`-rooted with at least two segments (so a
+# macro's `/cast` or `/reload` is not one), `//server/` or `\\server\`, `~/`
+# or `~name/`, or a drive letter. Each runs to whitespace, a quote, a
+# backtick or a bracket.
+_PATH_END = r"[^\s'\"`<>|()\[\]{},;]*"
+ABSOLUTE_PATH_RE = re.compile(
+    _PATH_START
+    + r"(?:"
+    + r"/(?!/)[^\s/'\"`<>|]+/"
+    + r"|//[^\s/'\"`<>|]+/"
+    + r"|\\\\[^\s\\'\"`<>|]+\\"
+    + r"|~[\w.\-]*[/\\]"
+    + r"|[A-Za-z]:[\\/]"
+    + r")"
+    + _PATH_END
+)
+
+
+def _is_whole_path(text: str) -> bool:
+    """`text` starts as an absolute path and is one line: taken as a path
+    whole, spaces included (`C:\\Games\\World of Warcraft\\x`)."""
+    return ABSOLUTE_PATH_RE.match(text) is not None and "\n" not in text
+
+
+def _root_forms(roots: Sequence[str | os.PathLike[str]]) -> list[str]:
+    forms: set[str] = set()
+    for root in roots:
+        text = os.fspath(root).rstrip("/\\")
+        if not text:
+            continue
+        forms.add(text)
+        with contextlib.suppress(OSError, RuntimeError, ValueError):
+            forms.add(os.path.realpath(text).rstrip("/\\"))
+    # /var and /private/var name the same folder on macOS; take both spellings.
+    for form in list(forms):
+        if form.startswith("/private/"):
+            forms.add(form.removeprefix("/private"))
+    return sorted((f for f in forms if f), key=len, reverse=True)
+
+
+class PathSanitizer:
+    """Rewrites every absolute filesystem path in a report (M26-11).
+
+    A path inside a flavor folder becomes relative to it, as the reports
+    already print theirs (`Interface/AddOns/X`, `WTF/...`), and the folder
+    itself its name (`_forever_`); any other path inside the install becomes
+    relative to the install root, and the root itself `<install>`. Any other
+    absolute path becomes `<path>`: first the roots given in `others` (the
+    user data directory, the home folder), each with the rest of its path
+    up to whitespace or a quote, then anything with an absolute path's shape
+    (`ABSOLUTE_PATH_RE`). A string that is a path and nothing else is
+    rewritten whole, spaces included. `/` separates the parts of a
+    rewritten whole path. Every rule leans toward replacing too much, as
+    the redactor does."""
+
+    def __init__(
+        self,
+        install_root: str | os.PathLike[str] | None,
+        *,
+        flavor_folders: Sequence[str] = (),
+        others: Sequence[str | os.PathLike[str]] = (),
+    ) -> None:
+        # Each spelling of a root inside the install, longest first, with
+        # what it becomes: "" for the root (its paths keep the rest), else
+        # the flavor folder's name for a flavor folder.
+        self._inside: list[tuple[str, str | None]] = []
+        if install_root is not None:
+            base = os.fspath(install_root)
+            sep = "\\" if "\\" in base and "/" not in base else "/"
+            for name in flavor_folders:
+                folder = base.rstrip("/\\") + sep + name
+                self._inside += [(f, name) for f in _root_forms([folder])]
+            self._inside += [(f, None) for f in _root_forms([base])]
+        self._inside.sort(key=lambda pair: len(pair[0]), reverse=True)
+        self._others = _root_forms(others)
+        flags = re.IGNORECASE
+        alt = "|".join(re.escape(f) for f, _ in self._inside)
+        self._inside_re = (
+            re.compile(_PATH_START + "(" + alt + r")(?:([/\\])|(?![\w.\-]))", flags)
+            if self._inside
+            else None
+        )
+        others_alt = "|".join(re.escape(f) for f in self._others)
+        self._other_re = (
+            re.compile(_PATH_START + "(?:" + others_alt + r")(?![\w.\-])" + _PATH_END, flags)
+            if self._others
+            else None
+        )
+
+    def _root(self, matched: str) -> str | None:
+        for form, name in self._inside:
+            if form.casefold() == matched.casefold():
+                return name
+        return None
+
+    def _relative(self, text: str) -> str | None:
+        """`text`, a whole path, made relative; None if outside the install."""
+        for form, name in self._inside:
+            if text.casefold() == form.casefold():
+                return name or INSTALL
+            if text[: len(form)].casefold() == form.casefold() and text[len(form)] in "/\\":
+                rest = text[len(form) + 1 :].replace("\\", "/").strip("/")
+                return rest or name or INSTALL
+        return None
+
+    def _inside_sub(self, match: re.Match[str]) -> str:
+        name = self._root(match[1])
+        if match[2]:  # a path inside: the rest stays, relative
+            return ""
+        return name or INSTALL
+
+    def __call__(self, text: str) -> str:
+        whole = text.strip()
+        relative = self._relative(whole) if whole else None
+        if relative is not None:
+            return relative
+        if _is_whole_path(whole) or any(
+            whole.casefold().startswith(f.casefold()) for f in self._others
+        ):
+            return PATH
+        if self._inside_re is not None:
+            text = self._inside_re.sub(self._inside_sub, text)
+        if self._other_re is not None:
+            text = self._other_re.sub(PATH, text)
+        return ABSOLUTE_PATH_RE.sub(PATH, text)
+
+
+def _first_absolute_path(value: Any) -> str | None:
+    if isinstance(value, str):
+        return value if ABSOLUTE_PATH_RE.search(value) else None
+    if isinstance(value, list):
+        for v in value:
+            found = _first_absolute_path(v)
+            if found is not None:
+                return found
+    if isinstance(value, dict):
+        for k, v in value.items():
+            found = _first_absolute_path(k)
+            if found is None:
+                found = _first_absolute_path(v)
+            if found is not None:
+                return found
+    return None
+
+
 class ReportItem(_Model):
     """One allowlisted command's `--json` report for one character (M26-11).
 
@@ -429,6 +613,14 @@ class ReportItem(_Model):
     (`make_report_item`), and must validate against the kind's model.
     The whole item is private to its uploader (`reports` has no public
     view). Build one with `make_report_item`."""
+
+    # An error never shows the body: it is what must not leave the machine.
+    model_config = ConfigDict(
+        frozen=True,
+        extra="forbid",
+        json_schema_serialization_defaults_required=True,
+        hide_input_in_errors=True,
+    )
 
     type: Literal["report"] = "report"
     kind: ReportKind
@@ -446,9 +638,15 @@ class ReportItem(_Model):
             raise ValueError(f"the report is {size} bytes, over {MAX_REPORT_BYTES}")
         # Before the model, whose errors quote the input: the value itself is
         # what must not leave the machine, and is not quoted here either.
+        if _first_absolute_path(self.body) is not None:
+            raise ValueError("the report holds an absolute path; rewrite it first (PathSanitizer)")
         if _first_identifier(self.body) is not None:
             raise ValueError("the report holds an account-level identifier; redact it first")
         report_model(self.kind).model_validate(self.body)
+        if self.kind.startswith("sv list"):
+            want = (self.kind == "sv list --orphans", self.kind == "sv list --unreadable")
+            if (self.body.get("orphans"), self.body.get("unreadable")) != want:
+                raise ValueError(f"the body's orphans and unreadable flags are not {self.kind!r}'s")
         return self
 
 
@@ -458,13 +656,19 @@ def make_report_item(
     body: Mapping[str, Any],
     *,
     replace: Callable[[str], str],
+    paths: Callable[[str], str],
     synced_at: datetime | None = None,
 ) -> ReportItem:
     """A `ReportItem` for `body`, `kind`'s parsed `--json` output, with
-    `replace` run on every string in it first. `replace` is ADR-0032's
-    redactor (`advice.redactor(root)`), built for the install the report
-    was read from, so the account folders are among what it replaces."""
-    redacted = redact_body(dict(body), replace)
+    `paths` and then `replace` run on every string in it, keys included.
+
+    `paths` is a `PathSanitizer` for the install the report was read from
+    (and the user data directory and the home folder as `others`), so no
+    path goes up (ADR-0050 decision 6). It runs first, while the install
+    root is still spelled as it was printed. `replace` is ADR-0032's
+    redactor (`advice.redactor(root)`), so the account folders are among
+    what it replaces."""
+    redacted = redact_body(redact_body(dict(body), paths), replace)
     return ReportItem.model_validate(
         {
             "kind": kind,

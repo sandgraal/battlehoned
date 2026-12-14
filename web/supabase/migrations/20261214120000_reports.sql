@@ -13,7 +13,9 @@
 -- holds the same bounds as wowlab_core.syncpacket.ReportItem: the closed list
 -- of kinds, a 16-hex-digit schema version, an ISO-8601 time with an offset,
 -- and a body that is a JSON object of at most 512 KiB as jsonb text. The
--- crew book has no kind here (ADR-0036; ADR-0050 decision 6). What is inside
+-- crew book has no kind here (ADR-0036; ADR-0050 decision 6), and no path
+-- reaches a body: the client rewrites every absolute path before it sends
+-- (syncpacket.PathSanitizer; decision 6). What is inside
 -- a body is not checked against its model: the client did that, and nothing
 -- in a body reaches anyone but its uploader.
 
@@ -26,7 +28,8 @@ create table public.reports (
     'char show', 'char gear', 'char spells', 'char simc', 'char pvp', 'char history',
     'talents char',
     'binds list', 'binds coach', 'macros list', 'macros check',
-    'addons list', 'addons check', 'addons scan', 'addons crashes',
+    'addons list', 'addons check', 'addons scan', 'addons crashes', 'addons updates',
+    'sv list', 'sv list --orphans', 'sv list --unreadable',
     'log practice-trends',
     'market history',
     'state plan',

@@ -18,6 +18,10 @@ export const REPORT_KINDS = [
   "addons check",
   "addons scan",
   "addons crashes",
+  "addons updates",
+  "sv list",
+  "sv list --orphans",
+  "sv list --unreadable",
   "log practice-trends",
   "market history",
   "state plan",
@@ -44,6 +48,10 @@ export const REPORT_SCHEMA_VERSIONS = {
   "addons check": "11521adc3e7d2854",
   "addons scan": "114989166da77fec",
   "addons crashes": "8a4380df36dfbba9",
+  "addons updates": "0b12c6a6bd7f9b33",
+  "sv list": "c277a92f37de6fe4",
+  "sv list --orphans": "c277a92f37de6fe4",
+  "sv list --unreadable": "c277a92f37de6fe4",
   "log practice-trends": "cd5aa03e2922c2ef",
   "market history": "83cc3c9a1ca97ecd",
   "state plan": "45190d8ca9676194",
@@ -212,6 +220,16 @@ export interface AddonsTxt {
   listed: number;
   unknown_lines: number;
   error: string | null;
+}
+
+/** `wowlab addons updates --json`. */
+export interface AddonsUpdatesReport {
+  flavor_folder: string | null;
+  source: string;
+  key_used: boolean;
+  requests: number;
+  checks: Check[];
+  notes: string[];
 }
 
 /** Whether calls were checked against the client's API documentation. */
@@ -836,6 +854,21 @@ export interface CharacterState {
   enabled: boolean | null;
 }
 
+/** One repository (or one folder with none), and what GitHub said. */
+export interface Check {
+  folders: string[];
+  installed: string[];
+  repo: RepoFound | null;
+  repos_named: string[];
+  other_source: string | null;
+  state: "up_to_date" | "differs" | "unknown" | "no_release" | "not_found" | "rate_limited" | "key_refused" | "refused" | "unavailable" | "not_asked" | "no_source" | "ambiguous";
+  status: number | null;
+  error: string | null;
+  latest: GithubRelease | null;
+  newer_prerelease: GithubRelease | null;
+  releases: GithubRelease[];
+}
+
 /** One macro the rules read, with both length counts. */
 export interface CheckedMacro {
   scope: "account" | "character";
@@ -1433,6 +1466,24 @@ export interface GearUpgrade {
 }
 
 export type GearV5 = unknown;
+
+export interface GithubAsset {
+  name: string;
+  size: number | null;
+  content_type: string | null;
+  download_url: string | null;
+  download_refused: boolean;
+  sha256: string | null;
+}
+
+export interface GithubRelease {
+  tag: string;
+  name: string | null;
+  prerelease: boolean;
+  published_at: string | null;
+  page_url: string | null;
+  assets: GithubAsset[];
+}
 
 /**
  * A target on one number (`metric`), for one spell where the number is
@@ -2153,6 +2204,12 @@ export interface Refusal {
   entry: number | null;
 }
 
+export interface RepoFound {
+  repo: string;
+  found_by: string;
+  directive: string | null;
+}
+
 /**
  * The wowlab that is running and where it runs from (M16-122): the
  * version `wowlab --version` prints, read with no network request.
@@ -2187,6 +2244,20 @@ export interface SavedSession {
   end: string;
   log_patch: string | null;
   numbers: PracticeNumbers;
+}
+
+export interface SavedVariablesFile {
+  path: string;
+  scope: "account" | "character";
+  addon: string | null;
+  blizzard: boolean;
+  backup: boolean;
+  account: string;
+  realm_folder: string | null;
+  character_folder: string | null;
+  size: number;
+  mtime_ns: number;
+  entry_id: string | null;
 }
 
 /**
@@ -2297,6 +2368,27 @@ export interface SubtreeScan {
   link: boolean;
   files: number;
   bytes: number;
+}
+
+/** `wowlab sv list --json`. */
+export interface SvListReport {
+  flavor_folder: string;
+  files: SavedVariablesFile[];
+  notes: string[];
+  orphans: boolean;
+  unreadable: boolean;
+  read_failures: SvReadFailure[];
+}
+
+/** One SavedVariables file `sv list --unreadable` could not read (M16-131). */
+export interface SvReadFailure {
+  path: string;
+  backup: boolean;
+  kind: "refused" | "too_large" | "not_opened";
+  reason: string;
+  line: number | null;
+  column: number | null;
+  detail: string;
 }
 
 export interface SyncCVar {
@@ -2603,6 +2695,10 @@ export interface ReportBodies {
   "addons check": AddonsCheckReport;
   "addons scan": AddonsScanReport;
   "addons crashes": AddonsCrashesReport;
+  "addons updates": AddonsUpdatesReport;
+  "sv list": SvListReport;
+  "sv list --orphans": SvListReport;
+  "sv list --unreadable": SvListReport;
   "log practice-trends": PracticeTrendsReport;
   "market history": MarketHistoryReport;
   "state plan": StatePlanReport;

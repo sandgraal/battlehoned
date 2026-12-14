@@ -155,6 +155,42 @@
               "enabled": true
             }
           ]
+        },
+        {
+          "name": "Questie",
+          "path": "Interface/AddOns/Questie",
+          "blizzard": false,
+          "selection": "single",
+          "tocs": [
+            {
+              "file": "Questie.toc",
+              "error": null,
+              "title": "Questie",
+              "interface": null,
+              "interface_versions": [],
+              "interface_status": "none",
+              "dependencies": [],
+              "load_on_demand": false,
+              "version": "12.15.0",
+              "partial": false
+            }
+          ],
+          "counted_tocs": [
+            "Questie.toc"
+          ],
+          "out_of_date": false,
+          "no_toc_for_client": false,
+          "missing_dependencies": [],
+          "unloadable_dependencies": [],
+          "characters": [
+            {
+              "account": "<ACCOUNT>",
+              "realm_folder": "1",
+              "character_folder": "Sandgraal-Rizzen",
+              "state": "enabled",
+              "enabled": true
+            }
+          ]
         }
       ],
       "addons_txt": [

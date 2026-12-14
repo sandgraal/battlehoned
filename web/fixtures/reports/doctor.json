@@ -9,16 +9,16 @@
   "schema_version": "2275d44ab93d755b",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
-    "install_root": "<HOME>/World of Warcraft",
+    "install_root": "<install>",
     "found_by": "--root",
     "install_error": null,
     "locations": null,
     "wowlab": {
       "version": "0.6.0",
-      "package": "<HOME>/lab/core/src/wowlab_core",
+      "package": "<path>",
       "install": "editable",
-      "location": "<HOME>",
-      "checkout": "<HOME>",
+      "location": "<path>",
+      "checkout": "<path>",
       "checkout_version": "0.6.0",
       "other_checkout": null,
       "other_checkout_version": null
@@ -86,7 +86,7 @@
           "ChrSpecialization",
           "SkillLine"
         ],
-        "names_command": "wowlab names fetch --root '<HOME>/World of Warcraft'",
+        "names_command": "wowlab names fetch --root '<install>'",
         "crew_books": [],
         "crew_databases": [],
         "hotfix_cache": null
@@ -99,7 +99,7 @@
       "error": null
     },
     "store": {
-      "path": "<HOME>/wowlab/store",
+      "path": "<path>",
       "exists": true,
       "snapshots": 1,
       "damaged": [],
@@ -116,10 +116,10 @@
       "key_set": false,
       "key_state": "none",
       "key_safe": null,
-      "key_folder": "<HOME>/Library/Application Support/wowlab/steamgriddb-key",
+      "key_folder": "<path>",
       "key_move": null,
       "key_old_folder": null,
-      "store_path": "<HOME>/wowlab/art",
+      "store_path": "<path>",
       "store_exists": false,
       "store_images": 0,
       "store_bytes": 0,
@@ -132,7 +132,7 @@
         "key": "optional",
         "key_set": false,
         "key_state": "none",
-        "key_folder": "<HOME>/Library/Application Support/wowlab/addon-keys"
+        "key_folder": "<path>"
       }
     ],
     "problems": [],
@@ -144,9 +144,9 @@
         "state": "missing",
         "count": null,
         "newest_mtime_ns": null,
-        "command": "wowlab addon install lab --root '<HOME>/World of Warcraft'",
+        "command": "wowlab addon install lab --root '<install>'",
         "detail": null,
-        "fix": "Close the game, then run `wowlab addon install lab --root '<HOME>/World of Warcraft'`."
+        "fix": "Close the game, then run `wowlab addon install lab --root '<install>'`."
       },
       {
         "item": "characters",
@@ -154,7 +154,7 @@
         "state": "ok",
         "count": 1,
         "newest_mtime_ns": null,
-        "command": "wowlab char list --root '<HOME>/World of Warcraft'",
+        "command": "wowlab char list --root '<install>'",
         "detail": "they are not updated until the lab-addon above is fixed",
         "fix": null
       },

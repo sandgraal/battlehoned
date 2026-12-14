@@ -21,10 +21,17 @@ repository except the output folder:
   `char history` have something to show;
 - runs each command as a player would (`python -P -m wowlab_core ... --json`,
   stdin closed) for the captured character;
-- replaces the account folder, the temporary home and the login name
-  (`advice.redactor`), then this checkout's path with `<HOME>` (a package
-  path names where the checkout lives), and refuses to write a report that
-  still names the account folder, the temporary folder or the checkout.
+- rewrites every absolute path (`syncpacket.PathSanitizer`, ADR-0050
+  decision 6: relative inside the install, `<path>` for the user data
+  directory, the home, this checkout and anything else), then replaces the
+  account folder and the login name (`advice.redactor`), and refuses to
+  write a report that still names the account folder, the temporary
+  folder or the checkout;
+- runs `addons updates --all` with a constructed `Questie` folder added
+  whose TOC names its GitHub repository, in a child whose https handler
+  replays `fixtures/github/Questie--Questie.2026-12-01.json` and whose
+  sockets refuse; `sv list` three times (plain, `--orphans`,
+  `--unreadable`), one kind each.
 
 The output is not byte-stable across machines (file times come from the
 checkout), so there is no `--check`. `tests/web/test_report_fixtures.py`
@@ -58,9 +65,44 @@ SYNCED_AT = datetime(2026, 12, 14, 12, 0, tzinfo=UTC)
 DEAD_PROXY = "http://127.0.0.1:9"
 
 
+GITHUB = FIXTURES / "github"
+QUESTIE_REPLY = GITHUB / "Questie--Questie.2026-12-01.json"
+# A constructed addon folder (as `test_cli_addons_updates.py` adds one): the
+# capture's addons name no GitHub repository, so `addons updates --all`
+# would ask about none; this one names Questie's, whose recorded reply
+# (`fixtures/github/`) answers.
+QUESTIE_TOC = (
+    "## Title: Questie\n## Version: 12.15.0\n"
+    "## X-Website: https://github.com/Questie/Questie\nQuestie.lua\n"
+)
+# `addons updates` asks GitHub, so it runs in a child whose https handler
+# replays the recorded reply and whose sockets refuse: nothing goes online.
+_REPLAYED_UPDATES = """
+import io, socket, sys, urllib.request, urllib.response
+from email.message import Message
+from pathlib import Path
+from typing import Any, cast
+from wowlab_core import addongithub, cli
+reply = Path(sys.argv[1]).read_bytes()
+url = addongithub.releases_url("Questie/Questie")
+def refuse(*a, **k):
+    raise OSError("no network while writing fixtures")
+socket.create_connection = refuse
+socket.socket.connect = refuse
+def https_open(self, req):
+    code, body = (200, reply) if req.full_url == url else (404, b"")
+    answer = urllib.response.addinfourl(io.BytesIO(body), Message(), req.full_url, code)
+    cast(Any, answer).msg = "recorded"
+    return answer
+urllib.request.HTTPSHandler.https_open = https_open
+sys.argv = ["wowlab", *sys.argv[2:]]
+cli.app(prog_name="wowlab")
+"""
+
+
 def fixture_name(kind: str) -> str:
-    """`char show` -> `char-show.json`."""
-    return kind.replace(" ", "-") + ".json"
+    """`char show` -> `char-show.json`, `sv list --orphans` -> `sv-list--orphans.json`."""
+    return kind.replace(" --", "--").replace(" ", "-") + ".json"
 
 
 def _arguments(kind: str, root: Path) -> list[str]:
@@ -71,6 +113,10 @@ def _arguments(kind: str, root: Path) -> list[str]:
         return ["--character", NAME]
     if kind in ("market history", "snap list"):
         return []
+    if kind == "addons updates":
+        return ["--all", *at]
+    if kind.startswith("sv list"):
+        return [*character, *at]
     if kind.startswith(("addons ", "doctor")):
         return at
     return [*character, *at]
@@ -90,8 +136,12 @@ def _environment(home: Path, root: Path) -> dict[str, str]:
 
 
 def _run(env: dict[str, str], cwd: Path, *argv: str) -> subprocess.CompletedProcess[str]:
+    if argv[:2] == ("addons", "updates"):
+        program = ["-c", _REPLAYED_UPDATES, str(QUESTIE_REPLY)]
+    else:
+        program = ["-m", "wowlab_core"]
     return subprocess.run(
-        [sys.executable, "-P", "-m", "wowlab_core", *argv],
+        [sys.executable, "-P", *program, *argv],
         env=env,
         cwd=cwd,
         stdin=subprocess.DEVNULL,
@@ -122,7 +172,7 @@ def _child_data_dir(env: dict[str, str]) -> Path:
 
 def build(out_dir: Path = OUT_DIR) -> list[Path]:
     """Run every allowlisted command and write its fixture; the paths written."""
-    from wowlab_core import advice, redact, syncpacket
+    from wowlab_core import advice, syncpacket
 
     written: list[Path] = []
     with tempfile.TemporaryDirectory(prefix="wowlab-m26-11-") as tmp:
@@ -133,6 +183,9 @@ def build(out_dir: Path = OUT_DIR) -> list[Path]:
         shutil.copy2(CAPTURE / ".build.info", root / ".build.info")
         shutil.copytree(CAPTURE / "forever", root / FLAVOR)
         shutil.copytree(LOG_CAPTURE, root / FLAVOR / "Logs")
+        questie = root / FLAVOR / "Interface" / "AddOns" / "Questie"
+        questie.mkdir(parents=True)
+        (questie / "Questie.toc").write_text(QUESTIE_TOC, encoding="utf-8", newline="\n")
         env = _environment(home, root)
         data = _child_data_dir(env)
         if base not in data.resolve().parents:
@@ -152,10 +205,12 @@ def build(out_dir: Path = OUT_DIR) -> list[Path]:
                 else:
                     os.environ[key] = value
 
-        def replace(text: str) -> str:
-            # This checkout's path is not a home folder by shape, so it
-            # survives the redactor; it is replaced after it, as one.
-            return redactor(text).replace(str(ROOT), redact.HOME)
+        # ADR-0050 decision 6: no path goes up. The install's paths become
+        # relative, the data directory's, the home's and this checkout's
+        # (a package path) `<path>`.
+        paths = syncpacket.PathSanitizer(
+            root, flavor_folders=[FLAVOR], others=[data, home, ROOT, base]
+        )
 
         me = syncpacket.CharacterRef(name=NAME, realm=REALM, region=REGION)
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -164,7 +219,9 @@ def build(out_dir: Path = OUT_DIR) -> list[Path]:
             if done.returncode != 0:
                 raise SystemExit(f"{kind} exited {done.returncode}: {done.stderr[-2000:]}")
             body = json.loads(done.stdout)
-            item = syncpacket.make_report_item(kind, me, body, replace=replace, synced_at=SYNCED_AT)
+            item = syncpacket.make_report_item(
+                kind, me, body, paths=paths, replace=redactor, synced_at=SYNCED_AT
+            )
             text = json.dumps(item.model_dump(mode="json"), indent=2, ensure_ascii=False) + "\n"
             for leak in (ACCOUNT, str(base), str(ROOT)):
                 if leak in text:

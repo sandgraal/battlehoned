@@ -112,7 +112,7 @@ export interface PlayerFigures {
  */
 export interface ReportItem {
   type: "report";
-  kind: "char show" | "char gear" | "char spells" | "char simc" | "char pvp" | "char history" | "talents char" | "binds list" | "binds coach" | "macros list" | "macros check" | "addons list" | "addons check" | "addons scan" | "addons crashes" | "log practice-trends" | "market history" | "state plan" | "snap list" | "doctor";
+  kind: "char show" | "char gear" | "char spells" | "char simc" | "char pvp" | "char history" | "talents char" | "binds list" | "binds coach" | "macros list" | "macros check" | "addons list" | "addons check" | "addons scan" | "addons crashes" | "addons updates" | "sv list" | "sv list --orphans" | "sv list --unreadable" | "log practice-trends" | "market history" | "state plan" | "snap list" | "doctor";
   character: CharacterRef;
   schema_version: string;
   synced_at: string;

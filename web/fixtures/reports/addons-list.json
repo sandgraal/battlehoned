@@ -2146,32 +2146,84 @@
         ],
         "selected_toc": null,
         "selection": "depends_on_game_type"
+      },
+      {
+        "name": "Questie",
+        "path": "Interface/AddOns/Questie",
+        "blizzard": false,
+        "tocs": [
+          {
+            "file": "Questie.toc",
+            "suffix": null,
+            "matches_folder": true,
+            "size": 99,
+            "document": {
+              "bom": false,
+              "lines": [
+                {
+                  "raw": "IyMgVGl0bGU6IFF1ZXN0aWU=",
+                  "ending": "\n",
+                  "kind": "directive",
+                  "key": "Title",
+                  "value": "Questie"
+                },
+                {
+                  "raw": "IyMgVmVyc2lvbjogMTIuMTUuMA==",
+                  "ending": "\n",
+                  "kind": "directive",
+                  "key": "Version",
+                  "value": "12.15.0"
+                },
+                {
+                  "raw": "IyMgWC1XZWJzaXRlOiBodHRwczovL2dpdGh1Yi5jb20vUXVlc3RpZS9RdWVzdGll",
+                  "ending": "\n",
+                  "kind": "directive",
+                  "key": "X-Website",
+                  "value": "https://github.com/Questie/Questie"
+                },
+                {
+                  "raw": "UXVlc3RpZS5sdWE=",
+                  "ending": "\n",
+                  "kind": "file",
+                  "path": "Questie.lua",
+                  "conditions": [],
+                  "variables": []
+                }
+              ],
+              "decode_errors": false,
+              "partial": false
+            },
+            "error": null
+          }
+        ],
+        "selected_toc": "Questie.toc",
+        "selection": "single"
       }
     ],
     "sources": {
       "files": [
         {
           "manager": "WowUp",
-          "path": "<HOME>/Library/Application Support/WowUp/addons.json",
+          "path": "<path>",
           "state": "missing",
           "error": null,
           "written_ns": null,
           "records": [],
           "skipped": 0,
-          "settings_path": "<HOME>/Library/Application Support/WowUp/preferences.json",
+          "settings_path": "<path>",
           "settings_state": "missing",
           "settings_error": null,
           "installations": []
         },
         {
           "manager": "CurseForge",
-          "path": "<HOME>/Library/Application Support/CurseForge/agent/GameInstances/AddonGameInstance.json",
+          "path": "<path>",
           "state": "missing",
           "error": null,
           "written_ns": null,
           "records": [],
           "skipped": 0,
-          "settings_path": "<HOME>/Library/Application Support/CurseForge/agent/GameInstances/AddonGameInstance.json",
+          "settings_path": "<path>",
           "settings_state": "missing",
           "settings_error": null,
           "installations": []
@@ -2218,6 +2270,14 @@
           "same_name_as": [],
           "unclaimed": null,
           "lab_addon": false
+        },
+        {
+          "folder": "Questie",
+          "claims": [],
+          "managers": [],
+          "same_name_as": [],
+          "unclaimed": null,
+          "lab_addon": false
         }
       ],
       "judged_by": []
@@ -2242,6 +2302,13 @@
         "files": 2,
         "bytes": 958,
         "changed_ns": 1797228189538321032,
+        "complete": true
+      },
+      {
+        "folder": "Questie",
+        "files": 1,
+        "bytes": 99,
+        "changed_ns": 1797229683027012692,
         "complete": true
       }
     ]

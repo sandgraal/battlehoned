@@ -11,15 +11,15 @@
   "body": {
     "snapshots": [
       {
-        "id": "20261214T061146.931403Z-d08d8161",
-        "created_at": "2026-12-14T06:11:46.931403Z",
+        "id": "20261214T062803.529619Z-85467245",
+        "created_at": "2026-12-14T06:28:03.529619Z",
         "label": "",
-        "install_root": "<HOME>/World of Warcraft",
+        "install_root": "<install>",
         "flavor_folder": "_forever_",
         "flavor_version": "1.60.1.70888",
         "client_running": false,
-        "files": 31,
-        "bytes": 177635
+        "files": 32,
+        "bytes": 177734
       }
     ],
     "damaged": []

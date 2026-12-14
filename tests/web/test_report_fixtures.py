@@ -6,8 +6,8 @@
 them to what the web may rely on: one file per allowlisted kind and nothing
 else, each a valid `ReportItem` for today's report model (a model change
 fails here; rerun the script), and no account-level identifier (ADR-0032 as
-amended 2026-11-23): not the capture's account pseudonym, no path of the
-machine that wrote them, no email, BattleTag or GUID shape.
+amended 2026-11-23): not the capture's account pseudonym, no email,
+BattleTag or GUID shape, and no absolute path at all (ADR-0050 decision 6).
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ README = ROOT / "lab" / "core" / "tests" / "fixtures" / "README.md"
 
 
 def _path(kind: str) -> Path:
-    return FIXTURES / (kind.replace(" ", "-") + ".json")
+    return FIXTURES / (kind.replace(" --", "--").replace(" ", "-") + ".json")
 
 
 def test_one_fixture_per_kind_and_nothing_else() -> None:
@@ -66,6 +66,8 @@ def test_fixture_holds_no_account_level_identifier(kind: str) -> None:
     def walk(node: object) -> None:
         if isinstance(node, str):
             assert plain(node) == node, kind
+            # ADR-0050 decision 6: no absolute path, in a value or a key.
+            assert not syncpacket.ABSOLUTE_PATH_RE.search(node), kind
         elif isinstance(node, list):
             for child in node:
                 walk(child)

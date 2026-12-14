@@ -70,8 +70,8 @@
     },
     "costs": {
       "source": "default",
-      "shipped": "<HOME>/lab/core/src/wowlab_core/binds_coach_costs.toml",
-      "user_file": "<HOME>/Library/Application Support/wowlab/binds_coach_costs.toml",
+      "shipped": "<path>",
+      "user_file": "<path>",
       "table": {
         "high_cost": 4,
         "frequent_share": 0.05,

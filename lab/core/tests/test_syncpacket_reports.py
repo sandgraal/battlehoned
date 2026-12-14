@@ -31,6 +31,7 @@ from wowlab_core.syncpacket import (
     REPORT_KINDS,
     REPORT_MODELS,
     CharacterRef,
+    PathSanitizer,
     ReportItem,
     SyncPacket,
     make_report_item,
@@ -47,7 +48,11 @@ CREW_MODULES = ("crewbook", "crewdb", "crewedit", "crewchat", "crewcount", "_cmd
 
 def fixture(kind: str) -> dict[str, Any]:
     """The committed report body of `kind`."""
-    item = json.loads((REPORTS / (kind.replace(" ", "-") + ".json")).read_text(encoding="utf-8"))
+    item = json.loads(
+        (REPORTS / (kind.replace(" --", "--").replace(" ", "-") + ".json")).read_text(
+            encoding="utf-8"
+        )
+    )
     body: dict[str, Any] = item["body"]
     return body
 
@@ -74,12 +79,17 @@ def _help_model(command: Any) -> str:
     return tail.split("JSON:", 1)[1].strip().split()[0].rstrip(".,;")
 
 
+def _command(kind: str) -> str:
+    """`sv list --orphans` -> `sv list`."""
+    return kind.split(" --", 1)[0]
+
+
 # --- the allowlist ---
 
 
 def test_kinds_and_models_are_the_same_list() -> None:
     assert list(REPORT_MODELS) == list(REPORT_KINDS)
-    assert len(set(REPORT_KINDS)) == len(REPORT_KINDS) == 20
+    assert len(set(REPORT_KINDS)) == len(REPORT_KINDS) == 24
     for kind, where in REPORT_MODELS.items():
         model = report_model(kind)
         assert f"{model.__module__}:{model.__qualname__}" == where
@@ -87,14 +97,17 @@ def test_kinds_and_models_are_the_same_list() -> None:
 
 @pytest.mark.parametrize("kind", REPORT_KINDS)
 def test_each_kind_is_a_command_whose_help_names_its_model(kind: str) -> None:
-    command = _leaves()[kind]
+    command = _leaves()[_command(kind)]
     assert _help_model(command) == report_model(kind).__name__
 
 
 @pytest.mark.parametrize("kind", REPORT_KINDS)
 def test_each_kind_is_a_read_command(kind: str) -> None:
-    params = {p.name for p in _leaves()[kind].params}
+    params = {p.name for p in _leaves()[_command(kind)].params}
     assert "json_out" in params
+    # A kind's flags are options of its command.
+    for flag in kind.split(" --")[1:]:
+        assert flag in params
     # `binds coach --apply` and `doctor --yes` change files; a synced run
     # passes neither (`binds coach`'s report is then the plan,
     # BindsCoachReport, never ProposalApplyReport).
@@ -124,7 +137,7 @@ def test_no_crew_command_is_allowed() -> None:
 @pytest.mark.parametrize("kind", ["sv dump", "char list", "doctor --redact", "", "Char Show"])
 def test_constructed_kind_outside_the_list_is_refused(kind: str) -> None:
     with pytest.raises(ValidationError):
-        make_report_item(kind, ME, {}, replace=str, synced_at=WHEN)
+        make_report_item(kind, ME, {}, replace=str, paths=str, synced_at=WHEN)
 
 
 def _models_reached(model: type[BaseModel]) -> set[type[BaseModel]]:
@@ -156,7 +169,10 @@ def test_no_allowlisted_report_reaches_a_crew_book_model(kind: str) -> None:
 def test_schema_versions_are_short_digests_of_the_models() -> None:
     versions = {kind: report_schema_version(kind) for kind in REPORT_KINDS}
     assert all(len(v) == 16 and set(v) <= set("0123456789abcdef") for v in versions.values())
-    assert len(set(versions.values())) == len(versions)
+    # One version per model: the three `sv list` kinds share theirs.
+    models = {REPORT_MODELS[kind] for kind in REPORT_KINDS}
+    assert len(set(versions.values())) == len(models) == len(REPORT_KINDS) - 2
+    assert versions["sv list"] == versions["sv list --orphans"] == versions["sv list --unreadable"]
     assert report_schema_version("doctor") == report_schema_version("doctor")
 
 
@@ -165,7 +181,7 @@ def test_schema_versions_are_short_digests_of_the_models() -> None:
 
 @pytest.mark.parametrize("kind", REPORT_KINDS)
 def test_each_committed_fixture_is_a_valid_report(kind: str) -> None:
-    item = make_report_item(kind, ME, fixture(kind), replace=str, synced_at=WHEN)
+    item = make_report_item(kind, ME, fixture(kind), replace=str, paths=str, synced_at=WHEN)
     assert item.body == fixture(kind)
     dumped = item.model_dump(mode="json")
     assert ReportItem.model_validate(dumped) == item
@@ -175,9 +191,9 @@ def test_each_committed_fixture_is_a_valid_report(kind: str) -> None:
 def test_constructed_body_off_its_model_is_refused() -> None:
     body = fixture("snap list") | {"constructed_extra": 1}
     with pytest.raises(ValidationError):
-        make_report_item("snap list", ME, body, replace=str, synced_at=WHEN)
+        make_report_item("snap list", ME, body, replace=str, paths=str, synced_at=WHEN)
     with pytest.raises(ValidationError):
-        make_report_item("doctor", ME, fixture("snap list"), replace=str, synced_at=WHEN)
+        make_report_item("doctor", ME, fixture("snap list"), replace=str, paths=str, synced_at=WHEN)
 
 
 def test_constructed_stale_schema_version_is_refused() -> None:
@@ -197,10 +213,10 @@ def test_constructed_body_over_the_cap_is_refused() -> None:
     body = fixture("snap list")
     body["snapshots"][0]["label"] = "x" * MAX_REPORT_BYTES
     with pytest.raises(ValidationError, match="bytes, over"):
-        make_report_item("snap list", ME, body, replace=str, synced_at=WHEN)
+        make_report_item("snap list", ME, body, replace=str, paths=str, synced_at=WHEN)
     body["snapshots"][0]["label"] = "x" * (MAX_REPORT_BYTES - syncpacket.body_bytes(body) - 16)
     assert syncpacket.body_bytes(body) <= MAX_REPORT_BYTES
-    make_report_item("snap list", ME, body, replace=str, synced_at=WHEN)
+    make_report_item("snap list", ME, body, replace=str, paths=str, synced_at=WHEN)
 
 
 def test_body_bytes_is_the_jsonb_text_size() -> None:
@@ -228,13 +244,20 @@ def _hostile_snap_list() -> dict[str, Any]:
     return body
 
 
+def _paths() -> PathSanitizer:
+    """As the sender builds it: the install, and the home among the others."""
+    return PathSanitizer(f"{HOME}/World of Warcraft", flavor_folders=["_forever_"], others=[HOME])
+
+
 def _redactor() -> redact.Redactor:
     """As `advice.redactor` builds it: account folders, the login, the home."""
     return redact.Redactor(accounts=[ACCOUNT], users=["constructedlogin"], homes=[HOME])
 
 
 def test_constructed_identifiers_are_redacted() -> None:
-    item = make_report_item("snap list", ME, _hostile_snap_list(), replace=_redactor())
+    item = make_report_item(
+        "snap list", ME, _hostile_snap_list(), replace=_redactor(), paths=_paths()
+    )
     text = json.dumps(item.body)
     for leak in (
         ACCOUNT,
@@ -246,7 +269,7 @@ def test_constructed_identifiers_are_redacted() -> None:
     ):
         assert leak not in text
     row = item.body["snapshots"][0]
-    assert row["install_root"] == "<HOME>/World of Warcraft"
+    assert row["install_root"] == "<install>"
     assert row["flavor_folder"] == "WTF/Account/<ACCOUNT>"
     for placeholder in ("<ACCOUNT>", "<EMAIL>", "<BATTLETAG>", "<GUID>"):
         assert placeholder in row["label"]
@@ -257,39 +280,38 @@ def test_constructed_identifiers_are_redacted() -> None:
 def test_constructed_unredacted_identifiers_are_refused() -> None:
     # No redactor at all: the pattern-shaped identifiers are still caught.
     with pytest.raises(ValidationError, match="account-level identifier"):
-        make_report_item("snap list", ME, _hostile_snap_list(), replace=str)
+        make_report_item("snap list", ME, _hostile_snap_list(), replace=str, paths=_paths())
     for label in (
         "constructed.player@example.invalid",
         "Constructed#12345",
         "Player-1234-0ABCDEF0",
-        f"{HOME}/Desktop",
+        "<HOME>x Player-1-00AB",
     ):
         body = fixture("snap list")
         body["snapshots"][0]["label"] = label
         with pytest.raises(ValidationError, match="account-level identifier"):
-            make_report_item("snap list", ME, body, replace=str)
+            make_report_item("snap list", ME, body, replace=str, paths=str)
         # The message does not quote the identifier (it is checked before the
         # model, whose errors would show the input).
         body["snapshots"][0]["constructed_extra"] = 1
-        try:
-            make_report_item("snap list", ME, body, replace=str)
-        except ValidationError as error:
-            assert label not in str(error)
+        with pytest.raises(ValidationError) as error:
+            make_report_item("snap list", ME, body, replace=str, paths=str)
+        assert label not in str(error.value) and "input_value" not in str(error.value)
 
 
 def test_constructed_identifier_in_a_key_is_redacted() -> None:
     body = fixture("binds coach")
     body["costs"]["table"]["keys"]["constructed.player@example.invalid"] = 1
     with pytest.raises(ValidationError, match="account-level identifier"):
-        make_report_item("binds coach", ME, body, replace=str)
-    item = make_report_item("binds coach", ME, body, replace=_redactor())
+        make_report_item("binds coach", ME, body, replace=str, paths=str)
+    item = make_report_item("binds coach", ME, body, replace=_redactor(), paths=_paths())
     assert "<EMAIL>" in item.body["costs"]["table"]["keys"]
 
 
 def test_redaction_does_not_change_the_callers_body() -> None:
     body = _hostile_snap_list()
     before = json.dumps(body)
-    make_report_item("snap list", ME, body, replace=_redactor())
+    make_report_item("snap list", ME, body, replace=_redactor(), paths=_paths())
     assert json.dumps(body) == before
 
 
@@ -297,7 +319,7 @@ def test_redaction_does_not_change_the_callers_body() -> None:
 
 
 def _item(kind: str = "snap list") -> ReportItem:
-    return make_report_item(kind, ME, fixture(kind), replace=str, synced_at=WHEN)
+    return make_report_item(kind, ME, fixture(kind), replace=str, paths=str, synced_at=WHEN)
 
 
 def test_reports_packet_validates_and_round_trips() -> None:
@@ -339,3 +361,127 @@ def test_report_body_is_private_and_marked_for_the_generator() -> None:
     schema = SyncPacket.model_json_schema(mode="serialization")
     body = schema["$defs"]["ReportItem"]["properties"]["body"]
     assert body["x-private"] is True and body["x-report-body"] is True
+
+
+# --- sv list's three kinds ---
+
+
+@pytest.mark.parametrize(
+    ("kind", "flags"),
+    [
+        ("sv list", (False, False)),
+        ("sv list --orphans", (True, False)),
+        ("sv list --unreadable", (False, True)),
+    ],
+)
+def test_sv_list_kind_must_match_the_bodys_flags(kind: str, flags: tuple[bool, bool]) -> None:
+    body = fixture(kind)
+    assert (body["orphans"], body["unreadable"]) == flags
+    make_report_item(kind, ME, body, replace=str, paths=str, synced_at=WHEN)
+    for other in ("sv list", "sv list --orphans", "sv list --unreadable"):
+        if other != kind:
+            with pytest.raises(ValidationError, match="flags"):
+                make_report_item(other, ME, body, replace=str, paths=str, synced_at=WHEN)
+
+
+# --- paths (ADR-0050 decision 6) ---
+
+INSTALL_ROOT = "/Users/constructedlogin/Games/World of Warcraft"
+DATA = "/Users/constructedlogin/Library/Application Support/wowlab"
+
+
+def _sanitizer() -> PathSanitizer:
+    return PathSanitizer(INSTALL_ROOT, flavor_folders=["_forever_"], others=[DATA, HOME])
+
+
+@pytest.mark.parametrize(
+    ("label", "text", "expected"),
+    [
+        ("constructed-root", INSTALL_ROOT, "<install>"),
+        ("constructed-root-slash", INSTALL_ROOT + "/", "<install>"),
+        ("constructed-flavor", f"{INSTALL_ROOT}/_forever_", "_forever_"),
+        (
+            "constructed-addon",
+            f"{INSTALL_ROOT}/_forever_/Interface/AddOns/Questie",
+            "Interface/AddOns/Questie",
+        ),
+        ("constructed-wtf", f"{INSTALL_ROOT}/_forever_/WTF/Config.wtf", "WTF/Config.wtf"),
+        ("constructed-outside-flavor", f"{INSTALL_ROOT}/Data/data", "Data/data"),
+        ("constructed-case", INSTALL_ROOT.upper() + "/_forever_/WTF", "WTF"),
+        ("constructed-data-dir", f"{DATA}/binds_coach_costs.toml", "<path>"),
+        ("constructed-home", f"{HOME}/notes.txt", "<path>"),
+        ("constructed-other", "/opt/constructed/thing", "<path>"),
+        ("constructed-not-the-root", INSTALL_ROOT + "x/WTF", "<path>"),
+        (
+            "constructed-in-text",
+            f"run `wowlab char list --root '{INSTALL_ROOT}'` now",
+            "run `wowlab char list --root '<install>'` now",
+        ),
+        (
+            "constructed-inside-in-text",
+            f"see {INSTALL_ROOT}/_forever_/Interface/AddOns/X, then",
+            "see Interface/AddOns/X, then",
+        ),
+        ("constructed-data-in-text", f"kept in {DATA}/store today", "kept in <path> today"),
+        ("constructed-generic-in-text", "see /etc/constructed/x.conf too", "see <path> too"),
+        ("constructed-tilde", "~/wow/constructed.txt", "<path>"),
+        ("constructed-tilde-user", "in ~constructed/wow ok", "in <path> ok"),
+        ("constructed-drive", "C:\\Games\\World of Warcraft\\x", "<path>"),
+        ("constructed-drive-in-text", "at D:/wow/x.lua now", "at <path> now"),
+        ("constructed-unc", "\\\\constructedhost\\share\\wow", "<path>"),
+        ("constructed-unc-slash", "//constructedhost/share/wow", "<path>"),
+        ("constructed-macro", "/cast [@mouseover,harm] Fear\n/reload", None),
+        ("constructed-url", "https://github.com/Questie/Questie/releases", None),
+        ("constructed-relative", "WTF/Account/<ACCOUNT>/macros-cache.txt", None),
+        ("constructed-date", "2026/12/14 and 1/2", None),
+        ("constructed-castsequence", "/castsequence reset=combat/10 A, B", None),
+    ],
+)
+def test_constructed_paths_are_rewritten(label: str, text: str, expected: str | None) -> None:
+    got = _sanitizer()(text)
+    assert got == (text if expected is None else expected)
+    assert not syncpacket.ABSOLUTE_PATH_RE.search(got)
+
+
+def test_constructed_windows_install_is_made_relative() -> None:
+    clean = PathSanitizer("C:\\Games\\World of Warcraft", flavor_folders=["_forever_"])
+    assert clean("C:\\Games\\World of Warcraft\\_forever_\\WTF\\Config.wtf") == "WTF/Config.wtf"
+    assert clean("c:\\games\\world of warcraft") == "<install>"
+
+
+def test_constructed_paths_in_keys_and_values_are_rewritten() -> None:
+    body = fixture("binds coach")
+    body["costs"]["user_file"] = f"{DATA}/binds_coach_costs.toml"
+    body["costs"]["table"]["keys"][f"{INSTALL_ROOT}/_forever_/WTF/k"] = 1
+    with pytest.raises(ValidationError, match="absolute path"):
+        make_report_item("binds coach", ME, body, replace=str, paths=str)
+    item = make_report_item("binds coach", ME, body, replace=str, paths=_sanitizer())
+    assert item.body["costs"]["user_file"] == "<path>"
+    assert "WTF/k" in item.body["costs"]["table"]["keys"]
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/opt/constructed/x",
+        "~/constructed/x",
+        "C:\\constructed\\x",
+        "\\\\constructedhost\\share\\x",
+        "//constructedhost/share/x",
+    ],
+)
+def test_constructed_unrewritten_path_is_refused_without_quoting_it(path: str) -> None:
+    body = fixture("snap list")
+    body["snapshots"][0]["label"] = f"constructed {path}"
+    with pytest.raises(ValidationError, match="absolute path") as error:
+        make_report_item("snap list", ME, body, replace=str, paths=str)
+    assert path not in str(error.value)
+
+
+def test_paths_run_before_the_redactor() -> None:
+    # The install root holds the home folder; were the redactor first, the
+    # root would be `<HOME>/...` and no longer recognised as the install.
+    body = fixture("snap list")
+    body["snapshots"][0]["install_root"] = INSTALL_ROOT
+    item = make_report_item("snap list", ME, body, replace=_redactor(), paths=_sanitizer())
+    assert item.body["snapshots"][0]["install_root"] == "<install>"
