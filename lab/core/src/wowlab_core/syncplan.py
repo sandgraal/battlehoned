@@ -86,7 +86,14 @@ SKEW: Final = timedelta(minutes=5)
 
 class PlanError(WowlabError, ValueError):
     """A plan wowlab does not take: its words name what is wrong, never the
-    plan's text."""
+    plan's text. `waiting` is True when the refusal depends on this computer
+    rather than the plan (its clock, or a wowlab too old for the plan's
+    version or kind): such a plan is left waiting on the site, never marked
+    declined, since only the player's own no declines a plan."""
+
+    def __init__(self, message: str, *, waiting: bool = False) -> None:
+        super().__init__(message)
+        self.waiting = waiting
 
 
 # ─── text ────────────────────────────────────────────────────────────────────
@@ -267,17 +274,22 @@ def parse_plan(raw: object) -> Plan:
     version = raw.get("schema_version")
     if type(version) is not int or version != SCHEMA_VERSION:
         raise PlanError(
-            f"it is not a version {SCHEMA_VERSION} plan; update wowlab to read newer plans"
+            f"it is not a version {SCHEMA_VERSION} plan; update wowlab to read newer plans",
+            waiting=True,
         )
     kind = raw.get("kind")
     if not isinstance(kind, str) or kind not in _BODY_OF:
-        raise PlanError("its kind is not one wowlab applies")
+        raise PlanError("its kind is not one this wowlab applies; a newer wowlab may", waiting=True)
     created = _stamp(raw, "created_at")
     expires = _stamp(raw, "expires_at")
     if expires <= created or expires - created > LIFETIME:
         raise PlanError("its expiry is not within 24 hours of when it was queued")
     if created > datetime.now(UTC) + SKEW:
-        raise PlanError("it says it was queued in the future, by this computer's clock")
+        raise PlanError(
+            "it says it was queued in the future, by this computer's clock; this computer's "
+            "clock may be wrong",
+            waiting=True,
+        )
     try:
         body = _BODY_OF[kind].model_validate(raw.get("body"))
     except ValidationError as exc:

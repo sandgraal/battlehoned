@@ -347,8 +347,6 @@ def test_refused_while_the_client_runs_and_nothing_is_fetched(
                 body={"character": SPEC, "changes": BIND_CHANGES, "files": {"x": "AAAA"}}
             ),
         ),
-        ("constructed-raw-bytes", make_plan("file", {"path": "WTF/Config.wtf", "bytes": "AAAA"})),
-        ("constructed-version-2", proposal_plan(schema_version=2)),
         ("constructed-no-zone", proposal_plan(expires_at="2099-01-01T00:00:00")),
     ],
     ids=lambda v: v if isinstance(v, str) else "",
@@ -508,3 +506,45 @@ def test_a_write_that_rolled_back_stays_waiting(
     assert record.state != "committed"
     assert site.marks == [], (done.stdout, done.stderr)
     assert "1 left waiting" in done.stdout
+
+
+@pytest.mark.parametrize(
+    ("label", "plan", "said"),
+    [
+        (
+            "constructed-raw-bytes",
+            make_plan("file", {"path": "WTF/Config.wtf", "bytes": "AAAA"}),
+            "a newer wowlab may",
+        ),
+        ("constructed-version-2", proposal_plan(schema_version=2), "update wowlab"),
+        (
+            "constructed-clock-behind",
+            proposal_plan(
+                created_at=_stamp(timedelta(minutes=10)), expires_at=_stamp(timedelta(hours=23))
+            ),
+            "clock may be wrong",
+        ),
+    ],
+    ids=lambda v: v if isinstance(v, str) else "",
+)
+def test_constructed_refusals_of_this_computer_leave_the_plan_waiting(
+    site: Site, flavor: Path, label: str, plan: dict[str, Any], said: str
+) -> None:
+    """Only the player's no declines a plan: one refused for this computer's
+    clock or wowlab version is left waiting, and never applied."""
+    before = tree(flavor)
+    site.plans = [plan]
+    done = run("sync", "apply", input="y\n")
+    assert done.exit_code == 0, (done.stdout, done.stderr)
+    assert said in done.stdout
+    assert "left waiting on the site" in done.stdout
+    assert site.marks == []
+    assert tree(flavor) == before
+    assert "AAAA" not in done.stdout
+
+
+def test_an_unknown_flavor_fetches_nothing(site: Site, flavor: Path) -> None:
+    site.plans = [proposal_plan()]
+    done = run("sync", "apply", "--flavor", "_nosuch_", input="y\n")
+    assert done.exit_code == 2, (done.stdout, done.stderr)
+    assert site.requests == []

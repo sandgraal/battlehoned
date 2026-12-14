@@ -72,6 +72,7 @@ from wowlab_core.cli._common import (
     _confirm,
     _discover,
     _emit,
+    _given_flavor,
     _handled,
     _is_lab_file,
     _lab_char_file,
@@ -82,6 +83,7 @@ from wowlab_core.cli._common import (
     _say,
     _say_prose,
     _select_account,
+    _select_flavor,
     sync_app,
 )
 from wowlab_core.errors import WowlabError
@@ -1114,6 +1116,9 @@ def sync_apply(
     if not _at_a_terminal():
         raise CliError(_PLAN_NO_TERMINAL, EXIT_REFUSED)
     inst, _ = _discover(root)
+    if _given_flavor(flavor) is not None:
+        # A folder the install does not have is refused before any fetch.
+        _select_flavor(inst, flavor)
     _refuse_unless_closed(inst)
     entries = sync.pending_plans(site, token)[: syncplan.MAX_PLANS]
     if not entries:
@@ -1130,7 +1135,10 @@ def sync_apply(
         except syncplan.PlanError as exc:
             _say(f"Plan {number} of {total}: refused, because {exc}. Nothing of it was applied.")
             counts["refused"] += 1
-            if plan_id is not None:
+            if exc.waiting:
+                # This computer's clock or wowlab version, not the player's no.
+                _say(_PLAN_WAITING)
+            elif plan_id is not None:
                 _mark(site, token, plan_id, "declined")
             continue
         _say(

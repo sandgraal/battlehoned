@@ -329,3 +329,23 @@ def test_expired_24_hours_after_it_was_queued() -> None:
     plan = syncplan.parse_plan(raw("profile", {"profile": "keys"}))
     assert not syncplan.expired(plan, plan.created_at + timedelta(hours=23))
     assert syncplan.expired(plan, plan.created_at + syncplan.LIFETIME)
+
+
+def test_refusals_of_this_computer_are_marked_waiting() -> None:
+    later = datetime.now(UTC) + timedelta(hours=2)
+    for entry in (
+        raw("proposal", PROPOSAL, schema_version=2),
+        raw("file", {"bytes": "AAAA"}),
+        raw(
+            "profile",
+            {"profile": "keys"},
+            created_at=later.isoformat(),
+            expires_at=(later + timedelta(hours=1)).isoformat(),
+        ),
+    ):
+        with pytest.raises(syncplan.PlanError) as caught:
+            syncplan.parse_plan(entry)
+        assert caught.value.waiting
+    with pytest.raises(syncplan.PlanError) as caught:
+        syncplan.parse_plan(raw("profile", {"profile": "-rf"}))
+    assert not caught.value.waiting
