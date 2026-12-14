@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { LookupForm, LookupResultView } from "@/components/readiness/Lookup";
 import { lookupCharacter, lookupCredentials, OUTCOME_WORDS, parseLookup, type LookupResult } from "@/lib/blizzard";
+import { lookupReadiness, parseBracket } from "@/lib/lookupReadiness";
 import { clientKey, lookupLimiter } from "@/lib/ratelimit";
 
 import "../c/character.css";
@@ -65,8 +66,21 @@ export default async function LookupPage({ searchParams }: Props) {
         <p className="lookup-message" role="alert" data-testid={`lookup-${result.status}`}>
           {OUTCOME_WORDS[result.status]}
         </p>
-      ) : result?.status === "ok" ? (
-        <LookupResultView view={result.view} cached={result.cached} />
+      ) : result?.status === "ok" && parsed?.ok ? (
+        <LookupResultView
+          view={result.view}
+          cached={result.cached}
+          readiness={lookupReadiness(result.view, parseBracket(one(sp.bracket)))}
+          bracketHref={(b) => {
+            const q = new URLSearchParams({
+              region: parsed.query.region,
+              name: parsed.query.first,
+              realm: parsed.query.second,
+              bracket: String(b),
+            });
+            return `/lookup?${q.toString()}`;
+          }}
+        />
       ) : null}
     </div>
   );

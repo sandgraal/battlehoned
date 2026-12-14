@@ -119,6 +119,7 @@ __all__ = [
     "load_tables",
     "parse_config",
     "planner_link",
+    "score_worn",
     "shipped_config",
     "shipped_config_path",
     "source_words",
@@ -1038,11 +1039,67 @@ def _worn(
     version: str | None,
     cache_read: bool,
 ) -> TwinkWorn:
-    item = tables.items.get(slot.item_id) if slot.item_id is not None else None
-    suffix_id = next((b for b in slot.bonus_ids if b in tables.suffixes), None)
-    link = wowhead_link(slot.item_id, suffix_id, version) if slot.item_id is not None else None
+    return _scored_worn(
+        tables,
+        slot.item_id,
+        slot.name,
+        slot.bonus_ids,
+        slot.item_level,
+        config,
+        weights,
+        bracket,
+        version,
+        cache_read,
+    )
+
+
+def _weights_of(config: TwinkConfig, class_file: str, weights_name: str) -> dict[int, float]:
+    sets = config.weights.get(class_file, {})
+    if weights_name not in sets:
+        raise TwinkError(f"no weight set {weights_name!r} for {class_file}")
+    by_name = {name: stat for stat, name in config.stats.items()}
+    return {by_name[name]: w for name, w in sets[weights_name].items()}
+
+
+def score_worn(
+    tables: TwinkTables,
+    config: TwinkConfig,
+    *,
+    item_id: int,
+    name: str,
+    bonus_ids: Sequence[int],
+    class_file: str,
+    weights_name: str,
+    bracket: int,
+    version: str | None,
+) -> TwinkWorn:
+    """One item scored exactly as `build_panel` scores a worn one, with the
+    weight set `weights_name` of `class_file` (M26-22: the site's best-item
+    table scores the items a looked-up character may wear with this). Raises
+    `TwinkError` for a weight set the configuration does not know."""
+    weights = _weights_of(config, class_file, weights_name)
+    return _scored_worn(
+        tables, item_id, name, bonus_ids, None, config, weights, bracket, version, False
+    )
+
+
+def _scored_worn(
+    tables: TwinkTables,
+    item_id: int | None,
+    name: str,
+    bonus_ids: Sequence[int],
+    item_level: int | None,
+    config: TwinkConfig,
+    weights: Mapping[int, float],
+    bracket: int,
+    version: str | None,
+    cache_read: bool,
+) -> TwinkWorn:
+    item = tables.items.get(item_id) if item_id is not None else None
+    suffix_id = next((b for b in bonus_ids if b in tables.suffixes), None)
+    link = wowhead_link(item_id, suffix_id, version) if item_id is not None else None
     if item is None:
-        if slot.item_id is None:
+        if item_id is None:
             why = "the link has no item id"
         elif cache_read:
             why = (
@@ -1053,8 +1110,8 @@ def _worn(
             why = "a hotfix the copy of the game tables wowlab downloads lacks"
 
         return TwinkWorn(
-            item_id=slot.item_id,
-            name=slot.name,
+            item_id=item_id,
+            name=name,
             suffix=None,
             score=None,
             unscored=why,
@@ -1062,7 +1119,7 @@ def _worn(
             required_level=None,
             above_cap=False,
             wowhead=link,
-            item_level=slot.item_level,
+            item_level=item_level,
         )
     own = _item_amounts(tables, item)
     suffix = None
@@ -1082,7 +1139,7 @@ def _worn(
         unscored = "the game tables give no stat budget for an item of this quality"
     return TwinkWorn(
         item_id=item.id,
-        name=slot.name,
+        name=name,
         suffix=suffix,
         score=None if unscored else _score(total, weights),
         unscored=unscored,
@@ -1091,7 +1148,7 @@ def _worn(
         above_cap=item.required_level > bracket,
         wowhead=link,
         stats_from=_stats_from(item),
-        item_level=slot.item_level,
+        item_level=item_level,
     )
 
 
