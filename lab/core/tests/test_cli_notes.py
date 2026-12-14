@@ -132,6 +132,9 @@ def _known_paths(tmp_path: Path) -> list[str]:
     config = tmp_path / "userconfig" / "wowlab"
     found = [tmp_path, *tmp_path.rglob("*"), tmp_path / "userdata" / "wowlab" / "store"]
     found += [config / gear.SLOTS_FILE, config / bindscoach.COSTS_FILE]
+    # Doctor also names these before they exist (art folder, key files).
+    found += [tmp_path / "userdata" / "wowlab" / "art", config / "steamgriddb-key"]
+    found += [config / "addon-key"]
     package = Path(PACKAGE)
     found += [package, *package.iterdir()]
     return [str(p) for p in found]

@@ -33,6 +33,7 @@ import pytest
 from typer.testing import CliRunner
 
 from wowlab_core import artsgdb, cli
+from wowlab_core.cli._common import _home_words
 
 KEY = "constructed-not-a-real-key-" * 2  # made up; no SteamGridDB key looks so
 POSIX = os.name == "posix"
@@ -385,9 +386,10 @@ def test_art_key_set_names_the_folder_constructed(layout: str) -> None:
     done = runner.invoke(cli.app, ["art", "key", "set"], input="f" * 32 + "\n", terminal_width=500)
     assert done.exit_code == 0, done.output
     assert KEY not in done.output and "f" * 32 not in done.output
-    assert f"Kept your SteamGridDB key in {artsgdb.config_dir()}, a folder of its own" in (
-        done.stdout
-    )
+    # A folder under the home folder is written with `~` (on Windows the
+    # temporary folder is under it).
+    folder = _home_words(str(artsgdb.config_dir()))
+    assert f"Kept your SteamGridDB key in {folder}, a folder of its own" in done.stdout
     assert not os.path.lexists(artsgdb.old_key_dir() / "key.json")
     report = runner.invoke(cli.app, ["art", "key", "set", "--json"], input="f" * 32 + "\n")
     assert Path(json.loads(report.stdout)["key_path"]).parent == artsgdb.config_dir()
