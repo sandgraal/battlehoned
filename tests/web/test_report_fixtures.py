@@ -2,7 +2,7 @@
 
 `web/fixtures/reports/<kind>.json` is written by
 `scripts/gen_report_fixtures.py` from the captured install `macos-70888`
-(provenance row in `lab/core/tests/fixtures/README.md`). These tests hold
+(provenance row in `web/fixtures/README.md`). These tests hold
 them to what the web may rely on: one file per allowlisted kind and nothing
 else, each a valid `ReportItem` for today's report model (a model change
 fails here; rerun the script), and no account-level identifier (ADR-0032 as
@@ -23,7 +23,7 @@ from wowlab_core.syncpacket import REPORT_KINDS, ReportItem
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "web" / "fixtures" / "reports"
-README = ROOT / "lab" / "core" / "tests" / "fixtures" / "README.md"
+README = ROOT / "web" / "fixtures" / "README.md"
 
 
 def _path(kind: str) -> Path:
@@ -81,5 +81,5 @@ def test_fixture_holds_no_account_level_identifier(kind: str) -> None:
 
 def test_fixtures_have_a_provenance_row() -> None:
     text = README.read_text(encoding="utf-8")
-    assert "| `../../../../web/fixtures/reports/*.json`" in text
+    assert "| `reports/*.json`" in text
     assert "scripts/gen_report_fixtures.py" in text

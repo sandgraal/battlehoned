@@ -47,7 +47,7 @@ checkout), so there is no `--check`. `tests/web/test_report_fixtures.py`
 checks the committed files instead: one per kind, each a valid `ReportItem`
 body for today's model, with no account-level identifier. When a report
 model changes, that test fails and this script is the fix. The provenance
-row is in `lab/core/tests/fixtures/README.md`.
+row is in `web/fixtures/README.md`.
 """
 
 from __future__ import annotations

@@ -7,7 +7,7 @@ book model), the redaction of account-level identifiers (ADR-0032 as amended
 
 The report bodies are `web/fixtures/reports/*.json`, the outputs of the
 commands on the captured install `fixtures/macos-70888/`
-(`scripts/gen_report_fixtures.py`, provenance row in `fixtures/README.md`).
+(`scripts/gen_report_fixtures.py`, provenance row in `web/fixtures/README.md`).
 What a test adds to one (an address, a GUID, a home folder, a path, a
 padding string) is constructed, and its test id says so. `make_report_item`
 builds its redactor and path sanitizer from the process's home, login and
