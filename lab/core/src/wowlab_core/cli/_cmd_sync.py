@@ -26,20 +26,23 @@ Reports (the `reports` scope, M26-11) are the `--json` output of each
 allowlisted read command (`syncpacket.REPORT_KINDS`), run for the character
 as the player would run it (`_run_report`, a child `wowlab` process), then
 redacted and stripped of paths by `syncpacket.make_report_item`, named by
-the snapshot's ref. `addons updates` is never run here: it asks GitHub, and
-a sync makes no request but the site's.
+the snapshot's ref. `addons updates` and `char twink` are never run here:
+the one asks GitHub and the other may download game tables, and a sync
+makes no request but the site's.
 """
 
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
+import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Annotated, Literal, get_args
+from typing import IO, Annotated, Literal, get_args
 
 import typer
 from pydantic import ValidationError
@@ -667,11 +670,21 @@ def _sync_identity_realm(record: labaddon.CharDB) -> str | None:
     return ident.realm if isinstance(ident.realm, str) and ident.realm else None
 
 
-# The report kinds a sync runs. `addons updates` asks GitHub, so it is never
-# run here (ADR-0043: only the player's own run asks).
-_REPORT_RUN: tuple[str, ...] = tuple(k for k in syncpacket.REPORT_KINDS if k != "addons updates")
+# The report kinds a sync runs: a sync makes no request but the site's.
+# `addons updates` asks GitHub (ADR-0043: only the player's own run asks),
+# and `char twink` downloads the item tables it scores with from wago.tools
+# when they are not cached (security review of M26-11), so neither is run.
+_REPORT_NOT_RUN = frozenset({"addons updates", "char twink"})
+_REPORT_RUN: tuple[str, ...] = tuple(k for k in syncpacket.REPORT_KINDS if k not in _REPORT_NOT_RUN)
 _REPORT_TIMEOUT_S = 300.0
 _REPORT_WORKERS = 4
+# The most of a child's output read: past it the child is stopped.
+_REPORT_OUTPUT_CAP = 8 * syncpacket.MAX_REPORT_BYTES
+_REPORT_CHUNK = 64 * 1024
+# `_run_report`'s codes for a child stopped by wowlab (or not started).
+_REPORT_FAILED = -1
+_REPORT_TOO_LARGE = -2
+_REPORT_TIMED_OUT = -3
 
 
 def _report_argv(kind: str, row: sync.CharacterScopes, name: str, install_root: Path) -> list[str]:
@@ -697,24 +710,80 @@ def _report_argv(kind: str, row: sync.CharacterScopes, name: str, install_root: 
     return [*kind.split(), *args, "--json"]
 
 
-def _run_report(argv: list[str]) -> tuple[int, str]:
-    """Run `wowlab <argv>` in a child process, stdin closed; its exit code
-    and standard output. A child that does not finish in time is stopped."""
+def _wowlab_argv() -> list[str]:
+    """The running interpreter by absolute path, never a name on PATH, with
+    the working directory kept off the import path (`-P`); as `wowlab mcp`
+    starts its reports. No interpreter path, or a relative one, refuses."""
+    exe = sys.executable
+    if not exe or not Path(exe).is_absolute():
+        raise sync.SyncError(
+            "the running Python has no absolute path to start the reports with; nothing was sent"
+        )
+    return [exe, "-P", "-m", "wowlab_core"]
+
+
+def _stop(process: subprocess.Popen[bytes]) -> None:
+    """Kill the child and, on POSIX, its whole session."""
     try:
-        done = subprocess.run(
-            [sys.executable, "-P", "-m", "wowlab_core", *argv],
+        if os.name == "posix":
+            os.killpg(process.pid, signal.SIGKILL)
+        else:
+            process.kill()
+    except (ProcessLookupError, PermissionError, OSError):
+        pass
+
+
+def _run_report(argv: list[str]) -> tuple[int, str]:
+    """Run `wowlab <argv>` in a child process: no shell, stdin closed,
+    stderr discarded. Its exit code and standard output, read up to
+    `_REPORT_OUTPUT_CAP` bytes; a child that prints more
+    (`_REPORT_TOO_LARGE`) or does not finish in time (`_REPORT_TIMED_OUT`)
+    is killed, its session with it, and reaped."""
+    command = [*_wowlab_argv(), *argv]
+    try:
+        process = subprocess.Popen(
+            command,
             env=dict(os.environ),
             stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=_REPORT_TIMEOUT_S,
-            check=False,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            shell=False,
+            start_new_session=os.name == "posix",
         )
-    except (OSError, subprocess.TimeoutExpired):
-        return -1, ""
-    return done.returncode, done.stdout
+    except OSError:
+        return _REPORT_FAILED, ""
+    assert process.stdout is not None
+    out = bytearray()
+    over = threading.Event()
+
+    def pump(stream: IO[bytes]) -> None:
+        while chunk := stream.read(_REPORT_CHUNK):
+            if len(out) + len(chunk) > _REPORT_OUTPUT_CAP:
+                over.set()
+                _stop(process)
+                return
+            out.extend(chunk)
+
+    reader = threading.Thread(target=pump, args=(process.stdout,), daemon=True)
+    reader.start()
+    timed_out = False
+    try:
+        process.wait(timeout=_REPORT_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        _stop(process)
+        process.wait()
+    if os.name == "posix":
+        # Anything the child started and left holding the pipe goes too.
+        _stop(process)
+    reader.join(timeout=5.0)
+    if not reader.is_alive():
+        process.stdout.close()
+    if over.is_set():
+        return _REPORT_TOO_LARGE, ""
+    if timed_out:
+        return _REPORT_TIMED_OUT, ""
+    return process.returncode, out.decode("utf-8", errors="replace")
 
 
 _RunReport = Callable[[list[str]], tuple[int, str]]
@@ -741,6 +810,12 @@ def _sync_reports(
             body = json.loads(out)
         except ValueError:
             body = None
+        if code == _REPORT_TOO_LARGE:
+            left.append(f"{kind} (too large)")
+            continue
+        if code == _REPORT_TIMED_OUT:
+            left.append(f"{kind} (did not finish in time)")
+            continue
         if not isinstance(body, dict):
             left.append(f"{kind} (exit {code}, no report)")
             continue

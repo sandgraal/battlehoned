@@ -199,9 +199,12 @@ the body's own `orphans` and `unreadable` flags must agree with the kind.
 `char pvp` reads wowlab's crew database, but no rating and no note goes up
 with it (ADR-0036; a test holds its model to that); the opponent names in its
 fights stay private to the uploader, as the whole report does.
-`addons updates` is the report of a run the player made: a sync sends what
-that run found and never runs the command itself, which is the one that
-asks GitHub (ADR-0043)."""
+`addons updates` is accepted here and by the site, but `wowlab sync` does
+not send it yet: the command asks GitHub, which only the player's own run
+may do (ADR-0043), so a sync never runs it, and no run's report is kept
+for a sync to send. `char twink` is not sent by `wowlab sync` either, as
+it may download game tables from wago.tools, and a sync makes no request
+but the site's."""
 
 REPORT_KINDS: Final[tuple[str, ...]] = get_args(ReportKind)
 

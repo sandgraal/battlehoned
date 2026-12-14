@@ -25,6 +25,7 @@ import os
 import re
 import shutil
 import stat
+import sys
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -858,7 +859,9 @@ def test_reports_are_sent_alone_to_sync_reports(site: Site, reports: dict[str, A
     assert sent["body"]["device_token"] == TOKEN
     assert packet["scopes"] == ["reports"]
     kinds = [i["kind"] for i in packet["items"]]
-    assert sorted(kinds) == sorted(k for k in syncpacket.REPORT_KINDS if k != "addons updates")
+    assert sorted(kinds) == sorted(
+        k for k in syncpacket.REPORT_KINDS if k not in ("addons updates", "char twink")
+    )
     assert all(i["character"] == ME.model_dump() for i in packet["items"])
     report = json.loads(done.stdout)
     assert report["results"][-1]["reports"] == len(kinds)
@@ -880,13 +883,14 @@ def test_reports_need_the_reports_scope(site: Site, reports: dict[str, Any]) -> 
 def test_each_report_is_run_for_the_opted_in_character(root: Path, reports: dict[str, Any]) -> None:
     """Each command gets the opted-in row's flavor, account and character
     (the practice trends the game name), the install's root and `--json`;
-    `addons updates`, which asks GitHub, is never run."""
+    `addons updates`, which asks GitHub, and `char twink`, which may
+    download game tables, are never run."""
     opt_in("--on", "reports")
     done = run("--dry-run", "--json")
     assert done.exit_code == 0, done.output
     runs = {_kind_of(a): a for a in reports["argv"]}
-    assert "addons updates" not in runs
-    assert len(runs) == len(syncpacket.REPORT_KINDS) - 1
+    assert "addons updates" not in runs and "char twink" not in runs
+    assert len(runs) == len(syncpacket.REPORT_KINDS) - 2
 
     def value(argv: list[str], option: str) -> str | None:
         found = [a.split("=", 1)[1] for a in argv if a.startswith(option + "=")]
@@ -951,3 +955,115 @@ def test_a_report_command_runs_as_a_child_wowlab(
     assert code == 0
     assert isinstance(json.loads(out), dict)
     assert tree(root) == before
+
+
+@pytest.mark.parametrize("exe", ["", "python3", "bin/python"], ids=["empty", "name", "relative"])
+def test_no_report_runs_without_an_absolute_interpreter_constructed(
+    exe: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Security review of M26-11: the child is this interpreter by absolute
+    path, never a name looked up on PATH; anything else refuses, and no
+    process is started."""
+    import subprocess
+
+    started: list[object] = []
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: started.append(a))
+    monkeypatch.setattr(sys, "executable", exe)
+    with pytest.raises(sync.SyncError, match="absolute path"):
+        cli._run_report(["snap", "list", "--json"])
+    assert started == []
+
+
+def test_a_sync_with_reports_refuses_without_an_absolute_interpreter_constructed(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    login()
+    opt_in("--on", "reports")
+    monkeypatch.setattr(sys, "executable", "")
+    done = run("--yes", "--json")
+    assert done.exit_code != 0
+    assert report_calls(site) == [] and ingests(site) == []
+
+
+# A constructed `sitecustomize`, put first on the children's import path:
+# every socket a child opens, and every name it looks up, is written to the
+# file `WOWLAB_TEST_NET_LOG` names and refused.
+_NO_NETWORK = """
+import os, socket
+_log = os.environ["WOWLAB_TEST_NET_LOG"]
+def _refuse(*args, **kwargs):
+    with open(_log, "a", encoding="utf-8") as f:
+        f.write(repr(args[:2]) + "\\n")
+    raise OSError("no network in a sync's report (test)")
+socket.socket.connect = _refuse
+socket.socket.connect_ex = _refuse
+socket.create_connection = _refuse
+socket.getaddrinfo = _refuse
+"""
+
+
+def test_no_report_a_sync_runs_asks_the_network(
+    root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Security review of M26-11: every kind a sync runs, run for real
+    through `_run_report` with an empty user data folder (so no game table
+    is cached) and the network refused in the child, makes no request and
+    still prints its report."""
+    hook = tmp_path / "nonet"
+    hook.mkdir()
+    (hook / "sitecustomize.py").write_text(_NO_NETWORK, encoding="utf-8")
+    log = tmp_path / "net.log"
+    monkeypatch.setenv("PYTHONPATH", str(hook))
+    monkeypatch.setenv("WOWLAB_TEST_NET_LOG", str(log))
+    for name in ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_DATA_HOME"):
+        monkeypatch.setenv(name, str(tmp_path / "emptyhome"))
+    row = sync.CharacterScopes(
+        flavor=FOREVER, account=_account(root), character=CHARACTER, scopes=["reports"], set_at="t"
+    )
+    printed: list[str] = []
+
+    def run_and_keep(argv: list[str]) -> tuple[int, str]:
+        code, out = cli._run_report(argv)
+        if out.strip().startswith("{"):
+            printed.append(_kind_of(argv))
+        return code, out
+
+    items, notes = cli._sync_reports(row, ME, root, run_and_keep)
+    assert not log.exists() or log.read_text(encoding="utf-8") == ""
+    assert sorted(printed) == sorted(cli._REPORT_RUN), notes
+    assert items
+
+
+def _account(root: Path) -> str:
+    return next((root / FOREVER / "WTF" / "Account").iterdir()).name
+
+
+def test_a_child_that_prints_too_much_is_stopped_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Security review of M26-11: output past the cap stops the child; the
+    report is left out as too large."""
+    monkeypatch.setattr(cli, "_REPORT_OUTPUT_CAP", 1024)
+    script = tmp_path / "loud.py"
+    script.write_text("import sys\nwhile True: sys.stdout.write('x' * 4096)\n", encoding="utf-8")
+    monkeypatch.setattr(cli, "_wowlab_argv", lambda: [sys.executable, str(script)])
+    assert cli._run_report([]) == (cli._REPORT_TOO_LARGE, "")
+
+
+def test_a_child_that_does_not_finish_is_stopped_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cli, "_REPORT_TIMEOUT_S", 0.5)
+    script = tmp_path / "slow.py"
+    script.write_text("import time\ntime.sleep(60)\n", encoding="utf-8")
+    monkeypatch.setattr(cli, "_wowlab_argv", lambda: [sys.executable, str(script)])
+    assert cli._run_report([]) == (cli._REPORT_TIMED_OUT, "")
+
+
+def test_too_large_and_timed_out_reports_are_named(reports: dict[str, Any]) -> None:
+    reports["over"]["doctor"] = (cli._REPORT_TOO_LARGE, "")
+    reports["over"]["snap list"] = (cli._REPORT_TIMED_OUT, "")
+    opt_in("--on", "reports")
+    report = json.loads(run("--dry-run", "--json").stdout)
+    (note,) = [s for s in report["skipped"] if "reports were not sent" in s]
+    assert "doctor (too large)" in note and "snap list (did not finish in time)" in note

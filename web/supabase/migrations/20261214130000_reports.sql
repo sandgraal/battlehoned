@@ -18,6 +18,12 @@
 -- (syncpacket.PathSanitizer; decision 6). What is inside
 -- a body is not checked against its model: the client did that, and nothing
 -- in a body reaches anyone but its uploader.
+--
+-- Storage per player is capped (security review of M26-11): sync_reports
+-- creates a character only while the player has fewer than 50, and refuses
+-- a packet after which the player's reports would hold more than 32 MiB of
+-- body text; both with errcode 54000, and nothing of that packet is written.
+-- (sync_ingest creates characters with no such cap; a follow-up.)
 
 create table public.reports (
   id uuid primary key default gen_random_uuid(),
@@ -83,6 +89,8 @@ declare
   report_id uuid;
   written integer := 0;
   bytes integer;
+  max_characters constant integer := 50;
+  max_report_bytes constant bigint := 33554432;
 begin
   if device_token is null or char_length(device_token) > 128 then
     raise exception 'invalid device token' using errcode = '28000';
@@ -127,6 +135,17 @@ begin
     end if;
     ch := item -> 'character';
 
+    if not exists (
+      select 1 from public.characters c
+      where c.player_id = dev.player_id
+        and c.region = ch ->> 'region' and c.realm = ch ->> 'realm' and c.name = ch ->> 'name'
+    ) and (
+      select count(*) from public.characters c where c.player_id = dev.player_id
+    ) >= max_characters then
+      raise exception 'a player keeps at most % characters', max_characters
+        using errcode = '54000';
+    end if;
+
     insert into public.characters as c (player_id, region, realm, name)
     values (dev.player_id, ch ->> 'region', ch ->> 'realm', ch ->> 'name')
     on conflict (player_id, region, realm, name) do update set updated_at = now()
@@ -149,6 +168,14 @@ begin
       written := written + 1;
     end if;
   end loop;
+
+  -- Checked once the packet is in: past the cap, the raise undoes it all.
+  if (
+    select coalesce(sum(octet_length(r.body::text)), 0) from public.reports r
+    where r.player_id = dev.player_id
+  ) > max_report_bytes then
+    raise exception 'a player''s reports hold at most 32 MiB' using errcode = '54000';
+  end if;
 
   update public.devices d set last_seen_at = now() where d.id = dev.id;
   insert into public.sync_log (player_id, device_id, schema_version, scopes, reports, packet_bytes)

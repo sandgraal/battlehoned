@@ -1254,3 +1254,73 @@ def test_realtime_migration_publishes_matches_only(pg: Postgres) -> None:
         assert tables.splitlines() == ["public.matches"]
     finally:
         pg.run("drop publication if exists supabase_realtime;")
+
+
+# --- per-player storage caps of sync_reports (security review of M26-11) ---
+
+
+def _fresh_player(pg: Postgres) -> tuple[str, str]:
+    player = str(uuid.uuid4())
+    pg.run(f"insert into auth.users (id) values ('{player}');")
+    return player, _login(pg, player)
+
+
+def test_constructed_reports_create_at_most_50_characters_per_player(pg: Postgres) -> None:
+    player, token = _fresh_player(pg)
+    pg.run(
+        "insert into public.characters (player_id, region, realm, name)"
+        f" select '{player}', 'us', 'Constructed Realm', 'Constructedcap' || n"
+        " from generate_series(1, 50) n;"
+    )
+    said = _send_reports(pg, token, _raw_report("Constructedfiftyfirst"), ok=False)
+    assert "at most 50 characters" in said
+    assert (
+        pg.value("select count(*) from public.characters where name = 'Constructedfiftyfirst';")
+        == "0"
+    )
+    # A character the player already has still takes its reports.
+    assert json.loads(_send_reports(pg, token, _raw_report("Constructedcap7"), ok=True)) == {
+        "reports": 1
+    }
+
+
+def test_constructed_reports_hold_at_most_32_mib_per_player(pg: Postgres) -> None:
+    player, token = _fresh_player(pg)
+    # 65 stored bodies of 512,000 bytes each, made in the database: 33,280,000
+    # bytes, 274,432 under the cap.
+    pg.run(
+        "insert into public.characters (player_id, region, realm, name)"
+        f" select '{player}', 'us', 'Constructed Realm', 'Constructedfull' || n"
+        " from generate_series(1, 3) n;"
+    )
+    kinds = list(syncpacket.REPORT_KINDS)[:22]
+    rows = [(c, k) for c in (1, 2, 3) for k in kinds][:65]
+    values = ", ".join(f"({c}, {_q(k)})" for c, k in rows)
+    pg.run(
+        "insert into public.reports (player_id, character_id, kind, schema_version, body, synced_at)"
+        f" select '{player}', c.id, v.kind, '{'0' * 16}',"
+        " jsonb_build_object('pad', repeat('x', 512000 - 11)), now()"
+        f" from (values {values}) v(n, kind)"
+        f" join public.characters c on c.player_id = '{player}'"
+        " and c.name = 'Constructedfull' || v.n;"
+    )
+    stored = pg.value(
+        f"select sum(octet_length(body::text)) from public.reports where player_id = '{player}';"
+    )
+    assert int(stored) == 65 * 512000
+    # A small report fits; one of about 500 KB more does not, and nothing of it is kept.
+    assert json.loads(_send_reports(pg, token, _raw_report("Constructedsmall"), ok=True)) == {
+        "reports": 1
+    }
+    big = _raw_report("Constructedbig", body={"pad": "x" * 500_000})
+    said = _send_reports(pg, token, big, ok=False)
+    assert "at most 32 MiB" in said
+    big2 = _raw_report("Constructedbig2", body={"pad": "x" * 500_000})
+    assert "at most 32 MiB" in _send_reports(pg, token, big2, ok=False)
+    assert (
+        pg.value(
+            "select count(*) from public.characters"
+            f" where player_id = '{player}' and name like 'Constructedbig%';"
+        )
+        == "0"
+    )
