@@ -24,8 +24,8 @@ BEGIN = "<!-- network:begin -->"
 END = "<!-- network:end -->"
 
 HEAD = (
-    "What leaves your machine. Nothing is uploaded: these seven are wowlab's only "
-    "network traffic, and no other command makes a request."
+    "What leaves your machine. Only `wowlab sync` uploads, and only what you opted into: "
+    "these eight are wowlab's only network traffic, and no other command makes a request."
 )
 
 ROWS: tuple[str, ...] = (
@@ -121,6 +121,27 @@ ROWS: tuple[str, ...] = (
     "no token and names the program asking, wowlab and its version. The archive is kept in "
     "wowlab's data folder, an archive kept already is not downloaded again when GitHub "
     "lists its SHA-256, and your game folder changes only after you confirm the plan.",
+    "`wowlab sync` uploads to the companion site you name with `wowlab sync config` (its "
+    "https address and its public key), and only there: no redirect is followed. `wowlab "
+    "sync login` sends the one-time invite code the site gave you, once, and keeps the "
+    "device token the site answers with in wowlab's data folder, readable by you only and "
+    "never shown or logged; the token goes only to that site. `wowlab sync` sends, only "
+    "when you run it and not while sending is paused with `wowlab sync pause`, what is new "
+    "for each character you opted in with `wowlab sync scopes`, and only the scopes you "
+    "chose: matches (your figures, the result, who killed you, and your record against "
+    "each opponent and class), gear_talents (level, class, item ids, enchants, gems and "
+    "the talent string), binds_macros (how many key bindings and macros, never their "
+    "text) and reports (the `--json` report of each read command the site's pages show, "
+    "kept private to you on the site; most are that character's, but some cover the whole "
+    "game account or this computer: `doctor`, `snap list`, every `addons` report, `sv "
+    "list`, and `char pvp`, which sends the account's match tallies and fights with your "
+    "opponents' names). The first send, and every `wowlab sync --show`, prints the whole "
+    "of what would go and asks first, unless you add `--yes`. Account "
+    "names, email addresses, BattleTags, GUIDs and your home folder's path are never "
+    "sent: they are removed from reports, every path in a report is cut to its place in "
+    "the game folder or a placeholder, and a send that still holds one is stopped. The "
+    "crew book's ratings and notes are never sent. Each request names the program asking, wowlab and its "
+    "version, and like any request carries your IP address.",
     "A link to another site, such as a dressing room or a character's profile, opens in "
     "your own browser, and only when you click it, carrying what that page needs: a "
     "character's name, realm, region and guild, and game ids such as race, body type, "

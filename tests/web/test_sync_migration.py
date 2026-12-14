@@ -1,12 +1,13 @@
-"""The site's first migration, applied to a throwaway Postgres (M26-05).
+"""The site's migrations, applied to a throwaway Postgres (M26-05, M26-11).
 
-`web/supabase/migrations/*_init.sql` is applied to a fresh `postgres` container
+Every file under `web/supabase/migrations/` (`*_init.sql`, then
+`*_reports.sql`) is applied, in order, to a fresh `postgres` container
 behind a minimal stand-in for what Supabase provides (the `anon` and
 `authenticated` roles, `auth.users` and `auth.uid()`, which reads the
 `request.jwt.claim.sub` setting as Supabase's does). The tests then act as
 two signed-in players and as an anonymous visitor, through the same functions
 the site and the companion call: `create_invite`, `redeem_invite`,
-`sync_ingest` and `public_recap`.
+`sync_ingest`, `sync_reports` and `public_recap`.
 
 They prove row-level security (player B reads none of player A's rows and
 cannot delete them, and no player inserts directly or uses a sequence), that
@@ -15,18 +16,26 @@ and team score from typed fields, names only a claimed character and cannot
 be listed, that a packet time needs an ISO-8601 offset and must be finite, that a final summary replaces its
 provisional one in place, that a player holds at most 50 characters
 (M26-25), that bad tokens, versions and scopes are refused,
-and that deleting a player removes every row.
+and that deleting a player removes every row. For `reports` (M26-11): the
+table is private like the others, a report replaces the stored one of its
+character and kind only when it is newer, a kind outside the allowlist (every
+`crew` command among them), an oversized body and a packet that mixes the
+reports scope with another are refused, and the migration's kinds are
+`syncpacket.REPORT_KINDS` (that last test needs no Docker).
 
 Skipped with a reason when Docker is missing, its daemon is down, or the
 pinned image is not already present (the test never pulls one: no network
 from tests). To run it: `docker pull` the pinned `IMAGE` below.
 
-Every packet and player here is constructed; the names are made up.
+Every packet and player here is constructed; the names are made up. The
+report bodies are `web/fixtures/reports/snap-list.json`'s, under a constructed
+character.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import time
@@ -38,6 +47,7 @@ from typing import Any
 
 import pytest
 
+from wowlab_core import syncpacket
 from wowlab_core.syncpacket import (
     CharacterRef,
     CharacterSnapshot,
@@ -47,16 +57,28 @@ from wowlab_core.syncpacket import (
     MatchSummary,
     OpponentRecord,
     PlayerFigures,
+    ReportItem,
     SyncPacket,
     make_match_id,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATIONS = sorted((ROOT / "web" / "supabase" / "migrations").glob("*.sql"))
+REPORTS_MIGRATION = next(m for m in MIGRATIONS if m.name.endswith("_reports.sql"))
+REPORT_FIXTURE = ROOT / "web" / "fixtures" / "reports" / "snap-list.json"
 # Pinned by digest; the CI step "Pull the Postgres image for the migration
 # test" in .github/workflows/ci.yml pulls exactly this (test below).
 IMAGE = "postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67"
-TABLES = ("players", "characters", "matches", "match_opponents", "devices", "invites", "sync_log")
+TABLES = (
+    "players",
+    "characters",
+    "matches",
+    "match_opponents",
+    "devices",
+    "invites",
+    "sync_log",
+    "reports",
+)
 
 # What Supabase provides before any migration runs, reduced to what this one uses.
 SUPABASE_STAND_IN = """
@@ -256,6 +278,25 @@ def _ingest(pg: Postgres, token: str, packet: str) -> dict[str, Any]:
     return json.loads(out)  # type: ignore[no-any-return]
 
 
+def constructed_report(me: CharacterRef, *, synced_at: str = "2026-12-14T12:00:00Z") -> ReportItem:
+    """The `snap list` fixture's report under the constructed character `me`."""
+    item = json.loads(REPORT_FIXTURE.read_text(encoding="utf-8"))
+    item["character"] = me.model_dump()
+    item["synced_at"] = synced_at
+    return ReportItem.model_validate(item)
+
+
+def reports_packet(*items: ReportItem) -> str:
+    return SyncPacket(
+        client_version="0.7.0", scopes=["reports"], items=list(items)
+    ).model_dump_json()
+
+
+def _ingest_reports(pg: Postgres, token: str, packet: str) -> dict[str, Any]:
+    out = pg.value(f"select public.sync_reports({_q(token)}, {_q(packet)}::jsonb);", role="anon")
+    return json.loads(out)  # type: ignore[no-any-return]
+
+
 @pytest.fixture(scope="module")
 def world(pg: Postgres) -> dict[str, Any]:
     a = CharacterRef(name="Constructeda", realm="Constructed Realm", region="us")
@@ -276,7 +317,16 @@ def world(pg: Postgres) -> dict[str, Any]:
             b, status="final", opponent="Constructedfoeofb", killer="Constructedkillerofb"
         ),
     )
-    return {"a": a, "token_a": token_a, "token_b": token_b, "first": first, "final": final}
+    reports_a = _ingest_reports(pg, token_a, reports_packet(constructed_report(a)))
+    _ingest_reports(pg, token_b, reports_packet(constructed_report(b)))
+    return {
+        "a": a,
+        "token_a": token_a,
+        "token_b": token_b,
+        "first": first,
+        "final": final,
+        "reports_a": reports_a,
+    }
 
 
 def test_every_public_table_has_row_level_security(pg: Postgres) -> None:
@@ -380,6 +430,9 @@ DIRECT_INSERTS = {
     "invites": "insert into public.invites (player_id, code_hash) values ('{me}', repeat('0', 64));",
     "sync_log": "insert into public.sync_log (player_id, schema_version, scopes, packet_bytes)"
     " values ('{me}', 1, '{{matches}}', 1);",
+    "reports": "insert into public.reports (player_id, character_id, kind, schema_version, body,"
+    " synced_at) select '{me}', c.id, 'doctor', repeat('a', 16), '{{}}', now()"
+    " from public.characters c limit 1;",
 }
 
 
@@ -416,6 +469,11 @@ def test_sequences_are_not_granted(pg: Postgres) -> None:
 def test_no_update_and_no_direct_device_writes(pg: Postgres, world: dict[str, Any]) -> None:
     pg.fails(
         f"update public.matches set damage = 0 where player_id = '{PLAYER_B}';",
+        role="authenticated",
+        uid=PLAYER_B,
+    )
+    pg.fails(
+        f"update public.reports set body = '{{}}' where player_id = '{PLAYER_B}';",
         role="authenticated",
         uid=PLAYER_B,
     )
@@ -694,6 +752,7 @@ def test_definer_functions_pin_search_path(pg: Postgres) -> None:
         'public_recap:search_path=""',
         'redeem_invite:search_path=""',
         'sync_ingest:search_path=""',
+        'sync_reports:search_path=""',
     ]
 
 
@@ -706,7 +765,9 @@ def test_deleting_a_player_removes_every_row(pg: Postgres, world: dict[str, Any]
         packet = constructed_packet(
             me, status="final", opponent="Constructedfoe", killer="Constructedk"
         )
-        _ingest(pg, _login(pg, player), packet)
+        token = _login(pg, player)
+        _ingest(pg, token, packet)
+        _ingest_reports(pg, token, reports_packet(constructed_report(me)))
         pg.run(
             f"insert into public.invites (player_id, code_hash) values ('{player}', '{'e' * 63}{name[-1]}');"
         )
@@ -729,6 +790,190 @@ def test_deleting_a_player_removes_every_row(pg: Postgres, world: dict[str, Any]
     pg.run(f"delete from auth.users where id = '{d_id}';")
     assert set(remaining(d_id).values()) == {"0"}
     assert pg.value(f"select count(*) from public.players where id = '{PLAYER_A}';") == "1"
+
+
+# --- reports (M26-11) ---
+
+
+def test_player_b_reads_none_of_player_as_reports(pg: Postgres, world: dict[str, Any]) -> None:
+    assert world["reports_a"] == {"reports": 1}
+    seen = pg.value(
+        "select coalesce(string_agg(r.player_id::text, ' '), '') from public.reports r;",
+        role="authenticated",
+        uid=PLAYER_B,
+    )
+    assert seen == PLAYER_B
+    mine = pg.value("select count(*) from public.reports;", role="authenticated", uid=PLAYER_B)
+    assert mine == "1"
+    own = pg.value("select count(*) from public.reports;", role="authenticated", uid=PLAYER_A)
+    assert own == "1"
+
+
+def test_report_keeps_the_latest_per_character_and_kind(
+    pg: Postgres, world: dict[str, Any]
+) -> None:
+    me = CharacterRef(name="Constructedlatest", realm="Constructed Realm", region="us")
+    token = world["token_a"]
+    newer = constructed_report(me, synced_at="2026-12-14T13:00:00Z")
+    older = constructed_report(me, synced_at="2026-12-14T11:00:00Z")
+    assert _ingest_reports(pg, token, reports_packet(newer)) == {"reports": 1}
+    assert _ingest_reports(pg, token, reports_packet(older)) == {"reports": 0}
+
+    def stored() -> list[str]:
+        return pg.value(
+            "select to_char(r.synced_at at time zone 'UTC', 'HH24:MI') from public.reports r"
+            " join public.characters c on c.id = r.character_id"
+            f" where c.name = '{me.name}';"
+        ).splitlines()
+
+    assert stored() == ["13:00"]
+    latest = constructed_report(me, synced_at="2026-12-14T14:00:00Z")
+    assert _ingest_reports(pg, token, reports_packet(latest)) == {"reports": 1}
+    assert stored() == ["14:00"]
+    body = json.loads(
+        pg.value(
+            "select body::text from public.reports r join public.characters c"
+            f" on c.id = r.character_id where c.name = '{me.name}';"
+        )
+    )
+    assert body == latest.body
+    logged = pg.value(
+        f"select reports from public.sync_log where player_id = '{PLAYER_A}'"
+        " order by id desc limit 1;"
+    )
+    assert logged == "1"
+
+
+def _raw_report(name: str, **over: Any) -> dict[str, Any]:
+    """A constructed reports packet as raw JSON, so it can hold what the models refuse."""
+    me = CharacterRef(name=name, realm="Constructed Realm", region="us")
+    packet = json.loads(reports_packet(constructed_report(me)))
+    packet["items"][0].update(over)
+    return packet
+
+
+CREW_KINDS = sorted(
+    {"crew list", "crew show", "crew matches", "crew prices", "crew note", "crew rate"}
+)
+
+
+@pytest.mark.parametrize(
+    ("label", "over"),
+    [
+        *((f"constructed-kind-{kind}", {"kind": kind}) for kind in CREW_KINDS),
+        ("constructed-kind-sv-dump", {"kind": "sv dump"}),
+        ("constructed-kind-empty", {"kind": ""}),
+        ("constructed-kind-number", {"kind": 1}),
+        ("constructed-body-array", {"body": [1, 2]}),
+        ("constructed-body-text", {"body": "constructed"}),
+        ("constructed-body-missing", {"body": None}),
+        ("constructed-body-over-512kib", {"body": {"pad": "x" * (512 * 1024)}}),
+        ("constructed-version-short", {"schema_version": "abc"}),
+        ("constructed-version-upper", {"schema_version": "A" * 16}),
+        ("constructed-time-naive", {"synced_at": "2026-12-14T12:00:00"}),
+        ("constructed-time-infinity", {"synced_at": "infinity"}),
+        ("constructed-type-match", {"type": "match"}),
+    ],
+)
+def test_constructed_bad_reports_are_refused(
+    pg: Postgres, world: dict[str, Any], label: str, over: dict[str, Any]
+) -> None:
+    name = "Constructedbadreport"
+    _send_reports(pg, world["token_a"], _raw_report(name, **over), ok=False)
+    assert pg.value(f"select count(*) from public.characters where name = '{name}';") == "0"
+
+
+def _send_reports(pg: Postgres, token: str, packet: dict[str, Any], *, ok: bool) -> str:
+    sql = f"select public.sync_reports({_q(token)}, {_q(json.dumps(packet))}::jsonb);"
+    return pg.value(sql, role="anon") if ok else pg.fails(sql, role="anon")
+
+
+def test_reports_scope_travels_alone(pg: Postgres, world: dict[str, Any]) -> None:
+    token = world["token_a"]
+    mixed = _raw_report("Constructedmixed") | {"scopes": ["reports", "matches"]}
+    assert "reports scope alone" in _send_reports(pg, token, mixed, ok=False)
+    # sync_ingest knows no reports scope, and no report item.
+    to_ingest = _raw_report("Constructedmixed")
+    assert "unknown scope" in _send(pg, token, to_ingest, ok=False)
+    to_ingest["scopes"] = ["matches"]
+    assert "unknown item type" in _send(pg, token, to_ingest, ok=False)
+    # A match sent to sync_reports is refused.
+    match = _raw_packet("Constructedmixed") | {"scopes": ["reports"]}
+    assert "not a report" in _send_reports(pg, token, match, ok=False)
+    assert "invalid device token" in _send_reports(
+        pg, "wld_constructed", _raw_report("Constructedmixed"), ok=False
+    )
+    v2 = _raw_report("Constructedmixed") | {"schema_version": 2}
+    assert "schema_version" in _send_reports(pg, token, v2, ok=False)
+    assert (
+        pg.value("select count(*) from public.characters where name = 'Constructedmixed';") == "0"
+    )
+
+
+def test_anon_and_b_cannot_delete_player_as_reports(pg: Postgres, world: dict[str, Any]) -> None:
+    pg.fails(f"delete from public.reports where player_id = '{PLAYER_A}';", role="anon")
+    pg.run(
+        f"delete from public.reports where player_id = '{PLAYER_A}';",
+        role="authenticated",
+        uid=PLAYER_B,
+    )
+    assert pg.value(f"select count(*) from public.reports where player_id = '{PLAYER_A}';") != "0"
+
+
+def test_body_bytes_is_what_postgres_measures(pg: Postgres) -> None:
+    # The client's size check measures as the server does (code review of
+    # M26-11): numbers in full, ", " and ": ", UTF-8, the same escapes.
+    body = {
+        "small": [1e-07, 2.5e-10],
+        "large": [1.5e20, -7e22],
+        "plain": [1.0, 0.25, -3.5, 0, -12, 2**40],
+        "text": 'é→ \n\t"q" \\ \u0001 \u007f \u2028',
+        "nested": {"a": [True, False, None, {}, []], "ü": {"b": "c"}},
+    }
+    measured = pg.value(f"select octet_length({_q(json.dumps(body))}::jsonb::text);")
+    assert int(measured) == syncpacket.body_bytes(body)
+
+
+def _report_of_size(size: int) -> str:
+    """A reports packet whose one body is `size` bytes as jsonb text."""
+    me = CharacterRef(name="Constructedcap", realm="Constructed Realm", region="us")
+    item = json.loads(REPORT_FIXTURE.read_text(encoding="utf-8"))
+    item["character"] = me.model_dump()
+    body = item["body"]
+    body["snapshots"][0]["label"] = ""
+    body["snapshots"][0]["label"] = "x" * (size - syncpacket.body_bytes(body))
+    assert syncpacket.body_bytes(body) == size
+    return json.dumps(
+        {"schema_version": 1, "client_version": "0.7.0", "scopes": ["reports"], "items": [item]}
+    )
+
+
+def test_body_at_the_cap_is_taken_and_one_byte_over_refused(
+    pg: Postgres, world: dict[str, Any]
+) -> None:
+    at_cap = _report_of_size(syncpacket.MAX_REPORT_BYTES)
+    ReportItem.model_validate(json.loads(at_cap)["items"][0])  # the client agrees
+    token = world["token_a"]
+    sql = f"select public.sync_reports({_q(token)}, {_q(at_cap)}::jsonb);"
+    assert json.loads(pg.value(sql, role="anon")) == {"reports": 1}
+    over = _report_of_size(syncpacket.MAX_REPORT_BYTES + 1)
+    pg.fails(f"select public.sync_reports({_q(token)}, {_q(over)}::jsonb);", role="anon")
+
+
+def test_postgres_refuses_a_nul_so_the_client_must_not_send_one(pg: Postgres) -> None:
+    error = pg.fails("""select '{"a": "x\\u0000y"}'::jsonb::text;""")
+    assert "0000" in error
+
+
+def test_the_migration_allows_exactly_the_report_kinds() -> None:
+    text = REPORTS_MIGRATION.read_text(encoding="utf-8")
+    block = re.search(r"kind text not null check \(kind in \((.*?)\)\)", text, re.S)
+    assert block is not None
+    kinds = re.findall(r"'([^']*)'", block.group(1))
+    assert kinds == list(syncpacket.REPORT_KINDS)
+    assert not any(kind.startswith("crew") for kind in kinds)
+    cap = re.search(r"octet_length\(body::text\) <= (\d+)", text)
+    assert cap is not None and int(cap.group(1)) == syncpacket.MAX_REPORT_BYTES
 
 
 def test_ci_pulls_the_pinned_image() -> None:
@@ -1010,6 +1255,76 @@ def test_realtime_migration_publishes_matches_only(pg: Postgres) -> None:
         assert tables.splitlines() == ["public.matches"]
     finally:
         pg.run("drop publication if exists supabase_realtime;")
+
+
+# --- per-player storage caps of sync_reports (security review of M26-11) ---
+
+
+def _fresh_player(pg: Postgres) -> tuple[str, str]:
+    player = str(uuid.uuid4())
+    pg.run(f"insert into auth.users (id) values ('{player}');")
+    return player, _login(pg, player)
+
+
+def test_constructed_reports_create_at_most_50_characters_per_player(pg: Postgres) -> None:
+    player, token = _fresh_player(pg)
+    pg.run(
+        "insert into public.characters (player_id, region, realm, name)"
+        f" select '{player}', 'us', 'Constructed Realm', 'Constructedcap' || n"
+        " from generate_series(1, 50) n;"
+    )
+    said = _send_reports(pg, token, _raw_report("Constructedfiftyfirst"), ok=False)
+    assert "at most 50 characters" in said
+    assert (
+        pg.value("select count(*) from public.characters where name = 'Constructedfiftyfirst';")
+        == "0"
+    )
+    # A character the player already has still takes its reports.
+    assert json.loads(_send_reports(pg, token, _raw_report("Constructedcap7"), ok=True)) == {
+        "reports": 1
+    }
+
+
+def test_constructed_reports_hold_at_most_32_mib_per_player(pg: Postgres) -> None:
+    player, token = _fresh_player(pg)
+    # 65 stored bodies of 512,000 bytes each, made in the database: 33,280,000
+    # bytes, 274,432 under the cap.
+    pg.run(
+        "insert into public.characters (player_id, region, realm, name)"
+        f" select '{player}', 'us', 'Constructed Realm', 'Constructedfull' || n"
+        " from generate_series(1, 3) n;"
+    )
+    kinds = list(syncpacket.REPORT_KINDS)[:22]
+    rows = [(c, k) for c in (1, 2, 3) for k in kinds][:65]
+    values = ", ".join(f"({c}, {_q(k)})" for c, k in rows)
+    pg.run(
+        "insert into public.reports (player_id, character_id, kind, schema_version, body, synced_at)"
+        f" select '{player}', c.id, v.kind, '{'0' * 16}',"
+        " jsonb_build_object('pad', repeat('x', 512000 - 11)), now()"
+        f" from (values {values}) v(n, kind)"
+        f" join public.characters c on c.player_id = '{player}'"
+        " and c.name = 'Constructedfull' || v.n;"
+    )
+    stored = pg.value(
+        f"select sum(octet_length(body::text)) from public.reports where player_id = '{player}';"
+    )
+    assert int(stored) == 65 * 512000
+    # A small report fits; one of about 500 KB more does not, and nothing of it is kept.
+    assert json.loads(_send_reports(pg, token, _raw_report("Constructedsmall"), ok=True)) == {
+        "reports": 1
+    }
+    big = _raw_report("Constructedbig", body={"pad": "x" * 500_000})
+    said = _send_reports(pg, token, big, ok=False)
+    assert "at most 32 MiB" in said
+    big2 = _raw_report("Constructedbig2", body={"pad": "x" * 500_000})
+    assert "at most 32 MiB" in _send_reports(pg, token, big2, ok=False)
+    assert (
+        pg.value(
+            "select count(*) from public.characters"
+            f" where player_id = '{player}' and name like 'Constructedbig%';"
+        )
+        == "0"
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -234,6 +234,7 @@ def test_private_fields_are_the_other_players_names_and_the_killers() -> None:
         "Killer": ["name"],
         "OpponentRecord": ["name"],
         "MatchSummary": ["killers", "opponents"],
+        "ReportItem": ["body"],
     }
 
 

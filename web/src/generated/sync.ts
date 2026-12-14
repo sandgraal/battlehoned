@@ -108,6 +108,27 @@ export interface PlayerFigures {
   deaths: number;
 }
 
+/**
+ * One allowlisted command's `--json` report for one character (M26-11).
+ *
+ * `body` is the report as the command printed it, after redaction and
+ * path rewriting (`make_report_item`), and must validate against the
+ * kind's model. The whole item is private to its uploader (`reports` has
+ * no public view). Build one with `make_report_item`. An error names what
+ * is wrong and never shows the body (`hide_input_in_errors`, and the
+ * model's own errors reduced to their types).
+ */
+export interface ReportItem {
+  type: "report";
+  kind: "char show" | "char gear" | "char spells" | "char simc" | "char pvp" | "char history" | "char twink" | "char binds" | "char macros" | "talents char" | "binds list" | "binds coach" | "macros list" | "macros check" | "addons list" | "addons check" | "addons scan" | "addons crashes" | "addons errors" | "addons usage" | "addons updates" | "sv list" | "sv list --orphans" | "sv list --unreadable" | "log practice-trends" | "market history" | "state plan" | "snap list" | "doctor";
+  character: CharacterRef;
+  schema_version: string;
+  synced_at: string;
+  /** Private: shown only to the uploader (ADR-0050 decision 7). */
+  /** The report; its type per kind is ReportBodies in reports.ts. */
+  body: Record<string, unknown>;
+}
+
 /** The final score where the scoreboard holds one. */
 export interface TeamScore {
   player_team: number;
@@ -118,8 +139,8 @@ export interface TeamScore {
 export interface SyncPacket {
   schema_version: 1;
   client_version: string;
-  scopes: ("matches" | "gear_talents" | "binds_macros")[];
-  items: (MatchSummary | CharacterSnapshot)[];
+  scopes: ("matches" | "gear_talents" | "binds_macros" | "reports")[];
+  items: (MatchSummary | CharacterSnapshot | ReportItem)[];
 }
 
 /** Each model's fields shown only to the uploader. */
@@ -127,4 +148,5 @@ export const PRIVATE_FIELDS = {
   Killer: ["name"],
   MatchSummary: ["killers", "opponents"],
   OpponentRecord: ["name"],
+  ReportItem: ["body"],
 } as const;

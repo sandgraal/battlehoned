@@ -2,9 +2,11 @@
 
 ADR-0050 decisions 6 and 9. The player logs this computer in once with a
 one-time invite code from the site (`redeem_invite`), opts each character
-into scopes (`matches`, `gear_talents`, `binds_macros`), and `wowlab sync`
-sends what is new in a `syncpacket.SyncPacket` to the site's `sync_ingest`.
-Both are Supabase RPC functions (`web/supabase/migrations/*_init.sql`),
+into scopes (`matches`, `gear_talents`, `binds_macros`, `reports`), and
+`wowlab sync` sends what is new in `syncpacket.SyncPacket`s: report items
+(M26-11) in packets of their own to the site's `sync_reports`, everything
+else to `sync_ingest`. All are Supabase RPC functions
+(`web/supabase/migrations/`),
 `security definer`, callable with the site's publishable key only; row-level
 security and those functions guard the database, so there is no web route
 in between.
@@ -142,7 +144,7 @@ class SyncUnavailableError(SyncError):
 
 ENV_URL: Final = "WOWLAB_SYNC_URL"
 ENV_KEY: Final = "WOWLAB_SYNC_KEY"
-SCOPES: Final[tuple[syncpacket.Scope, ...]] = ("matches", "gear_talents", "binds_macros")
+SCOPES: Final[tuple[syncpacket.Scope, ...]] = ("matches", "gear_talents", "binds_macros", "reports")
 
 _FOLDER = "sync"
 _SITE = "site.json"
@@ -527,7 +529,7 @@ class CharacterScopes(_Model):
     flavor: str = Field(max_length=256)
     account: str = Field(max_length=256)
     character: str = Field(max_length=512)
-    scopes: list[syncpacket.Scope] = Field(default_factory=list, max_length=3)
+    scopes: list[syncpacket.Scope] = Field(default_factory=list, max_length=4)
     set_at: str
 
 
@@ -562,6 +564,7 @@ class LogEntry(_Model):
     packets: int = 0
     matches: int = 0
     characters: int = 0
+    reports: int = 0
     bytes: int = 0
     scopes: list[syncpacket.Scope] = Field(default_factory=list)
     recaps: list[RecapLink] = Field(default_factory=list)
@@ -689,14 +692,22 @@ def character_key(ref: syncpacket.CharacterRef) -> str:
 
 def item_key(item: syncpacket.SyncItem) -> str:
     """The key an item is remembered by: a match by its id, a character by
-    region, realm and name."""
+    region, realm and name, a report by its character and kind."""
     if isinstance(item, syncpacket.MatchSummary):
         return f"match:{item.match_id}"
+    if isinstance(item, syncpacket.ReportItem):
+        ref = item.character
+        return "report:" + json.dumps(
+            [ref.region, ref.realm, ref.name, item.kind], ensure_ascii=False
+        )
     return character_key(item.character)
 
 
 def item_sha256(item: syncpacket.SyncItem) -> str:
-    return hashlib.sha256(_canonical(item.model_dump(mode="json"))).hexdigest()
+    """The item's digest as sent. A report's leaves out `synced_at`, which
+    is the time of each run: an unchanged report is not sent again."""
+    exclude = {"synced_at"} if isinstance(item, syncpacket.ReportItem) else None
+    return hashlib.sha256(_canonical(item.model_dump(mode="json", exclude=exclude))).hexdigest()
 
 
 def packet_bytes(packet: syncpacket.SyncPacket) -> bytes:
@@ -709,6 +720,8 @@ def packet_bytes(packet: syncpacket.SyncPacket) -> bytes:
 def _scopes_needed(item: syncpacket.SyncItem) -> set[syncpacket.Scope]:
     if isinstance(item, syncpacket.MatchSummary):
         return {"matches"}
+    if isinstance(item, syncpacket.ReportItem):
+        return {"reports"}
     needed: set[syncpacket.Scope] = set()
     if item.gear is not None or item.talents is not None:
         needed.add("gear_talents")
@@ -729,7 +742,11 @@ def packets_of(
     `items[i]` belongs to (by default `character_key` of the item's own
     character). An item that needs a scope its owner was not opted into, or
     whose owner has no entry, raises `SyncError` and nothing is built. Each
-    packet declares only the scopes its items need."""
+    packet declares only the scopes its items need. Report items travel in
+    packets of their own, after the others (the site's `sync_reports` takes
+    the `reports` scope alone, and `sync_ingest` everything else); a packet
+    is also held to `MAX_PACKET_BYTES` as the site measures it (`jsonb`
+    text, `syncpacket.body_bytes`)."""
     if owners is not None and len(owners) != len(items):
         raise ValueError("owners names one key per item")
     for index, item in enumerate(items):
@@ -745,7 +762,6 @@ def packets_of(
                 "character is not opted into; nothing was sent"
             )
     out: list[syncpacket.SyncPacket] = []
-    batch: list[syncpacket.SyncItem] = []
 
     def build(batch: list[syncpacket.SyncItem]) -> syncpacket.SyncPacket:
         need: set[syncpacket.Scope] = set().union(*(_scopes_needed(i) for i in batch))
@@ -754,16 +770,23 @@ def packets_of(
             client_version=_client_version(), scopes=scopes, items=list(batch)
         )
 
-    for item in items:
-        trial = [*batch, item]
-        if batch and (
-            len(trial) > syncpacket.MAX_ITEMS or len(packet_bytes(build(trial))) > MAX_PACKET_BYTES
-        ):
+    def too_big(packet: syncpacket.SyncPacket) -> bool:
+        if len(packet_bytes(packet)) > MAX_PACKET_BYTES:
+            return True
+        return syncpacket.body_bytes(packet.model_dump(mode="json")) > MAX_PACKET_BYTES
+
+    reports = [i for i in items if isinstance(i, syncpacket.ReportItem)]
+    others = [i for i in items if not isinstance(i, syncpacket.ReportItem)]
+    for stream in (others, reports):
+        batch: list[syncpacket.SyncItem] = []
+        for item in stream:
+            trial = [*batch, item]
+            if batch and (len(trial) > syncpacket.MAX_ITEMS or too_big(build(trial))):
+                out.append(build(batch))
+                trial = [item]
+            batch = trial
+        if batch:
             out.append(build(batch))
-            trial = [item]
-        batch = trial
-    if batch:
-        out.append(build(batch))
     return out
 
 
@@ -875,10 +898,12 @@ def redeem(site: Site, code: str, *, send: Send | None = None) -> DeviceToken:
 
 
 class IngestResult(_Model):
-    """What `sync_ingest` wrote: matches, characters, and each match's recap."""
+    """What the site wrote for one packet: matches, characters and each
+    match's recap (`sync_ingest`), or reports (`sync_reports`)."""
 
-    matches: int = Field(ge=0)
-    characters: int = Field(ge=0)
+    matches: int = Field(default=0, ge=0)
+    characters: int = Field(default=0, ge=0)
+    reports: int = Field(default=0, ge=0)
     recaps: list[RecapLink] = Field(default_factory=list, max_length=syncpacket.MAX_ITEMS)
 
 
@@ -889,8 +914,9 @@ def ingest(
     *,
     send: Send | None = None,
 ) -> IngestResult:
-    """Send one packet to `sync_ingest` with the device token. The token is
-    sent only to the site it was issued for."""
+    """Send one packet with the device token: a packet of reports to
+    `sync_reports`, any other to `sync_ingest`. The token is sent only to
+    the site it was issued for."""
     if token.url != site.url:
         raise SyncNotLoggedInError(
             f"this computer is logged in to {urllib.parse.urlsplit(token.url).hostname}, not "
@@ -903,19 +929,22 @@ def ingest(
             f"the packet holds {', '.join(kinds)}, which wowlab never sends; nothing was sent"
         )
     packet_obj = json.loads(data)
+    function = "sync_reports" if packet.scopes == ["reports"] else "sync_ingest"
     try:
-        answer = _call(
-            site, "sync_ingest", {"device_token": token.secret(), "packet": packet_obj}, send
-        )
+        answer = _call(site, function, {"device_token": token.secret(), "packet": packet_obj}, send)
     except SyncAuthError:
         raise SyncAuthError(
             "the site refused this computer's device token (it was revoked, or the site was "
             "reset); nothing was written. Log in again with a new invite code: "
             "`wowlab sync login`"
         ) from None
+    # Each function's own counts must be there: the defaults are the other's.
+    required = ("reports",) if function == "sync_reports" else ("matches", "characters")
     try:
+        if not isinstance(answer, dict) or any(k not in answer for k in required):
+            raise ValueError("not the answer of this function")
         return IngestResult.model_validate(answer)
-    except ValidationError:
+    except (ValidationError, ValueError):
         raise SyncUnavailableError(
             "the site's answer to the packet was not one wowlab reads"
         ) from None
