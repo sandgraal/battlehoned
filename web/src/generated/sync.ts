@@ -84,7 +84,12 @@ export interface MatchSummary {
   team_score: TeamScore | null;
 }
 
-/** The player's running record against one opponent in this match. */
+/**
+ * The player's record against one opponent in this match, from deaths
+ * only: `wins` are the player's killing blows on them, `losses` their
+ * kills of the player, and `fights` the two together (the deaths between
+ * the two, not every exchange of hits).
+ */
 export interface OpponentRecord {
   /** Private: shown only to the uploader (ADR-0050 decision 7). */
   name: string;

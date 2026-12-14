@@ -61,7 +61,10 @@ WSG_LOG = LOGS_71139 / "WoWCombatLog-060727_055330.txt"
 BASE = worldpvp.seconds_of(stamp(0))
 assert BASE is not None
 OWNERS: dict[str, str | None] = {OWNER_GUID: None}
-ME = recap.Character(name="Labchard", realm="Labrealmb", level=29)
+# Saved long after every log here: the record is from the session that wrote them.
+ME = recap.Character(name="Labchard", realm="Labrealmb", level=29, saved_at=4_000_000_000)
+POP_LOG = FIXTURES / "macos-71346" / "forever" / "Logs" / "WoWCombatLog-103127_090234.txt"
+POP_OWNER = "Player-9999-00000001"
 
 
 def _wsg(state: worldpvp.ZoneState) -> bool:
@@ -354,7 +357,10 @@ def test_constructed_the_command_lists_and_shows_a_match(make: Any, owner: Any) 
     assert "notes: --notes shows them" in text.stdout
 
 
-def test_constructed_the_command_says_provisional(make: Any, owner: Any) -> None:
+def test_constructed_the_command_says_provisional(
+    make: Any, owner: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cli, "_client_running", lambda inst, chosen: True)
     env = _env(make, exit_at=None)
     (m,) = _json(env)["matches"]
     assert m["status"] == "provisional"
@@ -391,3 +397,141 @@ def test_constructed_the_command_is_player_copy(make: Any, owner: Any) -> None:
         assert got.exit_code == 0, got.output
         problems += [f"{' '.join(args)}: {h}" for h in hits(got.stdout + got.stderr, says)]
     assert problems == []
+
+
+def test_constructed_the_command_with_the_game_closed_says_final(make: Any, owner: Any) -> None:
+    """The sandbox's process list holds no client: nothing more will be written."""
+    env = _env(make, exit_at=None)
+    (m,) = _json(env)["matches"]
+    assert (m["status"], m["ended_by"]) == ("final", "client_closed")
+
+
+# ─── review round 1 ──────────────────────────────────────────────────────────
+
+
+def test_the_real_queue_pop_is_one_match_and_no_city_match() -> None:
+    """The owner's 12-13 log: `489,"Orgrimmar"` then `489,"Warsong Gulch"`."""
+    (seg,) = recap.cut(POP_LOG, is_pvp=_wsg)
+    assert (seg.zone, seg.map_ids, seg.bg_ids, seg.left) == ("Warsong Gulch", [489], [489], True)
+    (m,) = recap.matches(
+        [POP_LOG], {POP_OWNER: None}, is_pvp=_wsg, second_names=True, client_running=True
+    )
+    # From the city-named line (11:47:45.819) to the exit (11:57:50.420).
+    assert (m.map_name, m.duration_seconds, m.status, m.ended_by) == (
+        "Warsong Gulch",
+        605,
+        "final",
+        "left",
+    )
+    assert m.started_at == worldpvp.seconds_of("10/31/2027 11:47:45.819-6")
+    assert (m.player.killing_blows, m.player.deaths) == (2, 0)
+    assert sorted((o.name, o.wins, o.losses, o.fights) for o in m.opponents) == [
+        ("Labotheraz-Velmora", 1, 0, 1),
+        ("Labotherhd-Storage", 1, 0, 1),
+    ]
+    assert m.player.damage > 0 and m.owner_guid == POP_OWNER
+
+
+def test_the_real_queue_pop_names_the_character_by_its_ruleset() -> None:
+    who = {POP_OWNER: recap.Character(name="Sandgraal-Rizzen", level=29, saved_at=4_000_000_000)}
+    (m,) = recap.matches(
+        [POP_LOG],
+        {POP_OWNER: None},
+        is_pvp=_wsg,
+        second_names=True,
+        characters=who,
+        book_region="US",
+    )
+    s = m.summary
+    assert s is not None
+    assert (s.character.name, s.character.realm, s.character.region) == (
+        "Sandgraal-Rizzen",
+        "Roleplay PvP",
+        "us",
+    )
+    assert s.map_id == 489
+
+
+def test_constructed_a_pet_and_a_guardian_count_as_your_damage(tmp_path: Path) -> None:
+    from _world_lines import pet_hits, pet_spell
+
+    lines = [
+        zone(100, instance=MAP_ID, name=MAP),
+        you_hit(FOE_A, 110),  # 10
+        pet_hits(FOE_A, 111),  # a swing of 14, its block naming you
+        pet_spell(FOE_A, 112),  # 10, flags mine and pet
+        pet_spell(FOE_A, 113).replace("0x1111", "0x2111"),  # 10, a guardian
+        zone(400),
+    ]
+    path = _write(tmp_path, "WoWCombatLog-040126_021630.txt", log(*lines))
+    (m,) = recap.matches([path], OWNERS, is_pvp=_wsg)
+    assert m.player.damage == 44
+
+
+def test_constructed_a_match_running_into_the_next_log_is_one(tmp_path: Path) -> None:
+    older = _write(
+        tmp_path,
+        "WoWCombatLog-040126_021630.txt",
+        log(zone(100, instance=MAP_ID, name=MAP), you_hit(FOE_A, 110), you_kill(FOE_A, 120)),
+    )
+    newer = _write(
+        tmp_path,
+        "WoWCombatLog-040126_022130.txt",
+        b"\r\n".join(
+            line.encode("utf-8")
+            for line in [
+                _shift_header(300),
+                zone(300, instance=MAP_ID, name=MAP),
+                you_hit(FOE_D, 310),
+                you_kill(FOE_D, 320),
+                zone(500),
+            ]
+        )
+        + b"\r\n",
+    )
+    (m,) = recap.matches([older, newer], OWNERS, is_pvp=_wsg)
+    assert (m.started_at, m.duration_seconds, m.log) == (BASE + 100, 400, newer.name)
+    assert m.player.killing_blows == 2 and m.player.damage == 20
+
+
+def _shift_header(seconds: int) -> str:
+    from _world_lines import HEADER
+
+    return stamp(seconds) + HEADER[HEADER.index("  ") :]
+
+
+def test_constructed_a_match_in_an_older_log_gets_no_level(tmp_path: Path) -> None:
+    older = _write(tmp_path, "WoWCombatLog-040126_021630.txt", log(*_match_lines()))
+    newer = _write(tmp_path, "WoWCombatLog-040126_031630.txt", log())
+    (m,) = recap.matches(
+        [older, newer], OWNERS, is_pvp=_wsg, characters={OWNER_GUID: ME}, region="us"
+    )
+    assert m.summary is None and m.summary_words is not None
+    assert "another session" in m.summary_words
+    # Saved before the match ended: not that session's level either.
+    early = {OWNER_GUID: ME.model_copy(update={"saved_at": BASE + 150})}
+    (m,) = recap.matches([older], OWNERS, is_pvp=_wsg, characters=early, region="us")
+    assert m.summary is None and "another session" in (m.summary_words or "")
+
+
+def test_constructed_no_owning_character_says_so(tmp_path: Path) -> None:
+    path = _write(tmp_path, "WoWCombatLog-040126_021630.txt", log(*_match_lines()))
+    two = {"Player-9999-0000000E": None, "Player-9999-0000000F": None}
+    (m,) = recap.matches([path], two, is_pvp=_wsg)
+    assert m.owner_guid is None
+    assert m.summary_words == "the log does not show which of your characters played it"
+
+
+def test_constructed_character_ref() -> None:
+    ref = syncpacket.character_ref(
+        name=None,
+        unit_name="Sandgraal-Rizzen-Roleplay PvP-US",
+        second_names=True,
+        book_region="US",
+    )
+    assert isinstance(ref, syncpacket.CharacterRef)
+    assert (ref.name, ref.realm, ref.region) == ("Sandgraal-Rizzen", "Roleplay PvP", "us")
+    held = syncpacket.character_ref(name="Sandgraal-Rizzen", realm="Rizzen Realm", region="eu")
+    assert isinstance(held, syncpacket.CharacterRef) and held.realm == "Rizzen Realm"
+    assert "region" in str(syncpacket.character_ref(name="A", realm="B"))
+    assert "realm" in str(syncpacket.character_ref(name="A", region="us"))

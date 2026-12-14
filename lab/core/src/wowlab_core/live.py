@@ -542,6 +542,13 @@ class _Stay:
     left: bool = False
     ended_at: int | None = None  # the time of the line that ended it
     gaps: int = 0  # the log switched on again inside it
+    # M26-06 (`recap`): its zone line came right after a header, that
+    # header's time and the seconds from the line before it to the header;
+    # and the lines in it other than zone, map and header lines.
+    after_header: bool = False
+    header_at: int | None = None
+    header_gap: int | None = None
+    lines: int = 0
 
 
 def _time_of(entry: Record | Unparsed | Skipped) -> int | None:
@@ -566,11 +573,14 @@ def _stays(log: Path) -> list[_Stay]:
     previous: Record | Unparsed | Skipped | None = None
     # Seconds from the line before a header to the header, when both are known.
     header_gap: int | None = None
+    header_time: int | None = None
     for entry in combatlog.read_log(log, events=_STAY_EVENTS):
         if entry.ending == "":
             break
         last_end = entry.offset + _length(entry)
         before, previous = previous, entry
+        if open_ is not None and (isinstance(entry, Unparsed) or entry.event not in _NOT_LOGGED):
+            open_.lines += 1
         if not isinstance(entry, Record):
             after_header = False
             continue
@@ -580,6 +590,7 @@ def _stays(log: Path) -> list[_Stay]:
         if after_header:
             earlier = _time_of(before) if before is not None else None
             header_gap = when - earlier if when is not None and earlier is not None else None
+            header_time = when
         if entry.event == "ZONE_CHANGE":
             place = _zone_state(entry.fields)
             if (
@@ -602,6 +613,9 @@ def _stays(log: Path) -> list[_Stay]:
                 stop=last_end,
                 state=place,
                 start=when,
+                after_header=header,
+                header_at=header_time if header else None,
+                header_gap=header_gap if header else None,
             )
             stays.append(open_)
         elif open_ is not None and entry.event == "ARENA_MATCH_START":

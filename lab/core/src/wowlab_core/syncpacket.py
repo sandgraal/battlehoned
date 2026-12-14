@@ -56,6 +56,7 @@ __all__ = [
     "SyncItem",
     "SyncPacket",
     "TeamScore",
+    "character_ref",
     "make_match_id",
     "private_fields",
 ]
@@ -91,6 +92,7 @@ Amount = Annotated[int, Field(ge=0, le=10**12)]
 GameId = Annotated[int, Field(ge=1, le=2**31 - 1)]
 
 Region = Literal["us", "eu", "kr", "tw", "cn"]
+REGIONS: Final[tuple[str, ...]] = ("us", "eu", "kr", "tw", "cn")
 MatchKind = Literal["battleground", "arena"]
 MatchResult = Literal["win", "loss", "draw", "unknown"]
 MatchStatus = Literal["provisional", "final"]
@@ -157,7 +159,10 @@ class Killer(_Model):
 
 
 class OpponentRecord(_Model):
-    """The player's running record against one opponent in this match."""
+    """The player's record against one opponent in this match, from deaths
+    only: `wins` are the player's killing blows on them, `losses` their
+    kills of the player, and `fights` the two together (the deaths between
+    the two, not every exchange of hits)."""
 
     name: Name = Field(json_schema_extra=PRIVATE)
     class_name: ClassToken | None = None
@@ -182,6 +187,55 @@ class TeamScore(_Model):
 
     player_team: Count
     enemy_team: Count
+
+
+def character_ref(
+    *,
+    name: str | None,
+    realm: str | None = None,
+    unit_name: str | None = None,
+    second_names: bool = False,
+    region: str | None = None,
+    book_region: str | None = None,
+) -> CharacterRef | str:
+    """The one place a summary's character is built (M26-06; M26-07 uses it
+    too), so `make_match_id`'s inputs are the same on every run: the
+    `CharacterRef`, or why there is none, in the player's words.
+
+    - `name`: the game name as the readers give it, `<First>-<Second>` on a
+      flavor with second names (`second_names`); else the log's unit name
+      for the character (`unit_name`) gives it.
+    - `realm`: the record's identity realm when it holds one; else the
+      realm part of `unit_name` (`worldpvp.unit_parts`). On Forever this slot
+      holds the ruleset (`Roleplay PvP`), not a realm; whether a region and
+      a ruleset make a first and second name unique is not yet confirmed.
+    - `region`: the `portal` CVar's region (`region.read`), else the crew
+      book's `book_region`, case folded; one of `Region`."""
+    from wowlab_core import worldpvp  # a pure reader of names; nothing is opened
+
+    parts = worldpvp.unit_parts(unit_name, second_names=second_names) if unit_name else None
+    game = name or None
+    if game is None and parts is not None:
+        game = f"{parts.name}-{parts.second}" if parts.second else parts.name
+    where = realm or None
+    if where is None and parts is not None and parts.realm:
+        where = parts.realm
+    picked = region if region in REGIONS else None
+    if picked is None and book_region is not None and book_region.casefold() in REGIONS:
+        picked = book_region.casefold()
+    if picked is None:
+        return "the game's region is not known (no portal in Config.wtf, none in the crew book)"
+    if game is None:
+        return "the character's name is not known: the lab-addon's record holds none"
+    if where is None:
+        return (
+            "the character's realm is not known: the record holds none and the log does not "
+            "name the character in this match"
+        )
+    try:
+        return CharacterRef.model_validate({"name": game, "realm": where, "region": picked})
+    except ValueError:
+        return "the character's name or realm does not fit the summary"
 
 
 def make_match_id(character: CharacterRef, map_name: str, started_at: datetime) -> str:

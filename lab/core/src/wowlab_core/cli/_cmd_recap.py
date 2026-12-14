@@ -25,6 +25,7 @@ from wowlab_core.cli._common import (
     JsonOpt,
     NotesOpt,
     RootOpt,
+    _client_running,
     _emit,
     _handled,
     _map_table,
@@ -44,15 +45,17 @@ _RECAP_NOTES = [
     "The game writes the combat log a little at a time, when its buffer fills or every 5 "
     "minutes, so a match's last seconds and the line that leaves it can reach the file minutes "
     "after the scoreboard. Until that line is there the match is provisional; it is final "
-    "once it is, or once a newer log begins.",
+    "once it is, once a newer log begins, or once the game is closed.",
     "The result and the teams come from the lab-addon's crew book, which the game saves only "
     "at /reload or logout: a match with no saved scoreboard has no result yet.",
-    "Damage counts your own hits, overkill included, and not your pet's; healing counts your "
-    "heals less overhealing. Killing blows and deaths are read as wowlab crew scan-log reads "
-    "them; wins and losses against a player count only the deaths between the two of you.",
+    "Damage counts your hits and your pet's and guardians', overkill included, as the "
+    "scoreboard does. Killing blows count the players you or your pet finished off, not pets "
+    "or guardians. Against each player, the counts are only the deaths between the two of you.",
     "A match shorter than a minute is left out: a battleground joined and left at once.",
-    "Not yet confirmed: whether the game writes every player's hits at range, and whether a "
-    "hunter's Feign Death is logged as a death.",
+    "Your level is shown only for a match of your last session: wowlab knows the level your "
+    "character had at its last save, not before.",
+    "Not yet confirmed: whether healing counts as the scoreboard counts it (your heals less "
+    "overhealing), and whether a hunter's Feign Death is logged as a death.",
 ]
 
 
@@ -102,7 +105,8 @@ def _recap_characters(lay: layout.Layout, account: str) -> dict[str, recap.Chara
         legacy = talents.legacy if talents is not None else None
         if isinstance(legacy, labaddon.LegacyTalents) and isinstance(legacy.player_level, int):
             level = legacy.player_level
-        out[ident.guid] = recap.Character(name=name, realm=realm, level=level)
+        saved = c.mtime_ns // 1_000_000_000 if c.mtime_ns is not None else None
+        out[ident.guid] = recap.Character(name=name, realm=realm, level=level, saved_at=saved)
     return out
 
 
@@ -137,7 +141,11 @@ def _recap_line(m: recap.RecapMatch) -> str:
 def _recap_detail(m: recap.RecapMatch) -> list[str]:
     p = m.player
     if m.status == "final":
-        how = "left the battleground" if m.ended_by == "left" else "a newer combat log began"
+        how = {
+            "left": "left the battleground",
+            "new_log": "a newer combat log began",
+            "client_closed": "the game is closed",
+        }[m.ended_by or "left"]
         status = f"final ({how})"
     else:
         status = "provisional: the line leaving it is not in the log yet"
@@ -152,6 +160,9 @@ def _recap_detail(m: recap.RecapMatch) -> list[str]:
     ]
     if m.logged == 0:
         lines.append("  The combat log was off during it: nothing it did was logged.")
+    if m.uncredited:
+        no_one = "death" if m.uncredited == 1 else "deaths"
+        lines.append(f"  {m.uncredited} {no_one} no player was credited with")
     for k in m.killers:
         spell = f" with {k.spell}" if k.spell else " in melee" if k.spell_id is None else ""
         lines.append(f"  Killed by {k.name}{spell} at {_recap_clock(int(k.at_seconds))}")
@@ -159,11 +170,15 @@ def _recap_detail(m: recap.RecapMatch) -> list[str]:
         lines.append("  Against you:")
         for o in m.opponents:
             cls = f" ({o.class_name})" if o.class_name else ""
-            lines.append(f"    {o.name}{cls}: {o.wins} won, {o.losses} lost")
+            lines.append(f"    {o.name}{cls}: you killed them {o.wins}, they killed you {o.losses}")
     if m.classes:
         lines.append(
             "  By class: "
-            + ", ".join(f"{c.class_name} {c.opponents} ({c.wins}-{c.losses})" for c in m.classes)
+            + "; ".join(
+                f"{c.class_name}: {_plural(c.opponents, 'player')}, you killed them {c.wins}, "
+                f"they killed you {c.losses}"
+                for c in m.classes
+            )
         )
     if m.summary is None and m.summary_words:
         lines.append(f"  No summary to sync: {m.summary_words}.")
@@ -209,7 +224,7 @@ def recap_command(
     \f
     JSON: RecapReport."""
     shown = _recap_pick(last, number)
-    _, chosen, lay = _open_char(root, flavor, account)
+    inst, chosen, lay = _open_char(root, flavor, account)
     acct = _select_account(lay, account)
     # Imported here, as `live recap` does: only `crew` loads the crew
     # database's module until it is needed.
@@ -236,8 +251,7 @@ def recap_command(
         where: str | None = reading.region
     except (WowlabError, OSError):
         where = None
-    if where is None and book.book is not None and book.book.region is not None:
-        where = region.region_of(book.book.region)
+    book_region = book.book.region if book.book is not None else None
     players = {p.key: p for p in book.book.players} if book.book is not None else {}
 
     unread: list[str] = []
@@ -259,7 +273,9 @@ def recap_command(
             players=players,
             characters=_recap_characters(lay, acct.folder),
             region=where,
+            book_region=book_region,
             second_names=second,
+            client_running=_client_running(inst, chosen),
             notes=unread,
         )
         if not found:
@@ -288,7 +304,7 @@ def recap_command(
         shown=shown,
         total=total,
         matches=list(listed),
-        region=where,
+        region=where or (region.region_of(book_region) if book_region else None),
         words=words,
         unread=unread,
         lines=lines,
