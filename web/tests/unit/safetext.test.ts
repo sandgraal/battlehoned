@@ -21,6 +21,12 @@ describe("visible", () => {
     expect(visible(42)).toBe("");
   });
 
+  it("codes an escape, a C1 control and a NUL, as the Addons page did", () => {
+    expect(visible("a\u001bb\u202ec\u0085")).toBe("a⟨U+001B⟩b⟨U+202E⟩c⟨U+0085⟩");
+    expect(visible("a\u0000b")).toBe("a⟨U+0000⟩b");
+    expect(visible("A\u001b[201~\u0015touch /tmp/pwned\n")).toBe("A⟨U+001B⟩[201~⟨U+0015⟩touch /tmp/pwned⟨U+000A⟩");
+  });
+
   it("keeps line feeds for a multi-line text, and codes the rest", () => {
     expect(visibleLines(HOSTILE)).toBe("a⟨U+202E⟩b⟨U+0007⟩⟨U+000D⟩\nc d");
   });
@@ -40,6 +46,16 @@ describe("copySafe", () => {
     expect(copySafe("one\r\ntwo", { allowNewlines: true })).toBe(false);
     expect(copySafe("tab\there", { allowNewlines: true })).toBe(false);
     expect(copySafe("CIdBa0K/6fjlwoPQnhZ43Pxt")).toBe(true);
+  });
+
+  it("refuses what the Addons page refused, line feeds allowed or not", () => {
+    // A bracketed-paste end and a line kill, a C1 next-line, a bidi override,
+    // a zero-width space, both Unicode separators, a NUL.
+    for (const evil of ["A\u001b[201~\u0015touch /tmp/pwned", "x\u0085y", "a\u202eb", "a\u200bb", "a\u2028b", "a\u2029b", "a\u0000b"]) {
+      expect(copySafe(evil), JSON.stringify(evil)).toBe(false);
+      expect(copySafe(evil, { allowNewlines: true }), JSON.stringify(evil)).toBe(false);
+    }
+    expect(unsafeCodes("x\u0085y\u0000")).toEqual(["U+0085", "U+0000"]);
   });
 });
 

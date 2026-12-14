@@ -7,10 +7,8 @@ import {
   formatKib,
   addonBackupStem,
   flavorSlug,
-  hasUnsafe,
   profileSlug,
   REFUSED_UNSAFE,
-  visible,
   formatSize,
   githubPage,
   issuesView,
@@ -23,6 +21,7 @@ import {
 } from "@/lib/addons";
 import { DEMO_REPORTS, DEMO_SYNCED_AT, fromItem, getAddons, groupReports, newestSync, reportKey } from "@/lib/addons-data";
 import type { FlavorReports } from "@/lib/addons-types";
+import { copySafe, visible } from "@/lib/safetext";
 
 const NOW = new Date("2026-12-14T09:08:07Z");
 const flavors = groupReports(DEMO_REPORTS);
@@ -152,11 +151,11 @@ describe("local commands", () => {
   });
 
   it("refuse to offer a command that holds a control or formatting character", () => {
-    for (const evil of ["A\u001b[201~\u0015touch /tmp/pwned\n", "x\u0085y", "a\u202eb", "a\u200bb", "a\u2028b", "a\u2029b", "a\u0000b"]) {
-      expect(hasUnsafe(evil), JSON.stringify(evil)).toBe(true);
+    for (const evil of ["A\u001b[201~\u0015touch /tmp/pwned\n", "x\u0085y", "a\u202eb", "a\u200bb", "a\u2028b", "a\u2029b", "a\u0000b", "a\ufeffb", "a\u0007b", "a\rb", "a\tb"]) {
+      expect(copySafe(evil), JSON.stringify(evil)).toBe(false);
       const made = localCommand("addons", "updates", "--", evil);
       expect(made.refused).toBe(REFUSED_UNSAFE);
-      expect(hasUnsafe(made.command)).toBe(false);
+      expect(copySafe(made.command)).toBe(true);
     }
     expect(localCommand("addons", "updates", "--", "A\u001b[201~").command).toBe(
       "uv run wowlab addons updates -- 'A⟨U+001B⟩[201~'",
@@ -320,11 +319,11 @@ describe("the table", () => {
     expect(evil?.name).toBe("A⟨U+001B⟩[201~⟨U+0015⟩touch /tmp/pwned⟨U+000A⟩");
     // Every command that names the folder itself; the backup's name is a slug, safe as it is.
     const byName = evil?.actions.filter((a) => a.command.includes("⟨U+")) ?? [];
-    expect(evil?.actions.filter((a) => a.refused === undefined).every((a) => !hasUnsafe(a.command))).toBe(true);
+    expect(evil?.actions.filter((a) => a.refused === undefined).every((a) => copySafe(a.command))).toBe(true);
     expect(byName.length).toBeGreaterThan(0);
     for (const a of byName) {
       expect(a.refused).toBe(REFUSED_UNSAFE);
-      expect(hasUnsafe(a.command)).toBe(false);
+      expect(copySafe(a.command)).toBe(true);
     }
     expect(dash?.actions.map((a) => a.command)).toContain("uv run wowlab addons updates --flavor=_x_ -- -y");
     expect(JSON.stringify(hostile)).not.toMatch(/\\u001b|\\u0015/);
