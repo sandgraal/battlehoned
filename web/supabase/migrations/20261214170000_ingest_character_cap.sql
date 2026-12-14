@@ -10,9 +10,16 @@
 -- `where` clause, every guard, the empty search_path and the grants are
 -- unchanged.
 --
--- No per-device rate limit: `wowlab sync` sends a first sync's backlog as
--- packets of at most 200 items back to back, and the 1 MiB packet bound and
--- this cap already bound what a device can store.
+-- The check and its race are sync_reports' own: two concurrent calls can
+-- each pass the count and leave the player one or two characters over 50.
+-- A `for update` lock on the player's row before the count would close the
+-- race in both functions.
+--
+-- Not bounded yet: the matches, match_opponents and sync_log rows a player
+-- holds. The 1 MiB packet bound limits one call, not the total, and this cap
+-- limits characters only. A per-device rate limit is left out because
+-- `wowlab sync` sends a first sync's backlog as packets of at most 200 items
+-- back to back. A per-player row or byte bound is a follow-up (M26-28).
 
 create or replace function public.sync_ingest(device_token text, packet jsonb)
 returns jsonb
