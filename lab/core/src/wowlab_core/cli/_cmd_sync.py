@@ -1,0 +1,784 @@
+"""`wowlab sync` (M26-07, ADR-0050 decisions 6 and 9): login, scopes, sending and the log.
+
+`wowlab sync` (the group's own callback, in `_common`) sends what is new;
+`sync config` names the site, `sync login` trades a one-time invite code for
+this computer's device token and `sync logout` forgets it, `sync scopes`
+opts a character in or out of each scope, `sync log` lists what was sent,
+and `sync pause` and `sync resume` stop and restart sending. The calls are
+Supabase RPC (`redeem_invite`, `sync_ingest`) made by `wowlab_core.sync`
+over https with the site's publishable key; there is no web route between.
+
+Nothing goes over the network without a login, a scope and the player's
+yes: the first send, and every `--show`, prints the whole packet and asks.
+`--yes` answers that question; `--json` without `--yes` refuses rather than
+ask about a packet it has not printed. Without a login, `sync scopes`, `sync
+log`, `sync pause|resume` and `sync --dry-run` work offline. Nothing here
+writes into an install: the state, the token and the site live in wowlab's
+own folders (`sync`).
+
+Match summaries come from the combat log's match cutting (M26-06,
+`wowlab recap`). Until that is on this branch, `_sync_matches` finds none
+and says so; a test replaces it with constructed summaries.
+"""
+
+import json
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Annotated, Literal
+
+import typer
+
+from wowlab_core import charname, dressing, gear, labaddon, region, sync, syncpacket
+from wowlab_core.cli._common import (
+    EXIT_USAGE,
+    AccountOpt,
+    CharacterOpt,
+    CliError,
+    FlavorOpt,
+    JsonOpt,
+    RootOpt,
+    _confirm,
+    _emit,
+    _handled,
+    _is_lab_file,
+    _lab_char_file,
+    _listed,
+    _open,
+    _Out,
+    _say,
+    _say_prose,
+    _select_account,
+    sync_app,
+)
+from wowlab_core.errors import WowlabError
+
+# ─── reports ─────────────────────────────────────────────────────────────────
+
+
+class SyncConfigReport(_Out):
+    """`wowlab sync config --json`: the site wowlab syncs with (`url`, None
+    when none is set), whether a publishable key is set (`key_set`; the key
+    itself is not printed), where each comes from (`config`, `env`, or None),
+    the settings file, and whether this run changed it."""
+
+    url: str | None
+    key_set: bool
+    url_from: str | None
+    key_from: str | None
+    site_path: str
+    changed: bool
+
+
+class SyncLoginReport(_Out):
+    """`wowlab sync login --json`: the site's host this computer is now
+    logged in to and the file that keeps the device token (never the token)."""
+
+    host: str
+    device_path: str
+    replaced: bool
+
+
+class SyncLogoutReport(_Out):
+    """`wowlab sync logout --json`: whether a kept device token was removed."""
+
+    removed: bool
+    device_path: str
+
+
+class SyncScopesReport(_Out):
+    """`wowlab sync scopes --json`: every character opted into a scope
+    (`characters`, each `flavor`, `account`, `character`, `scopes` and
+    `set_at`), the one this run set (`changed`, None when none), and the
+    state file. A character with no scope is not listed and nothing of it
+    is sent."""
+
+    characters: list[sync.CharacterScopes]
+    changed: sync.CharacterScopes | None
+    state_path: str
+
+
+class SyncPauseReport(_Out):
+    """`wowlab sync pause --json` and `sync resume --json`: whether sending
+    is paused now, and whether this run changed it."""
+
+    paused: bool
+    changed: bool
+
+
+class SyncLogReport(_Out):
+    """`wowlab sync log --json`: whether this computer is logged in and to
+    which host, whether sending is paused, and the newest entries of the
+    sync log, oldest first (each `at`, `host`, `outcome` (`sent`, `refused`,
+    `failed`), `packets`, `matches`, `characters`, `bytes`, `scopes`,
+    `recaps` and `detail`). Reads wowlab's own files only; asks the site
+    nothing."""
+
+    logged_in: bool
+    host: str | None
+    paused: bool
+    entries: list[sync.LogEntry]
+    total: int
+
+
+class SyncReport(_Out):
+    """`wowlab sync --json`: one send. `host` is the site's (None on a dry
+    run with no site set); `paused` and `dry_run` say why nothing was sent;
+    `new` and `unchanged` count the items built; `packets` holds the whole
+    packets when they were shown (the first send, `--show`, `--dry-run`),
+    else null; `results` what the site wrote for each packet sent; `skipped`
+    each character not read and why; `notes`."""
+
+    host: str | None
+    paused: bool
+    dry_run: bool
+    sent: bool
+    new: int
+    unchanged: int
+    packets: list[syncpacket.SyncPacket] | None
+    results: list[sync.IngestResult]
+    skipped: list[str]
+    notes: list[str]
+
+
+# ─── config, login, logout ───────────────────────────────────────────────────
+
+
+@sync_app.command("config", short_help="Name the site wowlab syncs with.")
+@_handled
+def sync_config(
+    url: Annotated[
+        str | None, typer.Option("--url", help="The site's https address, as the site shows it.")
+    ] = None,
+    key: Annotated[
+        str | None,
+        typer.Option(
+            "--key", help="The site's publishable key (sb_publishable_...), never a secret key."
+        ),
+    ] = None,
+    json_out: JsonOpt = False,
+) -> None:
+    """Set or show the site wowlab syncs with: its https address and its
+    publishable key, kept in wowlab's settings folder. WOWLAB_SYNC_URL and
+    WOWLAB_SYNC_KEY replace them when set. A secret key is refused. Asks
+    the site nothing.
+
+    \f
+    JSON: SyncConfigReport."""
+    changed = url is not None or key is not None
+    if changed:
+        sync.save_site(url, key)
+    site = sync.load_site()
+    kept = sync.read_site_file()
+    report = SyncConfigReport(
+        url=site.url if site is not None else kept.url,
+        key_set=site is not None or kept.key is not None,
+        url_from=site.url_from if site is not None else ("config" if kept.url else None),
+        key_from=site.key_from if site is not None else ("config" if kept.key else None),
+        site_path=str(sync.site_path()),
+        changed=changed,
+    )
+    if json_out:
+        _emit(report)
+        return
+    _say(
+        f"Site: {report.url or 'not set'}"
+        + (f" (from {report.url_from})" if report.url_from else "")
+    )
+    _say(
+        "Publishable key: "
+        + ("set" if report.key_set else "not set")
+        + (f" (from {report.key_from})" if report.key_from else "")
+    )
+    _say(f"Kept in: {report.site_path}")
+    if site is None:
+        _say_prose(
+            "Set both with `wowlab sync config --url URL --key KEY`; nothing is sent until then."
+        )
+
+
+def _site_or_raise() -> sync.Site:
+    site = sync.load_site()
+    if site is None:
+        raise sync.SyncNotConfiguredError(
+            "no site is set, so nothing was sent; name it with `wowlab sync config --url URL "
+            "--key KEY` (the site shows both)"
+        )
+    return site
+
+
+@sync_app.command("login", short_help="Log this computer in with a one-time invite code.")
+@_handled
+def sync_login(
+    code: Annotated[
+        str | None,
+        typer.Argument(
+            metavar="[CODE]",
+            help="The one-time invite code the site shows (wli_...). Without it, it is asked "
+            "for, hidden.",
+        ),
+    ] = None,
+    json_out: JsonOpt = False,
+) -> None:
+    """Trade a one-time invite code from the site for this computer's device
+    token, and keep the token in wowlab's data folder, readable by you only,
+    never in the game folder. Sends the code to the site and nothing else.
+    Logging in again replaces the kept token.
+
+    \f
+    JSON: SyncLoginReport."""
+    site = _site_or_raise()
+    if code is None:
+        if not sys.stdin.isatty():
+            raise CliError(
+                "give the invite code, or run this in a terminal to be asked", EXIT_USAGE
+            )
+        code = typer.prompt("Invite code", hide_input=True, err=True)
+    sync.check_code(code)
+    try:
+        had_token = sync.read_device() is not None
+    except sync.SyncError:
+        had_token = True
+    token = sync.redeem(site, code)
+    path = sync.save_device(token)
+    state = sync.read_state()
+    sync.save_state(state.model_copy(update={"shown": False}))
+    report = SyncLoginReport(host=site.host, device_path=str(path), replaced=had_token)
+    if json_out:
+        _emit(report)
+        return
+    _say(f"Logged in to {site.host}. The device token is kept in {path}.")
+    _say_prose(
+        "Nothing is sent yet: opt a character in with `wowlab sync scopes --character NAME "
+        "--on matches`, then run `wowlab sync`, which shows the whole packet first."
+    )
+
+
+@sync_app.command("logout", short_help="Forget this computer's device token.")
+@_handled
+def sync_logout(json_out: JsonOpt = False) -> None:
+    """Forget the device token this computer keeps. The site keeps what was
+    sent; delete it there. Asks the site nothing.
+
+    \f
+    JSON: SyncLogoutReport."""
+    removed = sync.clear_device()
+    report = SyncLogoutReport(removed=removed, device_path=str(sync.device_path()))
+    if json_out:
+        _emit(report)
+        return
+    _say("Logged out: the device token was removed." if removed else "Not logged in.")
+
+
+# ─── scopes ──────────────────────────────────────────────────────────────────
+
+
+@sync_app.command("scopes", short_help="Opt a character in or out of each scope.")
+@_handled
+def sync_scopes(
+    character: CharacterOpt = None,
+    account: AccountOpt = None,
+    on: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--on",
+            metavar="SCOPE",
+            help="A scope to opt the character into: matches (your figures, the result, who "
+            "killed you, your record against each opponent and class), gear_talents (level, "
+            "class, item ids, enchants, gems and talent string) or binds_macros (how many key "
+            "bindings and macros, never their text). Repeat for more.",
+        ),
+    ] = None,
+    off: Annotated[
+        list[str] | None,
+        typer.Option("--off", metavar="SCOPE", help="A scope to opt the character out of."),
+    ] = None,
+    root: RootOpt = None,
+    flavor: FlavorOpt = None,
+    json_out: JsonOpt = False,
+) -> None:
+    """List the characters opted into sync and their scopes, or, with
+    --character and --on or --off, set that character's: matches,
+    gear_talents, binds_macros. A scope not named keeps its value. Nothing is sent here, and nothing of a character with
+    no scope is ever sent.
+
+    \f
+    JSON: SyncScopesReport."""
+    adds, drops = _scope_words(on or []), _scope_words(off or [])
+    state = sync.read_state()
+    changed: sync.CharacterScopes | None = None
+    if adds or drops:
+        if character is None:
+            raise CliError("name the character with --character to set its scopes", EXIT_USAGE)
+        if adds & drops:
+            raise CliError("a scope is either --on or --off, not both", EXIT_USAGE)
+        _, chosen, lay = _open(root, flavor)
+        acct = _select_account(lay, account)
+        files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
+        target, _, _ = _lab_char_file(acct, files, character)
+        key = f"{target.realm_folder}/{target.character_folder}"
+        was = state.scopes_for(chosen.folder, acct.folder, key)
+        now = (set(was.scopes if was is not None else ()) | adds) - drops
+        changed = sync.CharacterScopes(
+            flavor=chosen.folder,
+            account=acct.folder,
+            character=key,
+            scopes=[s for s in sync.SCOPES if s in now],
+            set_at=datetime.now(UTC).isoformat(timespec="seconds"),
+        )
+        state = state.with_scopes(changed)
+        sync.save_state(state)
+    elif character is not None:
+        raise CliError(
+            "give --on SCOPE or --off SCOPE to change a character's scopes; without one this "
+            "lists them",
+            EXIT_USAGE,
+        )
+    report = SyncScopesReport(
+        characters=state.characters, changed=changed, state_path=str(sync.state_path())
+    )
+    if json_out:
+        _emit(report)
+        return
+    if changed is not None:
+        what = ", ".join(changed.scopes) or "no scope (not synced)"
+        _say(f"{changed.character} in {changed.flavor}: {what}")
+    if not state.characters:
+        _say("No character is opted into sync.")
+        return
+    _say("Opted into sync:")
+    for row in state.characters:
+        _say(f"  {row.character} ({row.flavor}, account {row.account}): {', '.join(row.scopes)}")
+
+
+def _scope_words(given: list[str]) -> set[syncpacket.Scope]:
+    """The scopes named, each checked."""
+    out: set[syncpacket.Scope] = set()
+    for word in given:
+        found = [s for s in sync.SCOPES if s == word.strip().lower().replace("-", "_")]
+        if not found:
+            raise CliError(
+                f"{word!r} is not a scope; the scopes are {', '.join(sync.SCOPES)}", EXIT_USAGE
+            )
+        out.add(found[0])
+    return out
+
+
+# ─── pause, resume, log ──────────────────────────────────────────────────────
+
+
+def _set_paused(paused: bool, json_out: bool) -> None:
+    state = sync.read_state()
+    changed = state.paused != paused
+    if changed:
+        sync.save_state(state.model_copy(update={"paused": paused}))
+    report = SyncPauseReport(paused=paused, changed=changed)
+    if json_out:
+        _emit(report)
+        return
+    _say("Sending is paused." if paused else "Sending is on.")
+
+
+@sync_app.command("pause", short_help="Stop sending until `wowlab sync resume`.")
+@_handled
+def sync_pause(json_out: JsonOpt = False) -> None:
+    """Stop sending: `wowlab sync` sends nothing until `wowlab sync resume`.
+
+    \f
+    JSON: SyncPauseReport."""
+    _set_paused(True, json_out)
+
+
+@sync_app.command("resume", short_help="Start sending again after a pause.")
+@_handled
+def sync_resume(json_out: JsonOpt = False) -> None:
+    """Start sending again after `wowlab sync pause`.
+
+    \f
+    JSON: SyncPauseReport."""
+    _set_paused(False, json_out)
+
+
+@sync_app.command("log", short_help="What was sent, newest last.")
+@_handled
+def sync_log(
+    last: Annotated[
+        int, typer.Option("--last", min=1, max=sync.MAX_LOG, help="How many entries.")
+    ] = 20,
+    json_out: JsonOpt = False,
+) -> None:
+    """The sync log: each send, when, to which site, what came of it and
+    how many matches and characters went; never what they held. Reads
+    wowlab's own files only.
+
+    \f
+    JSON: SyncLogReport."""
+    state = sync.read_state()
+    try:
+        token = sync.read_device()
+    except sync.SyncError:
+        token = None
+    host = None if token is None else (token.url.split("//", 1)[1])
+    report = SyncLogReport(
+        logged_in=token is not None,
+        host=host,
+        paused=state.paused,
+        entries=state.log[-last:],
+        total=len(state.log),
+    )
+    if json_out:
+        _emit(report)
+        return
+    _say(f"Logged in to {host}." if host else "Not logged in.")
+    if state.paused:
+        _say("Sending is paused.")
+    if not report.entries:
+        _say("Nothing was sent yet.")
+    for e in report.entries:
+        what = f"{e.matches} matches, {e.characters} characters, {e.bytes} bytes"
+        extra = f": {e.detail}" if e.detail else ""
+        _say(f"{e.at}  {e.host}  {e.outcome}  {what}{extra}")
+
+
+# ─── sending ─────────────────────────────────────────────────────────────────
+
+_MATCHES_NOT_YET = (
+    "match summaries come from the combat log's match cutting (`wowlab recap`), which this "
+    "version does not have yet; no match was sent"
+)
+_DIGIT_WORDS = {
+    "0": "zero",
+    "1": "one",
+    "2": "two",
+    "3": "three",
+    "4": "four",
+    "5": "five",
+    "6": "six",
+    "7": "seven",
+    "8": "eight",
+    "9": "nine",
+}
+
+
+def _sync_matches(
+    lay: object, target: object, ref: syncpacket.CharacterRef
+) -> tuple[list[syncpacket.MatchSummary], str | None]:
+    """The character's match summaries, and why there are none. M26-06's
+    match cutting fills this; until then there are none."""
+    return [], _MATCHES_NOT_YET
+
+
+def _slot_word(name: str | None) -> str | None:
+    """A slot's name on the wire (`syncpacket.GearItem.slot`): the shipped
+    table's name in lower case, words joined by `_`, digits spelled out
+    (`Finger 1` is `finger_one`)."""
+    if not name:
+        return None
+    words = []
+    for word in name.lower().split():
+        word = "".join(_DIGIT_WORDS.get(ch, ch) for ch in word)
+        if not word.isascii() or not word.replace("_", "").isalpha():
+            return None
+        words.append(word)
+    slug = "_".join(words)
+    return slug if 0 < len(slug) <= 24 else None
+
+
+def _snapshot(
+    record: labaddon.CharDB,
+    ref: syncpacket.CharacterRef,
+    taken_at: datetime,
+    scopes: set[syncpacket.Scope],
+) -> tuple[syncpacket.CharacterSnapshot | None, list[str]]:
+    """The character's snapshot within `scopes`, or None and why."""
+    why: list[str] = []
+    level = dressing.level_of(record)
+    identity = labaddon.identity_of(record)
+    if level is None or not identity.class_file:
+        return None, [
+            f"{ref.name}: the record holds no level or class, so no gear or binds were sent"
+        ]
+    items: list[syncpacket.GearItem] | None = None
+    talents: str | None = None
+    binds: syncpacket.BindsSummary | None = None
+    if "gear_talents" in scopes:
+        section = record.gear
+        if isinstance(section, labaddon.Gear):
+            table = gear.shipped_slot_table()
+            filled, _ = gear.rows(section, table)
+            items = []
+            seen: set[str] = set()
+            for row in filled:
+                slot = _slot_word(row.slot_name)
+                if slot is None or row.item_id is None or slot in seen:
+                    continue
+                seen.add(slot)
+                items.append(
+                    syncpacket.GearItem(
+                        slot=slot,
+                        item_id=row.item_id,
+                        enchant_id=row.enchant_id or None,
+                        gem_ids=[g for g in row.gem_ids if g > 0][:4],
+                    )
+                )
+        else:
+            why.append(f"{ref.name}: the record holds no gear")
+        held = getattr(record, "talents", None)
+        cls = getattr(held, "class_", None) if held is not None else None
+        if isinstance(cls, labaddon.ClassTalents) and cls.export and len(cls.export) <= 512:
+            talents = cls.export
+    if "binds_macros" in scopes:
+        bindings = getattr(record, "bindings", None)
+        macros = getattr(record, "macros", None)
+        if isinstance(bindings, labaddon.Bindings) and isinstance(macros, labaddon.Macros):
+            binds = syncpacket.BindsSummary(
+                binds=len(bindings.list_),
+                account_macros=macros.account,
+                character_macros=macros.character,
+            )
+        else:
+            why.append(f"{ref.name}: the record holds no bindings or macros")
+    if items is None and talents is None and binds is None:
+        return None, why
+    snap = syncpacket.CharacterSnapshot(
+        character=ref,
+        taken_at=taken_at,
+        level=level,
+        class_name=identity.class_file[:64],
+        gear=items,
+        talents=talents,
+        binds=binds,
+    )
+    return snap, why
+
+
+def _sync_items(
+    row: sync.CharacterScopes, root: Path | None
+) -> tuple[list[syncpacket.SyncItem], syncpacket.CharacterRef | None, list[str]]:
+    """What one opted-in character holds within its scopes, its reference
+    on the wire, and why anything was left out."""
+    try:
+        _, _, lay = _open(root, row.flavor)
+        acct = _select_account(lay, row.account)
+        files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
+        target, _, _ = _lab_char_file(acct, files, row.character)
+        record = _listed(labaddon.read_char, lay, target.path)
+    except (WowlabError, OSError) as exc:
+        return [], None, [f"{row.character} ({row.flavor}): not read ({exc})"]
+    realm = target.realm_folder or ""
+    folder = target.character_folder or ""
+    first, second = charname.split_folder(folder, numeric=charname.is_numeric_folder(realm))
+    where = region.read(lay.flavor_path, root=lay.install_root)
+    if where.region is None:
+        return [], None, [f"{row.character}: its region is not known ({where.absent})"]
+    held = getattr(record, "identity", None)
+    named = held.realm if isinstance(held, labaddon.IdentityV5) and held.realm else None
+    try:
+        ref = syncpacket.CharacterRef(
+            name=charname.game_name(first, second), realm=named or realm, region=where.region
+        )
+    except ValueError:
+        return [], None, [f"{row.character}: its name or realm cannot be sent"]
+    scopes = set(row.scopes)
+    items: list[syncpacket.SyncItem] = []
+    notes: list[str] = []
+    if "matches" in scopes:
+        found, why = _sync_matches(lay, target, ref)
+        items += [m for m in found if m.character == ref]
+        if why:
+            notes.append(why)
+    if scopes & {"gear_talents", "binds_macros"}:
+        taken = datetime.fromtimestamp(target.mtime_ns / 1e9, UTC)
+        snap, why_list = _snapshot(record, ref, taken, scopes)
+        notes += why_list
+        if snap is not None:
+            items.append(snap)
+    return items, ref, notes
+
+
+def _packet_lines(packets: list[syncpacket.SyncPacket]) -> None:
+    for n, packet in enumerate(packets, 1):
+        _say(f"Packet {n} of {len(packets)}, {len(sync.packet_bytes(packet))} bytes:")
+        for line in json.dumps(
+            packet.model_dump(mode="json"), indent=2, ensure_ascii=False
+        ).splitlines():
+            _say(line)
+
+
+def _sync_send(
+    *,
+    show: bool,
+    yes: bool,
+    dry_run: bool,
+    root: Path | None,
+    flavor: str | None,
+    json_out: bool,
+) -> None:
+    """`wowlab sync`: build, show when due, ask, send, remember."""
+    state = sync.read_state()
+    site: sync.Site | None = None
+    token: sync.DeviceToken | None = None
+    notes: list[str] = []
+
+    def finish(report: SyncReport) -> None:
+        if json_out:
+            _emit(report)
+            return
+        if report.packets is not None and not report.sent:
+            _packet_lines(report.packets)
+        for line in [*report.skipped, *report.notes]:
+            _say_prose(line)
+
+    empty: dict[str, object] = {
+        "new": 0,
+        "unchanged": 0,
+        "packets": None,
+        "results": [],
+        "skipped": [],
+    }
+    if state.paused and not dry_run:
+        finish(
+            SyncReport.model_validate(
+                empty
+                | {
+                    "host": None,
+                    "paused": True,
+                    "dry_run": False,
+                    "sent": False,
+                    "notes": [
+                        "Sending is paused; nothing was sent. `wowlab sync resume` starts it again."
+                    ],
+                }
+            )
+        )
+        return
+    if not dry_run:
+        site = _site_or_raise()
+        token = sync.read_device()
+        if token is None:
+            raise sync.SyncNotLoggedInError(
+                "this computer is not logged in, so nothing was sent; log in with an invite "
+                "code from the site: `wowlab sync login`"
+            )
+    else:
+        site = sync.load_site()
+    host = site.host if site is not None else None
+    rows = [r for r in state.characters if r.scopes and (flavor is None or r.flavor == flavor)]
+    if not rows:
+        finish(
+            SyncReport.model_validate(
+                empty
+                | {
+                    "host": host,
+                    "paused": state.paused,
+                    "dry_run": dry_run,
+                    "sent": False,
+                    "notes": [
+                        "No character is opted into sync; nothing was sent. Opt one in with "
+                        "`wowlab sync scopes --character NAME --on matches`."
+                    ],
+                }
+            )
+        )
+        return
+    items: list[syncpacket.SyncItem] = []
+    allowed: dict[str, list[syncpacket.Scope]] = {}
+    skipped: list[str] = []
+    for row in rows:
+        found, ref, why = _sync_items(row, root)
+        skipped += [w for w in why if w not in skipped]
+        if ref is not None:
+            key = sync.character_key(ref)
+            allowed[key] = [s for s in sync.SCOPES if s in {*allowed.get(key, []), *row.scopes}]
+            items += found
+    fresh = [i for i in items if state.is_new(i)]
+    packets = sync.packets_of(fresh, allowed)
+    base: dict[str, object] = {
+        "host": host,
+        "paused": state.paused,
+        "dry_run": dry_run,
+        "new": len(fresh),
+        "unchanged": len(items) - len(fresh),
+        "skipped": skipped,
+    }
+    if not packets:
+        notes.append("Nothing new to send.")
+        finish(
+            SyncReport.model_validate(
+                base | {"sent": False, "packets": None, "results": [], "notes": notes}
+            )
+        )
+        return
+    if dry_run:
+        notes.append("Dry run: nothing was sent.")
+        finish(
+            SyncReport.model_validate(
+                base | {"sent": False, "packets": packets, "results": [], "notes": notes}
+            )
+        )
+        return
+    assert site is not None and token is not None
+    due = show or not state.shown
+    if due:
+        if json_out and not yes:
+            raise CliError(
+                "this send shows the whole packet and asks first; run `wowlab sync --show` "
+                "without --json to see it, or add --yes",
+                EXIT_USAGE,
+            )
+        if not json_out:
+            _packet_lines(packets)
+        _confirm(f"Send this to {site.host}?", yes)
+    results: list[sync.IngestResult] = []
+    for packet in packets:
+        size = len(sync.packet_bytes(packet))
+        at = datetime.now(UTC).isoformat(timespec="seconds")
+        try:
+            got = sync.ingest(site, token, packet)
+        except (sync.SyncAuthError, sync.SyncRejectedError, sync.SyncUnavailableError) as exc:
+            outcome: Literal["refused", "failed"] = (
+                "failed" if isinstance(exc, sync.SyncUnavailableError) else "refused"
+            )
+            state = state.with_log(
+                sync.LogEntry(
+                    at=at,
+                    host=site.host,
+                    outcome=outcome,
+                    packets=1,
+                    bytes=size,
+                    scopes=list(packet.scopes),
+                    detail=str(exc)[:300],
+                )
+            )
+            sync.save_state(state)
+            raise
+        results.append(got)
+        state = state.with_sent(packet.items, at).with_log(
+            sync.LogEntry(
+                at=at,
+                host=site.host,
+                outcome="sent",
+                packets=1,
+                matches=got.matches,
+                characters=got.characters,
+                bytes=size,
+                scopes=list(packet.scopes),
+                recaps=got.recaps,
+            )
+        )
+        state = state.model_copy(update={"shown": True})
+        sync.save_state(state)
+    matches = sum(r.matches for r in results)
+    chars = sum(r.characters for r in results)
+    notes.append(f"Sent to {site.host}: {matches} matches, {chars} characters.")
+    finish(
+        SyncReport.model_validate(
+            base
+            | {
+                "sent": True,
+                "packets": packets if due else None,
+                "results": results,
+                "notes": notes,
+            }
+        )
+    )

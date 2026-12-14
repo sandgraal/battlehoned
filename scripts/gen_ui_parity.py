@@ -697,6 +697,8 @@ _ART = (
     "art folder are reached from the form"
 )
 
+_SYNC = "syncing with the companion site has no panel; wowlab ui gets fixes only"
+
 FORM_ONLY: Mapping[str, str] = {
     "doctor": "a whole-setup report with no panel of its own; its first-run question is the form's plan and Confirm",
     "sv merge": "an expert's change between two addon data files, by key path; the form shows its plan before Confirm",
@@ -743,6 +745,14 @@ FORM_ONLY: Mapping[str, str] = {
     "art list": _ART,
     "art clear": _ART,
     "mcp log": "the log of what your Claude Code asked wowlab mcp for has no panel yet",
+    # M26-07: the companion site's sync; the UI is frozen (ADR-0050 (12)).
+    "sync config": _SYNC,
+    "sync login": _SYNC,
+    "sync logout": _SYNC,
+    "sync scopes": _SYNC,
+    "sync log": _SYNC,
+    "sync pause": _SYNC,
+    "sync resume": _SYNC,
     # M25-48: the Practice tab lists the goals from log practice-trends.
     "log practice-goal list": (
         "Characters > Practice lists your goals with your kept sessions, from log practice-trends"

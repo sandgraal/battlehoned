@@ -1,0 +1,558 @@
+"""`wowlab sync` (M26-07): config, login, scopes, sending, the log and the pause switch.
+
+The install is the `macos-71139` capture's flavor folder (the first real
+schema-5 lab-addon record, with gear, bindings and macros), with the
+`macos-70888` capture's `.build.info` and `Config.wtf` (which names the
+region `US`), copied into `tmp_path`. The user data and config directories
+are redirected under `tmp_path` and every socket is refused.
+
+The site is a **constructed** stand-in (`Site`), handed to the client
+through `sync.urllib_send`: it answers `redeem_invite` and `sync_ingest` as
+the migration's functions do, in PostgREST's shapes (a JSON value on
+success; `{"code", "message", "details", "hint"}` with the HTTP status
+PostgREST gives the SQLSTATE on failure). No Supabase project exists to
+record from yet; no test reaches one (ADR-0012), and none reads or writes a
+real install. The match summaries are constructed until match cutting
+(M26-06) lands.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import stat
+from collections.abc import Iterator
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import platformdirs
+import pytest
+from test_bnet import no_network  # noqa: F401  (autouse: every socket refused)
+from typer.testing import CliRunner
+
+from wowlab_core import cli, httpsget, install, sync, syncpacket
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+RECORD = FIXTURES / "macos-71139" / "forever"
+LAUNCH = FIXTURES / "macos-70888"
+FOREVER = "_forever_"
+CHARACTER = "1/Sandgraal-Rizzen"
+URL = "https://constructedsite.supabase.co"
+KEY = "sb_publishable_" + "constructed" * 2  # constructed: no real key
+CODE = "wli_" + "ab" * 32
+TOKEN = "wld_" + "cd" * 32
+
+runner = CliRunner()
+
+
+class Site:
+    """A constructed stand-in for the site's two RPC functions."""
+
+    def __init__(self) -> None:
+        self.requests: list[dict[str, Any]] = []
+        self.codes = {CODE}
+        self.tokens = {TOKEN}
+        self.refuse_packet: str | None = None
+        self.down = False
+
+    @staticmethod
+    def _error(status: int, code: str, message: str) -> httpsget.Reply:
+        body = {"code": code, "details": None, "hint": None, "message": message}
+        return httpsget.Reply(status, json.dumps(body).encode())
+
+    def __call__(self, request: sync.RpcRequest) -> httpsget.Reply:
+        body = json.loads(request.body)
+        self.requests.append({"url": request.url, "headers": dict(request.headers), "body": body})
+        if self.down:
+            raise sync.SyncUnavailableError("could not reach the site: refused (constructed)")
+        if request.headers.get("apikey") != KEY:
+            return self._error(401, "PGRST301", "No suitable key or wrong key type")
+        function = request.url.rsplit("/", 1)[1]
+        if function == "redeem_invite":
+            if body.get("code") not in self.codes:
+                return self._error(403, "28000", "invalid invite")
+            self.codes.discard(body["code"])
+            return httpsget.Reply(200, json.dumps(TOKEN).encode())
+        if function == "sync_ingest":
+            if body.get("device_token") not in self.tokens:
+                return self._error(403, "28000", "invalid device token")
+            if self.refuse_packet is not None:
+                return self._error(400, "22023", self.refuse_packet)
+            packet = syncpacket.SyncPacket.model_validate(body["packet"])
+            matches = [i for i in packet.items if isinstance(i, syncpacket.MatchSummary)]
+            return httpsget.Reply(
+                200,
+                json.dumps(
+                    {
+                        "matches": len(matches),
+                        "characters": len(packet.items) - len(matches),
+                        "recaps": [
+                            {
+                                "match_id": m.match_id,
+                                "recap_id": "00000000-0000-4000-8000-000000000001",
+                            }
+                            for m in matches
+                        ],
+                    }
+                ).encode(),
+            )
+        return self._error(404, "PGRST202", "Could not find the function")
+
+
+@pytest.fixture(autouse=True, params=["apart", "same"])
+def user_data(
+    request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Path:
+    redirected = tmp_path / "userdata" / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
+    config = redirected if request.param == "same" else tmp_path / "userconfig" / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
+    monkeypatch.delenv(sync.ENV_URL, raising=False)
+    monkeypatch.delenv(sync.ENV_KEY, raising=False)
+    return redirected
+
+
+@pytest.fixture(autouse=True)
+def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    found = tmp_path / "World of Warcraft"
+    found.mkdir()
+    shutil.copy2(LAUNCH / ".build.info", found / ".build.info")
+    shutil.copytree(RECORD, found / FOREVER)
+    shutil.copy2(LAUNCH / "forever" / "WTF" / "Config.wtf", found / FOREVER / "WTF" / "Config.wtf")
+    monkeypatch.setenv(install.ENV_ROOT, str(found))
+    monkeypatch.delenv(install.ENV_FLAVOR, raising=False)
+    monkeypatch.chdir(tmp_path)
+    return found
+
+
+@pytest.fixture
+def site(monkeypatch: pytest.MonkeyPatch) -> Site:
+    fake = Site()
+    monkeypatch.setattr(sync, "urllib_send", fake)
+    return fake
+
+
+def run(*args: str, stdin: str | None = None) -> Any:
+    return runner.invoke(cli.app, ["sync", *args], input=stdin)
+
+
+def configure() -> None:
+    done = run("config", "--url", URL, "--key", KEY)
+    assert done.exit_code == 0, done.output
+
+
+def login() -> None:
+    configure()
+    done = run("login", CODE)
+    assert done.exit_code == 0, done.output
+
+
+def opt_in(*flags: str) -> None:
+    done = run("scopes", "--character", CHARACTER, *flags)
+    assert done.exit_code == 0, done.output
+
+
+def tree(path: Path) -> dict[str, str]:
+    """Every file under `path` with its SHA-256."""
+    return {
+        str(p.relative_to(path)): hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in sorted(path.rglob("*"))
+        if p.is_file()
+    }
+
+
+def ingests(fake: Site) -> list[dict[str, Any]]:
+    return [r for r in fake.requests if r["url"].endswith("/sync_ingest")]
+
+
+ME = syncpacket.CharacterRef(name="Sandgraal Rizzen", realm="1", region="us")
+START = datetime(2026, 12, 13, 20, 15, 30, tzinfo=UTC)
+
+
+def constructed_match(
+    status: str = "final", ref: syncpacket.CharacterRef = ME
+) -> syncpacket.MatchSummary:
+    return syncpacket.MatchSummary.model_validate(
+        {
+            "match_id": syncpacket.make_match_id(ref, "Warsong Gulch", START),
+            "character": ref.model_dump(),
+            "map_name": "Warsong Gulch",
+            "kind": "battleground",
+            "bracket": "20-29",
+            "started_at": START.isoformat(),
+            "duration_seconds": 900,
+            "result": "win",
+            "status": status,
+            "player": {"damage": 1000, "healing": 10, "killing_blows": 2, "deaths": 1},
+            "killers": [{"name": "Constructedfoe", "at_seconds": 30.0}],
+        }
+    )
+
+
+@pytest.fixture
+def matches(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[syncpacket.MatchSummary]]:
+    """What match cutting finds; constructed, set by the test."""
+    found: list[syncpacket.MatchSummary] = []
+
+    def fake(lay: object, target: object, ref: syncpacket.CharacterRef) -> tuple[list[Any], None]:
+        return list(found), None
+
+    monkeypatch.setattr(cli, "_sync_matches", fake)
+    yield found
+
+
+# ─── offline ─────────────────────────────────────────────────────────────────
+
+
+def test_without_a_site_or_a_login_nothing_is_sent_constructed(site: Site) -> None:
+    done = run("--yes")
+    assert done.exit_code == 1
+    assert "wowlab sync config" in " ".join(done.stderr.split())
+    configure()
+    done = run("--yes", "--json")
+    assert done.exit_code == 1
+    assert json.loads(done.stdout)["kind"] == "SyncNotLoggedInError"
+    assert site.requests == []
+
+
+def test_the_offline_commands_work_without_a_login_constructed(
+    site: Site, root: Path, matches: list[syncpacket.MatchSummary]
+) -> None:
+    before = tree(root)
+    opt_in("--on", "matches", "--on", "gear_talents", "--on", "binds_macros")
+    matches.append(constructed_match())
+    for args in (("scopes",), ("log",), ("pause",), ("resume",), ("--dry-run",)):
+        done = run(*args, "--json") if args[0] != "--dry-run" else run("--dry-run", "--json")
+        assert done.exit_code == 0, (args, done.output)
+        json.loads(done.stdout)
+    report = json.loads(run("--dry-run", "--json").stdout)
+    assert report["sent"] is False and report["dry_run"] is True
+    assert len(report["packets"]) == 1 and report["new"] == 2
+    assert site.requests == []
+    assert tree(root) == before
+
+
+def test_log_and_scopes_without_a_change_write_nothing_constructed(
+    site: Site, user_data: Path, tmp_path: Path
+) -> None:
+    login()
+    opt_in("--on", "matches")
+    before = tree(tmp_path)
+    for args in (("log", "--json"), ("scopes", "--json"), ("log",), ("scopes",)):
+        assert run(*args).exit_code == 0
+    assert tree(tmp_path) == before
+
+
+# ─── config ──────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://constructedsite.supabase.co",
+        "https://constructedsite.supabase.co:8443",
+        "https://user@constructedsite.supabase.co",
+        "https://constructedsite.supabase.co/rest/v1",
+        "https://127.0.0.1",
+        "https://constructedsite.supabase.co/?x=1",
+    ],
+)
+def test_a_site_address_that_is_not_https_and_a_host_is_refused_constructed(url: str) -> None:
+    done = run("config", "--url", url)
+    assert done.exit_code == 1
+    assert not sync.site_path().exists()
+
+
+def _jwt(role: str) -> str:
+    import base64
+
+    def part(obj: object) -> str:
+        return base64.urlsafe_b64encode(json.dumps(obj).encode()).decode().rstrip("=")
+
+    return f"{part({'alg': 'HS256'})}.{part({'role': role, 'iss': 'supabase'})}.{'s' * 43}"
+
+
+@pytest.mark.parametrize("key", ["sb_secret_constructed0123456789", _jwt("service_role"), "nope"])
+def test_a_secret_or_unknown_key_is_refused_and_never_kept_constructed(key: str) -> None:
+    done = run("config", "--url", URL, "--key", key)
+    assert done.exit_code == 1
+    assert key not in done.output
+    assert not sync.site_path().exists()
+
+
+def test_the_anon_jwt_and_the_environment_are_taken_constructed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert run("config", "--url", URL, "--key", _jwt("anon")).exit_code == 0
+    report = json.loads(run("config", "--json").stdout)
+    assert report["url"] == URL and report["key_set"] and report["url_from"] == "config"
+    monkeypatch.setenv(sync.ENV_URL, "https://other.supabase.co")
+    report = json.loads(run("config", "--json").stdout)
+    assert report["url"] == "https://other.supabase.co" and report["url_from"] == "env"
+    assert "key" not in report
+
+
+# ─── login ───────────────────────────────────────────────────────────────────
+
+
+def test_login_keeps_the_token_private_and_outside_the_install_constructed(
+    site: Site, root: Path, user_data: Path
+) -> None:
+    login()
+    path = sync.device_path()
+    assert path.is_file() and path.is_relative_to(user_data)
+    assert not path.resolve().is_relative_to(root.resolve())
+    if os.name == "posix":
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
+        assert stat.S_IMODE(path.parent.stat().st_mode) == 0o700
+    assert TOKEN in path.read_text()
+    assert not any(TOKEN.encode() in p.read_bytes() for p in root.rglob("*") if p.is_file())
+    (redeem,) = site.requests
+    assert redeem["url"] == f"{URL}/rest/v1/rpc/redeem_invite"
+    assert redeem["body"] == {"code": CODE}
+    assert redeem["headers"]["apikey"] == KEY
+    report = json.loads(run("log", "--json").stdout)
+    assert report["logged_in"] is True and report["host"] == "constructedsite.supabase.co"
+
+
+def test_a_code_the_site_refuses_keeps_nothing_constructed(site: Site) -> None:
+    configure()
+    site.codes.clear()
+    done = run("login", CODE)
+    assert done.exit_code == 1
+    assert "invite code" in done.stderr and CODE not in done.output
+    assert not sync.device_path().exists()
+
+
+def test_a_code_of_the_wrong_shape_is_not_sent_constructed(site: Site) -> None:
+    configure()
+    done = run("login", "wli_short")
+    assert done.exit_code == 1
+    assert site.requests == []
+
+
+def test_the_token_file_is_refused_inside_an_install_constructed(
+    site: Site, root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    configure()
+    inside = root / FOREVER / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: inside)
+    done = run("login", CODE)
+    assert done.exit_code == 1
+    assert "refused" in done.stderr
+    assert not inside.exists()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file modes")
+def test_a_token_others_can_read_is_not_used_constructed(site: Site) -> None:
+    login()
+    sync.device_path().chmod(0o644)
+    opt_in("--on", "gear_talents")
+    done = run("--yes")
+    assert done.exit_code == 1
+    assert "other users" in done.stderr
+    assert ingests(site) == []
+
+
+def test_logout_forgets_the_token_constructed(site: Site) -> None:
+    login()
+    assert json.loads(run("logout", "--json").stdout)["removed"] is True
+    assert not sync.device_path().exists()
+    assert json.loads(run("logout", "--json").stdout)["removed"] is False
+
+
+# ─── scopes ──────────────────────────────────────────────────────────────────
+
+
+def test_scopes_are_set_per_character_and_kept_constructed() -> None:
+    opt_in("--on", "matches", "--on", "binds-macros")
+    report = json.loads(run("scopes", "--json").stdout)
+    (row,) = report["characters"]
+    assert row["character"] == CHARACTER and row["flavor"] == FOREVER
+    assert row["scopes"] == ["matches", "binds_macros"]
+    opt_in("--off", "matches", "--off", "binds_macros")
+    assert json.loads(run("scopes", "--json").stdout)["characters"] == []
+
+
+def test_scopes_need_a_character_and_a_scope_together_constructed() -> None:
+    assert run("scopes", "--on", "matches").exit_code == 2
+    assert run("scopes", "--character", CHARACTER).exit_code == 2
+    assert run("scopes", "--character", "Nobody", "--on", "matches").exit_code != 0
+    assert run("scopes", "--character", CHARACTER, "--on", "everything").exit_code == 2
+    assert (
+        run("scopes", "--character", CHARACTER, "--on", "matches", "--off", "matches").exit_code
+        == 2
+    )
+    assert not sync.state_path().exists()
+
+
+# ─── sending ─────────────────────────────────────────────────────────────────
+
+
+def test_the_first_send_shows_the_packet_and_asks_constructed(site: Site) -> None:
+    login()
+    opt_in("--on", "gear_talents", "--on", "binds_macros")
+    done = run(stdin="n\n")
+    assert done.exit_code == 1
+    assert '"schema_version": 1' in done.stdout and "Sandgraal Rizzen" in done.stdout
+    assert ingests(site) == []
+    done = run(stdin="y\n")
+    assert done.exit_code == 0, done.output
+    (sent,) = ingests(site)
+    assert sent["body"]["device_token"] == TOKEN
+    assert TOKEN not in done.output
+    (item,) = sent["body"]["packet"]["items"]
+    assert item["type"] == "character" and item["level"] == 30 and item["class_name"] == "WARLOCK"
+    assert item["gear"] and all(g["slot"].replace("_", "").isalpha() for g in item["gear"])
+    assert item["binds"]["binds"] > 0
+    assert sent["body"]["packet"]["scopes"] == ["gear_talents", "binds_macros"]
+    # The second send asks nothing and sends nothing: the item is unchanged.
+    done = run("--json")
+    assert done.exit_code == 0, done.output
+    report = json.loads(done.stdout)
+    assert report["sent"] is False and report["unchanged"] == 1 and report["new"] == 0
+    assert len(ingests(site)) == 1
+    log = json.loads(run("log", "--json").stdout)
+    (entry,) = log["entries"]
+    assert entry["outcome"] == "sent" and entry["characters"] == 1
+    assert TOKEN not in json.dumps(log)
+
+
+def test_json_without_yes_refuses_a_packet_it_has_not_shown_constructed(site: Site) -> None:
+    login()
+    opt_in("--on", "gear_talents")
+    done = run("--json")
+    assert done.exit_code == 2
+    assert ingests(site) == []
+    done = run("--json", "--yes")
+    assert done.exit_code == 0, done.output
+    report = json.loads(done.stdout)
+    assert report["sent"] is True and report["packets"] is not None
+    assert report["results"] == [{"matches": 0, "characters": 1, "recaps": []}]
+
+
+def test_a_scope_not_opted_in_is_never_sent_constructed(
+    site: Site, matches: list[syncpacket.MatchSummary]
+) -> None:
+    login()
+    matches.append(constructed_match())
+    opt_in("--on", "matches")
+    assert run("--yes").exit_code == 0
+    (sent,) = ingests(site)
+    packet = sent["body"]["packet"]
+    assert packet["scopes"] == ["matches"]
+    assert [i["type"] for i in packet["items"]] == ["match"]
+    # A character not opted in at all: nothing of it.
+    opt_in("--off", "matches")
+    matches.append(
+        constructed_match("final", syncpacket.CharacterRef(name="Other", realm="1", region="us"))
+    )
+    assert run("--yes", "--json").exit_code == 0
+    assert len(ingests(site)) == 1
+
+
+def test_a_match_of_another_character_is_dropped_constructed(
+    site: Site, matches: list[syncpacket.MatchSummary]
+) -> None:
+    login()
+    matches.append(
+        constructed_match("final", syncpacket.CharacterRef(name="Other", realm="1", region="us"))
+    )
+    opt_in("--on", "matches")
+    report = json.loads(run("--yes", "--json").stdout)
+    assert report["new"] == 0 and ingests(site) == []
+
+
+def test_a_final_match_replaces_the_provisional_one_once_constructed(
+    site: Site, matches: list[syncpacket.MatchSummary]
+) -> None:
+    login()
+    opt_in("--on", "matches")
+    matches.append(constructed_match("provisional"))
+    assert run("--yes").exit_code == 0
+    assert run("--yes").exit_code == 0
+    assert len(ingests(site)) == 1
+    matches[:] = [constructed_match("final")]
+    assert run("--yes").exit_code == 0
+    assert len(ingests(site)) == 2
+    assert ingests(site)[1]["body"]["packet"]["items"][0]["status"] == "final"
+    matches[:] = [constructed_match("provisional")]
+    report = json.loads(run("--yes", "--json").stdout)
+    assert report["new"] == 0 and len(ingests(site)) == 2
+    log = json.loads(run("log", "--json").stdout)
+    assert log["entries"][-1]["recaps"][0]["match_id"] == matches[0].match_id
+
+
+def test_a_bad_token_is_refused_and_logged_constructed(site: Site) -> None:
+    login()
+    opt_in("--on", "gear_talents")
+    site.tokens.clear()
+    done = run("--yes", "--json")
+    assert done.exit_code == 1
+    error = json.loads(done.stdout)
+    assert error["kind"] == "SyncAuthError" and "wowlab sync login" in error["message"]
+    log = json.loads(run("log", "--json").stdout)
+    assert log["entries"][-1]["outcome"] == "refused"
+    # Nothing was remembered as sent: a new token sends it again.
+    site.tokens.add(TOKEN)
+    assert json.loads(run("--yes", "--json").stdout)["sent"] is True
+
+
+def test_a_bad_packet_is_refused_and_logged_constructed(site: Site) -> None:
+    login()
+    opt_in("--on", "gear_talents")
+    site.refuse_packet = "match is malformed"
+    done = run("--yes", "--json")
+    assert done.exit_code == 1
+    error = json.loads(done.stdout)
+    assert error["kind"] == "SyncRejectedError" and "match is malformed" in error["message"]
+    assert json.loads(run("log", "--json").stdout)["entries"][-1]["outcome"] == "refused"
+
+
+def test_a_site_that_cannot_be_reached_is_logged_as_failed_constructed(site: Site) -> None:
+    login()
+    opt_in("--on", "gear_talents")
+    site.down = True
+    done = run("--yes")
+    assert done.exit_code == 1
+    assert json.loads(run("log", "--json").stdout)["entries"][-1]["outcome"] == "failed"
+
+
+def test_pause_stops_sending_constructed(site: Site) -> None:
+    login()
+    opt_in("--on", "gear_talents")
+    assert json.loads(run("pause", "--json").stdout) == {"paused": True, "changed": True}
+    report = json.loads(run("--yes", "--json").stdout)
+    assert report["paused"] is True and report["sent"] is False
+    assert ingests(site) == []
+    assert json.loads(run("resume", "--json").stdout)["paused"] is False
+    assert json.loads(run("--yes", "--json").stdout)["sent"] is True
+
+
+def test_the_token_goes_only_to_the_site_it_was_issued_for_constructed(site: Site) -> None:
+    login()
+    opt_in("--on", "gear_talents")
+    assert run("config", "--url", "https://elsewhere.supabase.co").exit_code == 0
+    done = run("--yes", "--json")
+    assert done.exit_code == 1
+    assert json.loads(done.stdout)["kind"] == "SyncNotLoggedInError"
+    assert ingests(site) == []
+
+
+def test_show_shows_the_packet_again_and_asks_constructed(
+    site: Site, matches: list[syncpacket.MatchSummary]
+) -> None:
+    login()
+    opt_in("--on", "matches")
+    matches.append(constructed_match("provisional"))
+    assert run("--yes").exit_code == 0
+    matches[:] = [constructed_match("final")]
+    done = run(stdin="")
+    assert done.exit_code == 0 and "schema_version" not in done.stdout  # shown once already
+    matches[:] = [constructed_match("final")]
+    assert len(ingests(site)) == 2
+    done = run("--show", stdin="n\n")
+    assert "Nothing new" in done.stdout and len(ingests(site)) == 2

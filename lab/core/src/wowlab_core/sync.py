@@ -1,0 +1,870 @@
+"""`wowlab sync`'s client: the site, the device token, the scopes and the sync log (M26-07).
+
+ADR-0050 decisions 6 and 9. The player logs this computer in once with a
+one-time invite code from the site (`redeem_invite`), opts each character
+into scopes (`matches`, `gear_talents`, `binds_macros`), and `wowlab sync`
+sends what is new in a `syncpacket.SyncPacket` to the site's `sync_ingest`.
+Both are Supabase RPC functions (`web/supabase/migrations/*_init.sql`),
+`security definer`, callable with the site's publishable key only; row-level
+security and those functions guard the database, so there is no web route
+in between.
+
+What is kept, and where (never in a game install; L1):
+
+- the site (`site.json`, the user config directory): its https address and
+  its publishable key. `WOWLAB_SYNC_URL` and `WOWLAB_SYNC_KEY` replace it
+  when set. A secret key (`sb_secret_...`, or a JWT whose role is not
+  `anon`) is refused: it would bypass row-level security.
+- the device token (`device.json`, the user data directory, 0600): what
+  `redeem_invite` returned, with the site address it was issued for. It is
+  sent only to that address, and only in a request's body.
+- the state (`state.json`, the user data directory, 0600): the scopes per
+  character, the pause switch, whether the whole packet was shown once,
+  what was sent (one SHA-256 per item, so an unchanged item is not sent
+  again), and the sync log.
+
+Every request goes through `httpsget`: https only, to the site's own host,
+no redirect followed, no proxy from the environment. Nothing goes over the
+network without a login, a scope and the player's confirmation; the CLI
+decides the confirmation. Without a login every other command works
+offline. Nothing here reads a game install.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import os
+import re
+import stat
+import urllib.parse
+import uuid
+from collections.abc import Callable, Mapping, Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, Final, Literal, override
+
+import platformdirs
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from wowlab_core import __version__, httpsget, syncpacket
+from wowlab_core.errors import WowlabError
+from wowlab_core.lookstore import LookLocationError, refuse_install
+from wowlab_core.snapshot import make_private_dirs
+
+__all__ = [
+    "ENV_KEY",
+    "ENV_URL",
+    "MAX_LOG",
+    "MAX_PACKET_BYTES",
+    "MAX_REPLY_BYTES",
+    "SCOPES",
+    "CharacterScopes",
+    "DeviceToken",
+    "IngestResult",
+    "LogEntry",
+    "RecapLink",
+    "RpcRequest",
+    "Site",
+    "SyncAuthError",
+    "SyncError",
+    "SyncNotConfiguredError",
+    "SyncNotLoggedInError",
+    "SyncRejectedError",
+    "SyncSettingsError",
+    "SyncState",
+    "SyncUnavailableError",
+    "character_key",
+    "check_code",
+    "check_key",
+    "check_url",
+    "clear_device",
+    "device_path",
+    "ingest",
+    "item_key",
+    "item_sha256",
+    "load_site",
+    "packet_bytes",
+    "packets_of",
+    "read_device",
+    "read_site_file",
+    "read_state",
+    "redeem",
+    "save_device",
+    "save_site",
+    "save_state",
+    "site_path",
+    "state_path",
+    "urllib_send",
+]
+
+# ─── errors ──────────────────────────────────────────────────────────────────
+
+
+class SyncError(WowlabError):
+    """An error of the sync client. Its words never hold the device token,
+    the invite code or a packet."""
+
+
+class SyncSettingsError(SyncError, ValueError):
+    """A site address, key or invite code wowlab does not use."""
+
+
+class SyncNotConfiguredError(SyncError):
+    """No site is set: nothing was sent."""
+
+
+class SyncNotLoggedInError(SyncError):
+    """This computer is not logged in: nothing was sent."""
+
+
+class SyncAuthError(SyncError):
+    """The site refused the invite code, the device token or the key."""
+
+
+class SyncRejectedError(SyncError):
+    """The site refused the packet; nothing of it was written there."""
+
+
+class SyncUnavailableError(SyncError):
+    """The site could not be reached or answered with an error."""
+
+
+# ─── where things are ────────────────────────────────────────────────────────
+
+ENV_URL: Final = "WOWLAB_SYNC_URL"
+ENV_KEY: Final = "WOWLAB_SYNC_KEY"
+SCOPES: Final[tuple[syncpacket.Scope, ...]] = ("matches", "gear_talents", "binds_macros")
+
+_FOLDER = "sync"
+_SITE = "site.json"
+_DEVICE = "device.json"
+_STATE = "state.json"
+_WHAT = "wowlab's sync settings"
+_O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+_O_BINARY = getattr(os, "O_BINARY", 0)
+_O_NONBLOCK = getattr(os, "O_NONBLOCK", 0)
+_MAX_FILE_BYTES = 8 * 1024 * 1024
+MAX_REPLY_BYTES: Final = 256 * 1024
+MAX_PACKET_BYTES: Final = 900 * 1024
+"""The most a packet sent is, as JSON; the site refuses one over 1 MiB."""
+MAX_LOG: Final = 500
+"""Sync log entries kept; older ones are dropped."""
+_MAX_SENT = 20_000
+_TIMEOUT_S = 20.0
+_DEADLINE_S = 60.0
+
+
+def site_path() -> Path:
+    """`<user config dir>/wowlab/sync/site.json`: the site's address and key."""
+    return platformdirs.user_config_path("wowlab") / _FOLDER / _SITE
+
+
+def device_path() -> Path:
+    """`<user data dir>/wowlab/sync/device.json`: the device token."""
+    return platformdirs.user_data_path("wowlab") / _FOLDER / _DEVICE
+
+
+def state_path() -> Path:
+    """`<user data dir>/wowlab/sync/state.json`: scopes, pause, sent items, log."""
+    return platformdirs.user_data_path("wowlab") / _FOLDER / _STATE
+
+
+# ─── checks ──────────────────────────────────────────────────────────────────
+
+_HOST = re.compile(r"(?=.{1,253}\Z)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}")
+_PUBLISHABLE = re.compile(r"sb_publishable_[A-Za-z0-9_-]{8,200}")
+_JWT = re.compile(r"[A-Za-z0-9_-]{10,2000}\.[A-Za-z0-9_-]{10,2000}\.[A-Za-z0-9_-]{10,2000}")
+_CODE = re.compile(r"wli_[0-9a-f]{64}")
+_TOKEN = re.compile(r"wld_[0-9a-f]{64}")
+
+
+def check_url(url: str) -> str:
+    """The site's address as `https://<host>`, or `SyncSettingsError`: https
+    only, a host name (no address, port, user, path, query or fragment)."""
+    text = url.strip()
+    try:
+        parts = urllib.parse.urlsplit(text)
+        port = parts.port
+    except ValueError:
+        raise SyncSettingsError("that is not a web address") from None
+    host = (parts.hostname or "").lower()
+    if (
+        parts.scheme != "https"
+        or port is not None
+        or parts.username is not None
+        or parts.password is not None
+        or parts.path not in ("", "/")
+        or parts.query
+        or parts.fragment
+        or not _HOST.fullmatch(host)
+    ):
+        raise SyncSettingsError(
+            "the site's address is https:// and a host name only, as the site shows it "
+            "(such as https://abcdefgh.supabase.co); no port, path or other part"
+        )
+    return f"https://{host}"
+
+
+def _jwt_role(key: str) -> object:
+    try:
+        payload = key.split(".")[1]
+        data = base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))
+        body = json.loads(data)
+    except (ValueError, IndexError):
+        return None
+    return body.get("role") if isinstance(body, dict) else None
+
+
+def check_key(key: str) -> str:
+    """The site's publishable key, or `SyncSettingsError`. A secret key is
+    refused, so it is never kept or sent: it would bypass row-level security."""
+    text = key.strip()
+    if text.startswith("sb_secret_"):
+        raise SyncSettingsError(
+            "that is a secret key; wowlab takes the site's publishable key only "
+            "(sb_publishable_...). Keep the secret key off this computer's wowlab settings"
+        )
+    if _PUBLISHABLE.fullmatch(text):
+        return text
+    if _JWT.fullmatch(text):
+        role = _jwt_role(text)
+        if role == "anon":
+            return text
+        raise SyncSettingsError(
+            "that key is not the site's public (anon) key; wowlab takes the publishable key only"
+        )
+    raise SyncSettingsError(
+        "the site's key is its publishable key, sb_publishable_ and letters, digits, '-' or '_'"
+    )
+
+
+def check_code(code: str) -> str:
+    """An invite code as the site shows it (`wli_` and 64 hex digits), or
+    `SyncSettingsError` (the code is never quoted)."""
+    text = code.strip()
+    if not _CODE.fullmatch(text):
+        raise SyncSettingsError(
+            "an invite code is wli_ and 64 letters a-f and digits, as the site shows it; "
+            "that is not one"
+        )
+    return text
+
+
+# ─── secrets ─────────────────────────────────────────────────────────────────
+
+
+class DeviceToken:
+    """The device token `redeem_invite` returned, and the site it is for.
+    `repr` and `str` never show the token; `secret()` is the one way to read
+    it. It cannot be pickled or copied."""
+
+    __slots__ = ("_token", "created_at", "url")
+
+    def __init__(self, token: str, url: str, created_at: str) -> None:
+        if not _TOKEN.fullmatch(token):
+            raise SyncSettingsError("the site gave a device token wowlab cannot use")
+        self._token = token
+        self.url = check_url(url)
+        self.created_at = created_at
+
+    def secret(self) -> str:
+        return self._token
+
+    @override
+    def __repr__(self) -> str:
+        return f"DeviceToken(url={self.url!r}, token=<hidden>)"
+
+    @override
+    def __str__(self) -> str:
+        return self.__repr__()
+
+    @override
+    def __reduce_ex__(self, protocol: Any) -> Any:
+        raise TypeError("a device token is never pickled or copied")
+
+
+class RpcRequest:
+    """One RPC call: the https address, headers and JSON body. The body may
+    hold the device token or the invite code, so `repr` shows the address
+    only, and it cannot be pickled or copied."""
+
+    __slots__ = ("body", "headers", "url")
+
+    def __init__(self, url: str, headers: Mapping[str, str], body: bytes) -> None:
+        self.url = url
+        self.headers = headers
+        self.body = body
+
+    @override
+    def __repr__(self) -> str:
+        return f"RpcRequest(POST {self.url})"
+
+    @override
+    def __reduce_ex__(self, protocol: Any) -> Any:
+        raise TypeError("a sync request is never pickled or copied")
+
+
+Send = Callable[[RpcRequest], httpsget.Reply]
+
+
+# ─── private files ───────────────────────────────────────────────────────────
+
+
+def _refuse_place(folder: Path) -> None:
+    try:
+        refuse_install(folder, _WHAT)
+    except LookLocationError as exc:
+        raise SyncError(f"refused: {exc}; nothing was written") from None
+    if folder.is_symlink():
+        raise SyncError(f"{folder} is a link; wowlab writes only into a real folder")
+
+
+def _write_private(path: Path, data: bytes, *, outside: bool = False) -> None:
+    """`data` into `path`, whole, 0600, through a new temporary file beside
+    it (`O_EXCL`, no link followed) moved into place. Refused, nothing
+    written, when the folder is in a game install or is a link, or `path` is
+    a link or not a regular file."""
+    folder = path.parent
+    _refuse_place(folder)
+    try:
+        make_private_dirs(folder, outside=outside)
+    except OSError as exc:
+        raise SyncError(f"{folder}: {exc.strerror or exc}") from None
+    _refuse_place(folder)
+    if path.is_symlink() or (path.exists() and not path.is_file()):
+        raise SyncError(f"{path} is not a plain file; nothing was written")
+    tmp = folder / f".{path.name}.{uuid.uuid4().hex}.tmp"
+    try:
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _O_NOFOLLOW | _O_BINARY, 0o600)
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        tmp.replace(path)
+    except OSError as exc:
+        raise SyncError(f"{path}: {exc.strerror or exc}") from None
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _read_private(path: Path, *, owner_only: bool) -> bytes | None:
+    """The bytes of `path`, None when there is none. Opened without following
+    a link and without waiting; a file that is not a regular one, too large,
+    or (with `owner_only`, on POSIX) readable by other users is refused."""
+    if path.parent.is_symlink():
+        raise SyncError(f"{path.parent} is a link; wowlab reads only a real folder")
+    try:
+        fd = os.open(path, os.O_RDONLY | _O_NOFOLLOW | _O_BINARY | _O_NONBLOCK)
+    except FileNotFoundError:
+        return None
+    except OSError as exc:
+        raise SyncError(f"{path} could not be read ({exc.strerror or exc})") from None
+    with os.fdopen(fd, "rb") as handle:
+        st = os.fstat(handle.fileno())
+        if not stat.S_ISREG(st.st_mode):
+            raise SyncError(f"{path} is not a plain file; it was not read")
+        if st.st_size > _MAX_FILE_BYTES:
+            raise SyncError(f"{path} is larger than wowlab reads; it was not read")
+        if owner_only and os.name == "posix" and st.st_mode & 0o077:
+            raise SyncError(
+                f"{path} can be read by other users of this computer, so wowlab does not use "
+                "it; run `wowlab sync login` again with a new invite code"
+            )
+        return handle.read(_MAX_FILE_BYTES + 1)[:_MAX_FILE_BYTES]
+
+
+def _remove_private(path: Path) -> bool:
+    _refuse_place(path.parent)
+    if not path.exists() and not path.is_symlink():
+        return False
+    if path.is_symlink() or not path.is_file():
+        raise SyncError(f"{path} is not a plain file; it was left alone")
+    try:
+        path.unlink()
+    except FileNotFoundError:
+        return False
+    except OSError as exc:
+        raise SyncError(f"{path}: {exc.strerror or exc}") from None
+    return True
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+# ─── the site ────────────────────────────────────────────────────────────────
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class Site(_Model):
+    """The site wowlab syncs with: its address, its publishable key, and
+    where each came from (`config`, `env`)."""
+
+    url: str
+    key: str
+    url_from: Literal["config", "env"]
+    key_from: Literal["config", "env"]
+
+    @property
+    def host(self) -> str:
+        return urllib.parse.urlsplit(self.url).hostname or ""
+
+
+class _SiteFile(_Model):
+    version: Literal[1] = 1
+    url: str | None = None
+    key: str | None = None
+
+
+def read_site_file() -> _SiteFile:
+    """What `wowlab sync config` kept (an empty one when nothing is)."""
+    path = site_path()
+    data = _read_private(path, owner_only=False)
+    if data is None:
+        return _SiteFile()
+    try:
+        kept = _SiteFile.model_validate_json(data)
+    except ValidationError:
+        raise SyncError(
+            f"{path} is not a site wowlab can read; set it again with `wowlab sync config`"
+        ) from None
+    return _SiteFile(
+        url=None if kept.url is None else check_url(kept.url),
+        key=None if kept.key is None else check_key(kept.key),
+    )
+
+
+def save_site(url: str | None, key: str | None) -> Path:
+    """Keep the site's address and/or key (each checked first), keeping the
+    other as it was; return the file's path."""
+    kept = read_site_file()
+    new = _SiteFile(
+        url=check_url(url) if url is not None else kept.url,
+        key=check_key(key) if key is not None else kept.key,
+    )
+    path = site_path()
+    _write_private(path, (new.model_dump_json() + "\n").encode("utf-8"), outside=True)
+    return path
+
+
+def load_site(env: Mapping[str, str] | None = None) -> Site | None:
+    """The site: `WOWLAB_SYNC_URL` and `WOWLAB_SYNC_KEY` when set, else what
+    `wowlab sync config` kept; None when either part is missing."""
+    environ = os.environ if env is None else env
+    kept = read_site_file()
+    env_url = environ.get(ENV_URL, "").strip()
+    env_key = environ.get(ENV_KEY, "").strip()
+    url = check_url(env_url) if env_url else kept.url
+    key = check_key(env_key) if env_key else kept.key
+    if url is None or key is None:
+        return None
+    return Site(
+        url=url,
+        key=key,
+        url_from="env" if env_url else "config",
+        key_from="env" if env_key else "config",
+    )
+
+
+# ─── the device token ────────────────────────────────────────────────────────
+
+
+def save_device(token: DeviceToken) -> Path:
+    """Keep the device token (0600) under the user data directory."""
+    body = {"version": 1, "url": token.url, "token": token.secret(), "created_at": token.created_at}
+    path = device_path()
+    _write_private(path, (json.dumps(body) + "\n").encode("ascii"))
+    return path
+
+
+def read_device() -> DeviceToken | None:
+    """The kept device token, None when there is none. A file other users
+    can read, or one wowlab cannot read, raises and is never quoted."""
+    path = device_path()
+    data = _read_private(path, owner_only=True)
+    if data is None:
+        return None
+    try:
+        body = json.loads(data.decode("utf-8"))
+        if not isinstance(body, dict):
+            raise TypeError
+        token, url, created = body["token"], body["url"], body.get("created_at", "")
+        if not all(isinstance(v, str) for v in (token, url, created)):
+            raise TypeError
+        return DeviceToken(token, url, created)
+    except (ValueError, KeyError, TypeError, UnicodeDecodeError):
+        raise SyncError(
+            f"{path} does not hold a device token wowlab can use; run `wowlab sync login` "
+            "again with a new invite code"
+        ) from None
+
+
+def clear_device() -> bool:
+    """Forget the device token; whether there was one."""
+    return _remove_private(device_path())
+
+
+# ─── the state ───────────────────────────────────────────────────────────────
+
+
+class CharacterScopes(_Model):
+    """One character's opt-in: the flavor folder, account folder and
+    `<realm folder>/<character folder>` that name it in the install, and the
+    scopes it is synced for (none: not synced)."""
+
+    flavor: str = Field(max_length=256)
+    account: str = Field(max_length=256)
+    character: str = Field(max_length=512)
+    scopes: list[syncpacket.Scope] = Field(default_factory=list, max_length=3)
+    set_at: str
+
+
+class SentItem(_Model):
+    """One item the site accepted: its SHA-256 as sent, its status (a
+    match's `provisional` or `final`, None for a character), and when."""
+
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    status: Literal["provisional", "final"] | None = None
+    sent_at: str
+
+
+class RecapLink(_Model):
+    """A match the site wrote, and the id of its recap there."""
+
+    match_id: str = Field(pattern=r"^[0-9a-f]{64}$")
+    recap_id: str | None = Field(default=None, max_length=64)
+
+
+class LogEntry(_Model):
+    """One sync: when, to which host, what came of it (`sent`, `refused`
+    by the site, or `failed` to reach it), and what went. Never a packet's
+    contents or the token."""
+
+    at: str
+    host: str
+    outcome: Literal["sent", "refused", "failed"]
+    packets: int = 0
+    matches: int = 0
+    characters: int = 0
+    bytes: int = 0
+    scopes: list[syncpacket.Scope] = Field(default_factory=list)
+    recaps: list[RecapLink] = Field(default_factory=list)
+    detail: str | None = None
+
+
+class SyncState(_Model):
+    """Everything `wowlab sync` remembers between runs."""
+
+    version: Literal[1] = 1
+    paused: bool = False
+    shown: bool = False
+    characters: list[CharacterScopes] = Field(default_factory=list)
+    sent: dict[str, SentItem] = Field(default_factory=dict)
+    log: list[LogEntry] = Field(default_factory=list)
+
+    def scopes_for(self, flavor: str, account: str, character: str) -> CharacterScopes | None:
+        for row in self.characters:
+            if (row.flavor, row.account, row.character) == (flavor, account, character):
+                return row
+        return None
+
+    def with_scopes(self, row: CharacterScopes) -> SyncState:
+        """This state with `row` in place of the same character's (dropped
+        when it has no scope)."""
+        rest = [
+            r
+            for r in self.characters
+            if (r.flavor, r.account, r.character) != (row.flavor, row.account, row.character)
+        ]
+        kept = [*rest, row] if row.scopes else rest
+        return self.model_copy(update={"characters": kept})
+
+    def with_log(self, entry: LogEntry) -> SyncState:
+        return self.model_copy(update={"log": [*self.log, entry][-MAX_LOG:]})
+
+    def with_sent(self, items: Sequence[syncpacket.SyncItem], at: str) -> SyncState:
+        sent = dict(self.sent)
+        for item in items:
+            status = item.status if isinstance(item, syncpacket.MatchSummary) else None
+            sent[item_key(item)] = SentItem(sha256=item_sha256(item), status=status, sent_at=at)
+        if len(sent) > _MAX_SENT:
+            order = sorted(sent, key=lambda k: sent[k].sent_at)
+            for key in order[: len(sent) - _MAX_SENT]:
+                del sent[key]
+        return self.model_copy(update={"sent": sent})
+
+    def is_new(self, item: syncpacket.SyncItem) -> bool:
+        """Whether `item` differs from what the site last accepted under its
+        key. A provisional match is never new once its final one was sent."""
+        was = self.sent.get(item_key(item))
+        if was is None:
+            return True
+        if (
+            isinstance(item, syncpacket.MatchSummary)
+            and item.status == "provisional"
+            and was.status == "final"
+        ):
+            return False
+        return was.sha256 != item_sha256(item)
+
+
+def read_state() -> SyncState:
+    """The kept state (an empty one when there is none)."""
+    path = state_path()
+    data = _read_private(path, owner_only=True)
+    if data is None:
+        return SyncState()
+    try:
+        return SyncState.model_validate_json(data)
+    except ValidationError:
+        raise SyncError(
+            f"{path} is not a sync state wowlab can read; nothing was sent. Move it aside and "
+            "set your scopes again with `wowlab sync scopes`"
+        ) from None
+
+
+def save_state(state: SyncState) -> Path:
+    path = state_path()
+    _write_private(path, (state.model_dump_json() + "\n").encode("utf-8"))
+    return path
+
+
+# ─── packets ─────────────────────────────────────────────────────────────────
+
+
+def _canonical(value: object) -> bytes:
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode(
+        "utf-8"
+    )
+
+
+def character_key(ref: syncpacket.CharacterRef) -> str:
+    """The key a character is known by here: region, realm and name."""
+    return "character:" + json.dumps([ref.region, ref.realm, ref.name], ensure_ascii=False)
+
+
+def item_key(item: syncpacket.SyncItem) -> str:
+    """The key an item is remembered by: a match by its id, a character by
+    region, realm and name."""
+    if isinstance(item, syncpacket.MatchSummary):
+        return f"match:{item.match_id}"
+    return character_key(item.character)
+
+
+def item_sha256(item: syncpacket.SyncItem) -> str:
+    return hashlib.sha256(_canonical(item.model_dump(mode="json"))).hexdigest()
+
+
+def packet_bytes(packet: syncpacket.SyncPacket) -> bytes:
+    """The packet as it is sent and shown: its JSON, keys in model order."""
+    return json.dumps(
+        packet.model_dump(mode="json"), ensure_ascii=False, separators=(",", ":")
+    ).encode("utf-8")
+
+
+def _scopes_needed(item: syncpacket.SyncItem) -> set[syncpacket.Scope]:
+    if isinstance(item, syncpacket.MatchSummary):
+        return {"matches"}
+    needed: set[syncpacket.Scope] = set()
+    if item.gear is not None or item.talents is not None:
+        needed.add("gear_talents")
+    if item.binds is not None:
+        needed.add("binds_macros")
+    return needed
+
+
+def packets_of(
+    items: Sequence[syncpacket.SyncItem],
+    allowed: Mapping[str, Sequence[syncpacket.Scope]],
+) -> list[syncpacket.SyncPacket]:
+    """`items` in packets of at most `syncpacket.MAX_ITEMS` items and
+    `MAX_PACKET_BYTES` bytes. `allowed` is each character's opted-in scopes,
+    by `item_key` of its character snapshot (`character:...`); an item that
+    needs a scope its character was not opted into raises `SyncError` and
+    nothing is built. Each packet declares only the scopes its items need."""
+    for item in items:
+        c = item.character
+        key = character_key(c)
+        needed = _scopes_needed(item)
+        if not needed:
+            raise SyncError(f"an item for {c.name} holds nothing a scope covers; nothing was sent")
+        missing = needed - set(allowed.get(key, ()))
+        if missing:
+            raise SyncError(
+                f"an item for {c.name} needs scope {', '.join(sorted(missing))}, which that "
+                "character is not opted into; nothing was sent"
+            )
+    out: list[syncpacket.SyncPacket] = []
+    batch: list[syncpacket.SyncItem] = []
+
+    def build(batch: list[syncpacket.SyncItem]) -> syncpacket.SyncPacket:
+        need: set[syncpacket.Scope] = set().union(*(_scopes_needed(i) for i in batch))
+        scopes = [s for s in SCOPES if s in need]
+        return syncpacket.SyncPacket(
+            client_version=_client_version(), scopes=scopes, items=list(batch)
+        )
+
+    for item in items:
+        trial = [*batch, item]
+        if batch and (
+            len(trial) > syncpacket.MAX_ITEMS or len(packet_bytes(build(trial))) > MAX_PACKET_BYTES
+        ):
+            out.append(build(batch))
+            trial = [item]
+        batch = trial
+    if batch:
+        out.append(build(batch))
+    return out
+
+
+def _client_version() -> str:
+    version = re.sub(r"[^0-9A-Za-z.+-]", "-", __version__)[:32]
+    return version or "0"
+
+
+# ─── the calls ───────────────────────────────────────────────────────────────
+
+# PostgREST's error body: {"code": "...", "message": "...", ...}. The codes
+# the sync functions raise (the migration), and what each means here.
+_AUTH_CODES = frozenset({"28000", "PGRST301", "PGRST302"})
+_SCOPE_CODES = frozenset({"42501"})
+_MESSAGE = re.compile(r"[ -~]{1,200}")
+
+
+def urllib_send(request: RpcRequest) -> httpsget.Reply:
+    """Send `request` with the standard library (the default transport):
+    https to the request's own host only, no redirect followed."""
+    host = urllib.parse.urlsplit(request.url).hostname or ""
+    try:
+        return httpsget.fetch(
+            request.url,
+            hosts={host},
+            max_bytes=MAX_REPLY_BYTES,
+            method="POST",
+            headers=request.headers,
+            body=request.body,
+            timeout=_TIMEOUT_S,
+            deadline_s=_DEADLINE_S,
+            follow_redirects=False,
+        )
+    except httpsget.HttpsRefusedError:
+        raise SyncUnavailableError(
+            "the site's answer pointed to another address, which wowlab does not follow; "
+            "nothing more was sent"
+        ) from None
+    except httpsget.HttpsUnavailableError as exc:
+        raise SyncUnavailableError(f"could not reach the site: {exc.kind}") from None
+
+
+def _error_of(reply: httpsget.Reply) -> tuple[str | None, str | None]:
+    """The PostgREST error code and message of a reply, each None when absent."""
+    try:
+        body = json.loads(reply.body.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return None, None
+    if not isinstance(body, dict):
+        return None, None
+    code = body.get("code")
+    message = body.get("message")
+    code_s = code if isinstance(code, str) and re.fullmatch(r"[0-9A-Z]{5,8}", code) else None
+    msg_s = message if isinstance(message, str) and _MESSAGE.fullmatch(message) else None
+    return code_s, msg_s
+
+
+def _call(site: Site, function: str, args: Mapping[str, object], send: Send | None) -> object:
+    """One RPC call; the answer's JSON, or a `SyncError`."""
+    url = f"{site.url}/rest/v1/rpc/{function}"
+    httpsget.check_url(url, {site.host})
+    request = RpcRequest(
+        url,
+        {
+            "apikey": site.key,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": f"wowlab/{_client_version()}",
+        },
+        json.dumps(args, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
+    )
+    reply = (send or urllib_send)(request)
+    if reply.too_large:
+        raise SyncUnavailableError("the site's answer was larger than wowlab reads")
+    if 200 <= reply.status < 300:
+        try:
+            return json.loads(reply.body.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            raise SyncUnavailableError("the site's answer was not JSON") from None
+    code, message = _error_of(reply)
+    said = f" ({message})" if message else ""
+    if code in _AUTH_CODES or (code is None and reply.status in (401, 403)):
+        raise SyncAuthError(f"the site refused this request{said}")
+    if code == "PGRST202":
+        raise SyncNotConfiguredError(
+            f"the site at {site.host} has no {function}; check `wowlab sync config`"
+        )
+    if code in _SCOPE_CODES:
+        raise SyncRejectedError(f"the site refused the packet: a scope it needs is missing{said}")
+    if reply.status >= 500 or code is None:
+        raise SyncUnavailableError(f"the site answered with HTTP {reply.status}{said}")
+    raise SyncRejectedError(f"the site refused the packet{said}")
+
+
+def redeem(site: Site, code: str, *, send: Send | None = None) -> DeviceToken:
+    """Trade a one-time invite code for this computer's device token
+    (`redeem_invite`). An invalid, used or expired code is `SyncAuthError`."""
+    checked = check_code(code)
+    try:
+        answer = _call(site, "redeem_invite", {"code": checked}, send)
+    except SyncAuthError:
+        raise SyncAuthError(
+            "the site refused the invite code: it is wrong, used, or more than a day old. "
+            "Ask the site for a new one"
+        ) from None
+    if not isinstance(answer, str):
+        raise SyncUnavailableError("the site did not answer with a device token")
+    return DeviceToken(answer, site.url, _now())
+
+
+class IngestResult(_Model):
+    """What `sync_ingest` wrote: matches, characters, and each match's recap."""
+
+    matches: int = Field(ge=0)
+    characters: int = Field(ge=0)
+    recaps: list[RecapLink] = Field(default_factory=list, max_length=syncpacket.MAX_ITEMS)
+
+
+def ingest(
+    site: Site,
+    token: DeviceToken,
+    packet: syncpacket.SyncPacket,
+    *,
+    send: Send | None = None,
+) -> IngestResult:
+    """Send one packet to `sync_ingest` with the device token. The token is
+    sent only to the site it was issued for."""
+    if token.url != site.url:
+        raise SyncNotLoggedInError(
+            f"this computer is logged in to {urllib.parse.urlsplit(token.url).hostname}, not "
+            f"{site.host}; nothing was sent. Log in to this site with `wowlab sync login`"
+        )
+    packet_obj = json.loads(packet_bytes(packet))
+    try:
+        answer = _call(
+            site, "sync_ingest", {"device_token": token.secret(), "packet": packet_obj}, send
+        )
+    except SyncAuthError:
+        raise SyncAuthError(
+            "the site refused this computer's device token (it was revoked, or the site was "
+            "reset); nothing was written. Log in again with a new invite code: "
+            "`wowlab sync login`"
+        ) from None
+    try:
+        return IngestResult.model_validate(answer)
+    except ValidationError:
+        raise SyncUnavailableError(
+            "the site's answer to the packet was not one wowlab reads"
+        ) from None
