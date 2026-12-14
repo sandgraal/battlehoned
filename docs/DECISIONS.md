@@ -1189,3 +1189,37 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - `make ci` gains a `web` target, and `.claude/rules/` gains a `web.md` that loads for `web/**`.
 - The agents' worktrees need Node. `docs/SETUP.md` records the install, and `.worktreeinclude` stays without `node_modules`.
 - Tickets: M26-01 onward, filed after both ADRs are accepted.
+
+## ADR-0052 — Pull requests run the Python tests they can affect; the full suite runs on main and nightly
+
+**Status:** Accepted (2026-12-14; proposed the same day). Owner decision in session ("write up the ticket and ADR and I already approved them"). The conductor made the status edit on the owner's explicit instruction. Drafted by the conductor in session on 2026-12-14.
+
+**Context:**
+- Every pull request that is not docs-only runs the whole Python suite ("Lint, typecheck, tests"). That is about 1,400 test files, 423 of them review probes under `lab/core/tests/review/`. The last green run on `main` took about 80 minutes (18:43 to 20:05 UTC on 2026-12-14).
+- PR #902 changed only harness files and docs, and waited about 80 minutes on a suite that tests none of them.
+- ADR-0050 froze `wowlab ui` at the M25 release and dropped several areas (the 3D viewer and asset pipeline, looks, art, market, sv merge, the talent planner, simc). Their tests still run on every pull request.
+- Precedents in `ci.yml`: a docs-only pull request already runs a trivial, genuinely successful step in place of the suite. The lab-addon mutation probes already run on a pull request only when their paths change, and every night in `nightly.yml` (owner, 2026-11-18, M15-21).
+- `nightly.yml` already runs the full suite daily.
+
+**Decision:**
+1. **Pull requests with no Python surface do not run the Python suite.** A Python surface is anything under `lab/`, `scripts/`, `tests/`, `pyproject.toml`, `uv.lock`, the Makefile, or a doc a test reads (`doc_tests`).
+   - A pull request that touches only these runs the job's narrow form:
+     - `.claude/`, `AGENTS.md`, `CLAUDE.md` and other harness files;
+     - `web/`;
+     - docs.
+   - The narrow form runs `tests/repo`, `tests/harness` and `tests/scripts`, which are the tests that read the harness, the workflows and the docs. It still reports as "Lint, typecheck, tests", with a genuine SUCCESS, never skipped.
+   - `.github/` changes keep the full suite. The "Agent harness" required job is unchanged.
+2. **Pull requests run the core plus the areas they touch.**
+   - The core is always run: `guard`, `luadata`, `proposal`, the format parsers and their round-trip tests, the L1 read sweeps, the companion and sync code, and any test a ticket names.
+   - Tests of frozen or dropped areas, and the review probes, run on a pull request only when a path they grade changes. This follows the `addon_probes` pattern, with the map kept in one place and pinned by a test, as `tests/repo/test_addon_mutation_marking.py` pins the addon list.
+   - A failure of the path filter runs everything.
+3. **Pushes to `main` and the nightly run keep the full suite.** A break that a pull request's subset missed shows on `main` within its run, and the conductor files a fix ticket for it.
+4. **The slowest tests are measured and fixed.** One CI run's `--durations` report names them. Each is made faster without weakening what it grades, or marked `serial` or moved behind the area filter. The load-bearing graders (`luadata.py`, `guard.py`, `proposal.py`) change only through a `[TEST]` ticket (ADR-0013).
+
+**Consequences:**
+- A harness, docs or `web/` pull request merges in minutes, and a typical code pull request in well under the current 80 minutes.
+- `make test` and `make ci` are unchanged locally.
+- A ticket is still done when CI is green on its pull request. Its subset now counts as "green", so a break in an untouched area can reach `main`. Decision 3 bounds the risk to one run on `main` and one night.
+- `pr-shepherd` and `scripts/wait_checks.py` need no change: the suite job still reports SUCCESS by name.
+- Every change to `.github/` here is reviewed by `security-reviewer`.
+- Tickets: M26-32 (measure and fix the slowest tests), M26-33 (decision 1), M26-34 (decisions 2 and 3).
