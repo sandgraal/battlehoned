@@ -21,12 +21,13 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import stat
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 import platformdirs
 import pytest
@@ -392,6 +393,20 @@ def test_scopes_need_a_character_and_a_scope_together_constructed() -> None:
 # ─── sending ─────────────────────────────────────────────────────────────────
 
 
+def test_slot_tokens_follow_the_client_slot_numbers_constructed() -> None:
+    assert [cli._slot_token(n) for n in (1, 11, 12, 13, 14, 16, 17, 19)] == [
+        "head",
+        "finger1",
+        "finger2",
+        "trinket1",
+        "trinket2",
+        "main_hand",
+        "off_hand",
+        "tabard",
+    ]
+    assert cli._slot_token(0) is None and cli._slot_token(20) is None
+
+
 def test_the_first_send_shows_the_packet_and_asks_constructed(site: Site) -> None:
     login()
     opt_in("--on", "gear_talents", "--on", "binds_macros")
@@ -406,7 +421,11 @@ def test_the_first_send_shows_the_packet_and_asks_constructed(site: Site) -> Non
     assert TOKEN not in done.output
     (item,) = sent["body"]["packet"]["items"]
     assert item["type"] == "character" and item["level"] == 30 and item["class_name"] == "WARLOCK"
-    assert item["gear"] and all(g["slot"].replace("_", "").isalpha() for g in item["gear"])
+    slots = [g["slot"] for g in item["gear"]]
+    assert slots and set(slots) <= set(get_args(syncpacket.GearSlot))
+    assert len(set(slots)) == len(slots)
+    assert re.fullmatch(syncpacket.TALENTS_PATTERN, item["talents"] or "x")
+    assert re.fullmatch(r"[A-Z]{2,16}", item["class_name"])
     assert item["binds"]["binds"] > 0
     assert sent["body"]["packet"]["scopes"] == ["gear_talents", "binds_macros"]
     # The second send asks nothing and sends nothing: the item is unchanged.

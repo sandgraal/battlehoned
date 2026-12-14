@@ -22,14 +22,24 @@ and says so; a test replaces it with constructed summaries.
 """
 
 import json
+import re
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 
 import typer
+from pydantic import ValidationError
 
-from wowlab_core import charname, dressing, gear, labaddon, region, sync, syncpacket
+from wowlab_core import (
+    charname,
+    dressing,
+    gear,
+    labaddon,
+    region,
+    sync,
+    syncpacket,
+)
 from wowlab_core.cli._common import (
     EXIT_USAGE,
     AccountOpt,
@@ -446,18 +456,11 @@ _MATCHES_NOT_YET = (
     "match summaries come from the combat log's match cutting (`wowlab recap`), which this "
     "version does not have yet; no match was sent"
 )
-_DIGIT_WORDS = {
-    "0": "zero",
-    "1": "one",
-    "2": "two",
-    "3": "three",
-    "4": "four",
-    "5": "five",
-    "6": "six",
-    "7": "seven",
-    "8": "eight",
-    "9": "nine",
-}
+# The wire's slot tokens, by the client's slot number 1 to 19 (the order of
+# `syncpacket.GearSlot`, which is `gear_slots.toml`'s numbering).
+_SLOTS: tuple[syncpacket.GearSlot, ...] = get_args(syncpacket.GearSlot)
+_TALENTS = re.compile(syncpacket.TALENTS_PATTERN)
+_CLASS_TOKEN = re.compile(r"[A-Z]{2,16}")
 
 
 def _sync_matches(
@@ -468,20 +471,10 @@ def _sync_matches(
     return [], _MATCHES_NOT_YET
 
 
-def _slot_word(name: str | None) -> str | None:
-    """A slot's name on the wire (`syncpacket.GearItem.slot`): the shipped
-    table's name in lower case, words joined by `_`, digits spelled out
-    (`Finger 1` is `finger_one`)."""
-    if not name:
-        return None
-    words = []
-    for word in name.lower().split():
-        word = "".join(_DIGIT_WORDS.get(ch, ch) for ch in word)
-        if not word.isascii() or not word.replace("_", "").isalpha():
-            return None
-        words.append(word)
-    slug = "_".join(words)
-    return slug if 0 < len(slug) <= 24 else None
+def _slot_token(slot: int) -> syncpacket.GearSlot | None:
+    """A slot's token on the wire, by the client's slot number; None for a
+    number outside 1 to 19."""
+    return _SLOTS[slot - 1] if 1 <= slot <= len(_SLOTS) else None
 
 
 def _snapshot(
@@ -494,7 +487,7 @@ def _snapshot(
     why: list[str] = []
     level = dressing.level_of(record)
     identity = labaddon.identity_of(record)
-    if level is None or not identity.class_file:
+    if level is None or not (identity.class_file and _CLASS_TOKEN.fullmatch(identity.class_file)):
         return None, [
             f"{ref.name}: the record holds no level or class, so no gear or binds were sent"
         ]
@@ -504,12 +497,11 @@ def _snapshot(
     if "gear_talents" in scopes:
         section = record.gear
         if isinstance(section, labaddon.Gear):
-            table = gear.shipped_slot_table()
-            filled, _ = gear.rows(section, table)
+            filled, _ = gear.rows(section, gear.shipped_slot_table())
             items = []
             seen: set[str] = set()
             for row in filled:
-                slot = _slot_word(row.slot_name)
+                slot = _slot_token(row.slot)
                 if slot is None or row.item_id is None or slot in seen:
                     continue
                 seen.add(slot)
@@ -525,7 +517,12 @@ def _snapshot(
             why.append(f"{ref.name}: the record holds no gear")
         held = getattr(record, "talents", None)
         cls = getattr(held, "class_", None) if held is not None else None
-        if isinstance(cls, labaddon.ClassTalents) and cls.export and len(cls.export) <= 512:
+        if (
+            isinstance(cls, labaddon.ClassTalents)
+            and cls.export
+            and len(cls.export) <= 512
+            and _TALENTS.fullmatch(cls.export)
+        ):
             talents = cls.export
     if "binds_macros" in scopes:
         bindings = getattr(record, "bindings", None)
@@ -540,15 +537,18 @@ def _snapshot(
             why.append(f"{ref.name}: the record holds no bindings or macros")
     if items is None and talents is None and binds is None:
         return None, why
-    snap = syncpacket.CharacterSnapshot(
-        character=ref,
-        taken_at=taken_at,
-        level=level,
-        class_name=identity.class_file[:64],
-        gear=items,
-        talents=talents,
-        binds=binds,
-    )
+    try:
+        snap = syncpacket.CharacterSnapshot(
+            character=ref,
+            taken_at=taken_at,
+            level=level,
+            class_name=identity.class_file,
+            gear=items,
+            talents=talents,
+            binds=binds,
+        )
+    except ValidationError:
+        return None, [*why, f"{ref.name}: the record holds a value the site does not take"]
     return snap, why
 
 
@@ -571,6 +571,8 @@ def _sync_items(
     where = region.read(lay.flavor_path, root=lay.install_root)
     if where.region is None:
         return [], None, [f"{row.character}: its region is not known ({where.absent})"]
+    # The realm rule is M26-06's shared `syncpacket.character_ref`; until it
+    # lands here: the record's own realm, else the realm folder.
     held = getattr(record, "identity", None)
     named = held.realm if isinstance(held, labaddon.IdentityV5) and held.realm else None
     try:
@@ -588,7 +590,8 @@ def _sync_items(
         if why:
             notes.append(why)
     if scopes & {"gear_talents", "binds_macros"}:
-        taken = datetime.fromtimestamp(target.mtime_ns / 1e9, UTC)
+        seconds, nanos = divmod(target.mtime_ns, 1_000_000_000)
+        taken = datetime.fromtimestamp(seconds, UTC) + timedelta(microseconds=nanos // 1000)
         snap, why_list = _snapshot(record, ref, taken, scopes)
         notes += why_list
         if snap is not None:
