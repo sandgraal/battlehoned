@@ -1,0 +1,352 @@
+{
+  "type": "report",
+  "kind": "addons updates",
+  "character": {
+    "name": "Labcharb",
+    "realm": "Labrealmf",
+    "region": "us"
+  },
+  "schema_version": "0b12c6a6bd7f9b33",
+  "synced_at": "2026-12-14T00:08:00Z",
+  "body": {
+    "flavor_folder": "_classic_beta_",
+    "source": "github",
+    "key_used": false,
+    "requests": 1,
+    "checks": [
+      {
+        "folders": [
+          "DBM-Brawlers"
+        ],
+        "installed": [],
+        "repo": null,
+        "repos_named": [],
+        "other_source": null,
+        "state": "no_source",
+        "status": null,
+        "error": null,
+        "latest": null,
+        "newer_prerelease": null,
+        "releases": []
+      },
+      {
+        "folders": [
+          "DBM-Challenges"
+        ],
+        "installed": [
+          "r264"
+        ],
+        "repo": null,
+        "repos_named": [],
+        "other_source": "Wago",
+        "state": "no_source",
+        "status": null,
+        "error": null,
+        "latest": null,
+        "newer_prerelease": null,
+        "releases": []
+      },
+      {
+        "folders": [
+          "Questie"
+        ],
+        "installed": [
+          "12.15.0"
+        ],
+        "repo": {
+          "repo": "Questie/Questie",
+          "found_by": "toc",
+          "directive": "X-Website"
+        },
+        "repos_named": [],
+        "other_source": null,
+        "state": "differs",
+        "status": 200,
+        "error": null,
+        "latest": {
+          "tag": "bundle/v12.16.0+v1.1.7",
+          "name": "v12.16.0+v1.1.7",
+          "prerelease": false,
+          "published_at": "2026-11-28T09:49:40Z",
+          "page_url": "https://github.com/Questie/Questie/releases/tag/bundle/v12.16.0%2Bv1.1.7",
+          "assets": [
+            {
+              "name": "Questie-v12.16.0+v1.1.7.zip",
+              "size": 88969164,
+              "content_type": "application/zip",
+              "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.16.0%2Bv1.1.7/Questie-v12.16.0%2Bv1.1.7.zip",
+              "download_refused": false,
+              "sha256": "79afc3b794bc56059d7d8fda26f635167396cef6f699633c29181bcc30095d6c"
+            },
+            {
+              "name": "release.json",
+              "size": 10638,
+              "content_type": "application/json",
+              "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.16.0%2Bv1.1.7/release.json",
+              "download_refused": false,
+              "sha256": "61589fb57c6f7eabf5d9eb29a4b9fc2ad9b9bd870202791989594c53b4b7aeb2"
+            }
+          ]
+        },
+        "newer_prerelease": null,
+        "releases": [
+          {
+            "tag": "bundle/v12.16.0+v1.1.7",
+            "name": "v12.16.0+v1.1.7",
+            "prerelease": false,
+            "published_at": "2026-11-28T09:49:40Z",
+            "page_url": "https://github.com/Questie/Questie/releases/tag/bundle/v12.16.0%2Bv1.1.7",
+            "assets": [
+              {
+                "name": "Questie-v12.16.0+v1.1.7.zip",
+                "size": 88969164,
+                "content_type": "application/zip",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.16.0%2Bv1.1.7/Questie-v12.16.0%2Bv1.1.7.zip",
+                "download_refused": false,
+                "sha256": "79afc3b794bc56059d7d8fda26f635167396cef6f699633c29181bcc30095d6c"
+              },
+              {
+                "name": "release.json",
+                "size": 10638,
+                "content_type": "application/json",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.16.0%2Bv1.1.7/release.json",
+                "download_refused": false,
+                "sha256": "61589fb57c6f7eabf5d9eb29a4b9fc2ad9b9bd870202791989594c53b4b7aeb2"
+              }
+            ]
+          },
+          {
+            "tag": "bundle/v12.15.0+v1.1.6",
+            "name": "v12.15.0+v1.1.6",
+            "prerelease": false,
+            "published_at": "2026-11-25T22:27:52Z",
+            "page_url": "https://github.com/Questie/Questie/releases/tag/bundle/v12.15.0%2Bv1.1.6",
+            "assets": [
+              {
+                "name": "Questie-v12.15.0+v1.1.6.zip",
+                "size": 89121266,
+                "content_type": "application/zip",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.15.0%2Bv1.1.6/Questie-v12.15.0%2Bv1.1.6.zip",
+                "download_refused": false,
+                "sha256": "6dee6b0c6f41c4190e10906c5b9f17588143131f77ac990a00c8b95dfb3c3868"
+              },
+              {
+                "name": "release.json",
+                "size": 8293,
+                "content_type": "application/json",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.15.0%2Bv1.1.6/release.json",
+                "download_refused": false,
+                "sha256": "ac191ef18f4da6626996f03e779404cc83c045ebddfce7adb54335e7f2abb9ec"
+              }
+            ]
+          },
+          {
+            "tag": "bundle/v12.14.0+v1.1.6",
+            "name": "v12.14.0+v1.1.6",
+            "prerelease": false,
+            "published_at": "2026-11-24T16:53:59Z",
+            "page_url": "https://github.com/Questie/Questie/releases/tag/bundle/v12.14.0%2Bv1.1.6",
+            "assets": [
+              {
+                "name": "Questie-v12.14.0+v1.1.6.zip",
+                "size": 89117331,
+                "content_type": "application/zip",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.14.0%2Bv1.1.6/Questie-v12.14.0%2Bv1.1.6.zip",
+                "download_refused": false,
+                "sha256": "0841e3bc6557662321be29ab035f6cc06ef7158c11ca1965a49a3f4fa351e5eb"
+              },
+              {
+                "name": "release.json",
+                "size": 7683,
+                "content_type": "application/json",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.14.0%2Bv1.1.6/release.json",
+                "download_refused": false,
+                "sha256": "c18a25246a5f0d057a8809b45a91f5f3479f5b83389d0d1ce27bc8a3658f59ab"
+              }
+            ]
+          },
+          {
+            "tag": "bundle/v12.13.0+v1.1.5",
+            "name": "v12.13.0+v1.1.5",
+            "prerelease": false,
+            "published_at": "2026-11-23T17:00:03Z",
+            "page_url": "https://github.com/Questie/Questie/releases/tag/bundle/v12.13.0%2Bv1.1.5",
+            "assets": [
+              {
+                "name": "Questie-v12.13.0+v1.1.5.zip",
+                "size": 89054657,
+                "content_type": "application/zip",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.13.0%2Bv1.1.5/Questie-v12.13.0%2Bv1.1.5.zip",
+                "download_refused": false,
+                "sha256": "bd47e4ade92cb352d3cbcf1267cc85343c01a2bc6bcc495f0fa992633a32d995"
+              },
+              {
+                "name": "release.json",
+                "size": 9740,
+                "content_type": "application/json",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.13.0%2Bv1.1.5/release.json",
+                "download_refused": false,
+                "sha256": "ea47f1833d247e56ab41fe95d6af89fcb501d45b6e69a15e05b2bf07ed23a1c0"
+              }
+            ]
+          },
+          {
+            "tag": "bundle/v12.12.0+v1.1.4",
+            "name": "v12.12.0+v1.1.4",
+            "prerelease": false,
+            "published_at": "2026-11-21T17:09:44Z",
+            "page_url": "https://github.com/Questie/Questie/releases/tag/bundle/v12.12.0%2Bv1.1.4",
+            "assets": [
+              {
+                "name": "Questie-v12.12.0+v1.1.4.zip",
+                "size": 88661277,
+                "content_type": "application/zip",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.12.0%2Bv1.1.4/Questie-v12.12.0%2Bv1.1.4.zip",
+                "download_refused": false,
+                "sha256": "116eadd5833836d1b8ff30c9c8b5aaf724bc2de75eea362d6eee3d9962506b5f"
+              },
+              {
+                "name": "release.json",
+                "size": 11117,
+                "content_type": "application/json",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.12.0%2Bv1.1.4/release.json",
+                "download_refused": false,
+                "sha256": "5e17641c029fd267a568b5b4256179d035f762c2275d43604003428373bc3114"
+              }
+            ]
+          },
+          {
+            "tag": "bundle/v12.11.1+v1.1.3",
+            "name": "v12.11.1+v1.1.3",
+            "prerelease": false,
+            "published_at": "2026-11-19T15:12:00Z",
+            "page_url": "https://github.com/Questie/Questie/releases/tag/bundle/v12.11.1%2Bv1.1.3",
+            "assets": [
+              {
+                "name": "Questie-v12.11.1+v1.1.3.zip",
+                "size": 88510741,
+                "content_type": "application/zip",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.11.1%2Bv1.1.3/Questie-v12.11.1%2Bv1.1.3.zip",
+                "download_refused": false,
+                "sha256": "8840f2ddf370bd8737423d99ae55f5e66300d686ac96c347c248481eb6601b94"
+              },
+              {
+                "name": "release.json",
+                "size": 6593,
+                "content_type": "application/json",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.11.1%2Bv1.1.3/release.json",
+                "download_refused": false,
+                "sha256": "0d8ecf8486c4d194618ff88537ccc83b784ecff7da585ead83214c4aa0269f5f"
+              }
+            ]
+          },
+          {
+            "tag": "bundle/v12.11.0+v1.1.3",
+            "name": "v12.11.0+v1.1.3",
+            "prerelease": false,
+            "published_at": "2026-11-18T17:32:49Z",
+            "page_url": "https://github.com/Questie/Questie/releases/tag/bundle/v12.11.0%2Bv1.1.3",
+            "assets": [
+              {
+                "name": "Questie-v12.11.0+v1.1.3.zip",
+                "size": 88509467,
+                "content_type": "application/zip",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.11.0%2Bv1.1.3/Questie-v12.11.0%2Bv1.1.3.zip",
+                "download_refused": false,
+                "sha256": "a07ddb7e436123de61a5c35c8c7eab8b11e3e829b4d12117af0463abd6699ef5"
+              },
+              {
+                "name": "release.json",
+                "size": 10442,
+                "content_type": "application/json",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.11.0%2Bv1.1.3/release.json",
+                "download_refused": false,
+                "sha256": "11d7093d76161327098558871758e0b45c1904b1b0496078e943ed5b104541ef"
+              }
+            ]
+          },
+          {
+            "tag": "bundle/v12.10.0+v1.1.2",
+            "name": "v12.10.0+v1.1.2",
+            "prerelease": false,
+            "published_at": "2026-11-17T10:15:42Z",
+            "page_url": "https://github.com/Questie/Questie/releases/tag/bundle/v12.10.0%2Bv1.1.2",
+            "assets": [
+              {
+                "name": "Questie-v12.10.0+v1.1.2.zip",
+                "size": 96058096,
+                "content_type": "application/zip",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.10.0%2Bv1.1.2/Questie-v12.10.0%2Bv1.1.2.zip",
+                "download_refused": false,
+                "sha256": "32353324005f7a37b479b369818fded862eda1231f7a13c22180e6b4318f864a"
+              },
+              {
+                "name": "release.json",
+                "size": 8644,
+                "content_type": "application/json",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.10.0%2Bv1.1.2/release.json",
+                "download_refused": false,
+                "sha256": "b7e046dc048b0f7f10f43d56878a81d49de18dd04b237a0dc93fc2dfc3d32e11"
+              }
+            ]
+          },
+          {
+            "tag": "bundle/v12.9.0+v1.1.1",
+            "name": "v12.9.0+v1.1.1",
+            "prerelease": false,
+            "published_at": "2026-11-14T00:31:36Z",
+            "page_url": "https://github.com/Questie/Questie/releases/tag/bundle/v12.9.0%2Bv1.1.1",
+            "assets": [
+              {
+                "name": "Questie-v12.9.0+v1.1.1.zip",
+                "size": 96309092,
+                "content_type": "application/zip",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.9.0%2Bv1.1.1/Questie-v12.9.0%2Bv1.1.1.zip",
+                "download_refused": false,
+                "sha256": "9c612534713b75c06489cc2d9b38424b4bff33501191011dd33aa00eeb3fb6c7"
+              },
+              {
+                "name": "release.json",
+                "size": 5919,
+                "content_type": "application/json",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.9.0%2Bv1.1.1/release.json",
+                "download_refused": false,
+                "sha256": "69141385876155198c57a5d6545995946c9b1dc70a2447fb3416103938698ea9"
+              }
+            ]
+          },
+          {
+            "tag": "bundle/v12.8.0+v1.0.16",
+            "name": "v12.8.0+v1.0.16",
+            "prerelease": false,
+            "published_at": "2026-11-12T16:24:11Z",
+            "page_url": "https://github.com/Questie/Questie/releases/tag/bundle/v12.8.0%2Bv1.0.16",
+            "assets": [
+              {
+                "name": "Questie-v12.8.0+v1.0.16.zip",
+                "size": 95861143,
+                "content_type": "application/zip",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.8.0%2Bv1.0.16/Questie-v12.8.0%2Bv1.0.16.zip",
+                "download_refused": false,
+                "sha256": "b225d06d4a82e605b41ed91e0a55e21abd4bf267a752c4e703b50ded37fd0e75"
+              },
+              {
+                "name": "release.json",
+                "size": 9952,
+                "content_type": "application/json",
+                "download_url": "https://github.com/Questie/Questie/releases/download/bundle/v12.8.0%2Bv1.0.16/release.json",
+                "download_refused": false,
+                "sha256": "52dbb3be8d623e2106fc5a036048ae7fc43a97e8cf0e25f5e0354cbbe631873d"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "notes": [
+      "A folder's repository is the one you named with --repo, else the one an addon app recorded for it, else a GitHub address in its TOC file. Folders that name the same repository are asked about once.",
+      "The latest release is the newest one that is not a pre-release. It is compared with the versions the folders' TOC files give; a version that differs may be newer or older, which wowlab cannot tell from the names alone.",
+      "Each request names only the repository asked about, and wowlab and its version; your GitHub token goes with it when you keep one (`wowlab addons key set github`). Nothing is downloaded or installed."
+    ]
+  }
+}
