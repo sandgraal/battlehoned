@@ -1649,6 +1649,9 @@ GROUP_LEAVES = {
         "addons check",
         "addons scan",
         "addons crashes",
+        # M25-23: the lab-addon's saved errors and resource samples.
+        "addons errors",
+        "addons usage",
         "market history",
         "lookup",
         "casc stat",
