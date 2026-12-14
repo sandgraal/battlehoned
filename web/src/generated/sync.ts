@@ -105,14 +105,16 @@ export interface PlayerFigures {
 /**
  * One allowlisted command's `--json` report for one character (M26-11).
  *
- * `body` is the report as the command printed it, after redaction
- * (`make_report_item`), and must validate against the kind's model.
- * The whole item is private to its uploader (`reports` has no public
- * view). Build one with `make_report_item`.
+ * `body` is the report as the command printed it, after redaction and
+ * path rewriting (`make_report_item`), and must validate against the
+ * kind's model. The whole item is private to its uploader (`reports` has
+ * no public view). Build one with `make_report_item`. An error names what
+ * is wrong and never shows the body (`hide_input_in_errors`, and the
+ * model's own errors reduced to their types).
  */
 export interface ReportItem {
   type: "report";
-  kind: "char show" | "char gear" | "char spells" | "char simc" | "char pvp" | "char history" | "talents char" | "binds list" | "binds coach" | "macros list" | "macros check" | "addons list" | "addons check" | "addons scan" | "addons crashes" | "addons updates" | "sv list" | "sv list --orphans" | "sv list --unreadable" | "log practice-trends" | "market history" | "state plan" | "snap list" | "doctor";
+  kind: "char show" | "char gear" | "char spells" | "char simc" | "char pvp" | "char history" | "char twink" | "talents char" | "binds list" | "binds coach" | "macros list" | "macros check" | "addons list" | "addons check" | "addons scan" | "addons crashes" | "addons updates" | "sv list" | "sv list --orphans" | "sv list --unreadable" | "log practice-trends" | "market history" | "state plan" | "snap list" | "doctor";
   character: CharacterRef;
   schema_version: string;
   synced_at: string;

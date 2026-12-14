@@ -67,7 +67,7 @@ def test_fixture_holds_no_account_level_identifier(kind: str) -> None:
         if isinstance(node, str):
             assert plain(node) == node, kind
             # ADR-0050 decision 6: no absolute path, in a value or a key.
-            assert not syncpacket.ABSOLUTE_PATH_RE.search(node), kind
+            assert not syncpacket.holds_path(node), kind
         elif isinstance(node, list):
             for child in node:
                 walk(child)

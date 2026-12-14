@@ -9,6 +9,7 @@ export const REPORT_KINDS = [
   "char simc",
   "char pvp",
   "char history",
+  "char twink",
   "talents char",
   "binds list",
   "binds coach",
@@ -39,6 +40,7 @@ export const REPORT_SCHEMA_VERSIONS = {
   "char simc": "4a13af1fdef613fd",
   "char pvp": "00501619a44e1021",
   "char history": "8535dc02dd58005d",
+  "char twink": "2fb32831dd97464f",
   "talents char": "2f2ad3e802be2a8a",
   "binds list": "a38fc490fc1274cc",
   "binds coach": "92cd0e4dbad43651",
@@ -843,6 +845,25 @@ export interface CharTodayProfession {
   rank: number | null;
   max_rank: number | null;
   to_cap: number | null;
+}
+
+/**
+ * `wowlab char twink --json` (M22-06): for one character and one
+ * battleground level bracket, each equipment slot's worn item, the best
+ * items the character could wear there at the bracket's top level, scored
+ * with a weight set of `twink.toml`, and the gap between the two; the
+ * game tables are those of the installed client's version (`tables_build`
+ * in `twink`).
+ */
+export interface CharTwinkReport {
+  character: string;
+  file: string;
+  mtime_ns: number;
+  flavor_folder: string;
+  twink: TwinkPanel;
+  config_source: "default" | "user";
+  downloaded: string[];
+  icons_absent: string | null;
 }
 
 /** One character folder's `AddOns.txt` line for an addon. */
@@ -2613,6 +2634,131 @@ export type Toys = unknown;
 
 export type TraitConfig = unknown;
 
+export interface TwinkCandidate {
+  item_id: number;
+  name: string;
+  quality: number;
+  item_level: number;
+  required_level: number;
+  inventory_type: number;
+  two_hand: boolean;
+  suffix: TwinkSuffix | null;
+  other_suffixes: TwinkSuffix[];
+  score: number;
+  stats: TwinkStat[];
+  wowhead: string | null;
+  source: string | null;
+  worn: boolean;
+  binds_on_pickup: boolean;
+  stats_from: "game tables" | "hotfix cache";
+  icon: string | null;
+  sources: TwinkSource[];
+  source_counts: Record<string, number>;
+  score_gain: number | null;
+  stat_changes: TwinkStatChange[] | null;
+}
+
+/** The twink panel for one character and bracket. */
+export interface TwinkPanel {
+  bracket: number;
+  brackets: number[];
+  bracket_from: "asked" | "level" | "first" | "last";
+  level: number | null;
+  class_file: string;
+  race_id: number | null;
+  weights_name: string;
+  weight_sets: string[];
+  weights: Record<string, number>;
+  weights_source: "default" | "user";
+  tables_build: string;
+  slots: TwinkSlot[];
+  planner: string | null;
+  planner_absent: string | null;
+  gear_without_details: number;
+  gear_in_item: number;
+  no_level_left_out: number;
+  by_name_left_out: number;
+  config_file: string | null;
+  other_side_left_out: number;
+  hotfix_cache: OverlayReport | null;
+  words: string;
+  notes: string[];
+  sources_read: boolean;
+  sources_absent: string | null;
+  sources_detail: string | null;
+}
+
+export interface TwinkSlot {
+  slot: number;
+  slot_name: string | null;
+  worn: TwinkWorn | null;
+  candidates: TwinkCandidate[];
+  gap: number | null;
+  gap_words: string;
+  verdict: "better" | "best" | "not_scored" | "no_candidates";
+}
+
+/**
+ * One place an item comes from, as the QuestieDB addon lists it
+ * (M22-30, through `lookup`): `quest` a quest that rewards it,
+ * `quest_item` a quest that hands it over when taken, `drop` an NPC that
+ * drops it (`chance` in percent, the figure Questie itself shows, when it
+ * has one), `object` an object it is found in, `container` an item that
+ * holds it, `vendor` an NPC that sells it. `level` is a quest's level or
+ * an NPC's lowest; `zone` where it is, when the zone table names it.
+ */
+export interface TwinkSource {
+  kind: "quest" | "quest_item" | "drop" | "object" | "container" | "vendor";
+  id: number;
+  name: string | null;
+  level: number | null;
+  zone: string | null;
+  chance: number | null;
+}
+
+export interface TwinkStat {
+  stat: number;
+  name: string;
+  amount: number;
+}
+
+/**
+ * One stat of a candidate against the worn item (M25-12): `amount` the
+ * candidate's less the worn item's (the whole candidate when the slot is
+ * empty), `worth` that amount times the stat's weight in the set used.
+ */
+export interface TwinkStatChange {
+  stat: number;
+  name: string;
+  amount: number;
+  worth: number;
+}
+
+export interface TwinkSuffix {
+  id: number;
+  name: string | null;
+  score: number;
+  stats: TwinkStat[];
+}
+
+export interface TwinkWorn {
+  item_id: number | null;
+  name: string;
+  suffix: TwinkSuffix | null;
+  score: number | null;
+  unscored: string | null;
+  stats: TwinkStat[];
+  required_level: number | null;
+  above_cap: boolean;
+  wowhead: string | null;
+  stats_from: "game tables" | "hotfix cache" | null;
+  icon: string | null;
+  source: string | null;
+  sources: TwinkSource[];
+  source_counts: Record<string, number>;
+  item_level: number | null;
+}
+
 export interface UncheckedLocation {
   location: string;
   reason: string;
@@ -2686,6 +2832,7 @@ export interface ReportBodies {
   "char simc": CharSimcReport;
   "char pvp": CharPvpReport;
   "char history": CharHistoryReport;
+  "char twink": CharTwinkReport;
   "talents char": TalentsCharReport;
   "binds list": BindsReport;
   "binds coach": BindsCoachReport;

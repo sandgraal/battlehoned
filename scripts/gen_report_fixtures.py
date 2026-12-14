@@ -21,12 +21,16 @@ repository except the output folder:
   `char history` have something to show;
 - runs each command as a player would (`python -P -m wowlab_core ... --json`,
   stdin closed) for the captured character;
-- rewrites every absolute path (`syncpacket.PathSanitizer`, ADR-0050
-  decision 6: relative inside the install, `<path>` for the user data
-  directory, the home, this checkout and anything else), then replaces the
-  account folder and the login name (`advice.redactor`), and refuses to
-  write a report that still names the account folder, the temporary
+- wraps each report with `syncpacket.make_report_item`, which runs
+  ADR-0032's redactor and then `syncpacket.PathSanitizer` (ADR-0050
+  decision 6: relative inside the install, `<path>` for the user data and
+  config directories, the home, this checkout and anything else), with
+  this process's home and user folders pointed at the sandbox, and refuses
+  to write a report that still names the account folder, the temporary
   folder or the checkout;
+- plants the recorded wago.tools tables of 1.60.1.70888 (`fixtures/wago/`,
+  whole or ID-filtered subsets) in that cache, so `char twink` downloads
+  nothing;
 - runs `addons updates --all` with a constructed `Questie` folder added
   whose TOC names its GitHub repository, in a child whose https handler
   replays `fixtures/github/Questie--Questie.2026-12-01.json` and whose
@@ -51,6 +55,7 @@ import sys
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "lab" / "core" / "tests" / "fixtures"
@@ -65,6 +70,22 @@ SYNCED_AT = datetime(2026, 12, 14, 12, 0, tzinfo=UTC)
 DEAD_PROXY = "http://127.0.0.1:9"
 
 
+WAGO = FIXTURES / "wago"
+VERSION = "1.60.1.70888"  # the capture's client version (scripts may name it)
+# `twink.TABLES` and `pictures.ITEM_ICON_TABLES`, as recorded for VERSION.
+TWINK_TABLES = (
+    "Item",
+    "ItemSparse",
+    "RandPropPoints",
+    "ItemXBonusTree",
+    "ItemBonusTreeNode",
+    "ItemBonus",
+    "ItemNameDescription",
+    "Faction",
+    "ItemModifiedAppearance",
+    "ItemAppearance",
+    "ManifestInterfaceData",
+)
 GITHUB = FIXTURES / "github"
 QUESTIE_REPLY = GITHUB / "Questie--Questie.2026-12-01.json"
 # A constructed addon folder (as `test_cli_addons_updates.py` adds one): the
@@ -122,9 +143,12 @@ def _arguments(kind: str, root: Path) -> list[str]:
     return [*character, *at]
 
 
+_USER_VARIABLES = ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_DATA_HOME")
+
+
 def _environment(home: Path, root: Path) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if not k.startswith("WOWLAB_")}
-    for name in ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_DATA_HOME"):
+    for name in _USER_VARIABLES:
         env[name] = str(home)
     for name in ("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY", "https_proxy", "http_proxy"):
         env[name] = DEAD_PROXY
@@ -152,13 +176,14 @@ def _run(env: dict[str, str], cwd: Path, *argv: str) -> subprocess.CompletedProc
     )
 
 
-def _child_data_dir(env: dict[str, str]) -> Path:
+def _child_data_dir(env: dict[str, str], kind: str = "data") -> Path:
+    """The children's user data (or config) directory."""
     probe = subprocess.run(
         [
             sys.executable,
             "-P",
             "-c",
-            "import platformdirs; print(platformdirs.user_data_path('wowlab'))",
+            f"import platformdirs; print(platformdirs.user_{kind}_path('wowlab'))",
         ],
         env=env,
         stdin=subprocess.DEVNULL,
@@ -172,7 +197,7 @@ def _child_data_dir(env: dict[str, str]) -> Path:
 
 def build(out_dir: Path = OUT_DIR) -> list[Path]:
     """Run every allowlisted command and write its fixture; the paths written."""
-    from wowlab_core import advice, syncpacket
+    from wowlab_core import syncpacket
 
     written: list[Path] = []
     with tempfile.TemporaryDirectory(prefix="wowlab-m26-11-") as tmp:
@@ -190,49 +215,52 @@ def build(out_dir: Path = OUT_DIR) -> list[Path]:
         data = _child_data_dir(env)
         if base not in data.resolve().parents:
             raise SystemExit(f"the user data directory does not follow HOME here: {data}")
+        # `char twink` reads game tables it would download from wago.tools;
+        # the recordings of the capture's version are planted in the cache.
+        tables = data / "gamedata" / "tables" / VERSION
+        tables.mkdir(parents=True, exist_ok=True)
+        for table in TWINK_TABLES:
+            whole = WAGO / f"{table}.{VERSION}.csv"
+            recorded = whole if whole.is_file() else WAGO / f"{table}.{VERSION}.subset.csv"
+            shutil.copy2(recorded, tables / f"{table}.csv")
         took = _run(env, base, "snap", "create", "--flavor", FLAVOR, "--json")
         if took.returncode != 0:
             raise SystemExit(f"snap create failed: {took.stderr}")
 
-        saved = {k: os.environ.get(k) for k in ("HOME", "USERPROFILE")}
-        os.environ["HOME"] = os.environ["USERPROFILE"] = str(home)
-        try:
-            redactor = advice.redactor(root)
-        finally:
-            for key, value in saved.items():
-                if value is None:
-                    os.environ.pop(key, None)
-                else:
-                    os.environ[key] = value
-
-        # ADR-0050 decision 6: no path goes up. The install's paths become
-        # relative, the data directory's, the home's and this checkout's
-        # (a package path) `<path>`.
-        paths = syncpacket.PathSanitizer(
-            root, flavor_folders=[FLAVOR], others=[data, home, ROOT, base]
-        )
-
         me = syncpacket.CharacterRef(name=NAME, realm=REALM, region=REGION)
         out_dir.mkdir(parents=True, exist_ok=True)
-        for kind in syncpacket.REPORT_KINDS:
-            done = _run(env, base, *kind.split(), *_arguments(kind, root), "--json")
-            if done.returncode != 0:
-                raise SystemExit(f"{kind} exited {done.returncode}: {done.stderr[-2000:]}")
-            body = json.loads(done.stdout)
-            item = syncpacket.make_report_item(
-                kind, me, body, paths=paths, replace=redactor, synced_at=SYNCED_AT
-            )
-            text = json.dumps(item.model_dump(mode="json"), indent=2, ensure_ascii=False) + "\n"
-            for leak in (ACCOUNT, str(base), str(ROOT)):
-                if leak in text:
-                    at = text.index(leak)
-                    raise SystemExit(
-                        f"{kind}: the report still names {leak!r}: {text[at - 80 : at + 200]}"
-                    )
-            path = out_dir / fixture_name(kind)
-            path.write_text(text, encoding="utf-8", newline="\n")
-            written.append(path)
+        # `make_report_item` builds the redactor and the path sanitizer from
+        # this process's home and user folders: point them at the sandbox.
+        saved = {name: os.environ.get(name) for name in _USER_VARIABLES}
+        os.environ.update({name: env[name] for name in _USER_VARIABLES})
+        try:
+            for kind in syncpacket.REPORT_KINDS:
+                written.append(_one(kind, me, env, base, root, out_dir))
+        finally:
+            for name, value in saved.items():
+                if value is None:
+                    os.environ.pop(name, None)
+                else:
+                    os.environ[name] = value
     return written
+
+
+def _one(kind: str, me: Any, env: dict[str, str], base: Path, root: Path, out_dir: Path) -> Path:
+    """Run `kind` and write its fixture."""
+    from wowlab_core import syncpacket
+
+    done = _run(env, base, *kind.split(), *_arguments(kind, root), "--json")
+    if done.returncode != 0:
+        raise SystemExit(f"{kind} exited {done.returncode}: {done.stderr[-2000:]}")
+    body = json.loads(done.stdout)
+    item = syncpacket.make_report_item(kind, me, body, install_root=root, synced_at=SYNCED_AT)
+    text = json.dumps(item.model_dump(mode="json"), indent=2, ensure_ascii=False) + "\n"
+    for leak in (ACCOUNT, str(base), str(ROOT)):
+        if leak in text:
+            raise SystemExit(f"{kind}: the report still names {leak!r}")
+    path = out_dir / fixture_name(kind)
+    path.write_text(text, encoding="utf-8", newline="\n")
+    return path
 
 
 def main() -> int:

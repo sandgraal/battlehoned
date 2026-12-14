@@ -554,7 +554,7 @@
     },
     "ReportItem": {
       "additionalProperties": false,
-      "description": "One allowlisted command's `--json` report for one character (M26-11).\n\n`body` is the report as the command printed it, after redaction\n(`make_report_item`), and must validate against the kind's model.\nThe whole item is private to its uploader (`reports` has no public\nview). Build one with `make_report_item`.",
+      "description": "One allowlisted command's `--json` report for one character (M26-11).\n\n`body` is the report as the command printed it, after redaction and\npath rewriting (`make_report_item`), and must validate against the\nkind's model. The whole item is private to its uploader (`reports` has\nno public view). Build one with `make_report_item`. An error names what\nis wrong and never shows the body (`hide_input_in_errors`, and the\nmodel's own errors reduced to their types).",
       "properties": {
         "type": {
           "const": "report",
@@ -570,6 +570,7 @@
             "char simc",
             "char pvp",
             "char history",
+            "char twink",
             "talents char",
             "binds list",
             "binds coach",

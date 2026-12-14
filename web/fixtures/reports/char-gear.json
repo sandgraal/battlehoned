@@ -365,8 +365,53 @@
     "region": "us",
     "region_absent": null,
     "saved_links": [],
-    "item_icons": [],
-    "icons_absent": "the item icon tables are not downloaded for this game version; the Twink panel of wowlab ui downloads them, or run wowlab db2 fetch <table> --build 1.60.1.70888 for each of \"Item\", \"ItemModifiedAppearance\", \"ItemAppearance\" and \"ManifestInterfaceData\"",
+    "item_icons": [
+      {
+        "slot": 4,
+        "url": "https://wow.zamimg.com/images/wow/icons/medium/inv_shirt_02.jpg"
+      },
+      {
+        "slot": 5,
+        "url": "https://wow.zamimg.com/images/wow/icons/medium/inv_chest_fur.jpg"
+      },
+      {
+        "slot": 6,
+        "url": "https://wow.zamimg.com/images/wow/icons/medium/inv_belt_05.jpg"
+      },
+      {
+        "slot": 7,
+        "url": "https://wow.zamimg.com/images/wow/icons/medium/inv_pants_07.jpg"
+      },
+      {
+        "slot": 8,
+        "url": "https://wow.zamimg.com/images/wow/icons/medium/inv_boots_03.jpg"
+      },
+      {
+        "slot": 9,
+        "url": "https://wow.zamimg.com/images/wow/icons/medium/inv_bracer_12.jpg"
+      },
+      {
+        "slot": 10,
+        "url": "https://wow.zamimg.com/images/wow/icons/medium/inv_gauntlets_23.jpg"
+      },
+      {
+        "slot": 15,
+        "url": "https://wow.zamimg.com/images/wow/icons/medium/inv_misc_cape_07.jpg"
+      },
+      {
+        "slot": 16,
+        "url": "https://wow.zamimg.com/images/wow/icons/medium/inv_weapon_shortblade_01.jpg"
+      },
+      {
+        "slot": 17,
+        "url": "https://wow.zamimg.com/images/wow/icons/medium/inv_wand_03.jpg"
+      },
+      {
+        "slot": 18,
+        "url": "https://wow.zamimg.com/images/wow/icons/medium/inv_staff_02.jpg"
+      }
+    ],
+    "icons_absent": null,
     "today": {
       "saved_ns": 1797228189540090051,
       "rested_absent": "no file wowlab reads records rested XP",

@@ -48,8 +48,10 @@ import hashlib
 import json
 import os
 import re
+import urllib.parse
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Annotated, Any, Final, Literal, get_args
 
 from pydantic import (
@@ -58,6 +60,7 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    ValidationError,
     field_validator,
     model_validator,
 )
@@ -65,7 +68,6 @@ from pydantic import (
 from wowlab_core import redact
 
 __all__ = [
-    "ABSOLUTE_PATH_RE",
     "INSTALL",
     "MAX_REPORT_BYTES",
     "PATH",
@@ -89,6 +91,7 @@ __all__ = [
     "SyncPacket",
     "TeamScore",
     "body_bytes",
+    "holds_path",
     "make_match_id",
     "make_report_item",
     "private_fields",
@@ -130,6 +133,7 @@ ReportKind = Literal[
     "char simc",
     "char pvp",
     "char history",
+    "char twink",
     "talents char",
     "binds list",
     "binds coach",
@@ -156,6 +160,9 @@ command first, is refused.
 `sv list` is three kinds, because its `--orphans` and `--unreadable` cannot
 be combined and each is its own view (the site keeps the latest of each);
 the body's own `orphans` and `unreadable` flags must agree with the kind.
+`char pvp` reads wowlab's crew database, but no rating and no note goes up
+with it (ADR-0036; a test holds its model to that); the opponent names in its
+fights stay private to the uploader, as the whole report does.
 `addons updates` is the report of a run the player made: a sync sends what
 that run found and never runs the command itself, which is the one that
 asks GitHub (ADR-0043)."""
@@ -169,6 +176,7 @@ REPORT_MODELS: Final[Mapping[str, str]] = {
     "char simc": "wowlab_core.cli._cmd_char:CharSimcReport",
     "char pvp": "wowlab_core.cli._cmd_charpvp:CharPvpReport",
     "char history": "wowlab_core.cli._cmd_char:CharHistoryReport",
+    "char twink": "wowlab_core.cli._cmd_char:CharTwinkReport",
     "talents char": "wowlab_core.cli._cmd_talents:TalentsCharReport",
     "binds list": "wowlab_core.cli._cmd_binds:BindsReport",
     "binds coach": "wowlab_core.cli._cmd_binds:BindsCoachReport",
@@ -196,8 +204,12 @@ names ("JSON: ..."). Imported only when a report is checked
 class _Model(BaseModel):
     # Every key is present in what `model_dump(mode="json")` writes, so the
     # serialization schema marks every field required, defaults included.
+    # An error never shows its input: a packet carries the player's data.
     model_config = ConfigDict(
-        frozen=True, extra="forbid", json_schema_serialization_defaults_required=True
+        frozen=True,
+        extra="forbid",
+        json_schema_serialization_defaults_required=True,
+        hide_input_in_errors=True,
     )
 
 
@@ -371,6 +383,7 @@ def _report_models() -> dict[str, type[BaseModel]]:
         "char simc": _cmd_char.CharSimcReport,
         "char pvp": _cmd_charpvp.CharPvpReport,
         "char history": _cmd_char.CharHistoryReport,
+        "char twink": _cmd_char.CharTwinkReport,
         "talents char": _cmd_talents.TalentsCharReport,
         "binds list": _cmd_binds.BindsReport,
         "binds coach": _cmd_binds.BindsCoachReport,
@@ -459,62 +472,150 @@ INSTALL = "<install>"
 PATH = "<path>"
 """What any other absolute path becomes, the user data directory included."""
 
-# Where a path can start: not inside a word, a URL, a placeholder or another path.
-_PATH_START = r"(?<![\w.:/\\~<>\[\]-])"
-# An absolute path inside text: `/`-rooted with at least two segments (so a
-# macro's `/cast` or `/reload` is not one), `//server/` or `\\server\`, `~/`
-# or `~name/`, or a drive letter. Each runs to whitespace, a quote, a
-# backtick or a bracket.
-_PATH_END = r"[^\s'\"`<>|()\[\]{},;]*"
-ABSOLUTE_PATH_RE = re.compile(
-    _PATH_START
-    + r"(?:"
+# A placeholder that may stand inside a relative path (`WTF/Account/<ACCOUNT>/1`):
+# a `/` after one does not start a path. `<HOME>` is not among them: it is the
+# home folder, an absolute path itself.
+_INNER_PLACEHOLDERS = tuple(p for p in (*redact.PLACEHOLDERS, INSTALL) if p != redact.HOME)
+# Where a path may start: not after an ASCII letter, digit, `_`, `.`, a slash,
+# a backslash, `~` or `)` (so `./x/`, `a/b/c`, `x=GetTime()/60/60` and a
+# URL's own slashes are not one), and not after an inner placeholder. After
+# anything else it may: a space, a quote, `[`, `<`, `>`, `:`, `-`, a
+# non-ASCII letter (M26-11 security review, M1).
+_START = r"(?<![A-Za-z0-9_./\\~)])" + "".join(f"(?<!{re.escape(p)})" for p in _INNER_PLACEHOLDERS)
+_PATH_START_RE = re.compile(
+    "(?:"
+    # file: and smb: URIs (file:///x, file:/x, smb://host/share).
+    + r"(?<![A-Za-z0-9+.\-])(?i:file|smb):"
+    # The home folder, already replaced by the redactor.
+    + "|"
+    + re.escape(redact.HOME)
+    + r"(?![A-Za-z0-9_])"
+    # `/`-rooted with at least two segments, so a macro's `/cast` is not one.
+    + "|"
+    + _START
     + r"/(?!/)[^\s/'\"`<>|]+/"
-    + r"|//[^\s/'\"`<>|]+/"
-    + r"|\\\\[^\s\\'\"`<>|]+\\"
-    + r"|~[\w.\-]*[/\\]"
-    + r"|[A-Za-z]:[\\/]"
-    + r")"
-    + _PATH_END
+    # ... or a first segment with spaces that starts with a capital or a
+    # digit (`/World of Warcraft/`); slash commands are lower case.
+    + "|"
+    + _START
+    + r"/[A-Z0-9][^\n/'\"`<>|]*/"
+    # A home or profile variable (`$HOME/`, `${HOME}/`, `%USERPROFILE%\\`).
+    + "|"
+    + _START
+    + r"(?:\$\{?[A-Za-z_]+\}?|%[A-Za-z_]+%)[/\\]"
+    # `//server/share` (not a URL's `scheme://`), `\\server\` and `\\?\`.
+    + "|"
+    + _START
+    + r"(?<!:)//[^\s/'\"`<>|]+/"
+    + "|"
+    + _START
+    + r"\\\\[^\s\\'\"`<>|]+\\"
+    # `~/` and `~name/`.
+    + "|"
+    + _START
+    + r"~[\w.\-]*[/\\]"
+    # A drive letter.
+    + "|"
+    + r"(?<![A-Za-z0-9_])[A-Za-z]:[\\/]"
+    + ")"
 )
+# What closes a path that an opening quote or bracket started; any other path
+# runs to the end of its line (M26-11 security review, H1: replacing too much
+# costs a little text, too little leaks a name).
+_CLOSERS = {"'": "'", '"': '"', "`": "`", "(": ")", "[": "]", "{": "}", "<": ">"}
+# A `<path>` followed by more of a path: what a cut-short rewrite leaves.
+_TAIL_RE = re.compile(re.escape(PATH) + r"[ \t][^\n]*?[/\\]")
 
 
-def _is_whole_path(text: str) -> bool:
-    """`text` starts as an absolute path and is one line: taken as a path
-    whole, spaces included (`C:\\Games\\World of Warcraft\\x`)."""
-    return ABSOLUTE_PATH_RE.match(text) is not None and "\n" not in text
+def _path_end(text: str, start: int) -> int:
+    line = text.find("\n", start)
+    end = len(text) if line < 0 else line
+    if start > 0 and text[start - 1] in _CLOSERS:
+        close = text.find(_CLOSERS[text[start - 1]], start + 1)
+        if 0 <= close < end:
+            end = close
+    return end
+
+
+def _known_end(text: str, at: int) -> int:
+    """The end of a known root's path whose root ends at `at`: its tail runs
+    to whitespace or a quote, unless a slash follows later on the line
+    (`/My Folder/x`), when it runs as an unknown path does."""
+    tail = re.match(r"[^\s'\"`<>|]*", text[at:])
+    end = at + (tail.end() if tail else 0)
+    if re.match(r"[ \t][^\n]*?[/\\]", text[end:]):
+        return _path_end(text, at)
+    return min(end, _path_end(text, at))
+
+
+def _path_spans(text: str) -> list[tuple[int, int]]:
+    """Each absolute path in `text`, as (start, end)."""
+    spans: list[tuple[int, int]] = []
+    at = 0
+    while (match := _PATH_START_RE.search(text, at)) is not None:
+        end = _path_end(text, match.start())
+        spans.append((match.start(), end))
+        at = max(end, match.start() + 1)
+    return spans
+
+
+def _decoded(text: str) -> str:
+    """`text` percent-decoded, or as it is when it holds no escape."""
+    return urllib.parse.unquote(text) if "%" in text else text
+
+
+def holds_path(text: str) -> bool:
+    """Whether `text` (or its percent-decoded copy) holds an absolute path,
+    or a `<path>` with a path's tail after it."""
+    return any(_path_spans(t) or _TAIL_RE.search(t) for t in {text, _decoded(text)})
 
 
 def _root_forms(roots: Sequence[str | os.PathLike[str]]) -> list[str]:
+    """Every spelling of each root: `redact.home_forms` (either separator,
+    doubled backslashes), the real path, `/private` dropped on macOS, each
+    also as the redactor leaves it (`<HOME>/...`)."""
     forms: set[str] = set()
     for root in roots:
-        text = os.fspath(root).rstrip("/\\")
-        if not text:
+        text = os.fspath(root)
+        if not text.strip("/\\"):
             continue
-        forms.add(text)
+        spellings = [text]
         with contextlib.suppress(OSError, RuntimeError, ValueError):
-            forms.add(os.path.realpath(text).rstrip("/\\"))
-    # /var and /private/var name the same folder on macOS; take both spellings.
-    for form in list(forms):
-        if form.startswith("/private/"):
-            forms.add(form.removeprefix("/private"))
-    return sorted((f for f in forms if f), key=len, reverse=True)
+            spellings.append(os.path.realpath(text))
+        for spelling in spellings:
+            for form in redact.home_forms(spelling):
+                forms.add(form)
+                if form.startswith("/private/"):
+                    forms.add(form.removeprefix("/private"))
+    return sorted(forms, key=len, reverse=True)
+
+
+# Report fields that hold macro text, where `/run x=1/2/3` and quoted text
+# are the player's own Lua, not paths: the generic pass and its check skip
+# them; the install and the known folders are still rewritten there.
+_MACRO_TEXT_KEYS = frozenset({"body_lines"})
+
+
+def _is_macro_text(key: str | None, siblings: Mapping[str, Any]) -> bool:
+    # A lab-addon macro record: `{name, icon, body, ...}`.
+    return key in _MACRO_TEXT_KEYS or (key == "body" and "icon" in siblings)
 
 
 class PathSanitizer:
     """Rewrites every absolute filesystem path in a report (M26-11).
 
+    Run it after ADR-0032's redactor (`replace`), so a home folder's name is
+    gone however the path around it is spelled; it knows each root in its
+    redacted spelling too (`<HOME>/Games/World of Warcraft`).
+
     A path inside a flavor folder becomes relative to it, as the reports
     already print theirs (`Interface/AddOns/X`, `WTF/...`), and the folder
     itself its name (`_forever_`); any other path inside the install becomes
     relative to the install root, and the root itself `<install>`. Any other
-    absolute path becomes `<path>`: first the roots given in `others` (the
-    user data directory, the home folder), each with the rest of its path
-    up to whitespace or a quote, then anything with an absolute path's shape
-    (`ABSOLUTE_PATH_RE`). A string that is a path and nothing else is
-    rewritten whole, spaces included. `/` separates the parts of a
-    rewritten whole path. Every rule leans toward replacing too much, as
-    the redactor does."""
+    absolute path becomes `<path>`, the user data and config directories
+    and the home folder included (`others`): a path an opening quote or
+    bracket started runs to its closer, any other to the end of its line,
+    spaces included. Every rule leans toward replacing too much."""
 
     def __init__(
         self,
@@ -522,39 +623,46 @@ class PathSanitizer:
         *,
         flavor_folders: Sequence[str] = (),
         others: Sequence[str | os.PathLike[str]] = (),
+        replace: Callable[[str], str] = str,
     ) -> None:
         # Each spelling of a root inside the install, longest first, with
-        # what it becomes: "" for the root (its paths keep the rest), else
-        # the flavor folder's name for a flavor folder.
-        self._inside: list[tuple[str, str | None]] = []
+        # what it becomes: None for the root (its paths keep the rest), else
+        # the flavor folder's name.
+        inside: dict[str, str | None] = {}
         if install_root is not None:
             base = os.fspath(install_root)
             sep = "\\" if "\\" in base and "/" not in base else "/"
             for name in flavor_folders:
                 folder = base.rstrip("/\\") + sep + name
-                self._inside += [(f, name) for f in _root_forms([folder])]
-            self._inside += [(f, None) for f in _root_forms([base])]
-        self._inside.sort(key=lambda pair: len(pair[0]), reverse=True)
-        self._others = _root_forms(others)
-        flags = re.IGNORECASE
-        alt = "|".join(re.escape(f) for f, _ in self._inside)
+                for form in _root_forms([folder]):
+                    inside.setdefault(form, name)
+                    inside.setdefault(replace(form), name)
+            for form in _root_forms([base]):
+                inside.setdefault(form, None)
+                inside.setdefault(replace(form), None)
+        self._inside = sorted(inside.items(), key=lambda pair: len(pair[0]), reverse=True)
+        others_forms = set(_root_forms(others)) | {replace(f) for f in _root_forms(others)}
+        # A root under another (the data directory under the home) is also
+        # printed as `~/...`.
+        others_forms |= {
+            "~" + o[len(h) :]
+            for h in list(others_forms)
+            for o in list(others_forms)
+            if len(o) > len(h) and o[: len(h)].casefold() == h.casefold() and o[len(h)] in "/\\"
+        }
+        self._others = sorted(others_forms, key=len, reverse=True)
+        inside_alt = "|".join(re.escape(f) for f, _ in self._inside)
         self._inside_re = (
-            re.compile(_PATH_START + "(" + alt + r")(?:([/\\])|(?![\w.\-]))", flags)
+            re.compile(_START + "(" + inside_alt + r")(?:([/\\])|(?![\w.\-]))", re.IGNORECASE)
             if self._inside
             else None
         )
         others_alt = "|".join(re.escape(f) for f in self._others)
         self._other_re = (
-            re.compile(_PATH_START + "(?:" + others_alt + r")(?![\w.\-])" + _PATH_END, flags)
+            re.compile(_START + "(?:" + others_alt + r")(?![\w.\-])", re.IGNORECASE)
             if self._others
             else None
         )
-
-    def _root(self, matched: str) -> str | None:
-        for form, name in self._inside:
-            if form.casefold() == matched.casefold():
-                return name
-        return None
 
     def _relative(self, text: str) -> str | None:
         """`text`, a whole path, made relative; None if outside the install."""
@@ -567,40 +675,78 @@ class PathSanitizer:
         return None
 
     def _inside_sub(self, match: re.Match[str]) -> str:
-        name = self._root(match[1])
         if match[2]:  # a path inside: the rest stays, relative
             return ""
-        return name or INSTALL
+        for form, name in self._inside:
+            if form.casefold() == match[1].casefold():
+                return name or INSTALL
+        return INSTALL
 
-    def __call__(self, text: str) -> str:
+    def _known(self, text: str) -> str:
+        """The install's paths made relative, the known folders' `<path>`."""
         whole = text.strip()
-        relative = self._relative(whole) if whole else None
+        relative = self._relative(whole) if whole and "\n" not in whole else None
         if relative is not None:
             return relative
-        if _is_whole_path(whole) or any(
-            whole.casefold().startswith(f.casefold()) for f in self._others
-        ):
-            return PATH
         if self._inside_re is not None:
             text = self._inside_re.sub(self._inside_sub, text)
         if self._other_re is not None:
-            text = self._other_re.sub(PATH, text)
-        return ABSOLUTE_PATH_RE.sub(PATH, text)
+            spans = [(m.start(), _known_end(text, m.end())) for m in self._other_re.finditer(text)]
+            text = _replace_spans(text, spans)
+        return text
+
+    def __call__(self, text: str, *, macro: bool = False) -> str:
+        if not macro and _decoded(text) != text and holds_path(_decoded(text)):
+            text = _decoded(text)
+        text = self._known(text)
+        if macro:
+            return text
+        return _replace_spans(text, _path_spans(text))
+
+    def body(self, value: Any, key: str | None = None, siblings: Mapping[str, Any] = {}) -> Any:
+        """`value` (parsed JSON) with every string rewritten, keys included;
+        macro text (`_is_macro_text`) gets the known roots only."""
+        if isinstance(value, str):
+            return self(value, macro=_is_macro_text(key, siblings))
+        if isinstance(value, list):
+            return [self.body(v, key, siblings) for v in value]
+        if isinstance(value, dict):
+            return {self(k): self.body(v, k, value) for k, v in value.items()}
+        return value
 
 
-def _first_absolute_path(value: Any) -> str | None:
+def _replace_spans(text: str, spans: Sequence[tuple[int, int]]) -> str:
+    out: list[str] = []
+    at = 0
+    for start, end in spans:
+        if start < at:
+            continue
+        out += [text[at:start], PATH]
+        at = end
+    out.append(text[at:])
+    return "".join(out)
+
+
+def _first_absolute_path(
+    value: Any,
+    key: str | None = None,
+    siblings: Mapping[str, Any] = {},
+) -> str | None:
+    """The first string in `value` holding an absolute path (or a `<path>`
+    with a path's tail after it), keys included, percent-decoded too; macro
+    text is not checked (`_is_macro_text`)."""
     if isinstance(value, str):
-        return value if ABSOLUTE_PATH_RE.search(value) else None
+        if _is_macro_text(key, siblings):
+            return None
+        return value if holds_path(value) else None
     if isinstance(value, list):
         for v in value:
-            found = _first_absolute_path(v)
+            found = _first_absolute_path(v, key, siblings)
             if found is not None:
                 return found
     if isinstance(value, dict):
         for k, v in value.items():
-            found = _first_absolute_path(k)
-            if found is None:
-                found = _first_absolute_path(v)
+            found = k if holds_path(k) else _first_absolute_path(v, k, value)
             if found is not None:
                 return found
     return None
@@ -609,18 +755,12 @@ def _first_absolute_path(value: Any) -> str | None:
 class ReportItem(_Model):
     """One allowlisted command's `--json` report for one character (M26-11).
 
-    `body` is the report as the command printed it, after redaction
-    (`make_report_item`), and must validate against the kind's model.
-    The whole item is private to its uploader (`reports` has no public
-    view). Build one with `make_report_item`."""
-
-    # An error never shows the body: it is what must not leave the machine.
-    model_config = ConfigDict(
-        frozen=True,
-        extra="forbid",
-        json_schema_serialization_defaults_required=True,
-        hide_input_in_errors=True,
-    )
+    `body` is the report as the command printed it, after redaction and
+    path rewriting (`make_report_item`), and must validate against the
+    kind's model. The whole item is private to its uploader (`reports` has
+    no public view). Build one with `make_report_item`. An error names what
+    is wrong and never shows the body (`hide_input_in_errors`, and the
+    model's own errors reduced to their types)."""
 
     type: Literal["report"] = "report"
     kind: ReportKind
@@ -636,13 +776,18 @@ class ReportItem(_Model):
         size = body_bytes(self.body)
         if size > MAX_REPORT_BYTES:
             raise ValueError(f"the report is {size} bytes, over {MAX_REPORT_BYTES}")
-        # Before the model, whose errors quote the input: the value itself is
-        # what must not leave the machine, and is not quoted here either.
         if _first_absolute_path(self.body) is not None:
             raise ValueError("the report holds an absolute path; rewrite it first (PathSanitizer)")
         if _first_identifier(self.body) is not None:
             raise ValueError("the report holds an account-level identifier; redact it first")
-        report_model(self.kind).model_validate(self.body)
+        try:
+            report_model(self.kind).model_validate(self.body)
+        except ValidationError as error:
+            # Types only: a message or a location can quote the body.
+            kinds = sorted({str(e["type"]) for e in error.errors(include_input=False)})
+            raise ValueError(
+                f"the body is not a {self.kind!r} report ({', '.join(kinds)})"
+            ) from None
         if self.kind.startswith("sv list"):
             want = (self.kind == "sv list --orphans", self.kind == "sv list --unreadable")
             if (self.body.get("orphans"), self.body.get("unreadable")) != want:
@@ -655,27 +800,50 @@ def make_report_item(
     character: CharacterRef,
     body: Mapping[str, Any],
     *,
-    replace: Callable[[str], str],
-    paths: Callable[[str], str],
+    install_root: str | os.PathLike[str],
+    accounts: Sequence[str] = (),
     synced_at: datetime | None = None,
 ) -> ReportItem:
-    """A `ReportItem` for `body`, `kind`'s parsed `--json` output, with
-    `paths` and then `replace` run on every string in it, keys included.
+    """A `ReportItem` for `body`, `kind`'s parsed `--json` output of the
+    install at `install_root`, with no account-level identifier and no path
+    in it (M26-11; ADR-0032, ADR-0050 decision 6). It builds both passes
+    itself, so no caller can leave one out, and runs them on every string,
+    keys included:
 
-    `paths` is a `PathSanitizer` for the install the report was read from
-    (and the user data directory and the home folder as `others`), so no
-    path goes up (ADR-0050 decision 6). It runs first, while the install
-    root is still spelled as it was printed. `replace` is ADR-0032's
-    redactor (`advice.redactor(root)`), so the account folders are among
-    what it replaces."""
-    redacted = redact_body(redact_body(dict(body), paths), replace)
+    1. ADR-0032's redactor, `advice.redactor(install_root, accounts)`: the
+       account folders of the install and of wowlab's store (and
+       `accounts`), email addresses, BattleTags, GUIDs, the home folder,
+       the login in a path, keys and tokens;
+    2. a `PathSanitizer` for the install (its flavor folders as discovery
+       finds them), with wowlab's user data and config directories and
+       every spelling of the home folder as the other roots."""
+    import platformdirs
+
+    from wowlab_core import advice, doctorredact, install
+
+    replace = advice.redactor(Path(install_root), accounts)
+    try:
+        flavors = [f.folder for f in install.discover(Path(install_root)).flavors]
+    except install.InstallError:
+        flavors = []
+    paths = PathSanitizer(
+        install_root,
+        flavor_folders=flavors,
+        others=[
+            platformdirs.user_data_path("wowlab"),
+            platformdirs.user_config_path("wowlab"),
+            *doctorredact.home_folders(),
+        ],
+        replace=replace,
+    )
+    clean = paths.body(redact_body(dict(body), replace))
     return ReportItem.model_validate(
         {
             "kind": kind,
             "character": character,
             "schema_version": report_schema_version(kind) if kind in REPORT_MODELS else "",
             "synced_at": synced_at if synced_at is not None else datetime.now(UTC),
-            "body": redacted,
+            "body": clean,
         }
     )
 
