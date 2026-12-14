@@ -148,7 +148,7 @@ test("hostile text is shown as codes on the character's pages", async ({ page })
     await page.goto(path);
     const text = await page.locator("main").innerText();
     expect(text).toContain("⟨U+202E⟩");
-    expect(text).not.toMatch(/[‮\u0007]/);
+    expect(text).not.toMatch(/[\u202e\u0007]/);
   }
   await expect(page.getByTestId("state-error")).toContainText("could not read");
   expect(problems).toEqual([]);

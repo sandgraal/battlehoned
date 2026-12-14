@@ -260,13 +260,6 @@ export function itemName(item: Record<string, unknown>): string {
   return visible(key);
 }
 
-/** An item a page may link to Wowhead: an item number, never a pet or an unknown key. */
-export function itemNumber(item: Record<string, unknown>): number | null {
-  const id = num(item.item_id);
-  if (id === null || !Number.isInteger(id) || id < 1) return null;
-  return item.kind === "item" || item.kind === "gear" || item.kind === "gear_suffix" ? id : null;
-}
-
 export interface SparkPoint {
   day: number;
   low: number | null;
@@ -277,7 +270,6 @@ export interface SparkPoint {
 export interface MarketItemView {
   key: string;
   name: string;
-  itemId: number | null;
   date: string;
   low: string;
   high: string;
@@ -331,7 +323,6 @@ export function marketView(report: MarketHistoryReport): MarketView {
       return {
         key: `${bi}-${ii}-${str(item.key) ?? ""}`,
         name: nameShown,
-        itemId: itemNumber(item),
         date: str(last.date) === null ? NOT_RECORDED : visible(str(last.date) ?? ""),
         low: money(last.low),
         high: money(last.high),
@@ -516,9 +507,13 @@ export function stateView(report: StatePlanReport): StateView {
 
 // ─── backups ─────────────────────────────────────────────────────────────────
 
-/** A shell word for a positional: bare when it is plain, else single-quoted. */
+/**
+ * A shell word for a positional: bare when it is plain, else single-quoted.
+ * `~` and `=` are never bare: a leading `~` expands to a home folder, and a
+ * leading `=` runs a command lookup in zsh.
+ */
 export function shellWord(s: string): string {
-  if (/^[A-Za-z0-9._:@%+=,/~-]+$/.test(s)) return s;
+  if (/^[A-Za-z0-9._:@%+,/-]+$/.test(s)) return s;
   return `'${s.replace(/'/g, `'\\''`)}'`;
 }
 

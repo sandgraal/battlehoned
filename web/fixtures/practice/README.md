@@ -41,7 +41,7 @@ The `doctor` row the backups page reads is M26-11's `../reports/doctor.json`.
 
 ## `hostile/` and `damaged/`: constructed
 
-- `hostile/`: copies of the `sandbox/` rows with `"a‮b\u0007\r\nc d"` (a
+- `hostile/`: copies of the `sandbox/` rows with `"a\u202eb\u0007\r\nc d"` (a
   right-to-left override, a bell, a carriage return, a line feed) put into a
   session's label, character and start, a goal's words and spell, a metric
   label, a market book's realm and account, an item key, a day's date and a
