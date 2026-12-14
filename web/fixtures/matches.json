@@ -1,0 +1,583 @@
+[
+  {
+    "schema_version": 1,
+    "match_id": "demo-wsg-0007",
+    "status": "provisional",
+    "map": "Warsong Gulch",
+    "bracket": "20-29",
+    "result": "win",
+    "started_at": "2026-12-13T21:04:00Z",
+    "duration_s": 1142,
+    "player": {
+      "name": "Tinkerspark",
+      "realm": "Demo Realm",
+      "class": "MAGE",
+      "faction": "Alliance",
+      "level": 29
+    },
+    "stats": {
+      "damage": 48210,
+      "healing": 6120,
+      "killing_blows": 6,
+      "deaths": 2
+    },
+    "killed_by": [
+      {
+        "at_s": 412,
+        "killer_name": "Duskmantle",
+        "killer_class": "ROGUE",
+        "ability": "Ambush"
+      },
+      {
+        "at_s": 905,
+        "killer_name": "Grimfang",
+        "killer_class": "WARRIOR",
+        "ability": "Mortal Strike"
+      }
+    ],
+    "opponents": [
+      {
+        "name": "Grimfang",
+        "realm": "Demo Realm",
+        "class": "WARRIOR",
+        "kills": 3,
+        "deaths": 1
+      },
+      {
+        "name": "Vexmoor",
+        "realm": "Demo Realm",
+        "class": "WARLOCK",
+        "kills": 2,
+        "deaths": 0
+      },
+      {
+        "name": "Duskmantle",
+        "realm": "Demo Realm",
+        "class": "ROGUE",
+        "kills": 0,
+        "deaths": 1
+      },
+      {
+        "name": "Kelzarra",
+        "realm": "Demo Realm",
+        "class": "SHAMAN",
+        "kills": 1,
+        "deaths": 0
+      }
+    ],
+    "classes": [
+      {
+        "class": "ROGUE",
+        "kills": 0,
+        "deaths": 1
+      },
+      {
+        "class": "SHAMAN",
+        "kills": 1,
+        "deaths": 0
+      },
+      {
+        "class": "WARLOCK",
+        "kills": 2,
+        "deaths": 0
+      },
+      {
+        "class": "WARRIOR",
+        "kills": 3,
+        "deaths": 1
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "match_id": "demo-wsg-0006",
+    "status": "final",
+    "map": "Warsong Gulch",
+    "bracket": "20-29",
+    "result": "loss",
+    "started_at": "2026-12-13T20:31:00Z",
+    "duration_s": 1530,
+    "player": {
+      "name": "Tinkerspark",
+      "realm": "Demo Realm",
+      "class": "MAGE",
+      "faction": "Alliance",
+      "level": 29
+    },
+    "stats": {
+      "damage": 39877,
+      "healing": 4210,
+      "killing_blows": 4,
+      "deaths": 4
+    },
+    "killed_by": [
+      {
+        "at_s": 201,
+        "killer_name": "Duskmantle",
+        "killer_class": "ROGUE",
+        "ability": "Ambush"
+      },
+      {
+        "at_s": 640,
+        "killer_name": "Grimfang",
+        "killer_class": "WARRIOR",
+        "ability": "Mortal Strike"
+      },
+      {
+        "at_s": 980,
+        "killer_name": "Duskmantle",
+        "killer_class": "ROGUE",
+        "ability": "Ambush"
+      },
+      {
+        "at_s": 1402,
+        "killer_name": "Grimfang",
+        "killer_class": "WARRIOR",
+        "ability": "Mortal Strike"
+      }
+    ],
+    "opponents": [
+      {
+        "name": "Grimfang",
+        "realm": "Demo Realm",
+        "class": "WARRIOR",
+        "kills": 1,
+        "deaths": 2
+      },
+      {
+        "name": "Duskmantle",
+        "realm": "Demo Realm",
+        "class": "ROGUE",
+        "kills": 0,
+        "deaths": 2
+      },
+      {
+        "name": "Rotgut",
+        "realm": "Demo Realm",
+        "class": "HUNTER",
+        "kills": 2,
+        "deaths": 0
+      },
+      {
+        "name": "Thornwick",
+        "realm": "Demo Realm",
+        "class": "DRUID",
+        "kills": 1,
+        "deaths": 0
+      }
+    ],
+    "classes": [
+      {
+        "class": "DRUID",
+        "kills": 1,
+        "deaths": 0
+      },
+      {
+        "class": "HUNTER",
+        "kills": 2,
+        "deaths": 0
+      },
+      {
+        "class": "ROGUE",
+        "kills": 0,
+        "deaths": 2
+      },
+      {
+        "class": "WARRIOR",
+        "kills": 1,
+        "deaths": 2
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "match_id": "demo-ab-0005",
+    "status": "final",
+    "map": "Arathi Basin",
+    "bracket": "20-29",
+    "result": "win",
+    "started_at": "2026-12-13T19:50:00Z",
+    "duration_s": 1388,
+    "player": {
+      "name": "Tinkerspark",
+      "realm": "Demo Realm",
+      "class": "MAGE",
+      "faction": "Alliance",
+      "level": 29
+    },
+    "stats": {
+      "damage": 61540,
+      "healing": 8802,
+      "killing_blows": 8,
+      "deaths": 2
+    },
+    "killed_by": [
+      {
+        "at_s": 533,
+        "killer_name": "Vexmoor",
+        "killer_class": "WARLOCK",
+        "ability": "Shadow Bolt"
+      },
+      {
+        "at_s": 1101,
+        "killer_name": "Brakkus",
+        "killer_class": "PALADIN",
+        "ability": "Hammer of Justice"
+      }
+    ],
+    "opponents": [
+      {
+        "name": "Vexmoor",
+        "realm": "Demo Realm",
+        "class": "WARLOCK",
+        "kills": 2,
+        "deaths": 1
+      },
+      {
+        "name": "Kelzarra",
+        "realm": "Demo Realm",
+        "class": "SHAMAN",
+        "kills": 3,
+        "deaths": 0
+      },
+      {
+        "name": "Mournhollow",
+        "realm": "Demo Realm",
+        "class": "PRIEST",
+        "kills": 2,
+        "deaths": 0
+      },
+      {
+        "name": "Brakkus",
+        "realm": "Demo Realm",
+        "class": "PALADIN",
+        "kills": 1,
+        "deaths": 1
+      }
+    ],
+    "classes": [
+      {
+        "class": "PALADIN",
+        "kills": 1,
+        "deaths": 1
+      },
+      {
+        "class": "PRIEST",
+        "kills": 2,
+        "deaths": 0
+      },
+      {
+        "class": "SHAMAN",
+        "kills": 3,
+        "deaths": 0
+      },
+      {
+        "class": "WARLOCK",
+        "kills": 2,
+        "deaths": 1
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "match_id": "demo-wsg-0004",
+    "status": "final",
+    "map": "Warsong Gulch",
+    "bracket": "20-29",
+    "result": "win",
+    "started_at": "2026-12-12T22:12:00Z",
+    "duration_s": 968,
+    "player": {
+      "name": "Tinkerspark",
+      "realm": "Demo Realm",
+      "class": "MAGE",
+      "faction": "Alliance",
+      "level": 29
+    },
+    "stats": {
+      "damage": 35102,
+      "healing": 2950,
+      "killing_blows": 5,
+      "deaths": 1
+    },
+    "killed_by": [
+      {
+        "at_s": 611,
+        "killer_name": "Thornwick",
+        "killer_class": "DRUID",
+        "ability": "Starfire"
+      }
+    ],
+    "opponents": [
+      {
+        "name": "Rotgut",
+        "realm": "Demo Realm",
+        "class": "HUNTER",
+        "kills": 2,
+        "deaths": 0
+      },
+      {
+        "name": "Thornwick",
+        "realm": "Demo Realm",
+        "class": "DRUID",
+        "kills": 2,
+        "deaths": 1
+      },
+      {
+        "name": "Grimfang",
+        "realm": "Demo Realm",
+        "class": "WARRIOR",
+        "kills": 1,
+        "deaths": 0
+      }
+    ],
+    "classes": [
+      {
+        "class": "DRUID",
+        "kills": 2,
+        "deaths": 1
+      },
+      {
+        "class": "HUNTER",
+        "kills": 2,
+        "deaths": 0
+      },
+      {
+        "class": "WARRIOR",
+        "kills": 1,
+        "deaths": 0
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "match_id": "demo-ab-0003",
+    "status": "final",
+    "map": "Arathi Basin",
+    "bracket": "20-29",
+    "result": "loss",
+    "started_at": "2026-12-12T21:30:00Z",
+    "duration_s": 1675,
+    "player": {
+      "name": "Tinkerspark",
+      "realm": "Demo Realm",
+      "class": "MAGE",
+      "faction": "Alliance",
+      "level": 29
+    },
+    "stats": {
+      "damage": 52230,
+      "healing": 7411,
+      "killing_blows": 2,
+      "deaths": 3
+    },
+    "killed_by": [
+      {
+        "at_s": 300,
+        "killer_name": "Grimfang",
+        "killer_class": "WARRIOR",
+        "ability": "Mortal Strike"
+      },
+      {
+        "at_s": 1250,
+        "killer_name": "Vexmoor",
+        "killer_class": "WARLOCK",
+        "ability": "Shadow Bolt"
+      },
+      {
+        "at_s": 1600,
+        "killer_name": "Rotgut",
+        "killer_class": "HUNTER",
+        "ability": "Aimed Shot"
+      }
+    ],
+    "opponents": [
+      {
+        "name": "Grimfang",
+        "realm": "Demo Realm",
+        "class": "WARRIOR",
+        "kills": 0,
+        "deaths": 1
+      },
+      {
+        "name": "Vexmoor",
+        "realm": "Demo Realm",
+        "class": "WARLOCK",
+        "kills": 1,
+        "deaths": 1
+      },
+      {
+        "name": "Mournhollow",
+        "realm": "Demo Realm",
+        "class": "PRIEST",
+        "kills": 1,
+        "deaths": 0
+      },
+      {
+        "name": "Rotgut",
+        "realm": "Demo Realm",
+        "class": "HUNTER",
+        "kills": 0,
+        "deaths": 1
+      }
+    ],
+    "classes": [
+      {
+        "class": "HUNTER",
+        "kills": 0,
+        "deaths": 1
+      },
+      {
+        "class": "PRIEST",
+        "kills": 1,
+        "deaths": 0
+      },
+      {
+        "class": "WARLOCK",
+        "kills": 1,
+        "deaths": 1
+      },
+      {
+        "class": "WARRIOR",
+        "kills": 0,
+        "deaths": 1
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "match_id": "demo-wsg-0002",
+    "status": "final",
+    "map": "Warsong Gulch",
+    "bracket": "10-19",
+    "result": "win",
+    "started_at": "2026-12-11T18:05:00Z",
+    "duration_s": 1210,
+    "player": {
+      "name": "Ashwhisper",
+      "realm": "Demo Realm",
+      "class": "ROGUE",
+      "faction": "Alliance",
+      "level": 19
+    },
+    "stats": {
+      "damage": 18904,
+      "healing": 0,
+      "killing_blows": 3,
+      "deaths": 1
+    },
+    "killed_by": [
+      {
+        "at_s": 777,
+        "killer_name": "Thornwick",
+        "killer_class": "DRUID",
+        "ability": "Starfire"
+      }
+    ],
+    "opponents": [
+      {
+        "name": "Duskmantle",
+        "realm": "Demo Realm",
+        "class": "ROGUE",
+        "kills": 2,
+        "deaths": 0
+      },
+      {
+        "name": "Thornwick",
+        "realm": "Demo Realm",
+        "class": "DRUID",
+        "kills": 1,
+        "deaths": 1
+      }
+    ],
+    "classes": [
+      {
+        "class": "DRUID",
+        "kills": 1,
+        "deaths": 1
+      },
+      {
+        "class": "ROGUE",
+        "kills": 2,
+        "deaths": 0
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "match_id": "demo-wsg-0001",
+    "status": "final",
+    "map": "Warsong Gulch",
+    "bracket": "10-19",
+    "result": "loss",
+    "started_at": "2026-12-11T17:31:00Z",
+    "duration_s": 1499,
+    "player": {
+      "name": "Ashwhisper",
+      "realm": "Demo Realm",
+      "class": "ROGUE",
+      "faction": "Alliance",
+      "level": 19
+    },
+    "stats": {
+      "damage": 14412,
+      "healing": 0,
+      "killing_blows": 1,
+      "deaths": 2
+    },
+    "killed_by": [
+      {
+        "at_s": 420,
+        "killer_name": "Duskmantle",
+        "killer_class": "ROGUE",
+        "ability": "Ambush"
+      },
+      {
+        "at_s": 1015,
+        "killer_name": "Kelzarra",
+        "killer_class": "SHAMAN",
+        "ability": "Lightning Bolt"
+      }
+    ],
+    "opponents": [
+      {
+        "name": "Duskmantle",
+        "realm": "Demo Realm",
+        "class": "ROGUE",
+        "kills": 0,
+        "deaths": 1
+      },
+      {
+        "name": "Kelzarra",
+        "realm": "Demo Realm",
+        "class": "SHAMAN",
+        "kills": 1,
+        "deaths": 1
+      },
+      {
+        "name": "Rotgut",
+        "realm": "Demo Realm",
+        "class": "HUNTER",
+        "kills": 0,
+        "deaths": 0
+      }
+    ],
+    "classes": [
+      {
+        "class": "HUNTER",
+        "kills": 0,
+        "deaths": 0
+      },
+      {
+        "class": "ROGUE",
+        "kills": 0,
+        "deaths": 1
+      },
+      {
+        "class": "SHAMAN",
+        "kills": 1,
+        "deaths": 1
+      }
+    ]
+  }
+]

@@ -623,6 +623,13 @@ CONTROLS: tuple[Control, ...] = (
     ),
     Control("Addons", "Crashes", "crashes", "crash reports", ("addons crashes",)),
     Control(
+        "Addons",
+        "Errors and resource use",
+        "runtime",
+        "addon errors and resource use",
+        ("addons errors", "addons usage"),
+    ),
+    Control(
         "Addons", "Share strings: What is this?", "share-show", "share strings", ("share show",)
     ),
     Control(
