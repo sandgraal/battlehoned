@@ -47,6 +47,14 @@
         "damaged/char-gear",
         "level-30/char-simc"
       ]
+    },
+    {
+      "id": "constructed-edge-cases",
+      "about": "Constructed: a char gear body with no today block, and a third save whose only change is the same boots at a higher item level.",
+      "rows": [
+        "edge/char-gear",
+        "edge/char-history"
+      ]
     }
   ]
 }
