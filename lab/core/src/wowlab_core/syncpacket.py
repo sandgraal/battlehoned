@@ -148,6 +148,8 @@ ReportKind = Literal[
     "char pvp",
     "char history",
     "char twink",
+    "char binds",
+    "char macros",
     "talents char",
     "binds list",
     "binds coach",
@@ -193,6 +195,8 @@ REPORT_MODELS: Final[Mapping[str, str]] = {
     "char pvp": "wowlab_core.cli._cmd_charpvp:CharPvpReport",
     "char history": "wowlab_core.cli._cmd_char:CharHistoryReport",
     "char twink": "wowlab_core.cli._cmd_char:CharTwinkReport",
+    "char binds": "wowlab_core.cli._cmd_char:CharBindsReport",
+    "char macros": "wowlab_core.cli._cmd_char:CharMacrosReport",
     "talents char": "wowlab_core.cli._cmd_talents:TalentsCharReport",
     "binds list": "wowlab_core.cli._cmd_binds:BindsReport",
     "binds coach": "wowlab_core.cli._cmd_binds:BindsCoachReport",
@@ -428,6 +432,8 @@ def _report_models() -> dict[str, type[BaseModel]]:
         "char pvp": _cmd_charpvp.CharPvpReport,
         "char history": _cmd_char.CharHistoryReport,
         "char twink": _cmd_char.CharTwinkReport,
+        "char binds": _cmd_char.CharBindsReport,
+        "char macros": _cmd_char.CharMacrosReport,
         "talents char": _cmd_talents.TalentsCharReport,
         "binds list": _cmd_binds.BindsReport,
         "binds coach": _cmd_binds.BindsCoachReport,
@@ -530,8 +536,9 @@ _INNER_PLACEHOLDERS = tuple(p for p in (*redact.PLACEHOLDERS, INSTALL) if p != r
 _START = r"(?<![A-Za-z0-9_./\\~)])" + "".join(f"(?<!{re.escape(p)})" for p in _INNER_PLACEHOLDERS)
 _PATH_START_RE = re.compile(
     "(?:"
-    # file: and smb: URIs (file:///x, file:/x, smb://host/share).
-    + r"(?<![A-Za-z0-9+.\-])(?i:file|smb):"
+    # file: and smb: URIs (file:///x, file:/x, smb://host/share); the word
+    # "file:" in prose ("not in a bindings file: the ...") is not one.
+    + r"(?<![A-Za-z0-9+.\-])(?i:file|smb):(?=[/\\])"
     # The home folder, already replaced by the redactor.
     + "|"
     + re.escape(redact.HOME)

@@ -26,7 +26,7 @@ create table public.reports (
   -- The command, as typed after `wowlab` (syncpacket.REPORT_KINDS).
   kind text not null check (kind in (
     'char show', 'char gear', 'char spells', 'char simc', 'char pvp', 'char history',
-    'char twink',
+    'char twink', 'char binds', 'char macros',
     'talents char',
     'binds list', 'binds coach', 'macros list', 'macros check',
     'addons list', 'addons check', 'addons scan', 'addons crashes',

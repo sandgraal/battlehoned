@@ -10,6 +10,8 @@ export const REPORT_KINDS = [
   "char pvp",
   "char history",
   "char twink",
+  "char binds",
+  "char macros",
   "talents char",
   "binds list",
   "binds coach",
@@ -43,6 +45,8 @@ export const REPORT_SCHEMA_VERSIONS = {
   "char pvp": "00501619a44e1021",
   "char history": "8535dc02dd58005d",
   "char twink": "2fb32831dd97464f",
+  "char binds": "0c05ca14600d74fb",
+  "char macros": "2f3dfdacad738b9d",
   "talents char": "2f2ad3e802be2a8a",
   "binds list": "a38fc490fc1274cc",
   "binds coach": "92cd0e4dbad43651",
@@ -391,6 +395,46 @@ export interface CastWithoutBind {
   no_fix: string | null;
 }
 
+/** One `bindings-cache.wtf` `char binds` looked for. */
+export interface CharBindsFile {
+  scope: "account" | "character";
+  path: string | null;
+  mtime_ns: number | null;
+  bind_lines: number;
+  unknown_lines: number;
+  note: string;
+}
+
+/**
+ * `wowlab char binds --json`: every key of the account and character
+ * `bindings-cache.wtf` and of the lab-addon's bindings record, with the
+ * action slot each presses and what the record says the slot holds
+ * (`keymap.KeyRow`), the filled slots no key reaches, and the record's two
+ * left-out counts with the sentence the text form prints for them
+ * (`left_out_note`). Without a usable action-bar record `cannot_place` says
+ * why, and the slot rows say "cannot place: no action-bar record".
+ */
+export interface CharBindsReport {
+  flavor_folder: string;
+  account: string;
+  character: string | null;
+  chosen_by: "--character" | "latest" | null;
+  files: CharBindsFile[];
+  record_file: string | null;
+  record_mtime_ns: number | null;
+  record_schema: number | null;
+  record_error: string | null;
+  bindings_in_use: "account" | "character" | null;
+  keys: KeyRow[];
+  unreached_slots: UnreachedSlot[];
+  commands_left_out: number | null;
+  keys_left_out: number | null;
+  left_out_note: string | null;
+  cannot_place: string | null;
+  cannot_compare: string | null;
+  notes: string[];
+}
+
 export type CharDBV1 = unknown;
 
 export type CharDBV2 = unknown;
@@ -549,6 +593,63 @@ export interface CharLinkRow {
   label: string;
   url: string;
   saved_at: string;
+}
+
+/**
+ * One macro record (`macros list`'s `MacroItem`, with its scope, file
+ * and `VER` line), where it may sit (`macroplace.Placement`), and what
+ * `macros check`'s rules said about it, in the checker's words.
+ */
+export interface CharMacro {
+  scope: "account" | "character";
+  file: string;
+  position: number;
+  line: number;
+  id: string;
+  name: string;
+  icon: string;
+  body_lines: string[];
+  complete: boolean;
+  bytes: number;
+  characters: number;
+  placement: Placement;
+  findings: Finding[];
+  cannot_judge: wowlab_core__macrocheck__CannotJudge[];
+  on_no_bar: boolean;
+  shared_on_no_bar: boolean;
+}
+
+/** One `macros-cache.txt` `char macros` looked for. */
+export interface CharMacrosFile {
+  scope: "account" | "character";
+  path: string | null;
+  mtime_ns: number | null;
+  macros: number;
+  unknown_lines: number;
+}
+
+/**
+ * `wowlab char macros --json`: every record of the account and character
+ * `macros-cache.txt`, each with the action slots the candidate numbering
+ * puts it at and the keys that reach them (`macroplace`, never more than
+ * `unconfirmed`), and the `macros check` findings for it. `cannot_judge`
+ * holds what the checker could not judge for any macro.
+ */
+export interface CharMacrosReport {
+  flavor_folder: string;
+  account: string;
+  character: string | null;
+  chosen_by: "--character" | "latest" | null;
+  files: CharMacrosFile[];
+  bindings_files: CharBindsFile[];
+  record_file: string | null;
+  record_mtime_ns: number | null;
+  record_schema: number | null;
+  record_error: string | null;
+  macros: CharMacro[];
+  cannot_judge: wowlab_core__macrocheck__CannotJudge[];
+  keys_incomplete: string | null;
+  notes: string[];
 }
 
 /**
@@ -1667,6 +1768,18 @@ export interface HistoryRow {
   spec_changed_from_name: string | null;
 }
 
+/**
+ * What an action slot held, as the record gives it. `name` and `subtext`
+ * come from the spellbook record, for a spell only.
+ */
+export interface Holds {
+  type: string | null;
+  id: number | null;
+  sub_type: string | null;
+  name: string | null;
+  subtext: string | null;
+}
+
 export type Identity = unknown;
 
 export type IdentityV5 = unknown;
@@ -1708,6 +1821,29 @@ export interface KeptError {
 export interface KeyCost {
   key: string;
   cost: number;
+}
+
+/**
+ * One key on one binding command. `slot` is the action slot the
+ * command presses on the page `BAR_PAGES` gives its bar (None: not an
+ * action button);
+ * `holds` is what the record says that slot held (None: an empty slot, no
+ * action-bar record, or not an action button); `does` says it in words.
+ * `agreement` is None when there is no bindings record to compare with.
+ */
+export interface KeyRow {
+  key: string;
+  command: string;
+  slot: number | null;
+  page_note: string | null;
+  holds: Holds | null;
+  does: string;
+  sources: ("account file" | "character file" | "record")[];
+  agreement: "both" | "file only" | "record only" | "not in a file" | "cleared" | null;
+  disagrees: boolean;
+  note: string | null;
+  command_label: string | null;
+  client_command: boolean | null;
 }
 
 export type Kind = "share" | "rate" | "seconds";
@@ -2141,6 +2277,31 @@ export interface OverlayTable {
 }
 
 export type Pets = unknown;
+
+/**
+ * An action slot a macro may sit at, with the bar and page the default
+ * UI shows it on (`keymap.slot_page_note`).
+ */
+export interface PlacedSlot {
+  slot: number;
+  page_note: string;
+  unfollowed_page: boolean;
+}
+
+/**
+ * Where one macro may sit. `candidate_index` is the index the candidate
+ * numbering gives the record, not the client's (None: it gives none);
+ * `slots` are the macro slots with no subtype holding that index, and
+ * `keys` the `keymap` rows whose command presses one of them; `reason`
+ * says why, in words.
+ */
+export interface Placement {
+  status: "confirmed" | "unconfirmed" | "none";
+  candidate_index: number | null;
+  slots: PlacedSlot[];
+  keys: KeyRow[];
+  reason: string;
+}
 
 /**
  * A segment's numbers, as rates and shares (`numbers_of`): its length
@@ -2857,6 +3018,18 @@ export interface UncheckedLocation {
   reason: string;
 }
 
+/**
+ * A filled slot no key in any source reaches on the page `BAR_PAGES`
+ * gives its bar.
+ */
+export interface UnreachedSlot {
+  slot: number;
+  page_note: string;
+  unfollowed_page: boolean;
+  holds: Holds;
+  does: string;
+}
+
 export interface Unreadable {
   path: string;
   reason: string;
@@ -2947,6 +3120,8 @@ export interface ReportBodies {
   "char pvp": CharPvpReport;
   "char history": CharHistoryReport;
   "char twink": CharTwinkReport;
+  "char binds": CharBindsReport;
+  "char macros": CharMacrosReport;
   "talents char": TalentsCharReport;
   "binds list": BindsReport;
   "binds coach": BindsCoachReport;

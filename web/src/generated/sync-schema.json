@@ -586,6 +586,8 @@
             "char pvp",
             "char history",
             "char twink",
+            "char binds",
+            "char macros",
             "talents char",
             "binds list",
             "binds coach",

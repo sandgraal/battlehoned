@@ -131,7 +131,7 @@ def _command(kind: str) -> str:
 
 def test_kinds_and_models_are_the_same_list() -> None:
     assert list(REPORT_MODELS) == list(REPORT_KINDS)
-    assert len(set(REPORT_KINDS)) == len(REPORT_KINDS) == 27
+    assert len(set(REPORT_KINDS)) == len(REPORT_KINDS) == 29
     for kind, where in REPORT_MODELS.items():
         model = report_model(kind)
         assert f"{model.__module__}:{model.__qualname__}" == where
@@ -570,6 +570,8 @@ def _clean(text: str) -> str:
         ("constructed-relative", "WTF/Account/<ACCOUNT>/macros-cache.txt", None),
         ("constructed-relative-placeholder", "<install>/WTF/x and <CHARACTER>/a/b", None),
         ("constructed-date", "2026/12/14 and 1/2", None),
+        ("constructed-file-word", "not in a bindings file: the file may hold a/b", None),
+        ("constructed-smb-word", "smb: off", None),
         ("constructed-castsequence", "/castsequence reset=combat/10 A, B", None),
         ("constructed-division", "/run x=GetTime()/60/60", None),
         ("constructed-slash-command", "/cast Holy/Shock and /tar Bob-Realm/Other", None),
