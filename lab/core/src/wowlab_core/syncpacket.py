@@ -1,0 +1,279 @@
+"""The sync packet: what the companion and `wowlab sync` send to the site (M26-05).
+
+ADR-0050 decisions 2, 6 and 7. A packet is a small, versioned summary built
+locally from what the readers found; it never holds a raw combat log, a path,
+an account folder or a token. It has three shapes:
+
+- `MatchSummary`: one battleground or arena match, provisional until the exit
+  `ZONE_CHANGE` lands and final after it (ADR-0050, amendment of 2026-12-13);
+- `CharacterSnapshot`: the character's gear, talents and a count of binds and
+  macros;
+- `SyncPacket`: the envelope, with the client version, the scopes the player
+  opted into and the items.
+
+A field marked `x-private` in the JSON Schema (`PRIVATE`) is shown only to the
+uploader: other players' names, and who killed the player. The site's public
+recap holds none of them (`web/supabase/migrations/*_init.sql`,
+`public_recaps`). The schema and the TypeScript types under
+`web/src/generated/` are generated from these models by
+`scripts/gen_sync_schema.py`; a change here without regenerating them fails
+`tests/scripts/test_gen_sync_schema.py`.
+
+Every model is frozen and refuses unknown keys, and every string and list is
+bounded, so a packet the site accepts is a few kilobytes and has one meaning.
+Nothing here reads an install or the network.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from datetime import UTC, datetime
+from typing import Annotated, Any, Final, Literal
+
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
+
+__all__ = [
+    "PRIVATE",
+    "SCHEMA_VERSION",
+    "BindsSummary",
+    "CharacterRef",
+    "CharacterSnapshot",
+    "ClassRecord",
+    "GearItem",
+    "Killer",
+    "MatchSummary",
+    "OpponentRecord",
+    "PlayerFigures",
+    "SyncItem",
+    "SyncPacket",
+    "TeamScore",
+    "make_match_id",
+    "private_fields",
+]
+
+SCHEMA_VERSION: Final = 1
+"""The packet version this module writes and the site's `sync_ingest` accepts."""
+
+PRIVATE: dict[str, Any] = {"x-private": True}
+"""`json_schema_extra` for a field only its uploader may see (ADR-0050 decision 7)."""
+
+MAX_ITEMS = 200
+MAX_PLAYERS = 80
+MAX_GEAR = 30
+
+Name = Annotated[str, StringConstraints(min_length=1, max_length=64)]
+Label = Annotated[str, StringConstraints(min_length=1, max_length=128)]
+Count = Annotated[int, Field(ge=0, le=1_000_000)]
+Amount = Annotated[int, Field(ge=0, le=10**12)]
+GameId = Annotated[int, Field(ge=1, le=2**31 - 1)]
+
+Region = Literal["us", "eu", "kr", "tw", "cn"]
+MatchKind = Literal["battleground", "arena"]
+MatchResult = Literal["win", "loss", "draw", "unknown"]
+MatchStatus = Literal["provisional", "final"]
+Scope = Literal["matches", "gear_talents", "binds_macros"]
+
+
+class _Model(BaseModel):
+    # Every key is present in what `model_dump(mode="json")` writes, so the
+    # serialization schema marks every field required, defaults included.
+    model_config = ConfigDict(
+        frozen=True, extra="forbid", json_schema_serialization_defaults_required=True
+    )
+
+
+class CharacterRef(_Model):
+    """Who the item is about: the player's own character."""
+
+    name: Name
+    realm: Name
+    region: Region
+
+
+class PlayerFigures(_Model):
+    """The player's own figures for one match. Public on a shared recap."""
+
+    damage: Amount
+    healing: Amount
+    killing_blows: Count
+    deaths: Count
+
+
+class Killer(_Model):
+    """One death of the player: who, with what, and when into the match."""
+
+    name: Name = Field(json_schema_extra=PRIVATE)
+    spell: Label | None = None
+    spell_id: GameId | None = None
+    at_seconds: float = Field(ge=0, le=86_400)
+
+
+class OpponentRecord(_Model):
+    """The player's running record against one opponent in this match."""
+
+    name: Name = Field(json_schema_extra=PRIVATE)
+    class_name: Name | None = None
+    fights: Count
+    wins: Count
+    losses: Count
+
+
+class ClassRecord(_Model):
+    """How many opponents of one class were in the match, and the record against them.
+
+    Class-level counts are public (ADR-0050 decision 7)."""
+
+    class_name: Name
+    opponents: Count
+    wins: Count
+    losses: Count
+
+
+class TeamScore(_Model):
+    """The final score where the scoreboard holds one."""
+
+    player_team: Count
+    enemy_team: Count
+
+
+def make_match_id(character: CharacterRef, map_name: str, started_at: datetime) -> str:
+    """The stable id of a match: a SHA-256 of the character, the map and the start.
+
+    The provisional and the final summary of one match have the same id, so
+    the final one replaces the provisional one in place. The start is taken
+    in UTC to the millisecond."""
+    if started_at.tzinfo is None:
+        raise ValueError("started_at must carry a time zone")
+    start = started_at.astimezone(UTC).isoformat(timespec="milliseconds")
+    key = [character.region, character.realm, character.name, map_name, start]
+    text = json.dumps(key, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+class MatchSummary(_Model):
+    """One match, as the recap shows it."""
+
+    type: Literal["match"] = "match"
+    match_id: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+    character: CharacterRef
+    map_name: Label
+    map_id: GameId | None = None
+    kind: MatchKind
+    bracket: Annotated[str, StringConstraints(min_length=1, max_length=16)] | None = None
+    level: Annotated[int, Field(ge=1, le=100)] | None = None
+    started_at: AwareDatetime
+    duration_seconds: Annotated[int, Field(ge=0, le=86_400)]
+    result: MatchResult
+    status: MatchStatus
+    player: PlayerFigures
+    killers: list[Killer] = Field(
+        default_factory=list, max_length=MAX_PLAYERS, json_schema_extra=PRIVATE
+    )
+    opponents: list[OpponentRecord] = Field(
+        default_factory=list, max_length=MAX_PLAYERS, json_schema_extra=PRIVATE
+    )
+    classes: list[ClassRecord] = Field(default_factory=list, max_length=MAX_PLAYERS)
+    team_score: TeamScore | None = None
+
+    @model_validator(mode="after")
+    def _id_matches(self) -> MatchSummary:
+        expected = make_match_id(self.character, self.map_name, self.started_at)
+        if self.match_id != expected:
+            raise ValueError("match_id is not the hash of character, map_name and started_at")
+        if self.bracket is None and self.level is None:
+            raise ValueError("a match needs a bracket or a level")
+        return self
+
+
+class GearItem(_Model):
+    """One equipped item: its id, its enchant and its gems."""
+
+    slot: Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,24}$")]
+    item_id: GameId
+    enchant_id: GameId | None = None
+    gem_ids: list[GameId] = Field(default_factory=list, max_length=4)
+
+
+class BindsSummary(_Model):
+    """How many binds and macros the character has; never their text."""
+
+    binds: Count
+    account_macros: Count
+    character_macros: Count
+
+
+class CharacterSnapshot(_Model):
+    """The character at one moment. Gear and talents need the `gear_talents`
+    scope, binds the `binds_macros` scope; a field outside the scopes is left out."""
+
+    type: Literal["character"] = "character"
+    character: CharacterRef
+    taken_at: AwareDatetime
+    level: Annotated[int, Field(ge=1, le=100)]
+    class_name: Name
+    gear: list[GearItem] | None = Field(default=None, max_length=MAX_GEAR)
+    talents: Annotated[str, StringConstraints(max_length=512)] | None = None
+    binds: BindsSummary | None = None
+
+    @field_validator("gear")
+    @classmethod
+    def _slots_unique(cls, gear: list[GearItem] | None) -> list[GearItem] | None:
+        if gear is not None and len({item.slot for item in gear}) != len(gear):
+            raise ValueError("each gear slot appears once")
+        return gear
+
+
+SyncItem = Annotated[MatchSummary | CharacterSnapshot, Field(discriminator="type")]
+
+
+class SyncPacket(_Model):
+    """The envelope the site's `sync_ingest` accepts."""
+
+    schema_version: Literal[1] = SCHEMA_VERSION
+    client_version: Annotated[str, StringConstraints(pattern=r"^[0-9A-Za-z.+-]{1,32}$")]
+    scopes: list[Scope] = Field(min_length=1, max_length=3)
+    items: list[SyncItem] = Field(max_length=MAX_ITEMS)
+
+    @model_validator(mode="after")
+    def _within_scopes(self) -> SyncPacket:
+        if len(set(self.scopes)) != len(self.scopes):
+            raise ValueError("each scope appears once")
+        scopes = set(self.scopes)
+        for index, item in enumerate(self.items):
+            needed: set[str] = set()
+            if isinstance(item, MatchSummary):
+                needed.add("matches")
+            else:
+                if item.gear is not None or item.talents is not None:
+                    needed.add("gear_talents")
+                if item.binds is not None:
+                    needed.add("binds_macros")
+            missing = needed - scopes
+            if missing:
+                raise ValueError(f"items[{index}] needs scope {', '.join(sorted(missing))}")
+        return self
+
+
+def private_fields() -> dict[str, list[str]]:
+    """Each model's private fields, by model name (the TypeScript `PRIVATE_FIELDS`)."""
+    models: list[type[BaseModel]] = [Killer, OpponentRecord, MatchSummary]
+    found: dict[str, list[str]] = {}
+    for model in models:
+        names = [
+            name
+            for name, info in model.model_fields.items()
+            if isinstance(info.json_schema_extra, dict)
+            and info.json_schema_extra.get("x-private") is True
+        ]
+        if names:
+            found[model.__name__] = names
+    return found
