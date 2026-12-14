@@ -1,0 +1,20 @@
+# A wowlab proposal, made on the Keybinds page. Nothing is changed until you apply it
+# on your computer, with the game closed: wowlab checks it against your character first.
+character = "Sandgraal-Rizzen"
+
+[[change]]
+op = "macro set"
+scope = "character"
+id = "0100000000000001"
+body = "#showtooltip Fear\n/cast [@mouseover,harm,nodead][] Fear\n/say Fear on \"%t\""
+
+[[change]]
+op = "macro add"
+scope = "character"
+name = "Bolt"
+body = "#showtooltip\n/cast Shadow Bolt\n/say \"Bolt!\" \\o/"
+
+[[change]]
+op = "macro remove"
+scope = "character"
+id = "0100000000000003"

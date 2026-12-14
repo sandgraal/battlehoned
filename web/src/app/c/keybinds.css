@@ -1,0 +1,575 @@
+/* The Keybinds page (M26-13): the keyboard map, the coach, the macros and
+   the proposal. Builds on character.css. */
+
+.kb-page .page-head {
+  margin-bottom: 8px;
+}
+
+.button-small {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.linkish {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--gold-2);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.char-notes {
+  padding-left: 18px;
+}
+
+/* ─── kinds: each colour is said in words too (the legend, the label) ─── */
+
+.kind-spell {
+  --kc: #6aa8ff;
+}
+.kind-macro {
+  --kc: #c78bff;
+}
+.kind-item {
+  --kc: #5fcf80;
+}
+.kind-click {
+  --kc: #e8a23a;
+}
+.kind-button {
+  --kc: #d6b25e;
+}
+.kind-command {
+  --kc: #9aa0ad;
+}
+.kind-cleared {
+  --kc: #e0625a;
+}
+.kind-free {
+  --kc: #2a3142;
+}
+
+.kb-legend {
+  list-style: none;
+  margin: 4px 0 12px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.kb-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kb-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--kc);
+  display: inline-block;
+}
+
+.kb-swatch-changed {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--gold-2);
+}
+
+/* ─── the keyboard ─────────────────────────────────────────────────── */
+
+.kb-groups {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1100px) {
+  .kb-groups {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1.2fr);
+  }
+  .kb-main {
+    grid-row: span 3;
+  }
+}
+
+.kb-group h3 {
+  font: 600 0.75rem/1 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 0 0 6px;
+}
+
+.kb-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.kb-row {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.kb-key,
+.kb-gap {
+  --u: 46px;
+  flex: 0 0 var(--u);
+  min-width: var(--u);
+  height: 50px;
+}
+
+.kb-key {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 4px 5px;
+  border-radius: 6px;
+  border: 1px solid #3a4152;
+  border-bottom-width: 3px;
+  border-left: 4px solid var(--kc);
+  background: #1b202b;
+  color: var(--text);
+  font: 0.68rem/1.15 var(--sans);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.kb-key:hover {
+  background: #232a38;
+}
+
+.kb-key.selected {
+  outline: 2px solid var(--gold-2);
+  outline-offset: 1px;
+}
+
+.kb-key.swapping {
+  outline: 2px dashed var(--gold-2);
+}
+
+.kb-key.changed {
+  box-shadow: inset 0 0 0 2px var(--gold-2);
+}
+
+.kb-key.kind-free {
+  border-left-color: #2a3142;
+  opacity: 0.8;
+}
+
+.kb-key.w15 {
+  --u: 70px;
+}
+.kb-key.w2 {
+  --u: 96px;
+}
+.kb-key.w25 {
+  --u: 120px;
+}
+.kb-key.w6 {
+  --u: 290px;
+}
+
+.kb-cap {
+  font: 700 0.78rem/1 var(--mono);
+  color: #f4ecd6;
+}
+
+.kb-what {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--muted);
+  word-break: break-word;
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .kb-key,
+  .kb-gap {
+    --u: 40px;
+    height: 44px;
+  }
+  .kb-key.w15 {
+    --u: 60px;
+  }
+  .kb-key.w2 {
+    --u: 84px;
+  }
+  .kb-key.w25 {
+    --u: 104px;
+  }
+  .kb-key.w6 {
+    --u: 240px;
+  }
+  .kb-what {
+    font-size: 0.58rem;
+  }
+}
+
+.kb-detail {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line-gold);
+  background: rgba(214, 178, 94, 0.06);
+}
+
+.kb-detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.kb-detail h3 {
+  margin: 0 0 6px;
+}
+
+.kb-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+}
+
+.kb-facts dt {
+  color: var(--muted);
+}
+
+.kb-facts dd {
+  margin: 0;
+  word-break: break-word;
+}
+
+.kb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+}
+
+.kb-bind {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  max-width: 100%;
+}
+
+.kb-bind select,
+.macro-new-fields select,
+.macro-new-fields input,
+.macro-edit textarea {
+  background: #10141c;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: 0.9rem var(--sans);
+  max-width: 100%;
+}
+
+.kb-your-change {
+  color: var(--gold-2);
+}
+
+.kb-changed-tag {
+  font-size: 0.75rem;
+  color: var(--gold-2);
+  margin-left: 6px;
+}
+
+.kb-swap-say {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(214, 178, 94, 0.12);
+}
+
+.kb-others ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kb-others h3 {
+  margin: 16px 0 4px;
+  font-size: 0.95rem;
+}
+
+.kb-chip {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--kc);
+  background: #1b202b;
+  color: var(--text);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font: 0.8rem var(--sans);
+  cursor: pointer;
+  max-width: 100%;
+  text-align: left;
+  word-break: break-word;
+}
+
+.kb-float {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #8a6a22, #5c4512);
+  border: 1px solid var(--gold);
+  color: #fff6dc;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+/* ─── the coach ────────────────────────────────────────────────────── */
+
+.coach-section h3 {
+  margin: 16px 0 2px;
+  font-size: 1rem;
+}
+
+.coach-section > p {
+  margin: 0 0 6px;
+}
+
+.coach-list,
+.macro-list,
+.check-list,
+.no-bar-list,
+.change-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.coach-item {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-bottom: 6px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.coach-item p {
+  margin: 2px 0;
+}
+
+.coach-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.coach-fix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ─── macros ───────────────────────────────────────────────────────── */
+
+.macro-list {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+
+.macro {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+  min-width: 0;
+}
+
+.macro.changed {
+  border-color: var(--gold);
+}
+
+.macro-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.macro-name {
+  word-break: break-word;
+}
+
+.macro-body,
+.proposal-text {
+  margin: 6px 0;
+  padding: 8px;
+  border-radius: 6px;
+  background: #10141c;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.macro-findings {
+  padding-left: 18px;
+  margin: 4px 0;
+  color: #f0c39d;
+}
+
+.macro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.macro-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0;
+}
+
+.macro-edit textarea {
+  width: 100%;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+}
+
+.macro-new-form {
+  margin-top: 12px;
+}
+
+.macro-new-fields {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  max-width: 520px;
+}
+
+.macro-new-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.badge-account {
+  color: #c78bff;
+  border-color: rgba(199, 139, 255, 0.5);
+}
+
+.badge-character {
+  color: var(--gold-2);
+  border-color: var(--line-gold);
+}
+
+.check-list > li {
+  margin-bottom: 8px;
+}
+
+.check-list p {
+  margin: 0;
+}
+
+.check-list ul {
+  margin: 2px 0 0;
+  padding-left: 18px;
+}
+
+.no-bar-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* ─── your changes ─────────────────────────────────────────────────── */
+
+.kb-changes {
+  border-color: var(--line-gold);
+}
+
+.change-list {
+  counter-reset: change;
+}
+
+.change-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  word-break: break-word;
+}
+
+.proposal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin: 12px 0 8px;
+}
+
+.proposal-steps {
+  padding-left: 20px;
+}
+
+.proposal-steps li {
+  margin-bottom: 6px;
+}
+
+.proposal-steps code {
+  word-break: break-all;
+}
+
+/* ─── the cheat sheet ──────────────────────────────────────────────── */
+
+.kb-sheet-tables {
+  columns: 2 280px;
+  column-gap: 28px;
+}
+
+.kb-sheet-table {
+  break-inside: avoid;
+  margin-bottom: 16px;
+  width: 100%;
+}
+
+.kb-sheet-table caption {
+  text-align: left;
+  font-weight: 700;
+  padding: 4px 0;
+}
+
+.kb-sheet-table th {
+  width: 7em;
+  text-align: left;
+}

@@ -452,6 +452,11 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
         ["addons", "scan", "--notes"],
         ["addons", "crashes"],
         ["addons", "crashes", "--notes"],
+        # M25-23: the errors and resource use the lab-addon kept.
+        ["addons", "errors"],
+        ["addons", "errors", "--notes"],
+        ["addons", "usage"],
+        ["addons", "usage", "--notes"],
         # M25-25: the pins, listed (none in the sandbox).
         ["addons", "pin"],
         ["log", "tail"],
@@ -571,6 +576,10 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
         # say so; test_cli_live.py runs it on a constructed match and store.
         ["live", "recap"],
         ["live", "recap", "--notes"],
+        # M26-06: the captures hold no game id, so both say so;
+        # test_recap.py runs it on constructed matches.
+        ["recap"],
+        ["recap", "--last", "--notes"],
         # M22-01: the sandbox (macos/ and its overlays) holds no Spy file,
         # so list says so and show ends in its one error line;
         # test_cli_spy.py runs both on the Spy files of macos-71037/.
@@ -734,6 +743,19 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
         ["mcp", "log"],
         ["mcp", "allow", "crew"],
         ["mcp", "deny", "crew"],
+        # M26-07: the companion site's sync, with no site set and no login in
+        # the sandbox: every leaf says what it did or why it did nothing, and
+        # nothing goes over the network (login refuses before asking).
+        ["sync", "config"],
+        ["sync", "scopes"],
+        ["sync", "log"],
+        ["sync", "pause"],
+        ["sync", "resume"],
+        ["sync", "logout"],
+        # M26-16: no site is set here, so it fetches nothing.
+        ["sync", "apply"],
+        ["sync", "login", "wli_" + "0" * 64],
+        ["sync", "--dry-run"],
         ["snap", "diff", "{A}", "{B}"],
         # M16-04: the archive is written outside the install, then read back
         # (the store already holds it, so the import adds nothing).

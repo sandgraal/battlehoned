@@ -215,6 +215,16 @@ EXCLUDED: dict[str, str] = {
     "mcp allow": "needs a terminal and writes wowlab's settings folder",
     "mcp deny": "writes wowlab's settings folder",
     "mcp log": "reads wowlab's MCP call log, which only `wowlab mcp` writes; test_mcp.py grades it",
+    # M26-07: the companion site (test_cli_sync.py grades these). `sync log`
+    # and `sync scopes` with no change run; `wowlab sync` itself, which
+    # sends, is the group's callback, not a leaf, so no run reaches it.
+    "sync config": "writes wowlab's settings folder",
+    "sync login": "sends an invite code to the site and writes wowlab's data folder",
+    "sync logout": "removes the device token from wowlab's data folder",
+    "sync pause": "writes wowlab's sync state in its user data directory",
+    "sync resume": "writes wowlab's sync state in its user data directory",
+    # M26-16: applies the site's plans through guard, after a yes at a terminal.
+    "sync apply": "writes into the install, and asks the site for plans at a terminal only",
 }
 
 
@@ -785,6 +795,13 @@ def run_install(inst: install.Install, sweep: Sweep) -> None:
     sweep.cli("install", "show", "--json")
     # M22-11: reads wowlab's data folder only; asks Blizzard nothing.
     sweep.cli("blizzard", "status", "--json")
+    # M26-07: wowlab's own sync state, read only; asks the site nothing.
+    sweep.cli("sync", "log", "--json")
+    sweep.cli("sync", "scopes", "--json")
+    # `wowlab sync --dry-run` builds the packets from the opted-in characters
+    # and prints them: it reads the install and wowlab's state, sends nothing
+    # and writes nothing (the group's callback, so no leaf names it).
+    sweep.cli("sync", "--dry-run", "--json")
     # M23-08: wowlab's art folder, read only (no argument to `level`).
     sweep.cli("art", "list", "--json")
     sweep.cli("art", "level", "--json")
@@ -859,6 +876,9 @@ def run_flavors(inst: install.Install, sweep: Sweep) -> None:
         # the archives (M25-22).
         sweep.cli("addons", "scan", *fl, "--json")
         sweep.cli("addons", "crashes", *fl, "--json")
+        # Reads the lab-addon's saved errors and resource samples (M25-23).
+        sweep.cli("addons", "errors", *fl, "--json")
+        sweep.cli("addons", "usage", *fl, "--json")
         # Reads only wowlab's own price history (M25-35).
         sweep.cli("market", "history", *fl, "--json")
         # Reads the flavor's QuestieDB and the cached item and zone tables
@@ -878,8 +898,12 @@ def run_flavors(inst: install.Install, sweep: Sweep) -> None:
             # M25-14: a segment compared with itself, and a window, read only.
             sweep.cli("log", "practice", "--segment", "1", "--with", "1", *fl, "--json")
             sweep.cli("log", "practice", "--since", "0", "--until", "4000000000", *fl, "--json")
+            # M26-06: the matches the logs show, and the newest one in full.
+            sweep.cli("recap", *fl, "--json")
+            sweep.cli("recap", "--last", *fl, "--json")
         else:
             sweep.skipped.append(f"log tail: {f.folder} has no combat log")
+            sweep.skipped.append(f"recap: {f.folder} has no combat log")
             sweep.skipped.append(f"log practice: {f.folder} has no combat log")
 
 
@@ -1103,6 +1127,8 @@ def run_ui(inst: install.Install, sweep: Sweep) -> None:
                 (["addons", "check"], fl),
                 (["addons", "scan"], fl),
                 (["addons", "crashes"], fl),
+                (["addons", "errors"], fl),
+                (["addons", "usage"], fl),
                 (["cvar", "list"], fl),
                 (["sv", "list"], fl),
                 (["char", "list"], {**fl, "summary": True}),
@@ -1608,6 +1634,8 @@ GROUP_LEAVES = {
         "doctor",
         "install show",
         "blizzard status",
+        "sync log",
+        "sync scopes",
         "art list",
         "art level",
         "share show",
@@ -1644,6 +1672,9 @@ GROUP_LEAVES = {
         "addons check",
         "addons scan",
         "addons crashes",
+        # M25-23: the lab-addon's saved errors and resource samples.
+        "addons errors",
+        "addons usage",
         "market history",
         "lookup",
         "casc stat",
@@ -1651,6 +1682,7 @@ GROUP_LEAVES = {
         "share diff",
         "log tail",
         "log practice",
+        "recap",
     },
     "accounts": {
         "cvar list",

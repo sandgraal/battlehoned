@@ -1,0 +1,110 @@
+{
+  "type": "report",
+  "kind": "state plan",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "45190d8ca9676194",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "folder": "<path>",
+    "files": [
+      {
+        "file": "<path>",
+        "flavor_folder": "_forever_",
+        "product": "wowf",
+        "account": "<ACCOUNT>",
+        "character": "1/Sandgraal-Rizzen",
+        "error": null,
+        "bindings_in_use": null,
+        "drift": [
+          {
+            "section": "cvars",
+            "name": "giQuality",
+            "field": null,
+            "want": "3",
+            "have": "1",
+            "label": null,
+            "in_use": null
+          },
+          {
+            "section": "character_bindings",
+            "name": "Q",
+            "field": null,
+            "want": "MULTIACTIONBAR1BUTTON1",
+            "have": "MULTIACTIONBAR1BUTTON4",
+            "label": null,
+            "in_use": null
+          },
+          {
+            "section": "character_bindings",
+            "name": "E",
+            "field": null,
+            "want": "MULTIACTIONBAR1BUTTON3",
+            "have": "NONE",
+            "label": null,
+            "in_use": null
+          },
+          {
+            "section": "addons",
+            "name": "Offhand",
+            "field": null,
+            "want": "disabled",
+            "have": "enabled",
+            "label": null,
+            "in_use": null
+          },
+          {
+            "section": "character_macros",
+            "name": "010000000000001D",
+            "field": "body",
+            "want": "#showtooltip Summon Succubus\n/cast Summon Succubus",
+            "have": "#showtooltip Summon Succubus\n/cast Summon Imp",
+            "label": "#showtooltip Summon Succubus",
+            "in_use": null
+          }
+        ],
+        "unlisted": [
+          {
+            "section": "cvars",
+            "count": 0
+          },
+          {
+            "section": "account_bindings",
+            "count": 0
+          },
+          {
+            "section": "character_bindings",
+            "count": 0
+          },
+          {
+            "section": "addons",
+            "count": 0
+          },
+          {
+            "section": "account_macros",
+            "count": 0
+          },
+          {
+            "section": "character_macros",
+            "count": 0
+          }
+        ],
+        "unread": [],
+        "notes": [
+          "wowlab has no lab-addon record saying which key bindings this character uses"
+        ]
+      }
+    ],
+    "more": false,
+    "notes": [
+      "The game writes these files when it exits, and a running game writes over them, so this is what the game last saved, not what it is doing now.",
+      "The CVars kept are the ones this computer's Config.wtf holds for every character of this flavor; the account's and this character's own CVars (config-cache.wtf) are not kept yet.",
+      "The file keeps both the account's and the character's key bindings; which set the character uses comes from its lab-addon record.",
+      "The server can replace key bindings (with binding sync on) and macros at login.",
+      "The file manages what it lists: a setting it does not name is not compared."
+    ]
+  }
+}

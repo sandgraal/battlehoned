@@ -1,0 +1,110 @@
+{
+  "type": "report",
+  "kind": "addons errors",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "544a872222bdd7b8",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "flavor_folder": "_forever_",
+    "errors": {
+      "groups": [
+        {
+          "addon": "WeakAuras",
+          "count": 6,
+          "errors": [
+            {
+              "message": "Interface/AddOns/WeakAuras/WeakAuras.lua:123: attempt to index a nil value",
+              "stack": "[string \"@Interface/AddOns/WeakAuras/WeakAuras.lua\"]:123: in function <...>\n[C]: ?",
+              "file": "WeakAuras.lua",
+              "line": 123,
+              "count": 5,
+              "first_seen": 1765000000,
+              "last_seen": 1765000300,
+              "clipped": false,
+              "characters": [
+                "1/Sandgraal-Rizzen"
+              ]
+            },
+            {
+              "message": "...ce/AddOns/WeakAuras/Types.lua:9: bad argument #1 to 'pairs'",
+              "stack": null,
+              "file": "Types.lua",
+              "line": 9,
+              "count": 1,
+              "first_seen": 1765000100,
+              "last_seen": 1765000100,
+              "clipped": false,
+              "characters": [
+                "1/Sandgraal-Rizzen"
+              ]
+            }
+          ],
+          "interface": false
+        },
+        {
+          "addon": "Details",
+          "count": 2,
+          "errors": [
+            {
+              "message": "Interface\\AddOns\\Details\\core\\parser.lua:77: attempt to compare number with nil",
+              "stack": null,
+              "file": "core/parser.lua",
+              "line": 77,
+              "count": 2,
+              "first_seen": 1765000200,
+              "last_seen": 1765000250,
+              "clipped": true,
+              "characters": [
+                "1/Sandgraal-Rizzen"
+              ]
+            }
+          ],
+          "interface": false
+        },
+        {
+          "addon": "",
+          "count": 1,
+          "errors": [
+            {
+              "message": "(an error value that is not text)",
+              "stack": null,
+              "file": null,
+              "line": null,
+              "count": 1,
+              "first_seen": 1765000400,
+              "last_seen": 1765000400,
+              "clipped": false,
+              "characters": [
+                "1/Sandgraal-Rizzen"
+              ]
+            }
+          ],
+          "interface": false
+        }
+      ],
+      "records": [
+        {
+          "character": "1/Sandgraal-Rizzen",
+          "state": "kept",
+          "handler": "chained",
+          "paused": false,
+          "seen": 9,
+          "dropped": 0,
+          "missed": 0,
+          "secret": 0
+        }
+      ],
+      "files_read": 1,
+      "files_not_read": 0
+    },
+    "notes": [
+      "WowLab, the Lab's own addon, keeps the Lua errors the game's error handler sees, in each character's saved data, which the game writes when you log out or type /reload. Each error is kept once with how many times it was seen, at most 200 of them; the one seen longest ago is dropped first. The handler WowLab sets passes every error on to the one it replaced, so BugSack or the game's own error window still sees it.",
+      "In the game, /wowlab errors off stops keeping them, /wowlab errors on starts again and /wowlab errors clear forgets them; /wowlab errors says what it holds.",
+      "The addon is the folder under Interface/AddOns the error's message, or else its stack, names, with the file and line there. An error in the game's own code names no addon."
+    ]
+  }
+}

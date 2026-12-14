@@ -1,0 +1,293 @@
+import { readFileSync } from "node:fs";
+
+import { expect, test, type Page } from "@playwright/test";
+
+import { POSIX_KEPT } from "./shell";
+
+// The Keybinds page (M26-13) on the built app, from report rows in M26-11's
+// shape: M26-11's own binds and macros rows (real CLI output) for
+// sandgraal-rizzen, and web/fixtures/keybinds/ for the constructed layout
+// with a finding in every coach section and for hostile text. No test
+// reaches a live service (ADR-0012); the site writes nothing anywhere: an
+// edit becomes a proposal file the test downloads and reads.
+
+test.use({ storageState: POSIX_KEPT });
+
+const REAL = "/c/sandgraal-rizzen/keybinds";
+const BUILT = "/c/constructed-keybinds/keybinds";
+const HOSTILE = "/c/constructed-hostile-text/keybinds";
+const SHOTS = process.env.WEB_SHOTS_DIR;
+
+function watch(page: Page) {
+  const problems: string[] = [];
+  page.on("console", (msg) => {
+    if (/Content Security Policy|Content-Security-Policy/i.test(msg.text())) problems.push(msg.text());
+  });
+  page.on("pageerror", (err) => problems.push(err.message));
+  return problems;
+}
+
+async function expectNoHorizontalScroll(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+}
+
+async function shot(page: Page, name: string, project: string) {
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/m26-13-${name}-${project}.png`, fullPage: true });
+}
+
+test("the real reports draw every panel", async ({ page }, info) => {
+  const problems = watch(page);
+  await page.route("https://wow.zamimg.com/**", (route) => route.abort());
+  const res = await page.goto(REAL);
+  expect(res?.status()).toBe(200);
+  expect(res?.headers()["x-robots-tag"]).toContain("noindex");
+  await expect(page.getByTestId("keybinds-title")).toHaveText("Keybinds: Sandgraal Rizzen");
+  for (const kind of ["binds-list", "binds-coach", "macros-list", "macros-check"]) {
+    await expect(page.getByTestId(`synced-${kind}`).first()).toContainText("Synced");
+    await expect(page.getByTestId(`not-synced-${kind}`)).toHaveCount(0);
+  }
+  // binds list's Q, and the coach's spell on 1 (a default key the file leaves out).
+  await expect(page.getByTestId("key-Q")).toContainText("Action Bar 2 (bottom left) button 1");
+  await expect(page.getByTestId("key-1")).toContainText("Corruption");
+  await expect(page.getByTestId("key-BUTTON3")).toContainText("Action Bar 2 (bottom left) button 2");
+  await expect(page.getByTestId("key-NUMPADPLUS")).toHaveClass(/kind-cleared/);
+  await page.getByTestId("layer-alt").click();
+  await expect(page.getByTestId("key-ALT-I")).toContainText("ITEMTREE_OPEN");
+  // The coach: no finding, its warning, and what it withheld.
+  await expect(page.getByTestId("coach-count")).toHaveText("0 findings");
+  await expect(page.getByTestId("coach-warning")).toContainText("may be about another character");
+  await expect(page.getByTestId("coach-cannot-judge")).toContainText("bound-never-cast");
+  // 29 character macros; the check's 33 findings; at least 26 on no bar.
+  await expect(page.getByTestId("macro")).toHaveCount(29);
+  await expect(page.getByTestId("macro-check-count")).toHaveText("33 findings");
+  await expect(page.getByTestId("no-bar-at-least")).toHaveText("26");
+  await expect(page.getByTestId("changes-none")).toBeVisible();
+  expect(problems).toEqual([]);
+  await expectNoHorizontalScroll(page);
+  await shot(page, "real", info.project.name);
+});
+
+test("the character page links to Keybinds", async ({ page }) => {
+  await page.route("https://wow.zamimg.com/**", (route) => route.abort());
+  await page.goto("/c/sandgraal-rizzen");
+  await page.getByTestId("keybinds-link").click();
+  await expect(page).toHaveURL(/\/c\/sandgraal-rizzen\/keybinds$/);
+  await expect(page.getByTestId("keybinds-title")).toBeVisible();
+});
+
+test("modifier layers, mouse buttons and each key's action", async ({ page }) => {
+  await page.goto(BUILT);
+  await expect(page.getByTestId("key-1")).toContainText("Shadow Bolt");
+  await expect(page.getByTestId("key-1")).toHaveClass(/kind-spell/);
+  await expect(page.getByTestId("key-W")).toContainText("MOVEFORWARD");
+  await expect(page.getByTestId("key-BUTTON4")).toContainText("Fear");
+  await expect(page.getByTestId("key-BUTTON4")).toHaveClass(/kind-spell/);
+  await expect(page.getByTestId("key-BUTTON5")).toHaveClass(/kind-item/);
+  await expect(page.getByTestId("key-G")).toHaveClass(/kind-free/);
+  await page.getByTestId("layer-shift").click();
+  await expect(page.getByTestId("layer-shift")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("key-SHIFT-W")).toContainText("Action Bar 3 (bottom right) button 2");
+  await page.getByTestId("layer-alt").click();
+  await expect(page.getByTestId("key-ALT-Z")).toHaveClass(/kind-macro/);
+  await expect(page.getByTestId("key-ALT-6")).toContainText("Searing Pain");
+  // A chord of two modifiers is listed under the drawing.
+  await expect(page.getByTestId("other-keys")).toContainText("CTRL-SHIFT-F");
+  await page.getByTestId("key-ALT-6").click();
+  await expect(page.getByTestId("key-holds")).toContainText("Searing Pain");
+});
+
+test("the coach's findings, each fix added to the changes", async ({ page }, info) => {
+  await page.goto(BUILT);
+  await expect(page.getByTestId("coach-count")).toHaveText("7 findings");
+  for (const s of ["duplicate-keys", "movement-conflicts", "modifier-overload", "bound-never-cast"]) {
+    await expect(page.getByTestId(`coach-${s}`).getByTestId("coach-item")).toHaveCount(1);
+  }
+  await expect(page.getByTestId("coach-bound-never-cast")).toContainText("Life Tap");
+  await expect(page.getByTestId("coach-modifier-overload")).toContainText("No fix:");
+  await page.getByTestId("coach-duplicate-keys").getByTestId("add-fix").click();
+  await expect(page.getByTestId("coach-duplicate-keys").getByTestId("add-fix")).toHaveText("Added");
+  await page.getByTestId("coach-movement-conflicts").getByTestId("add-fix").click();
+  await expect(page.getByTestId("change")).toHaveCount(3);
+  await expect(page.getByTestId("change-list")).toContainText("Unbind F");
+  await expect(page.getByTestId("change-list")).toContainText("Bind V to Action Bar 3 (bottom right) button 2");
+  await expect(page.getByTestId("key-V")).toHaveClass(/changed/);
+  await expect(page.getByTestId("command-apply")).toHaveText("wowlab binds coach --apply Sandgraal-Rizzen-keybinds.toml --character 1/Sandgraal-Rizzen");
+  await shot(page, "coach", info.project.name);
+});
+
+test("bind, unbind and swap build a proposal file to download", async ({ page }, info) => {
+  const problems = watch(page);
+  await page.goto(BUILT);
+  // Swap Q and E.
+  await page.getByTestId("key-Q").click();
+  await page.getByTestId("swap").click();
+  await expect(page.getByTestId("swap-say")).toContainText("Pick the key to swap with Q");
+  await page.getByTestId("key-E").click();
+  await expect(page.getByTestId("key-Q")).toContainText("Action Bar 2 (bottom left) button 3");
+  // Unbind B, bind G.
+  await page.getByTestId("key-B").click();
+  await page.getByTestId("unbind").click();
+  await page.getByTestId("key-G").click();
+  await page.getByTestId("bind-select").selectOption("ACTIONBUTTON7");
+  await page.getByTestId("bind").click();
+  await expect(page.getByTestId("change")).toHaveCount(4);
+  await expect(page.getByTestId("changes-float")).toContainText("4 changes");
+
+  // The site applies nothing. Apply on my PC queues a plan, and only for a
+  // signed-in player (M26-16); signed out, the file and the commands remain.
+  await expect(page.getByTestId("apply-on-pc")).toHaveCount(0);
+  expect(await page.locator("main").innerText()).not.toMatch(/\bM\d+-\d+\b/);
+  await expect(page.getByTestId("command-check")).toHaveText("wowlab char proposal --file Sandgraal-Rizzen-keybinds.toml --character 1/Sandgraal-Rizzen");
+
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("proposal-download").click()]);
+  expect(download.suggestedFilename()).toBe("Sandgraal-Rizzen-keybinds.toml");
+  const path = await download.path();
+  const text = readFileSync(path, "utf8");
+  expect(text).toContain('character = "Sandgraal-Rizzen"');
+  expect(text).toContain('[[change]]\nop = "bind"\nkey = "Q"\ncommand = "MULTIACTIONBAR1BUTTON3"');
+  expect(text).toContain('[[change]]\nop = "bind"\nkey = "E"\ncommand = "MULTIACTIONBAR1BUTTON1"');
+  expect(text).toContain('[[change]]\nop = "unbind"\nkey = "B"');
+  expect(text).toContain('[[change]]\nop = "bind"\nkey = "G"\ncommand = "ACTIONBUTTON7"');
+  expect(problems).toEqual([]);
+  await expectNoHorizontalScroll(page);
+  await shot(page, "changes", info.project.name);
+});
+
+test("macro edits, a new macro and a removal from the no-bar list", async ({ page }, info) => {
+  await page.goto(BUILT);
+  await expect(page.getByTestId("macro")).toHaveCount(7);
+  const fear = page.getByTestId("macro").filter({ hasText: "Fear" }).first();
+  await fear.getByTestId("macro-edit").click();
+  await fear.getByTestId("macro-textarea").fill("#showtooltip Fear\n/cast Fear");
+  await expect(fear.getByTestId("macro-length")).toContainText("28 of 255 characters");
+  await fear.getByTestId("macro-save").click();
+  await expect(fear.getByTestId("macro-body")).toHaveText("#showtooltip Fear\n/cast Fear");
+  await expect(page.getByTestId("macro").filter({ hasText: "Portal" }).getByTestId("macro-length")).toHaveClass(/warn/);
+
+  await expect(page.getByTestId("no-bar-macro")).toHaveCount(3);
+  await page.getByTestId("no-bar-macro").filter({ hasText: "Dance" }).getByTestId("no-bar-remove").click();
+
+  await page.getByTestId("macro-add-form").locator("summary").click();
+  await page.getByTestId("macro-add-name").fill("Bolt");
+  await page.getByTestId("macro-add-body").fill("/cast Shadow Bolt");
+  await page.getByTestId("macro-add").click();
+  await expect(page.getByTestId("macro-new")).toHaveCount(1);
+
+  await expect(page.getByTestId("change")).toHaveCount(3);
+  // Macros alone are macros fix's.
+  await expect(page.getByTestId("command-apply")).toHaveText("wowlab macros fix --apply Sandgraal-Rizzen-keybinds.toml --character 1/Sandgraal-Rizzen");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("proposal-download").click()]);
+  const text = readFileSync(await download.path(), "utf8");
+  expect(text).toContain('op = "macro set"\nscope = "character"\nid = "0100000000000001"\nbody = "#showtooltip Fear\\n/cast Fear"');
+  expect(text).toContain('op = "macro remove"\nscope = "character"\nid = "0100000000000003"');
+  expect(text).toContain('op = "macro add"\nscope = "character"\nname = "Bolt"\nbody = "/cast Shadow Bolt"');
+  await expect(page.getByTestId("macro-check-count")).toHaveText("6 findings");
+  await expectNoHorizontalScroll(page);
+  await shot(page, "macros", info.project.name);
+});
+
+test("an over-long macro is refused before the file is offered", async ({ page }) => {
+  await page.goto(BUILT);
+  const dance = page.getByTestId("macro").filter({ hasText: "Dance" }).first();
+  await dance.getByTestId("macro-edit").click();
+  await dance.getByTestId("macro-textarea").fill("/dance\n" + "x".repeat(260));
+  await dance.getByTestId("macro-save").click();
+  await expect(page.getByTestId("changes-problems")).toContainText("over the game's 255");
+  await expect(page.getByTestId("proposal-download")).toHaveCount(0);
+});
+
+test("the cheat sheet prints the keys by modifier", async ({ page }, info) => {
+  const problems = watch(page);
+  await page.goto(BUILT);
+  await page.getByTestId("sheet-link").click();
+  await expect(page).toHaveURL(/\/c\/constructed-keybinds\/keybinds\/sheet$/);
+  const sheet = page.getByTestId("cheat-sheet");
+  await expect(sheet.getByRole("heading", { level: 1 })).toHaveText("Keys of Sandgraal Rizzen");
+  const captions = await sheet.locator("caption").allInnerTexts();
+  expect(captions).toEqual(["No modifier", "Shift", "Ctrl", "Alt", "More than one modifier"]);
+  await expect(sheet).toContainText("Shadow Bolt");
+  await expect(sheet).not.toContainText("cleared key");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".site-header")).toBeHidden();
+  await expect(page.getByTestId("print")).toBeHidden();
+  await shot(page, "sheet", info.project.name);
+  await page.emulateMedia({ media: "screen" });
+  expect(problems).toEqual([]);
+  await expectNoHorizontalScroll(page);
+});
+
+test("hostile text in key names and macros is shown as codes, never copied or edited", async ({ page }, info) => {
+  await page.goto(HOSTILE);
+  const code = "a⟨U+202E⟩b⟨U+0007⟩⟨U+000D⟩⟨U+000A⟩c d";
+  await expect(page.getByTestId("key-E")).toContainText(code);
+  await expect(page.getByTestId("other-keys")).toContainText(`K${code}`);
+  await expect(page.getByTestId("other-keys")).toContainText("SHIFT-⟨U+202E⟩");
+  const bad = page.getByTestId("macro").filter({ hasText: "Name a⟨U+202E⟩" });
+  await expect(bad.getByTestId("macro-name")).toHaveText(`Name ${code}`);
+  await expect(bad.getByTestId("macro-body")).toContainText(`/cast ${code}`);
+  await expect(bad.getByTestId("macro-copy")).toBeDisabled();
+  await expect(bad.getByTestId("macro-copy-refused")).toContainText("U+202E");
+  await expect(bad.getByTestId("macro-edit")).toHaveCount(0);
+  await expect(bad.getByTestId("macro-not-editable")).toBeVisible();
+  // A plain macro still copies and edits.
+  const plain = page.getByTestId("macro").filter({ hasText: "Plain" });
+  await expect(plain.getByTestId("macro-copy")).toBeEnabled();
+  await expect(plain.getByTestId("macro-edit")).toBeVisible();
+  // A key whose name holds a code is drawn but cannot be changed.
+  await page.getByTestId(`other-K${code}`).click();
+  await expect(page.getByTestId("key-not-editable")).toBeVisible();
+  const text = await page.locator("main").innerText();
+  expect(text).not.toMatch(/[\u202e\u0007]/);
+  // The reports this character lacks say so.
+  await expect(page.getByTestId("not-synced-binds-coach")).toBeVisible();
+  await expect(page.getByTestId("not-synced-macros-check").first()).toBeVisible();
+  await shot(page, "hostile", info.project.name);
+});
+
+test("a character with no keybinds reports says each is not synced", async ({ page }) => {
+  const res = await page.goto("/c/sandgraal-rizzen-first-sync/keybinds");
+  expect(res?.status()).toBe(200);
+  for (const kind of ["binds-list", "binds-coach", "macros-list"]) {
+    await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("Not synced yet");
+  }
+  const missing = await page.goto("/c/no-such-character/keybinds");
+  expect(missing?.status()).toBe(404);
+  const sheet = await page.goto("/c/no-such-character/keybinds/sheet");
+  expect(sheet?.status()).toBe(404);
+});
+
+test("copy the keys of another character into the changes", async ({ page }) => {
+  await page.route("https://wow.zamimg.com/**", (route) => route.abort());
+  await page.goto(REAL);
+  await page.getByTestId("copy-from").selectOption("constructed-keybinds");
+  await page.getByTestId("copy-keys-go").click();
+  await expect(page.getByTestId("copy-said")).toContainText("Copied");
+  await expect(page.getByTestId("copy-said")).toContainText("left as it is here");
+  await expect(page.getByTestId("change")).toHaveCount(1);
+  await expect(page.getByTestId("change-list")).toContainText("Bind I to ITEMTREE_OPEN");
+  await expect(page.getByTestId("command-apply")).toHaveText(
+    "wowlab binds coach --apply Sandgraal-Rizzen-keybinds.toml --character 1/Sandgraal-Rizzen",
+  );
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("proposal-download").click()]);
+  const text = readFileSync(await download.path(), "utf8");
+  expect(text).toContain('[[change]]\nop = "bind"\nkey = "I"\ncommand = "ITEMTREE_OPEN"');
+});
+
+test("a key bound to a command that is not synced is never swapped or unbound", async ({ page }) => {
+  await page.route("https://wow.zamimg.com/**", (route) => route.abort());
+  await page.goto(REAL);
+  // Q holds Action Bar 2 button 1; 1 holds Corruption, its command not synced.
+  await page.getByTestId("key-Q").click();
+  await page.getByTestId("swap").click();
+  await page.getByTestId("key-1").click();
+  await expect(page.getByTestId("keymap-said")).toContainText("cannot be swapped: 1 is bound, but this key's command isn't synced yet");
+  await expect(page.getByTestId("change")).toHaveCount(0);
+  await expect(page.getByTestId("changes-none")).toBeVisible();
+  // From 1's side: no swap, no unbind, and the reason.
+  await expect(page.getByTestId("key-unknown")).toContainText("this key's command isn't synced yet");
+  await expect(page.getByTestId("swap")).toBeDisabled();
+  await expect(page.getByTestId("unbind")).toBeDisabled();
+});

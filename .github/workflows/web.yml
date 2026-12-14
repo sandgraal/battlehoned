@@ -1,0 +1,142 @@
+name: Web
+
+# The web app under web/ (ADR-0051, M26-04): its own job. ADR-0051 makes
+# "Web: lint, typecheck, tests" a required check once it is green, so since
+# M26-20 it reports on every pull request, the way ci.yml's `quality` job
+# does on a docs-only one: the `changes` job below asks whether anything the
+# web app depends on changed (web/** or this file; the app reads nothing
+# outside web/, and the generated types' `--check` runs in ci.yml), and when
+# nothing did, the `web` job runs one genuinely successful step instead of
+# the build. There is deliberately no `on.pull_request.paths` filter: it
+# would stop the workflow from triggering, leaving a required check stuck at
+# "Expected". The `web` job carries `if: ${{ !cancelled() }}`, so a failure
+# of `changes` runs the full job rather than skipping it (a skipped required
+# job reports as passing), and a push to main always takes the full path.
+# tests/repo/test_web_check_always_reports.py pins all of it.
+#
+# Nothing is cached (M13-42, tests/repo/test_workflows_use_no_cache.py): no
+# setup-node, no actions/cache. Node is downloaded at an exact release and
+# checked against the sha256 in that release's SHASUMS256.txt; the npm
+# packages come from web/package-lock.json with their integrity hashes; and
+# Playwright's Chromium headless shell is downloaded fresh on every run, at
+# the build web/package-lock.json's @playwright/test names.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Whether anything the web app depends on changed. Narrows a pull request
+  # only: a push to main (already filtered by `on.push.paths`) and a manual
+  # run always take the full path. On a pull request the filter lists the
+  # changed files through the API, so it needs no checkout; that list stops
+  # at 3000 files without saying so, and a pull request that large always
+  # takes the full path too (M26-20 security review).
+  changes:
+    name: "Web: detect changes"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      web: ${{ github.event_name != 'pull_request' || steps.filter.outputs.web == 'true' || github.event.pull_request.changed_files >= 3000 }}
+    steps:
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        if: github.event_name == 'pull_request'
+        with:
+          filters: |
+            web:
+              - 'web/**'
+              - '.github/workflows/web.yml'
+
+  web:
+    name: "Web: lint, typecheck, tests"
+    needs: changes
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    env:
+      NODE_VERSION: 22.24.0
+      NODE_SHA256: d97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2
+      # The build and the smoke tests render from the constructed fixtures:
+      # no Supabase project is reachable from CI (ADR-0012).
+      NEXT_PUBLIC_SUPABASE_URL: ""
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ""
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Node
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -sSfL -o node.tar.xz \
+            "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz"
+          echo "${NODE_SHA256}  node.tar.xz" | sha256sum -c -
+          mkdir -p node
+          tar -xJf node.tar.xz -C node --strip-components=1
+          echo "$RUNNER_TEMP/node/bin" >> "$GITHUB_PATH"
+      - name: Node version
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
+        run: |
+          node --version
+          npm --version
+      - name: npm ci
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Typecheck
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
+        run: npx tsc --noEmit
+      - name: ESLint
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
+        run: npm run lint
+      # The copied-command quoting tests (M26-19) run each command through
+      # bash, zsh and PowerShell, and fail under CI when one is missing.
+      # ubuntu-latest ships bash and PowerShell 7 (pwsh); zsh comes from the
+      # image's Ubuntu archive.
+      - name: Shells for the quoting tests
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends zsh
+          bash --version | head -n 1
+          zsh --version
+          pwsh --version
+      - name: Unit tests (Vitest)
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
+        run: npx vitest run
+      - name: Build
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
+        run: npm run build
+      - name: Install Chromium headless shell for Playwright
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
+        run: |
+          echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/ms-playwright" >> "$GITHUB_ENV"
+          PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/ms-playwright" npx playwright install --only-shell chromium
+      - name: Smoke tests (Playwright, against next start)
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
+        run: npx playwright test
+      # Nothing the web app depends on changed: the check still reports, so
+      # it can be required without blocking every other pull request.
+      - name: No web change — build skipped
+        if: needs.changes.result == 'success' && needs.changes.outputs.web != 'true'
+        working-directory: ${{ runner.temp }}
+        run: echo "Nothing under web/ or in web.yml changed; the web build and tests are skipped."

@@ -152,7 +152,7 @@ jobs:
           persist-credentials: false
       # uv and the install run on a docs-only PR too: its bidi step below
       # needs pytest (M16-89).
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: false
@@ -209,6 +209,12 @@ jobs:
       - name: Generate a decimal-comma locale (serializer determinism graders)
         if: needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true'
         run: sudo locale-gen de_DE.UTF-8
+      # The site's migration test (tests/web/test_sync_migration.py, M26-05)
+      # applies web/supabase/migrations to this image and skips without it;
+      # tests never pull. The digest here and the test's IMAGE must match.
+      - name: Pull the Postgres image for the migration test
+        if: needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true'
+        run: docker pull postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
       # The parallel pass (M13-18): everything not `serial` across the
       # runner's cores. A command-line -m replaces the one in addopts, so it
       # keeps `not live`.
@@ -263,7 +269,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true'
         with:
           version: ${{ env.UV_VERSION }}
@@ -292,7 +298,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: false

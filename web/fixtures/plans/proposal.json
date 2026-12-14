@@ -1,0 +1,28 @@
+{
+  "kind": "proposal",
+  "body": {
+    "character": "1/Sandgraal-Rizzen",
+    "changes": [
+      {
+        "op": "bind",
+        "key": "SHIFT-2",
+        "command": "ACTIONBUTTON7"
+      },
+      {
+        "op": "unbind",
+        "key": "NUMPADPLUS"
+      },
+      {
+        "op": "macro add",
+        "scope": "character",
+        "name": "Bolt",
+        "body": "#showtooltip\n/cast Shadow Bolt\n/say \"Bolt!\""
+      },
+      {
+        "op": "macro remove",
+        "scope": "account",
+        "id": "0000000000000001"
+      }
+    ]
+  }
+}

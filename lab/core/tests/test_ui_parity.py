@@ -108,6 +108,8 @@ EXCLUDED: Mapping[tuple[str, ...], str] = {
     # is set only in a terminal; `wowlab mcp` itself is no leaf.
     ("mcp", "allow"): "what wowlab mcp may hand your Claude Code is set in a terminal only",
     ("mcp", "deny"): "what wowlab mcp may hand your Claude Code is set in a terminal only",
+    # M26-16: a plan queued on the site is shown and confirmed in a terminal.
+    ("sync", "apply"): "a plan from the site is confirmed in a terminal, not from a page",
 }
 """Leaves excluded for a reason other than `--yes`. A new entry needs its
 reason written here and in the server, and nothing else."""

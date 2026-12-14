@@ -1,0 +1,31 @@
+{
+  "type": "report",
+  "kind": "addons usage",
+  "character": {
+    "name": "Labcharb",
+    "realm": "Labrealmf",
+    "region": "us"
+  },
+  "schema_version": "49a95c5d04a16b11",
+  "synced_at": "2026-12-14T00:08:00Z",
+  "body": {
+    "flavor_folder": "_classic_beta_",
+    "usage": {
+      "character": null,
+      "on": false,
+      "cpu": null,
+      "cpu_absent": null,
+      "first_at": null,
+      "last_at": null,
+      "samples": 0,
+      "dormant": null,
+      "addons": [],
+      "files_read": 2,
+      "files_not_read": 0
+    },
+    "notes": [
+      "WowLab, the Lab's own addon, samples each loaded addon's memory once a minute out of combat while you have it on (/wowlab resources on in the game; off by default), and keeps the last 60 samples of the session in the character's saved data. Addons are ranked by memory at the last sample.",
+      "CPU time is sampled only when the game's scriptProfile setting is on, which WowLab never turns on: type /console scriptProfile 1 and then /reload. WowLab reads the setting once a session, at its first sample. scriptProfile costs frame rate while on; turn it off with /console scriptProfile 0 and a /reload. Each memory sample may cause a brief stutter (not yet confirmed)."
+    ]
+  }
+}

@@ -1,0 +1,454 @@
+/* Practice, economy, desired state and backups (M26-15).
+   Chart colours are custom properties set with light-dark(), so a chart
+   follows the colour scheme the page is drawn in (the site is dark today;
+   print and a light scheme get the light values), with a plain value first
+   for a browser without light-dark(). Forced colours use system colours. */
+
+.practice-page {
+  --chart-line: #f1d58a;
+  --chart-line: light-dark(#7a5a12, #f1d58a);
+  --chart-dot: #d6b25e;
+  --chart-dot: light-dark(#5a4310, #d6b25e);
+  --chart-goal: #5fcf80;
+  --chart-goal: light-dark(#1f7a3d, #5fcf80);
+  --chart-axis: #3a4256;
+  --chart-axis: light-dark(#b9b2a0, #3a4256);
+  --chart-tick: #9aa0ad;
+  --chart-tick: light-dark(#5b5f69, #9aa0ad);
+  --chart-high: rgba(154, 160, 173, 0.6);
+  --chart-high: light-dark(rgba(80, 84, 94, 0.45), rgba(154, 160, 173, 0.6));
+  --move-up: #5fcf80;
+  --move-up: light-dark(#1f7a3d, #5fcf80);
+  --move-down: #e0625a;
+  --move-down: light-dark(#a8322b, #e0625a);
+  display: grid;
+  gap: 18px;
+}
+
+/* A grid item may shrink below its content, so a wide table scrolls in its box. */
+.practice-page > * {
+  min-width: 0;
+}
+
+.sub-head h1 {
+  margin-bottom: 0.3em;
+}
+
+.sub-name {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.sr-only,
+.sr-caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+/* ─── charts ─────────────────────────────────────────────────────────── */
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.chart {
+  margin: 0;
+}
+
+.chart-caption {
+  font-size: 0.9rem;
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 180px;
+  overflow: visible;
+}
+
+.chart-axis {
+  fill: none;
+  stroke: var(--chart-axis);
+  stroke-width: 1;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--chart-line);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-dot {
+  fill: var(--chart-dot);
+  stroke: var(--bg);
+  stroke-width: 1.5;
+}
+
+.chart-goal {
+  fill: none;
+  stroke: var(--chart-goal);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-tick {
+  fill: var(--chart-tick);
+  font-size: 10px;
+  font-family: var(--mono);
+}
+
+.chart-tick-end {
+  text-anchor: end;
+}
+
+.chart-key {
+  margin: 4px 0 0;
+}
+
+.key-goal,
+.key-low,
+.key-high,
+.key-move {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  vertical-align: middle;
+  margin: 0 4px 0 8px;
+}
+
+.key-goal {
+  border-top: 2px dashed var(--chart-goal);
+}
+
+.key-low {
+  border-top: 2px solid var(--chart-line);
+}
+
+.key-high {
+  border-top: 2px solid var(--chart-high);
+}
+
+.key-move {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--move-up);
+  box-shadow: 10px 0 0 var(--move-down);
+  margin-right: 14px;
+}
+
+.sparkline {
+  display: block;
+  width: 160px;
+  max-width: 45vw;
+  height: 44px;
+  flex: none;
+}
+
+.spark-low {
+  fill: none;
+  stroke: var(--chart-line);
+  stroke-width: 2;
+}
+
+.spark-high {
+  fill: none;
+  stroke: var(--chart-high);
+  stroke-width: 1.25;
+}
+
+.spark-up {
+  fill: var(--move-up);
+}
+
+.spark-down {
+  fill: var(--move-down);
+}
+
+/* ─── practice ───────────────────────────────────────────────────────── */
+
+.practice-table td {
+  white-space: nowrap;
+}
+
+.practice-table th.num {
+  white-space: normal;
+  min-width: 7em;
+  max-width: 11em;
+}
+
+.goal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.goal {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  overflow-wrap: anywhere;
+}
+
+.goal-mark {
+  flex: none;
+  width: 1.4em;
+  text-align: center;
+  font-weight: 700;
+}
+
+.goal-met .goal-mark {
+  color: var(--move-up);
+}
+
+.goal-missed .goal-mark {
+  color: var(--move-down);
+}
+
+.goal-latest {
+  display: block;
+}
+
+.season-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.season-panel {
+  margin: 0;
+}
+
+.season-panel h3 {
+  margin-top: 0;
+}
+
+/* ─── economy ────────────────────────────────────────────────────────── */
+
+.move {
+  font-size: 0.85em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.move-up {
+  color: var(--move-up);
+}
+
+.move-down {
+  color: var(--move-down);
+}
+
+.move-list,
+.price-list,
+.drift-list,
+.snap-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.move-list li,
+.drift-list li {
+  overflow-wrap: anywhere;
+}
+
+.drift-list {
+  gap: 6px;
+  padding-left: 1.1em;
+  list-style: disc;
+}
+
+.market-book {
+  margin-top: 18px;
+}
+
+.price-item {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.price-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.price-name {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.price-line {
+  margin: 4px 0;
+}
+
+.price-days summary,
+.snap-more summary,
+.report-notes summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.report-notes {
+  margin-top: 14px;
+}
+
+.report-notes li {
+  overflow-wrap: anywhere;
+  margin-bottom: 4px;
+}
+
+/* ─── desired state ──────────────────────────────────────────────────── */
+
+.status-card {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--muted);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+
+.status-card p {
+  margin: 0.25em 0;
+}
+
+.status-title {
+  font-weight: 600;
+}
+
+.status-ok {
+  border-left-color: var(--move-up);
+}
+
+.status-warn {
+  border-left-color: var(--provisional);
+}
+
+.state-file {
+  margin-top: 14px;
+  overflow-wrap: anywhere;
+}
+
+.state-file h4 {
+  margin: 10px 0 4px;
+  font-size: 0.95rem;
+}
+
+.state-notes {
+  padding-left: 1.1em;
+}
+
+/* ─── backups ────────────────────────────────────────────────────────── */
+
+.snap {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+}
+
+.snap-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.snap-meta {
+  margin: 4px 0 8px;
+}
+
+.snap-cmd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.snap-cmd code {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 520px) {
+  .facts {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .practice-page {
+    color-scheme: light;
+  }
+}
+
+@media (forced-colors: active) {
+  .chart-line,
+  .spark-low,
+  .chart-axis {
+    stroke: CanvasText;
+  }
+
+  .chart-goal,
+  .spark-high {
+    stroke: GrayText;
+  }
+
+  .chart-dot,
+  .spark-move {
+    fill: Highlight;
+  }
+
+  .chart-tick {
+    fill: CanvasText;
+  }
+}
+
+.price-days td,
+.price-days th {
+  white-space: nowrap;
+}

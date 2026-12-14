@@ -1,0 +1,555 @@
+{
+  "type": "report",
+  "kind": "addons scan",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "114989166da77fec",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "flavor_folder": "_forever_",
+    "scan": {
+      "addons": [
+        {
+          "name": "Auctionator",
+          "files_scanned": 0,
+          "bytes_scanned": 0,
+          "counts": {
+            "toc_file_missing": 16
+          },
+          "flags": [
+            {
+              "kind": "toc_file_missing",
+              "file": "Auctionator.toc",
+              "line": 28,
+              "detail": "names Libs\\Manifest.xml, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Auctionator.toc",
+              "line": 29,
+              "detail": "names Libs_ModernAH\\Manifest.xml, which is not in the folder (a line loaded only when [AllowLoadGameType cata, mists, mainline])"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Auctionator.toc",
+              "line": 31,
+              "detail": "names Patches\\TaintLess.xml, which is not in the folder (a line loaded only when [AllowLoadGameType vanilla, tbc, wrath])"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Auctionator.toc",
+              "line": 33,
+              "detail": "names Locales\\Manifest.xml, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Auctionator.toc",
+              "line": 35,
+              "detail": "names Imports_ModernAH\\Manifest.xml, which is not in the folder (a line loaded only when [AllowLoadGameType cata, mists, mainline])"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Auctionator.toc",
+              "line": 36,
+              "detail": "names Assets_ModernAH.xml, which is not in the folder (a line loaded only when [AllowLoadGameType cata, mists, mainline])"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Auctionator.toc",
+              "line": 38,
+              "detail": "names Assets_LegacyAH.xml, which is not in the folder (a line loaded only when [AllowLoadGameType vanilla, tbc, wrath])"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Auctionator.toc",
+              "line": 39,
+              "detail": "names Imports_LegacyAH\\Manifest.xml, which is not in the folder (a line loaded only when [AllowLoadGameType vanilla, tbc, wrath])"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Auctionator.toc",
+              "line": 41,
+              "detail": "names Source\\Manifest.xml, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Auctionator.toc",
+              "line": 42,
+              "detail": "names Source_Mainline\\Manifest.xml, which is not in the folder (a line loaded only when [AllowLoadGameType mainline])"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Auctionator.toc",
+              "line": 43,
+              "detail": "names Source_Classic\\Manifest.xml, which is not in the folder (a line loaded only when [AllowLoadGameType classic])"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Auctionator.toc",
+              "line": 44,
+              "detail": "names Source_ModernAH\\Manifest.xml, which is not in the folder (a line loaded only when [AllowLoadGameType cata, mists, mainline])"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Auctionator.toc",
+              "line": 46,
+              "detail": "names Source_Vanilla\\Manifest.xml, which is not in the folder (a line loaded only when [AllowLoadGameType vanilla, tbc, wrath])"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Auctionator.toc",
+              "line": 47,
+              "detail": "names Data_Vanilla\\Suffixes.lua, which is not in the folder (a line loaded only when [AllowLoadGameType vanilla, tbc, wrath])"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Auctionator.toc",
+              "line": 48,
+              "detail": "names Source_LegacyAH\\Manifest.xml, which is not in the folder (a line loaded only when [AllowLoadGameType vanilla, tbc, wrath])"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Auctionator.toc",
+              "line": 50,
+              "detail": "names Source_TBC\\Constants\\Main.lua, which is not in the folder (a line loaded only when [AllowLoadGameType tbc, wrath])"
+            }
+          ],
+          "not_scanned": [],
+          "walk_incomplete": false
+        },
+        {
+          "name": "Baganator",
+          "files_scanned": 0,
+          "bytes_scanned": 0,
+          "counts": {
+            "toc_file_missing": 149
+          },
+          "flags": [
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 24,
+              "detail": "names Locales.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 26,
+              "detail": "names Core\\Objects.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 27,
+              "detail": "names Core\\Locales.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 28,
+              "detail": "names Core\\Constants.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 29,
+              "detail": "names Core\\Config.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 30,
+              "detail": "names Core\\Utilities.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 31,
+              "detail": "names Core\\SlashCmd.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 32,
+              "detail": "names Core\\Welcome.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 33,
+              "detail": "names Core\\Dialogs.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 34,
+              "detail": "names Core\\Initialize.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 36,
+              "detail": "names Skins\\Utilities.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 37,
+              "detail": "names Skins\\Initialize.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 38,
+              "detail": "names Skins\\Blizzard.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 39,
+              "detail": "names Skins\\BlizzardBlack.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 40,
+              "detail": "names Skins\\Dark.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 41,
+              "detail": "names Skins\\ElvUI.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 42,
+              "detail": "names Skins\\GW2.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 43,
+              "detail": "names Skins\\NDui.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 44,
+              "detail": "names Skins\\EllesmereUI.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 46,
+              "detail": "names Sorting\\BagUsageChecks.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 47,
+              "detail": "names Sorting\\ItemFields.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 48,
+              "detail": "names Sorting\\Order.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 49,
+              "detail": "names Sorting\\OrderBags.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 50,
+              "detail": "names Sorting\\CombineStacks.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 51,
+              "detail": "names Sorting\\ModeCheck.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 53,
+              "detail": "names Transfers\\Utilities.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 54,
+              "detail": "names Transfers\\FromBagsToBags.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 55,
+              "detail": "names Transfers\\FromGuildToBags.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 56,
+              "detail": "names Transfers\\FromBagsToGuild.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 57,
+              "detail": "names Transfers\\AddToMail.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 58,
+              "detail": "names Transfers\\VendorItems.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 59,
+              "detail": "names Transfers\\AddToTrade.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 61,
+              "detail": "names ItemViewCommon\\Utilities.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 62,
+              "detail": "names ItemViewCommon\\Search.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 63,
+              "detail": "names ItemViewCommon\\Search.xml, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 64,
+              "detail": "names ItemViewCommon\\ItemButton.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 65,
+              "detail": "names ItemViewCommon\\ItemButton.xml, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 66,
+              "detail": "names ItemViewCommon\\Pools.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 67,
+              "detail": "names ItemViewCommon\\ContainerSlots.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 68,
+              "detail": "names ItemViewCommon\\BankContainerTabSlots.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 69,
+              "detail": "names ItemViewCommon\\ContainerSlots.xml, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 70,
+              "detail": "names ItemViewCommon\\Components.xml, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 71,
+              "detail": "names ItemViewCommon\\Layouts.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 72,
+              "detail": "names ItemViewCommon\\Layouts.xml, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 73,
+              "detail": "names ItemViewCommon\\EquipmentSetInfo.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 74,
+              "detail": "names ItemViewCommon\\MoneyDisplay.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 75,
+              "detail": "names ItemViewCommon\\CharacterSelect.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 76,
+              "detail": "names ItemViewCommon\\CharacterSelect.xml, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 77,
+              "detail": "names ItemViewCommon\\CurrencyBar.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "Baganator.toc",
+              "line": 78,
+              "detail": "names ItemViewCommon\\CurrencyBar.xml, which is not in the folder"
+            }
+          ],
+          "not_scanned": [],
+          "walk_incomplete": false
+        },
+        {
+          "name": "BanterBlocker",
+          "files_scanned": 0,
+          "bytes_scanned": 0,
+          "counts": {
+            "toc_file_missing": 12
+          },
+          "flags": [
+            {
+              "kind": "toc_file_missing",
+              "file": "BanterBlocker.toc",
+              "line": 10,
+              "detail": "names UserLists.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "BanterBlocker.toc",
+              "line": 11,
+              "detail": "names Defaults.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "BanterBlocker.toc",
+              "line": 12,
+              "detail": "names Engine.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "BanterBlocker.toc",
+              "line": 13,
+              "detail": "names Stats.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "BanterBlocker.toc",
+              "line": 14,
+              "detail": "names BanterBlocker.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "BanterBlocker.toc",
+              "line": 15,
+              "detail": "names Options.lua, which is not in the folder"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "BanterBlocker_Mainline.toc",
+              "line": 10,
+              "detail": "names UserLists.lua, which is not in the folder (this TOC is for the game type Mainline)"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "BanterBlocker_Mainline.toc",
+              "line": 11,
+              "detail": "names Defaults.lua, which is not in the folder (this TOC is for the game type Mainline)"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "BanterBlocker_Mainline.toc",
+              "line": 12,
+              "detail": "names Engine.lua, which is not in the folder (this TOC is for the game type Mainline)"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "BanterBlocker_Mainline.toc",
+              "line": 13,
+              "detail": "names Stats.lua, which is not in the folder (this TOC is for the game type Mainline)"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "BanterBlocker_Mainline.toc",
+              "line": 14,
+              "detail": "names BanterBlocker.lua, which is not in the folder (this TOC is for the game type Mainline)"
+            },
+            {
+              "kind": "toc_file_missing",
+              "file": "BanterBlocker_Mainline.toc",
+              "line": 15,
+              "detail": "names Options.lua, which is not in the folder (this TOC is for the game type Mainline)"
+            }
+          ],
+          "not_scanned": [],
+          "walk_incomplete": false
+        },
+        {
+          "name": "Questie",
+          "files_scanned": 0,
+          "bytes_scanned": 0,
+          "counts": {
+            "toc_file_missing": 1
+          },
+          "flags": [
+            {
+              "kind": "toc_file_missing",
+              "file": "Questie.toc",
+              "line": 4,
+              "detail": "names Questie.lua, which is not in the folder"
+            }
+          ],
+          "not_scanned": [],
+          "walk_incomplete": false
+        }
+      ],
+      "api": {
+        "state": "not_read",
+        "version": null,
+        "namespaces": 0,
+        "functions": 0,
+        "files": 0,
+        "unread_files": 0,
+        "reason": "the flavor folder '_forever_' has neither a client bundle (.app) nor an executable (.exe), so which root blocks this client loads cannot be said"
+      }
+    },
+    "notes": [
+      "Calls were not checked against the game's API documentation: wowlab could not read it from this game version's own files (--json says why).",
+      "A flag says what is in an addon's code, not that it is wrong: libraries build code from text on purpose, packed data is normal in a database addon, and many addons set a global or two by design.",
+      "Only the addons' .lua files are read, as text; nothing in them is run. Every .lua file in an addon's folder is read, whether or not the addon loads it. XML files are not read: their scripts, the files their <Include> and <Script> lines name, and the globals they or Bindings.xml name, so code that sets a global the XML relies on is flagged although the XML needs it. A function handed to a timer or an OnUpdate script by its name, rather than written in place, is not followed.",
+      "Calls such as C_Something.Function() are checked against the API documentation inside this game version's own files. A call is flagged although it works when the game's own interface code adds the function (it is not documented), when another addon or a library the addon carries adds it, or when the code runs only on another game version (behind a version check)."
+    ]
+  }
+}

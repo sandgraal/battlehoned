@@ -28,7 +28,7 @@ The local `wowlab ui` is frozen at the M25 release.
    - events at range;
    - size per hour;
    - whether match boundaries can be found.
-   **Go/no-go:** a recap within 60 seconds of the match ending, in 3 of 3 matches.
+   **Go/no-go (amended 2026-12-13 after the first spike):** a provisional recap within about 60 s of the scoreboard, and the final one within about 5 minutes. First results: [M26-01-combat-log-spike-2026-12-13.md](M26-01-combat-log-spike-2026-12-13.md). Still to measure: Windows, arenas and world PvP.
 2. **M26-02, Blizzard API spike:** what the profile, equipment, talents, media and PvP endpoints return for Forever, and whether `/profile/user/wow` lists Forever characters. Recorded as fixtures with a provenance row.
 3. **M26-03, the Windows suite green again,** and a companion build that runs from a double-click.
 4. **Owner:** choose the site's name, then register the domain and the Battle.net client.

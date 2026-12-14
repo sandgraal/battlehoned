@@ -25,6 +25,7 @@ it), *refused* (with the reason), or *not offered*.
 | `undo` | `--yes` (the plan and Confirm), `--expect` (the plan and Confirm), `--json` (always given) | Characters > All characters > Install the wowlab addon (a dialog on the roster: plan, Install, Undo); Backups > Undo the last change… (opens its form) |
 | `lookup` | `QUERY`, `--kind`, `--limit`, `--fetch`, `--root`, `--flavor`, `--json` (always given), `--notes` | Characters > Look up > Search |
 | `ui` | none | Command line only: the UI itself |
+| `recap` | `--last`, `--match`, `--account`, `--root`, `--flavor`, `--json` (always given), `--notes` | Commands form only: the battleground recap is for the site that replaces wowlab ui, which gets no new panels; the Live view shows the latest match from live recap |
 | `install show` | `--root`, `--json` (always given) | Characters > All characters > Install the wowlab addon (a dialog on the roster: plan, Install, Undo); Advanced > Explorer > Preview |
 | `filemap gaps` | `--root`, `--json` (always given) | Advanced > Gaps > Gaps |
 | `sv list` | `--account`, `--character`, `--orphans`, `--unreadable`, `--root`, `--flavor`, `--json` (always given), `--notes` | Addons > Issues; Addons > Your addons: Save a copy, Save a copy of all addons |
@@ -46,6 +47,8 @@ it), *refused* (with the reason), or *not offered*.
 | `addons enable` | `ADDON`, `--character`, `--expect` (the plan and Confirm), `--account`, `--yes` (the plan and Confirm), `--root`, `--flavor`, `--json` (always given) | Addons > Your addons: On or off… (a row's, or an issue's), the character, Show the plan, Confirm |
 | `addons updates` | `FOLDERS`, `--all`, `--repo`, `--root`, `--flavor`, `--json` (always given), `--notes` | Addons > Your addons: Update… (asks GitHub), a release or Pin it / Unpin it, Show the plan, Confirm |
 | `addons crashes` | `--root`, `--flavor`, `--json` (always given), `--notes`, `--lines` | Addons > Crashes; Advanced > Explorer > Preview |
+| `addons errors` | `--root`, `--flavor`, `--json` (always given), `--notes` | Addons > Errors and resource use |
+| `addons usage` | `--root`, `--flavor`, `--json` (always given), `--notes` | Addons > Errors and resource use |
 | `addons install` | `ADDON`, `--repo`, `--tag`, `--asset`, `--file` (refused: from the UI an addon's archive comes from GitHub, never a file's path), `--expect` (the plan and Confirm), `--yes` (the plan and Confirm), `--root`, `--flavor`, `--json` (always given) | Addons > Your addons: Update… (asks GitHub), a release or Pin it / Unpin it, Show the plan, Confirm |
 | `addons update` | `FOLDERS`, `--all`, `--expect` (the plan and Confirm), `--yes` (the plan and Confirm), `--root`, `--flavor`, `--json` (always given) | Addons > Your addons: Update all…, Show the plan, Confirm |
 | `addons pin` | `ADDON`, `--off`, `--root`, `--flavor`, `--json` (always given) | Addons > Your addons: Update… (asks GitHub), a release or Pin it / Unpin it, Show the plan, Confirm |
@@ -158,6 +161,14 @@ it), *refused* (with the reason), or *not offered*.
 | `mcp deny` | `WHAT` | Command line only: what wowlab mcp may hand your Claude Code is set in a terminal only |
 | `state import` | `--character`, `--account`, `--out` (refused: from the UI the file goes only to its default place in wowlab's data folder), `--replace` (refused: from the UI a desired-state file already there is never written over), `--root`, `--flavor`, `--json` (always given), `--notes` | Commands form only: the Characters home shows what differs from your desired-state files; keeping a character's settings as one is the form's, to wowlab's data folder only |
 | `state plan` | `--file` (refused: from the UI only the files in wowlab's data folder are planned), `--character`, `--root`, `--flavor`, `--json` (always given), `--notes` | Characters > All characters > Desired state (status card: what differs from your desired-state files) |
+| `sync config` | `--url`, `--key`, `--json` (always given) | Commands form only: syncing with the companion site has no panel; wowlab ui gets fixes only |
+| `sync login` | `CODE`, `--json` (always given) | Commands form only: syncing with the companion site has no panel; wowlab ui gets fixes only |
+| `sync logout` | `--json` (always given) | Commands form only: syncing with the companion site has no panel; wowlab ui gets fixes only |
+| `sync scopes` | `--character`, `--account`, `--on`, `--off`, `--root`, `--flavor`, `--json` (always given) | Commands form only: syncing with the companion site has no panel; wowlab ui gets fixes only |
+| `sync pause` | `--json` (always given) | Commands form only: syncing with the companion site has no panel; wowlab ui gets fixes only |
+| `sync resume` | `--json` (always given) | Commands form only: syncing with the companion site has no panel; wowlab ui gets fixes only |
+| `sync log` | `--last`, `--json` (always given) | Commands form only: syncing with the companion site has no panel; wowlab ui gets fixes only |
+| `sync apply` | `--account`, `--root`, `--flavor` | Command line only: a plan from the site is confirmed in a terminal, not from a page |
 
 ## Controls
 
@@ -249,6 +260,7 @@ command's form in Advanced > Commands and runs nothing until the player asks.
 | Addons | Your addons: Scan the addons (a status chip per addon, the flags in its detail) | `Scan the addons` | `addons scan` |
 | Addons | Where they came from | `sources` | `addons list` |
 | Addons | Crashes | `crashes` | `addons crashes` |
+| Addons | Errors and resource use | `runtime` | `addons errors`, `addons usage` |
 | Addons | Share strings: What is this? | `share-show` | `share show` |
 | Addons | Share strings: Compare with another string | `share-diff` | `share diff` |
 | Addons | Share strings: Compare with my game settings | `share-config` | `share diff` |
@@ -260,4 +272,4 @@ command's form in Advanced > Commands and runs nothing until the player asks.
 | Advanced > Explorer | Preview | `explain-preview` | `install show`, `cvar list`, `sv dump`, `binds list`, `macros list`, `addons list`, `addons check`, `addons crashes`, `log tail` |
 | Advanced > Gaps | Gaps | `gaps-view` | `filemap gaps` |
 | Advanced > Looks | Write the looks page | `looks-write` | `looks page` |
-| Advanced | Commands | `commands` | every command not marked *Command line only* (127) |
+| Advanced | Commands | `commands` | every command not marked *Command line only* (137) |

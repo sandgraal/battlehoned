@@ -225,7 +225,8 @@ make test-fast     # local loop, ~10 min: no review/ probes, no serial pass; not
 make test-clean    # remove finished pytest temp dirs and .pytest_cache, prune the uv cache; never while tests run
 make test-parser   # parser fixtures + round-trip (run on any parser change)
 make hooks-test    # harness hooks under 3.12 and 3.9
-make ci            # lint, lint-lua, test, hooks-test-py39
+make ci            # lint, lint-lua, test, hooks-test-py39, web (web needs Node 22, ADR-0051)
+make web           # the web app's checks: tsc, lint, vitest, build, playwright (ADR-0051)
 uv run wowlab --version
 ```
 

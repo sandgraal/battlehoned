@@ -922,7 +922,13 @@ ns.On("PLAYER_LOGOUT", function()
     end
     -- Nothing is gathered in combat: a logout or /reload in combat writes
     -- what the session's earlier passes gathered. Out of combat only what
-    -- gatherAtLogout allows (M20-17).
+    -- gatherAtLogout allows (M20-17). One exception (M25-23, ADR-0047): the
+    -- addon-error queue fills in combat too, and Diagnostics.lua drains it
+    -- at loading screens, at the end of a fight and at logout, in combat or
+    -- not, reading no game state. Its logout drain is the errors section's
+    -- own PLAYER_LOGOUT handler, which runs after this one (this one is
+    -- registered when Core.lua loads, the section's at ADDON_LOADED) and
+    -- adds to the same table this write put into WowLabCharDB.
     if not inCombat then
         gatherAtLogout()
     end
@@ -1079,6 +1085,19 @@ SlashCmdList.WOWLAB = function(message)
             return
         end
         combatLogCommand(key, extra)
+    elseif command == "errors" or command == "resources" then
+        -- Addon errors and resource use (Diagnostics.lua, M25-23).
+        if not ns.probe then
+            say("not loaded yet.")
+            return
+        end
+        if command == "errors" then
+            ns.ErrorsCommand(key)
+        elseif ns.ResourcesCommand(key) then
+            -- Turned on: its timer is asked for now, out of combat only
+            -- (wake's guard); in combat, when the fight ends.
+            wake("resources", "PLAYER_REGEN_ENABLED")
+        end
     elseif command == "crew" then
         -- The crew book (Crew.lua), handed the whole typed text: a name and a
         -- note are not lowercased.
@@ -1091,6 +1110,11 @@ SlashCmdList.WOWLAB = function(message)
             "/wowlab combatlog on|off  switches WowLab's automatic combat log (on in the open world, battlegrounds and "
                 .. "arenas; off in dungeons, raids, a raid group outside a battleground, and when idle outside one), "
                 .. "at once; /wowlab combatlog  its state."
+        )
+        say("/wowlab errors on|off|clear  keeps the Lua errors addons raise (on by default); /wowlab errors  its state.")
+        say(
+            "/wowlab resources on|off  samples each addon's memory, and CPU where scriptProfile is 1, once a minute "
+                .. "out of combat (off by default); /wowlab resources  its state."
         )
         say("/wowlab crew  the crew book of players you group with: off until you turn it on.")
     end

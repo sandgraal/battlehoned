@@ -1,0 +1,75 @@
+{
+  "type": "report",
+  "kind": "addons crashes",
+  "character": {
+    "name": "Labcharb",
+    "realm": "Labrealmf",
+    "region": "us"
+  },
+  "schema_version": "8a4380df36dfbba9",
+  "synced_at": "2026-12-14T00:08:00Z",
+  "body": {
+    "flavor_folder": "_classic_beta_",
+    "crashes": {
+      "folder": "Errors",
+      "folder_state": "read",
+      "folder_detail": null,
+      "reports": [
+        {
+          "file": "2026-11-20_11.50.20_Crash_43169.txt",
+          "marker": "Crash",
+          "time": "2026-11-20T11:50:20",
+          "name_process_id": 43169,
+          "size": 338,
+          "state": "read",
+          "detail": null,
+          "text": {
+            "bom": false,
+            "app": "World of Warcraft.app",
+            "exception": "SIGTERM [HANG]: Terminated",
+            "process_id": 43169,
+            "thread_id": 259,
+            "issue_type": "Exception",
+            "lines": 8,
+            "unclassified": 0,
+            "tail_lines": 0
+          },
+          "body": null,
+          "body_left_out": false
+        },
+        {
+          "file": "2026-11-20_11.17.07_Crash_25640.txt",
+          "marker": "Crash",
+          "time": "2026-11-20T11:17:07",
+          "name_process_id": 25640,
+          "size": 338,
+          "state": "read",
+          "detail": null,
+          "text": {
+            "bom": false,
+            "app": "World of Warcraft.app",
+            "exception": "SIGTERM [HANG]: Terminated",
+            "process_id": 25640,
+            "thread_id": 259,
+            "issue_type": "Exception",
+            "lines": 8,
+            "unclassified": 0,
+            "tail_lines": 0
+          },
+          "body": null,
+          "body_left_out": false
+        }
+      ],
+      "left_out": 0,
+      "not_read": 0,
+      "body_left_out": 0,
+      "other_files": [],
+      "other_left_out": 0
+    },
+    "notes": [
+      "The game writes a report into Errors/ in its game version's folder when it stops abnormally; a crash may not always leave one. The reports seen so far are of the game stopped while it marked itself as hung (an exception of SIGTERM [HANG]). Each line here is one report: the time in its file name, which is your computer's local time, what stopped the game, and the game's process number.",
+      "The reports wowlab has seen so far name no addon, so a crash is not tied to an addon here. A report of another kind may hold more than these lines; wowlab keeps every line of it and shows the ones it knows.",
+      "A report names the folder the game runs from, which can hold your computer's login name; take care where you share one. wowlab only reads these files."
+    ]
+  }
+}
