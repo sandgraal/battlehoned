@@ -5,12 +5,21 @@
 #
 # It is every test that reads `web/`, `.claude/`, AGENTS.md or CLAUDE.md.
 # tests/repo/test_narrow_ci.py scans the test folders and fails when a test
-# outside this list starts reading one of them, or a listed file stops.
+# outside this list starts reading one of them, or a listed file stops. Only
+# test_*.py files are listed (pytest collects nothing from a helper): a test
+# that imports a module that reads those paths, a sibling helper or a scripts/
+# module, counts as a reader, at any depth.
+#
+# Limits of the scan: it sees string constants in the code (`web`, `web/x`,
+# `./web`, `../.claude/y`, the parts of an f-string), and imports by module
+# name. A path built from pieces (`"we" + "b"`), read from the environment, or
+# reached through a module in wowlab_core is not seen; review catches those.
 tests/repo
 tests/harness
 tests/scripts
 tests/web
 # Outside those folders (found by that scan):
+lab/core/tests/review/test_cr_m26_07_matches_dropped_without_unit_name_in_newest_logs.py
 lab/core/tests/review/test_m26_13_copy_keys_offers_unlisted_action_buttons.py
 lab/core/tests/review/test_m26_13_web_check_command_names_the_character.py
 lab/core/tests/test_cli_sync.py

@@ -89,7 +89,7 @@ jobs:
       # outputs.
       addon_probes: ${{ github.event_name != 'pull_request' || steps.filter.outputs.addon_probes == 'true' }}
       # A pull request with no Python surface (ADR-0052 decision 1, M26-33):
-      # every changed file is under `.claude/`, `web/` or `docs/`, or is
+      # every changed file is under `.claude/` or `web/`, is a Markdown file under `docs/`, or is
       # AGENTS.md or CLAUDE.md, and no doc a test reads changed. `quality` then
       # runs the lint and the narrow test set in .github/narrow-tests.txt, and
       # still reports SUCCESS under its name. The filter is an allow-list, so a
@@ -117,7 +117,7 @@ jobs:
               - '**'
               - '!.claude/**'
               - '!web/**'
-              - '!docs/**'
+              - '!docs/**/*.md'
               - '!AGENTS.md'
               - '!CLAUDE.md'
             doc_tests:
@@ -273,7 +273,7 @@ jobs:
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.no_python_surface == 'true'
         run: |
           mapfile -t narrow < <(grep -v -E '^[[:space:]]*(#|$)' .github/narrow-tests.txt)
-          uv run --frozen pytest -q -n auto --dist worksteal -m "not live and not serial" "${narrow[@]}"
+          uv run --frozen pytest -q -n auto --dist worksteal -m "not live and not serial" -- "${narrow[@]}"
       - name: wowlab --version
         if: needs.changes.result != 'success' || (needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.no_python_surface != 'true')
         run: uv run --frozen wowlab --version

@@ -2,7 +2,7 @@
 (ADR-0052 decision 1, M26-33).
 
 `ci.yml`'s `changes` job gives `no_python_surface` when a pull request touches
-only `.claude/`, `web/`, `docs/`, AGENTS.md and CLAUDE.md and no doc a test
+only `.claude/`, `web/`, `docs/**/*.md`, AGENTS.md and CLAUDE.md and no doc a test
 reads. `quality` then runs the lint and the tests in `.github/narrow-tests.txt`
 and reports SUCCESS under its own name. This pins:
 - the filter's paths, and that it is an allow-list;
@@ -36,7 +36,7 @@ PYTHON_SURFACE_FILTER = [
     "**",
     "!.claude/**",
     "!web/**",
-    "!docs/**",
+    "!docs/**/*.md",
     "!AGENTS.md",
     "!CLAUDE.md",
 ]
@@ -55,8 +55,26 @@ def _in_narrow_dir(rel: str) -> bool:
     return any(rel.startswith(d + "/") for d in _narrow_dirs())
 
 
+def _is_path_name(v: str) -> bool:
+    """A string constant that names one of the paths: `web`, `web/x`, `./web`,
+    `../.claude/hooks`, `/x/web/y` (a part of an f-string), `AGENTS.md`."""
+    if v in READ_NAMES:
+        return True
+    stripped = v
+    while stripped.startswith(("./", "../")):
+        stripped = stripped.split("/", 1)[1]
+    if stripped in READ_NAMES or stripped.startswith(("web/", ".claude/")):
+        return True
+    return any(m in v for m in ("/web/", "/.claude/")) or v.endswith(("/web", "/.claude"))
+
+
+def _tree(text: str) -> ast.Module:
+    return ast.parse(text)
+
+
 def _reads(text: str) -> bool:
-    tree = ast.parse(text)
+    """Whether this file's own code names one of the paths (not a docstring)."""
+    tree = _tree(text)
     docstrings = set()
     for node in ast.walk(tree):
         if (
@@ -66,26 +84,61 @@ def _reads(text: str) -> bool:
             and isinstance(node.body[0].value, ast.Constant)
         ):
             docstrings.add(id(node.body[0].value))
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Constant) and isinstance(node.value, str):
-            if id(node) in docstrings:
+    return any(
+        isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and id(node) not in docstrings
+        and _is_path_name(node.value)
+        for node in ast.walk(tree)
+    )
+
+
+def _imports(text: str) -> set[str]:
+    """Every module name this file imports, by its last dotted part and by
+    each name taken from a package (`from scripts import gen_x`)."""
+    names: set[str] = set()
+    for node in ast.walk(_tree(text)):
+        if isinstance(node, ast.Import):
+            names |= {a.name.rsplit(".", 1)[-1] for a in node.names}
+        elif isinstance(node, ast.ImportFrom):
+            if node.module:
+                names.add(node.module.rsplit(".", 1)[-1])
+            names |= {a.name for a in node.names}
+    return names
+
+
+def _sources() -> dict[str, str]:
+    """Every `.py` the tests can import from: the test folders and scripts/."""
+    out = {}
+    for folder in [*SCANNED, "scripts"]:
+        for source in sorted((ROOT / folder).rglob("*.py")):
+            if "fixtures" in source.parts or source == Path(__file__).resolve():
                 continue
-            v = node.value
-            if v in READ_NAMES or v.startswith(("web/", ".claude/")):
-                return True
-    return False
+            out[source.relative_to(ROOT).as_posix()] = source.read_text("utf-8")
+    return out
 
 
 def _readers() -> set[str]:
-    out = set()
-    for folder in SCANNED:
-        for source in sorted((ROOT / folder).rglob("*.py")):
-            rel = source.relative_to(ROOT).as_posix()
-            if "fixtures" in source.parts or source == Path(__file__).resolve():
+    """The test files (`test_*.py`) that read the paths: directly, or through
+    an imported module (a helper beside them, or a scripts/ module) that does,
+    followed to any depth. pytest collects only test files, so a helper is
+    never what the list names (M26-33 review)."""
+    sources = _sources()
+    by_stem: dict[str, list[str]] = {}
+    for rel in sources:
+        by_stem.setdefault(Path(rel).stem, []).append(rel)
+    flagged = {rel for rel, text in sources.items() if _reads(text)}
+    imports = {rel: _imports(text) for rel, text in sources.items()}
+    grew = True
+    while grew:
+        grew = False
+        for rel, names in imports.items():
+            if rel in flagged:
                 continue
-            if _reads(source.read_text("utf-8")):
-                out.add(rel)
-    return out
+            if any(m in flagged for n in names for m in by_stem.get(n, ())):
+                flagged.add(rel)
+                grew = True
+    return {r for r in flagged if Path(r).name.startswith("test_") and not r.startswith("scripts/")}
 
 
 def _workflow() -> dict:
@@ -120,6 +173,11 @@ def test_every_listed_path_exists_and_is_a_folder_or_a_reader() -> None:
     for entry in _list():
         path = ROOT / entry
         assert path.exists(), f"{entry} does not exist"
+        if path.is_file():
+            assert path.name.startswith("test_"), (
+                f"{entry} is not a test file, and pytest collects nothing from it: "
+                "list the test files that import it"
+            )
         if path.is_dir():
             assert entry in {"tests/repo", "tests/harness", "tests/scripts", "tests/web"}, entry
         else:
@@ -133,6 +191,10 @@ def test_the_scanner_reads_code_not_docstrings_constructed() -> None:
     assert _reads('P = ROOT / "web" / "x"')
     assert _reads('P = ROOT / ".claude" / "hooks"')
     assert _reads('P = ROOT / "AGENTS.md"')
+    assert _reads('P = f"{ROOT}/web/x"')
+    assert _reads('P = Path("./web")')
+    assert _reads('P = Path("../.claude/hooks")')
+    assert _reads('P = Path(__file__).parent / "../../web"')
     assert _reads('P = ROOT / "web/src/a.ts"')
     assert not _reads('"""Reads `web/` and `.claude/rules` and AGENTS.md."""\nx = 1')
     assert not _reads("# web/ and .claude/ in a comment\nx = 1")
@@ -144,6 +206,8 @@ def test_the_python_surface_filter_is_an_allow_list() -> None:
 
 def test_the_filter_covers_no_python_path() -> None:
     allowed = [p[1:] for p in PYTHON_SURFACE_FILTER if p.startswith("!")]
+    # Non-Markdown files under docs/ stay a Python surface: tests read some.
+    assert "docs/**" not in allowed
     for surface in (
         "lab/",
         "scripts/",
