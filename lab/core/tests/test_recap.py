@@ -508,10 +508,49 @@ def test_constructed_a_match_in_an_older_log_gets_no_level(tmp_path: Path) -> No
     )
     assert m.summary is None and m.summary_words is not None
     assert "another session" in m.summary_words
-    # Saved before the match ended: not that session's level either.
-    early = {OWNER_GUID: ME.model_copy(update={"saved_at": BASE + 150})}
-    (m,) = recap.matches([older], OWNERS, is_pvp=_wsg, characters=early, region="us")
-    assert m.summary is None and "another session" in (m.summary_words or "")
+    assert m.player.damage > 0, "the figures are there; only the summary is not"
+
+
+def test_constructed_a_provisional_match_syncs_with_the_last_saves_level(
+    tmp_path: Path,
+) -> None:
+    """The client is running and its last save came before the match: the
+    level is the save's, and the summary says so; the save at logout makes
+    it the level then, under the same id."""
+    path = _write(tmp_path, "WoWCombatLog-040126_021630.txt", log(*_match_lines(exit_at=None)))
+    early = {OWNER_GUID: ME.model_copy(update={"saved_at": BASE + 50})}
+    (m,) = recap.matches(
+        [path], OWNERS, is_pvp=_wsg, characters=early, region="us", client_running=True
+    )
+    assert m.status == "provisional" and m.summary is not None
+    assert (m.summary.level, m.summary.level_as_of_last_save) == (29, True)
+    first = m.summary.match_id
+    path.write_bytes(log(*_match_lines(exit_at=450)))
+    late = {OWNER_GUID: ME.model_copy(update={"saved_at": BASE + 500})}
+    (m,) = recap.matches(
+        [path], OWNERS, is_pvp=_wsg, characters=late, region="us", client_running=False
+    )
+    assert m.status == "final" and m.summary is not None
+    assert (m.summary.level_as_of_last_save, m.summary.match_id) == (False, first)
+
+
+def test_constructed_the_match_id_takes_the_realm_from_the_log() -> None:
+    """A record that later gains a realm does not change the id."""
+    log_named = syncpacket.character_ref(
+        name="Sandgraal-Rizzen",
+        unit_name="Sandgraal-Rizzen-Roleplay PvP-US",
+        second_names=True,
+        region="us",
+    )
+    with_realm = syncpacket.character_ref(
+        name="Sandgraal-Rizzen",
+        realm="Some Later Realm",
+        unit_name="Sandgraal-Rizzen-Roleplay PvP-US",
+        second_names=True,
+        region="us",
+    )
+    assert log_named == with_realm
+    assert isinstance(log_named, syncpacket.CharacterRef) and log_named.realm == "Roleplay PvP"
 
 
 def test_constructed_no_owning_character_says_so(tmp_path: Path) -> None:

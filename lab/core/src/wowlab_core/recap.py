@@ -67,8 +67,9 @@ else the one of your characters the log shows, else your only one):
 - damage: the amount of each `SWING_DAMAGE`, `RANGE_DAMAGE`, `SPELL_DAMAGE`
   and `SPELL_PERIODIC_DAMAGE` the character, its pet or its guardian dealt
   to another unit, overkill included, as the line's amount field gives it
-  (after the advanced block when the line carries one), as the scoreboard
-  counts a pet's damage for its owner. A pet or guardian is a unit whose
+  (after the advanced block when the line carries one). The scoreboard
+  counts a pet's damage for its owner (seen on 2026-12-13); whether it
+  counts overkill is not yet confirmed. A pet or guardian is a unit whose
   flags say affiliation "mine" and type pet or guardian, or a swinging unit
   whose advanced block names the character as its owner.
   `SWING_DAMAGE_LANDED` is not counted: the client writes a swing as both
@@ -79,8 +80,8 @@ else the one of your characters the log shows, else your only one):
   scoreboard counts);
 - killing blows: `worldpvp`'s `PARTY_KILL` by the character (or its pet) on
   a hostile player, which is likely what the scoreboard counts (the spike's
-  AB match logged 18 kills: 8 on players, 2 on pets and 8 on hunter
-  guardians); deaths: every `UNIT_DIED` of the character, credited or not;
+  AB match logged 18 kills: 8 on players, 2 on pets and 8 on guardians named
+  Hawk); deaths: every `UNIT_DIED` of the character, credited or not;
 - killers: each death `worldpvp` credits to a hostile player, with the
   crediting hit's spell (none for a melee swing) and the seconds from the
   match's start;
@@ -94,9 +95,14 @@ When the log was off for the match (`logged` 0: no line in it but zone and
 header lines), every count is 0 and says only that nothing was logged.
 
 **Level.** The summary's level is the lab-addon record's, used only for a
-match of the session that record was saved from: in the newest log, and
-saved after the match ended. An older match gets no level, and no summary,
-and says why.
+match of the current or last session (in the newest log). Saved after the
+match ended (the save at logout or `/reload`), it is the level then. Saved
+before (the client is still running, or the match came after the last
+save), it is the level as of that save, and the summary says so
+(`MatchSummary.level_as_of_last_save`); the final recap after the next save
+replaces it in place. A twink is locked out of experience, so this is
+usually exact. A match in an older log gets no level, and no summary, and
+says why.
 
 **Bounds.** The newest `MAX_LOGS` logs are read, newest first, within
 `MAX_BYTES` in all (a log past the budget is named in `notes`); a match keeps
@@ -696,7 +702,7 @@ def recap_segment(
         saved = who.saved_at if who is not None else None
         if isinstance(ref, str):
             words = ref
-        elif not seg.newest or saved is None or saved < end:
+        elif not seg.newest or saved is None:
             words = (
                 "the character's level at the time is not known: the lab-addon's last save "
                 "is from another session"
@@ -714,6 +720,7 @@ def recap_segment(
                     map_id=map_id,
                     kind=kind,
                     level=level,
+                    level_as_of_last_save=saved < end,
                     started_at=started,
                     duration_seconds=duration,
                     result=result,

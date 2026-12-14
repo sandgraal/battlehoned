@@ -205,10 +205,14 @@ def character_ref(
     - `name`: the game name as the readers give it, `<First>-<Second>` on a
       flavor with second names (`second_names`); else the log's unit name
       for the character (`unit_name`) gives it.
-    - `realm`: the record's identity realm when it holds one; else the
-      realm part of `unit_name` (`worldpvp.unit_parts`). On Forever this slot
-      holds the ruleset (`Roleplay PvP`), not a realm; whether a region and
-      a ruleset make a first and second name unique is not yet confirmed.
+    - `realm`: the realm part of the log's `unit_name` (`worldpvp.unit_parts`)
+      whenever a log names the character, so a match's id has one fixed
+      source; the record's identity realm (`realm`) only when no log line
+      does (a snapshot). On Forever the unit name's slot holds the ruleset
+      (`Roleplay PvP`), not a realm, and `GetRealmName` gives nothing; were a
+      later client to fill it, the ids made from the log would not change.
+      Whether a region and a ruleset make a first and second name unique is
+      not yet confirmed.
     - `region`: the `portal` CVar's region (`region.read`), else the crew
       book's `book_region`, case folded; one of `Region`."""
     from wowlab_core import worldpvp  # a pure reader of names; nothing is opened
@@ -217,9 +221,9 @@ def character_ref(
     game = name or None
     if game is None and parts is not None:
         game = f"{parts.name}-{parts.second}" if parts.second else parts.name
-    where = realm or None
-    if where is None and parts is not None and parts.realm:
-        where = parts.realm
+    where = parts.realm if parts is not None and parts.realm else None
+    if where is None:
+        where = realm or None
     picked = region if region in REGIONS else None
     if picked is None and book_region is not None and book_region.casefold() in REGIONS:
         picked = book_region.casefold()
@@ -240,6 +244,11 @@ def character_ref(
 
 def make_match_id(character: CharacterRef, map_name: str, started_at: datetime) -> str:
     """The stable id of a match: a SHA-256 of the character, the map and the start.
+
+    Build `character` with `character_ref`, which takes its realm from the
+    log's unit name (the ruleset on Forever) whenever the log names the
+    character, so the id does not change if a later client starts giving
+    the record a realm.
 
     The provisional and the final summary of one match have the same id, so
     the final one replaces the provisional one in place. The start is taken
@@ -263,6 +272,10 @@ class MatchSummary(_Model):
     kind: MatchKind
     bracket: Bracket | None = None
     level: Annotated[int, Field(ge=1, le=100)] | None = None
+    # M26-06: `level` is the character's level at its last save, which came
+    # before the match ended (a provisional recap while the client runs);
+    # the final recap after the next save replaces it with the level then.
+    level_as_of_last_save: bool = False
     started_at: AwareDatetime
     duration_seconds: Annotated[int, Field(ge=0, le=86_400)]
     result: MatchResult

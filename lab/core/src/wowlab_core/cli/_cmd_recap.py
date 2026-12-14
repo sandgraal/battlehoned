@@ -48,12 +48,13 @@ _RECAP_NOTES = [
     "once it is, once a newer log begins, or once the game is closed.",
     "The result and the teams come from the lab-addon's crew book, which the game saves only "
     "at /reload or logout: a match with no saved scoreboard has no result yet.",
-    "Damage counts your hits and your pet's and guardians', overkill included, as the "
-    "scoreboard does. Killing blows count the players you or your pet finished off, not pets "
+    "Damage counts your hits and your pet's and guardians', overkill included; the "
+    "scoreboard counts pets (seen on 2026-12-13); whether it counts overkill is not yet "
+    "confirmed. Killing blows count the players you or your pet finished off, not pets "
     "or guardians. Against each player, the counts are only the deaths between the two of you.",
     "A match shorter than a minute is left out: a battleground joined and left at once.",
-    "Your level is shown only for a match of your last session: wowlab knows the level your "
-    "character had at its last save, not before.",
+    "A summary to sync is made only for a match of your last session: wowlab knows your "
+    "character's level at its last save, not before.",
     "Not yet confirmed: whether healing counts as the scoreboard counts it (your heals less "
     "overhealing), and whether a hunter's Feign Death is logged as a death.",
 ]

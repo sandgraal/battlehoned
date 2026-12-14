@@ -71,6 +71,7 @@ export interface MatchSummary {
   kind: "battleground" | "arena";
   bracket: string | null;
   level: number | null;
+  level_as_of_last_save: boolean;
   started_at: string;
   duration_seconds: number;
   result: "win" | "loss" | "draw" | "unknown";

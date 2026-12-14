@@ -22,7 +22,7 @@ These results come from the owner's own Forever client (build 1.60.1, macOS), on
 | Size per hour | 0.9–1.3 MB/h idle in a city, 3–6 MB/h mixed, about 10 MB/h in back-to-back battlegrounds. One 30-minute AB was about 8.5 MB. |
 | Scoreboard rows (lab-addon) | Every name is "Name-Realm" (29 of 29 and 19 of 19). There is no GUID in the saved rows, and no unkeyed rows. |
 
-**The owner's own matches,** counted from the log: WSG 12-13 won, 5 killing blows, 0 deaths. AB 12-13 won, 18 kills: 8 on players, 2 on pets, 8 on hunter guardians (corrected 2026-12-14, M26-06 review: the 18 were every `PARTY_KILL`, not killing blows on players), 8 deaths. Two earlier AB and WSG matches and long world-PvP sessions (Desolace, 101 party kills; Arathi Highlands) are also in the logs.
+**The owner's own matches,** counted from the log: WSG 12-13 won, 5 killing blows, 0 deaths. AB 12-13 won, 18 kills: 8 on players, 2 on pets, 8 on guardians named Hawk (corrected 2026-12-14, M26-06 review: the 18 were every `PARTY_KILL`, not killing blows on players), 8 deaths. Two earlier AB and WSG matches and long world-PvP sessions (Desolace, 101 party kills; Arathi Highlands) are also in the logs.
 
 ## The go/no-go verdict
 

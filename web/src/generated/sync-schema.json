@@ -384,6 +384,11 @@
           "default": null,
           "title": "Level"
         },
+        "level_as_of_last_save": {
+          "default": false,
+          "title": "Level As Of Last Save",
+          "type": "boolean"
+        },
         "started_at": {
           "format": "date-time",
           "title": "Started At",
@@ -463,6 +468,7 @@
         "kind",
         "bracket",
         "level",
+        "level_as_of_last_save",
         "started_at",
         "duration_seconds",
         "result",
