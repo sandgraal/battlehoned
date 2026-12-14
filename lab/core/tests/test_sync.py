@@ -315,9 +315,16 @@ def test_a_report_needs_the_reports_scope() -> None:
         sync.packets_of([report("doctor")], {sync.character_key(ME): ["matches", "gear_talents"]})
 
 
-def test_reports_are_split_by_the_size_the_site_measures() -> None:
+def test_reports_are_split_by_the_size_the_site_measures(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Each packet stays under `MAX_PACKET_BYTES` both as sent and as the
-    site's `jsonb` text (`syncpacket.body_bytes`), which is the larger."""
+    site's `jsonb` text (`syncpacket.body_bytes`), which is the larger.
+
+    The bound is lowered to a tenth (M26-32): the split re-measures a growing
+    packet, so the real 900 KiB took 16 s; the rule graded is the same at any
+    bound, and the test reads the bound back from the module."""
+    monkeypatch.setattr(sync, "MAX_PACKET_BYTES", 90 * 1024)
     big = report("char-binds")
     size = syncpacket.body_bytes(big.model_dump(mode="json"))
     many = (sync.MAX_PACKET_BYTES // size) + 2

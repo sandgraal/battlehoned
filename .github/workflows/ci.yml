@@ -236,10 +236,10 @@ jobs:
       #   run on a small tree, stays nightly.
       - name: pytest (parallel)
         if: needs.changes.result != 'success' || (needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.addon_probes == 'true')
-        run: uv run --frozen pytest -q -n auto --dist worksteal -m "not live and not serial"
+        run: uv run --frozen pytest -q --durations=50 -n auto --dist worksteal -m "not live and not serial"
       - name: pytest (parallel, lab-addon mutation probes skipped)
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.addon_probes != 'true'
-        run: uv run --frozen pytest -q -n auto --dist worksteal -m "not live and not serial and not addon_mutation"
+        run: uv run --frozen pytest -q --durations=50 -n auto --dist worksteal -m "not live and not serial and not addon_mutation"
       - name: pytest (the write gate's serial tests)
         if: needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true'
         run: >-
