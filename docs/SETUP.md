@@ -13,6 +13,15 @@ On Homebrew, apt or winget, install the same versions your own way.
 | Python 3.9+ (system) | any | Claude Code hooks run on it |
 | Go | 1.27.1 | only so pre-commit can build its gitleaks and actionlint hooks |
 | gh | 2.x | PR flow, bootstrap script |
+| Node.js | 22.x (24 works locally) | the web app under `web/` and `make web` / `make ci` (ADR-0051) |
+
+For the web app, install Node 22 (from nodejs.org, or `brew install node@22`), then once:
+
+```bash
+cd web && npm ci --ignore-scripts && npx playwright install --only-shell chromium
+```
+
+`make web` runs the web checks; `make ci` includes it.
 
 A World of Warcraft install is **not** required to develop or to run the
 test suite: tests use committed fixtures and synthetic trees, and none
