@@ -125,6 +125,28 @@ token it held, so each credential is also revoked at its source.
 6. The Claude GitHub App: uninstall it, or remove this repository from it,
    at GitHub, Settings, Applications, Installed GitHub Apps.
 
+## Web sign-in (owner, M26-09)
+
+Battle.net sign-in needs these before the first real account. None is in the
+repository; set each in Vercel (and `.env` for local runs).
+
+1. Register a Battle.net API client with the redirect URI
+   `<site origin>/api/auth/bnet/callback`; set `BLIZZARD_CLIENT_ID` and
+   `BLIZZARD_CLIENT_SECRET`.
+2. `SUPABASE_SERVICE_ROLE_KEY`: server only; the sign-in route uses it to
+   create the player, open the session, record Blizzard's list and delete an
+   account.
+3. `BNET_ID_PEPPER`: at least 16 random characters, server only. It keys the
+   hash that identifies a player. Set it once: changing it later strands
+   every account. Without it sign-in refuses to run.
+4. `CRON_SECRET`: at least 16 random characters. Vercel sends it to the daily
+   `/api/cron/purge-claims` job (`web/vercel.json`) that enforces Blizzard's
+   30-day limit. Without it the route refuses every call.
+5. In the Supabase project, turn **off** e-mail sign-up and the e-mail
+   provider (Authentication, Providers). Players are created only by the
+   site's server, and the sign-in refuses an existing account it did not
+   create, but a public sign-up would still be an open door.
+
 ## Claude Code
 
 `CLAUDE.md` imports `AGENTS.md`. Personal overrides go in

@@ -10,12 +10,16 @@
  * - **The token is used once and dropped.** The Battle.net access token is
  *   held in memory for the one callback request, never stored, logged or
  *   put in a cookie. Nothing of Blizzard's is kept beyond a character's
- *   region, second name, first name, level and class, which the database
+ *   region, first name and second name, which the database
  *   re-checks (`claim_characters`) and expires after 30 days.
  * - **Fixed hosts.** The authorize, token, userinfo and profile hosts are
  *   constants; no address from an answer is followed. Redirects are errors.
- * - **No identifier is kept in the clear.** The player is found by a hash of
- *   the Battle.net account id (`accountEmail`); no BattleTag, no e-mail.
+ * - **No identifier is kept in the clear.** The player is found by an
+ *   HMAC-SHA256 of the Battle.net account id under a server-only secret
+ *   (`BNET_ID_PEPPER`, `accountEmail`), so the address cannot be reversed by
+ *   trying every numeric id without the secret; no BattleTag, no e-mail. The
+ *   id itself is not secret from Blizzard or from anyone holding the pepper.
+ *   Rotating the pepper strands every account, so it is set once.
  * - **State and PKCE** are random, single-use, in an HttpOnly cookie that
  *   lives ten minutes, and compared in constant time.
  * - **Blizzard's errors are never echoed**; each failure is one fixed word.
@@ -25,7 +29,9 @@
  *   then points the player at claiming through the companion.
  */
 
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import "server-only";
+
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 import { REGIONS, type LookupRegion } from "./blizzard";
 import { profileNamespace } from "./links";
@@ -48,6 +54,14 @@ export interface AuthDeps {
   fetch?: Fetch;
   now?: () => Date;
   random?: (n: number) => Buffer;
+}
+
+export const PEPPER_MIN = 16;
+
+/** The server-only secret that keys the account address, or null (fail closed). */
+export function pepper(env: Env): string | null {
+  const v = env.BNET_ID_PEPPER?.trim() ?? "";
+  return v.length >= PEPPER_MIN ? v : null;
 }
 
 export type Failure = "not-configured" | "denied" | "bad-state" | "unavailable" | "no-account";
@@ -191,17 +205,20 @@ export async function fetchAccountId(token: string, f: Fetch): Promise<string | 
 }
 
 /** The synthetic, non-deliverable address that identifies the account in Supabase Auth. */
-export function accountEmail(accountId: string): string {
-  const h = createHash("sha256").update(`wowlab-bnet:${accountId}`).digest("hex");
+export function accountEmail(accountId: string, secret: string): string {
+  const h = createHmac("sha256", secret).update(`wowlab-bnet:${accountId}`).digest("hex");
   return `bnet-${h}@players.invalid`;
 }
 
+/**
+ * One character Blizzard lists: the first name and the second name (the
+ * surname on Forever, the realm on a retail-shaped answer). The database
+ * joins them as "First-Second", the companion's form (`claim_characters`).
+ */
 export interface ClaimedCharacter {
   region: LookupRegion;
-  realm: string;
-  name: string;
-  level: number | null;
-  class_name: string | null;
+  first: string;
+  second: string;
 }
 
 export interface Listing {
@@ -241,15 +258,7 @@ export function readCharacters(answer: unknown, region: LookupRegion): Listing {
       const key = `${first.toLowerCase()}-${second.toLowerCase()}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      const level = typeof c.level === "number" && Number.isInteger(c.level) && c.level >= 1 && c.level <= 100 ? c.level : null;
-      const cls = (text(c.playable_class) ?? "").toUpperCase().replace(/[^A-Z]/g, "");
-      out.push({
-        region,
-        realm: second,
-        name: first,
-        level,
-        class_name: /^[A-Z]{2,16}$/.test(cls) ? cls : null,
-      });
+      out.push({ region, first, second });
     }
   }
   return { listed: out.length > 0, characters: out };
@@ -277,7 +286,11 @@ export async function fetchListing(token: string, f: Fetch): Promise<Listing> {
 /** What the callback needs from Supabase, behind an interface so tests need no database. */
 export interface PlayerStore {
   /** Create or find the player for this synthetic address and open a session for them. */
-  signIn(email: string): Promise<{ session: SessionTokens; claim: (chars: ClaimedCharacter[]) => Promise<number> }>;
+  signIn(email: string): Promise<{ session: SessionTokens; userId: string }>;
+  /** Record Blizzard's list for this player (service role; the caller never supplies it). */
+  claim(userId: string, chars: ClaimedCharacter[]): Promise<number>;
+  /** Drop listings older than 30 days and un-claim what they marked (Blizzard's terms). */
+  purge(): Promise<number>;
   /** Delete the account; every table cascades from it. */
   deleteAccount(userId: string): Promise<void>;
   /** The user id for a session access token, or null. */
@@ -301,8 +314,10 @@ export async function completeSignIn(
   store: PlayerStore,
   deps: AuthDeps = {},
 ): Promise<CallbackResult> {
-  const creds = credentials(deps.env ?? process.env);
-  if (!creds) return { ok: false, failure: "not-configured" };
+  const env = deps.env ?? process.env;
+  const creds = credentials(env);
+  const secret = pepper(env);
+  if (!creds || secret === null) return { ok: false, failure: "not-configured" };
   if (params.error) return { ok: false, failure: "denied" };
   const verifier = checkState(cookie, params.state);
   if (verifier === null || !params.code || !/^[A-Za-z0-9_.~-]{1,512}$/.test(params.code)) {
@@ -314,8 +329,11 @@ export async function completeSignIn(
     const accountId = await fetchAccountId(token, f);
     if (accountId === null) return { ok: false, failure: "no-account" };
     const listing = await fetchListing(token, f);
-    const { session, claim } = await store.signIn(accountEmail(accountId));
-    const claimed = listing.listed ? await claim(listing.characters) : 0;
+    const { session, userId } = await store.signIn(accountEmail(accountId, secret));
+    // An empty list claims nothing and changes nothing: a region that failed
+    // looks the same as a region with no characters, so it must not wipe a
+    // listing. A listing nobody refreshes is purged after 30 days.
+    const claimed = listing.listed ? await store.claim(userId, listing.characters) : 0;
     return { ok: true, session, listed: listing.listed, claimed };
   } catch {
     return { ok: false, failure: "unavailable" };

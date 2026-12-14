@@ -9,6 +9,10 @@
  * SameSite=Lax, and Secure on https.
  */
 
+import "server-only";
+
+import { timingSafeEqual } from "node:crypto";
+
 import {
   STATE_COOKIE,
   clearStateCookieHeader,
@@ -119,4 +123,27 @@ export async function handleDeleteAccount(request: Request, deps: AuthRouteDeps 
   }
   const gone = `Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure(origin) ? "; Secure" : ""}`;
   return json(200, { deleted: true }, [`${ACCESS_COOKIE}=; ${gone}`, `${REFRESH_COOKIE}=; ${gone}`]);
+}
+
+/**
+ * The daily 30-day purge (Blizzard's terms), called by the Vercel cron in
+ * `vercel.json`. Vercel sends `Authorization: Bearer $CRON_SECRET`; with no
+ * secret set, nothing is ever allowed.
+ */
+export async function handlePurge(request: Request, deps: AuthRouteDeps = {}): Promise<Response> {
+  const env = deps.env ?? process.env;
+  const secret = env.CRON_SECRET?.trim() ?? "";
+  const given = request.headers.get("authorization") ?? "";
+  const want = Buffer.from(`Bearer ${secret}`);
+  const got = Buffer.from(given);
+  if (secret.length < 16 || got.length !== want.length || !timingSafeEqual(got, want)) {
+    return json(401, { error: "unauthorized" });
+  }
+  const store = deps.store === undefined ? playerStore(env) : deps.store;
+  if (!store) return json(503, { error: "not-configured" });
+  try {
+    return json(200, { purged: await store.purge() });
+  } catch {
+    return json(502, { error: "unavailable" });
+  }
 }

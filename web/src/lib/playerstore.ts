@@ -11,12 +11,18 @@
  * has registered the Battle.net client (a manual script, never CI).
  */
 
+import "server-only";
+
 import { createClient } from "@supabase/supabase-js";
 
-import type { ClaimedCharacter, PlayerStore } from "./bnetauth";
+import type { PlayerStore } from "./bnetauth";
 import { supabaseConfig } from "./data";
 
 type Env = Record<string, string | undefined>;
+
+function ours(meta: unknown): boolean {
+  return typeof meta === "object" && meta !== null && (meta as Record<string, unknown>).wowlab_bnet === true;
+}
 
 const OPTS = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } } as const;
 
@@ -28,28 +34,44 @@ export function playerStore(env: Env = process.env): PlayerStore | null {
   const anon = createClient(config.url, config.publishableKey, OPTS);
   return {
     async signIn(email) {
-      const made = await admin.auth.admin.createUser({ email, email_confirm: true });
-      // An existing player is the expected case; any other error is a failure.
-      if (made.error && !/already|registered|exists/i.test(made.error.message)) throw new Error("createUser");
+      // Only an account this route made may be signed in to: a pre-registered
+      // e-mail account on the same address must not be taken over. The Supabase
+      // project must also have e-mail sign-up and the e-mail provider off
+      // (docs/SETUP.md).
+      const made = await admin.auth.admin.createUser({
+        email,
+        email_confirm: true,
+        app_metadata: { wowlab_bnet: true },
+      });
+      if (made.error && made.error.code !== "email_exists") throw new Error("createUser");
       const link = await admin.auth.admin.generateLink({ type: "magiclink", email });
       if (link.error) throw new Error("generateLink");
       const hash = link.data.properties.hashed_token;
-      if (!hash) throw new Error("generateLink");
+      if (!hash || !ours(link.data.user.app_metadata)) throw new Error("generateLink");
       const opened = await anon.auth.verifyOtp({ type: "magiclink", token_hash: hash });
+      if (opened.error) throw new Error("verifyOtp");
       const s = opened.data.session;
-      if (opened.error || !s) throw new Error("verifyOtp");
-      const own = createClient(config.url, config.publishableKey, {
-        ...OPTS,
-        global: { headers: { Authorization: `Bearer ${s.access_token}` } },
-      });
+      const user = opened.data.user;
+      if (!s || !user || !ours(user.app_metadata)) throw new Error("verifyOtp");
       return {
         session: { accessToken: s.access_token, refreshToken: s.refresh_token, expiresIn: s.expires_in },
-        async claim(chars: ClaimedCharacter[]) {
-          const r = await own.rpc("claim_characters", { chars });
-          if (r.error) throw new Error("claim_characters");
-          return typeof r.data === "number" ? r.data : 0;
-        },
+        userId: user.id,
       };
+    },
+    async claim(userId, chars) {
+      // Service role: the list is the server's own read of Blizzard's answer,
+      // and the player's session cannot call this function.
+      const r = await admin.rpc("claim_characters", {
+        p_player: userId,
+        chars: chars.map((c) => ({ region: c.region, first: c.first, second: c.second })),
+      });
+      if (r.error) throw new Error("claim_characters");
+      return typeof r.data === "number" ? r.data : 0;
+    },
+    async purge() {
+      const r = await admin.rpc("purge_stale_claims");
+      if (r.error) throw new Error("purge_stale_claims");
+      return typeof r.data === "number" ? r.data : 0;
     },
     async deleteAccount(userId) {
       const r = await admin.auth.admin.deleteUser(userId);

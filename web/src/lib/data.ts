@@ -135,8 +135,9 @@ export function supabaseSource(
       return publicRecapFromRow(first);
     },
     getHistory() {
-      // No session exists until Battle.net sign-in (M26-09); nothing private
-      // is read without one.
+      // Sign-in (M26-09) sets the `wl_access` cookie, but this source does not
+      // read it yet: the page wiring is a later ticket. Nothing private is
+      // read without a session.
       return Promise.resolve({ kind: "signed-out" });
     },
   };

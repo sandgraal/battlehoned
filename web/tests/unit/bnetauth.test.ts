@@ -6,9 +6,10 @@ import empty from "../../fixtures/blizzard/user-wow-empty.json";
 import userWow from "../../fixtures/blizzard/user-wow.json";
 import userinfo from "../../fixtures/blizzard/userinfo.json";
 import token from "../../fixtures/blizzard/token.json";
-import { handleCallback, handleDeleteAccount, handleStart, ACCESS_COOKIE } from "@/lib/authRoutes";
+import { handleCallback, handleDeleteAccount, handlePurge, handleStart, ACCESS_COOKIE } from "@/lib/authRoutes";
 import {
   accountEmail,
+  pepper,
   checkState,
   readCharacters,
   type ClaimedCharacter,
@@ -20,10 +21,12 @@ import { RateLimiter } from "@/lib/ratelimit";
 // Every Blizzard answer is constructed (fixtures/blizzard/README.md). Nothing
 // reaches Blizzard or Supabase: fetch and the store are stand-ins.
 
+const PEPPER = "constructed-pepper-0123456789";
 const ENV = {
   NEXT_PUBLIC_SITE_URL: "https://site.example",
   BLIZZARD_CLIENT_ID: "constructedclientid000000000001",
   BLIZZARD_CLIENT_SECRET: "constructedSECRETvalue0000000099",
+  BNET_ID_PEPPER: PEPPER,
 };
 const RANDOM = (n: number) => Buffer.alloc(n, 7);
 
@@ -45,8 +48,9 @@ function blizzard(profile: unknown = userWow, asked: { url: string; init: Reques
 
 interface Calls {
   emails: string[];
-  claimed: ClaimedCharacter[][];
+  claimed: { userId: string; chars: ClaimedCharacter[] }[];
   deleted: string[];
+  purges: number;
 }
 
 function store(calls: Calls): PlayerStore {
@@ -55,11 +59,16 @@ function store(calls: Calls): PlayerStore {
       calls.emails.push(email);
       return Promise.resolve({
         session: { accessToken: "ACCESSTOKEN123", refreshToken: "REFRESHTOKEN123", expiresIn: 3600 },
-        claim(chars) {
-          calls.claimed.push(chars);
-          return Promise.resolve(chars.length);
-        },
+        userId: "user-1",
       });
+    },
+    claim(userId, chars) {
+      calls.claimed.push({ userId, chars });
+      return Promise.resolve(chars.length);
+    },
+    purge() {
+      calls.purges += 1;
+      return Promise.resolve(3);
     },
     deleteAccount(id) {
       calls.deleted.push(id);
@@ -71,7 +80,7 @@ function store(calls: Calls): PlayerStore {
   };
 }
 
-const calls = (): Calls => ({ emails: [], claimed: [], deleted: [] });
+const calls = (): Calls => ({ emails: [], claimed: [], deleted: [], purges: 0 });
 
 function startThenCookie(): { state: string; cookie: string; location: URL } {
   const res = handleStart(new Request("https://site.example/api/auth/bnet/start"), {
@@ -135,15 +144,21 @@ describe("callback", () => {
     return { res, c, asked };
   }
 
-  it("signs in on a recorded answer, claims the Forever characters, and sets session cookies", async () => {
+  it("signs in on a constructed answer, claims the Forever characters, and sets session cookies", async () => {
     const { res, c, asked } = await run();
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe("/me?signin=ok&claimed=2");
-    expect(c.emails).toEqual([accountEmail("123456789")]);
+    expect(c.emails).toEqual([accountEmail("123456789", PEPPER)]);
     expect(c.emails[0]).not.toContain("123456789");
-    expect(c.claimed[0]).toEqual([
-      { region: "us", realm: "Rizzen", name: "Sandgraal", level: 30, class_name: "DEATHKNIGHT" },
-      { region: "us", realm: "Rizzen", name: "Otherchar", level: 12, class_name: "MAGE" },
+    // The server, not the player, supplies the list, for the id it just signed in.
+    expect(c.claimed).toEqual([
+      {
+        userId: "user-1",
+        chars: [
+          { region: "us", first: "Sandgraal", second: "Rizzen" },
+          { region: "us", first: "Otherchar", second: "Rizzen" },
+        ],
+      },
     ]);
     const cookies = res.headers.getSetCookie().join("\n");
     expect(cookies).toContain("wl_access=ACCESSTOKEN123");
@@ -199,7 +214,7 @@ describe("callback", () => {
 describe("readCharacters", () => {
   it("skips unreadable names, dedupes, and treats an empty list as not listed", () => {
     const l = readCharacters(userWow, "us");
-    expect(l.characters.map((x) => x.name)).toEqual(["Sandgraal", "Otherchar"]);
+    expect(l.characters.map((x) => x.first)).toEqual(["Sandgraal", "Otherchar"]);
     expect(readCharacters(empty, "us").listed).toBe(false);
     expect(readCharacters("nonsense", "us").listed).toBe(false);
     expect(readCharacters({ wow_accounts: [{ characters: [{ name: "Aa", realm: { name: "Bb" } }, { name: "aa", realm: { name: "bb" } }] }] }, "eu").characters).toHaveLength(1);
@@ -230,5 +245,46 @@ describe("delete account (unlink)", () => {
     expect((await handleDeleteAccount(req({ cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` }), { env: ENV, store: store(c) })).status).toBe(403);
     expect((await handleDeleteAccount(req({ origin: "https://site.example", cookie: `${ACCESS_COOKIE}=nope` }), { env: ENV, store: store(c) })).status).toBe(401);
     expect(c.deleted).toEqual([]);
+  });
+});
+
+describe("account address", () => {
+  it("is keyed by the pepper, hides the id, and fails closed without one", async () => {
+    const a = accountEmail("123456789", PEPPER);
+    expect(a).toMatch(/^bnet-[0-9a-f]{64}@players\.invalid$/);
+    expect(a).not.toBe(accountEmail("123456789", `${PEPPER}x`));
+    expect(a).not.toBe(accountEmail("123456790", PEPPER));
+    expect(pepper({})).toBeNull();
+    expect(pepper({ BNET_ID_PEPPER: "short" })).toBeNull();
+    const s = startThenCookie();
+    const c = calls();
+    const noPepper = { ...ENV, BNET_ID_PEPPER: "" };
+    const res = await handleCallback(
+      new Request(`https://site.example/api/auth/bnet/callback?code=abc&state=${s.state}`, {
+        headers: { cookie: `wl_bnet_oauth=${s.cookie}` },
+      }),
+      { env: noPepper, fetch: blizzard(), store: store(c) },
+    );
+    expect(res.headers.get("location")).toBe("/me?signin=not-configured");
+    expect(c.emails).toEqual([]);
+  });
+});
+
+describe("30-day purge route", () => {
+  const get = (auth?: string) =>
+    new Request("https://site.example/api/cron/purge-claims", { headers: auth ? { authorization: auth } : {} });
+  const env = { ...ENV, CRON_SECRET: "constructed-cron-secret-1" };
+
+  it("purges only for the cron secret", async () => {
+    const c = calls();
+    const ok = await handlePurge(get("Bearer constructed-cron-secret-1"), { env, store: store(c) });
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ purged: 3 });
+    expect(c.purges).toBe(1);
+    for (const bad of [undefined, "Bearer wrong", "Bearer constructed-cron-secret-2"]) {
+      expect((await handlePurge(get(bad), { env, store: store(c) })).status).toBe(401);
+    }
+    expect((await handlePurge(get("Bearer "), { env: ENV, store: store(c) })).status).toBe(401);
+    expect(c.purges).toBe(1);
   });
 });
