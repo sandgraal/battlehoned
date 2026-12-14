@@ -27,7 +27,7 @@ from __future__ import annotations
 import fnmatch
 import re
 import tomllib
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from functools import cache
 from importlib import resources
 from typing import Literal
@@ -330,6 +330,7 @@ class FileMap(BaseModel):
         )
 
 
+@cache
 def _segments(pattern: str) -> tuple[str, ...]:
     if pattern == _SELF:
         return ()
@@ -372,7 +373,14 @@ def _segment(pattern: str, name: str) -> bool:
         return _TEMP_NAME.fullmatch(name) is not None
     if pattern == _EXECUTABLE:
         return _is_executable(name)
-    return fnmatch.fnmatchcase(name.casefold(), pattern.casefold())
+    return _folded(pattern)(name.casefold()) is not None
+
+
+@cache
+def _folded(pattern: str) -> Callable[[str], re.Match[str] | None]:
+    """`fnmatch.fnmatchcase(name, pattern.casefold())` for a folded `name`,
+    compiled once per pattern (M25-71)."""
+    return re.compile(fnmatch.translate(pattern.casefold())).match
 
 
 def _match(segments: tuple[str, ...], parts: tuple[str, ...]) -> bool:
@@ -380,6 +388,11 @@ def _match(segments: tuple[str, ...], parts: tuple[str, ...]) -> bool:
         return not parts
     head, rest = segments[0], segments[1:]
     if head == _ANY_DEPTH:
+        if _ANY_DEPTH not in rest:
+            # Every other segment takes exactly one part, so only the last
+            # `len(rest)` parts can match (M25-71: `**/.DS_Store` is tried
+            # on every file `addons list` sizes; one try, not one per depth).
+            return len(parts) >= len(rest) and _match(rest, parts[len(parts) - len(rest) :])
         return any(_match(rest, parts[i:]) for i in range(len(parts) + 1))
     return bool(parts) and _segment(head, parts[0]) and _match(rest, parts[1:])
 

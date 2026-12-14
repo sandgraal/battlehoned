@@ -126,6 +126,8 @@ ADR-0001 to ADR-0011 and ADR-0015 to ADR-0018 belonged to Bronze, retired 2026-0
 
 **Amended by (2026-12-01, ADR-0049; accepted):** `wowlab mcp` hands the player's own data to the player's own Claude Code over stdio, on ADR-0049's terms (no socket, a call log, the crew switch); Claude Code then sends it to its model provider at the player's choice.
 
+**Superseded in part by ADR-0050 (accepted 2026-12-13):** "never deployed as a service", "never uploads anything it reads", and "no accounts, no authentication, no hosting, no telemetry" no longer bind. On ADR-0050's terms, wowlab has a public site, Battle.net accounts, opt-in sync of the player's own data, and one cookieless page counter. The scrub rules and the link amendments stand.
+
 ---
 
 ## ADR-0020 — The core is a flavor-agnostic Python package in the uv workspace
@@ -367,6 +369,8 @@ The decision itself is unchanged. This amendment only stages it, so that the fir
 
 *Dated note 2026-12-07 (conductor decision, owner informed in session; built in M25-19, #834):* `binds coach` and `macros fix` take a proposal as text (`--proposal TEXT`) besides a file (`--apply PROPOSAL`, a path). The UI may drive a keybind or macro write only through the text form, run as a plan and then Confirm: the confirm token binds the argv that carries the text, and the plan's `target_sha256` pins the bytes. `apply` stays refused from the UI; no file path is ever taken from the page.
 
+**Superseded in part by ADR-0050 (accepted 2026-12-13):** `wowlab ui` is frozen at the M25 release and gets fixes only. The site of ADR-0050 replaces it as the main interface.
+
 ---
 
 ## ADR-0030 — Languages: one per purpose, each admitted by an ADR
@@ -468,6 +472,8 @@ Consequences: a release grows by two downloads of tens of megabytes each, and th
 **Amendment (2026-11-30; Accepted 2026-11-30 — owner decision in session: "drop both apps and ship PyPI only"; the status edit was made by the conductor on the owner's explicit instruction):** the 2026-11-12 amendment is withdrawn. Releases carry the wheel, the sdist and `SHA256SUMS` on GitHub, and the same wheel and sdist on PyPI, and nothing else. There is no macOS app and no Windows binary. Why: wowlab is unannounced and used by the owner, who installs from PyPI. Before v0.5.0, the Mac zip was downloaded 6 to 13 times a release. Each release spent build, smoke-test and attach jobs on it, plus docs and test pins that followed its text. The removal covers `packaging/`, `.github/workflows/macos-app.yml` and `windows-app.yml`, the app jobs in `release.yml`, the PyInstaller dependency group, `tests/packaging/`, and the app helper scripts, and the app text in the README, `INSTALL.md`, `docs/LAB_PLAN.md`, `docs/DATA_SOURCES.md` and the release-notes template (ticket M22-31). The suites that run the Lab on macOS (`macos.yml`) and the paused Windows suite are not app builds and are unchanged. Unchanged: no installer, no auto-update, the trust model, and L1 to L8. Bringing an app back needs a new amendment; the removed files stay in the history.
 
 **Amended by (2026-12-01, ADR-0043; accepted with it on 2026-12-01):** the Lab may download addon archives from GitHub, Wago and CurseForge on the player's click, sending the player's key and the ids of the addons asked about. Nothing is uploaded; the trust model's other terms stand.
+
+**Superseded in part by ADR-0050 (accepted 2026-12-13):** "no hosting, no service, no accounts" and "nothing read from an install is ever uploaded" no longer bind, on ADR-0050's terms. The tagged-release install and the trust model for the local tool stand.
 
 ---
 
@@ -975,6 +981,11 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - `domain-reviewer` reviews the addon side; `security-reviewer` the reader.
 - Tickets: M25-23, M25-34.
 
+**Amendment (2026-12-13, M25-23; Accepted 2026-12-13, owner decision in session ("Add the note"); the status edit was made by the conductor on the owner's explicit instruction):** ADR-0026's "nothing gathered in combat" gains one exception, for the error handler of decision 2.
+- **In combat,** the handler may queue each Lua error it is handed: the error's text, `debugstack` and `time()`, and nothing else.
+- **The queue drains** at the end of a fight, at a loading screen and at logout. The drain may run while the player is in combat (a `/reload` or a logout in combat), because it reads no game state.
+- **Everything else stays out of combat.** The resource samples and every other section still gather only out of combat, as before.
+
 ## ADR-0048 — `wowlab` may run the player's own SimulationCraft
 
 **Status:** Accepted (2026-12-01). Drafted by the conductor for M25-36, from the owner's pick of simc-bridge from the ideas menu on 2026-12-01. Owner decision in session ("i accept ADR-0046, ADR-0047 and ADR-0048"); the conductor made the status edit on the owner's explicit instruction.
@@ -995,6 +1006,8 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - Decision 1: the `simc` path is set **in a terminal only**. The UI refuses `char simc --set-path`, as it refuses `art key set`, so the page can never choose a program to run. The path must be a regular file outside any install.
 - New decision 4, simc's own writes stay out of the install: simc runs with its working directory under the user data directory. Every output option (`output=`, `html=`, `json2=`, `save=` and any other that names a file) is set only by wowlab, to a path in that directory. The profile writer refuses or escapes a newline, `=` at the start of a line, or any control character in a string read from the install (character, realm, item names), so no such string can add an option (L1).
 
+**Superseded by ADR-0050 (accepted 2026-12-13):** wowlab stops building toward running simc-forever and links to WoWSims Forever instead. `char simc`'s profile export stays usable and gets no new tickets.
+
 ## ADR-0049 — lab-mcp: the player's own Claude Code may read the player's data through a local MCP server
 
 **Status:** Accepted (2026-12-01). Drafted by the conductor for M25-40, from the owner's pick of lab-mcp from the ideas menu on 2026-12-01. Owner decision in session ("Accept ADR-0049"); the conductor made the status edit on the owner's explicit instruction.
@@ -1013,3 +1026,138 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - Ticket: M25-40.
 
 **Amendment (2026-12-06; Accepted 2026-12-06 — owner decision in session, "3 yes", answering whether match history should be readable over lab-mcp without the crew switch; the status edit was made by the conductor on the owner's explicit instruction):** decision 2 keeps "matches" among the default tools. The matches tool answers without `wowlab mcp allow crew`, though its rows name the other players on each team. Only the crew book itself (`crew_list`, `crew_show`: names, notes, ratings) stays behind the crew switch. ADR-0036's note gains the matches tool as a channel for other players' names.
+
+## ADR-0050 — wowlab becomes a battleground companion: a public site, a background companion, and the addon
+
+**Status:** Accepted (2026-12-13; proposed and reshaped the same day). Accepted 2026-12-13: owner decision in session ("Accept both"). The conductor made the status edit on the owner's explicit instruction. Drafted by the conductor from two inputs. The first is the owner's answers in session on 2026-12-13. The second is the independent product review the owner asked for, `docs/handoffs/product-reckoning-2026-12-13.md`, whose direction the owner chose in session ("Reshape it").
+
+**Supersedes (in part):**
+- **ADR-0019:** "never deployed as a service", "never uploads anything it reads", and "No accounts, no authentication, no hosting, … no telemetry" in its Consequences. Its scrub rules for the repository, and every amendment about links, stand.
+- **ADR-0031:** "no hosting, no service, no accounts" and "nothing read from an install is ever uploaded". The tagged-release install and the trust model for the local tool stand.
+- **ADR-0029:** `wowlab ui` stops being the main interface. It is frozen at the M25 release (decision 9).
+- **ADR-0048:** running simc-forever stops. WoWSims Forever and its front ends already do sims, so wowlab links to them.
+
+**Context:**
+- **The audience is there and wowlab isn't reaching it.** Forever has millions of players (Blizzard reported 15.16 million characters in two weeks). Each wowlab release was downloaded 9 to 37 times, against 13,295 downloads in 25 days for one Forever addon on CurseForge. Players install addons and open websites; a Python CLI does not reach them.
+- **wowlab has one thing nobody else does.** Forever does not let addons read the combat log, but the client still writes `WoWCombatLog.txt` to disk. Only a program outside the game can turn that file into per-match and per-opponent battleground history. No Forever product found by the review does this, and wowlab's readers already exist.
+- **Much of the rest is a commodity.** At least four sites already look up characters by name. Ten talent planners appeared within two days of launch. Sims and auction prices are covered by WoWSims, timesaver.gg and outof.games.
+- **The owner's answers of 2026-12-13:**
+  - **Shape:** the website replaces the local UI.
+  - **Audience:** public, launched quietly.
+  - **Data:** first Blizzard's API and outside sites, then the player's own characters and their combat and match history.
+  - **Hosting:** Vercel and Supabase.
+  - **Sign-in:** Battle.net.
+  - **Game changes:** stay local.
+  - **Stack:** TypeScript and Next.js under `web/`.
+- **What the review changed:**
+  - **Uploader:** a background companion that runs from a double-click, instead of a CLI command.
+  - **Publishing:** the player opts in once, instead of confirming each upload.
+  - **Other players' names:** private to the uploader.
+  - **Lookups:** demoted from the headline.
+  - **Measurement:** a page counter.
+  - **Blizzard's API terms:** binding on the site.
+- **The local trust model doesn't change.** What the Lab is trusted for (L1–L3, ADR-0021, ADR-0023) is about the player's machine. A hosted service adds a second question: what the server keeps, who sees it, and how a player takes it back. This ADR answers that second question.
+
+**Decision:**
+1. **What it is.** "The battleground companion for Forever: every match you play, recapped automatically; your bracket gear gap; your rivals." It has three parts:
+   - a public website;
+   - a background companion on the player's computer;
+   - the in-game lab-addon.
+   It is built for twinks and battleground regulars first, and widens only once it keeps them.
+2. **The core loop, which every M26 ticket serves.**
+   - The player finishes a battleground.
+   - The companion, tailing the combat log, cuts out the match and parses it locally. It uploads a summary of a few kilobytes, never the raw log.
+   - The recap appears on the site within 60 seconds, pushed live to an open page (Supabase Realtime) on a phone or second monitor. The recap shows:
+     - damage, healing, killing blows and deaths;
+     - who killed the player, with what and when;
+     - the result;
+     - the running record against each opponent and class.
+   - The recap names one finding with its evidence, and offers a fix the player can apply locally.
+   - Until the go/no-go test in Consequences passes, no other web feature is built.
+3. **The site.**
+   - **Where:** Vercel, with Supabase for accounts, the database and storage. Its code lives under `web/` (ADR-0051).
+   - **Its name:** contains neither "WoW" nor "Warcraft", because Blizzard's API terms bar its trademarks from an application's title or URL. The owner picks the name before the Battle.net client and the domain are registered. The repository and the package keep "wowlab".
+   - **Launch:** public, noindex and unannounced for four to six weeks, while 10 to 20 invited players use it. The owner then announces it in the ForeverTwinking Discord and the forums, if the day-45 numbers in the handoff hold.
+4. **Lookups need no account, and they are the landing step, not the headline.** A visitor enters region, realm and name. The server asks Blizzard's profile API for gear, talents and portrait and shows the bracket readiness view (decision 7), with links from `link_sites.toml`. Every value shows when it was fetched. A field Blizzard does not return for Forever is shown as missing, never guessed.
+5. **Sign-in is Battle.net only.**
+   - **Claiming:** a signed-in player may claim only characters Blizzard lists for their account. If that list lacks Forever characters, a character can be claimed through the companion, whose install holds it.
+   - **What the site keeps:** the Battle.net account id and the character list, never a password, an email, or a BattleTag beyond what the login returns. It never shows them to anyone.
+6. **Sync is opt-in once per character, with scopes.**
+   - **Setup:** the companion shows the scopes: match summaries, gear and talents, binds and macros, and addon list. The player picks some or all.
+   - **After setup:** it syncs those automatically after each match or logout. It keeps a sync log the player can open, and has a Pause switch. The full packet preview stays available on demand.
+   - **Never synced:** the crew book (ADR-0036's ratings and notes), account folders, paths, tokens, raw combat logs, and anything ADR-0019's scrub list refuses.
+7. **What a player sees, and what the public sees.**
+   - **The player sees:** their recaps, match history (win rate by battleground, bracket and class matchup), bracket readiness (`char twink` on the web: each slot's gap to the bracket's best, where it comes from, its level or quest gate), and their private opponent book.
+   - **Opponent names stay private to the uploader.** They appear only on the uploader's own pages. Public pages show the player's own figures and class-level aggregates only. There is no page for a player who has not signed up, and no searchable list of other players.
+   - **Shared links:** a recap or readiness view can be shared as an unlisted link with an image card for Discord. Shared output follows the same rule: no opponent names.
+8. **Deletion and Blizzard's API terms.**
+   - **Deletion:** a player can delete any recap, snapshot or synced data, or their whole account. Deleting or unlinking Battle.net removes their data from the database and storage within one day, as Blizzard's terms require on de-link.
+   - **Caching:** API data is cached for at most 30 days.
+   - **On the site:** Blizzard is credited as the data source, a privacy policy is published, and the site is not offered to children under 13.
+   - **Money:** there are no paid tiers, paid features or donation prompts. The site stays a hobby cost.
+9. **The companion is the uploader; the site never writes to a player's machine.**
+   - **The companion:** a background app, run by double-click and living in the system tray, built with PyInstaller (ADR-0038), Windows first, then macOS. It holds the existing Python readers, tails the log, syncs, and applies plans.
+   - **Plans:** the site may build one (a bind or macro fix from a finding, a profile). The companion applies it with one click, only with the client closed, through `guard` (L2), with a snapshot first and undo.
+   - **No listening:** the companion makes outgoing requests only. It never listens on a port for the site.
+   - **Its credential:** a device-code login, kept under the user data directory, never in the install.
+   - **The CLI stays:** `wowlab sync` remains for power users. Without a login, everything works as before, offline (L1).
+10. **The opponent book also shows in game.** While the client is closed, the companion writes the player's own record against each opponent into the lab-addon's SavedVariables through `guard`, as `crew send` does today. The addon shows it as a tooltip line.
+11. **The coach names evidence.**
+    - **Deterministic findings come first:** an unbound defensive, a macro error from `macros check`, a missed interrupt window. Each cites the log line or field it came from.
+    - **An LLM summary only when the player asks:** a small model turns a recap into three points and a practice plan. It is cached per match, with a monthly spending cap past which the page says the coach is busy. It never states a number the recap does not hold. lab-mcp (ADR-0049) stays for players who bring their own Claude Code.
+12. **The local UI is frozen, and most of it is not ported.**
+    - **Frozen:** `wowlab ui` ships in the M25 release and gets fixes only.
+    - **Ported, because the loop needs them:** recap, history, readiness, binds and macros, opponents.
+    - **Dropped rather than ported:** the 3D viewer and the asset pipeline (`casc`, `blp`, `m2`, glTF), `looks`, `art`, `market`, `sv merge`, `names`, the talent planner and simc. They stay usable locally until the owner removes them, and no new tickets go to them.
+    - **Assets:** extracted game assets are never served from the site. It uses Blizzard's render URLs.
+13. **Measurement.**
+    - **Product numbers** (syncers, matches, shares) are database rows.
+    - **Page views:** one cookieless page-view counter (Vercel Web Analytics or a counter of our own), with no other analytics script.
+    - **Server logs:** only what Vercel and Supabase keep by default.
+
+**Consequences:**
+- **Constitution:** `AGENTS.md` must be amended on acceptance. "What this is" and "never deployed as a service and never uploads anything" are rewritten for the companion.
+  - **Stay:** L1–L7 apply to the companion and the CLI unchanged.
+  - **Gains a web part:** L8 covers recorded Blizzard API responses for the site's tests, as ADR-0012 covers wago.tools.
+- **The go/no-go test, the first thing M26 measures:** on Forever, a recap within 60 seconds of the match ending, in 3 of 3 battlegrounds. It needs to know whether logging must be turned on each session, how long the log takes to flush, whether battleground-wide events reach the log at range, the file's size per hour, and whether match boundaries can be found.
+  - The owner's M25-O1 session measures what it can.
+  - **If it fails:** the recap falls back to the addon's scoreboard data, and this ADR is revisited.
+- **Kill or pivot rule:** if fewer than 20 players a week are still syncing 30 days after the public announcement, the web build stops. The addon then ships alone, with an in-game recap from the scoreboard, and the local tool stays for the owner.
+- **Windows comes first:** the Windows suite, red since 2026-11-20, must be green before the companion is built.
+- **Costs:** Supabase Pro, $25 a month, from the first invite, because free projects pause after a week of inactivity. Vercel Hobby, $0. The LLM spending cap above.
+- **Secrets:** the Battle.net client secret, the Supabase service key and the LLM key live only in Vercel's encrypted environment and in `.env` (gitignored).
+- **Reviews:** `security-reviewer` reviews sign-in, the sync endpoint, Supabase row-level security on every table, deletion, and the companion's write path.
+- **Tests:** they replay recorded Blizzard and Supabase responses. Live checks are `@live` and run by hand (ADR-0012).
+- **Readers stay in Python:** the parsers are not ported. The site reads only the versioned summaries the companion sends, whose TypeScript types are generated from the Pydantic models (ADR-0051).
+- **The lab-addon goes on CurseForge and Wago,** with value of its own (a battleground result log from the scoreboard, and the tooltip) and a pointer to the site. That is the distribution channel proven on Forever. It needs its own ticket and a check of each site's rules.
+- **ForeverTwinking is a partner, not a target.** The readiness view links to its planner and lists. The owner may ask whether its best-in-slot lists can be shared as data, and offer the recap card in return.
+- **The ready M25 tickets in dropped areas stop:** the banner art race, the Economy watch list, simc stage two, and the 3D facts. The conductor records each in the backlog with this ADR as the reason.
+- **Process weight is the owner's separate call:** whether to keep full review only for `guard`, `luadata` and sync security, and lighten the rest.
+
+---
+
+## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`
+
+**Status:** Accepted (2026-12-13; proposed the same day). Accepted 2026-12-13: owner decision in session ("Accept both"). The conductor made the status edit on the owner's explicit instruction. Drafted by the conductor from the owner's pick in session on 2026-12-13 ("TypeScript + Next.js").
+
+**Context:** ADR-0030 admits each language with its purpose, its one place, how it is verified and what it may not do. It names npm, bundlers and compilers as things that need an ADR. The web app of ADR-0050 runs on Vercel, signs in with Battle.net and stores data in Supabase. All three have first-class TypeScript support, and Python on Vercel is a second-class runtime.
+
+**Decision:**
+- **Purpose:** the public site of ADR-0050: pages, its server routes, the sync endpoint the companion and the CLI call, and the share-card images. The companion itself stays Python, built with PyInstaller (ADR-0038).
+- **Where:** only under `web/`. There, TypeScript in strict mode on Next.js (App Router), with Node 22 LTS as the runtime. The dependencies are pinned by `web/package-lock.json` and installed with `npm ci`. No TypeScript, npm or bundler anywhere else in the repository. The Python package, its templates and `lab/addon/` are unchanged.
+- **Verified by:**
+  - a CI job, "Web: lint, typecheck, tests", that runs `npm ci`, `tsc --noEmit`, ESLint, the unit tests (Vitest) and the browser tests (the Playwright that ADR-0042 already pins);
+  - Dependabot for `web/`;
+  - the job becomes a required check once it is green.
+- **May not:**
+  - read a game install;
+  - run Lua or any game file;
+  - reimplement a parser that exists in Python. The site consumes the `--json` reports, and their shapes are generated from the Pydantic models into TypeScript types by a script, so the two cannot drift.
+  - No other JavaScript framework or runtime may be added without an ADR.
+- **The ADR-0042 limit is narrowed:** Node stays CI-only for the local tool, and becomes a runtime only for `web/` on Vercel.
+
+**Consequences:**
+- `AGENTS.md` "Conventions" gains a TypeScript line on acceptance.
+- `make ci` gains a `web` target, and `.claude/rules/` gains a `web.md` that loads for `web/**`.
+- The agents' worktrees need Node. `docs/SETUP.md` records the install, and `.worktreeinclude` stays without `node_modules`.
+- Tickets: M26-01 onward, filed after both ADRs are accepted.

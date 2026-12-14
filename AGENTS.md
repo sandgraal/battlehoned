@@ -17,10 +17,30 @@ alt-dashboard deferred; the wiki job was deleted 2026-11-04, when the owner
 ordered that no workflow run Claude). Wave 4 (M13) is the first public release and
 its v0.1 includes the read-only first stage of `wowlab ui` (ADR-0029,
 amended 2026-10-15); Wave 5 (M14) finishes it. Other players may install it from a tagged
-GitHub release and run it on their own machine; it is never deployed as a
-service and never uploads anything (ADR-0019, ADR-0031), with one opt-in
-exception accepted on 2026-10-18 and not yet built: `wowlab char advise
---send` (ADR-0032).
+GitHub release and run it on their own machine. Until M26 it was never
+deployed as a service and never uploaded anything (ADR-0019, ADR-0031), with
+one opt-in exception accepted on 2026-10-18: `wowlab char advise --send`
+(ADR-0032).
+
+**From M26 (ADR-0050, accepted 2026-12-13), wowlab is the battleground
+companion for Forever.** It has three parts:
+- a public site under `web/` (Vercel and Supabase, Battle.net sign-in),
+  whose name contains neither "WoW" nor "Warcraft";
+- a background companion, built from this package, that tails the combat log
+  and syncs compact summaries the player opted into;
+- the lab-addon.
+
+Its rules:
+- The site never writes to a player's machine. Only the companion and the
+  CLI do, through `guard`. L1–L7 bind them unchanged.
+- The site keeps other players' names private to the uploader, keeps
+  Blizzard's API terms (30-day cache, deletion on de-link, no paid tiers),
+  and has no analytics beyond one cookieless page counter.
+- `wowlab ui` is frozen at the M25 release. Areas ADR-0050 drops (the 3D
+  viewer and asset pipeline, looks, art, market, sv merge, the talent
+  planner, simc) get no new tickets.
+- Until ADR-0050's day-90 numbers are met, a ticket outside the core loop
+  (match recap, history, readiness, opponents, coach) is off-task.
 
 ## Hard invariants
 
@@ -170,7 +190,8 @@ verified (ADR-0030):
 - Lua only under `lab/addon/`, run only by the game client (ADR-0026).
 - HTML, CSS and plain JavaScript only as template text inside the package,
   with no build step (ADR-0027, ADR-0029); one pinned, vendored third-party JavaScript library for the viewer under ADR-0034 (accepted 2026-10-19, built in M25-16: three.js r185 in `ui/templates/vendor/three/`); eight pinned OFL font files (Inter, Sora, IBM Plex Mono) for `wowlab ui` under ADR-0035 and its amendment of 2026-11-14 (built in M18-03), data rather than a language; and the linked sites' small favicons under ADR-0045 (accepted 2026-12-01, built in M25-05: five files in `ui/site_icons/`), also data.
-- Node's Playwright and a Chromium headless shell as a CI-only test tool, for the browser UI tests, pinned under `.github/playwright` (ADR-0042, accepted 2026-11-30); never shipped and never a runtime dependency.
+- Node's Playwright and a Chromium headless shell as a CI-only test tool, for the browser UI tests, pinned under `.github/playwright` (ADR-0042, accepted 2026-11-30); never shipped and never a runtime dependency for the local tool.
+- TypeScript (strict) on Next.js, only under `web/`, for the public site of ADR-0050. Node 22 LTS is its runtime on Vercel, its dependencies are pinned by `web/package-lock.json`, and it is verified by its own CI job (ADR-0051, accepted 2026-12-13). It never reads an install and never reimplements a Python parser: the site's types are generated from the Pydantic models.
 
 Any other language, runtime or build toolchain needs a new ADR; one added
 for performance in the core also carries measurements (ADR-0020). Runtime dependencies are limited

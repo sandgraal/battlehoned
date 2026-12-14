@@ -5439,12 +5439,14 @@ The match's instance id to its loading-screen art through `casc` (ADR-0033), sho
 
 **Acceptance:** tests on the real gear fixtures with the item tables cached; a UI test for a two-hander. Reviewed also by `domain-reviewer`.
 
-## [ ] M25-59 — The banner's logo fill races the art fetch on a cold store
+## [x] M25-59 — The banner's logo fill races the art fetch on a cold store
 **Size:** XS · **Depends on:** M25-03 · **Sources:** #809, M25-52 split
 
 Reproduce the race the #809 review saw, then fix it.
 
 **Acceptance:** a UI test that reproduces it first.
+
+*Closed 2026-12-13, not built (conductor): ADR-0050 (accepted 2026-12-13) drops this area, so it gets no new tickets.*
 
 ## [ ] M25-60 — One proposal character builder
 **Size:** S · **Depends on:** M25-18, M25-20 · **Sources:** #819 review, M25-52 split
@@ -5474,19 +5476,23 @@ Implements M25-62T in `guard.py` (load-bearing: the full suite before review), a
 
 **Acceptance:** M25-62T's graders active by marker deletion only; `make ci`. Reviewed also by `security-reviewer`.
 
-## [ ] M25-63 — Economy: a watch list
+## [x] M25-63 — Economy: a watch list
 **Size:** S · **Depends on:** M25-35 · **Sources:** M25-35 code review
 
 "Items you hold or watch": a watch list under the user data directory (added and removed through CLI commands, ADR-0029), charted on the Economy view; held items if a bag source is read.
 
 **Acceptance:** CLI and UI tests.
 
-## [ ] M25-64 — simc-bridge stage two: run simc
+*Closed 2026-12-13, not built (conductor): ADR-0050 (accepted 2026-12-13) drops this area, so it gets no new tickets.*
+
+## [x] M25-64 — simc-bridge stage two: run simc
 **Size:** M · **Depends on:** M25-36 · gated on simulationcraft/simc-forever publishing binaries and modelling more classes
 
 The rest of M25-36 as first written: `char simc --set-path`, running the player's own simc as a child process per ADR-0048, the result store, and the DPS and stat-weights panel; the twink gap panel may use the weights. Re-run the spike's class-module check first.
 
 **Acceptance:** as M25-36's original acceptance (the stub runner, the refusals, an owner `@live` run). Reviewed also by `domain-reviewer` and `security-reviewer`.
+
+*Closed 2026-12-13, not built (conductor): ADR-0050 (accepted 2026-12-13) drops this area, so it gets no new tickets.*
 
 ## [ ] M25-65 — A read-only open of the crew database
 **Size:** S · **Depends on:** M25-39 · **Sources:** M25-39 security review
@@ -5516,13 +5522,14 @@ A lab-addon schema bump records each spellbook tab's name (`GetSpellBookSkillLin
 
 **Acceptance:** a UI test.
 
-## [ ] M25-69 — 3D character: tie the facts to the model, and plain errors
+## [x] M25-69 — 3D character: tie the facts to the model, and plain errors
 **Size:** XS · **Depends on:** M25-43 · **Sources:** M25-43 reviews
 
 `CharModelFacts` records the `.glb`'s size and hash, and the page shows the fixed caveat when they do not match. `char model`'s error for an unsupported race says so in plain words, not "ChrModel has no row N".
 
 **Acceptance:** tests for both.
 
+*Closed 2026-12-13, not built (conductor): ADR-0050 (accepted 2026-12-13) drops this area, so it gets no new tickets.*
 
 ## [ ] M25-70 — wow-as-code stage two: `state apply`
 **Size:** M · **Depends on:** M25-37 · **Sources:** M25-37 split
@@ -5530,6 +5537,14 @@ A lab-addon schema bump records each spellbook tab's name (`GetSpellBookSkillLin
 `wowlab state apply` builds proposals from a desired-state file's drift and applies them through the bindings and macros writers (M25-18) and the `AddOns.txt` and `Config.wtf` writers (M25-41), in one guard transaction. It is refused while the client runs, and `wowlab undo` rolls it back. CVars beyond M25-41's writer are planned and reported, not written. Bindings go to the set the lab-addon record says is in use (M25-37's `bindings_in_use`); with no record, nothing is written to bindings and the plan says why. The UI offers it from the Home drift card through plan → Confirm.
 
 **Acceptance:** apply round-trips on the real WTF fixtures (L4); refusal while the client runs; undo restores every file byte for byte; a UI test for the Confirm step. Reviewed also by `security-reviewer` and `domain-reviewer`.
+
+## [ ] M25-71 — `addons list` back under its performance budget
+**Size:** XS · **Depends on:** — · **Sources:** perf-nightly runs since 2026-12-08
+
+The nightly performance budget has failed since 2026-12-08: `addons-list` ran at ratio 3.32 against a 3.0 limit. Bisected to M25-21's `Layout.addon_sizes` walk. Make the shared file-map matching and link checks cheaper without changing any output.
+
+**Acceptance:** `scripts/perf_budget.py` under every limit, with no baseline raised; output byte-identical; reviewed also by `security-reviewer` (the link check).
+
 ## [ ] M25-O1 — Owner: one batched in-game session for M25
 **Size:** S · **owner** · **Sources:** M19-07, M20-06/M24-O1, M21-O2, M22-O1, M24-review "owed", M12-11
 
