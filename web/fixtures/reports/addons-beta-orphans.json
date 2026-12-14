@@ -1,0 +1,79 @@
+{
+  "flavor_folder": "_classic_beta_",
+  "files": [
+    {
+      "path": "WTF/Account/90000001#6/SavedVariables/DBM-Party-Vanilla.lua",
+      "scope": "account",
+      "addon": "DBM-Party-Vanilla",
+      "blizzard": false,
+      "backup": false,
+      "account": "90000001#6",
+      "realm_folder": null,
+      "character_folder": null,
+      "size": 19592,
+      "mtime_ns": 1797228493723187210,
+      "entry_id": "account-savedvariables"
+    },
+    {
+      "path": "WTF/Account/90000001#6/SavedVariables/DBM-StatusBarTimers.lua",
+      "scope": "account",
+      "addon": "DBM-StatusBarTimers",
+      "blizzard": false,
+      "backup": false,
+      "account": "90000001#6",
+      "realm_folder": null,
+      "character_folder": null,
+      "size": 3680,
+      "mtime_ns": 1797228493719803215,
+      "entry_id": "account-savedvariables"
+    },
+    {
+      "path": "WTF/Account/90000001#6/SavedVariables/RareScanner.lua",
+      "scope": "account",
+      "addon": "RareScanner",
+      "blizzard": false,
+      "backup": false,
+      "account": "90000001#6",
+      "realm_folder": null,
+      "character_folder": null,
+      "size": 23,
+      "mtime_ns": 1797228493719225000,
+      "entry_id": "account-savedvariables"
+    },
+    {
+      "path": "WTF/Account/90000001#6/SavedVariables/RareScanner.lua.bak",
+      "scope": "account",
+      "addon": "RareScanner",
+      "blizzard": false,
+      "backup": true,
+      "account": "90000001#6",
+      "realm_folder": null,
+      "character_folder": null,
+      "size": 23,
+      "mtime_ns": 1797228493721496441,
+      "entry_id": "savedvariables-backup"
+    },
+    {
+      "path": "WTF/Account/90000001#6/SavedVariables/Syndicator.lua",
+      "scope": "account",
+      "addon": "Syndicator",
+      "blizzard": false,
+      "backup": false,
+      "account": "90000001#6",
+      "realm_folder": null,
+      "character_folder": null,
+      "size": 14484,
+      "mtime_ns": 1797228493722275450,
+      "entry_id": "account-savedvariables"
+    }
+  ],
+  "notes": [
+    "Not listed: 3 WowLab.lua files, the lab-addon's records, which wowlab reads whether or not the lab-addon is installed.",
+    "A file is listed when Interface/AddOns/ holds no folder of its name, or when that folder's TOC declares no SavedVariables (account-wide file) or no SavedVariablesPerCharacter (character file). Such a file is usually left by an addon that was removed, renamed, or stopped saving at that scope. The client does not delete it, and wowlab deletes it only when you run `wowlab sv remove-orphans`. If the addon is installed again it reads this file again, so deleting it loses those settings.",
+    "Blizzard's own files (SavedVariables.lua and Blizzard_*.lua) are never listed: the client loads its own addons from game data, not from Interface/AddOns/ [verify].",
+    "SavedVariables are written at logout, /reload or a clean exit: these files are from the last save, not the session in progress, and a running client overwrites them at its next save."
+  ],
+  "orphans": true,
+  "unreadable": false,
+  "read_failures": []
+}

@@ -1,0 +1,45 @@
+{
+  "flavor_folder": "_forever_",
+  "usage": {
+    "character": "1/Sandgraal-Rizzen",
+    "on": true,
+    "cpu": "on",
+    "cpu_absent": null,
+    "first_at": 1765000000,
+    "last_at": 1765000120,
+    "samples": 3,
+    "dormant": null,
+    "addons": [
+      {
+        "name": "Details",
+        "kib": 31000,
+        "peak_kib": 31000,
+        "samples": 2,
+        "cpu_ms": 80,
+        "cpu_ms_per_minute": 30.0
+      },
+      {
+        "name": "WeakAuras",
+        "kib": 24000,
+        "peak_kib": 26000,
+        "samples": 3,
+        "cpu_ms": 340,
+        "cpu_ms_per_minute": 120.0
+      },
+      {
+        "name": "WowLab",
+        "kib": 820,
+        "peak_kib": 820,
+        "samples": 3,
+        "cpu_ms": 3,
+        "cpu_ms_per_minute": 1.0
+      }
+    ],
+    "files_read": 1,
+    "files_not_read": 0
+  },
+  "notes": [
+    "WowLab, the Lab's own addon, samples each loaded addon's memory once a minute out of combat while you have it on (/wowlab resources on in the game; off by default), and keeps the last 60 samples of the session in the character's saved data. Addons are ranked by memory at the last sample.",
+    "CPU time is sampled only when the game's scriptProfile setting is on, which WowLab never turns on: type /console scriptProfile 1 and then /reload. WowLab reads the setting once a session, at its first sample. scriptProfile costs frame rate while on; turn it off with /console scriptProfile 0 and a /reload. Each memory sample may cause a brief stutter (not yet confirmed)."
+  ]
+}

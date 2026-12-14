@@ -1,0 +1,45 @@
+{
+  "flavor_folder": "_classic_beta_",
+  "source": "github",
+  "key_used": false,
+  "requests": 0,
+  "checks": [
+    {
+      "folders": [
+        "DBM-Brawlers"
+      ],
+      "installed": [],
+      "repo": null,
+      "repos_named": [],
+      "other_source": null,
+      "state": "no_source",
+      "status": null,
+      "error": null,
+      "latest": null,
+      "newer_prerelease": null,
+      "releases": []
+    },
+    {
+      "folders": [
+        "DBM-Challenges"
+      ],
+      "installed": [
+        "r264"
+      ],
+      "repo": null,
+      "repos_named": [],
+      "other_source": "Wago",
+      "state": "no_source",
+      "status": null,
+      "error": null,
+      "latest": null,
+      "newer_prerelease": null,
+      "releases": []
+    }
+  ],
+  "notes": [
+    "A folder's repository is the one you named with --repo, else the one an addon app recorded for it, else a GitHub address in its TOC file. Folders that name the same repository are asked about once.",
+    "The latest release is the newest one that is not a pre-release. It is compared with the versions the folders' TOC files give; a version that differs may be newer or older, which wowlab cannot tell from the names alone.",
+    "Each request names only the repository asked about, and wowlab and its version; your GitHub token goes with it when you keep one (`wowlab addons key set github`). Nothing is downloaded or installed."
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "flavor_folder": "_classic_beta_",
+  "check": {
+    "client_version": "1.60.1.69913",
+    "client_interface": 16001,
+    "addons": [
+      {
+        "name": "DBM-Brawlers",
+        "path": "Interface/AddOns/DBM-Brawlers",
+        "blizzard": false,
+        "selection": "single",
+        "tocs": [
+          {
+            "file": "DBM-Brawlers.toc",
+            "error": null,
+            "title": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cff4565ffBrawlers|r",
+            "interface": "120100",
+            "interface_versions": [
+              120100
+            ],
+            "interface_status": "differs",
+            "dependencies": [
+              {
+                "name": "DBM-Core",
+                "status": "missing"
+              }
+            ],
+            "load_on_demand": true,
+            "version": null,
+            "partial": false
+          }
+        ],
+        "counted_tocs": [
+          "DBM-Brawlers.toc"
+        ],
+        "out_of_date": true,
+        "no_toc_for_client": false,
+        "missing_dependencies": [
+          "DBM-Core"
+        ],
+        "unloadable_dependencies": [],
+        "characters": []
+      },
+      {
+        "name": "DBM-Challenges",
+        "path": "Interface/AddOns/DBM-Challenges",
+        "blizzard": false,
+        "selection": "single",
+        "tocs": [
+          {
+            "file": "DBM-Challenges.toc",
+            "error": null,
+            "title": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffc030c0Challenges|r",
+            "interface": "50504, 120100",
+            "interface_versions": [
+              50504,
+              120100
+            ],
+            "interface_status": "differs",
+            "dependencies": [
+              {
+                "name": "DBM-Core",
+                "status": "missing"
+              }
+            ],
+            "load_on_demand": true,
+            "version": "r264",
+            "partial": false
+          }
+        ],
+        "counted_tocs": [
+          "DBM-Challenges.toc"
+        ],
+        "out_of_date": true,
+        "no_toc_for_client": false,
+        "missing_dependencies": [
+          "DBM-Core"
+        ],
+        "unloadable_dependencies": [],
+        "characters": []
+      }
+    ],
+    "addons_txt": [
+      {
+        "path": "WTF/Account/90000001#6/Labrealmb Partb Partc Partd/Labchard/AddOns.txt",
+        "account": "90000001#6",
+        "realm_folder": "Labrealmb Partb Partc Partd",
+        "character_folder": "Labchard",
+        "listed": 2,
+        "unknown_lines": 0,
+        "error": null
+      }
+    ],
+    "first_names": [
+      {
+        "account": "90000001#6",
+        "first_name": "Labcharb"
+      },
+      {
+        "account": "90000001#6",
+        "first_name": "Labchard"
+      }
+    ]
+  },
+  "notes": [
+    "An interface that differs from the client's makes the client list the addon as out of date; it does not change what the addon can call. This client's interface is worked out from its version: major x 10000 + minor x 100 + patch.",
+    "An addon that a character's AddOns.txt does not list is at the client's default for that character, so a missing name does not mean disabled. When a character has two folders that each hold an AddOns.txt, which one the client reads is not known [verify].",
+    "A Blizzard_ dependency is taken to be one of the client's own addons, which load from game data, not from Interface/AddOns/ [verify]. wowlab cannot see which ones this client ships, so it never counts one as missing.",
+    "Only RequiredDeps and Dependencies are checked; OptionalDeps and other Dep-prefixed directives (which the client may also treat as required [verify]) are not."
+  ]
+}

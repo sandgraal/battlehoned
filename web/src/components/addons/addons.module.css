@@ -1,0 +1,588 @@
+/* The addons page (M26-14). The site's tokens are in app/globals.css. */
+
+.section {
+  scroll-margin-top: 72px;
+}
+
+.intro {
+  margin: -6px 0 14px;
+  max-width: 70ch;
+}
+
+.flavorBlock + .flavorBlock {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--line);
+}
+
+.flavorHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-family: var(--sans);
+  font-size: 0.95rem;
+}
+
+.flavor {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--gold-2);
+  border: 1px solid var(--line-gold);
+  background: rgba(214, 178, 94, 0.08);
+  padding: 2px 9px;
+  border-radius: 6px;
+}
+
+.local {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-gold);
+  border-left: 3px solid var(--gold);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: rgba(214, 178, 94, 0.06);
+  font-size: 0.92rem;
+}
+
+.local code {
+  font-family: var(--mono);
+  font-size: 0.85em;
+}
+
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.jump a {
+  font-size: 0.85rem;
+  text-decoration: none;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.jump a:hover {
+  border-color: var(--gold);
+  color: var(--gold-2);
+}
+
+/* ─── the table ─── */
+
+.scroll {
+  width: 100%;
+}
+
+.table td,
+.table th {
+  vertical-align: top;
+}
+
+.table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.table .nameCell {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.95rem;
+  color: var(--text);
+  min-width: 9em;
+}
+
+.name {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.subtitle {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+
+.right {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.statusCell {
+  min-width: 12em;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.chip {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  cursor: help;
+}
+
+.chipOk {
+  color: var(--win);
+  border-color: rgba(95, 207, 128, 0.5);
+  background: rgba(95, 207, 128, 0.08);
+}
+
+.chipError {
+  color: var(--loss);
+  border-color: rgba(224, 98, 90, 0.6);
+  background: rgba(224, 98, 90, 0.1);
+}
+
+.chipNeeds {
+  color: #f08a7e;
+  border-color: rgba(224, 98, 90, 0.45);
+  background: rgba(224, 98, 90, 0.07);
+}
+
+.chipLate {
+  color: var(--provisional);
+  border-color: rgba(232, 162, 58, 0.55);
+  background: rgba(232, 162, 58, 0.09);
+}
+
+.chipUnchecked {
+  color: var(--draw);
+  border-color: rgba(184, 184, 184, 0.4);
+  background: rgba(184, 184, 184, 0.06);
+}
+
+.chipFlagged {
+  color: #b9a8ff;
+  border-color: rgba(160, 140, 255, 0.45);
+  background: rgba(160, 140, 255, 0.08);
+}
+
+.chipClean {
+  color: #8fc9d8;
+  border-color: rgba(120, 190, 210, 0.4);
+  background: rgba(120, 190, 210, 0.06);
+}
+
+.chipUpdate {
+  color: #0d0f14;
+  border-color: var(--gold);
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+}
+
+.flags {
+  margin-top: 6px;
+  font-size: 0.85rem;
+}
+
+.flags summary,
+.fold summary,
+.toolbar summary {
+  cursor: pointer;
+  color: var(--gold-2);
+  font-size: 0.85rem;
+}
+
+.flags ul {
+  margin: 6px 0;
+  padding-left: 1.1em;
+  max-height: 16em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.flagsLimits {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.actionsCell {
+  min-width: 8em;
+}
+
+.below {
+  margin: 10px 0 0;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.toolbar {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.toolbar[open] summary {
+  margin-bottom: 8px;
+}
+
+/* ─── commands ─── */
+
+.actions {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.action {
+  display: grid;
+  gap: 4px;
+}
+
+.actionLabel {
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.actionNote {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.cmd {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #0a0c10;
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.cmdText {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: #e9dfc2;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.cmdPrompt {
+  color: var(--gold);
+  user-select: none;
+}
+
+.copy {
+  flex: none;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--gold-2);
+  font: 600 0.78rem var(--sans);
+  padding: 0 12px;
+  min-width: 4.6em;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.copy:hover,
+.copy:focus-visible {
+  background: rgba(214, 178, 94, 0.15);
+}
+
+.copySaid {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.copySaid:not(:empty) {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  align-self: center;
+  padding: 0 8px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.fold[open] {
+  min-width: min(28em, 80vw);
+}
+
+/* ─── issues ─── */
+
+.summary {
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+
+.error {
+  color: var(--loss);
+  margin: 0 0 10px;
+}
+
+.issue {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 0 0 12px;
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.issueHead {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.count {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.meaning {
+  margin: 0 0 10px;
+  font-size: 0.88rem;
+  color: #cfc9b8;
+}
+
+.meaningTag {
+  display: inline-block;
+  margin-right: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.issueList {
+  margin: 0 0 8px;
+  padding-left: 1.1em;
+  overflow-wrap: anywhere;
+}
+
+.issueList > li {
+  margin: 0 0 8px;
+}
+
+.issueName {
+  font-family: var(--mono);
+  font-size: 0.86rem;
+}
+
+/* ─── updates ─── */
+
+.updates {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.updates > li {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.updateAvailable {
+  border-color: var(--line-gold) !important;
+  background: rgba(214, 178, 94, 0.06);
+}
+
+.updateTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.updateWords {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  color: #cfc9b8;
+  overflow-wrap: anywhere;
+}
+
+/* ─── errors and resource use ─── */
+
+.sub h4 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+
+.errorGroups,
+.errorList,
+.usage,
+.crashes,
+.missing {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.errorGroups > li {
+  margin: 0 0 12px;
+}
+
+.groupHead,
+.usageTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.errorList > li {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border-left: 2px solid rgba(224, 98, 90, 0.5);
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 0 6px 6px 0;
+  overflow-wrap: anywhere;
+}
+
+.times {
+  color: var(--loss);
+  font-weight: 700;
+}
+
+.errorMessage {
+  font-size: 0.9rem;
+}
+
+.stack {
+  margin: 6px 0 0;
+  padding: 8px;
+  background: #0a0c10;
+  border-radius: 6px;
+  font: 0.75rem/1.45 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.usage > li {
+  margin: 0 0 10px;
+}
+
+/* ─── crashes ─── */
+
+.crashes > li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.crashFile {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.missing li {
+  padding: 3px 0;
+  overflow-wrap: anywhere;
+}
+
+/* ─── a phone: each row a card ─── */
+
+@media (max-width: 760px) {
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table td,
+  .table th {
+    display: block;
+    width: 100%;
+  }
+
+  .table tr {
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    margin: 0 0 10px;
+    padding: 6px 10px;
+    background: rgba(0, 0, 0, 0.18);
+  }
+
+  .table td,
+  .table th {
+    border-bottom: 0;
+    padding: 5px 0;
+  }
+
+  .table td {
+    display: grid;
+    grid-template-columns: 7.5em 1fr;
+    gap: 8px;
+  }
+
+  .table td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font: 600 0.72rem var(--sans);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding-top: 2px;
+  }
+
+  .table .right {
+    text-align: left;
+  }
+
+  .table td.actionsCell {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .table .nameCell {
+    border-bottom: 1px solid var(--line) !important;
+    padding-bottom: 8px !important;
+    margin-bottom: 4px;
+  }
+
+  .fold[open] {
+    min-width: 0;
+  }
+}

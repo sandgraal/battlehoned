@@ -1,0 +1,118 @@
+{
+  "flavor_folder": "_forever_",
+  "files": [
+    {
+      "path": "WTF/Account/LABACCOUNTA/1/Sandgraal-Rizzen/SavedVariables/GodMacro.lua",
+      "scope": "character",
+      "addon": "GodMacro",
+      "blizzard": false,
+      "backup": false,
+      "account": "LABACCOUNTA",
+      "realm_folder": "1",
+      "character_folder": "Sandgraal-Rizzen",
+      "size": 26392,
+      "mtime_ns": 1797228299134351953,
+      "entry_id": "character-savedvariables"
+    },
+    {
+      "path": "WTF/Account/LABACCOUNTA/1/Sandgraal-Rizzen/SavedVariables/Purist.lua",
+      "scope": "character",
+      "addon": "Purist",
+      "blizzard": false,
+      "backup": false,
+      "account": "LABACCOUNTA",
+      "realm_folder": "1",
+      "character_folder": "Sandgraal-Rizzen",
+      "size": 22,
+      "mtime_ns": 1797228299135089586,
+      "entry_id": "character-savedvariables"
+    },
+    {
+      "path": "WTF/Account/LABACCOUNTA/1/Sandgraal-Rizzen/SavedVariables/Spy.lua",
+      "scope": "character",
+      "addon": "Spy",
+      "blizzard": false,
+      "backup": false,
+      "account": "LABACCOUNTA",
+      "realm_folder": "1",
+      "character_folder": "Sandgraal-Rizzen",
+      "size": 8702,
+      "mtime_ns": 1797228299164716617,
+      "entry_id": "character-savedvariables"
+    },
+    {
+      "path": "WTF/Account/LABACCOUNTA/1/Tyrone-Hamberglar/SavedVariables/Spy.lua",
+      "scope": "character",
+      "addon": "Spy",
+      "blizzard": false,
+      "backup": false,
+      "account": "LABACCOUNTA",
+      "realm_folder": "1",
+      "character_folder": "Tyrone-Hamberglar",
+      "size": 138,
+      "mtime_ns": 1797228299166080007,
+      "entry_id": "character-savedvariables"
+    },
+    {
+      "path": "WTF/Account/LABACCOUNTA/SavedVariables/Purist.lua",
+      "scope": "account",
+      "addon": "Purist",
+      "blizzard": false,
+      "backup": false,
+      "account": "LABACCOUNTA",
+      "realm_folder": null,
+      "character_folder": null,
+      "size": 18,
+      "mtime_ns": 1797228299141219069,
+      "entry_id": "account-savedvariables"
+    },
+    {
+      "path": "WTF/Account/LABACCOUNTA/SavedVariables/Purist.lua.bak",
+      "scope": "account",
+      "addon": "Purist",
+      "blizzard": false,
+      "backup": true,
+      "account": "LABACCOUNTA",
+      "realm_folder": null,
+      "character_folder": null,
+      "size": 18,
+      "mtime_ns": 1797228299140582562,
+      "entry_id": "savedvariables-backup"
+    },
+    {
+      "path": "WTF/Account/LABACCOUNTA/SavedVariables/QuestieTrace.lua",
+      "scope": "account",
+      "addon": "QuestieTrace",
+      "blizzard": false,
+      "backup": false,
+      "account": "LABACCOUNTA",
+      "realm_folder": null,
+      "character_folder": null,
+      "size": 48523,
+      "mtime_ns": 1797228299143931932,
+      "entry_id": "account-savedvariables"
+    },
+    {
+      "path": "WTF/Account/LABACCOUNTA/SavedVariables/Spy.lua",
+      "scope": "account",
+      "addon": "Spy",
+      "blizzard": false,
+      "backup": false,
+      "account": "LABACCOUNTA",
+      "realm_folder": null,
+      "character_folder": null,
+      "size": 3716,
+      "mtime_ns": 1797228299166854974,
+      "entry_id": "account-savedvariables"
+    }
+  ],
+  "notes": [
+    "Not listed: 2 WowLab.lua files, the lab-addon's records, which wowlab reads whether or not the lab-addon is installed.",
+    "A file is listed when Interface/AddOns/ holds no folder of its name, or when that folder's TOC declares no SavedVariables (account-wide file) or no SavedVariablesPerCharacter (character file). Such a file is usually left by an addon that was removed, renamed, or stopped saving at that scope. The client does not delete it, and wowlab deletes it only when you run `wowlab sv remove-orphans`. If the addon is installed again it reads this file again, so deleting it loses those settings.",
+    "Blizzard's own files (SavedVariables.lua and Blizzard_*.lua) are never listed: the client loads its own addons from game data, not from Interface/AddOns/ [verify].",
+    "SavedVariables are written at logout, /reload or a clean exit: these files are from the last save, not the session in progress, and a running client overwrites them at its next save."
+  ],
+  "orphans": true,
+  "unreadable": false,
+  "read_failures": []
+}
