@@ -38,5 +38,6 @@ export function toPublicRecap(summary: MatchSummary): PublicRecap {
     })),
     classes: summary.classes.map((c) => ({ class: c.class, kills: c.kills, deaths: c.deaths })),
     opponent_count: summary.opponents.length,
+    team_score: null,
   };
 }

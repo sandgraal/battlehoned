@@ -48,13 +48,33 @@ async function expectNoHorizontalScroll(page: Page) {
 }
 
 for (const path of PAGES) {
-  test(`${path} renders with noindex, the footer, the demo banner, and no outside script`, async ({
+  test(`${path} renders under the CSP with noindex, the footer, the demo banner, and no outside script`, async ({
     page,
     baseURL,
   }) => {
+    const violations: string[] = [];
+    page.on("console", (msg) => {
+      if (/Content Security Policy|Content-Security-Policy/i.test(msg.text())) violations.push(msg.text());
+    });
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    page.on("requestfailed", (req) => errors.push(`failed: ${req.url()}`));
+    let scripts = 0;
+    page.on("requestfinished", (req) => {
+      if (req.resourceType() === "script") scripts += 1;
+    });
     const res = await page.goto(path);
     expect(res?.status()).toBe(200);
-    expect(res?.headers()["x-robots-tag"]).toContain("noindex");
+    const headers = res?.headers() ?? {};
+    expect(headers["x-robots-tag"]).toContain("noindex");
+    expect(headers["content-security-policy"]).toContain("default-src 'self'");
+    expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect(headers["strict-transport-security"]).toBe("max-age=63072000; includeSubDomains");
+    // The page hydrates under the policy: no violation, no script error.
+    await page.waitForLoadState("networkidle");
+    expect(violations).toEqual([]);
+    expect(errors).toEqual([]);
+    expect(scripts).toBeGreaterThan(0);
     await expectCommonChrome(page);
     await expectNoForeignScript(page, new URL(baseURL ?? "").origin);
     await expectNoHorizontalScroll(page);

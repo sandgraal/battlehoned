@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+
+import { contentSecurityPolicy, securityHeaders } from "@/lib/headers";
+
+function header(name: string): string | undefined {
+  return securityHeaders(false).find((h) => h.key === name)?.value;
+}
+
+describe("security headers", () => {
+  it("sends the agreed Content-Security-Policy in production", () => {
+    expect(header("Content-Security-Policy")).toBe(
+      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
+        "img-src 'self' data:; font-src 'self'; " +
+        "connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'; " +
+        "base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests",
+    );
+  });
+
+  it("allows eval only in development", () => {
+    expect(contentSecurityPolicy(false)).not.toContain("unsafe-eval");
+    expect(contentSecurityPolicy(true)).toContain("'unsafe-eval'");
+  });
+
+  it("sends HSTS, noindex and the plain hardening headers", () => {
+    expect(header("Strict-Transport-Security")).toBe("max-age=63072000; includeSubDomains");
+    expect(header("X-Robots-Tag")).toContain("noindex");
+    expect(header("X-Content-Type-Options")).toBe("nosniff");
+    expect(header("X-Frame-Options")).toBe("DENY");
+  });
+});

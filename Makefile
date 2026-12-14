@@ -96,7 +96,7 @@ hooks-test-py39: ## The hook tests under 3.9 only (the leg `make test` cannot ru
 # "Web: lint, typecheck, tests". Needs Node 22 or later; Playwright fetches its
 # Chromium headless shell once into its own cache outside the checkout.
 web: ## The web app: npm ci, typecheck, ESLint, Vitest, build, Playwright smoke tests
-	cd web && npm ci --no-audit --no-fund
+	cd web && npm ci --ignore-scripts --no-audit --no-fund
 	cd web && npx tsc --noEmit
 	cd web && npm run lint
 	cd web && npx vitest run

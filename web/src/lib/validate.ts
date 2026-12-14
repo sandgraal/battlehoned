@@ -7,6 +7,7 @@ import type {
   PlayerRef,
   PlayerStats,
   PublicRecap,
+  TeamScore,
 } from "./types";
 
 /**
@@ -174,16 +175,30 @@ function rowClass(v: unknown, where: string): ClassRecord | null {
   return { class: token, kills: num(o, "wins", where), deaths: num(o, "losses", where) };
 }
 
+function bool(o: Obj, key: string, where: string): boolean {
+  const v = o[key];
+  if (typeof v !== "boolean") throw new ShapeError(`${where}.${key}: expected a boolean`);
+  return v;
+}
+
+function teamScore(v: unknown, where: string): TeamScore | null {
+  if (v === null || v === undefined) return null;
+  const o = obj(v, where);
+  return { player_team: num(o, "player_team", where), enemy_team: num(o, "enemy_team", where) };
+}
+
 /**
  * A row from the database's `public_recap(recap_id)` function (the
  * `public_recaps` view's columns), as a `PublicRecap`. Built from an
  * allowlist, field by field: a column the row should not have had (an
  * opponent list, the private summary) is never read, so a leak in the view
- * stops here too (ADR-0050 decision 7). A null `character_name` is an
- * unclaimed character, shown without a name.
+ * stops here too (ADR-0050 decision 7). For an unclaimed character
+ * (`character_claimed` false) no name or realm is read at all, whatever the
+ * row holds: the page shows "An unclaimed character" with class and level.
  */
 export function publicRecapFromRow(v: unknown, where = "recap"): PublicRecap {
   const o = obj(v, where);
+  const claimed = bool(o, "character_claimed", where);
   const id = str(o, "id", where);
   if (!UUID.test(id)) throw new ShapeError(`${where}.id: expected a UUID`);
   const classesRaw = arr(o, "classes", where);
@@ -204,11 +219,11 @@ export function publicRecapFromRow(v: unknown, where = "recap"): PublicRecap {
     started_at: str(o, "started_at", where),
     duration_s: num(o, "duration_seconds", where),
     player: {
-      name: optStr(o, "character_name", where),
-      realm: optStr(o, "character_realm", where),
-      class: classToken(optStr(o, "character_class", where) ?? optStr(o, "class_name", where)),
+      name: claimed ? optStr(o, "character_name", where) : null,
+      realm: claimed ? optStr(o, "character_realm", where) : null,
+      class: classToken(optStr(o, "character_class", where)),
       faction: null,
-      level: optNum(o, "level", where),
+      level: optNum(o, "character_level", where) ?? optNum(o, "level", where),
     },
     stats: {
       damage: num(o, "damage", where),
@@ -220,5 +235,6 @@ export function publicRecapFromRow(v: unknown, where = "recap"): PublicRecap {
     killed_by: [],
     classes,
     opponent_count: opponents,
+    team_score: teamScore(o.team_score, `${where}.team_score`),
   };
 }

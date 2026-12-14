@@ -468,6 +468,11 @@ main.wrap {
   color: #f4ecd6;
 }
 
+.recap-score {
+  color: var(--muted);
+  font-size: 0.7em;
+}
+
 .recap-sub {
   margin: 0;
 }

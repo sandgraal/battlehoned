@@ -80,13 +80,25 @@ describe("public recap privacy", () => {
     for (const name of names) expect(html).not.toContain(name);
   });
 
+  it("an unclaimed row's name is never read, even if one leaks into it", () => {
+    const recap = publicRecapFromRow({ ...constructedRow(), character_claimed: false });
+    expect(recap.player.name).toBeNull();
+    expect(renderToStaticMarkup(<PublicRecapView recap={recap} />)).not.toContain("Tinkerspark");
+  });
+
   it("an unclaimed character's recap shows no name, only class and level", () => {
+    // As the database returns it: the placeholder name, no realm or region.
     const recap = publicRecapFromRow({
       ...constructedRow(),
-      character_name: null,
-      character_class: "Mage",
+      character_claimed: false,
+      character_name: "an unclaimed character",
+      character_realm: null,
+      character_region: null,
     });
     expect(recap.player.name).toBeNull();
+    expect(recap.player.realm).toBeNull();
+    expect(recap.player.class).toBe("MAGE");
+    expect(recap.player.level).toBe(29);
     const html = renderToStaticMarkup(<PublicRecapView recap={recap} />);
     expect(html).toContain("An unclaimed character");
     expect(html).toContain("level 29 Mage");

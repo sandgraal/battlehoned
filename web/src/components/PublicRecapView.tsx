@@ -45,6 +45,12 @@ export function PublicRecapView({ recap }: { recap: PublicRecap }) {
         </div>
         <h1>
           <ResultTag result={recap.result} /> <span className="recap-map">{recap.map}</span>
+          {recap.team_score ? (
+            <span className="recap-score mono" data-testid="team-score">
+              {" "}
+              {recap.team_score.player_team}–{recap.team_score.enemy_team}
+            </span>
+          ) : null}
         </h1>
         <p className="recap-sub">
           {player.name !== null ? (

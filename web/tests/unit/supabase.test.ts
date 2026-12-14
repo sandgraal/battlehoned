@@ -35,6 +35,9 @@ describe("the Supabase source", () => {
     ]);
     expect(recap?.opponent_count).toBe(3);
     expect(recap?.killed_by).toEqual([]);
+    expect(recap?.player.class).toBe("MAGE");
+    expect(recap?.player.level).toBe(29);
+    expect(recap?.team_score).toEqual({ player_team: 3, enemy_team: 1 });
   });
 
   it("is null when the function returns no row", async () => {
@@ -53,6 +56,13 @@ describe("the Supabase source", () => {
   it("surfaces a database error instead of rendering nothing", async () => {
     const { client } = fakeClient({ data: null, error: { message: "boom" } });
     await expect(supabaseSource(config, client).getPublicRecap(id)).rejects.toThrow("public_recap");
+  });
+
+  it("rejects a row without character_claimed", async () => {
+    const row = constructedRow();
+    delete row.character_claimed;
+    const { client } = fakeClient({ data: [row], error: null });
+    await expect(supabaseSource(config, client).getPublicRecap(id)).rejects.toThrow(ShapeError);
   });
 
   it("rejects a malformed row rather than guessing", async () => {

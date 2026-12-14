@@ -3,9 +3,12 @@
 export function constructedRow(): Record<string, unknown> {
   return {
     id: "0b6f1c9e-2f43-4d8e-9a51-6b0f3c2d1e7a",
+    character_claimed: true,
     character_name: "Tinkerspark",
     character_realm: "Demo Realm",
     character_region: "us",
+    character_class: "Mage",
+    character_level: 29,
     map_name: "Warsong Gulch",
     kind: "battleground",
     bracket: "20-29",

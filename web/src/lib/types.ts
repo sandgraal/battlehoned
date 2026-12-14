@@ -110,7 +110,7 @@ export interface PublicDeath {
  * does not carry every field the full summary has.
  */
 export interface PublicPlayer {
-  /** Null for an unclaimed character: the page says "an unclaimed character". */
+  /** Null for an unclaimed character: the page says "An unclaimed character". */
   name: string | null;
   realm: string | null;
   class: ClassToken | null;
@@ -124,6 +124,12 @@ export interface PublicPlayer {
  * player's name; `toPublicRecap` and `publicRecapFromRow` build it field by
  * field.
  */
+/** The final score where the scoreboard holds one. */
+export interface TeamScore {
+  player_team: number;
+  enemy_team: number;
+}
+
 export interface PublicRecap {
   match_id: string;
   status: RecapStatus;
@@ -139,4 +145,5 @@ export interface PublicRecap {
   classes: ClassRecord[];
   /** How many opponents the summary names; the count only. */
   opponent_count: number;
+  team_score: TeamScore | null;
 }
