@@ -93,8 +93,7 @@
           "type": "integer"
         },
         "class_name": {
-          "maxLength": 64,
-          "minLength": 1,
+          "pattern": "^[A-Z]{2,16}$",
           "title": "Class Name",
           "type": "string"
         },
@@ -157,8 +156,7 @@
       "description": "How many opponents of one class were in the match, and the record against them.\n\nClass-level counts are public (ADR-0050 decision 7).",
       "properties": {
         "class_name": {
-          "maxLength": 64,
-          "minLength": 1,
+          "pattern": "^[A-Z]{2,16}$",
           "title": "Class Name",
           "type": "string"
         },
@@ -313,8 +311,7 @@
           "$ref": "#/$defs/CharacterRef"
         },
         "map_name": {
-          "maxLength": 128,
-          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x21-\\x26\\x28-\\x2c\\x2e-\\x40\\x5b-\\x60\\x7b-\\x7f\\u0080-\\u009f\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069]{1,64}$",
           "title": "Map Name",
           "type": "string"
         },
@@ -343,8 +340,7 @@
         "bracket": {
           "anyOf": [
             {
-              "maxLength": 16,
-              "minLength": 1,
+              "pattern": "^[0-9]{1,2}(-[0-9]{1,2})?$",
               "type": "string"
             },
             {
@@ -474,8 +470,7 @@
         "class_name": {
           "anyOf": [
             {
-              "maxLength": 64,
-              "minLength": 1,
+              "pattern": "^[A-Z]{2,16}$",
               "type": "string"
             },
             {

@@ -19,6 +19,14 @@
 --
 -- The packet's shape is wowlab_core.syncpacket (schema_version 1); this file
 -- checks the same bounds again, because the site must not trust its client.
+--
+-- Public text is held to tokens where it can be: class names are the client's
+-- uppercase class tokens and a bracket is a level range. map_name is the one
+-- residual free text a public recap shows that the uploader controls (the
+-- client's map name, which may be localized): it is capped at 64 characters
+-- of letters, spaces, ' and -, with non-ASCII letters allowed for other
+-- locales and no other ASCII, control or bidi character. The page must still
+-- render it as text, never as markup.
 
 -- ---------------------------------------------------------------------------
 -- Shape checks: the public jsonb columns hold only typed, bounded fields, so
@@ -37,7 +45,7 @@ as $$
 $$;
 
 -- matches.classes: at most 80 objects of exactly
--- {class_name: text of 1 to 64 characters, opponents, wins, losses: counts}.
+-- {class_name: an uppercase class token, opponents, wins, losses: counts}.
 create function public._valid_classes(v jsonb)
 returns boolean
 language sql
@@ -51,7 +59,7 @@ as $$
         or (select array_agg(k order by k) from jsonb_object_keys(e) k)
           <> array['class_name', 'losses', 'opponents', 'wins']
         or jsonb_typeof(e -> 'class_name') <> 'string'
-        or char_length(e ->> 'class_name') not between 1 and 64
+        or (e ->> 'class_name') !~ '^[A-Z]{2,16}$'
         or not public._is_count(e -> 'opponents')
         or not public._is_count(e -> 'wins')
         or not public._is_count(e -> 'losses')
@@ -118,7 +126,7 @@ create table public.characters (
   realm text not null check (char_length(realm) between 1 and 64),
   name text not null check (char_length(name) between 1 and 64),
   level integer check (level between 1 and 100),
-  class_name text check (char_length(class_name) between 1 and 64),
+  class_name text check (class_name ~ '^[A-Z]{2,16}$'),
   -- Whether the player has proved the character is theirs. Until then a
   -- public recap names it only as "an unclaimed character". Claiming comes
   -- with Battle.net sign-in (M26-09) or the companion's proof from the
@@ -139,9 +147,10 @@ create table public.matches (
   character_id uuid not null,
   -- The packet's stable match id (a SHA-256 of character, map and start).
   match_id text not null check (match_id ~ '^[0-9a-f]{64}$'),
-  map_name text not null check (char_length(map_name) between 1 and 128),
+  -- Residual free text the uploader controls; see the header.
+  map_name text not null check (map_name ~ '^[^\x01-\x1f\x21-\x26\x28-\x2c\x2e-\x40\x5b-\x60\x7b-\x7f\u0080-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]{1,64}$'),
   kind text not null check (kind in ('battleground', 'arena')),
-  bracket text check (char_length(bracket) between 1 and 16),
+  bracket text check (bracket ~ '^[0-9]{1,2}(-[0-9]{1,2})?$'),
   level integer check (level between 1 and 100),
   started_at timestamptz not null check (isfinite(started_at)),
   duration_seconds integer not null check (duration_seconds between 0 and 86400),
@@ -171,7 +180,7 @@ create table public.match_opponents (
   match_id uuid not null,
   player_id uuid not null references public.players (id) on delete cascade,
   name text not null check (char_length(name) between 1 and 64),
-  class_name text check (char_length(class_name) between 1 and 64),
+  class_name text check (class_name ~ '^[A-Z]{2,16}$'),
   fights integer not null check (fights >= 0),
   wins integer not null check (wins >= 0),
   losses integer not null check (losses >= 0),

@@ -72,6 +72,20 @@ MAX_GEAR = 30
 
 Name = Annotated[str, StringConstraints(min_length=1, max_length=64)]
 Label = Annotated[str, StringConstraints(min_length=1, max_length=128)]
+# A class file token as the client writes it (WARRIOR, DEATHKNIGHT), never
+# a localized class name.
+ClassToken = Annotated[str, StringConstraints(pattern=r"^[A-Z]{2,16}$")]
+# A level bracket: "29" or "20-29".
+Bracket = Annotated[str, StringConstraints(pattern=r"^[0-9]{1,2}(-[0-9]{1,2})?$")]
+# The client's (possibly localized) map name, which the uploader controls and
+# a public recap shows: ASCII letters, space, ' and -, and non-ASCII letters
+# for other locales; no other ASCII, no control or bidi characters. The same
+# class is checked by the site's migration.
+MAP_NAME_PATTERN = (
+    r"^[^\x00-\x1f\x21-\x26\x28-\x2c\x2e-\x40\x5b-\x60\x7b-\x7f"
+    r"\u0080-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]{1,64}$"
+)
+MapName = Annotated[str, StringConstraints(pattern=MAP_NAME_PATTERN)]
 Count = Annotated[int, Field(ge=0, le=1_000_000)]
 Amount = Annotated[int, Field(ge=0, le=10**12)]
 GameId = Annotated[int, Field(ge=1, le=2**31 - 1)]
@@ -121,7 +135,7 @@ class OpponentRecord(_Model):
     """The player's running record against one opponent in this match."""
 
     name: Name = Field(json_schema_extra=PRIVATE)
-    class_name: Name | None = None
+    class_name: ClassToken | None = None
     fights: Count
     wins: Count
     losses: Count
@@ -132,7 +146,7 @@ class ClassRecord(_Model):
 
     Class-level counts are public (ADR-0050 decision 7)."""
 
-    class_name: Name
+    class_name: ClassToken
     opponents: Count
     wins: Count
     losses: Count
@@ -165,10 +179,10 @@ class MatchSummary(_Model):
     type: Literal["match"] = "match"
     match_id: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
     character: CharacterRef
-    map_name: Label
+    map_name: MapName
     map_id: GameId | None = None
     kind: MatchKind
-    bracket: Annotated[str, StringConstraints(min_length=1, max_length=16)] | None = None
+    bracket: Bracket | None = None
     level: Annotated[int, Field(ge=1, le=100)] | None = None
     started_at: AwareDatetime
     duration_seconds: Annotated[int, Field(ge=0, le=86_400)]
@@ -219,7 +233,7 @@ class CharacterSnapshot(_Model):
     character: CharacterRef
     taken_at: AwareDatetime
     level: Annotated[int, Field(ge=1, le=100)]
-    class_name: Name
+    class_name: ClassToken
     gear: list[GearItem] | None = Field(default=None, max_length=MAX_GEAR)
     talents: Annotated[str, StringConstraints(max_length=512)] | None = None
     binds: BindsSummary | None = None

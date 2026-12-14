@@ -568,6 +568,30 @@ def test_constructed_hostile_classes_and_team_score_are_stripped(
         ("constructed-score-missing-key", {"team_score": {"player_team": 1}}),
         ("constructed-score-is-array", {"team_score": [1, 2]}),
         ("constructed-score-is-text", {"team_score": "3-1"}),
+        (
+            "constructed-lowercase-class",
+            {"classes": [{"class_name": "rogue", "opponents": 1, "wins": 0, "losses": 0}]},
+        ),
+        (
+            "constructed-markup-class",
+            {"classes": [{"class_name": "<b>X</b>", "opponents": 1, "wins": 0, "losses": 0}]},
+        ),
+        (
+            "constructed-opponent-class",
+            {
+                "opponents": [
+                    {"name": "a", "class_name": "Rogue Ninja", "fights": 1, "wins": 0, "losses": 1}
+                ]
+            },
+        ),
+        ("constructed-bracket-markup", {"bracket": "20-29<script>"}),
+        ("constructed-bracket-word", {"bracket": "twink"}),
+        ("constructed-map-markup", {"map_name": "<img src=x>"}),
+        ("constructed-map-digit", {"map_name": "Warsong Gulch 2"}),
+        ("constructed-map-url", {"map_name": "example.invalid/x"}),
+        ("constructed-map-too-long", {"map_name": "a" * 65}),
+        ("constructed-map-bidi", {"map_name": "Warsong\u202eGulch"}),
+        ("constructed-map-control", {"map_name": "Warsong\tGulch"}),
     ],
 )
 def test_constructed_bad_public_fields_are_refused(
@@ -710,3 +734,26 @@ def test_ci_pulls_the_pinned_image() -> None:
     workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert f"run: docker pull {IMAGE}\n" in workflow
     assert "@sha256:" in IMAGE
+
+
+@pytest.mark.parametrize("class_name", ["warrior", "Warrior", "W", "<b>"])
+def test_constructed_bad_snapshot_class_is_refused(
+    pg: Postgres, world: dict[str, Any], class_name: str
+) -> None:
+    packet = _raw_packet("Constructedbadclass")
+    packet["items"][1]["class_name"] = class_name
+    _send(pg, world["token_a"], packet, ok=False)
+    assert (
+        pg.value("select count(*) from public.characters where name = 'Constructedbadclass';")
+        == "0"
+    )
+
+
+@pytest.mark.parametrize("map_name", ["Vallée d'Alterac", "전쟁노래 협곡"])
+def test_constructed_localized_map_names_are_taken(
+    pg: Postgres, world: dict[str, Any], map_name: str
+) -> None:
+    name = "Constructedlocale" + ("a" if map_name.startswith("V") else "b")
+    out = json.loads(_send(pg, world["token_a"], _raw_packet(name, map_name=map_name), ok=True))
+    recap = out["recaps"][0]["recap_id"]
+    assert pg.value(f"select map_name from public.matches where id = '{recap}';") == map_name
