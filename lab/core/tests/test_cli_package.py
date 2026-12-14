@@ -125,6 +125,7 @@ def test_commands_are_registered_in_the_order_they_were_before_the_split() -> No
         "undo",
         "lookup",  # M22-08, added after the split (a command, so before the groups)
         "ui",
+        "recap",  # M26-06, a command after the split
         "install",
         "filemap",
         "sv",
@@ -151,6 +152,7 @@ def test_commands_are_registered_in_the_order_they_were_before_the_split() -> No
         "market",  # M25-35
         "mcp",  # M25-40
         "state",  # M25-37
+        "sync",  # M26-07
     ]
     snap = root.commands["snap"]
     assert isinstance(snap, typer.core.TyperGroup)

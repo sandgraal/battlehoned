@@ -1,0 +1,1842 @@
+{
+  "type": "report",
+  "kind": "char spells",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "6c791b1f0c1e237c",
+  "synced_at": "2026-12-01T02:06:13Z",
+  "body": {
+    "flavor_folder": "_forever_",
+    "account": "<ACCOUNT>",
+    "character": "1/Sandgraal-Rizzen",
+    "chosen_by": "--character",
+    "record_file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
+    "record_mtime_ns": 1796090400000000000,
+    "record_schema": 5,
+    "record_error": null,
+    "version": "1.60.1.70888",
+    "absent": null,
+    "incomplete": null,
+    "skill_lines": [
+      {
+        "index": 1,
+        "offset": 0,
+        "count": 9,
+        "guild": false,
+        "hidden": false,
+        "spec_id": null,
+        "off_spec_id": null
+      },
+      {
+        "index": 2,
+        "offset": 9,
+        "count": 20,
+        "guild": false,
+        "hidden": false,
+        "spec_id": null,
+        "off_spec_id": null
+      },
+      {
+        "index": 3,
+        "offset": 29,
+        "count": 24,
+        "guild": false,
+        "hidden": false,
+        "spec_id": null,
+        "off_spec_id": null
+      },
+      {
+        "index": 4,
+        "offset": 53,
+        "count": 11,
+        "guild": false,
+        "hidden": false,
+        "spec_id": null,
+        "off_spec_id": null
+      }
+    ],
+    "spells": [
+      {
+        "slot": 1,
+        "skill_line": 1,
+        "type": "Spell",
+        "spell_id": 6603,
+        "name": "Attack",
+        "subtext": null,
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=6603"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 2,
+        "skill_line": 1,
+        "type": "Spell",
+        "spell_id": 20577,
+        "name": "Cannibalize",
+        "subtext": "Racial",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=20577"
+        },
+        "action_slots": [
+          12
+        ],
+        "keys": [
+          {
+            "key": "=",
+            "slot": 12,
+            "through_macro": false,
+            "direct": false
+          }
+        ],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 3,
+        "skill_line": 1,
+        "type": "Spell",
+        "spell_id": 5019,
+        "name": "Shoot",
+        "subtext": null,
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=5019"
+        },
+        "action_slots": [
+          64
+        ],
+        "keys": [],
+        "macro_keys": [
+          {
+            "key": "2",
+            "macro": "1Button",
+            "slot": 2
+          }
+        ],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 4,
+        "skill_line": 1,
+        "type": "Spell",
+        "spell_id": 7744,
+        "name": "Will of the Forsaken",
+        "subtext": "Racial",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=7744"
+        },
+        "action_slots": [
+          10
+        ],
+        "keys": [
+          {
+            "key": "0",
+            "slot": 10,
+            "through_macro": true,
+            "direct": false
+          }
+        ],
+        "macro_keys": [
+          {
+            "key": "0",
+            "macro": "Forsaken Cocoon",
+            "slot": 10
+          }
+        ],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 5,
+        "skill_line": 1,
+        "type": "Spell",
+        "spell_id": 1293712,
+        "name": "Armor Proficiency",
+        "subtext": null,
+        "passive": true,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=1293712"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 6,
+        "skill_line": 1,
+        "type": "Spell",
+        "spell_id": 81,
+        "name": "Dodge",
+        "subtext": "Passive",
+        "passive": true,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=81"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 7,
+        "skill_line": 1,
+        "type": "Spell",
+        "spell_id": 1293657,
+        "name": "Languages",
+        "subtext": null,
+        "passive": true,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=1293657"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 8,
+        "skill_line": 1,
+        "type": "Spell",
+        "spell_id": 1260201,
+        "name": "Touch of the Grave",
+        "subtext": "Racial Passive",
+        "passive": true,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=1260201"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 9,
+        "skill_line": 1,
+        "type": "Spell",
+        "spell_id": 5227,
+        "name": "Underwater Breathing",
+        "subtext": "Racial Passive",
+        "passive": true,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=5227"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 10,
+        "skill_line": 2,
+        "type": "Spell",
+        "spell_id": 710,
+        "name": "Banish",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=710"
+        },
+        "action_slots": [
+          68
+        ],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 11,
+        "skill_line": 2,
+        "type": "Spell",
+        "spell_id": 6366,
+        "name": "Create Firestone",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=6366"
+        },
+        "action_slots": [
+          69
+        ],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 12,
+        "skill_line": 2,
+        "type": "Spell",
+        "spell_id": 6201,
+        "name": "Create Healthstone",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=6201"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 13,
+        "skill_line": 2,
+        "type": "Spell",
+        "spell_id": 6202,
+        "name": "Create Healthstone",
+        "subtext": "Rank 2",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=6202"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 14,
+        "skill_line": 2,
+        "type": "Spell",
+        "spell_id": 693,
+        "name": "Create Soulstone",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=693"
+        },
+        "action_slots": [
+          59
+        ],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 15,
+        "skill_line": 2,
+        "type": "Spell",
+        "spell_id": 706,
+        "name": "Demon Armor",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=706"
+        },
+        "action_slots": [
+          71
+        ],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 16,
+        "skill_line": 2,
+        "type": "Spell",
+        "spell_id": 687,
+        "name": "Demon Skin",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=687"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 17,
+        "skill_line": 2,
+        "type": "Spell",
+        "spell_id": 696,
+        "name": "Demon Skin",
+        "subtext": "Rank 2",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=696"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 18,
+        "skill_line": 2,
+        "type": "Spell",
+        "spell_id": 132,
+        "name": "Detect Invisibility",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=132"
+        },
+        "action_slots": [
+          72
+        ],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 19,
+        "skill_line": 2,
+        "type": "Spell",
+        "spell_id": 126,
+        "name": "Eye of Kilrogg",
+        "subtext": "Summon",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=126"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 20,
+        "skill_line": 2,
+        "type": "Spell",
+        "spell_id": 755,
+        "name": "Health Funnel",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=755"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [
+          {
+            "key": "-",
+            "macro": "All Pet",
+            "slot": 11
+          }
+        ],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 21,
+        "skill_line": 2,
+        "type": "Spell",
+        "spell_id": 3698,
+        "name": "Health Funnel",
+        "subtext": "Rank 2",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=3698"
+        },
+        "action_slots": [
+          11
+        ],
+        "keys": [
+          {
+            "key": "-",
+            "slot": 11,
+            "through_macro": true,
+            "direct": false
+          }
+        ],
+        "macro_keys": [
+          {
+            "key": "-",
+            "macro": "All Pet",
+            "slot": 11
+          }
+        ],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 22,
+        "skill_line": 2,
+        "type": "Spell",
+        "spell_id": 698,
+        "name": "Ritual of Summoning",
+        "subtext": null,
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=698"
+        },
+        "action_slots": [
+          60
+        ],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 23,
+        "skill_line": 2,
+        "type": "Spell",
+        "spell_id": 5500,
+        "name": "Sense Demons",
+        "subtext": null,
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=5500"
+        },
+        "action_slots": [
+          54
+        ],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 24,
+        "skill_line": 2,
+        "type": "Flyout",
+        "spell_id": null,
+        "name": "Summon Demon",
+        "subtext": null,
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "why": "a flyout holds several spells, so it has no one spell page"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 25,
+        "skill_line": 2,
+        "type": "Spell",
+        "spell_id": 688,
+        "name": "Summon Imp",
+        "subtext": "Summon",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=688"
+        },
+        "action_slots": [
+          58
+        ],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 26,
+        "skill_line": 2,
+        "type": "Spell",
+        "spell_id": 713,
+        "name": "Summon Incubus",
+        "subtext": "Summon",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=713"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 27,
+        "skill_line": 2,
+        "type": "Spell",
+        "spell_id": 712,
+        "name": "Summon Succubus",
+        "subtext": "Summon",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=712"
+        },
+        "action_slots": [
+          56
+        ],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 28,
+        "skill_line": 2,
+        "type": "Spell",
+        "spell_id": 697,
+        "name": "Summon Voidwalker",
+        "subtext": "Summon",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=697"
+        },
+        "action_slots": [
+          57
+        ],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 29,
+        "skill_line": 2,
+        "type": "Spell",
+        "spell_id": 5697,
+        "name": "Unending Breath",
+        "subtext": null,
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=5697"
+        },
+        "action_slots": [
+          53
+        ],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 30,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 18288,
+        "name": "Amplify Curse",
+        "subtext": null,
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=18288"
+        },
+        "action_slots": [
+          66
+        ],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 31,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 980,
+        "name": "Bane of Agony",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=980"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [
+          {
+            "key": "2",
+            "macro": "1Button",
+            "slot": 2
+          },
+          {
+            "key": "2",
+            "macro": "Bane of Agony",
+            "slot": 2
+          }
+        ],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 32,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 1014,
+        "name": "Bane of Agony",
+        "subtext": "Rank 2",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=1014"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [
+          {
+            "key": "2",
+            "macro": "1Button",
+            "slot": 2
+          },
+          {
+            "key": "2",
+            "macro": "Bane of Agony",
+            "slot": 2
+          }
+        ],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 33,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 6217,
+        "name": "Bane of Agony",
+        "subtext": "Rank 3",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=6217"
+        },
+        "action_slots": [
+          2
+        ],
+        "keys": [
+          {
+            "key": "2",
+            "slot": 2,
+            "through_macro": true,
+            "direct": false
+          }
+        ],
+        "macro_keys": [
+          {
+            "key": "2",
+            "macro": "1Button",
+            "slot": 2
+          },
+          {
+            "key": "2",
+            "macro": "Bane of Agony",
+            "slot": 2
+          }
+        ],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 34,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 172,
+        "name": "Corruption",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=172"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [
+          {
+            "key": "2",
+            "macro": "1Button",
+            "slot": 2
+          }
+        ],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 35,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 6222,
+        "name": "Corruption",
+        "subtext": "Rank 2",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=6222"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [
+          {
+            "key": "2",
+            "macro": "1Button",
+            "slot": 2
+          }
+        ],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 36,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 6223,
+        "name": "Corruption",
+        "subtext": "Rank 3",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=6223"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [
+          {
+            "key": "2",
+            "macro": "1Button",
+            "slot": 2
+          }
+        ],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 37,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 18223,
+        "name": "Curse of Exhaustion",
+        "subtext": null,
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=18223"
+        },
+        "action_slots": [
+          61
+        ],
+        "keys": [
+          {
+            "key": "Q",
+            "slot": 61,
+            "through_macro": false,
+            "direct": false
+          }
+        ],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 38,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 704,
+        "name": "Curse of Recklessness",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=704"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 39,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 7658,
+        "name": "Curse of Recklessness",
+        "subtext": "Rank 2",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=7658"
+        },
+        "action_slots": [
+          3
+        ],
+        "keys": [
+          {
+            "key": "3",
+            "slot": 3,
+            "through_macro": false,
+            "direct": false
+          }
+        ],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 40,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 440892,
+        "name": "Curse of the Elements",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=440892"
+        },
+        "action_slots": [
+          51
+        ],
+        "keys": [
+          {
+            "key": "SHIFT-E",
+            "slot": 51,
+            "through_macro": false,
+            "direct": false
+          }
+        ],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 41,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 1714,
+        "name": "Curse of Tongues",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=1714"
+        },
+        "action_slots": [
+          49
+        ],
+        "keys": [
+          {
+            "key": "SHIFT-Q",
+            "slot": 49,
+            "through_macro": false,
+            "direct": false
+          }
+        ],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 42,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 702,
+        "name": "Curse of Weakness",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=702"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 43,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 1108,
+        "name": "Curse of Weakness",
+        "subtext": "Rank 2",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=1108"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 44,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 6205,
+        "name": "Curse of Weakness",
+        "subtext": "Rank 3",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=6205"
+        },
+        "action_slots": [
+          8
+        ],
+        "keys": [
+          {
+            "key": "8",
+            "slot": 8,
+            "through_macro": false,
+            "direct": false
+          }
+        ],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 45,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 689,
+        "name": "Drain Life",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=689"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 46,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 699,
+        "name": "Drain Life",
+        "subtext": "Rank 2",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=699"
+        },
+        "action_slots": [
+          62
+        ],
+        "keys": [
+          {
+            "key": "BUTTON3",
+            "slot": 62,
+            "through_macro": false,
+            "direct": false
+          }
+        ],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 47,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 5138,
+        "name": "Drain Mana",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=5138"
+        },
+        "action_slots": [
+          65
+        ],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 48,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 1120,
+        "name": "Drain Soul",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=1120"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 49,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 8288,
+        "name": "Drain Soul",
+        "subtext": "Rank 2",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=8288"
+        },
+        "action_slots": [
+          4
+        ],
+        "keys": [
+          {
+            "key": "4",
+            "slot": 4,
+            "through_macro": false,
+            "direct": false
+          }
+        ],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 50,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 5782,
+        "name": "Fear",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=5782"
+        },
+        "action_slots": [
+          63
+        ],
+        "keys": [
+          {
+            "key": "E",
+            "slot": 63,
+            "through_macro": true,
+            "direct": false
+          }
+        ],
+        "macro_keys": [
+          {
+            "key": "E",
+            "macro": "Fear",
+            "slot": 63
+          }
+        ],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 51,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 1454,
+        "name": "Life Tap",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=1454"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 52,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 1455,
+        "name": "Life Tap",
+        "subtext": "Rank 2",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=1455"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 53,
+        "skill_line": 3,
+        "type": "Spell",
+        "spell_id": 1456,
+        "name": "Life Tap",
+        "subtext": "Rank 3",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=1456"
+        },
+        "action_slots": [
+          7
+        ],
+        "keys": [
+          {
+            "key": "7",
+            "slot": 7,
+            "through_macro": false,
+            "direct": false
+          }
+        ],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 54,
+        "skill_line": 4,
+        "type": "Spell",
+        "spell_id": 348,
+        "name": "Immolate",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=348"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [
+          {
+            "key": "2",
+            "macro": "1Button",
+            "slot": 2
+          }
+        ],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 55,
+        "skill_line": 4,
+        "type": "Spell",
+        "spell_id": 707,
+        "name": "Immolate",
+        "subtext": "Rank 2",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=707"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [
+          {
+            "key": "2",
+            "macro": "1Button",
+            "slot": 2
+          }
+        ],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 56,
+        "skill_line": 4,
+        "type": "Spell",
+        "spell_id": 1094,
+        "name": "Immolate",
+        "subtext": "Rank 3",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=1094"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [
+          {
+            "key": "2",
+            "macro": "1Button",
+            "slot": 2
+          }
+        ],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 57,
+        "skill_line": 4,
+        "type": "Spell",
+        "spell_id": 2941,
+        "name": "Immolate",
+        "subtext": "Rank 4",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=2941"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [
+          {
+            "key": "2",
+            "macro": "1Button",
+            "slot": 2
+          }
+        ],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 58,
+        "skill_line": 4,
+        "type": "Spell",
+        "spell_id": 5740,
+        "name": "Rain of Fire",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=5740"
+        },
+        "action_slots": [
+          6
+        ],
+        "keys": [
+          {
+            "key": "6",
+            "slot": 6,
+            "through_macro": false,
+            "direct": false
+          }
+        ],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 59,
+        "skill_line": 4,
+        "type": "Spell",
+        "spell_id": 5676,
+        "name": "Searing Pain",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=5676"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 60,
+        "skill_line": 4,
+        "type": "Spell",
+        "spell_id": 17919,
+        "name": "Searing Pain",
+        "subtext": "Rank 2",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=17919"
+        },
+        "action_slots": [
+          67
+        ],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": false
+      },
+      {
+        "slot": 61,
+        "skill_line": 4,
+        "type": "Spell",
+        "spell_id": 686,
+        "name": "Shadow Bolt",
+        "subtext": "Rank 1",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=686"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 62,
+        "skill_line": 4,
+        "type": "Spell",
+        "spell_id": 695,
+        "name": "Shadow Bolt",
+        "subtext": "Rank 2",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=695"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 63,
+        "skill_line": 4,
+        "type": "Spell",
+        "spell_id": 705,
+        "name": "Shadow Bolt",
+        "subtext": "Rank 3",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=705"
+        },
+        "action_slots": [],
+        "keys": [],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      },
+      {
+        "slot": 64,
+        "skill_line": 4,
+        "type": "Spell",
+        "spell_id": 1088,
+        "name": "Shadow Bolt",
+        "subtext": "Rank 4",
+        "passive": false,
+        "off_spec": false,
+        "icon": null,
+        "link": {
+          "link": "wowhead_spell",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/spell=1088"
+        },
+        "action_slots": [
+          5
+        ],
+        "keys": [
+          {
+            "key": "5",
+            "slot": 5,
+            "through_macro": false,
+            "direct": false
+          }
+        ],
+        "macro_keys": [],
+        "on_unfollowed_page": false,
+        "rank_has_key": true
+      }
+    ],
+    "icons_absent": null,
+    "keys_absent": null,
+    "no_key": [
+      1,
+      10,
+      11,
+      13,
+      14,
+      15,
+      17,
+      18,
+      19,
+      22,
+      23,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      47,
+      60
+    ],
+    "may_be_via_macro": [
+      3,
+      36,
+      57
+    ],
+    "no_key_caveat": null,
+    "click_caveat": null,
+    "notes": [
+      "Under each spell is the client's subtext (a rank such as Rank 2, or a label such as Racial or Passive), as recorded; a spell the character learned after the save is not listed.",
+      "A key reaches a spell when its binding presses an action slot holding the spell or a macro showing it (on the main bar's first page or another bar, as char binds places keys), when it is bound straight to the spell, or, as may be cast by a macro, when it reaches a macro whose /cast, /castsequence or /use lines name the spell.",
+      "Icons come from the game tables already downloaded for this game version; nothing is fetched to find them.",
+      "WowLab.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress."
+    ]
+  }
+}

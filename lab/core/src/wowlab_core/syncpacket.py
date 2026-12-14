@@ -57,6 +57,7 @@ from pathlib import Path
 from typing import Annotated, Any, Final, Literal, get_args
 
 from pydantic import (
+    AfterValidator,
     AwareDatetime,
     BaseModel,
     ConfigDict,
@@ -93,6 +94,7 @@ __all__ = [
     "SyncPacket",
     "TeamScore",
     "body_bytes",
+    "character_ref",
     "holds_path",
     "make_match_id",
     "make_report_item",
@@ -113,6 +115,19 @@ MAX_PLAYERS = 80
 MAX_GEAR = 19
 
 Name = Annotated[str, StringConstraints(min_length=1, max_length=64)]
+
+
+def _no_identifier(value: str) -> str:
+    """Refuse a name that holds an account-level identifier's shape (an
+    email address, a BattleTag, a GUID, a home folder's path; M26-07)."""
+    kinds = redact.identifier_kinds(value)
+    if kinds:
+        raise ValueError(f"a name may not hold {kinds[0]}")
+    return value
+
+
+# A player's or realm's name: `Name`, and no identifier's shape in it.
+PlayerName = Annotated[Name, AfterValidator(_no_identifier)]
 Label = Annotated[str, StringConstraints(min_length=1, max_length=128)]
 # A class file token as the client writes it (WARRIOR, DEATHKNIGHT), never
 # a localized class name.
@@ -133,6 +148,7 @@ Amount = Annotated[int, Field(ge=0, le=10**12)]
 GameId = Annotated[int, Field(ge=1, le=2**31 - 1)]
 
 Region = Literal["us", "eu", "kr", "tw", "cn"]
+REGIONS: Final[tuple[str, ...]] = ("us", "eu", "kr", "tw", "cn")
 MatchKind = Literal["battleground", "arena"]
 MatchResult = Literal["win", "loss", "draw", "unknown"]
 MatchStatus = Literal["provisional", "final"]
@@ -265,8 +281,8 @@ class _Model(BaseModel):
 class CharacterRef(_Model):
     """Who the item is about: the player's own character."""
 
-    name: Name
-    realm: Name
+    name: PlayerName
+    realm: PlayerName
     region: Region
 
 
@@ -282,16 +298,19 @@ class PlayerFigures(_Model):
 class Killer(_Model):
     """One death of the player: who, with what, and when into the match."""
 
-    name: Name = Field(json_schema_extra=PRIVATE)
+    name: PlayerName = Field(json_schema_extra=PRIVATE)
     spell: Label | None = None
     spell_id: GameId | None = None
     at_seconds: float = Field(ge=0, le=86_400)
 
 
 class OpponentRecord(_Model):
-    """The player's running record against one opponent in this match."""
+    """The player's record against one opponent in this match, from deaths
+    only: `wins` are the player's killing blows on them, `losses` their
+    kills of the player, and `fights` the two together (the deaths between
+    the two, not every exchange of hits)."""
 
-    name: Name = Field(json_schema_extra=PRIVATE)
+    name: PlayerName = Field(json_schema_extra=PRIVATE)
     class_name: ClassToken | None = None
     fights: Count
     wins: Count
@@ -316,8 +335,66 @@ class TeamScore(_Model):
     enemy_team: Count
 
 
+def character_ref(
+    *,
+    name: str | None,
+    realm: str | None = None,
+    unit_name: str | None = None,
+    second_names: bool = False,
+    region: str | None = None,
+    book_region: str | None = None,
+) -> CharacterRef | str:
+    """The one place a summary's character is built (M26-06; M26-07 uses it
+    too), so `make_match_id`'s inputs are the same on every run: the
+    `CharacterRef`, or why there is none, in the player's words.
+
+    - `name`: the game name as the readers give it, `<First>-<Second>` on a
+      flavor with second names (`second_names`); else the log's unit name
+      for the character (`unit_name`) gives it.
+    - `realm`: the realm part of the log's `unit_name` (`worldpvp.unit_parts`)
+      whenever a log names the character, so a match's id has one fixed
+      source; the record's identity realm (`realm`) only when no log line
+      does (a snapshot). On Forever the unit name's slot holds the ruleset
+      (`Roleplay PvP`), not a realm, and `GetRealmName` gives nothing; were a
+      later client to fill it, the ids made from the log would not change.
+      Whether a region and a ruleset make a first and second name unique is
+      not yet confirmed.
+    - `region`: the `portal` CVar's region (`region.read`), else the crew
+      book's `book_region`, case folded; one of `Region`."""
+    from wowlab_core import worldpvp  # a pure reader of names; nothing is opened
+
+    parts = worldpvp.unit_parts(unit_name, second_names=second_names) if unit_name else None
+    game = name or None
+    if game is None and parts is not None:
+        game = f"{parts.name}-{parts.second}" if parts.second else parts.name
+    where = parts.realm if parts is not None and parts.realm else None
+    if where is None:
+        where = realm or None
+    picked = region if region in REGIONS else None
+    if picked is None and book_region is not None and book_region.casefold() in REGIONS:
+        picked = book_region.casefold()
+    if picked is None:
+        return "the game's region is not known (no portal in Config.wtf, none in the crew book)"
+    if game is None:
+        return "the character's name is not known: the lab-addon's record holds none"
+    if where is None:
+        return (
+            "the character's realm is not known: the record holds none and the log does not "
+            "name the character in this match"
+        )
+    try:
+        return CharacterRef.model_validate({"name": game, "realm": where, "region": picked})
+    except ValueError:
+        return "the character's name or realm does not fit the summary"
+
+
 def make_match_id(character: CharacterRef, map_name: str, started_at: datetime) -> str:
     """The stable id of a match: a SHA-256 of the character, the map and the start.
+
+    Build `character` with `character_ref`, which takes its realm from the
+    log's unit name (the ruleset on Forever) whenever the log names the
+    character, so the id does not change if a later client starts giving
+    the record a realm.
 
     The provisional and the final summary of one match have the same id, so
     the final one replaces the provisional one in place. The start is taken
@@ -341,6 +418,10 @@ class MatchSummary(_Model):
     kind: MatchKind
     bracket: Bracket | None = None
     level: Annotated[int, Field(ge=1, le=100)] | None = None
+    # M26-06: `level` is the character's level at its last save, which came
+    # before the match ended (a provisional recap while the client runs);
+    # the final recap after the next save replaces it with the level then.
+    level_as_of_last_save: bool = False
     started_at: AwareDatetime
     duration_seconds: Annotated[int, Field(ge=0, le=86_400)]
     result: MatchResult

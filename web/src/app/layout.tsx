@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { DemoBanner } from "@/components/DemoBanner";
 import { SiteFooter } from "@/components/SiteFooter";
+import { DEMO_CHARACTER } from "@/lib/characters";
 import { dataSource } from "@/lib/data";
 import { SITE_NAME } from "@/lib/site";
 
@@ -48,6 +49,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </Link>
             <nav aria-label="Site">
               <Link href="/me">My matches</Link>
+              <Link href="/lookup">Lookup</Link>
+              {demo ? <Link href={`/c/${DEMO_CHARACTER}`}>Character</Link> : null}
+              <Link href="/addons">Addons</Link>
+              {demo ? <Link href="/economy">Economy</Link> : null}
+              {demo ? <Link href="/backups">Backups</Link> : null}
               <Link href="/privacy">Privacy</Link>
             </nav>
           </div>

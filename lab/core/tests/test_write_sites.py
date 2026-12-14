@@ -280,7 +280,32 @@ _MCP_RUN = (
     "starting with '-', positionals after `--`), its input closed; the child writes only "
     "what those read commands write, never into an install"
 )
+_SYNC = "lab/core/src/wowlab_core/sync.py"
+_SYNC_FILES = (
+    "`wowlab sync` (M26-07, ADR-0050 (6), (9)): only <user config>/wowlab/sync/site.json "
+    "(the site's address and publishable key) and <user data>/wowlab/sync/device.json (the "
+    "device token) and state.json (scopes, pause, sent items, the sync log), each 0600 in a "
+    "0700 folder; the folder is refused before and after it is made, and before a file is "
+    "removed, when it or any folder above it holds .build.info or .flavor.info, and when it "
+    "is a link; the file is refused when it is a link or not a regular file"
+)
 ALLOWED: dict[tuple[str, str], str] = {
+    (_SYNC, "from wowlab_core.snapshot import make_private_dirs"): _SYNC_FILES
+    + "; imports the folder maker for the sync folders only",
+    (_SYNC, "make_private_dirs(folder, outside=outside)"): _SYNC_FILES
+    + "; the sync folders and their missing parents (0700, the config folder's too)",
+    (
+        _SYNC,
+        "fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _O_NOFOLLOW | _O_BINARY, 0o600)",
+    ): _SYNC_FILES + "; a new temp name beside the file (O_EXCL, no link followed, 0600)",
+    (_SYNC, 'with os.fdopen(fd, "wb") as handle:'): _SYNC_FILES + "; that temp file",
+    (_SYNC, "tmp.replace(path)"): _SYNC_FILES + "; the temp file onto the file, whole",
+    (_SYNC, "tmp.unlink(missing_ok=True)"): _SYNC_FILES + "; its own temp file",
+    (_SYNC, "fd = os.open(path, os.O_RDONLY | _O_NOFOLLOW | _O_BINARY | _O_NONBLOCK)"): (
+        _SYNC_FILES + "; this opens a file read-only (O_RDONLY, no link followed, no wait on a "
+        "pipe) and writes nothing"
+    ),
+    (_SYNC, "path.unlink()"): _SYNC_FILES + "; the device token, removed by `sync logout`",
     (_ADVICE, "from wowlab_core.snapshot import make_private_dirs"): _ADVICE_FILES
     + "; imports the folder maker for the advice folder only",
     (_ADVICE, "make_private_dirs(where)"): _ADVICE_FILES

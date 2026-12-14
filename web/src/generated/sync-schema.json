@@ -384,6 +384,11 @@
           "default": null,
           "title": "Level"
         },
+        "level_as_of_last_save": {
+          "default": false,
+          "title": "Level As Of Last Save",
+          "type": "boolean"
+        },
         "started_at": {
           "format": "date-time",
           "title": "Started At",
@@ -463,6 +468,7 @@
         "kind",
         "bracket",
         "level",
+        "level_as_of_last_save",
         "started_at",
         "duration_seconds",
         "result",
@@ -478,7 +484,7 @@
     },
     "OpponentRecord": {
       "additionalProperties": false,
-      "description": "The player's running record against one opponent in this match.",
+      "description": "The player's record against one opponent in this match, from deaths\nonly: `wins` are the player's killing blows on them, `losses` their\nkills of the player, and `fights` the two together (the deaths between\nthe two, not every exchange of hits).",
       "properties": {
         "name": {
           "maxLength": 64,

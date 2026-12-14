@@ -610,6 +610,20 @@ state_app = typer.Typer(
 app.add_typer(
     state_app, name="state", short_help="A character's settings as a file, and what differs."
 )
+sync_app = typer.Typer(
+    help="Sync with the battleground companion's site: log this computer in with a "
+    "one-time invite code, opt each character into scopes (match summaries, gear and talents, "
+    "binds and macros), and send what is new. wowlab sync, with no command after it, sends; "
+    "the first time, and with --show, it prints the whole packet and asks first. Nothing is "
+    "sent without a login, a scope and your yes; without a login everything else works "
+    "offline. The crew book, account folders, paths, raw combat logs and other players' "
+    "accounts are never sent. wowlab sync log lists what was sent, and wowlab sync pause "
+    "stops sending.",
+    invoke_without_command=True,
+)
+app.add_typer(
+    sync_app, name="sync", short_help="Sync with the companion site (opt-in, per character)."
+)
 
 # The modules of this package in the order they register their commands when
 # all are imported, which is the order `wowlab --help` lists them in. Each
@@ -659,6 +673,8 @@ _PART_NAMES = (
     "_cmd_mcp",
     "_cmd_state",
     "_cmd_ui",
+    "_cmd_recap",
+    "_cmd_sync",
 )
 # The modules to import before a root command or group is looked up (M15-22):
 # every module that registers that command, or a command of that group.
@@ -703,6 +719,7 @@ _COMMAND_MODULES: dict[str, tuple[str, ...]] = {
     "crew": ("_cmd_crew", "_cmd_crewsend"),
     "lookup": ("_cmd_lookup",),
     "live": ("_cmd_live",),
+    "recap": ("_cmd_recap",),
     "spy": ("_cmd_spy",),
     "blizzard": ("_cmd_blizzard",),
     "art": ("_cmd_art",),
@@ -710,6 +727,7 @@ _COMMAND_MODULES: dict[str, tuple[str, ...]] = {
     "talents": ("_cmd_talents",),
     "market": ("_cmd_market",),
     "mcp": ("_cmd_mcp",),
+    "sync": ("_cmd_sync",),
 }
 
 
@@ -2559,6 +2577,47 @@ def main(
     """Local-only toolchain over a World of Warcraft install."""
     _new_report()
     ctx.with_resource(_library_log_on_stderr())
+
+
+# ─── sync (M26-07) ───────────────────────────────────────────────────────────
+
+
+@sync_app.callback()
+def sync_main(
+    ctx: typer.Context,
+    show: Annotated[
+        bool, typer.Option("--show", help="Print the whole packet and ask before sending it.")
+    ] = False,
+    yes: Annotated[
+        bool,
+        typer.Option(
+            "--yes", "-y", help="Send without asking (the packet is still printed the first time)."
+        ),
+    ] = False,
+    dry_run: Annotated[
+        bool,
+        typer.Option(
+            "--dry-run", help="Build and print the packet; send nothing (no login needed)."
+        ),
+    ] = False,
+    root: RootOpt = None,
+    flavor: FlavorOpt = None,
+    json_out: JsonOpt = False,
+) -> None:
+    """Send what is new for every character you opted in, to the site this
+    computer is logged in to. The first time, and with --show, it prints the
+    whole packet and asks first. An item the site already has is not sent
+    again. With a command after it, run that command.
+
+    \f
+    JSON: SyncReport."""
+    if ctx.invoked_subcommand is not None:
+        return
+    from wowlab_core.cli._cmd_sync import _sync_send
+
+    _handled(_sync_send)(
+        show=show, yes=yes, dry_run=dry_run, root=root, flavor=flavor, json_out=json_out
+    )
 
 
 # ─── mcp (M25-40) ────────────────────────────────────────────────────────────

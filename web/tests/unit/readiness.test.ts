@@ -1,0 +1,206 @@
+import { describe, expect, it } from "vitest";
+
+import twinkRow from "../../fixtures/character/level-30/char-twink.json";
+import sourcedRow from "../../fixtures/character/sourced/char-twink.json";
+import m11TwinkRow from "../../fixtures/reports/char-twink.json";
+import { twinkView } from "@/lib/character";
+import { gateOf, questGates, readinessPercent, readinessView, type ReadinessSlot } from "@/lib/readiness";
+import { readReport, type CharTwinkReport } from "@/lib/reports";
+
+// level-30 and reports/ are real `char twink --json` output on the captured
+// install; sourced/ is the level-30 row with three constructed item sources
+// (fixtures/character/README.md).
+
+function body(row: { body: unknown }): CharTwinkReport {
+  const b = readReport("char twink", row.body);
+  if (b === null) throw new Error("fixture is not a char twink body");
+  return b;
+}
+
+function slot(view: { slots: ReadinessSlot[] }, n: number): ReadinessSlot {
+  const s = view.slots.find((x) => x.slot === n);
+  if (!s) throw new Error(`no slot ${n}`);
+  return s;
+}
+
+describe("readinessView on the level 30 report", () => {
+  const view = readinessView(body(twinkRow));
+
+  it("reads the bracket, the weights and the planner", () => {
+    expect(view.bracket).toBe(39);
+    expect(view.level).toBe(30);
+    expect(view.weights).toBe("affliction");
+    expect(view.planner).toBe("https://forevertwinking.com/planner?class=warlock&race=undead&bracket=l39");
+    expect(view.tablesBuild).toBe("1.60.1.70888");
+    expect(view.savedAt).toMatch(/^2026-/);
+  });
+
+  it("keeps every slot twinkView keeps, with the report's verdicts", () => {
+    expect(view.slots.map((s) => s.slot)).toEqual(twinkView(body(twinkRow)).rows.map((r) => r.slot));
+    // Legs: Filigreed Shadow Leggings (18) against Shadow Leggings (23.15).
+    const legs = slot(view, 7);
+    expect(legs.verdict).toBe("upgrade");
+    expect(legs.gap).toBe(5.15);
+    expect(legs.worn?.name).toBe("Filigreed Shadow Leggings");
+    expect(legs.best?.name).toBe("Shadow Leggings");
+    expect(legs.best?.score).toBe(23.15);
+    // Head: the worn item is not scored, and the report's reason is kept.
+    const head = slot(view, 1);
+    expect(head.verdict).toBe("unknown");
+    expect(head.gap).toBeNull();
+    expect(head.unscored).toContain("hotfix");
+    // Off hand: empty, the best scores 13.3.
+    const off = slot(view, 17);
+    expect(off.worn).toBeNull();
+    expect(off.verdict).toBe("upgrade");
+    expect(off.gap).toBe(13.3);
+  });
+
+  it("counts the slots: 7 upgrades, 10 not scored, none at their best", () => {
+    expect(view.upgrades).toBe(7);
+    expect(view.unknown).toBe(10);
+    expect(view.atBest).toBe(0);
+    expect(view.scored).toBe(7);
+    expect(view.totalGap).toBe(27.5);
+  });
+
+  it("works out the percentage from the report's own gaps and scores", () => {
+    // Best scores of the seven compared slots (legs, feet, wrist, hands,
+    // trinket 2, main hand, off hand), and their gaps, from the fixture.
+    const best = 23.15 + 15.2 + 6.6 + 11.4 + 4.8 + 47.2 + 13.3;
+    const gap = 5.15 + 3.4 + 0.4 + 1.65 + 1.6 + 2.0 + 13.3;
+    expect(view.percent).toBe(Math.floor(100 * (1 - gap / best)));
+    expect(view.percent).toBe(77);
+  });
+
+  it("gives each item a Wowhead address on Wowhead's origin", () => {
+    const legs = slot(view, 7);
+    expect(legs.best?.wowheadUrl).toBe(`https://www.wowhead.com/forever/item=${legs.best?.itemId}`);
+    expect(legs.worn?.wowheadUrl).toMatch(/^https:\/\/www\.wowhead\.com\/forever\/item=\d+$/);
+  });
+
+  it("names the level gate, and says once that sources were not read", () => {
+    expect(slot(view, 8).gate?.level).toBe(30); // Gilded Slippers, requires level 30
+    expect(slot(view, 17).gate?.level).toBeNull(); // required level 1 asks nothing
+    expect(view.sourcesAbsent).toBe("this game folder has no QuestieDB addon");
+    expect(view.slots.every((s) => s.from === null)).toBe(true);
+  });
+});
+
+describe("readinessView with sources (constructed)", () => {
+  const view = readinessView(body(sourcedRow));
+
+  it("counts the above-cap worn wrist as nothing", () => {
+    const wrist = slot(view, 9);
+    expect(wrist.worn?.aboveCap).toBe(true);
+    expect(wrist.worn?.score).toBe(30);
+    expect(wrist.verdict).toBe("upgrade");
+    expect(wrist.gap).toBe(6.6);
+    expect(readinessPercent([wrist])).toBe(0);
+    expect(slot(view, 7).worn?.aboveCap).toBe(false);
+  });
+
+  it("names quest gates and where each best item comes from", () => {
+    expect(view.sourcesAbsent).toBeNull();
+    const feet = slot(view, 8);
+    expect(feet.gate?.quests).toEqual([{ name: "A Constructed Errand", level: 30 }]);
+    expect(feet.from).toContain("A reward of the quest A Constructed Errand");
+    const off = slot(view, 17);
+    expect(off.gate?.quests).toEqual([{ name: "A Constructed Lesson", level: null }]);
+    const legs = slot(view, 7);
+    expect(legs.gate?.quests).toEqual([]);
+    expect(legs.from).toBe("Drops from Constructed Cultist (1.5%, Constructed Hollow)");
+  });
+});
+
+describe("readinessView on M26-11's report (level 13, 19 bracket)", () => {
+  const view = readinessView(body(m11TwinkRow));
+
+  it("counts empty slots as upgrades and no-candidate slots apart", () => {
+    expect(view.bracket).toBe(19);
+    expect(view.none).toBe(2);
+    expect(slot(view, 13).best).toBeNull();
+    expect(slot(view, 13).gate).toBeNull();
+    expect(slot(view, 1).worn).toBeNull();
+    expect(slot(view, 1).verdict).toBe("upgrade");
+    expect(view.percent).not.toBeNull();
+  });
+});
+
+describe("readinessPercent", () => {
+  const item = (score: number | null, aboveCap = false) => ({ score, aboveCap }) as unknown as ReadinessSlot["best"];
+
+  it("counts a worn item above the bracket's cap as nothing: 0% for that slot", () => {
+    // The report gives such a slot the best's whole score as its gap.
+    expect(readinessPercent([{ verdict: "upgrade", gap: 10, best: item(10), worn: item(30, true) }])).toBe(0);
+    // Alongside a slot at its best, it halves the total.
+    expect(
+      readinessPercent([
+        { verdict: "upgrade", gap: 10, best: item(10), worn: item(30, true) },
+        { verdict: "best", gap: 0, best: item(10), worn: item(10) },
+      ]),
+    ).toBe(50);
+  });
+
+  it("takes an upgrade slot's top from the best item, not a higher worn score", () => {
+    expect(readinessPercent([{ verdict: "upgrade", gap: 4, best: item(10), worn: item(12) }])).toBe(60);
+  });
+
+  it("is 100 when every compared slot is at its best", () => {
+    expect(
+      readinessPercent([
+        { verdict: "best", gap: 0, best: item(10), worn: item(10) },
+        { verdict: "unknown", gap: null, best: item(5), worn: item(null) },
+      ]),
+    ).toBe(100);
+  });
+
+  it("is 0 when every slot is empty", () => {
+    expect(readinessPercent([{ verdict: "upgrade", gap: 4, best: item(4), worn: null }])).toBe(0);
+  });
+
+  it("rounds down, so it never claims a slot that is not there", () => {
+    expect(readinessPercent([{ verdict: "upgrade", gap: 0.01, best: item(100), worn: item(99.99) }])).toBe(99);
+  });
+
+  it("is null when nothing can be compared", () => {
+    expect(readinessPercent([])).toBeNull();
+    expect(readinessPercent([{ verdict: "unknown", gap: null, best: item(3), worn: item(null) }])).toBeNull();
+    expect(readinessPercent([{ verdict: "none", gap: null, best: null, worn: null }])).toBeNull();
+  });
+});
+
+describe("gates", () => {
+  it("reads quests and quest hand-overs only", () => {
+    expect(
+      questGates([
+        { kind: "quest", id: 1, name: "Q", level: 5 },
+        { kind: "quest_item", id: 2, name: null, level: null },
+        { kind: "drop", id: 3, name: "N", level: 9 },
+      ]),
+    ).toEqual([
+      { name: "Q", level: 5 },
+      { name: "Quest 2", level: null },
+    ]);
+  });
+
+  it("shows a hostile quest name as visible codes", () => {
+    expect(questGates([{ kind: "quest", id: 1, name: "a\u202eb", level: 1 }])[0]?.name).toBe("a⟨U+202E⟩b");
+  });
+
+  it("asks no level for a required level of 0 or 1", () => {
+    expect(gateOf({ required_level: 1 }).level).toBeNull();
+    expect(gateOf({ required_level: 0 }).level).toBeNull();
+    expect(gateOf({ required_level: 25, binds_on_pickup: true })).toEqual({ level: 25, quests: [], bindsOnPickup: true });
+  });
+
+  it("refuses a report address that is not Wowhead's and builds one from the id instead", () => {
+    const b = body(twinkRow) as unknown as { twink: { slots: { slot: number; candidates: { wowhead: string }[] }[] } };
+    const copy = structuredClone(b);
+    const legs = copy.twink.slots.find((s) => s.slot === 7);
+    if (!legs?.candidates[0]) throw new Error("no legs");
+    legs.candidates[0].wowhead = "https://evil.example/forever/item=1";
+    const view = readinessView(copy as unknown as CharTwinkReport);
+    expect(slot(view, 7).best?.wowheadUrl).toMatch(/^https:\/\/www\.wowhead\.com\/forever\/item=\d+$/);
+  });
+});

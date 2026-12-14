@@ -1,0 +1,70 @@
+# A wowlab proposal, made on the Keybinds page. Nothing is changed until you apply it
+# on your computer, with the game closed: wowlab checks it against your character first.
+character = "Sandgraal-Rizzen"
+
+[[change]]
+op = "bind"
+key = "Q"
+command = "MULTIACTIONBAR1BUTTON3"
+
+[[change]]
+op = "bind"
+key = "E"
+command = "MULTIACTIONBAR1BUTTON1"
+
+[[change]]
+op = "bind"
+key = "SHIFT-2"
+command = "ACTIONBUTTON7"
+
+[[change]]
+op = "unbind"
+key = "NUMPADPLUS"
+
+[[change]]
+op = "unbind"
+key = "F"
+
+[[change]]
+op = "bind"
+key = "V"
+command = "MULTIACTIONBAR2BUTTON2"
+
+[[change]]
+op = "unbind"
+key = "SHIFT-W"
+
+[[change]]
+op = "unbind"
+key = "6"
+
+[[change]]
+op = "bind"
+key = "G"
+command = "ACTIONBUTTON8"
+
+[[change]]
+op = "unbind"
+key = "ALT-6"
+
+[[change]]
+op = "bind"
+key = "T"
+command = "ACTIONBUTTON9"
+
+[[change]]
+op = "macro set"
+scope = "character"
+id = "0100000000000001"
+body = "#showtooltip Fear\n/cast [@mouseover,harm,nodead][] Fear\n/say Fear on \"%t\""
+
+[[change]]
+op = "macro add"
+scope = "character"
+name = "Bolt"
+body = "#showtooltip\n/cast Shadow Bolt\n/say \"Bolt!\" \\o/"
+
+[[change]]
+op = "macro remove"
+scope = "character"
+id = "0100000000000003"

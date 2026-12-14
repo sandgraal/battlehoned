@@ -1,0 +1,956 @@
+/**
+ * The character page's mappers (M26-12): each turns one synced report into
+ * what a panel draws. Pure functions, unit-tested in
+ * tests/unit/character.test.ts; nothing here reads a file or the network.
+ *
+ * The site never reimplements a parser: every figure here is one the local
+ * report already holds, regrouped for the page. Every text a mapper hands a
+ * panel has been through `visible` (safetext.ts), so a control or format
+ * character in a name, label or note is shown as a code, never applied.
+ * The texts a panel copies (the SimulationCraft profile, the loadout) are
+ * kept raw beside their shown form, and the Copy button refuses an unsafe one.
+ */
+
+import type { Link, NoLink } from "@/generated/reports";
+
+import type {
+  CharGearReport,
+  CharHistoryReport,
+  CharSimcReport,
+  CharSpellsReport,
+  CharTwinkReport,
+  TalentsCharReport,
+} from "./reports";
+import { visible, visibleLines } from "./safetext";
+
+// ─── small helpers ───────────────────────────────────────────────────────────
+
+/** A report's nanosecond epoch as ISO 8601, or null. */
+export function nsToIso(ns: unknown): string | null {
+  if (typeof ns !== "number" || !Number.isFinite(ns) || ns <= 0) return null;
+  return new Date(Math.floor(ns / 1e6)).toISOString();
+}
+
+const ICON = /^https:\/\/wow\.zamimg\.com\/images\/wow\/icons\/(?:small|medium|large)\/([a-z0-9_-]{1,96})\.jpg$/i;
+
+/**
+ * An icon address from a report, as Wowhead's large (56 px) icon. Only a
+ * wow.zamimg.com icon is accepted (the page's CSP allows that host and no
+ * other); anything else is null and the slot draws its placeholder.
+ */
+export function largeIcon(url: unknown): string | null {
+  if (typeof url !== "string" || !url) return null;
+  const m = ICON.exec(url);
+  return m?.[1] ? `https://wow.zamimg.com/images/wow/icons/large/${m[1].toLowerCase()}.jpg` : null;
+}
+
+/** An http(s) address or null: a report's link is only ever followed if it is one. */
+export function safeUrl(url: unknown): string | null {
+  if (typeof url !== "string" || !url) return null;
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A report link's address: a `Link` has one, a `NoLink` says why not. */
+export function linkUrl(l: unknown): string | null {
+  return safeUrl(rec(l).url);
+}
+
+/**
+ * Run a mapper on a body that passed `readReport`; a body wrong deeper down
+ * than that check looks makes the panel say it could not be read, instead of
+ * failing the page.
+ */
+export function attempt<T>(map: () => T): { ok: true; value: T } | { ok: false } {
+  try {
+    return { ok: true, value: map() };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export type Quality =
+  | "poor"
+  | "common"
+  | "uncommon"
+  | "rare"
+  | "epic"
+  | "legendary"
+  | "artifact"
+  | "heirloom"
+  | "unknown";
+
+const QUALITY_BY_NUMBER: Quality[] = [
+  "poor",
+  "common",
+  "uncommon",
+  "rare",
+  "epic",
+  "legendary",
+  "artifact",
+  "heirloom",
+];
+
+/** The report's quality, as a word ("Uncommon") or the client's number (2). */
+export function quality(q: unknown): Quality {
+  if (typeof q === "number") return QUALITY_BY_NUMBER[q] ?? "unknown";
+  if (typeof q === "string") {
+    const w = q.trim().toLowerCase();
+    if ((QUALITY_BY_NUMBER as string[]).includes(w)) return w as Quality;
+  }
+  return "unknown";
+}
+
+/** 28.0625 → "28.1"; null → "—". */
+export function oneDecimal(n: unknown): string {
+  return typeof n === "number" && Number.isFinite(n) ? (Math.round(n * 10) / 10).toFixed(1) : "—";
+}
+
+/** A figure as shown: the number, or "—" when the report has none. */
+export function dash(n: unknown): string {
+  return typeof n === "number" && Number.isFinite(n) ? String(n) : "—";
+}
+
+/** "the slot is empty" → "The slot is empty." */
+export function sentence(s: string): string {
+  const t = s.trim();
+  if (!t) return t;
+  return t.slice(0, 1).toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".");
+}
+
+/**
+ * A report's notes as a player reads them: the spec's "[verify]" marker is
+ * shown once, as "(not yet confirmed)", and dropped after that.
+ */
+export function playerNotes(notes: unknown): string[] {
+  let shown = false;
+  return arr(notes).filter((n): n is string => typeof n === "string").map((n) =>
+    visible(
+      n
+        .replace(/\s*\[verify\]/g, () => {
+          if (shown) return "";
+          shown = true;
+          return " (not yet confirmed)";
+        })
+        .replace(/\s+([,.;)])/g, "$1"),
+    ),
+  );
+}
+
+function words(s: unknown): string {
+  return (typeof s === "string" ? s : "").replace(/[_-]+/g, " ").trim();
+}
+
+function titleCase(s: string): string {
+  return s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+// Readers: the mappers read a body through these, so a field of the wrong
+// type (a number that is an object, a list that is a string) is read as
+// missing and shown as "—", never thrown at the page.
+
+/** A finite number, or null. */
+export function num(v: unknown): number | null {
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
+/** A string, or null. */
+export function str(v: unknown): string | null {
+  return typeof v === "string" ? v : null;
+}
+
+/** A list, or empty. */
+export function arr(v: unknown): unknown[] {
+  return Array.isArray(v) ? (v as unknown[]) : [];
+}
+
+/** An object, or empty. */
+export function rec(v: unknown): Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+}
+
+/** A list of objects, each read with `rec`. */
+export function recs(v: unknown): Record<string, unknown>[] {
+  return arr(v).map(rec);
+}
+
+/** A non-empty string from a report, shown through `visible`, or null. */
+export function shown(s: unknown): string | null {
+  return typeof s === "string" && s !== "" ? visible(s) : null;
+}
+
+/** A report link (`Link` or `NoLink`, or anything) read loosely. */
+function looseLink(v: unknown): Link | NoLink | null {
+  const l = rec(v);
+  if (typeof l.link !== "string" || typeof l.site !== "string" || typeof l.site_name !== "string") return null;
+  return typeof l.url === "string"
+    ? { link: l.link, site: l.site, site_name: l.site_name, label: str(l.label) ?? "", url: l.url }
+    : { link: l.link, site: l.site, site_name: l.site_name, label: str(l.label) ?? "", why: str(l.why) ?? "" };
+}
+
+// ─── the banner ──────────────────────────────────────────────────────────────
+
+export interface Banner {
+  name: string;
+  /** The game folder's name, e.g. "Sandgraal-Rizzen". */
+  folder: string | null;
+  level: number | null;
+  /** WARLOCK etc., for the class colour; null when the record lacks it. */
+  classToken: string | null;
+  className: string | null;
+  race: string | null;
+  spec: string | null;
+  itemLevel: string;
+  guild: string | null;
+  guildUrl: string | null;
+  region: string | null;
+  savedAt: string | null;
+  line: string;
+}
+
+export function banner(gear: CharGearReport): Banner {
+  const g = rec(gear);
+  const names = rec(g.names);
+  const links = rec(g.links);
+  const raw =
+    str(g.game_name) ||
+    [str(g.first_name), str(g.second_name)].filter(Boolean).join(" ") ||
+    str(g.folder_name) ||
+    str(g.character) ||
+    "?";
+  const classFile = str(rec(g.identity).class_file);
+  const classToken = classFile && /^[A-Za-z]{2,16}$/.test(classFile) ? classFile.toUpperCase() : null;
+  const className = shown(names.class_name) ?? (classToken ? titleCase(words(classToken)) : null);
+  const race = shown(names.race);
+  const specName = shown(names.spec);
+  const spec = specName && specName !== className ? specName : null;
+  const level = num(g.level);
+  const region = str(g.region);
+  const parts = [
+    level !== null ? `Level ${level}` : null,
+    [race, spec, className].filter(Boolean).join(" ") || null,
+  ].filter(Boolean);
+  return {
+    name: visible(raw),
+    folder: shown(g.folder_name),
+    level,
+    classToken,
+    className,
+    race,
+    spec,
+    itemLevel: oneDecimal(rec(g.average).equipped),
+    guild: shown(links.guild),
+    guildUrl: linkUrl(links.guild_link),
+    region: region && /^[a-z]{2}$/i.test(region) ? region.toUpperCase() : null,
+    savedAt: nsToIso(rec(g.today).saved_ns ?? g.mtime_ns),
+    line: parts.join(" · "),
+  };
+}
+
+// ─── the paperdoll ───────────────────────────────────────────────────────────
+
+/** The character window's layout: left column, right column, weapons. */
+export const PAPERDOLL = {
+  left: [1, 2, 3, 15, 5, 4, 19, 9],
+  right: [10, 6, 7, 8, 11, 12, 13, 14],
+  bottom: [16, 17, 18],
+} as const;
+
+const SLOT_NAMES: Record<number, string> = {
+  1: "Head",
+  2: "Neck",
+  3: "Shoulder",
+  4: "Shirt",
+  5: "Chest",
+  6: "Waist",
+  7: "Legs",
+  8: "Feet",
+  9: "Wrist",
+  10: "Hands",
+  11: "Finger 1",
+  12: "Finger 2",
+  13: "Trinket 1",
+  14: "Trinket 2",
+  15: "Back",
+  16: "Main Hand",
+  17: "Off Hand",
+  18: "Ranged",
+  19: "Tabard",
+};
+
+function slotName(n: number | null, given: unknown): string {
+  return shown(given) ?? (n !== null ? (SLOT_NAMES[n] ?? `Slot ${n}`) : "Slot");
+}
+
+export interface DollSlot {
+  slot: number;
+  slotName: string;
+  empty: boolean;
+  name: string | null;
+  itemId: number | null;
+  itemLevel: number | null;
+  quality: Quality;
+  icon: string | null;
+  wowhead: string | null;
+  /** From char twink, when it is synced: how much better the best candidate scores. */
+  gap: number | null;
+}
+
+export interface Paperdoll {
+  left: DollSlot[];
+  right: DollSlot[];
+  bottom: DollSlot[];
+  worn: number;
+  itemLevel: string;
+  iconsAbsent: string | null;
+}
+
+/** Each twink slot with a better candidate, and by how much. */
+function twinkGaps(twink: CharTwinkReport | null | undefined): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const s of recs(rec(rec(twink).twink).slots)) {
+    const slot = num(s.slot);
+    const gap = num(s.gap);
+    if (slot !== null && s.verdict === "better" && gap !== null && gap > 0) out.set(slot, gap);
+  }
+  return out;
+}
+
+export function paperdoll(gear: CharGearReport, twink?: CharTwinkReport | null): Paperdoll {
+  const g = rec(gear);
+  const slots = recs(g.slots);
+  const bySlot = new Map(slots.map((s) => [num(s.slot), s]));
+  const icons = new Map(recs(g.item_icons).map((i) => [num(i.slot), i.url]));
+  const links = new Map(recs(g.item_links).map((l) => [num(l.slot), linkUrl(l.link)]));
+  const emptyNames = new Map(recs(g.empty_slots).map((e) => [num(e.slot), e.slot_name]));
+  const gaps = twinkGaps(twink);
+  const one = (n: number): DollSlot => {
+    const s = bySlot.get(n);
+    if (!s) {
+      return {
+        slot: n,
+        slotName: slotName(n, emptyNames.get(n)),
+        empty: true,
+        name: null,
+        itemId: null,
+        itemLevel: null,
+        quality: "unknown",
+        icon: null,
+        wowhead: null,
+        gap: gaps.get(n) ?? null,
+      };
+    }
+    return {
+      slot: n,
+      slotName: slotName(n, s.slot_name),
+      empty: false,
+      name: visible(str(s.name) ?? "?"),
+      itemId: num(s.item_id),
+      itemLevel: num(s.item_level),
+      quality: quality(s.quality),
+      icon: largeIcon(icons.get(n)),
+      wowhead: links.get(n) ?? null,
+      gap: gaps.get(n) ?? null,
+    };
+  };
+  return {
+    left: PAPERDOLL.left.map(one),
+    right: PAPERDOLL.right.map(one),
+    bottom: PAPERDOLL.bottom.map(one),
+    worn: slots.length,
+    itemLevel: oneDecimal(rec(g.average).equipped),
+    iconsAbsent: shown(g.icons_absent),
+  };
+}
+
+// ─── twink gaps ──────────────────────────────────────────────────────────────
+
+export interface TwinkCandidate {
+  itemId: number | null;
+  name: string;
+  quality: Quality;
+  itemLevel: number | null;
+  requiredLevel: number | null;
+  score: number | null;
+  stats: string;
+  icon: string | null;
+  wowhead: string | null;
+  source: string | null;
+  worn: boolean;
+}
+
+export interface TwinkRow {
+  slot: number;
+  slotName: string;
+  worn: TwinkCandidate | null;
+  best: TwinkCandidate | null;
+  gap: number | null;
+  /** "upgrade", "best" (worn is the best listed), or "unknown". */
+  verdict: "upgrade" | "best" | "unknown";
+  words: string | null;
+  candidates: TwinkCandidate[];
+}
+
+export interface TwinkView {
+  bracket: number | null;
+  brackets: number[];
+  weights: string | null;
+  planner: string | null;
+  words: string | null;
+  rows: TwinkRow[];
+  upgrades: number;
+  totalGap: number;
+  notes: string[];
+}
+
+function statLine(stats: unknown): string {
+  return visible(
+    recs(stats)
+      .map((s) => `+${num(s.amount) ?? "?"} ${words(s.name)}`)
+      .join(", "),
+  );
+}
+
+/** A candidate or the worn item (which has no quality of its own). */
+function candidate(v: unknown, worn = false): TwinkCandidate {
+  const c = rec(v);
+  return {
+    itemId: num(c.item_id),
+    name: visible(str(c.name) ?? "?"),
+    quality: quality(c.quality),
+    itemLevel: num(c.item_level),
+    requiredLevel: num(c.required_level),
+    score: num(c.score),
+    stats: statLine(c.stats),
+    icon: largeIcon(c.icon),
+    wowhead: safeUrl(c.wowhead),
+    source: shown(c.source),
+    worn: worn || c.worn === true,
+  };
+}
+
+export function twinkView(report: CharTwinkReport): TwinkView {
+  const t = rec(rec(report).twink);
+  const rows = recs(t.slots)
+    .filter((s) => num(s.slot) !== null)
+    .sort((a, b) => (num(a.slot) ?? 0) - (num(b.slot) ?? 0))
+    .map((s): TwinkRow => {
+      const slot = num(s.slot) ?? 0;
+      const candidates = arr(s.candidates).map((c) => candidate(c));
+      const best = candidates[0] ?? null;
+      const gap = num(s.gap);
+      const better = s.verdict === "better" && gap !== null && gap > 0;
+      // The report's verdict decides (M26-10 review): "best" means no listed
+      // item scores more than the worn one, whether or not the worn item is
+      // itself the first candidate.
+      const verdict = better ? "upgrade" : s.verdict === "best" ? "best" : "unknown";
+      const worn = s.worn === null || s.worn === undefined ? null : candidate(s.worn, true);
+      // The worn item has no quality of its own; it is the candidate it matches, if listed.
+      const match = worn?.itemId !== null && worn !== null ? candidates.find((c) => c.itemId === worn.itemId) : undefined;
+      return {
+        slot,
+        slotName: slotName(slot, s.slot_name),
+        worn: worn && match ? { ...worn, quality: match.quality } : worn,
+        best,
+        gap: better ? gap : null,
+        verdict,
+        words: shown(s.gap_words),
+        candidates,
+      };
+    });
+  const upgrades = rows.filter((r) => r.verdict === "upgrade");
+  return {
+    bracket: num(t.bracket),
+    brackets: arr(t.brackets).map(num).filter((n): n is number => n !== null),
+    weights: shown(t.weights_name),
+    planner: safeUrl(t.planner),
+    words: shown(t.words),
+    rows,
+    upgrades: upgrades.length,
+    totalGap: Math.round(upgrades.reduce((n, r) => n + (r.gap ?? 0), 0) * 100) / 100,
+    notes: playerNotes(t.notes),
+  };
+}
+
+// ─── talents ─────────────────────────────────────────────────────────────────
+
+export interface TalentCell {
+  id: number;
+  name: string;
+  rank: number | null;
+  maxRank: number | null;
+  row: number;
+  col: number;
+  spellId: number | null;
+  requires: string[];
+}
+
+export interface TalentTreeView {
+  label: string;
+  spent: number | null;
+  columns: number;
+  rows: number;
+  cells: TalentCell[];
+}
+
+export interface TalentsView {
+  trees: TalentTreeView[];
+  spent: number | null;
+  pool: number | null;
+  /** The loadout as the game exported it: copied as is, when it is copy-safe. */
+  loadout: string | null;
+  /** The loadout as shown. */
+  loadoutShown: string | null;
+  loadoutWords: string | null;
+  missing: string[];
+  remarks: string[];
+  link: string | null;
+  ranks: string | null;
+}
+
+/**
+ * The talent trees as grids. A node's column is its place among its tree's
+ * distinct x positions; its row is the report's row.
+ */
+export function talentsView(report: TalentsCharReport | null, gear?: CharGearReport | null): TalentsView {
+  const gt = rec(rec(gear).talents);
+  const link = linkUrl(gt.link);
+  const ranks = shown(gt.ranks);
+  if (!report) {
+    return {
+      trees: [],
+      spent: null,
+      pool: null,
+      loadout: null,
+      loadoutShown: null,
+      loadoutWords: null,
+      missing: [],
+      remarks: [],
+      link,
+      ranks,
+    };
+  }
+  const r = rec(report);
+  const tree = rec(r.tree);
+  const plan = rec(r.plan);
+  const nodes = recs(tree.nodes).filter((n) => num(n.id) !== null);
+  const rankOf = new Map(recs(plan.nodes).map((n) => [num(n.node), num(n.rank)]));
+  const nameOf = new Map(nodes.map((n) => [num(n.id), str(n.name) ?? str(rec(arr(n.entries)[0]).name) ?? "?"]));
+  const spentOf = new Map(recs(plan.classic_points).map((c) => [str(c.label), num(c.spent)]));
+  const trees: TalentTreeView[] = recs(tree.classic_trees).map((ct) => {
+    const label = str(ct.label) ?? "?";
+    const mine = nodes.filter((n) => n.classic === label);
+    const xs = [...new Set(mine.map((n) => num(n.pos_x) ?? 0))].sort((a, b) => a - b);
+    const cells = mine.map((n): TalentCell => {
+      const entry = rec(arr(n.entries)[0]);
+      const id = num(n.id) ?? 0;
+      return {
+        id,
+        name: visible(str(n.name) ?? str(entry.name) ?? "?"),
+        rank: rankOf.has(id) ? (rankOf.get(id) ?? null) : 0,
+        maxRank: num(entry.max_ranks),
+        row: Math.max(1, Math.min(30, Math.round(num(n.row) ?? 1))),
+        col: xs.indexOf(num(n.pos_x) ?? 0) + 1,
+        spellId: num(entry.spell_id),
+        requires: arr(n.before).map((b) => visible(nameOf.get(num(b)) ?? String(num(b) ?? "?"))),
+      };
+    });
+    const summed = cells.reduce((n, c) => n + (c.rank ?? 0), 0);
+    return {
+      label: titleCase(visible(label)),
+      spent: spentOf.has(label) ? (spentOf.get(label) ?? null) : summed,
+      columns: Math.max(1, xs.length),
+      rows: Math.max(1, ...cells.map((c) => c.row)),
+      cells: cells.sort((a, b) => a.row - b.row || a.col - b.col),
+    };
+  });
+  const loadout = str(r.loadout);
+  return {
+    trees,
+    spent: r.plan === null || r.plan === undefined ? trees.reduce((n, t) => n + (t.spent ?? 0), 0) : num(plan.spent),
+    pool: num(plan.pool),
+    loadout,
+    loadoutShown: shown(loadout),
+    loadoutWords: shown(r.loadout_words),
+    missing: arr(r.tables_missing).filter((x): x is string => typeof x === "string").map(visible),
+    remarks: playerNotes(r.remarks),
+    link,
+    ranks,
+  };
+}
+
+// ─── spells ──────────────────────────────────────────────────────────────────
+
+export type SpellFilter = "all" | "key" | "no-key";
+
+export interface SpellCard {
+  slot: number;
+  name: string;
+  subtext: string | null;
+  passive: boolean;
+  icon: string | null;
+  wowhead: string | null;
+  keys: string[];
+  /** Has neither a key of its own nor a macro that casts it, and is not passive. */
+  noKey: boolean;
+  viaMacro: boolean;
+  how: string;
+}
+
+export interface SpellTab {
+  index: number;
+  label: string;
+  spells: SpellCard[];
+}
+
+export interface SpellsView {
+  tabs: SpellTab[];
+  total: number;
+  withKey: number;
+  noKey: number;
+  viaMacro: number;
+  absent: string | null;
+}
+
+function keyText(v: unknown): string {
+  return visible(str(rec(v).key) ?? "?");
+}
+
+export function spellsView(report: CharSpellsReport, filter: SpellFilter = "all"): SpellsView {
+  const r = rec(report);
+  const noKeySet = new Set(arr(r.no_key).map(num));
+  const macroSet = new Set(arr(r.may_be_via_macro).map(num));
+  const cards = recs(r.spells).map((s): SpellCard & { skillLine: number | null } => {
+    const slot = num(s.slot) ?? 0;
+    const keys = arr(s.keys);
+    const macroKeys = arr(s.macro_keys);
+    const actionSlots = arr(s.action_slots).map(num).filter((n): n is number => n !== null);
+    const noKey = noKeySet.has(slot);
+    const viaMacro = macroSet.has(slot) || macroKeys.length > 0;
+    const passive = s.passive === true;
+    let how: string;
+    if (passive) how = "Passive";
+    else if (keys.length) how = `Keys: ${keys.map(keyText).join(", ")}`;
+    else if (macroKeys.length) how = `By macro: ${macroKeys.map((k) => `${keyText(k)} (${visible(str(rec(k).macro) ?? "?")})`).join(", ")}`;
+    else if (viaMacro) how = "No key of its own; a macro may cast it";
+    else if (s.rank_has_key === true) how = "No key; another rank has one";
+    else if (noKey && actionSlots.length) how = `On action slot ${actionSlots.join(", ")}, no key`;
+    else how = "No key";
+    return {
+      slot,
+      skillLine: num(s.skill_line),
+      name: visible(str(s.name) ?? `Spell ${num(s.spell_id) ?? slot}`),
+      subtext: shown(s.subtext),
+      passive,
+      icon: largeIcon(s.icon),
+      wowhead: linkUrl(s.link),
+      keys: [...keys.map(keyText), ...macroKeys.map(keyText)],
+      noKey,
+      viaMacro,
+      how,
+    };
+  });
+  const keep = (c: SpellCard): boolean =>
+    filter === "all" ? true : filter === "key" ? c.keys.length > 0 : c.noKey;
+  // The generated type leaves a spellbook line opaque; read what the page needs.
+  const lines = recs(r.skill_lines)
+    .filter((l) => num(l.index) !== null && l.hidden !== true)
+    .map((l) => num(l.index) ?? 0);
+  const tabs = lines
+    .map((index) => ({
+      index,
+      label: `Tab ${index}`,
+      spells: cards.filter((c) => c.skillLine === index && keep(c)),
+    }))
+    .filter((t) => t.spells.length > 0);
+  return {
+    tabs,
+    total: cards.length,
+    withKey: cards.filter((c) => c.keys.length > 0).length,
+    noKey: cards.filter((c) => c.noKey).length,
+    viaMacro: arr(r.may_be_via_macro).length,
+    absent: shown(r.absent) ?? shown(r.keys_absent),
+  };
+}
+
+// ─── Today and the note ──────────────────────────────────────────────────────
+
+export interface BagsView {
+  free: number | null;
+  slots: number | null;
+  /** "in general bags" or "in all bags, profession bags included". */
+  scope: string;
+  nearlyFull: boolean;
+}
+
+export interface TodayView {
+  savedAt: string | null;
+  professions: { name: string; rank: number | null; max: number | null; pct: number; toCap: number | null }[];
+  professionsAbsent: string | null;
+  bags: BagsView | null;
+  bagsAbsent: string | null;
+  note: string | null;
+  noteSavedAt: string | null;
+  absent: string[];
+}
+
+export function todayView(gear: CharGearReport): TodayView {
+  const g = rec(gear);
+  if (g.today === null || typeof g.today !== "object") {
+    return {
+      savedAt: null,
+      professions: [],
+      professionsAbsent: null,
+      bags: null,
+      bagsAbsent: null,
+      note: null,
+      noteSavedAt: null,
+      absent: [],
+    };
+  }
+  const t = rec(g.today);
+  const hasBags = typeof t.bags === "object" && t.bags !== null && !Array.isArray(t.bags);
+  const b = rec(t.bags);
+  const gSlots = num(b.general_slots);
+  const gFree = num(b.general_free);
+  const general = b.general_only === true && gSlots !== null && gFree !== null;
+  const note = rec(t.note);
+  return {
+    savedAt: nsToIso(t.saved_ns),
+    professions: recs(t.professions).map((p) => {
+      const rank = num(p.rank);
+      const max = num(p.max_rank);
+      const line = num(p.skill_line);
+      return {
+        name: visible(str(p.name) ?? `Skill line ${line ?? "?"}`),
+        rank,
+        max,
+        pct: rank !== null && max !== null && max > 0 ? Math.max(0, Math.min(100, Math.round((rank / max) * 100))) : 0,
+        toCap: num(p.to_cap),
+      };
+    }),
+    professionsAbsent: shown(t.professions_absent),
+    bags: hasBags
+      ? {
+          free: general ? gFree : num(b.free),
+          slots: general ? gSlots : num(b.slots),
+          scope: general ? "in general bags" : "in all bags, profession bags included",
+          nearlyFull: b.nearly_full === true,
+        }
+      : null,
+    bagsAbsent: hasBags ? null : shown(t.bags_absent),
+    note: shown(note.text),
+    noteSavedAt: str(note.saved_at),
+    absent: [shown(t.rested_absent)].filter((x): x is string => x !== null),
+  };
+}
+
+// ─── SimulationCraft ─────────────────────────────────────────────────────────
+
+export interface SimcView {
+  /** The profile as written: what Copy puts on the clipboard, when copy-safe. */
+  text: string;
+  /** The profile as shown, every unsafe character but the line feeds as a code. */
+  shownText: string;
+  recordBuild: string | null;
+  leftOut: string[];
+  note: string | null;
+}
+
+export function simcView(report: CharSimcReport): SimcView {
+  const p = rec(rec(report).profile);
+  const text = str(p.text) ?? "";
+  return {
+    text,
+    shownText: visibleLines(text),
+    recordBuild: shown(p.record_build),
+    leftOut: recs(p.left_out).map((l) => `${visible(str(l.what) ?? "?")}: ${visible(str(l.why) ?? "?")}`),
+    note: shown(p.note),
+  };
+}
+
+// ─── links ───────────────────────────────────────────────────────────────────
+
+export interface SiteButton {
+  key: string;
+  label: string;
+  site: string;
+  siteName: string;
+  url: string;
+  group: "profiles" | "tools";
+}
+
+/** A short mark for a site button: the site's own name's first letters. */
+export function siteMark(siteName: string): string {
+  const parts = siteName.replace(/[^A-Za-z0-9 .]/g, " ").split(/[\s.]+/).filter(Boolean);
+  const [first = "?", second] = parts;
+  if (second) return (first.slice(0, 1) + second.slice(0, 1)).toUpperCase();
+  return first.slice(0, 2).toUpperCase();
+}
+
+function siteKey(site: unknown): string {
+  return typeof site === "string" && /^[a-z0-9_-]{1,32}$/.test(site) ? site : "other";
+}
+
+export function siteButtons(gear: CharGearReport, twink?: CharTwinkReport | null): SiteButton[] {
+  const g = rec(gear);
+  const out: SiteButton[] = [];
+  const add = (v: unknown, group: SiteButton["group"], label?: string) => {
+    const l = looseLink(v);
+    const url = linkUrl(v);
+    if (!l || !url) return;
+    out.push({
+      key: `${group}:${l.link}:${out.length}`,
+      label: label ?? visible(l.label),
+      site: siteKey(l.site),
+      siteName: visible(l.site_name),
+      url,
+      group,
+    });
+  };
+  for (const p of arr(rec(g.links).profiles)) add(p, "profiles");
+  for (const s of recs(g.saved_links)) {
+    const url = safeUrl(s.url);
+    if (url) {
+      out.push({
+        key: `saved:${out.length}`,
+        label: visible(str(s.label) || str(s.site_name) || "Link"),
+        site: siteKey(s.site),
+        siteName: visible(str(s.site_name) ?? "Link"),
+        url,
+        group: "profiles",
+      });
+    }
+  }
+  const dressing = safeUrl(rec(g.dressing).url);
+  if (dressing) {
+    out.push({
+      key: "tools:dressing",
+      label: "See it dressed",
+      site: "wowhead",
+      siteName: "Wowhead",
+      url: dressing,
+      group: "tools",
+    });
+  }
+  add(g.purist, "tools", "See my look");
+  add(rec(g.talents).link, "tools");
+  const tw = rec(rec(twink).twink);
+  const planner = safeUrl(tw.planner);
+  if (planner) {
+    const bracket = num(tw.bracket);
+    out.push({
+      key: "tools:planner",
+      label: bracket !== null ? `Plan the ${bracket} bracket` : "Plan the bracket",
+      site: "forevertwinking",
+      siteName: "ForeverTwinking",
+      url: planner,
+      group: "tools",
+    });
+  }
+  return out;
+}
+
+// ─── the timeline ────────────────────────────────────────────────────────────
+
+export interface TimelineChange {
+  kind: "gear" | "profession" | "talents" | "spec";
+  text: string;
+  icon: string | null;
+}
+
+export interface TimelineEntry {
+  savedAt: string;
+  level: number | null;
+  itemLevel: string;
+  live: boolean;
+  first: boolean;
+  changes: TimelineChange[];
+  levelGain: number | null;
+}
+
+export interface TimelineView {
+  /** Newest first. */
+  entries: TimelineEntry[];
+  /** Oldest first, for the chart. */
+  points: { savedAt: string; level: number | null; itemLevel: number | null }[];
+  levelFrom: number | null;
+  levelTo: number | null;
+  itemLevelFrom: string;
+  itemLevelTo: string;
+}
+
+export function timelineView(history: CharHistoryReport): TimelineView {
+  const h = rec(history);
+  const icons = new Map(recs(h.item_icons).map((i) => [num(i.item_id), i.url]));
+  const rows = recs(h.rows)
+    .filter((r) => num(r.saved_at_ns) !== null)
+    .sort((a, b) => (num(a.saved_at_ns) ?? 0) - (num(b.saved_at_ns) ?? 0));
+  const entries = rows.map((r, i): TimelineEntry => {
+    const prevLevel = i > 0 ? num(rows[i - 1]?.level) : null;
+    const level = num(r.level);
+    const changes: TimelineChange[] = [];
+    const specFrom = shown(r.spec_changed_from_name);
+    if (specFrom) changes.push({ kind: "spec", text: `Spec from ${specFrom}`, icon: null });
+    for (const g of recs(r.gear_changes)) {
+      const before = g.before === null || g.before === undefined ? null : rec(g.before);
+      const after = g.after === null || g.after === undefined ? null : rec(g.after);
+      if (!after && !before) continue;
+      // Every change the report lists is kept, as the local Timeline keeps it:
+      // the report already leaves out a slot whose item instance is the same
+      // (charhistory's instance_differs), so a listed same-item change is an
+      // enchant, gems, bonus ids or item level gained.
+      const slot = slotName(num(g.slot), g.slot_name);
+      const ilvl = after ? num(after.item_level) : null;
+      const name = after ? visible(str(after.name) || "an item") : "";
+      const differs = arr(g.differs).filter((d): d is string => typeof d === "string").map(visible);
+      const sameItem = before !== null && after !== null && num(before.item_id) === num(after.item_id) && !differs.includes("item id");
+      let text: string;
+      if (!after) text = `${slot}: emptied`;
+      else if (sameItem) {
+        const was = num(before.item_level);
+        const parts = differs.filter((d) => d !== "item level");
+        if (differs.includes("item level")) parts.push(`item level ${dash(was)} → ${dash(ilvl)}`);
+        text = `${slot}: ${name}, ${parts.length ? parts.join(", ") : "a different instance"}`;
+      } else text = `${slot}: ${name}${ilvl !== null ? ` (${ilvl})` : ""}`;
+      const id = after ? num(after.item_id) : null;
+      changes.push({ kind: "gear", text, icon: largeIcon(id !== null ? icons.get(id) : null) });
+    }
+    for (const q of recs(r.profession_changes)) {
+      const line = num(q.skill_line);
+      const name = shown(q.name) ?? `Skill line ${line ?? "?"}`;
+      const before = num(q.before) ?? 0;
+      const after = num(q.after) ?? 0;
+      const maxAfter = num(q.max_after);
+      changes.push({
+        kind: "profession",
+        text: `${name} ${before} → ${after}${maxAfter !== null ? ` / ${maxAfter}` : ""}`,
+        icon: null,
+      });
+    }
+    if (r.talents_changed === true) changes.push({ kind: "talents", text: "Talents changed", icon: null });
+    return {
+      savedAt: nsToIso(r.saved_at_ns) ?? "",
+      level,
+      itemLevel: oneDecimal(r.item_level),
+      live: r.live === true,
+      first: i === 0,
+      changes,
+      levelGain: prevLevel !== null && level !== null ? level - prevLevel : null,
+    };
+  });
+  const first = rows[0];
+  const last = rows[rows.length - 1];
+  return {
+    entries: entries.reverse(),
+    points: rows.map((r) => ({ savedAt: nsToIso(r.saved_at_ns) ?? "", level: num(r.level), itemLevel: num(r.item_level) })),
+    levelFrom: first ? num(first.level) : null,
+    levelTo: last ? num(last.level) : null,
+    itemLevelFrom: oneDecimal(first?.item_level),
+    itemLevelTo: oneDecimal(last?.item_level),
+  };
+}
