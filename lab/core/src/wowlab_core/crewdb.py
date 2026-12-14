@@ -1423,6 +1423,56 @@ def _open(path: Path, *, create: bool) -> sqlite3.Connection | None:
     return conn
 
 
+_SQL_QUERY_ONLY = "PRAGMA query_only = ON"
+
+
+def _not_synced(path: Path, words: str) -> CrewDbError:
+    return CrewDbError(
+        f"The crew database {path} {words}, so wowlab does not read it here. Nothing was read "
+        "or written: run wowlab crew sync to bring it up to date, then try again."
+    )
+
+
+def _open_read(path: Path) -> sqlite3.Connection | None:
+    """The database at `path` for reading only (M25-65): opened read-only
+    (`mode=ro`), so SQLite itself refuses any write and never creates the
+    file; None when there is none. No setting that writes is run, an empty
+    file or one of an older schema is refused with words to run `wowlab crew
+    sync` (which brings it up to date, a copy kept first), and a newer or
+    foreign file is refused as `_open` refuses it."""
+    try:
+        st = os.lstat(path)
+    except FileNotFoundError:
+        return None
+    if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
+        raise _not_ours(path)
+    uri = path.absolute().as_uri() + "?mode=ro"
+    try:
+        conn = sqlite3.connect(uri, uri=True, timeout=LOCK_WAIT_SECONDS, isolation_level=None)
+    except sqlite3.Error as exc:
+        raise CrewDbError(f"The crew database {path} cannot be opened ({exc}).") from exc
+    try:
+        conn.execute(_SQL_TRUSTED_SCHEMA)
+        conn.execute(_SQL_QUERY_ONLY)
+        version = _check(conn, path)
+        if version == 0:
+            raise _not_synced(path, "is empty")
+        if version < SCHEMA:
+            raise _not_synced(
+                path, f"is of an older version ({version}; this wowlab reads version {SCHEMA})"
+            )
+    except sqlite3.OperationalError as exc:
+        conn.close()
+        raise CrewDbError(
+            f"The crew database {path} cannot be read now ({exc}). Nothing was read or written; "
+            "run wowlab crew sync, then try again."
+        ) from exc
+    except BaseException:
+        conn.close()
+        raise
+    return conn
+
+
 # ─── reading ─────────────────────────────────────────────────────────────────
 
 
@@ -1825,7 +1875,7 @@ def read(
     saw (`CrewRow.spy`, M22-02)."""
     path = database_path(flavor_folder, account)
     try:
-        conn = _open(path, create=False)
+        conn = _open_read(path)
     except sqlite3.OperationalError as exc:
         raise CrewDbError(f"The crew database {path} cannot be read now ({exc}).") from exc
     if conn is None:
@@ -1913,7 +1963,7 @@ def _read_with(
     """`use(conn)` on the database, or None when there is none."""
     path = database_path(flavor_folder, account)
     try:
-        conn = _open(path, create=False)
+        conn = _open_read(path)
     except sqlite3.OperationalError as exc:
         raise CrewDbError(f"The crew database {path} cannot be read now ({exc}).") from exc
     if conn is None:
@@ -3749,7 +3799,7 @@ def marks(flavor_folder: str, account: str, key: str) -> tuple[str | None, str |
     None when it does not keep the player (or there is no database)."""
     path = database_path(flavor_folder, account)
     try:
-        conn = _open(path, create=False)
+        conn = _open_read(path)
     except sqlite3.OperationalError as exc:
         raise CrewDbError(f"The crew database {path} cannot be read now ({exc}).") from exc
     if conn is None:

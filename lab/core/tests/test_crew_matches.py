@@ -125,6 +125,13 @@ class Env:
     def db(self) -> Path:
         return crewdb.database_path(FLAVOR, ACCOUNT)
 
+    def upgrade(self) -> None:
+        """Open the database as a writer does, which brings an older schema
+        up to date (a copy kept first); a read refuses one (M25-65)."""
+        conn = crewdb._open(self.db(), create=False)
+        assert conn is not None
+        conn.close()
+
     def gate(self, label: str, data: bytes) -> None:
         """A write through the write gate, as `snap restore` makes one."""
         (flavor,) = install.discover(self.root).flavors

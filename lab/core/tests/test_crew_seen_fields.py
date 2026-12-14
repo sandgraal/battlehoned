@@ -309,7 +309,8 @@ def test_a_schema_2_database_main_built_is_copied_and_migrated_constructed(
             conn.execute(statement)
     finally:
         conn.close()
-    rows = env.rows()  # the first open migrates
+    env.upgrade()  # a writer's open migrates
+    rows = env.rows()
     assert rows[KEY_C].met == 7 and rows[KEY_C].rating == "bad" and rows[KEY_C].guid is None
     copy = path.with_name(path.name + ".before-schema-2")
     conn = sqlite3.connect(copy)

@@ -397,7 +397,8 @@ def test_constructed_a_schema_8_database_gains_the_table_after_a_copy(
         conn.execute("COMMIT")
     finally:
         conn.close()
-    assert len(env.rows()) == 2  # the open migrates
+    env.upgrade()  # a writer's open migrates
+    assert len(env.rows()) == 2
     copy = env.db().with_name(env.db().name + ".before-schema-8")
     assert copy.exists()
     assert _db(env, "PRAGMA user_version") == [(crewdb.SCHEMA,)]

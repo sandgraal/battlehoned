@@ -231,7 +231,8 @@ def test_a_schema_9_database_gains_the_chat_tables_after_a_copy_constructed(make
         conn.execute("COMMIT")
     finally:
         conn.close()
-    assert len(env.rows()) == 2  # the open migrates
+    env.upgrade()  # a writer's open migrates
+    assert len(env.rows()) == 2
     copy = env.db().with_name(env.db().name + ".before-schema-9")
     assert copy.exists()
     conn = sqlite3.connect(copy)

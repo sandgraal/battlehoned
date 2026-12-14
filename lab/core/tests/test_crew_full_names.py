@@ -367,7 +367,8 @@ def test_a_schema_6_database_gains_the_columns_after_a_copy_constructed(make: An
     finally:
         conn.close()
     env.save(_book3({TAY: _tay(met=5)}))
-    rows = env.rows()  # opened and migrated
+    env.upgrade()  # a writer's open migrates
+    rows = env.rows()
     copy = env.db().with_name(env.db().name + ".before-schema-6")
     assert copy.exists()
     conn = sqlite3.connect(env.db())
