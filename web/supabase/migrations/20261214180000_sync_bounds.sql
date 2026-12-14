@@ -5,21 +5,56 @@
 -- same four additions; every other line, guard, the empty search_path and
 -- the grants are unchanged:
 --
--- 1. A `for update` lock on the player's row, taken right after the device
+-- 1. A `for no key update` lock on the player's row, taken right after the device
 --    token is checked. It closes the race in the 50-character cap (two
 --    concurrent calls could each pass the count and leave the player over)
 --    and makes the bounds below exact. Calls of one player run one at a time.
 -- 2. A per-device rate limit: a call is refused (errcode 54000) when the
---    device already has 120 logged calls in the last 10 minutes. A first
+--    device already has 120 accepted calls in its current 10-minute window.
+--    The count lives on the device's row (rate_window_start, rate_calls),
+--    which a trigger on sync_log inserts keeps; the player can delete their
+--    sync_log rows (sync_log_delete_own) but cannot write devices, so
+--    neither deleting the log nor other devices' pruning resets a rate. It
+--    is a fixed window: the window starts at the first call after the last
+--    one ended. A first
 --    sync's backlog, packets of up to 200 items back to back, is the burst
 --    it must pass: 120 packets are 24,000 items.
 -- 3. sync_ingest refuses (54000, nothing of the packet written) a packet
 --    after which the player would hold more than 5,000 matches or 100,000
 --    match_opponents rows. A match already stored is an upsert and adds none.
--- 4. Both functions keep only a player's latest 1,000 sync_log rows.
+-- 4. Both functions keep a player's latest 1,000 sync_log rows, and prune
+--    only rows older than 10 minutes.
 --
 -- Counts are checked per player, not per device: a player's devices share
 -- the bounds, and each device has its own rate.
+
+alter table public.devices
+  add column rate_window_start timestamptz,
+  add column rate_calls integer not null default 0;
+
+create function public._count_device_call()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.device_id is not null then
+    update public.devices d set
+      rate_window_start = case
+        when d.rate_window_start > now() - interval '10 minutes' then d.rate_window_start
+        else now() end,
+      rate_calls = case
+        when d.rate_window_start > now() - interval '10 minutes' then d.rate_calls + 1
+        else 1 end
+    where d.id = new.device_id;
+  end if;
+  return null;
+end;
+$$;
+
+create trigger sync_log_count_device_call
+  after insert on public.sync_log
+  for each row execute function public._count_device_call();
 
 create or replace function public.sync_ingest(device_token text, packet jsonb)
 returns jsonb
@@ -57,14 +92,12 @@ begin
   -- One call per player at a time (M26-28). The lock on the player's row
   -- makes the character count below, the row bounds and the rate count see
   -- every committed call, so two concurrent packets cannot both pass a cap.
-  perform 1 from public.players p where p.id = dev.player_id for update;
+  perform 1 from public.players p where p.id = dev.player_id for no key update;
 
-  -- A device's rate: at most max_calls accepted calls in any 10 minutes. A
+  -- A device's rate: at most max_calls accepted calls in a 10-minute window
+  -- (counted on the device's row by the sync_log trigger, not from sync_log). A
   -- first sync's backlog (200 items a packet, back to back) fits the burst.
-  if (
-    select count(*) from public.sync_log l
-    where l.device_id = dev.id and l.received_at > now() - interval '10 minutes'
-  ) >= max_calls then
+  if dev.rate_window_start > now() - interval '10 minutes' and dev.rate_calls >= max_calls then
     raise exception 'this device syncs too often; try again in a few minutes'
       using errcode = '54000';
   end if;
@@ -277,6 +310,7 @@ begin
   -- count looks 10 minutes back, never that far).
   delete from public.sync_log l
   where l.player_id = dev.player_id
+    and l.received_at < now() - interval '10 minutes'
     and l.id not in (
       select k.id from public.sync_log k where k.player_id = dev.player_id
       order by k.id desc limit 1000
@@ -322,14 +356,12 @@ begin
   -- One call per player at a time (M26-28). The lock on the player's row
   -- makes the character count below, the row bounds and the rate count see
   -- every committed call, so two concurrent packets cannot both pass a cap.
-  perform 1 from public.players p where p.id = dev.player_id for update;
+  perform 1 from public.players p where p.id = dev.player_id for no key update;
 
-  -- A device's rate: at most max_calls accepted calls in any 10 minutes. A
+  -- A device's rate: at most max_calls accepted calls in a 10-minute window
+  -- (counted on the device's row by the sync_log trigger, not from sync_log). A
   -- first sync's backlog (200 items a packet, back to back) fits the burst.
-  if (
-    select count(*) from public.sync_log l
-    where l.device_id = dev.id and l.received_at > now() - interval '10 minutes'
-  ) >= max_calls then
+  if dev.rate_window_start > now() - interval '10 minutes' and dev.rate_calls >= max_calls then
     raise exception 'this device syncs too often; try again in a few minutes'
       using errcode = '54000';
   end if;
@@ -418,6 +450,7 @@ begin
   -- count looks 10 minutes back, never that far).
   delete from public.sync_log l
   where l.player_id = dev.player_id
+    and l.received_at < now() - interval '10 minutes'
     and l.id not in (
       select k.id from public.sync_log k where k.player_id = dev.player_id
       order by k.id desc limit 1000

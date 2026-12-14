@@ -1537,6 +1537,8 @@ def test_the_sync_log_keeps_the_latest_1000_rows(pg: Postgres) -> None:
         f" select '{player}', '{device}', now() - interval '1 day', 1, array['matches'], 10"
         " from generate_series(1, 1100);"
     )
+    # The trigger counted those rows against the device's rate; start it afresh.
+    pg.run(f"update public.devices set rate_calls = 0 where id = '{device}';")
     me = CharacterRef(name="Constructedlog", realm="Constructed Realm", region="us")
     _ingest(
         pg,
@@ -1569,8 +1571,8 @@ def test_a_first_sync_backlog_passes_and_the_next_call_is_rate_limited(pg: Postg
     )
     # Older than the window: taken again.
     pg.run(
-        f"update public.sync_log set received_at = now() - interval '11 minutes'"
-        f" where device_id = '{device}';"
+        f"update public.devices set rate_window_start = now() - interval '11 minutes'"
+        f" where id = '{device}';"
     )
     assert _ingest(pg, token, packet)["matches"] == 0
     # A second device of the player has its own rate.

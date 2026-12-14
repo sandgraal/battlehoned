@@ -10,6 +10,10 @@
 -- `where` clause, every guard, the empty search_path and the grants are
 -- unchanged.
 --
+-- (Since M26-28, 20261214180000_sync_bounds.sql: the race is closed by a lock on
+-- the player's row, and matches, opponents, sync_log and a per-device rate are
+-- bounded. The paragraphs below describe this migration as applied. Comment only.)
+--
 -- The check and its race are sync_reports' own: two concurrent calls can
 -- each pass the count and leave the player one or two characters over 50.
 -- A `for update` lock on the player's row before the count would close the
