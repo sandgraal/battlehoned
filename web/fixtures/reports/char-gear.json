@@ -1,0 +1,602 @@
+{
+  "type": "report",
+  "kind": "char gear",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "1a85474e845bc5a7",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "character": "1/Sandgraal-Rizzen",
+    "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
+    "mtime_ns": 1797228189540090051,
+    "spec": {
+      "id": 1490,
+      "index": 1,
+      "api": "C_SpecializationInfo",
+      "absent": null
+    },
+    "identity": {
+      "race_id": 5,
+      "race_id_absent": null,
+      "sex": 0,
+      "sex_absent": null,
+      "sex_raw": 2,
+      "sex_raw_absent": null,
+      "class_id": 9,
+      "class_id_absent": null,
+      "class_file": "WARLOCK",
+      "class_file_absent": null
+    },
+    "level": 13,
+    "level_absent": null,
+    "names": {
+      "build": "1.60.1.70888",
+      "spec": null,
+      "race": null,
+      "class_name": null
+    },
+    "average": {
+      "equipped": 8.1875,
+      "overall": 8.1875,
+      "pvp": 8.1875,
+      "absent": null
+    },
+    "slots": [
+      {
+        "slot": 4,
+        "slot_name": "Shirt",
+        "raw_link": "|cnIQ1:|Hitem:4344::::::::13:1490:::::::::|h[Brown Linen Shirt]|h|r",
+        "item_id": 4344,
+        "name": "Brown Linen Shirt",
+        "colour": "nIQ1:",
+        "quality": "Common",
+        "item_level": 7,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": true
+      },
+      {
+        "slot": 5,
+        "slot_name": "Chest",
+        "raw_link": "|cnIQ2:|Hitem:2578::::::::13:1490:::::::::|h[Barbaric Linen Vest]|h|r",
+        "item_id": 2578,
+        "name": "Barbaric Linen Vest",
+        "colour": "nIQ2:",
+        "quality": "Uncommon",
+        "item_level": 14,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": true
+      },
+      {
+        "slot": 6,
+        "slot_name": "Waist",
+        "raw_link": "|cnIQ2:|Hitem:14113::::::::13:1490:::1:12745::::::|h[Aboriginal Sash of the Sorcerer]|h|r",
+        "item_id": 14113,
+        "name": "Aboriginal Sash of the Sorcerer",
+        "colour": "nIQ2:",
+        "quality": "Uncommon",
+        "item_level": 15,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [
+          12745
+        ],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 7,
+        "slot_name": "Legs",
+        "raw_link": "|cnIQ2:|Hitem:4309::::::::13:1490:::::::::|h[Handstitched Linen Britches]|h|r",
+        "item_id": 4309,
+        "name": "Handstitched Linen Britches",
+        "colour": "nIQ2:",
+        "quality": "Uncommon",
+        "item_level": 14,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": true
+      },
+      {
+        "slot": 8,
+        "slot_name": "Feet",
+        "raw_link": "|cnIQ2:|Hitem:6537::::::::13:1490::1:1:12720:1:28:5256:::::|h[Willow Boots of the Owl]|h|r",
+        "item_id": 6537,
+        "name": "Willow Boots of the Owl",
+        "colour": "nIQ2:",
+        "quality": "Uncommon",
+        "item_level": 15,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [
+          12720
+        ],
+        "upgrade": {
+          "mask": null,
+          "modifiers": [
+            {
+              "type": 28,
+              "value": 5256,
+              "raw": [
+                "28",
+                "5256"
+              ]
+            }
+          ]
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 9,
+        "slot_name": "Wrist",
+        "raw_link": "|cnIQ2:|Hitem:6543::::::::13:1490::1:1:12720:1:28:5256:::::|h[Willow Bracers of the Owl]|h|r",
+        "item_id": 6543,
+        "name": "Willow Bracers of the Owl",
+        "colour": "nIQ2:",
+        "quality": "Uncommon",
+        "item_level": 15,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [
+          12720
+        ],
+        "upgrade": {
+          "mask": null,
+          "modifiers": [
+            {
+              "type": 28,
+              "value": 5256,
+              "raw": [
+                "28",
+                "5256"
+              ]
+            }
+          ]
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 10,
+        "slot_name": "Hands",
+        "raw_link": "|cnIQ2:|Hitem:6541::::::::13:1490:::1:12745::::::|h[Willow Gloves of the Sorcerer]|h|r",
+        "item_id": 6541,
+        "name": "Willow Gloves of the Sorcerer",
+        "colour": "nIQ2:",
+        "quality": "Uncommon",
+        "item_level": 16,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [
+          12745
+        ],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 15,
+        "slot_name": "Back",
+        "raw_link": "|cnIQ2:|Hitem:2580::::::::13:1490:::::::::|h[Reinforced Linen Cape]|h|r",
+        "item_id": 2580,
+        "name": "Reinforced Linen Cape",
+        "colour": "nIQ2:",
+        "quality": "Uncommon",
+        "item_level": 12,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": true
+      },
+      {
+        "slot": 16,
+        "slot_name": "Main Hand",
+        "raw_link": "|cnIQ2:|Hitem:2632::::::::13:1490::1:1:12917:1:28:5256:::::|h[Curved Dagger of Magic]|h|r",
+        "item_id": 2632,
+        "name": "Curved Dagger of Magic",
+        "colour": "nIQ2:",
+        "quality": "Uncommon",
+        "item_level": 14,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [
+          12917
+        ],
+        "upgrade": {
+          "mask": null,
+          "modifiers": [
+            {
+              "type": 28,
+              "value": 5256,
+              "raw": [
+                "28",
+                "5256"
+              ]
+            }
+          ]
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 17,
+        "slot_name": "Off Hand",
+        "raw_link": "|cnIQ2:|Hitem:15970::::::::13:1490:::1:12720::::::|h[Native Branch of the Owl]|h|r",
+        "item_id": 15970,
+        "name": "Native Branch of the Owl",
+        "colour": "nIQ2:",
+        "quality": "Uncommon",
+        "item_level": 15,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [
+          12720
+        ],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": false
+      },
+      {
+        "slot": 18,
+        "slot_name": "Ranged",
+        "raw_link": "|cnIQ2:|Hitem:11287::::::::13:1490:::::::::|h[Lesser Magic Wand]|h|r",
+        "item_id": 11287,
+        "name": "Lesser Magic Wand",
+        "colour": "nIQ2:",
+        "quality": "Uncommon",
+        "item_level": 15,
+        "item_level_api": "C_Item.GetCurrentItemLevel",
+        "enchant_id": null,
+        "gem_ids": [],
+        "suffix_id": null,
+        "spec_id": 1490,
+        "bonus_ids": [],
+        "upgrade": {
+          "mask": null,
+          "modifiers": []
+        },
+        "crafter_removed": true
+      }
+    ],
+    "empty_slots": [
+      {
+        "slot": 1,
+        "slot_name": "Head"
+      },
+      {
+        "slot": 2,
+        "slot_name": "Neck"
+      },
+      {
+        "slot": 3,
+        "slot_name": "Shoulder"
+      },
+      {
+        "slot": 11,
+        "slot_name": "Finger 1"
+      },
+      {
+        "slot": 12,
+        "slot_name": "Finger 2"
+      },
+      {
+        "slot": 13,
+        "slot_name": "Trinket 1"
+      },
+      {
+        "slot": 14,
+        "slot_name": "Trinket 2"
+      },
+      {
+        "slot": 19,
+        "slot_name": "Tabard"
+      }
+    ],
+    "notes": [
+      "WowLab.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
+      "The addon records no time; the time shown is the file's modification time.",
+      "Slot names and quality words: the shipped default gear_slots.toml, community documentation for Retail, [verify] on Forever; a gear_slots.toml in wowlab's user config folder replaces any value it sets.",
+      "Item names are each link's bracketed text; nothing is fetched. The link fields past the item id (enchant, gems, suffix, specialization, bonus ids) are named as community documentation names them [verify]; \"upgrade\" (field 10 and the modifier pairs) is the older documentation's name for those fields, and the upgrade track itself is carried in bonus ids.",
+      "Item levels and the averages are the client's figures as recorded, never derived from bonus ids. The averages are GetAverageItemLevel's returns, not the mean of the item levels listed, and how the client computes them is not known.",
+      "overall: on Retail, the best items owned, bags included (community documentation, [verify] on Forever)."
+    ],
+    "first_name": "Sandgraal",
+    "second_name": "Rizzen",
+    "folder_name": "Sandgraal-Rizzen",
+    "game_name": "Sandgraal Rizzen",
+    "region": "us",
+    "region_absent": null,
+    "saved_links": [],
+    "item_icons": [],
+    "icons_absent": "the item icon tables are not downloaded for this game version; the Twink panel of wowlab ui downloads them, or run wowlab db2 fetch <table> --build 1.60.1.70888 for each of \"Item\", \"ItemModifiedAppearance\", \"ItemAppearance\" and \"ManifestInterfaceData\"",
+    "today": {
+      "saved_ns": 1797228189540090051,
+      "rested_absent": "no file wowlab reads records rested XP",
+      "bags": null,
+      "bags_absent": "the Syndicator addon saves no bags in this account",
+      "professions": [
+        {
+          "skill_line": 197,
+          "name": null,
+          "rank": 21,
+          "max_rank": 75,
+          "to_cap": 54
+        },
+        {
+          "skill_line": 393,
+          "name": null,
+          "rank": 90,
+          "max_rank": 150,
+          "to_cap": 60
+        },
+        {
+          "skill_line": 129,
+          "name": null,
+          "rank": 37,
+          "max_rank": 75,
+          "to_cap": 38
+        },
+        {
+          "skill_line": 356,
+          "name": null,
+          "rank": 1,
+          "max_rank": 75,
+          "to_cap": 74
+        },
+        {
+          "skill_line": 185,
+          "name": null,
+          "rank": 17,
+          "max_rank": 75,
+          "to_cap": 58
+        }
+      ],
+      "professions_absent": null,
+      "note": null,
+      "note_absent": null,
+      "backup": {
+        "subtree": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen",
+        "name_stem": "Sandgraal-Rizzen",
+        "files": [
+          "AddOns.txt",
+          "bindings-cache.wtf",
+          "chat-cache.txt",
+          "click-bindings-cache.txt",
+          "config-cache.wtf",
+          "edit-mode-cache-character.txt",
+          "flagged-cache-character.txt",
+          "layout-local.txt",
+          "macros-cache.txt",
+          "tts-cache-character.txt"
+        ],
+        "folders": [
+          "SavedVariables"
+        ]
+      }
+    },
+    "talents": {
+      "link": {
+        "link": "talents",
+        "site": "wowforeverbuilds",
+        "site_name": "WoW Forever Builds",
+        "label": "Open my talents",
+        "why": "the game's talent tables for 1.60.1.70888 are not downloaded"
+      },
+      "ranks": null,
+      "tables_build": null,
+      "record_build": "1.60.1.70888",
+      "table_note": null,
+      "download": [
+        "TraitNode",
+        "TraitNodeGroup",
+        "TraitNodeGroupXTraitNode"
+      ],
+      "download_build": "1.60.1.70888"
+    },
+    "links": {
+      "profiles": [
+        {
+          "link": "armory_character",
+          "site": "blizzard",
+          "site_name": "Armory",
+          "label": "Armory",
+          "url": "https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/sandgraal-rizzen"
+        },
+        {
+          "link": "journey",
+          "site": "journey",
+          "site_name": "Journey Companion",
+          "label": "Journey Companion",
+          "url": "https://wofwforever.com/en/tools/one-shot-manager/?region=us&name=Sandgraal&surname=Rizzen"
+        }
+      ],
+      "guild": null,
+      "guild_absent": "this record does not hold the guild; log in and out on this character with a current lab-addon (wowlab addon install lab updates it)",
+      "guild_link": null
+    },
+    "item_links": [
+      {
+        "slot": 4,
+        "link": {
+          "link": "wowhead_item",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/item=4344"
+        }
+      },
+      {
+        "slot": 5,
+        "link": {
+          "link": "wowhead_item",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/item=2578"
+        }
+      },
+      {
+        "slot": 6,
+        "link": {
+          "link": "wowhead_item",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/item=14113"
+        }
+      },
+      {
+        "slot": 7,
+        "link": {
+          "link": "wowhead_item",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/item=4309"
+        }
+      },
+      {
+        "slot": 8,
+        "link": {
+          "link": "wowhead_item",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/item=6537"
+        }
+      },
+      {
+        "slot": 9,
+        "link": {
+          "link": "wowhead_item",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/item=6543"
+        }
+      },
+      {
+        "slot": 10,
+        "link": {
+          "link": "wowhead_item",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/item=6541"
+        }
+      },
+      {
+        "slot": 15,
+        "link": {
+          "link": "wowhead_item",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/item=2580"
+        }
+      },
+      {
+        "slot": 16,
+        "link": {
+          "link": "wowhead_item",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/item=2632"
+        }
+      },
+      {
+        "slot": 17,
+        "link": {
+          "link": "wowhead_item",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/item=15970"
+        }
+      },
+      {
+        "slot": 18,
+        "link": {
+          "link": "wowhead_item",
+          "site": "wowhead",
+          "site_name": "Wowhead",
+          "label": "Wowhead",
+          "url": "https://www.wowhead.com/forever/item=11287"
+        }
+      }
+    ],
+    "purist": {
+      "link": "purist_look",
+      "site": "purist",
+      "site_name": "Purist",
+      "label": "Purist",
+      "url": "https://purist.pages.dev/#2|Sandgraal%20Rizzen|5.0.1.1.9.forever|0.0.0|58:918,59:923,60:941,61:956,62:980,534:5330,563:6287|4344,2578,14113,4309,6537,6543,6541,11287,2580,2632,15970",
+      "left_out": []
+    },
+    "flavor_folder": "_forever_",
+    "dressing": {
+      "url": "https://www.wowhead.com/forever/dressing-room#fV80s0d89c877QOn808OT808zwZ87cz2S8cPh8z2P8cPK8mqu8cPK8zwi808z2H8cPh8PN8cUH808mKG8cPh808cGE87c",
+      "site": "Wowhead",
+      "note": "Opens Wowhead's forever dressing room in your browser when you click it; wowlab itself sends nothing. The address holds race 5, body type 0, class 9, level 13 (the record's), and the item ids of 11 equipped items, each with its bonus id when it has one. The look is the room's default for the race (the record's customization is not passed). Whether the room draws this client's items is [verify]."
+    }
+  }
+}

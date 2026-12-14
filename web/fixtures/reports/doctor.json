@@ -1,0 +1,173 @@
+{
+  "type": "report",
+  "kind": "doctor",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "2275d44ab93d755b",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "install_root": "<HOME>/World of Warcraft",
+    "found_by": "--root",
+    "install_error": null,
+    "locations": null,
+    "wowlab": {
+      "version": "0.6.0",
+      "package": "<HOME>/lab/core/src/wowlab_core",
+      "install": "editable",
+      "location": "<HOME>",
+      "checkout": "<HOME>",
+      "checkout_version": "0.6.0",
+      "other_checkout": null,
+      "other_checkout_version": null
+    },
+    "flavors": [
+      {
+        "folder": "_forever_",
+        "product": "wowf",
+        "version": "1.60.1.70888",
+        "build": 70888,
+        "matching_rows": 1,
+        "game_data": {
+          "status": "not_checked",
+          "version": "1.60.1.70888",
+          "detail": "no --check-builds"
+        },
+        "sync_cvars": [
+          {
+            "file": "WTF/Config.wtf",
+            "account": null,
+            "name": "synchronizeBindings",
+            "value": null
+          },
+          {
+            "file": "WTF/Config.wtf",
+            "account": null,
+            "name": "synchronizeMacros",
+            "value": null
+          },
+          {
+            "file": "WTF/Config.wtf",
+            "account": null,
+            "name": "synchronizeConfig",
+            "value": null
+          },
+          {
+            "file": "WTF/Account/<ACCOUNT>/config-cache.wtf",
+            "account": "<ACCOUNT>",
+            "name": "synchronizeBindings",
+            "value": null
+          },
+          {
+            "file": "WTF/Account/<ACCOUNT>/config-cache.wtf",
+            "account": "<ACCOUNT>",
+            "name": "synchronizeMacros",
+            "value": null
+          },
+          {
+            "file": "WTF/Account/<ACCOUNT>/config-cache.wtf",
+            "account": "<ACCOUNT>",
+            "name": "synchronizeConfig",
+            "value": null
+          }
+        ],
+        "lab_addon": {
+          "status": "not_installed",
+          "installed": [],
+          "expected": 16001,
+          "version": null,
+          "detail": null
+        },
+        "names_missing": [
+          "ChrRaces",
+          "ChrClasses",
+          "ChrSpecialization",
+          "SkillLine"
+        ],
+        "names_command": "wowlab names fetch --root '<HOME>/World of Warcraft'",
+        "crew_books": [],
+        "crew_databases": [],
+        "hotfix_cache": null
+      }
+    ],
+    "other_dirs": [],
+    "client": {
+      "state": "not_running",
+      "processes": [],
+      "error": null
+    },
+    "store": {
+      "path": "<HOME>/wowlab/store",
+      "exists": true,
+      "snapshots": 1,
+      "damaged": [],
+      "transactions": 0,
+      "last_transaction": null,
+      "journal_error": null,
+      "exposure": {
+        "checked": true,
+        "count": 0,
+        "entries": []
+      }
+    },
+    "art": {
+      "key_set": false,
+      "key_state": "none",
+      "key_safe": null,
+      "key_folder": "<HOME>/Library/Application Support/wowlab/steamgriddb-key",
+      "key_move": null,
+      "key_old_folder": null,
+      "store_path": "<HOME>/wowlab/art",
+      "store_exists": false,
+      "store_images": 0,
+      "store_bytes": 0,
+      "store_error": null
+    },
+    "addon_keys": [
+      {
+        "source": "github",
+        "name": "GitHub",
+        "key": "optional",
+        "key_set": false,
+        "key_state": "none",
+        "key_folder": "<HOME>/Library/Application Support/wowlab/addon-keys"
+      }
+    ],
+    "problems": [],
+    "first_run": null,
+    "next_steps": [
+      {
+        "item": "lab_addon",
+        "flavor_folder": "_forever_",
+        "state": "missing",
+        "count": null,
+        "newest_mtime_ns": null,
+        "command": "wowlab addon install lab --root '<HOME>/World of Warcraft'",
+        "detail": null,
+        "fix": "Close the game, then run `wowlab addon install lab --root '<HOME>/World of Warcraft'`."
+      },
+      {
+        "item": "characters",
+        "flavor_folder": "_forever_",
+        "state": "ok",
+        "count": 1,
+        "newest_mtime_ns": null,
+        "command": "wowlab char list --root '<HOME>/World of Warcraft'",
+        "detail": "they are not updated until the lab-addon above is fixed",
+        "fix": null
+      },
+      {
+        "item": "combat_log",
+        "flavor_folder": "_forever_",
+        "state": "ok",
+        "count": 1,
+        "newest_mtime_ns": 1797228189183170326,
+        "command": null,
+        "detail": null,
+        "fix": null
+      }
+    ]
+  }
+}

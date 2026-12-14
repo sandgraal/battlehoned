@@ -1,0 +1,185 @@
+{
+  "type": "report",
+  "kind": "addons check",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "11521adc3e7d2854",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "flavor_folder": "_forever_",
+    "check": {
+      "client_version": "1.60.1.70888",
+      "client_interface": 16001,
+      "addons": [
+        {
+          "name": "Auctionator",
+          "path": "Interface/AddOns/Auctionator",
+          "blizzard": false,
+          "selection": "single",
+          "tocs": [
+            {
+              "file": "Auctionator.toc",
+              "error": null,
+              "title": "Auctionator",
+              "interface": "120100, 120105, 16001, 50504, 38000, 20506, 11508, 11509",
+              "interface_versions": [
+                120100,
+                120105,
+                16001,
+                50504,
+                38000,
+                20506,
+                11508,
+                11509
+              ],
+              "interface_status": "matches",
+              "dependencies": [],
+              "load_on_demand": false,
+              "version": "346",
+              "partial": false
+            }
+          ],
+          "counted_tocs": [
+            "Auctionator.toc"
+          ],
+          "out_of_date": false,
+          "no_toc_for_client": false,
+          "missing_dependencies": [],
+          "unloadable_dependencies": [],
+          "characters": [
+            {
+              "account": "<ACCOUNT>",
+              "realm_folder": "1",
+              "character_folder": "Sandgraal-Rizzen",
+              "state": "enabled",
+              "enabled": true
+            }
+          ]
+        },
+        {
+          "name": "Baganator",
+          "path": "Interface/AddOns/Baganator",
+          "blizzard": false,
+          "selection": "single",
+          "tocs": [
+            {
+              "file": "Baganator.toc",
+              "error": null,
+              "title": "Baganator",
+              "interface": "120100, 120105, 16001, 50504, 38001, 20506, 11509",
+              "interface_versions": [
+                120100,
+                120105,
+                16001,
+                50504,
+                38001,
+                20506,
+                11509
+              ],
+              "interface_status": "matches",
+              "dependencies": [],
+              "load_on_demand": false,
+              "version": "850",
+              "partial": false
+            }
+          ],
+          "counted_tocs": [
+            "Baganator.toc"
+          ],
+          "out_of_date": false,
+          "no_toc_for_client": false,
+          "missing_dependencies": [],
+          "unloadable_dependencies": [],
+          "characters": [
+            {
+              "account": "<ACCOUNT>",
+              "realm_folder": "1",
+              "character_folder": "Sandgraal-Rizzen",
+              "state": "enabled",
+              "enabled": true
+            }
+          ]
+        },
+        {
+          "name": "BanterBlocker",
+          "path": "Interface/AddOns/BanterBlocker",
+          "blizzard": false,
+          "selection": "depends_on_game_type",
+          "tocs": [
+            {
+              "file": "BanterBlocker.toc",
+              "error": null,
+              "title": "BanterBlocker",
+              "interface": "16001",
+              "interface_versions": [
+                16001
+              ],
+              "interface_status": "matches",
+              "dependencies": [],
+              "load_on_demand": false,
+              "version": "2.0.1",
+              "partial": false
+            },
+            {
+              "file": "BanterBlocker_Mainline.toc",
+              "error": null,
+              "title": "BanterBlocker",
+              "interface": "16001",
+              "interface_versions": [
+                16001
+              ],
+              "interface_status": "matches",
+              "dependencies": [],
+              "load_on_demand": false,
+              "version": "2.0.1",
+              "partial": false
+            }
+          ],
+          "counted_tocs": [
+            "BanterBlocker.toc",
+            "BanterBlocker_Mainline.toc"
+          ],
+          "out_of_date": false,
+          "no_toc_for_client": false,
+          "missing_dependencies": [],
+          "unloadable_dependencies": [],
+          "characters": [
+            {
+              "account": "<ACCOUNT>",
+              "realm_folder": "1",
+              "character_folder": "Sandgraal-Rizzen",
+              "state": "enabled",
+              "enabled": true
+            }
+          ]
+        }
+      ],
+      "addons_txt": [
+        {
+          "path": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/AddOns.txt",
+          "account": "<ACCOUNT>",
+          "realm_folder": "1",
+          "character_folder": "Sandgraal-Rizzen",
+          "listed": 51,
+          "unknown_lines": 0,
+          "error": null
+        }
+      ],
+      "first_names": [
+        {
+          "account": "<ACCOUNT>",
+          "first_name": "Sandgraal"
+        }
+      ]
+    },
+    "notes": [
+      "An interface that differs from the client's makes the client list the addon as out of date; it does not change what the addon can call. This client's interface is worked out from its version: major x 10000 + minor x 100 + patch.",
+      "An addon that a character's AddOns.txt does not list is at the client's default for that character, so a missing name does not mean disabled. When a character has two folders that each hold an AddOns.txt, which one the client reads is not known [verify].",
+      "A Blizzard_ dependency is taken to be one of the client's own addons, which load from game data, not from Interface/AddOns/ [verify]. wowlab cannot see which ones this client ships, so it never counts one as missing.",
+      "Only RequiredDeps and Dependencies are checked; OptionalDeps and other Dep-prefixed directives (which the client may also treat as required [verify]) are not."
+    ]
+  }
+}

@@ -102,6 +102,25 @@ export interface PlayerFigures {
   deaths: number;
 }
 
+/**
+ * One allowlisted command's `--json` report for one character (M26-11).
+ *
+ * `body` is the report as the command printed it, after redaction
+ * (`make_report_item`), and must validate against the kind's model.
+ * The whole item is private to its uploader (`reports` has no public
+ * view). Build one with `make_report_item`.
+ */
+export interface ReportItem {
+  type: "report";
+  kind: "char show" | "char gear" | "char spells" | "char simc" | "char pvp" | "char history" | "talents char" | "binds list" | "binds coach" | "macros list" | "macros check" | "addons list" | "addons check" | "addons scan" | "addons crashes" | "log practice-trends" | "market history" | "state plan" | "snap list" | "doctor";
+  character: CharacterRef;
+  schema_version: string;
+  synced_at: string;
+  /** Private: shown only to the uploader (ADR-0050 decision 7). */
+  /** The report; its type per kind is ReportBodies in reports.ts. */
+  body: Record<string, unknown>;
+}
+
 /** The final score where the scoreboard holds one. */
 export interface TeamScore {
   player_team: number;
@@ -112,8 +131,8 @@ export interface TeamScore {
 export interface SyncPacket {
   schema_version: 1;
   client_version: string;
-  scopes: ("matches" | "gear_talents" | "binds_macros")[];
-  items: (MatchSummary | CharacterSnapshot)[];
+  scopes: ("matches" | "gear_talents" | "binds_macros" | "reports")[];
+  items: (MatchSummary | CharacterSnapshot | ReportItem)[];
 }
 
 /** Each model's fields shown only to the uploader. */
@@ -121,4 +140,5 @@ export const PRIVATE_FIELDS = {
   Killer: ["name"],
   MatchSummary: ["killers", "opponents"],
   OpponentRecord: ["name"],
+  ReportItem: ["body"],
 } as const;

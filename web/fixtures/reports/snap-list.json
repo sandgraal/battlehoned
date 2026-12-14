@@ -1,0 +1,27 @@
+{
+  "type": "report",
+  "kind": "snap list",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "45a75eb058298d95",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "snapshots": [
+      {
+        "id": "20261214T061146.931403Z-d08d8161",
+        "created_at": "2026-12-14T06:11:46.931403Z",
+        "label": "",
+        "install_root": "<HOME>/World of Warcraft",
+        "flavor_folder": "_forever_",
+        "flavor_version": "1.60.1.70888",
+        "client_running": false,
+        "files": 31,
+        "bytes": 177635
+      }
+    ],
+    "damaged": []
+  }
+}
