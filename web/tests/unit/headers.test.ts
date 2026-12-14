@@ -10,10 +10,16 @@ describe("security headers", () => {
   it("sends the agreed Content-Security-Policy in production", () => {
     expect(header("Content-Security-Policy")).toBe(
       "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
-        "img-src 'self' data:; font-src 'self'; " +
+        "img-src 'self' data: https://wow.zamimg.com; font-src 'self'; " +
         "connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'; " +
         "base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests",
     );
+  });
+
+  it("allows Wowhead's icon host for images only (M26-12)", () => {
+    const csp = contentSecurityPolicy(false);
+    const directives = csp.split("; ").filter((d) => d.includes("zamimg"));
+    expect(directives).toEqual(["img-src 'self' data: https://wow.zamimg.com"]);
   });
 
   it("allows eval only in development", () => {
