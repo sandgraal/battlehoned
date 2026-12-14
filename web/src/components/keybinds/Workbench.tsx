@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
 import { CopyButton } from "@/components/character/CopyButton";
+import { ShellSwitch, useShell } from "@/components/shell/ShellSwitch";
 import { ReportPanel } from "@/components/character/ReportPanel";
 import {
   bindableCommand,
@@ -957,7 +958,9 @@ function ChangesPanel({
   const ready = changes.length > 0 && problems.length === 0 && character !== null;
   const text = ready && character ? proposalToml(proposalDocument(character, changes)) : "";
   const file = character ? proposalFileName(character) : "character-keybinds.toml";
-  const commands = applyCommands(changes, file, characterSpec);
+  const both = applyCommands(changes, file, characterSpec);
+  const shell = useShell();
+  const commands = both && shell === "powershell" ? both.powershell : both;
 
   function download() {
     const blob = new Blob([text], { type: "application/toml" });
@@ -1039,13 +1042,14 @@ function ChangesPanel({
           {commands ? (
             <>
           <p className="small">Then, in a terminal on your computer, with the game closed:</p>
+          <ShellSwitch />
           <ol className="proposal-steps small">
             <li>
-              Check it (writes nothing): <code data-testid="command-check">{commands.check}</code>{" "}
+              Check it (writes nothing): <code data-testid="command-check" data-shell={shell}>{commands.check}</code>{" "}
               <CopyButton text={commands.check} label="Copy" testId="copy-check" />
             </li>
             <li>
-              Apply it: <code data-testid="command-apply">{commands.apply}</code>{" "}
+              Apply it: <code data-testid="command-apply" data-shell={shell}>{commands.apply}</code>{" "}
               <CopyButton text={commands.apply} label="Copy" testId="copy-apply" />
             </li>
           </ol>

@@ -2,12 +2,16 @@ import { readFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { POSIX_KEPT } from "./shell";
+
 // The Keybinds page (M26-13) on the built app, from report rows in M26-11's
 // shape: M26-11's own binds and macros rows (real CLI output) for
 // sandgraal-rizzen, and web/fixtures/keybinds/ for the constructed layout
 // with a finding in every coach section and for hostile text. No test
 // reaches a live service (ADR-0012); the site writes nothing anywhere: an
 // edit becomes a proposal file the test downloads and reads.
+
+test.use({ storageState: POSIX_KEPT });
 
 const REAL = "/c/sandgraal-rizzen/keybinds";
 const BUILT = "/c/constructed-keybinds/keybinds";

@@ -146,7 +146,10 @@ describe("local commands", () => {
   });
 
   it("start with the local tool, and put a name after --", () => {
-    expect(localCommand("addons", "update", "--all")).toEqual({ command: "uv run wowlab addons update --all" });
+    expect(localCommand("addons", "update", "--all")).toEqual({
+      command: "uv run wowlab addons update --all",
+      powershell: "uv run wowlab addons update --all",
+    });
     expect(localCommand("addons", "pin", "--flavor=_x_", "--", "-y").command).toBe("uv run wowlab addons pin --flavor=_x_ -- -y");
   });
 

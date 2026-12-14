@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
 import { CopyButton } from "@/components/character/CopyButton";
+import { ShellCopyLine } from "@/components/shell/ShellCopy";
+import { ShellSwitch } from "@/components/shell/ShellSwitch";
 import { formatDate, formatRate } from "@/lib/format";
 import { profilePlan } from "@/lib/plans";
 import type { BackupsView, MarketView, StateView, TrendsView } from "@/lib/practice";
@@ -424,6 +426,7 @@ export function DesiredState({ view }: { view: StateView }) {
 export function Backups({ view }: { view: BackupsView }) {
   return (
     <div data-testid="backups">
+      {view.snapshots.length ? <ShellSwitch /> : null}
       {view.snapshots.length === 0 ? (
         <p className="muted" data-testid="backups-empty">
           No snapshots yet. <code>wowlab snap create</code> takes one; wowlab also takes one before every change it
@@ -442,10 +445,7 @@ export function Backups({ view }: { view: BackupsView }) {
                 {s.clientRunning ? " · taken while the game ran, so it may hold the save from before" : ""}
               </p>
               <div className="snap-cmd">
-                <code className="mono" data-testid={`restore-${i}`}>
-                  {s.restoreShown}
-                </code>
-                <CopyButton text={s.restore} label="Copy" testId={`copy-restore-${i}`} />
+                <ShellCopyLine forms={s.restoreForms} codeTestId={`restore-${i}`} copyTestId={`copy-restore-${i}`} />
               </div>
               {s.profile && s.profileApply ? (
                 <div className="snap-cmd" data-testid={`profile-${i}`}>
@@ -457,8 +457,7 @@ export function Backups({ view }: { view: BackupsView }) {
               <details className="snap-more">
                 <summary>See what it holds first</summary>
                 <div className="snap-cmd">
-                  <code className="mono">{s.showShown}</code>
-                  <CopyButton text={s.show} label="Copy" testId={`copy-show-${i}`} />
+                  <ShellCopyLine forms={s.showForms} copyTestId={`copy-show-${i}`} />
                 </div>
               </details>
             </li>

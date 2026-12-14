@@ -108,6 +108,18 @@ jobs:
       - name: ESLint
         if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
         run: npm run lint
+      # The copied-command quoting tests (M26-19) run each command through
+      # bash, zsh and PowerShell, and fail under CI when one is missing.
+      # ubuntu-latest ships bash and PowerShell 7 (pwsh); zsh comes from the
+      # image's Ubuntu archive.
+      - name: Shells for the quoting tests
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends zsh
+          bash --version | head -n 1
+          zsh --version
+          pwsh --version
       - name: Unit tests (Vitest)
         if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
         run: npx vitest run

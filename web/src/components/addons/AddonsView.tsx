@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import type { FlavorView } from "@/lib/addons";
 import { fromIso, grouped } from "@/lib/addons";
 
+import { ShellSwitch, ShellText } from "@/components/shell/ShellSwitch";
+
 import { AddonsTable } from "./AddonsTable";
 import { CrashesBlock, IssuesBlock, RuntimeBlock, UpdatesBlock } from "./Panels";
 import styles from "./addons.module.css";
@@ -88,8 +90,9 @@ export function AddonsView({ flavors, syncedAt }: { flavors: FlavorView[]; synce
       <aside className={styles.local} data-testid="local-only">
         <strong>Changes happen on your computer.</strong> This site never writes to your game folder. Each change
         below comes as the exact command to copy into a terminal there; it shows its plan first, needs the game
-        closed, takes a snapshot, and <code>wowlab undo</code> reverses it. The commands are written for a macOS or
-        Linux shell for now; Windows quoting is not offered yet.
+        closed, takes a snapshot, and <code>wowlab undo</code> reverses it. Pick the shell you paste into: the
+        commands are quoted for it.
+        <ShellSwitch />
       </aside>
 
       <nav aria-label="On this page" className={styles.jump}>
@@ -171,7 +174,7 @@ export function AddonsView({ flavors, syncedAt }: { flavors: FlavorView[]; synce
             {missing.flatMap((f) =>
               f.missing.map((m) => (
                 <li key={`${f.flavor}:${m.kind}`} className="mono small">
-                  {m.command}
+                  <ShellText posix={m.command} powershell={m.powershell} />
                 </li>
               )),
             )}

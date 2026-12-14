@@ -196,6 +196,10 @@ describe("the proposal file", () => {
     expect(applyCommands(SCENARIOS["swap-keys.toml"]?.() ?? [], "f.toml", "1/Sandgraal-Rizzen")).toEqual({
       check: "wowlab char proposal --file f.toml --character 1/Sandgraal-Rizzen",
       apply: "wowlab binds coach --apply f.toml --character 1/Sandgraal-Rizzen",
+      powershell: {
+        check: "wowlab char proposal --file f.toml --character '1/Sandgraal-Rizzen'",
+        apply: "wowlab binds coach --apply f.toml --character '1/Sandgraal-Rizzen'",
+      },
     });
     expect(applyCommands(SCENARIOS["macros.toml"]?.() ?? [], "f.toml", "1/Sandgraal-Rizzen")?.apply).toBe(
       "wowlab macros fix --apply f.toml --character 1/Sandgraal-Rizzen",

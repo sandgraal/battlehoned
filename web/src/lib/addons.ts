@@ -25,7 +25,8 @@ import type {
   UpdateCheck,
 } from "./addons-types";
 import { REPORT_COMMANDS, REPORT_KIND_OF } from "./addons-types";
-import { copySafe, visible } from "./safetext";
+import { visible } from "./safetext";
+import { commandForms, posixWord, REFUSED_CONTROL } from "./shellquote";
 
 // ─── guards ─────────────────────────────────────────────────────────────────
 
@@ -140,38 +141,42 @@ export function fold(name: string): string {
 /** How the page starts every local command (the repository's own form). */
 export const LOCAL_COMMAND = "uv run wowlab";
 
-/** One word for a POSIX shell: as it is when safe, else single-quoted. */
-export function shellWord(word: string): string {
-  if (/^[A-Za-z0-9_./:=@%+,-]+$/.test(word)) return word;
-  return `'${word.replace(/'/g, `'\\''`)}'`;
-}
+/** One word for a POSIX shell: the shared rule (`shellquote.posixWord`). */
+export const shellWord = posixWord;
 
 export interface LocalCommand {
   /**
-   * The command line: `uv run wowlab <words…>`, each word quoted for a POSIX
-   * shell. When `refused` is set it is for reading only, with every unsafe
-   * character written ⟨U+XXXX⟩.
+   * The command line for a POSIX shell: `uv run wowlab <words…>`, each word
+   * quoted for it. When `refused` is set it is for reading only, with every
+   * unsafe character written ⟨U+XXXX⟩.
    */
   command: string;
   /** Why the page offers no Copy for it; absent when it may be copied. */
   refused?: string;
+  /** The same command for PowerShell (`shellquote.powershellWord`), read the same way. */
+  powershell: string;
+  /** Why the page offers no PowerShell Copy; absent when it may be copied. */
+  powershellRefused?: string;
 }
 
-export const REFUSED_UNSAFE =
-  "A name in this command holds a control or formatting character (shown as ⟨U+…⟩), which could change what a terminal runs, so the page offers no Copy. Look at that folder or file in your game folder first.";
+const LOOK_FIRST = " Look at that folder or file in your game folder first.";
+
+export const REFUSED_UNSAFE = REFUSED_CONTROL + LOOK_FIRST;
 
 /**
- * The exact command for macOS and Linux shells. Values from a report go
- * after `--` (a positional) or after `=` (an option's), never as a word of
- * their own, so a folder named `-y` cannot become an option. A word holding
- * an unsafe character makes the command one to read, never to copy: a
- * terminal would act on the character (a paste-jacking escape, a newline).
+ * The exact command, for a POSIX shell and for PowerShell. Values from a
+ * report go after `--` (a positional) or after `=` (an option's), never as a
+ * word of their own, so a folder named `-y` cannot become an option. A word
+ * holding an unsafe character makes the command one to read, never to copy:
+ * a terminal would act on the character (a paste-jacking escape, a newline).
+ * A word PowerShell would misread refuses only the PowerShell form.
  */
 export function localCommand(...words: string[]): LocalCommand {
-  if (!words.every((w) => copySafe(w))) {
-    return { command: [LOCAL_COMMAND, ...words.map((w) => shellWord(visible(w)))].join(" "), refused: REFUSED_UNSAFE };
-  }
-  return { command: [LOCAL_COMMAND, ...words.map(shellWord)].join(" ") };
+  const forms = commandForms([...LOCAL_COMMAND.split(" "), ...words]);
+  const out: LocalCommand = { command: forms.posix.shown, powershell: forms.powershell.shown };
+  if (forms.posix.refused) out.refused = REFUSED_UNSAFE;
+  if (forms.powershell.refused) out.powershellRefused = forms.powershell.refused + LOOK_FIRST;
+  return out;
 }
 
 export interface CommandAction extends LocalCommand {
@@ -654,7 +659,7 @@ function rowActions(addon: CheckedAddon, lab: boolean, update: UpdateView | null
   actions.push({
     label: "Restore a copy you kept",
     ...localCommand("profile", "list"),
-    note: `Lists the copies you kept; this addon's are named ${stem}<date>-<time>. Put one back with ${LOCAL_COMMAND} profile apply -- <its name>: it shows the plan first, the game must be closed, a snapshot is taken first and wowlab undo reverses it.`,
+    note: `Lists the copies you kept; this addon's are named ${stem}<date>-<time>. Put one back with the profile apply command, giving that copy's name after --: it shows the plan first, the game must be closed, a snapshot is taken first and wowlab undo reverses it.`,
   });
   return actions;
 }
@@ -1296,7 +1301,7 @@ export function flavorView(r: FlavorReports, now: Date = new Date()): FlavorView
     {
       label: "Restore all addons",
       ...localCommand("profile", "list"),
-      note: `Lists the copies you kept; copies of every addon from this game folder are named addons-${flavorSlug(flavor)}-<date>-<time>. Put one back with ${LOCAL_COMMAND} profile apply -- <its name>: it shows the plan first, removes addons installed since the copy and undoes updates since. The game must be closed; wowlab undo reverses it.`,
+      note: `Lists the copies you kept; copies of every addon from this game folder are named addons-${flavorSlug(flavor)}-<date>-<time>. Put one back with the profile apply command, giving that copy's name after --: it shows the plan first, removes addons installed since the copy and undoes updates since. The game must be closed; wowlab undo reverses it.`,
     },
   ];
 

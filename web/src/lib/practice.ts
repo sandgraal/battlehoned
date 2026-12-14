@@ -22,6 +22,7 @@ import type {
   StatePlanReport,
 } from "./practice-reports";
 import { visible } from "./safetext";
+import { commandForms, posixWord, quoteCommand, type ShellForms } from "./shellquote";
 
 /** "Not recorded", as the local page says it. */
 export const NOT_RECORDED = "not recorded";
@@ -524,21 +525,32 @@ export function stateView(report: StatePlanReport): StateView {
 // ─── backups ─────────────────────────────────────────────────────────────────
 
 /**
- * A shell word for a positional: bare when it is plain, else single-quoted.
- * `~` and `=` are never bare: a leading `~` expands to a home folder, and a
- * leading `=` runs a command lookup in zsh.
+ * A POSIX shell word for a positional: the shared rule
+ * (`shellquote.posixWord`). `~` and a leading `=` are never bare: a leading
+ * `~` expands to a home folder, and a leading `=` runs a command lookup in zsh.
  */
-export function shellWord(s: string): string {
-  if (/^[A-Za-z0-9._:@%+,/-]+$/.test(s)) return s;
-  return `'${s.replace(/'/g, `'\\''`)}'`;
+export const shellWord = posixWord;
+
+/**
+ * The local command for one snapshot, for a POSIX shell. `--` ends the
+ * options, so an id that reads like one (`--yes`, `--root …`) is only ever
+ * the snapshot's id.
+ */
+export function snapCommand(verb: "restore" | "show", id: string): string {
+  return quoteCommand("posix", ["wowlab", "snap", verb, "--", id]);
 }
 
 /**
- * The local command for one snapshot. `--` ends the options, so an id that
- * reads like one (`--yes`, `--root …`) is only ever the snapshot's id.
+ * Both shells' forms of a snapshot's command. The POSIX form is
+ * `snapCommand`'s, shown through `visible`, and its Copy is refused by
+ * `CopyButton` itself; the PowerShell form carries its own refusal.
  */
-export function snapCommand(verb: "restore" | "show", id: string): string {
-  return `wowlab snap ${verb} -- ${shellWord(id)}`;
+export function snapForms(verb: "restore" | "show", id: string): ShellForms {
+  const posix = snapCommand(verb, id);
+  return {
+    posix: { text: posix, shown: visible(posix) },
+    powershell: commandForms(["wowlab", "snap", verb, "--", id]).powershell,
+  };
 }
 
 /** The profile a snapshot is, and its `profile apply` command (M26-16). */
@@ -565,10 +577,18 @@ export interface SnapshotView {
   flavor: string;
   files: string;
   size: string;
+  /**
+   * The POSIX forms as plain strings, kept for callers and tests that read
+   * them; the page renders `restoreForms` and `showForms`, whose `posix`
+   * entries are these same strings.
+   */
   restore: string;
   restoreShown: string;
   show: string;
   showShown: string;
+  /** Both shells' forms of `restore` and `show` (M26-19). */
+  restoreForms: ShellForms;
+  showForms: ShellForms;
   /** The snapshot was taken while the game ran: it may hold the save from before. */
   clientRunning: boolean;
   /** The saved profile this snapshot is (`profile:<name>`), or null (M26-16). */
@@ -618,6 +638,8 @@ export function backupsView(snap: SnapListReport, doctor: DoctorReport | null): 
         restoreShown: visible(snapCommand("restore", id)),
         show: snapCommand("show", id),
         showShown: visible(snapCommand("show", id)),
+        restoreForms: snapForms("restore", id),
+        showForms: snapForms("show", id),
         clientRunning: s.client_running === true,
         ...profileFields(str(s.label) ?? ""),
       };

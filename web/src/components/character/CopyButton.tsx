@@ -9,18 +9,22 @@ import { copySafe, unsafeCodes } from "@/lib/safetext";
  * text holding a control, format or separator character (U+202E, a bell, a
  * carriage return; a line feed only where `allowNewlines` is set) is never
  * copied: the button is disabled and says why, so a paste cannot carry
- * anything the page did not show.
+ * anything the page did not show. A caller may also refuse a text for its
+ * own reason (`refused`: a command PowerShell would misread); the button is
+ * then disabled the same way and says that reason.
  */
 export function CopyButton({
   text,
   label = "Copy",
   testId,
   allowNewlines = false,
+  refused,
 }: {
   text: string;
   label?: string;
   testId?: string;
   allowNewlines?: boolean;
+  refused?: string;
 }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const safe = copySafe(text, { allowNewlines });
@@ -34,6 +38,16 @@ export function CopyButton({
         <span className="small warn">
           Not copied: the text holds characters that are shown, not applied ({codes}).
         </span>
+      </span>
+    );
+  }
+  if (refused) {
+    return (
+      <span className="copy-refused" data-testid={testId ? `${testId}-refused` : undefined}>
+        <button type="button" className="button copy-button" disabled data-testid={testId}>
+          {label}
+        </button>
+        <span className="small warn">Not copied: {refused}</span>
       </span>
     );
   }

@@ -9,7 +9,13 @@ export function CommandItem({ action, labelled = true }: { action: CommandAction
   return (
     <li className={styles.action}>
       {labelled ? <span className={styles.actionLabel}>{action.label}</span> : null}
-      <CopyCommand command={action.command} label={action.label} refused={action.refused} />
+      <CopyCommand
+        command={action.command}
+        label={action.label}
+        refused={action.refused}
+        powershell={action.powershell}
+        powershellRefused={action.powershellRefused}
+      />
       {action.plan && !action.refused ? <ApplyOnMyPc plan={action.plan} /> : null}
       {action.note ? <span className={styles.actionNote}>{action.note}</span> : null}
     </li>

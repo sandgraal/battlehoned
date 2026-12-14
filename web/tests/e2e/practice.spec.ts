@@ -1,11 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { POSIX_KEPT } from "./shell";
+
 // Practice, desired state, economy and backups (M26-15) on the built app,
 // rendering from report rows in M26-11's shape: web/fixtures/practice/ (real
 // CLI output on a sandbox copy of the captured install; the Auctionator file
 // behind the prices is constructed) and M26-11's web/fixtures/reports/, and
 // the constructed hostile and damaged rows. No test reaches a live service
 // (ADR-0012); the CSP would refuse one anyway.
+
+test.use({ storageState: POSIX_KEPT });
 
 const SHOTS = process.env.M26_15_SHOTS ?? "";
 
@@ -142,6 +146,71 @@ test("backups: every snapshot, newest first, with the command that restores it",
   await expectNoHorizontalScroll(page);
   await shot(page, "backups", info.project.name);
   expect(problems).toEqual([]);
+});
+
+test("backups: the shell switch rewrites the commands for PowerShell, copies that form and keeps the choice", async ({
+  page,
+  context,
+}, info) => {
+  const problems = watch(page);
+  await page.goto("/backups");
+  const restore = page.getByTestId("restore-2");
+  await expect(restore).toHaveText("wowlab snap restore -- 20261214T070233.343067Z-d08d8161");
+  await page.getByTestId("shell-powershell").first().check();
+  await expect(restore).toHaveText("wowlab snap restore '--' '20261214T070233.343067Z-d08d8161'");
+  await expect(restore).toHaveAttribute("data-shell", "powershell");
+  expect(await page.evaluate(() => localStorage.getItem("wowlab-shell"))).toBe("powershell");
+  if (info.project.name === "desktop") {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.getByTestId("copy-restore-2").click();
+    await expect(page.getByTestId("copy-restore-2")).toHaveText("Copied");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      "wowlab snap restore '--' '20261214T070233.343067Z-d08d8161'",
+    );
+  }
+  // Kept in this browser only: a reload shows the same form, and no cookie holds it.
+  await page.reload();
+  await expect(restore).toHaveText("wowlab snap restore '--' '20261214T070233.343067Z-d08d8161'");
+  await expect(page.getByTestId("shell-powershell").first()).toBeChecked();
+  expect(await context.cookies()).toEqual([]);
+  await page.getByTestId("shell-posix").first().check();
+  await expect(restore).toHaveText("wowlab snap restore -- 20261214T070233.343067Z-d08d8161");
+  if (info.project.name === "desktop") {
+    await page.getByTestId("copy-restore-2").click();
+    await expect(page.getByTestId("copy-restore-2")).toHaveText("Copied");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      "wowlab snap restore -- 20261214T070233.343067Z-d08d8161",
+    );
+  }
+  expect(problems).toEqual([]);
+});
+
+test.describe("with no choice kept", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("backups: the shell is guessed from the browser's system", async ({ page }, info) => {
+    await page.goto("/backups");
+    // The "desktop" project emulates Chrome on Windows; "phone" is Android.
+    const ps = info.project.name === "desktop";
+    await expect(page.getByTestId(ps ? "shell-powershell" : "shell-posix").first()).toBeChecked();
+    await expect(page.getByTestId("restore-2")).toHaveText(
+      ps
+        ? "wowlab snap restore '--' '20261214T070233.343067Z-d08d8161'"
+        : "wowlab snap restore -- 20261214T070233.343067Z-d08d8161",
+    );
+    expect(await page.evaluate(() => localStorage.getItem("wowlab-shell"))).toBeNull();
+  });
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("backups: the POSIX form, and the switch disabled", async ({ page }) => {
+    await page.goto("/backups");
+    await expect(page.getByTestId("restore-2")).toHaveText("wowlab snap restore -- 20261214T070233.343067Z-d08d8161");
+    await expect(page.getByTestId("shell-posix").first()).toBeChecked();
+    await expect(page.getByTestId("shell-powershell").first()).toBeDisabled();
+  });
 });
 
 test("hostile text is shown as codes on the character's pages", async ({ page }) => {
