@@ -148,6 +148,10 @@ main.wrap {
   justify-content: flex-end;
   gap: 4px 16px;
   font-size: 0.95rem;
+  /* M26-15: the nav wraps on a phone once it holds more than a few links. */
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 4px;
 }
 
 @media (max-width: 480px) {
