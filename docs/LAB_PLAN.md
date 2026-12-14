@@ -8839,6 +8839,6 @@ text is what M20-07 is built from.
 reached the repository's 512 KB limit. A reference to "Appendix A", "A.1" to "A.8", or to an
 older wording of §6.10 resolves there.*
 
-## M26 — Web companion
+## M26 — Web app
 
-Owner decision, 2026-12-10. M25 ships as the local release. M26 adds a web companion for WoW Forever while preserving every existing local workflow and previously saved data. The [M26 handoff](handoffs/M26-web-companion.md) records the first player workflows, the continuity checks against the final M25 release, and where implementation should start.
+Owner decision, 2026-12-10, changed 2026-12-13 (proposed ADR-0050, ADR-0051). M25 ships as the local release. In M26 a public web app for WoW Forever replaces the local UI. The CLI stays as the uploader and the only writer to the game, and every existing workflow and all saved data are kept. The [M26 handoff](handoffs/M26-web-companion.md) records the first player workflows, the continuity checks against the final M25 release, and where implementation should start.

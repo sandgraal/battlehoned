@@ -1,8 +1,23 @@
-# M26 web companion handoff
+# M26 web app handoff
 
-Owner direction, 2026-12-10. Finish M25 as the local release. M26 adds a web companion for WoW Forever. Players can continue using the local application independently, including on existing installs and with previously saved data. Organize the website around player tasks and bring capabilities to it incrementally.
+Owner direction, 2026-12-10. Changed on 2026-12-13 by the owner's answers in session, and recorded in proposed ADR-0050 and ADR-0051: the website **replaces the local UI**. It is public and launched quietly, runs on Vercel and Supabase, signs in with Battle.net, and is written in TypeScript and Next.js under `web/`. The local `wowlab` CLI stays: it uploads with `wowlab sync`, and it is the only thing that ever writes to the game. Nothing below starts until the owner accepts both ADRs and the `AGENTS.md` amendment they need.
 
-The first web workflow is finding a published character by name and realm, opening its latest profile, and sharing either that profile or a snapshot of a particular build. Later workflows include mapping active quests and recommending destinations and rewards, identifying an open-world attacker and comparing gear after a fight (before logout when the log permits), and coaching based on the player's recorded setup. Prefer API images where Forever coverage permits. Keep the existing local art sources available. Specify hosted storage, publication choices and transfers in the architecture decisions before connecting the local app to the service.
+Finish M25 lean first. The in-flight fixes (M25-66, M25-71), then M25-23, the owner's session M25-O1, the README (M25-51), the release and the review (M25-32). Every other ready M25 ticket carries into M26 by id.
+
+## Proposed first tickets (filed after acceptance)
+
+1. **M26-01, spike:** what Blizzard's profile API returns for Forever. Region, realm list, character profile, equipment, specializations and talents, media, PvP. Recorded as fixtures with a provenance row, and the gaps written down. No page is designed before this.
+2. **M26-02, scaffold:**
+   - `web/` with Next.js and strict TypeScript, plus the CI job of ADR-0051 and `.claude/rules/web.md`;
+   - Supabase project setup with row-level security on every table;
+   - quiet-launch settings (noindex, no analytics).
+3. **M26-03, lookup:** a character by region, realm and name, with gear, talents and portrait from the API and links from `link_sites.toml`. Each answer shows its fetch time and marks missing fields. Acceptance: a friend opens the link without installing anything.
+4. **M26-04, sign-in:** Battle.net sign-in, the player's own character list, and claiming a character.
+5. **M26-05, snapshots:** a dated build snapshot and its unlisted share link, plus deletion.
+6. **M26-06, sync endpoint and its graders:** versioned packets generated from the Pydantic models (TypeScript types generated, never hand-written).
+7. **M26-07, `wowlab sync`:** a device-code login, the whole packet shown before sending, and confirm. Works offline without a login.
+8. **M26-08 onward, views move over one at a time:** characters (gear, binds, macros, talents), match history, practice. Each passes the continuity checks below before its `wowlab ui` view retires.
+9. **Plans the site builds and the CLI applies:** a bind layout, an addon set, a profile, a proposal file.
 
 ### How to verify continuity
 

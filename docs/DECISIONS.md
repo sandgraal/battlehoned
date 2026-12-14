@@ -1013,3 +1013,75 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - Ticket: M25-40.
 
 **Amendment (2026-12-06; Accepted 2026-12-06 — owner decision in session, "3 yes", answering whether match history should be readable over lab-mcp without the crew switch; the status edit was made by the conductor on the owner's explicit instruction):** decision 2 keeps "matches" among the default tools. The matches tool answers without `wowlab mcp allow crew`, though its rows name the other players on each team. Only the crew book itself (`crew_list`, `crew_show`: names, notes, ratings) stays behind the crew switch. ADR-0036's note gains the matches tool as a channel for other players' names.
+
+## ADR-0050 — wowlab becomes a public web app; the local tool stays the only writer
+
+**Status:** Proposed (2026-12-13). Drafted by the conductor from the owner's answers in session on 2026-12-13. The owner accepts or changes it; no agent does.
+
+**Supersedes (in part):**
+- **ADR-0019:** "never deployed as a service", "never uploads anything it reads", and "No accounts, no authentication, no hosting, … no telemetry" in its Consequences. Its scrub rules for the repository, and every amendment about links, stand.
+- **ADR-0031:** "no hosting, no service, no accounts" and "nothing read from an install is ever uploaded". The tagged-release install and the trust model for the local tool stand.
+- **ADR-0029:** `wowlab ui` stops being the main interface. It is frozen at the M25 release and retired view by view as each view reaches the site (decision 7).
+
+**Context:**
+- The owner wants a product other players can use before they install anything, and a shape that does not stop work for half of each week.
+- On 2026-12-13 the owner answered:
+  - **Shape:** the website replaces the local UI.
+  - **Audience:** public, launched quietly.
+  - **Data:** first Blizzard's API and outside sites, then the player's own characters and their combat and match history, by sync. The crew book was not chosen.
+  - **Hosting:** Vercel and Supabase.
+  - **Sign-in:** Battle.net.
+  - **Uploads:** the CLI syncs.
+  - **Game changes:** stay local.
+- M25's handoff for M26 (#861, 2026-12-10) described a companion beside the local UI. This ADR replaces that framing.
+- What the Lab is trusted for (L1–L3, ADR-0021, ADR-0023) is all about the player's machine. A hosted service adds a second trust question: what the server keeps, who can see it, and how a player takes it back. This ADR answers that second question. Nothing in the first changes.
+
+**Decision:**
+1. **A public site, launched quietly.** The site runs on Vercel, with Supabase for accounts, the database and stored images. Anyone can reach it, but it is unlisted and not announced, and search engines are asked not to index it, until the owner says otherwise. Its code lives in this repository under `web/` (ADR-0051).
+2. **Lookups need no account.** Any visitor can look up a character by region, realm and name. The server asks Blizzard's profile API for gear, talents and portrait, and links to outside sites (Wowhead, ForeverTwinking, Raider.IO and the others in `link_sites.toml`). Answers are cached with the time they were fetched, and every page shows that time. A field Blizzard does not return for Forever is shown as missing, never guessed.
+3. **Sign-in is Battle.net only.** A signed-in player may publish only the characters Blizzard lists for their account. The site keeps the Battle.net account id and the character list, never a password, email or BattleTag beyond what the login flow returns, and never shows them to anyone else.
+4. **What a player may publish.** Publishing is something the player does, each time; nothing goes up automatically.
+   - **Characters:** the player's own characters, as the local tool reads them: gear, talents, binds, macros, addons and settings.
+   - **History:** the player's own combat and match history.
+   - **Never:** the crew book (other players' ratings and notes, ADR-0036), account folders, paths, tokens, and anything ADR-0019's scrub list refuses. Match rows name the other players as the combat log shows them, as `wowlab crew matches` does locally (ADR-0049's 2026-12-06 amendment).
+5. **Visibility and withdrawal.** Every published profile or snapshot is either unlisted (reachable only by its link) or private. Both start as unlisted. A player can delete any profile, snapshot or upload from the site. A deletion removes it from the database and from storage within one day, and the site says so.
+6. **The CLI is the uploader.** `wowlab sync` builds what it would send from the existing `--json` reports. It shows the player the whole packet, the way `advise --send` does (ADR-0032), and sends only after the player confirms. Its credential comes from a device-code login to the site and is kept under the user data directory, never in the install. Without a login, `wowlab` works exactly as before, offline (L1).
+7. **The site never writes to a player's machine.** It may build a plan: a bind layout, an addon set, a profile, a proposal file (F3). The player downloads the plan and applies it with the local tool, which goes through `guard` as now (L2), takes a snapshot first and can undo. No local helper listens for the site.
+8. **The local UI is frozen.** `wowlab ui` ships in the M25 release and gets fixes only. Each view retires once its counterpart on the site passes the continuity checks in `docs/handoffs/M26-web-companion.md`, and until then it keeps its local entry point.
+9. **Telemetry.** The site keeps only the server logs Vercel and Supabase keep by default, and no analytics script runs on its pages. Any later analytics needs its own ADR.
+
+**Consequences:**
+- **Constitution:** `AGENTS.md` must be amended on acceptance. "What this is", "it is never deployed as a service and never uploads anything", and the L1 to L8 preamble gain a paragraph for the site.
+  - **Stay:** L1–L7 apply to the local tool unchanged.
+  - **Gains a web part:** L8 (real fixtures) covers recorded Blizzard API responses for the site's tests, the way ADR-0012 covers wago.tools.
+- **Secrets:** the Battle.net client secret and the Supabase service key live only in Vercel's encrypted environment and in `.env` (gitignored), never in the repository. Gitleaks already runs on every PR.
+- **Reviews:** `security-reviewer` reviews sign-in, the sync endpoint, storage rules (Supabase row-level security on every table) and deletion.
+- **Live services in tests:** tests replay recorded Blizzard and Supabase responses. Live checks are `@live` and run by hand (ADR-0012).
+- **Readers stay put:** the parsers stay in Python and are not ported. The site reads only what `wowlab sync` sends, which is the `--json` reports, versioned and checked against their models.
+- **First ticket:** a spike that records what Blizzard's API actually returns for Forever characters (gear, talents, media, the realm list), before any page is designed around it.
+
+## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`
+
+**Status:** Proposed (2026-12-13). Drafted by the conductor from the owner's pick in session on 2026-12-13 ("TypeScript + Next.js"). The owner accepts or changes it.
+
+**Context:** ADR-0030 admits each language with its purpose, its one place, how it is verified and what it may not do. It names npm, bundlers and compilers as things that need an ADR. The web app of ADR-0050 runs on Vercel, signs in with Battle.net and stores data in Supabase. All three have first-class TypeScript support, and Python on Vercel is a second-class runtime.
+
+**Decision:**
+- **Purpose:** the public web app of ADR-0050: pages, its server routes, and the sync endpoint the CLI calls.
+- **Where:** only under `web/`. There, TypeScript in strict mode on Next.js (App Router), with Node 22 LTS as the runtime. The dependencies are pinned by `web/package-lock.json` and installed with `npm ci`. No TypeScript, npm or bundler anywhere else in the repository. The Python package, its templates and `lab/addon/` are unchanged.
+- **Verified by:**
+  - a CI job, "Web: lint, typecheck, tests", that runs `npm ci`, `tsc --noEmit`, ESLint, the unit tests (Vitest) and the browser tests (the Playwright that ADR-0042 already pins);
+  - Dependabot for `web/`;
+  - the job becomes a required check once it is green.
+- **May not:**
+  - read a game install;
+  - run Lua or any game file;
+  - reimplement a parser that exists in Python. The site consumes the `--json` reports, and their shapes are generated from the Pydantic models into TypeScript types by a script, so the two cannot drift.
+  - No other JavaScript framework or runtime may be added without an ADR.
+- **The ADR-0042 limit is narrowed:** Node stays CI-only for the local tool, and becomes a runtime only for `web/` on Vercel.
+
+**Consequences:**
+- `AGENTS.md` "Conventions" gains a TypeScript line on acceptance.
+- `make ci` gains a `web` target, and `.claude/rules/` gains a `web.md` that loads for `web/**`.
+- The agents' worktrees need Node. `docs/SETUP.md` records the install, and `.worktreeinclude` stays without `node_modules`.
+- Tickets: M26-01 onward, filed after both ADRs are accepted.
