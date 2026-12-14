@@ -709,6 +709,8 @@ def packet_bytes(packet: syncpacket.SyncPacket) -> bytes:
 def _scopes_needed(item: syncpacket.SyncItem) -> set[syncpacket.Scope]:
     if isinstance(item, syncpacket.MatchSummary):
         return {"matches"}
+    if isinstance(item, syncpacket.ReportItem):
+        return {"reports"}
     needed: set[syncpacket.Scope] = set()
     if item.gear is not None or item.talents is not None:
         needed.add("gear_talents")
