@@ -470,7 +470,7 @@ export interface UpdateView {
   actions: CommandAction[];
 }
 
-function releaseName(release: { tag?: string; name?: string | null }): string {
+function releaseName(release: { tag?: string | null; name?: string | null }): string {
   return visible(str(release.name) ?? str(release.tag) ?? "a release");
 }
 

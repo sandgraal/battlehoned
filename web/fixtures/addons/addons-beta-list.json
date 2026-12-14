@@ -1122,26 +1122,26 @@
       "files": [
         {
           "manager": "WowUp",
-          "path": "<HOME>/Library/Application Support/WowUp/addons.json",
+          "path": "<path>",
           "state": "missing",
           "error": null,
           "written_ns": null,
           "records": [],
           "skipped": 0,
-          "settings_path": "<HOME>/Library/Application Support/WowUp/preferences.json",
+          "settings_path": "<path>",
           "settings_state": "missing",
           "settings_error": null,
           "installations": []
         },
         {
           "manager": "CurseForge",
-          "path": "<HOME>/Library/Application Support/CurseForge/agent/GameInstances/AddonGameInstance.json",
+          "path": "<path>",
           "state": "missing",
           "error": null,
           "written_ns": null,
           "records": [],
           "skipped": 0,
-          "settings_path": "<HOME>/Library/Application Support/CurseForge/agent/GameInstances/AddonGameInstance.json",
+          "settings_path": "<path>",
           "settings_state": "missing",
           "settings_error": null,
           "installations": []

@@ -1,0 +1,80 @@
+{
+  "type": "report",
+  "kind": "char history",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "8535dc02dd58005d",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "flavor_folder": "_forever_",
+    "account": "<ACCOUNT>",
+    "character": "1/Sandgraal-Rizzen",
+    "chosen_by": "--character",
+    "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
+    "names_build": "1.60.1.70888",
+    "rows": [
+      {
+        "saved_at_ns": 1797228189540090051,
+        "snapshots": [
+          "20261214T065935.433585Z-85467245"
+        ],
+        "live": true,
+        "same_bytes_as_ns": null,
+        "record_schema": 4,
+        "client_version": "1.60.1",
+        "level": 13,
+        "level_absent": null,
+        "item_level": 8.1875,
+        "item_level_absent": null,
+        "spec": {
+          "id": 1490,
+          "index": 1,
+          "api": "C_SpecializationInfo",
+          "absent": null
+        },
+        "spec_name": null,
+        "changed_from_ns": null,
+        "gear_changes": [],
+        "gear_not_compared": "the first record",
+        "currency_changes": [],
+        "currencies_not_compared": "the first record",
+        "currency_panel_changed": null,
+        "profession_changes": [],
+        "professions_not_compared": "the first record",
+        "talents_changed": null,
+        "talents_not_compared": "the first record",
+        "spec_changed_from": null,
+        "spec_changed_from_name": null
+      }
+    ],
+    "unreadable": [],
+    "damaged_snapshots": [],
+    "snapshots_searched": 1,
+    "snapshots_holding": 1,
+    "notes": [
+      "WowLab.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
+      "The addon records no time; the time shown is the file's modification time.",
+      "One row per save: copies with the same save time are one record, however many snapshots hold it. A restore gives the file a new time, so a restored record shows again as a later row, marked with the save whose contents it has.",
+      "Item names are each link's bracketed text, and item levels and the average are the client's figures as recorded; nothing is fetched.",
+      "A gear change is a slot whose item differs: another item id; the same item id as a different instance (another enchant, gems, bonus ids or modifiers in its link); or the same instance whose item level, the client's figure, changed. A link also carries the character's level and spec, and its name and colour are display text; none of these is counted as a change to the item.",
+      "Currencies are what the currency panel listed through your filter and collapsed headers at that save; a currency under a collapsed header is not listed, so a row says when the panel was read differently.",
+      "Spec and currency names come from game-data tables already downloaded for the installed client (wowlab db2 fetch), even for older saves; without them the id is shown.",
+      "A profession change is a skill or a skill cap that differs from the save before, by its skill line. A talent change is a class talent export string that differs between two saves of the same client build and spec; across builds or specs (a patch can reshape a tree, and the string names the spec) or when a save holds no string, it is the purchased talents of the active class config, by tree and node. A spec switch is named on its own talent line."
+    ],
+    "texts": [
+      {
+        "saved_at_ns": 1797228189540090051,
+        "head": "2026-12-14 00:03:09 -0600  level 13, equipped item level 8.1875, spec id 1490",
+        "lines": [
+          "from 1 snapshot (20261214T065935.433585Z-85467245) and the file in the install",
+          "the oldest record wowlab has"
+        ]
+      }
+    ],
+    "item_icons": [],
+    "icons_absent": null
+  }
+}

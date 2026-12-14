@@ -1,26 +1,26 @@
 /**
  * Where the addons page's reports come from (M26-14).
  *
- * - demo: the report fixtures in `web/fixtures/reports/` (where each came
- *   from: `web/fixtures/reports/ADDONS.md`): M26-11's `ReportItem` rows
- *   (`{type, kind, character, schema_version, synced_at, body}`), as
- *   `wowlab sync` sends them, except `addons errors` and `addons usage`,
- *   bare bodies until PR #866 lands and M26-11 gives them a schema version.
+ * - demo: M26-11's `ReportItem` rows (`{type, kind, character,
+ *   schema_version, synced_at, body}`), as `wowlab sync` sends them: its
+ *   `web/fixtures/reports/` for `_forever_`, and this page's own
+ *   `web/fixtures/addons/` for a second game folder, `_classic_beta_`
+ *   (`web/fixtures/addons/README.md`).
  * - supabase: M26-11's private `reports` table, read with the player's own
  *   session. Until sign-in (M26-09) there is no session, so nothing private
  *   is read and the page says so.
  */
 
-import betaCheck from "../../fixtures/reports/addons-beta-check.json";
-import betaCrashes from "../../fixtures/reports/addons-beta-crashes.json";
-import betaErrors from "../../fixtures/reports/addons-beta-errors.json";
-import betaList from "../../fixtures/reports/addons-beta-list.json";
-import betaScan from "../../fixtures/reports/addons-beta-scan.json";
-import betaSvList from "../../fixtures/reports/addons-beta-sv-list.json";
-import betaOrphans from "../../fixtures/reports/addons-beta-sv-list--orphans.json";
-import betaUnreadable from "../../fixtures/reports/addons-beta-sv-list--unreadable.json";
-import betaUpdates from "../../fixtures/reports/addons-beta-updates.json";
-import betaUsage from "../../fixtures/reports/addons-beta-usage.json";
+import betaCheck from "../../fixtures/addons/addons-beta-check.json";
+import betaCrashes from "../../fixtures/addons/addons-beta-crashes.json";
+import betaErrors from "../../fixtures/addons/addons-beta-errors.json";
+import betaList from "../../fixtures/addons/addons-beta-list.json";
+import betaScan from "../../fixtures/addons/addons-beta-scan.json";
+import betaSvList from "../../fixtures/addons/addons-beta-sv-list.json";
+import betaOrphans from "../../fixtures/addons/addons-beta-sv-list--orphans.json";
+import betaUnreadable from "../../fixtures/addons/addons-beta-sv-list--unreadable.json";
+import betaUpdates from "../../fixtures/addons/addons-beta-updates.json";
+import betaUsage from "../../fixtures/addons/addons-beta-usage.json";
 import check from "../../fixtures/reports/addons-check.json";
 import crashes from "../../fixtures/reports/addons-crashes.json";
 import errors from "../../fixtures/reports/addons-errors.json";
@@ -132,8 +132,8 @@ export const DEMO_REPORTS: SyncedReport[] = [
   fromItem(check),
   fromItem(scan),
   fromItem(crashes),
-  fromItem(errors, "addons errors"),
-  fromItem(usage, "addons usage"),
+  fromItem(errors),
+  fromItem(usage),
   fromItem(updates),
   fromItem(svList),
   fromItem(orphans),
@@ -142,8 +142,8 @@ export const DEMO_REPORTS: SyncedReport[] = [
   fromItem(betaCheck),
   fromItem(betaScan),
   fromItem(betaCrashes),
-  fromItem(betaErrors, "addons errors"),
-  fromItem(betaUsage, "addons usage"),
+  fromItem(betaErrors),
+  fromItem(betaUsage),
   fromItem(betaUpdates),
   fromItem(betaSvList),
   fromItem(betaOrphans),
@@ -151,9 +151,10 @@ export const DEMO_REPORTS: SyncedReport[] = [
 ].filter((r): r is SyncedReport => r !== null);
 
 /**
- * When the demo's reports count as synced if none says: the day the bare
- * fixtures of this page were printed (`fixtures/reports/ADDONS.md`). M26-11's
- * `ReportItem`s carry their own `synced_at`, and the newest of those wins.
+ * When the demo's reports count as synced if none says. Every fixture is a
+ * `ReportItem` with its own `synced_at`, and the newest of those wins; this
+ * is the fallback for a report without one (the day `web/fixtures/addons/`
+ * was printed).
  */
 export const DEMO_SYNCED_AT = "2026-12-14T00:08:00Z";
 

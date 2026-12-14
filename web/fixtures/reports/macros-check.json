@@ -1,0 +1,773 @@
+{
+  "type": "report",
+  "kind": "macros check",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "658fae47d46a0112",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "flavor_folder": "_forever_",
+    "account": "<ACCOUNT>",
+    "character": "1/Sandgraal-Rizzen",
+    "files": [
+      {
+        "scope": "account",
+        "file": "WTF/Account/<ACCOUNT>/macros-cache.txt",
+        "macros": 0,
+        "unknown_lines": 0
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "macros": 29,
+        "unknown_lines": 0
+      }
+    ],
+    "record_file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
+    "record_schema": 4,
+    "record_error": null,
+    "length_limit": 255,
+    "length_unit": "characters and UTF-8 bytes of the body lines joined by LF, with no final line break; over 255 characters is a finding, over 255 bytes only is cannot judge",
+    "macros": [
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "010000000000001D",
+        "name": " ",
+        "line": 1,
+        "bytes": 50,
+        "characters": 50,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000002",
+        "name": " ",
+        "line": 5,
+        "bytes": 78,
+        "characters": 78,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000003",
+        "name": " ",
+        "line": 9,
+        "bytes": 84,
+        "characters": 84,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000004",
+        "name": " ",
+        "line": 13,
+        "bytes": 66,
+        "characters": 66,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000005",
+        "name": " ",
+        "line": 17,
+        "bytes": 74,
+        "characters": 74,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000006",
+        "name": " ",
+        "line": 21,
+        "bytes": 36,
+        "characters": 36,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000007",
+        "name": " ",
+        "line": 25,
+        "bytes": 92,
+        "characters": 92,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000008",
+        "name": " ",
+        "line": 29,
+        "bytes": 78,
+        "characters": 78,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "010000000000000C",
+        "name": " ",
+        "line": 33,
+        "bytes": 54,
+        "characters": 54,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "010000000000000D",
+        "name": " ",
+        "line": 37,
+        "bytes": 46,
+        "characters": 46,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "010000000000000E",
+        "name": " ",
+        "line": 41,
+        "bytes": 78,
+        "characters": 78,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "010000000000000F",
+        "name": " ",
+        "line": 45,
+        "bytes": 48,
+        "characters": 48,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000010",
+        "name": " ",
+        "line": 49,
+        "bytes": 78,
+        "characters": 78,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000011",
+        "name": " ",
+        "line": 53,
+        "bytes": 70,
+        "characters": 70,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000012",
+        "name": " ",
+        "line": 57,
+        "bytes": 41,
+        "characters": 41,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000013",
+        "name": " ",
+        "line": 61,
+        "bytes": 100,
+        "characters": 100,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000014",
+        "name": " ",
+        "line": 65,
+        "bytes": 82,
+        "characters": 82,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000015",
+        "name": " ",
+        "line": 69,
+        "bytes": 100,
+        "characters": 100,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000016",
+        "name": " ",
+        "line": 73,
+        "bytes": 78,
+        "characters": 78,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000017",
+        "name": " ",
+        "line": 77,
+        "bytes": 105,
+        "characters": 105,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000018",
+        "name": " ",
+        "line": 81,
+        "bytes": 52,
+        "characters": 52,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000019",
+        "name": " ",
+        "line": 85,
+        "bytes": 42,
+        "characters": 42,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "010000000000001A",
+        "name": " ",
+        "line": 89,
+        "bytes": 44,
+        "characters": 44,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "010000000000001B",
+        "name": " ",
+        "line": 93,
+        "bytes": 58,
+        "characters": 58,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "010000000000001C",
+        "name": " ",
+        "line": 97,
+        "bytes": 48,
+        "characters": 48,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000001",
+        "name": " ",
+        "line": 101,
+        "bytes": 80,
+        "characters": 80,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000020",
+        "name": "aa wowlab two",
+        "line": 105,
+        "bytes": 6,
+        "characters": 6,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "010000000000001E",
+        "name": "HonorBound Save",
+        "line": 108,
+        "bytes": 165,
+        "characters": 165,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "010000000000001F",
+        "name": "zz wowlab one",
+        "line": 112,
+        "bytes": 6,
+        "characters": 6,
+        "complete": true
+      }
+    ],
+    "findings": [
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "010000000000001D",
+          "line": 1
+        },
+        "name": " ",
+        "line": 2,
+        "detail": "'Summon Succubus' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "010000000000001D",
+          "line": 1
+        },
+        "name": " ",
+        "line": 3,
+        "detail": "'Summon Succubus' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "010000000000000D",
+          "line": 37
+        },
+        "name": " ",
+        "line": 38,
+        "detail": "'Health Funnel' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "010000000000000D",
+          "line": 37
+        },
+        "name": " ",
+        "line": 39,
+        "detail": "'Health Funnel' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "010000000000000E",
+          "line": 41
+        },
+        "name": " ",
+        "line": 42,
+        "detail": "'Drain Life' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "010000000000000E",
+          "line": 41
+        },
+        "name": " ",
+        "line": 43,
+        "detail": "'Drain Life' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "010000000000000F",
+          "line": 45
+        },
+        "name": " ",
+        "line": 46,
+        "detail": "'Howl of Terror' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "010000000000000F",
+          "line": 45
+        },
+        "name": " ",
+        "line": 47,
+        "detail": "'Howl of Terror' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000010",
+          "line": 49
+        },
+        "name": " ",
+        "line": 50,
+        "detail": "'Death Coil' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000010",
+          "line": 49
+        },
+        "name": " ",
+        "line": 51,
+        "detail": "'Death Coil' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000011",
+          "line": 53
+        },
+        "name": " ",
+        "line": 54,
+        "detail": "'Banish' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000011",
+          "line": 53
+        },
+        "name": " ",
+        "line": 55,
+        "detail": "'Banish' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000012",
+          "line": 57
+        },
+        "name": " ",
+        "line": 58,
+        "detail": "'Shadow Ward' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000013",
+          "line": 61
+        },
+        "name": " ",
+        "line": 62,
+        "detail": "'Curse of Recklessness' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000013",
+          "line": 61
+        },
+        "name": " ",
+        "line": 63,
+        "detail": "'Curse of Recklessness' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000014",
+          "line": 65
+        },
+        "name": " ",
+        "line": 66,
+        "detail": "'Searing Pain' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000014",
+          "line": 65
+        },
+        "name": " ",
+        "line": 67,
+        "detail": "'Searing Pain' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000015",
+          "line": 69
+        },
+        "name": " ",
+        "line": 70,
+        "detail": "'Curse of the Elements' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000015",
+          "line": 69
+        },
+        "name": " ",
+        "line": 71,
+        "detail": "'Curse of the Elements' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000016",
+          "line": 73
+        },
+        "name": " ",
+        "line": 74,
+        "detail": "'Shadowburn' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000016",
+          "line": 73
+        },
+        "name": " ",
+        "line": 75,
+        "detail": "'Shadowburn' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000017",
+          "line": 77
+        },
+        "name": " ",
+        "line": 78,
+        "detail": "'Unending Breath' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000017",
+          "line": 77
+        },
+        "name": " ",
+        "line": 79,
+        "detail": "'Unending Breath' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000018",
+          "line": 81
+        },
+        "name": " ",
+        "line": 82,
+        "detail": "'Create Soulstone' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000018",
+          "line": 81
+        },
+        "name": " ",
+        "line": 83,
+        "detail": "'Create Soulstone' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000019",
+          "line": 85
+        },
+        "name": " ",
+        "line": 86,
+        "detail": "'Demon Armor' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000019",
+          "line": 85
+        },
+        "name": " ",
+        "line": 87,
+        "detail": "'Demon Armor' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "010000000000001A",
+          "line": 89
+        },
+        "name": " ",
+        "line": 90,
+        "detail": "'Rain of Fire' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "010000000000001A",
+          "line": 89
+        },
+        "name": " ",
+        "line": 91,
+        "detail": "'Rain of Fire' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "010000000000001B",
+          "line": 93
+        },
+        "name": " ",
+        "line": 94,
+        "detail": "'Ritual of Summoning' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "010000000000001B",
+          "line": 93
+        },
+        "name": " ",
+        "line": 95,
+        "detail": "'Ritual of Summoning' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "010000000000001C",
+          "line": 97
+        },
+        "name": " ",
+        "line": 98,
+        "detail": "'Summon Incubus' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "010000000000001C",
+          "line": 97
+        },
+        "name": " ",
+        "line": 99,
+        "detail": "'Summon Incubus' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      }
+    ],
+    "cannot_judge": [
+      {
+        "rule": "not-on-action-bar",
+        "macro": null,
+        "name": null,
+        "line": null,
+        "reason": "the record has 3 macro slot(s) on 1/Sandgraal-Rizzen's action bars (slots 1 to 180), and how a slot's macro index maps to the ids in macros-cache.txt is [verify]; at least 26 of the 29 macros are on none of 1/Sandgraal-Rizzen's action bars"
+      }
+    ],
+    "on_no_bar_at_least": 26,
+    "blank_names": 26,
+    "notes": [
+      "macros-cache.txt is what the client last wrote; the server can replace it at login when macro sync is on. In a real capture (docs/LAB_FORMATS.md, 2026-10-16) a macro made in a finished session was missing from it (whether the client rewrites it at logout is [verify]), so a macro may be missing here, or still listed after you deleted it.",
+      "The spellbook and action bars are the lab-addon's record as of its last save (logout or /reload), not the session in progress. It reads the player's spellbook only, so an item, a pet, mount or toy spell after /cast reads as not in the spellbook."
+    ]
+  }
+}

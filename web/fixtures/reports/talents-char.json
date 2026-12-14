@@ -1,0 +1,58 @@
+{
+  "type": "report",
+  "kind": "talents char",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "2f2ad3e802be2a8a",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "flavor_folder": "_forever_",
+    "account": "<ACCOUNT>",
+    "character": "1/Sandgraal-Rizzen",
+    "chosen_by": "--character",
+    "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
+    "mtime_ns": 1797228189540090051,
+    "recorded_client_build": "1.60.1.70888",
+    "level": 13,
+    "spec_id": 1490,
+    "class_id": null,
+    "class_name": null,
+    "class_absent": "The class is not named: build 1.60.1.70888's specialization table is not in wowlab's cache (wowlab names fetch downloads it).",
+    "absent": null,
+    "config_id": 3676769,
+    "tree_id": 1116,
+    "loadout": "CIdBa0K/6fjlwoPQnhZ43PxtUAAAAAAAA4CuA",
+    "loadout_absent": null,
+    "loadout_check": "agrees",
+    "loadout_words": "The loadout string holds the same ranks as the recorded talents.",
+    "build": "1.60.1.70888",
+    "tables_missing": [
+      "TraitTree",
+      "TraitNode",
+      "TraitNodeEntry",
+      "TraitDefinition",
+      "TraitNodeXTraitNodeEntry",
+      "TraitEdge",
+      "TraitCond",
+      "TraitCurrency",
+      "TraitTreeXTraitCurrency",
+      "TraitNodeGroupXTraitNode",
+      "SpellName"
+    ],
+    "tree": null,
+    "plan": null,
+    "plans": [],
+    "damaged": [],
+    "remarks": [
+      "The class is not named: build 1.60.1.70888's specialization table is not in wowlab's cache (wowlab names fetch downloads it).",
+      "The talent tree is not drawn: build 1.60.1.70888's talent tables are not in wowlab's cache (TraitTree, TraitNode, TraitNodeEntry, TraitDefinition, TraitNodeXTraitNodeEntry, TraitEdge, TraitCond, TraitCurrency, TraitTreeXTraitCurrency, TraitNodeGroupXTraitNode missing); --fetch downloads them.",
+      "The talents are the class talents the lab-addon recorded at the character's last logout or /reload, not changes made since; the loadout string is the one the game exported then.",
+      "The recorded rank is taken as the one the character committed; wowlab cannot yet tell whether it also counts a change not yet applied, or ranks the game grants rather than the character buys.",
+      "Checked against build 1.60.1.70888's exported tables only: not hotfixes the server sends, and not what the character has learned or can afford when it applies the plan.",
+      "A plan is data: nothing here changes the game. The game keeps talents on its server, so a plan is applied in the game's talent window."
+    ]
+  }
+}
