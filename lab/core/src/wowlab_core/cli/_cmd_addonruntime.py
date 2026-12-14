@@ -56,7 +56,7 @@ _HANDLER_WORDS = {
 }
 
 
-def _when(seconds: int | None) -> str:
+def _seen_at(seconds: int | None) -> str:
     if seconds is None:
         return "an unknown time"
     return datetime.fromtimestamp(seconds, UTC).strftime("%Y-%m-%d %H:%M UTC")
@@ -103,7 +103,7 @@ def addons_errors(
                 where = f"{error.file}:{error.line}" if error.file else "no file named"
                 _say(
                     f"    {error.count}x  {where}  {_first_line(error.message)}  "
-                    f"(last {_when(error.last_seen)})"
+                    f"(last {_seen_at(error.last_seen)})"
                 )
     for record in summary.records:
         if record.state == "kept" and record.handler and record.handler != "chained":
@@ -188,7 +188,7 @@ def addons_usage(
     else:
         _say(
             f"{_plural(len(usage.addons), 'addon')} on {usage.character}, "
-            f"{_plural(usage.samples, 'sample')} to {_when(usage.last_at)}:"
+            f"{_plural(usage.samples, 'sample')} to {_seen_at(usage.last_at)}:"
         )
         for row in usage.addons:
             bits = [f"  {row.name}: {_kib(row.kib)} (peak {_kib(row.peak_kib)})"]

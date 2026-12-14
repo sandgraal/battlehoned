@@ -543,7 +543,11 @@ def test_the_script_holds_no_file_map_logic() -> None:
     # that row's id; the one constant is a card's word, not a row.
     word = 'const STATE_ADDON_WORD = "addon";'
     assert script.count(word) == 1
-    ids_free = script.replace(command, "").replace(word, "")
+    # M25-23: the Addons page's errors panel names `addons errors` once, as a
+    # command array; its second word is also the Errors folder row's id.
+    errors_command = 'const ADDONS_ERRORS = ["addons", "errors"];'
+    assert script.count(errors_command) == 1
+    ids_free = script.replace(command, "").replace(word, "").replace(errors_command, "")
     for entry in loaded.entries:
         assert f'"{entry.id}"' not in ids_free, entry.id
         assert entry.what not in script, entry.id

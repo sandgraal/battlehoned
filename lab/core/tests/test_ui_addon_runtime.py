@@ -202,8 +202,9 @@ def test_the_section_runs_only_the_two_reads_and_changes_nothing() -> None:
     script = (hub_tab.first_stage._TEMPLATES / "page.js").read_text(encoding="utf-8")
     start = script.index("// ─── addon errors and resource use (M25-23)")
     body = script[start : script.index("  // ─── ", start + 10)]
+    assert body.count('const ADDONS_ERRORS = ["addons", "errors"];') == 1
     assert re.findall(r"runJson\(([^)]*)\)", body) == [
-        '["addons", "errors"], { flavor: folder }, false, true',
+        "ADDONS_ERRORS, { flavor: folder }, false, true",
         '["addons", "usage"], { flavor: folder }, false, true',
     ]
     for word in (r"\bconfirm\b", r"\byes\b", "innerHTML", "setAttribute", r"fetch\(", "href"):

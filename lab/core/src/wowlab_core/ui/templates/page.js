@@ -14761,6 +14761,10 @@
   // first). Read the first time the Addons view is shown, after the crash
   // reports, one run at a time. Nothing here edits anything.
 
+  // The command, as an array: its second word is also a file-map row's id
+  // (the Errors folder), so it is named once here.
+  const ADDONS_ERRORS = ["addons", "errors"];
+
   const runtime = {
     asked: null,
     flavors: [], // per flavor folder: { flavor, errors, usage, error }
@@ -14789,7 +14793,7 @@
         runtimeSay("Reading the errors and resource use WowLab kept…", false);
         const read = [];
         for (const folder of folders) {
-          const errors = await runJson(["addons", "errors"], { flavor: folder }, false, true);
+          const errors = await runJson(ADDONS_ERRORS, { flavor: folder }, false, true);
           const usage = await runJson(["addons", "usage"], { flavor: folder }, false, true);
           read.push(runtimeRead(folder, errors, usage));
         }
