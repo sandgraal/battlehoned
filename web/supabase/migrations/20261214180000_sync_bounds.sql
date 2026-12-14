@@ -93,6 +93,12 @@ begin
   -- makes the character count below, the row bounds and the rate count see
   -- every committed call, so two concurrent packets cannot both pass a cap.
   perform 1 from public.players p where p.id = dev.player_id for no key update;
+  -- Read the device again behind the lock: its rate columns (and revoked_at)
+  -- may have moved while this call waited.
+  select * into dev from public.devices d where d.id = dev.id and d.revoked_at is null;
+  if not found then
+    raise exception 'invalid device token' using errcode = '28000';
+  end if;
 
   -- A device's rate: at most max_calls accepted calls in a 10-minute window
   -- (counted on the device's row by the sync_log trigger, not from sync_log). A
@@ -357,6 +363,12 @@ begin
   -- makes the character count below, the row bounds and the rate count see
   -- every committed call, so two concurrent packets cannot both pass a cap.
   perform 1 from public.players p where p.id = dev.player_id for no key update;
+  -- Read the device again behind the lock: its rate columns (and revoked_at)
+  -- may have moved while this call waited.
+  select * into dev from public.devices d where d.id = dev.id and d.revoked_at is null;
+  if not found then
+    raise exception 'invalid device token' using errcode = '28000';
+  end if;
 
   -- A device's rate: at most max_calls accepted calls in a 10-minute window
   -- (counted on the device's row by the sync_log trigger, not from sync_log). A
