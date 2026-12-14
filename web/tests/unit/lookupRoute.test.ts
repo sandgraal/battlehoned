@@ -128,12 +128,39 @@ describe("rate limiting", () => {
     expect(l.take("a", 1000).ok).toBe(true);
   });
 
-  it("keys on the first forwarded address, and only on a plausible one", () => {
-    const h = (o: Record<string, string>) => new Headers(o);
+  const h = (o: Record<string, string>) => new Headers(o);
+
+  it("reads x-real-ip first, then the forwarded addresses", () => {
+    expect(clientKey(h({ "x-real-ip": "198.51.100.9", "x-forwarded-for": "203.0.113.7" }))).toBe("198.51.100.9");
     expect(clientKey(h({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" }))).toBe("203.0.113.7");
-    expect(clientKey(h({ "x-real-ip": "2001:db8::1" }))).toBe("2001:db8::1");
-    expect(clientKey(h({ "x-forwarded-for": "<script>" }))).toBe("unknown");
     expect(clientKey(h({}))).toBe("unknown");
+  });
+
+  it("passes a malformed value over to the next one, never to a forged key", () => {
+    expect(clientKey(h({ "x-real-ip": "<script>", "x-forwarded-for": "203.0.113.7" }))).toBe("203.0.113.7");
+    expect(clientKey(h({ "x-forwarded-for": "nonsense, 999.1.1.1, 203.0.113.8" }))).toBe("203.0.113.8");
+    expect(clientKey(h({ "x-forwarded-for": "1.2.3, ::g" }))).toBe("unknown");
+    expect(clientKey(h({ "x-real-ip": "203.0.113.7:443" }))).toBe("unknown");
+  });
+
+  it("keys IPv6 by its /64, so one host cannot rotate addresses inside it", () => {
+    const a = clientKey(h({ "x-real-ip": "2001:db8:1:2::1" }));
+    const b = clientKey(h({ "x-real-ip": "2001:0db8:0001:0002:ffff:ffff:ffff:ffff" }));
+    expect(a).toBe("2001:db8:1:2::/64");
+    expect(b).toBe(a);
+    expect(clientKey(h({ "x-real-ip": "2001:db8:1:3::1" }))).not.toBe(a);
+    expect(clientKey(h({ "x-real-ip": "::1" }))).toBe("0:0:0:0::/64");
+    expect(clientKey(h({ "x-real-ip": "64:ff9b::192.0.2.1" }))).toBe("64:ff9b:0:0::/64");
+  });
+
+  it("keys an IPv4-mapped IPv6 address as its IPv4 address", () => {
+    expect(clientKey(h({ "x-real-ip": "::ffff:203.0.113.7" }))).toBe("203.0.113.7");
+  });
+
+  it("limits a whole /64 together", () => {
+    const l = new RateLimiter(1, 60_000);
+    expect(l.take(clientKey(h({ "x-real-ip": "2001:db8::1" })), 0).ok).toBe(true);
+    expect(l.take(clientKey(h({ "x-real-ip": "2001:db8::2" })), 1).ok).toBe(false);
   });
 
   it("forgets the oldest addresses past its limit", () => {

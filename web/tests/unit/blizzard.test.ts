@@ -14,6 +14,7 @@ import {
   parseLookup,
   profileUrl,
   renderUrl,
+  REPLY_MAX_BYTES,
   resetToken,
   type Fetch,
   type LookupQuery,
@@ -110,6 +111,8 @@ describe("profileUrl: the host is fixed by the region", () => {
 describe("lookupCredentials", () => {
   it("needs both halves, well formed", () => {
     expect(lookupCredentials({})).toBeNull();
+    // playwright.config.ts sets both to "none" so e2e can never ask Blizzard.
+    expect(lookupCredentials({ BLIZZARD_CLIENT_ID: "none", BLIZZARD_CLIENT_SECRET: "none" })).toBeNull();
     expect(lookupCredentials({ BLIZZARD_CLIENT_ID: ENV.BLIZZARD_CLIENT_ID })).toBeNull();
     expect(lookupCredentials({ ...ENV, BLIZZARD_CLIENT_SECRET: "short" })).toBeNull();
     expect(lookupCredentials({ ...ENV, BLIZZARD_CLIENT_ID: "has space in it" })).toBeNull();
@@ -283,6 +286,50 @@ describe("lookupCharacter", () => {
     const { fetchFn } = stand(over);
     const r = await lookupCharacter(Q, { env: ENV, fetch: fetchFn, now: () => NOW, cache: new LookupCache() });
     expect(r).toEqual({ status });
+  });
+
+  it("cancels a chunked answer as soon as it passes 1 MiB, with no Content-Length", async () => {
+    let sent = 0;
+    let cancelled = false;
+    const chunk = new Uint8Array(64 * 1024).fill(0x20);
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += chunk.byteLength;
+        controller.enqueue(chunk);
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const { fetchFn } = stand({ profile: () => new Response(endless, { status: 200 }) });
+    const r = await lookupCharacter(Q, { env: ENV, fetch: fetchFn, now: () => NOW, cache: new LookupCache() });
+    expect(r).toEqual({ status: "unavailable" });
+    expect(cancelled).toBe(true);
+    expect(sent).toBeLessThanOrEqual(REPLY_MAX_BYTES + 3 * chunk.byteLength);
+  });
+
+  it("refuses a declared Content-Length over 1 MiB without reading it", async () => {
+    const { fetchFn } = stand({
+      profile: () => new Response("{}", { status: 200, headers: { "Content-Length": String(REPLY_MAX_BYTES + 1) } }),
+    });
+    const r = await lookupCharacter(Q, { env: ENV, fetch: fetchFn, now: () => NOW, cache: new LookupCache() });
+    expect(r).toEqual({ status: "unavailable" });
+  });
+
+  it("reads a chunked answer under the limit whole", async () => {
+    const text = JSON.stringify(profile);
+    const bytes = new TextEncoder().encode(text);
+    const half = Math.floor(bytes.length / 2);
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes.slice(0, half));
+        controller.enqueue(bytes.slice(half));
+        controller.close();
+      },
+    });
+    const { fetchFn } = stand({ profile: () => new Response(stream, { status: 200 }) });
+    const r = await lookupCharacter(Q, { env: ENV, fetch: fetchFn, now: () => NOW, cache: new LookupCache() });
+    expect(r.status).toBe("ok");
   });
 
   it("is unavailable when the network fails, and does not throw", async () => {

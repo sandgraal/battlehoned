@@ -2,7 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Smoke tests against the built app (`next start`), rendering from the
 // constructed fixtures: the Supabase variables are emptied for the server,
-// so no test reaches a live service (ADR-0012).
+// and the Blizzard client is set to an unusable value, so no test reaches a
+// live service (ADR-0012).
 const PORT = Number(process.env.WEB_E2E_PORT ?? 3107);
 
 export default defineConfig({
@@ -28,6 +29,9 @@ export default defineConfig({
     env: {
       NEXT_PUBLIC_SUPABASE_URL: "",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
+      // Not a usable client: a developer's .env.local can never make e2e ask Blizzard.
+      BLIZZARD_CLIENT_ID: "none",
+      BLIZZARD_CLIENT_SECRET: "none",
     },
   },
 });

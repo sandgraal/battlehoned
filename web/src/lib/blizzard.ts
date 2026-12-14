@@ -52,7 +52,7 @@ export const CACHE_MAX_MS = 30 * DAY_MS;
 /** How long this server keeps an answer: one day, well inside the terms. */
 export const CACHE_TTL_MS = DAY_MS;
 const CACHE_MAX_ENTRIES = 500;
-const REPLY_MAX_BYTES = 1024 * 1024;
+export const REPLY_MAX_BYTES = 1024 * 1024;
 const TIMEOUT_MS = 10_000;
 const NAME_MAX = 24;
 
@@ -312,12 +312,45 @@ class Upstream extends Error {
   }
 }
 
-/** An answer body, at most `REPLY_MAX_BYTES`, as JSON; anything else is `unavailable`. */
+/**
+ * An answer body as JSON, read as a stream and cancelled as soon as it passes
+ * `REPLY_MAX_BYTES`, whatever its Content-Length says (or with none).
+ * Anything too large, unreadable or not JSON is `unavailable`.
+ */
 async function readJson(res: Response): Promise<unknown> {
   const declared = Number(res.headers.get("content-length") ?? "0");
-  if (declared > REPLY_MAX_BYTES) throw new Upstream("unavailable");
-  const buf = await res.arrayBuffer();
-  if (buf.byteLength > REPLY_MAX_BYTES) throw new Upstream("unavailable");
+  if (declared > REPLY_MAX_BYTES) {
+    await res.body?.cancel().catch(() => undefined);
+    throw new Upstream("unavailable");
+  }
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  if (res.body) {
+    const reader = res.body.getReader();
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > REPLY_MAX_BYTES) {
+          await reader.cancel().catch(() => undefined);
+          throw new Upstream("unavailable");
+        }
+        chunks.push(value);
+      }
+    } catch (e) {
+      if (e instanceof Upstream) throw e;
+      throw new Upstream("unavailable");
+    } finally {
+      reader.releaseLock();
+    }
+  }
+  const buf = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    buf.set(c, at);
+    at += c.byteLength;
+  }
   try {
     return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(buf)) as unknown;
   } catch {
