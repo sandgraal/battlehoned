@@ -1,0 +1,144 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// Bracket readiness and the lookup (M26-10) on the built app. Readiness
+// renders from the character fixtures (real `char twink` output, and one
+// constructed row with item sources); the lookup runs with no Blizzard client
+// configured, as the test server has none, and its example page draws the
+// constructed answers in fixtures/blizzard/. Wowhead's icon host is answered
+// locally and nothing reaches a live service (ADR-0012).
+
+const PIXEL = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64",
+);
+
+async function guard(page: Page): Promise<string[]> {
+  const problems: string[] = [];
+  await page.route("https://wow.zamimg.com/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: PIXEL }),
+  );
+  await page.route(/^https:\/\/(?!wow\.zamimg\.com)/, (route) => {
+    problems.push(`outside request: ${route.request().url()}`);
+    return route.abort();
+  });
+  page.on("console", (msg) => {
+    if (/Content Security Policy|Content-Security-Policy/i.test(msg.text())) problems.push(msg.text());
+  });
+  page.on("pageerror", (err) => problems.push(err.message));
+  return problems;
+}
+
+async function expectNoHorizontalScroll(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+}
+
+test("readiness shows the percentage, each slot's gap, gate and links, from the synced report", async ({ page }) => {
+  const problems = await guard(page);
+  const res = await page.goto("/c/sandgraal-rizzen/readiness");
+  expect(res?.status()).toBe(200);
+  expect(res?.headers()["x-robots-tag"]).toContain("noindex");
+  await page.waitForLoadState("networkidle");
+
+  await expect(page.getByTestId("ready-title")).toContainText("Sandgraal Rizzen");
+  await expect(page.getByTestId("synced-char-twink")).toContainText("Synced");
+  await expect(page.getByTestId("ready-percent")).toHaveText("77%");
+  await expect(page.getByTestId("ready-summary")).toContainText("77% ready for the level 39 bracket");
+  await expect(page.getByTestId("ready-counts")).toContainText("0 of 7 scored slots");
+  await expect(page.getByTestId("ready-counts")).toContainText("10 worn items are not scored");
+  await expect(page.getByTestId("ready-planner")).toHaveAttribute(
+    "href",
+    "https://forevertwinking.com/planner?class=warlock&race=undead&bracket=l39",
+  );
+  await expect(page.getByTestId("ready-sources-absent")).toContainText("no QuestieDB addon");
+
+  // Legs: an upgrade of 5.15, with both items and their Wowhead pages.
+  const legs = page.getByTestId("ready-7");
+  await expect(legs).toContainText("Filigreed Shadow Leggings");
+  await expect(legs).toContainText("Shadow Leggings");
+  await expect(legs.locator(".gap-chip")).toHaveText("+5.2");
+  await expect(legs).toContainText("Requires level 25");
+  await expect(page.getByTestId("ready-wowhead-best-7")).toHaveAttribute("href", /^https:\/\/www\.wowhead\.com\/forever\/item=\d+$/);
+  await expect(page.getByTestId("ready-wowhead-worn-7")).toHaveAttribute("href", /^https:\/\/www\.wowhead\.com\/forever\/item=\d+$/);
+  await expect(page.getByTestId("ready-planner-7")).toHaveAttribute("href", /^https:\/\/forevertwinking\.com\/planner\?/);
+  await expect(page.getByTestId("ready-wowhead-best-7")).toHaveAttribute("rel", "noopener noreferrer");
+
+  // Head: not scored, with the report's reason.
+  await expect(page.getByTestId("ready-1")).toContainText("Not scored");
+  // Off hand: empty, the best item has no level gate.
+  await expect(page.getByTestId("ready-17")).toContainText("Empty");
+  await expect(page.getByTestId("ready-17")).toContainText("No level required");
+
+  await expectNoHorizontalScroll(page);
+  expect(problems).toEqual([]);
+});
+
+test("readiness names quest gates and where each best item comes from (constructed sources)", async ({ page }) => {
+  const problems = await guard(page);
+  await page.goto("/c/constructed-sourced/readiness");
+  await expect(page.getByTestId("ready-sources-absent")).toHaveCount(0);
+  await expect(page.getByTestId("ready-8")).toContainText("Quest: A Constructed Errand (level 30)");
+  await expect(page.getByTestId("ready-from-8")).toContainText("A reward of the quest A Constructed Errand");
+  await expect(page.getByTestId("ready-17")).toContainText("Quest: A Constructed Lesson");
+  await expect(page.getByTestId("ready-from-7")).toHaveText("Drops from Constructed Cultist (1.5%, Constructed Hollow)");
+  expect(problems).toEqual([]);
+});
+
+test("readiness says so when the twink report is not synced, and the character page links to it", async ({ page }) => {
+  const problems = await guard(page);
+  await page.goto("/c/sandgraal-rizzen-first-sync/readiness");
+  await expect(page.getByTestId("not-synced-char-twink")).toContainText("Not synced yet");
+  await expect(page.getByTestId("ready-summary")).toHaveCount(0);
+  await page.goto("/c/sandgraal-rizzen");
+  await expect(page.getByTestId("readiness-link")).toHaveAttribute("href", "/c/sandgraal-rizzen/readiness");
+  expect(problems).toEqual([]);
+});
+
+test("the lookup says it is not configured and asks nothing", async ({ page }) => {
+  const problems = await guard(page);
+  const res = await page.goto("/lookup?region=us&name=Sandgraal&realm=Rizzen");
+  expect(res?.status()).toBe(200);
+  await expect(page.getByTestId("lookup-not-configured")).toContainText("not configured");
+  await expect(page.getByTestId("lookup-result")).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
+  expect(problems).toEqual([]);
+});
+
+test("the lookup refuses a bad name before anything is asked", async ({ page }) => {
+  await page.goto("/lookup?region=us&name=Sand1&realm=Rizzen");
+  await expect(page.getByTestId("lookup-invalid")).toContainText("1 to 24 letters");
+});
+
+test("the lookup route reports not configured, and refuses bad input, as JSON", async ({ request }) => {
+  const ok = await request.get("/api/lookup?region=us&name=Sandgraal&realm=Rizzen");
+  expect(ok.status()).toBe(503);
+  expect(await ok.json()).toMatchObject({ error: "not-configured" });
+  expect(ok.headers()["cache-control"]).toBe("no-store");
+  const bad = await request.get("/api/lookup?region=us&name=Sandgraal&realm=..%2F..%2Foauth");
+  expect(bad.status()).toBe(400);
+  expect(await bad.json()).toMatchObject({ error: "invalid", field: "realm" });
+});
+
+test("the example answer marks every field Blizzard does not return as missing", async ({ page }) => {
+  const problems = await guard(page);
+  await page.goto("/lookup/example");
+  await expect(page.getByTestId("lookup-example-note")).toContainText("not a real fetch");
+  await expect(page.getByTestId("lookup-name")).toContainText("Sandgraal Rizzen");
+  await expect(page.getByTestId("lookup-fetched")).toContainText("Fetched from Blizzard 14 Dec 2026, 12:00 UTC");
+  await expect(page.getByTestId("field-level")).toContainText("30");
+  await expect(page.getByTestId("field-spec").getByTestId("missing")).toHaveText("Not returned by Blizzard");
+  // Forever's equipment carries no item level: each one is missing, none is guessed.
+  await expect(page.getByTestId("lookup-ilvl-HEAD").getByTestId("missing")).toHaveText("Not returned by Blizzard");
+  await expect(page.getByTestId("lookup-items").getByTestId("missing")).toHaveCount(5);
+  await expect(page.getByTestId("lookup-missing")).toContainText("item level of each item");
+  await expect(page.getByTestId("lookup-item-HEAD").locator("a")).toHaveAttribute(
+    "href",
+    "https://www.wowhead.com/forever/item=10289",
+  );
+  await expect(page.getByTestId("lookup-readiness-note")).toContainText("only the wowlab app on your computer");
+  await expect(page.getByTestId("lookup-result")).toContainText("Character data from Blizzard Entertainment");
+  await expectNoHorizontalScroll(page);
+  expect(problems).toEqual([]);
+});

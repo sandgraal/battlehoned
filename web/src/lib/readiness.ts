@@ -1,0 +1,191 @@
+/**
+ * Bracket readiness (M26-10): `char twink` on the web, as ADR-0050 decision 7
+ * words it: for each slot, the worn item against the bracket's best, where
+ * the best comes from, and its level or quest gate, with Wowhead and
+ * ForeverTwinking links. Built from the synced `char twink` report only.
+ *
+ * Every figure is the report's: the slot's `verdict` and `gap`, the
+ * candidates' `score`, `required_level` and `sources`. The one figure this
+ * page adds is the readiness percentage, and it is plain arithmetic on the
+ * report's own numbers (see `readinessPercent`). The best item's per-slot
+ * mapping is `twinkView`'s (M26-12), reused so both pages show an item the
+ * same way.
+ */
+
+import { arr, nsToIso, num, rec, recs, shown, twinkView, type TwinkCandidate } from "./character";
+import { siteUrl, wowheadItem } from "./links";
+import type { CharTwinkReport } from "./reports";
+
+export type ReadinessVerdict =
+  /** A listed item scores more than the worn one (or the slot is empty). */
+  | "upgrade"
+  /** No listed item scores more than the worn one. */
+  | "best"
+  /** The worn item is not scored, so the gap is not known. */
+  | "unknown"
+  /** No item in the game tables fits this slot for the bracket. */
+  | "none";
+
+export interface QuestGate {
+  name: string;
+  level: number | null;
+}
+
+export interface Gate {
+  /** The best item's required level, when it asks more than level 1. */
+  level: number | null;
+  /** Quests that reward or hand over the best item, as the report lists them. */
+  quests: QuestGate[];
+  bindsOnPickup: boolean;
+}
+
+export interface ReadinessItem extends TwinkCandidate {
+  /** Wowhead's page for the item: the report's address if it is Wowhead's, else built from the id. */
+  wowheadUrl: string | null;
+}
+
+export interface ReadinessSlot {
+  slot: number;
+  slotName: string;
+  verdict: ReadinessVerdict;
+  worn: ReadinessItem | null;
+  /** Why the worn item has no score, in the report's words. */
+  unscored: string | null;
+  best: ReadinessItem | null;
+  /** How much more the best scores; 0 for a slot at its best, null when unknown. */
+  gap: number | null;
+  words: string | null;
+  gate: Gate | null;
+  /** Where the best item comes from, in the report's words; null when the report read no sources. */
+  from: string | null;
+}
+
+export interface ReadinessView {
+  bracket: number | null;
+  level: number | null;
+  weights: string | null;
+  words: string | null;
+  planner: string | null;
+  plannerAbsent: string | null;
+  /** Whole percent, rounded down; null when no slot can be scored. */
+  percent: number | null;
+  /** Slots counted in the percentage: an upgrade or a slot at its best. */
+  scored: number;
+  atBest: number;
+  upgrades: number;
+  unknown: number;
+  none: number;
+  totalGap: number;
+  slots: ReadinessSlot[];
+  /** Why the report could not say where items come from, once for the page. */
+  sourcesAbsent: string | null;
+  /** When the game saved the file the report read. */
+  savedAt: string | null;
+  tablesBuild: string | null;
+  notes: string[];
+}
+
+const VERDICTS: Record<string, ReadinessVerdict> = {
+  better: "upgrade",
+  best: "best",
+  not_scored: "unknown",
+  no_candidates: "none",
+};
+
+function withWowhead(c: TwinkCandidate | null, raw: unknown): ReadinessItem | null {
+  if (c === null) return null;
+  const url = siteUrl(rec(raw).wowhead, "wowhead") ?? wowheadItem(c.itemId);
+  return { ...c, wowheadUrl: url };
+}
+
+/** The quests among an item's sources: `quest` rewards it, `quest_item` hands it over. */
+export function questGates(sources: unknown): QuestGate[] {
+  return recs(sources)
+    .filter((s) => s.kind === "quest" || s.kind === "quest_item")
+    .map((s) => ({ name: shown(s.name) ?? `Quest ${num(s.id) ?? "?"}`, level: num(s.level) }));
+}
+
+export function gateOf(candidate: unknown): Gate {
+  const c = rec(candidate);
+  const required = num(c.required_level);
+  return {
+    // A required level of 1 asks nothing more than 0 does (the local tool's words).
+    level: required !== null && required > 1 ? required : null,
+    quests: questGates(c.sources),
+    bindsOnPickup: c.binds_on_pickup === true,
+  };
+}
+
+/**
+ * The readiness percentage: of the score the bracket's best items add up to
+ * in the slots that can be compared, how much the worn items already hold.
+ * `100 × (1 − Σ gap ÷ Σ best score)`, over slots that are an upgrade or at
+ * their best; a slot whose worn item is not scored, or that has no
+ * candidate, is left out and counted apart. Rounded down, so 100 means every
+ * compared slot is at its best. Null when no slot can be compared.
+ */
+export function readinessPercent(slots: Pick<ReadinessSlot, "verdict" | "gap" | "best" | "worn">[]): number | null {
+  let best = 0;
+  let gap = 0;
+  let counted = 0;
+  for (const s of slots) {
+    if (s.verdict !== "upgrade" && s.verdict !== "best") continue;
+    const top = Math.max(s.best?.score ?? 0, s.worn?.score ?? 0);
+    if (top <= 0) continue;
+    counted += 1;
+    best += top;
+    gap += s.verdict === "upgrade" ? Math.min(s.gap ?? 0, top) : 0;
+  }
+  if (counted === 0 || best <= 0) return null;
+  return Math.floor(100 * (1 - gap / best) + 1e-9);
+}
+
+export function readinessView(report: CharTwinkReport): ReadinessView {
+  const tv = twinkView(report);
+  const body = rec(report);
+  const t = rec(body.twink);
+  const sourced = t.sources_read === true;
+  const raw = new Map(recs(t.slots).map((s) => [num(s.slot), s]));
+  const slots = tv.rows.map((row): ReadinessSlot => {
+    const s = raw.get(row.slot) ?? {};
+    const verdict = VERDICTS[String(s.verdict)] ?? "unknown";
+    const candidates = arr(s.candidates);
+    const bestRaw = candidates[0];
+    const worn = withWowhead(row.worn, s.worn);
+    const best = withWowhead(row.best, bestRaw);
+    const gap = num(s.gap);
+    return {
+      slot: row.slot,
+      slotName: row.slotName,
+      verdict,
+      worn,
+      unscored: worn && worn.score === null ? shown(rec(s.worn).unscored) : null,
+      best,
+      gap: verdict === "upgrade" ? (gap !== null && gap > 0 ? gap : null) : verdict === "best" ? 0 : null,
+      words: row.words,
+      gate: bestRaw === undefined ? null : gateOf(bestRaw),
+      from: sourced && best ? best.source : null,
+    };
+  });
+  const upgrades = slots.filter((s) => s.verdict === "upgrade");
+  return {
+    bracket: num(t.bracket),
+    level: num(t.level),
+    weights: tv.weights,
+    words: tv.words,
+    planner: siteUrl(t.planner, "forevertwinking"),
+    plannerAbsent: shown(t.planner_absent),
+    percent: readinessPercent(slots),
+    scored: slots.filter((s) => (s.verdict === "upgrade" || s.verdict === "best") && Math.max(s.best?.score ?? 0, s.worn?.score ?? 0) > 0).length,
+    atBest: slots.filter((s) => s.verdict === "best").length,
+    upgrades: upgrades.length,
+    unknown: slots.filter((s) => s.verdict === "unknown").length,
+    none: slots.filter((s) => s.verdict === "none").length,
+    totalGap: Math.round(upgrades.reduce((n, s) => n + (s.gap ?? 0), 0) * 100) / 100,
+    slots,
+    sourcesAbsent: sourced ? null : (shown(t.sources_absent) ?? "the report read no item sources"),
+    savedAt: nsToIso(body.mtime_ns),
+    tablesBuild: shown(t.tables_build),
+    notes: tv.notes,
+  };
+}

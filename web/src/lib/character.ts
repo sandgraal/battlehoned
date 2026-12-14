@@ -174,12 +174,12 @@ export function rec(v: unknown): Record<string, unknown> {
 }
 
 /** A list of objects, each read with `rec`. */
-function recs(v: unknown): Record<string, unknown>[] {
+export function recs(v: unknown): Record<string, unknown>[] {
   return arr(v).map(rec);
 }
 
 /** A non-empty string from a report, shown through `visible`, or null. */
-function shown(s: unknown): string | null {
+export function shown(s: unknown): string | null {
   return typeof s === "string" && s !== "" ? visible(s) : null;
 }
 

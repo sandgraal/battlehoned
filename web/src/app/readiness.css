@@ -1,0 +1,229 @@
+/* Bracket readiness and the lookup (M26-10). Uses character.css's item frames and chips. */
+
+.ready-head h1 {
+  margin: 0.2rem 0 0.3rem;
+  font-family: var(--serif);
+}
+
+.ready-summary {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+  margin: 0.75rem 0 1.25rem;
+  flex-wrap: wrap;
+}
+
+.ready-gauge {
+  --pct: 0;
+  width: 116px;
+  height: 116px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(closest-side, var(--panel) 78%, transparent 79%),
+    conic-gradient(var(--gold) calc(var(--pct) * 1%), var(--line) 0);
+}
+
+.ready-pct {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--gold-2);
+}
+
+.ready-summary-text {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.ready-summary-text p {
+  margin: 0.25rem 0;
+}
+
+.ready-headline {
+  font-size: 1.1rem;
+}
+
+.ready-rows {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.ready-row {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  padding: 0.7rem 0.85rem;
+  min-width: 0;
+}
+
+.ready-row.v-upgrade {
+  border-color: var(--line-gold);
+}
+
+.ready-slot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.ready-slot-name {
+  font-weight: 600;
+}
+
+.ready-pair,
+.ready-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.6rem 1rem;
+}
+
+.ready-facts {
+  margin-top: 0.5rem;
+}
+
+.ready-label {
+  margin: 0 0 0.2rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.ready-item {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.ready-item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ready-gate {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+}
+
+.ready-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0.5rem 0 0;
+}
+
+.ready-link {
+  overflow-wrap: anywhere;
+}
+
+/* the lookup */
+
+.lookup-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: flex-end;
+  margin: 0.75rem 0 1rem;
+}
+
+.lookup-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.9rem;
+}
+
+.lookup-form input,
+.lookup-form select {
+  font: inherit;
+  padding: 0.45rem 0.55rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  color: var(--text);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lookup-form button {
+  font: inherit;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  border: 1px solid var(--line-gold);
+  background: var(--panel-2);
+  color: var(--gold-2);
+  cursor: pointer;
+}
+
+.lookup-message {
+  border: 1px solid var(--line-gold);
+  border-radius: var(--radius);
+  padding: 0.7rem 0.9rem;
+  background: var(--panel);
+}
+
+.lookup-card {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.lookup-portrait {
+  width: 84px;
+  height: 84px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+
+.lookup-fields {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.2rem 0.9rem;
+  margin: 0;
+}
+
+.lookup-fields dt {
+  color: var(--muted);
+}
+
+.lookup-fields dd {
+  margin: 0;
+}
+
+.missing {
+  color: var(--provisional);
+  font-style: italic;
+}
+
+.lookup-items {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.lookup-items li {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 0.6rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.lookup-items li > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

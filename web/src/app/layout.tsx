@@ -49,6 +49,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </Link>
             <nav aria-label="Site">
               <Link href="/me">My matches</Link>
+              <Link href="/lookup">Lookup</Link>
               {demo ? <Link href={`/c/${DEMO_CHARACTER}`}>Character</Link> : null}
               <Link href="/privacy">Privacy</Link>
             </nav>

@@ -10,7 +10,7 @@ describe("security headers", () => {
   it("sends the agreed Content-Security-Policy in production", () => {
     expect(header("Content-Security-Policy")).toBe(
       "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
-        "img-src 'self' data: https://wow.zamimg.com; font-src 'self'; " +
+        "img-src 'self' data: https://wow.zamimg.com https://render.worldofwarcraft.com; font-src 'self'; " +
         "connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'; " +
         "base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests",
     );
@@ -19,7 +19,15 @@ describe("security headers", () => {
   it("allows Wowhead's icon host for images only (M26-12)", () => {
     const csp = contentSecurityPolicy(false);
     const directives = csp.split("; ").filter((d) => d.includes("zamimg"));
-    expect(directives).toEqual(["img-src 'self' data: https://wow.zamimg.com"]);
+    expect(directives).toEqual(["img-src 'self' data: https://wow.zamimg.com https://render.worldofwarcraft.com"]);
+  });
+
+  it("allows Blizzard's render host for images only (M26-10: a looked-up portrait)", () => {
+    const csp = contentSecurityPolicy(false);
+    const directives = csp.split("; ").filter((d) => d.includes("worldofwarcraft"));
+    expect(directives).toEqual(["img-src 'self' data: https://wow.zamimg.com https://render.worldofwarcraft.com"]);
+    // The lookup's server requests are not the browser's: no Blizzard host in connect-src.
+    expect(csp).not.toContain("api.blizzard.com");
   });
 
   it("allows eval only in development", () => {

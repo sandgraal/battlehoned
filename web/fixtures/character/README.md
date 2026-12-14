@@ -15,6 +15,7 @@ demo characters and which rows each has "synced".
 | `sandgraal-rizzen-first-sync` | `level-30/char-gear` only: the other panels say "Not synced yet" |
 | `constructed-hostile-text` | `hostile/*` |
 | `constructed-damaged` | `damaged/char-gear` (unreadable) and `level-30/char-simc` |
+| `constructed-sourced` | `level-30/char-gear` and `sourced/char-twink` |
 
 ## `level-30/`: real CLI output (2026-12-14)
 
@@ -78,3 +79,15 @@ demo characters and which rows each has "synced".
   (Spidersilk Boots) at item level 30 instead of 25, `differs: ["item level"]`,
   as `charhistory.instance_differs` words it. The Timeline and the codex must
   show it.
+
+## `sourced/`: constructed (M26-10)
+
+- `sourced/char-twink.json`: the `level-30` twink row as if the QuestieDB
+  addon had been read (`sources_read` true, `sources_absent` null). Every
+  worn and listed item says the addon does not list it, except three best
+  items, given made-up places in `TwinkSource`'s shape with `source` words
+  as `twink.source_words` writes them: Legs (Shadow Leggings) a drop, Feet
+  (Gilded Slippers) a quest reward at level 30 and a vendor, and Off Hand
+  (A Lesson in Destruction, the slot is empty) a quest hand-over with no level. Every NPC,
+  quest and zone name is invented ("Constructed …"). The readiness page must
+  show the quest gates and where each comes from.

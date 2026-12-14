@@ -25,6 +25,7 @@ import l30Simc from "../../fixtures/character/level-30/char-simc.json";
 import l30Spells from "../../fixtures/character/level-30/char-spells.json";
 import l30Twink from "../../fixtures/character/level-30/char-twink.json";
 import l30Talents from "../../fixtures/character/level-30/talents-char.json";
+import sourcedTwink from "../../fixtures/character/sourced/char-twink.json";
 import m11Gear from "../../fixtures/reports/char-gear.json";
 import m11History from "../../fixtures/reports/char-history.json";
 import m11Simc from "../../fixtures/reports/char-simc.json";
@@ -112,6 +113,7 @@ const DEMO_ROWS: Record<string, unknown> = {
   "damaged/char-gear": damagedGear,
   "edge/char-gear": edgeGear,
   "edge/char-history": edgeHistory,
+  "sourced/char-twink": sourcedTwink,
 };
 
 interface DemoCharacter {

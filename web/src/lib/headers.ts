@@ -8,7 +8,8 @@
  * - The Content-Security-Policy has no nonces yet, so scripts and styles
  *   allow 'unsafe-inline' (Next's inline bootstrap); everything else is this
  *   origin only, plus Supabase for the browser's own reads and Realtime, and
- *   Wowhead's icon host for item and spell icons (images only; M26-12).
+ *   Wowhead's icon host for item and spell icons (images only; M26-12), and
+ *   Blizzard's render host for a looked-up character's portrait (M26-10).
  *   Development adds 'unsafe-eval', which Next's dev server needs.
  */
 
@@ -17,7 +18,7 @@ export function contentSecurityPolicy(dev: boolean): string {
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: https://wow.zamimg.com",
+    "img-src 'self' data: https://wow.zamimg.com https://render.worldofwarcraft.com",
     "font-src 'self'",
     "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
     "frame-ancestors 'none'",

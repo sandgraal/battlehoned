@@ -40,6 +40,24 @@ The match summary types in `src/lib/types.ts` are interim. M26-05 generates
 the real ones from the Python packet models into `src/generated/`, and every
 import of a packet type goes through `src/lib/types.ts` so the swap is local.
 
+## The character lookup
+
+`/lookup` (and `GET /api/lookup?region=…&name=…&realm=…`, where `realm` is the
+character's second name) asks Blizzard's profile API for one character. It
+needs `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET`, server-only (Vercel's
+environment, or `web/.env.local`); without them the page and the route say the
+lookup is not configured, and `/lookup/example` shows a constructed answer.
+Answers are kept in the server's memory for a day (Blizzard's terms allow 30
+days at most), each shows when it was fetched, and lookups are limited to 10 a
+minute per address. Tests never reach Blizzard: `fixtures/blizzard/` holds
+constructed answers (its README says why no recorded one exists).
+
+The Wowhead and ForeverTwinking addresses, and the profile API's path, come
+from the local tool's `link_sites.toml` and `bnet_games.toml` through
+`src/generated/links.json`. Regenerate it with
+`uv run python scripts/gen_web_links.py` from the repository root; CI runs it
+with `--check`.
+
 ## Rules this code keeps
 
 - **Opponent names are private to the uploader.** Public recaps go through
