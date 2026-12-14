@@ -375,6 +375,32 @@ def test_logout_forgets_the_token_constructed(site: Site) -> None:
     assert json.loads(run("logout", "--json").stdout)["removed"] is False
 
 
+@pytest.mark.parametrize("other_site", [False, True], ids=["same-site", "other-site"])
+def test_a_new_login_is_sent_everything_again_constructed(site: Site, other_site: bool) -> None:
+    """Review of M26-07 (sent history across logins): login A, sync, login
+    B (another invite, on the same site or another): the unchanged item is
+    sent again, since B's account may never have had it."""
+    login()
+    opt_in("--on", "gear_talents")
+    assert run("--yes").exit_code == 0
+    assert len(ingests(site)) == 1
+    assert json.loads(run("--json").stdout)["unchanged"] == 1
+    second = "wli_" + "ef" * 32
+    site.codes.add(second)
+    if other_site:
+        assert run("config", "--url", "https://othersite.supabase.co").exit_code == 0
+    done = run("login", second)
+    assert done.exit_code == 0, done.output
+    done = run("--yes", "--json")
+    assert done.exit_code == 0, done.output
+    report = json.loads(done.stdout)
+    assert report["sent"] is True and report["new"] == 1 and report["unchanged"] == 0
+    first, again = ingests(site)
+    assert first["body"]["packet"]["items"] == again["body"]["packet"]["items"]
+    if other_site:
+        assert again["url"].startswith("https://othersite.supabase.co/")
+
+
 # ─── scopes ──────────────────────────────────────────────────────────────────
 
 
@@ -626,6 +652,53 @@ def test_the_snapshot_names_the_character_as_a_match_does_constructed(site: Site
     (packet,) = json.loads(run("--dry-run", "--json").stdout)["packets"]
     (item,) = packet["items"]
     assert item["character"] == ME.model_dump()
+
+
+# A constructed line (not from a capture): the capture's first line naming
+# the character, its unit changed to a player with the same first and second
+# name on another realm, under another GUID, put before every real line.
+SAME_NAME_GUID = "Player-9999-00000077"
+
+
+def _same_named_stranger(root: Path) -> None:
+    log = root / FOREVER / "Logs" / "WoWCombatLog-080227_122158.txt"
+    data = log.read_bytes()
+    mine = f'{GUID},"Sandgraal-Rizzen-Roleplay PvP-US"'.encode()
+    start = data.rindex(b"\n", 0, data.index(mine)) + 1
+    line = data[start : data.index(b"\n", start) + 1]
+    stranger = line.replace(
+        mine, f'{SAME_NAME_GUID},"Sandgraal-Rizzen-Otherrealm-US"'.encode()
+    ).replace(GUID.encode(), SAME_NAME_GUID.encode())
+    assert stranger != line and GUID.encode() not in stranger
+    log.write_bytes(data[:start] + stranger + data[start:])
+
+
+def test_the_snapshot_realm_comes_from_the_records_guid_not_the_name_constructed(
+    site: Site, root: Path
+) -> None:
+    """Review of M26-07 (cross-realm name match): a same-named player of
+    another realm, logged first, is not taken; the unit that has the
+    record's own GUID gives the realm. Neither GUID is sent."""
+    _same_named_stranger(root)
+    opt_in("--on", "gear_talents")
+    done = run("--dry-run", "--json")
+    (packet,) = json.loads(done.stdout)["packets"]
+    (item,) = packet["items"]
+    assert item["character"] == ME.model_dump()
+    assert GUID not in done.stdout and SAME_NAME_GUID not in done.stdout
+
+
+def test_without_the_records_guid_the_log_is_not_guessed_from_constructed(
+    site: Site, root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No GUID in the record: no unit name is taken from the log by name;
+    the record's own realm stands (none on Forever, so nothing is sent)."""
+    _same_named_stranger(root)
+    monkeypatch.setattr(cli, "_identity_guid", lambda record: None)
+    opt_in("--on", "gear_talents")
+    report = json.loads(run("--dry-run", "--json").stdout)
+    assert report["packets"] is None
+    assert any("realm is not known" in s for s in report["skipped"])
 
 
 def test_without_a_log_naming_the_character_nothing_of_it_is_sent_constructed(

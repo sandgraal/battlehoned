@@ -12,8 +12,10 @@ import copy
 import json
 import pickle
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
+import platformdirs
 import pytest
 from test_bnet import no_network  # noqa: F401  (autouse: every socket refused)
 
@@ -166,17 +168,57 @@ def test_a_token_for_another_site_is_not_sent_constructed() -> None:
 def test_a_state_remembers_items_and_keeps_its_log_short_constructed() -> None:
     state = sync.SyncState()
     final = match(1)
-    assert state.is_new(final)
-    state = state.with_sent([final], "2026-12-14T00:00:00+00:00")
-    assert not state.is_new(final)
+    assert state.is_new(final, SITE.url)
+    state = state.with_sent([final], "2026-12-14T00:00:00+00:00", SITE.url)
+    assert not state.is_new(final, SITE.url)
     provisional = syncpacket.MatchSummary.model_validate(
         final.model_dump() | {"status": "provisional"}
     )
-    assert not state.is_new(provisional)
+    assert not state.is_new(provisional, SITE.url)
     entry = sync.LogEntry(at="t", host="h", outcome="sent")
     for _ in range(sync.MAX_LOG + 5):
         state = state.with_log(entry)
     assert len(state.log) == sync.MAX_LOG
+
+
+def test_what_was_sent_is_kept_per_site_and_forgotten_by_a_new_login_constructed() -> None:
+    """Review of M26-07 (sent history across logins): another site never
+    counts as having an item; `without_sent` forgets one site's only."""
+    other = "https://x2.supabase.co"
+    state = sync.SyncState().with_sent([match(1)], "2026-12-14T00:00:00+00:00", SITE.url)
+    assert not state.is_new(match(1), SITE.url)
+    assert state.is_new(match(1), other) and state.is_new(match(1), None)
+    state = state.with_sent([match(2)], "2026-12-14T00:00:00+00:00", other)
+    cleared = state.without_sent(SITE.url)
+    assert cleared.is_new(match(1), SITE.url)
+    assert not cleared.is_new(match(2), other)
+
+
+@pytest.mark.parametrize("logged_in", [True, False], ids=["logged-in", "logged-out"])
+def test_a_version_1_state_is_read_as_the_current_logins_or_dropped_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, logged_in: bool
+) -> None:
+    """A state written before sent items were kept per site (version 1, one
+    flat `sent`) is the current login's when there is one, else dropped."""
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: tmp_path / "wowlab")
+    if logged_in:
+        sync.save_device(TOKEN)
+    item = match(1)
+    flat = {
+        sync.item_key(item): {
+            "sha256": sync.item_sha256(item),
+            "status": "final",
+            "sent_at": "2026-12-14T00:00:00+00:00",
+        }
+    }
+    old = sync.SyncState().model_dump(mode="json") | {"version": 1, "sent": flat, "paused": True}
+    path = sync.state_path()
+    sync.save_state(sync.SyncState())
+    path.write_text(json.dumps(old))
+    state = sync.read_state()
+    assert state.version == 2 and state.paused is True
+    assert state.is_new(item, SITE.url) is (not logged_in)
+    assert list(state.sent) == ([TOKEN.url] if logged_in else [])
 
 
 # ─── identifiers never go up (security review of M26-07) ─────────────────────

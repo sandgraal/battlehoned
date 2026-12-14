@@ -20,8 +20,8 @@ What is kept, and where (never in a game install; L1):
   sent only to that address, and only in a request's body.
 - the state (`state.json`, the user data directory, 0600): the scopes per
   character, the pause switch, whether the whole packet was shown once,
-  what was sent (one SHA-256 per item, so an unchanged item is not sent
-  again), and the sync log.
+  what was sent to each site (one SHA-256 per item, so an unchanged item
+  is not sent again; a new login forgets its site's), and the sync log.
 
 Every request goes through `httpsget`: https only, to the site's own host,
 no redirect followed, no proxy from the environment. Nothing goes over the
@@ -569,13 +569,17 @@ class LogEntry(_Model):
 
 
 class SyncState(_Model):
-    """Everything `wowlab sync` remembers between runs."""
+    """Everything `wowlab sync` remembers between runs. What was sent is
+    kept per site address (`sent`, keyed by the address the device token was
+    issued for): another site never counts as having an item, and a new
+    login to a site forgets that site's (`without_sent`), since the invite
+    may be another account's."""
 
-    version: Literal[1] = 1
+    version: Literal[2] = 2
     paused: bool = False
     shown: bool = False
     characters: list[CharacterScopes] = Field(default_factory=list)
-    sent: dict[str, SentItem] = Field(default_factory=dict)
+    sent: dict[str, dict[str, SentItem]] = Field(default_factory=dict)
     log: list[LogEntry] = Field(default_factory=list)
 
     def scopes_for(self, flavor: str, account: str, character: str) -> CharacterScopes | None:
@@ -598,8 +602,10 @@ class SyncState(_Model):
     def with_log(self, entry: LogEntry) -> SyncState:
         return self.model_copy(update={"log": [*self.log, entry][-MAX_LOG:]})
 
-    def with_sent(self, items: Sequence[syncpacket.SyncItem], at: str) -> SyncState:
-        sent = dict(self.sent)
+    def with_sent(self, items: Sequence[syncpacket.SyncItem], at: str, dest: str) -> SyncState:
+        """This state with `items` remembered as accepted by the site at
+        `dest` (a device token's address)."""
+        sent = dict(self.sent.get(dest, {}))
         for item in items:
             status = item.status if isinstance(item, syncpacket.MatchSummary) else None
             sent[item_key(item)] = SentItem(sha256=item_sha256(item), status=status, sent_at=at)
@@ -607,12 +613,17 @@ class SyncState(_Model):
             order = sorted(sent, key=lambda k: sent[k].sent_at)
             for key in order[: len(sent) - _MAX_SENT]:
                 del sent[key]
-        return self.model_copy(update={"sent": sent})
+        return self.model_copy(update={"sent": self.sent | {dest: sent}})
 
-    def is_new(self, item: syncpacket.SyncItem) -> bool:
-        """Whether `item` differs from what the site last accepted under its
-        key. A provisional match is never new once its final one was sent."""
-        was = self.sent.get(item_key(item))
+    def without_sent(self, dest: str) -> SyncState:
+        """This state with nothing remembered as sent to the site at `dest`."""
+        return self.model_copy(update={"sent": {k: v for k, v in self.sent.items() if k != dest}})
+
+    def is_new(self, item: syncpacket.SyncItem, dest: str | None) -> bool:
+        """Whether `item` differs from what the site at `dest` last accepted
+        under its key (every item is new when `dest` is None). A provisional
+        match is never new once its final one was sent."""
+        was = self.sent.get(dest, {}).get(item_key(item)) if dest is not None else None
         if was is None:
             return True
         if (
@@ -624,15 +635,32 @@ class SyncState(_Model):
         return was.sha256 != item_sha256(item)
 
 
+def _migrate_state(body: object) -> object:
+    """A version 1 state (its `sent` not kept per site) as version 2. Its
+    sent items are kept as the current login's when this computer is logged
+    in, else dropped: at worst an item is sent again, never withheld from a
+    site that does not have it."""
+    if not isinstance(body, dict) or body.get("version", 1) != 1:
+        return body
+    flat = body.get("sent")
+    try:
+        token = read_device()
+    except SyncError:
+        token = None
+    sent = {token.url: flat} if token is not None and isinstance(flat, dict) and flat else {}
+    return body | {"version": 2, "sent": sent}
+
+
 def read_state() -> SyncState:
-    """The kept state (an empty one when there is none)."""
+    """The kept state (an empty one when there is none). A version 1 state
+    is read as version 2 (`_migrate_state`) and written so at the next save."""
     path = state_path()
     data = _read_private(path, owner_only=True)
     if data is None:
         return SyncState()
     try:
-        return SyncState.model_validate_json(data)
-    except ValidationError:
+        return SyncState.model_validate(_migrate_state(json.loads(data.decode("utf-8"))))
+    except (ValidationError, ValueError, UnicodeDecodeError):
         raise SyncError(
             f"{path} is not a sync state wowlab can read; nothing was sent. Move it aside and "
             "set your scopes again with `wowlab sync scopes`"

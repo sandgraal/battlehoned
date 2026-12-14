@@ -19,8 +19,8 @@ own folders (`sync`).
 Match summaries are `wowlab recap`'s (`_recap_found`), provisional ones
 included; a final one replaces its provisional one on the site. Every
 item's character is `syncpacket.character_ref`'s, the snapshot's too: its
-realm is the one the player's own unit name gives in the newest combat
-logs, so a snapshot and a match name the character alike.
+realm is the one the player's own unit name (found by the record's GUID)
+gives in the newest combat logs, so a snapshot and a match name the character alike.
 """
 
 import json
@@ -241,7 +241,8 @@ def sync_login(
     """Trade a one-time invite code from the site for this computer's device
     token, and keep the token in wowlab's data folder, readable by you only,
     never in the game folder. Sends the code to the site and nothing else.
-    Logging in again replaces the kept token.
+    Logging in again replaces the kept token, and the next sync sends
+    everything again.
 
     \f
     JSON: SyncLoginReport."""
@@ -259,7 +260,9 @@ def sync_login(
         had_token = True
     token = sync.redeem(site, code)
     path = sync.save_device(token)
-    state = sync.read_state()
+    # The invite may be another account's: what this site was sent before
+    # is forgotten, so the new login is sent everything again.
+    state = sync.read_state().without_sent(token.url)
     sync.save_state(state.model_copy(update={"shown": False}))
     report = SyncLoginReport(host=site.host, device_path=str(path), replaced=had_token)
     if json_out:
@@ -504,10 +507,14 @@ def _sync_matches(
     return got
 
 
-def _own_unit_name(lay: layout.Layout, name: str, second_names: bool) -> str | None:
+def _own_unit_name(lay: layout.Layout, guid: str | None, second_names: bool) -> str | None:
     """The player's own unit name as the newest combat logs write it
-    (`<First>-<Second>-<Realm>-<Region>` on Forever), or None when none of
-    them names the character."""
+    (`<First>-<Second>-<Realm>-<Region>` on Forever): the name field that
+    follows the record's own GUID, so a same-named player from another realm
+    is never taken. None when the record holds no GUID or no log names it;
+    the GUID itself is only matched, never returned."""
+    if not guid:
+        return None
     folder = _logs_dir(lay)
     if folder is None:
         return None
@@ -515,21 +522,20 @@ def _own_unit_name(lay: layout.Layout, name: str, second_names: bool) -> str | N
         logs = list(reversed(combatlog.find_logs(folder)))[:_UNIT_NAME_LOGS]
     except OSError:
         return None
-    needle = f'"{name}-'
     for log in logs:
         try:
             for n, entry in enumerate(combatlog.read_log(log)):
                 if n >= _UNIT_NAME_LINES:
                     break
-                if not isinstance(entry, combatlog.Record) or needle not in entry.raw:
+                if not isinstance(entry, combatlog.Record) or guid not in entry.raw:
                     continue
-                for field in entry.fields:
-                    if not isinstance(field, combatlog.Quoted):
+                fields = entry.fields
+                for i, field in enumerate(fields[:-1]):
+                    named = fields[i + 1]
+                    if field != guid or not isinstance(named, combatlog.Quoted):
                         continue
-                    parts = worldpvp.unit_parts(field.text, second_names=second_names)
-                    whole = f"{parts.name}-{parts.second}" if parts.second else parts.name
-                    if whole == name and parts.realm:
-                        return field.text
+                    if worldpvp.unit_parts(named.text, second_names=second_names).realm:
+                        return named.text
         except OSError:
             continue
     return None
@@ -682,8 +688,8 @@ def _sync_items(
     if scopes & {"gear_talents", "binds_macros"}:
         # The snapshot's ref, by recap's rules: the region from Config.wtf,
         # else the crew book's; the name from the record, else the unit
-        # name; the realm from the unit name in the newest logs, else the
-        # record's.
+        # name; the realm from the unit name the record's own GUID has in
+        # the newest logs, else the record's.
         try:
             where = region.read(lay.flavor_path, root=lay.install_root).region
         except (WowlabError, OSError):
@@ -695,7 +701,7 @@ def _sync_items(
         made = syncpacket.character_ref(
             name=own_name,
             realm=_sync_identity_realm(record),
-            unit_name=_own_unit_name(lay, own_name or target.character_folder or "", second),
+            unit_name=_own_unit_name(lay, _identity_guid(record), second),
             second_names=second,
             region=where,
             book_region=held.region if held is not None else None,
@@ -778,7 +784,14 @@ def _sync_send(
             )
     else:
         site = sync.load_site()
+        try:
+            token = sync.read_device()
+        except sync.SyncError:
+            token = None
     host = site.host if site is not None else None
+    # What was sent is kept per login's site: a dry run with no login counts
+    # everything as new.
+    dest = token.url if token is not None else None
     rows = [r for r in state.characters if r.scopes and (flavor is None or r.flavor == flavor)]
     if not rows:
         finish(
@@ -813,7 +826,7 @@ def _sync_send(
             if item not in items:
                 items.append(item)
                 owners.append(key)
-    fresh = [(i, k) for i, k in zip(items, owners, strict=True) if state.is_new(i)]
+    fresh = [(i, k) for i, k in zip(items, owners, strict=True) if state.is_new(i, dest)]
     packets = sync.packets_of([i for i, _ in fresh], allowed, owners=[k for _, k in fresh])
     base: dict[str, object] = {
         "host": host,
@@ -884,7 +897,7 @@ def _sync_send(
             sync.save_state(state)
             raise
         results.append(got)
-        state = state.with_sent(packet.items, at).with_log(
+        state = state.with_sent(packet.items, at, token.url).with_log(
             sync.LogEntry(
                 at=at,
                 host=site.host,
