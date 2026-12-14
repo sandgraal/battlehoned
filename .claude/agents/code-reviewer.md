@@ -6,8 +6,8 @@ model: claude-opus-5-5
 effort: medium
 ---
 
-**Keep output short.** pytest is quiet by default (`-q --tb=short` in
-`pyproject.toml`). Run a long command as `<cmd> 2>&1 | tail -n 60`. Read
+**Keep output short.** pytest prints short tracebacks by default
+(`--tb=short` in `pyproject.toml`). Add `-q` when you run pytest yourself. Run a long command as `<cmd> 2>&1 | tail -n 60`. Read
 the diff by file (`git diff main...HEAD -- <path>`), not all at once, when
 it is large.
 

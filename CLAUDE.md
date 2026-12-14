@@ -68,8 +68,10 @@ Three tiers:
    - a second attempt after a Sonnet agent fails or loops twice on the same
      issue.
 
-   Do not use other Opus versions, Fable 5 or Fable 5.2 unless the owner
-   asks for them.
+   The `Agent` tool takes only aliases, so `opus` is the one way to
+   escalate. It resolves to the newest Opus, which is Opus 5.5 today. If a
+   dispatch reports any other Opus, stop and tell the owner. Do not use
+   other Opus versions, Fable 5 or Fable 5.2 unless the owner asks for them.
 
 Dispatch rules:
 - For a search or exploration, use the built-in `Explore` agent with

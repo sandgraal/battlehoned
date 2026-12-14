@@ -71,8 +71,8 @@ stops paying for them on every turn. Nothing here is a rule. If this file and
 ## Harness (`CLAUDE.md`)
 
 - **`precommit_gate.py`** was unregistered on 2026-10-17 (owner): pre-commit's
-  ruff and CI's `make lint` are the gate. Delete the script with `git rm`
-  when convenient.
+  ruff and CI's `make lint` are the gate. The script stays on disk until
+  the owner removes it.
 - **The conductor may write to the backlog and ADRs** from the shell since
   2026-10-17.
 - **#543** added the guard's refusal of `HOME=`, `PWD=`, `OLDPWD=` and

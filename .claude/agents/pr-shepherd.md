@@ -47,8 +47,10 @@ below is the same whichever tool runs it. Learned on #266 and #267
 (2026-10-18, M13-60):
 - **Waiting.** Wait for CI only with
   `python3 scripts/wait_checks.py <sha>`, a single blocking call that
-  prints a few lines when CI is decided. Exit codes: 0 means every required
-  check and the suite passed, 1 means one failed (it lists the failures),
+  prints a few lines when CI is decided. Always pass the Bash tool
+  `timeout: 600000`: its default of 120 s kills the call before it can
+  report. Exit codes: 0 means every required check passed and the suite
+  read SUCCESS, 1 means one did not (it lists them),
   2 means a gh error, and 3 means the ~9-minute budget ran out with checks
   still pending, so run the same call again. Never write your own poll
   loop, never print the check list on every poll, and never call `gh pr
@@ -126,8 +128,8 @@ rejected push, `git fetch` and read what is on the remote before you
 
 You never receive an external wake-up; a backgrounded poller will not
 resume you. Every wait is one blocking call:
-`python3 scripts/wait_checks.py <sha>` (see **Waiting**), repeated while
-it exits 3.
+`python3 scripts/wait_checks.py <sha>` with the Bash tool's `timeout:
+600000` (see **Waiting**), repeated while it exits 3.
 
 Then:
 ```

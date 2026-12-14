@@ -184,9 +184,10 @@ One language per purpose, each admitted by an ADR (ADR-0030):
 - Lua only under `lab/addon/`, run only by the game client (ADR-0026).
 - HTML, CSS and plain JavaScript only as template text inside the package,
   with no build step (ADR-0027, ADR-0029).
-- Vendored data, not languages:
-  - three.js r185 in `ui/templates/vendor/three/` (ADR-0034);
-  - eight OFL font files (ADR-0035);
+- One pinned, vendored third-party JavaScript library for the viewer:
+  three.js r185 in `ui/templates/vendor/three/` (ADR-0034).
+- Data rather than languages:
+  - eight pinned OFL font files (ADR-0035);
   - five site favicons in `ui/site_icons/` (ADR-0045).
 - Node's Playwright and a Chromium headless shell, CI-only, pinned under
   `.github/playwright` (ADR-0042). Never shipped.

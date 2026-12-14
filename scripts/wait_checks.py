@@ -12,8 +12,9 @@ ruleset. A required check that has not appeared yet counts as pending, so a
 partial list right after a push never reads as green.
 
 Exit codes:
-  0  every required check passed (non-required failures are listed)
-  1  a required check failed (listed)
+  0  every required check passed and the suite read SUCCESS
+     (non-required failures are listed)
+  1  a required check failed, or the suite was skipped or neutral (listed)
   2  usage or gh error
   3  budget used up with required checks still pending: call again
 
@@ -47,18 +48,22 @@ def required_contexts() -> set[str]:
 
 
 def check_runs(sha: str) -> dict[str, tuple[str, str]]:
-    out = subprocess.run(
-        [
-            "gh",
-            "api",
-            f"repos/{REPO}/commits/{sha}/check-runs?per_page=100",
-            "--jq",
-            '.check_runs[] | [.name, .status, (.conclusion // "-")] | @tsv',
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    try:
+        out = subprocess.run(
+            [
+                "gh",
+                "api",
+                "--paginate",
+                f"repos/{REPO}/commits/{sha}/check-runs?per_page=100",
+                "--jq",
+                '.check_runs[] | [.name, .status, (.conclusion // "-")] | @tsv',
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as exc:  # gh missing: an error (exit 2), never "a check failed"
+        raise RuntimeError(f"cannot run gh: {exc}") from exc
     if out.returncode != 0:
         raise RuntimeError(out.stderr.strip() or "gh api failed")
     runs: dict[str, tuple[str, str]] = {}
@@ -96,7 +101,11 @@ def main() -> int:
             return 3
         time.sleep(args.interval)
 
-    failed_req = sorted(n for n in required if runs[n][1] not in OK)
+    # The suite must read SUCCESS on the exact head (pr-shepherd's merge rule);
+    # a skipped or neutral suite holds the merge like a failure.
+    failed_req = sorted(
+        n for n in required if runs[n][1] not in ({"success"} if n == SUITE else OK)
+    )
     failed_other = sorted(
         n
         for n, (status, concl) in runs.items()
