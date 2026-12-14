@@ -10,7 +10,7 @@ This page is for the owner. `docs/BACKLOG.md` is the agents' spec, with acceptan
 - **M:** about a day.
 - **L:** several days.
 
-*Last updated 2026-12-14, after #899 and the owner's "Do as recommended" on section 4.*
+*Last updated 2026-12-14, after #893 and #897, and the owner's acceptance of every recommendation in section 4.*
 
 ---
 
@@ -73,13 +73,13 @@ In order of what each one unlocks.
 | [x] | M26-08 | Recaps appear live on My matches, plus a share card | M | merged #884 |
 | [ ] | **M26-09** | **Battle.net sign-in**, claim your characters, de-link and delete | M | **waits on your Blizzard client** |
 | [ ] | M26-11 | Report sync: your gear, binds, addons and other reports, private to you on the site | M | PR #894, reviewed, in CI |
-| [ ] | M26-25 | A per-player cap of 50 characters on match sync | XS | PR #897, reviewed, in CI |
-| [ ] | M26-28 | A per-player bound on stored matches, and a rate limit that still allows a first sync's backlog | S | to file |
+| [ ] | M26-28 | A per-player bound on stored matches, and a rate limit that still allows a first sync's backlog | S | filed; after M26-11 |
+| [x] | M26-25 | A per-player cap of 50 characters on match sync | XS | merged #897, applied to Supabase |
+| [ ] | M26-29 | Windows CI green again, a prerequisite for the companion | M | started 2026-12-14 |
+| [ ] | M26-30 | **The background companion:** a tray app that tails the combat log and syncs after each match | L | after M26-29 |
 | [ ] | M26-17 | The addon saves your own scoreboard row and level per match, so recaps show honor and level | S | waits on M25-O1 |
 
-**Not ticketed yet, but needed for the loop the way ADR-0050 describes it:**
-- [ ] **The background companion** (L): a small tray app, Windows first, that tails the combat log and syncs after each match, so you never type `wowlab sync`. Today, sync is a command you run. **This is the go/no-go piece:** a recap within about 60 s.
-- [ ] **Windows suite green again** (M): the Windows CI run has been red since 2026-11-20. The companion is Windows first, so this comes before it.
+**Why the companion matters:** today, sync is a command you run. The companion, a small tray app that is Windows first, tails the combat log and syncs after each match, so you never type `wowlab sync`. **It is the go/no-go piece:** a recap within about 60 s. The Windows CI run has been red since 2026-11-20, and the companion is Windows first, so M26-29 comes before it.
 
 ### B. The site does what the local app does (parity)
 
@@ -95,13 +95,13 @@ In order of what each one unlocks.
 | [x] | M26-10 | Bracket readiness, and character lookup | M | merged #885 |
 | [x] | M26-22 | Readiness for a looked-up character | M | merged #892 |
 | [ ] | M26-16 | **Apply on my PC:** press a button on the site; `wowlab sync apply` on your PC shows the change, asks you, and applies it through `guard` | M | PR #895, security-reviewed, in CI; buttons live after M26-09 (M26-27) |
-| [ ] | M26-19 | Copy commands in PowerShell form, with a switch | S | PR #893, reviewed, in CI |
+| [x] | M26-19 | Copy commands in PowerShell form, with a switch | S | merged #893 |
 | [ ] | M26-27 | Apply on my PC buttons go live with sign-in | XS | waits on M26-09 |
 | [ ] | M26-26 | `char twink` works from cached tables, so the twink panel gets synced data | S | ready after M26-11 |
 | [ ] | M26-24 | `char show` syncs for characters wearing crafted gear (yours does) | S | ready after M26-11 |
 | [ ] | M26-23 | A real recorded Blizzard reply for the lookup tests | S | waits on your Blizzard keys |
 
-**Known limit:** lookup readiness covers only an Undead warlock at levels 19 and 29, because the repo holds only cut-down item tables. Covering every class needs a full recording of five game tables (about 6 MB). It is not ticketed. Say if you want it.
+**Known limit:** lookup readiness covers only an Undead warlock at levels 19 and 29, because the repo holds only cut-down item tables. Covering every class needs a full recording of five game tables (about 6 MB). That is M26-31, filed for before the public announcement.
 
 ### C. What makes players stay
 
@@ -148,9 +148,12 @@ These are not ticketed. They come from ADR-0050's 90-day plan, `docs/handoffs/M2
      - M25-58: item names show on the character page.
    - **Still open, undecided:** M22-19, share strings. It is a CLI reader as much as a UI feature, so it can stay as is.
 2. **Decided 2026-12-14:** M16-32, M16-33, M16-46 and M16-47 are closed. The README (M25-51) and ADR-0050's announcement replace them. The older owner checks (M19-07, M20-06, M21-O2, M22-O1 and M24-O1) close when M25-O1 does.
-3. **The background companion first, or sign-in first?** Sign-in (M26-09) is smaller and unlocks everything on the site. The companion is what makes recaps automatic. **Recommendation:** sign-in first, as soon as your Blizzard client exists, and the companion right after.
-4. **Lookup readiness for every class?** It needs a one-off full recording of five game tables. Worth it before a public announcement, not before.
-5. **When to announce.** ADR-0050's kill rule starts its clock at the announcement: fewer than 20 weekly syncing players 30 days after it stops the web build. Don't announce until the loop (section 3A) works end to end, including the companion.
+3. **Decided 2026-12-14 ("I accept all of your recommendations"):** sign-in (M26-09) comes first, as soon as your Blizzard client exists, and the companion right after.
+   - Sign-in can't start until then, so the Windows CI fix (M26-29) starts now.
+   - The companion itself (M26-30) follows it, built and tested against the local tools without needing the live site.
+4. **Decided 2026-12-14:** lookup readiness for every class (M26-31) is filed, and runs before the public announcement, not now.
+5. **Decided 2026-12-14:** no announcement until the loop in section 3A works end to end, including the companion.
+6. **Decided 2026-12-14:** M22-19, share strings, stays open as it is.
 
 ---
 
@@ -173,7 +176,7 @@ From `docs/handoffs/M26-web-companion.md`.
 
 ## 6. Rough effort to a working loop
 
-- **Already built and in CI:** M26-11, M26-16, M26-19, M26-25. They merge over the next few hours, with no more agent work expected.
+- **Already built and in CI:** M26-11 and M26-16. They merge over the next few hours, with no more agent work expected. M26-19 and M26-25 have merged.
 - **Once your Blizzard client exists:** M26-09 and M26-27, about 1.5 agent-days. After that, the site shows your real matches.
 - **The companion:** Windows green, then the tray app, about 4 to 6 agent-days.
 - **Smaller ready tickets** that can run any time: M26-24, M26-26, M26-28, M25-62T/62 and M25-65, about 2 to 3 agent-days in parallel.
