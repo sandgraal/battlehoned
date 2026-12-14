@@ -322,10 +322,13 @@ def test_reports_are_split_by_the_size_the_site_measures(
     site's `jsonb` text (`syncpacket.body_bytes`), which is the larger.
 
     The bound is lowered to a tenth (M26-32): the split re-measures a growing
-    packet, so the real 900 KiB took 16 s; the rule graded is the same at any
-    bound, and the test reads the bound back from the module."""
+    packet, so the real 900 KiB took 16 s. The report is the smaller
+    `char-spells` one, so several fit in a packet and the gap between the
+    bytes sent and the jsonb text (about 10%) decides where the split falls:
+    a `packets_of` blind to `body_bytes` fails here. The test reads the bound
+    back from the module."""
     monkeypatch.setattr(sync, "MAX_PACKET_BYTES", 90 * 1024)
-    big = report("char-binds")
+    big = report("char-spells")
     size = syncpacket.body_bytes(big.model_dump(mode="json"))
     many = (sync.MAX_PACKET_BYTES // size) + 2
     items: list[syncpacket.SyncItem] = [big] * many
