@@ -3233,6 +3233,24 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
   `scripts/lab_capture.py`, plus, for sv-merge, a
   `## SavedVariablesPerCharacter` file from two characters that holds no
   other player's names (or `WowLab.lua` itself).
+- **Addon errors and resource use** (M25-23, ADR-0047; still schema 5, two
+  new sections in `Diagnostics.lua`, so every older record reads as
+  before): `errors` (on by default) keeps the Lua errors the client's error
+  handler sees, through a handler chained before the one in place (the one
+  it replaced is always called with the same arguments): each distinct
+  message and stack once, with a count and the time first and last seen,
+  and the addon folder it names; at most 200, a message cut at 2048 bytes
+  and a stack at 4096. `resources` (off by default) samples each loaded
+  addon's memory, and CPU only where the `scriptProfile` setting is already
+  on, at most once a minute out of combat, the last 60 samples of the
+  session. `/wowlab errors on|off|clear` and `/wowlab resources on|off`
+  switch them; `/wowlab skip errors` and `/wowlab skip resources` drop the
+  records like any section. `labaddon.Errors` and `labaddon.Resources` read
+  them; `wowlab addons errors` groups the errors per addon across the
+  characters, with the file and line, and `wowlab addons usage` ranks the
+  addons by memory at the newest sample, both shown on the Addons page.
+  Graded on constructed records until the owner's run (M25-O1); the field
+  list is in `lab/addon/README.md`.
 
 ### 13.2 customization-sandbox (data-only)
 
