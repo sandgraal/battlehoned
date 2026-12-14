@@ -1646,7 +1646,7 @@ def _confirm(question: str, yes: bool) -> None:
     if answers is not None:
         answers.append(answered)
     if refusal is not None:
-        _note(refusal)
+        _note("{}", refusal)
         raise typer.Exit(EXIT_REFUSED)
     if not agreed:
         _note(CONFIRM_DECLINED)

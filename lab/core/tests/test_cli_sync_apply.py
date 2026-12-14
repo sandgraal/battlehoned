@@ -24,6 +24,7 @@ import json
 import shutil
 import socket
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -530,32 +531,36 @@ def test_a_write_that_rolled_back_stays_waiting(
     assert "1 left waiting" in done.stdout
 
 
+def _queued_ahead() -> dict[str, Any]:
+    """A plan queued two hours ahead of this run's own clock, read when the
+    test runs (never at collection, which can be long before), so it stays
+    far past `syncplan.SKEW` however slow the suite is (constructed)."""
+    ahead = datetime.now(UTC) + timedelta(hours=2)
+    return proposal_plan(
+        created_at=ahead.isoformat(), expires_at=(ahead + timedelta(hours=1)).isoformat()
+    )
+
+
 @pytest.mark.parametrize(
-    ("label", "plan", "said"),
+    ("label", "make", "said"),
     [
         (
             "constructed-raw-bytes",
-            make_plan("file", {"path": "WTF/Config.wtf", "bytes": "AAAA"}),
+            lambda: make_plan("file", {"path": "WTF/Config.wtf", "bytes": "AAAA"}),
             "a newer wowlab may",
         ),
-        ("constructed-version-2", proposal_plan(schema_version=2), "update wowlab"),
-        (
-            "constructed-clock-behind",
-            proposal_plan(
-                created_at=_stamp(timedelta(minutes=10)), expires_at=_stamp(timedelta(hours=23))
-            ),
-            "clock may be wrong",
-        ),
+        ("constructed-version-2", lambda: proposal_plan(schema_version=2), "update wowlab"),
+        ("constructed-clock-behind", _queued_ahead, "clock may be wrong"),
     ],
     ids=lambda v: v if isinstance(v, str) else "",
 )
 def test_constructed_refusals_of_this_computer_leave_the_plan_waiting(
-    site: Site, flavor: Path, label: str, plan: dict[str, Any], said: str
+    site: Site, flavor: Path, label: str, make: Callable[[], dict[str, Any]], said: str
 ) -> None:
     """Only the player's no declines a plan: one refused for this computer's
     clock or wowlab version is left waiting, and never applied."""
     before = tree(flavor)
-    site.plans = [plan]
+    site.plans = [make()]
     done = run("sync", "apply", input="y\n")
     assert done.exit_code == 0, (done.stdout, done.stderr)
     assert said in done.stdout
