@@ -5,6 +5,8 @@ import {
   crashesView,
   flavorView,
   formatKib,
+  addonBackupStem,
+  flavorSlug,
   hasUnsafe,
   profileSlug,
   REFUSED_UNSAFE,
@@ -108,6 +110,33 @@ describe("reportKey, fromItem and groupReports", () => {
 });
 
 describe("local commands", () => {
+  it("name backups by game folder, so two folders on one page never share a name", () => {
+    const one = flavorView(forever, NOW);
+    const two = flavorView(beta, NOW);
+    const names = [one, two].flatMap((v) => [
+      ...v.toolbar.map((a) => a.command),
+      ...(v.rows ?? []).flatMap((r) => r.actions.map((a) => a.command)),
+    ]).filter((c) => c.includes("profile save")).map((c) => c.split(" -- ")[1]);
+    // Questie is in both folders, stamped at the same time.
+    expect(names).toContain("addon-forever-Questie-20261214-090807");
+    expect(names).toContain("addon-classic_beta-Questie-20261214-090807");
+    expect(names).toContain("addons-forever-20261214-090807");
+    expect(names).toContain("addons-classic_beta-20261214-090807");
+    expect(new Set(names).size).toBe(names.length);
+    for (const n of names) expect(n?.length).toBeLessThanOrEqual(64);
+  });
+
+  it("keep game-folder slugs apart and backup names within 64 characters", () => {
+    expect(flavorSlug("_forever_")).toBe("forever");
+    expect(flavorSlug("_classic_beta_")).toBe("classic_beta");
+    expect(flavorSlug("a b")).not.toBe(flavorSlug("a_b"));
+    expect(flavorSlug("_a_")).not.toBe(flavorSlug("a"));
+    expect(flavorSlug("x".repeat(40)).length).toBeLessThanOrEqual(16);
+    const stem = addonBackupStem("y".repeat(40), "z".repeat(60));
+    expect(stem.length + 15).toBeLessThanOrEqual(64);
+    expect(addonBackupStem("_f_", "z".repeat(60))).not.toBe(addonBackupStem("_f_", "z".repeat(61)));
+  });
+
   it("quote only what a shell would split or expand", () => {
     expect(shellWord("_forever_")).toBe("_forever_");
     expect(shellWord("--character=1/Sandgraal-Rizzen")).toBe("--character=1/Sandgraal-Rizzen");
@@ -207,7 +236,7 @@ describe("the table", () => {
       "uv run wowlab addons disable --character=1/Sandgraal-Rizzen --flavor=_forever_ -- Questie",
       "uv run wowlab addons update --flavor=_forever_ -- Questie",
       "uv run wowlab addons pin --flavor=_forever_ -- Questie",
-      "uv run wowlab profile save --subtree=Interface/AddOns/Questie --flavor=_forever_ -- addon-Questie-20261214-090807",
+      "uv run wowlab profile save --subtree=Interface/AddOns/Questie --flavor=_forever_ -- addon-forever-Questie-20261214-090807",
       "uv run wowlab profile list",
     ]);
     expect(row(view, "Questie").actions.every((a) => a.refused === undefined)).toBe(true);
@@ -232,7 +261,7 @@ describe("the table", () => {
       { path: "WTF/Account/A/SavedVariables/Other.lua", addon: "Other" },
     ]);
     expect(both?.command).toBe(
-      "uv run wowlab profile save --subtree=Interface/AddOns/Pawn --subtree=WTF/Account/A/SavedVariables/Pawn.lua --flavor=_x_ -- addon-Pawn-20261214-090807",
+      "uv run wowlab profile save --subtree=Interface/AddOns/Pawn --subtree=WTF/Account/A/SavedVariables/Pawn.lua --flavor=_x_ -- addon-x-Pawn-20261214-090807",
     );
     const held = saved([{ path: "WTF/Account/<ACCOUNT>/SavedVariables/Pawn.lua", addon: "pawn" }]);
     expect(held?.command).not.toContain("<ACCOUNT>");
@@ -249,7 +278,7 @@ describe("the table", () => {
       "uv run wowlab addons update --all --flavor=_forever_",
       "uv run wowlab addons updates --all --flavor=_forever_",
       "uv run wowlab addons scan --flavor=_forever_",
-      "uv run wowlab profile save --preset=addons --flavor=_forever_ -- addons-20261214-090807",
+      "uv run wowlab profile save --preset=addons --flavor=_forever_ -- addons-forever-20261214-090807",
       "uv run wowlab profile list",
     ]);
   });
@@ -411,6 +440,22 @@ describe("updates", () => {
 });
 
 describe("errors, resource use and crashes", () => {
+  it("show the errors when the usage report is missing, and the usage when the errors are", () => {
+    const noUsage = runtimeView({ ...forever, usage: null });
+    expect(noUsage.usageError).toBe("No addons usage report was synced for this game folder.");
+    expect(noUsage.errorsError).toBeNull();
+    expect(noUsage.groups.map((g) => g.count)).toEqual([6, 2, 1]);
+    expect(flavorView({ ...forever, usage: null }, NOW).counts.errors).toBe(9);
+
+    const noErrors = runtimeView({ ...forever, errors: null });
+    expect(noErrors.errorsError).toBe("No addons errors report was synced for this game folder.");
+    expect(noErrors.usageError).toBeNull();
+    expect(noErrors.groups).toEqual([]);
+    expect(noErrors.errorsSaid).toBeNull();
+    expect(noErrors.usage.map((u) => u.name)).toEqual(["Details", "WeakAuras", "WowLab"]);
+    expect(flavorView({ ...forever, errors: null }, NOW).counts.errors).toBe(0);
+  });
+
   it("group the kept errors by addon with where they came from", () => {
     const view = runtimeView(forever);
     expect(view.groups.map((g) => [g.name, g.count])).toEqual([

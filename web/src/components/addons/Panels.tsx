@@ -115,11 +115,15 @@ export function UpdatesBlock({ updates }: { updates: UpdateView[] | null }) {
 
 /** Errors and resource use: what the lab-addon kept (M25-23). */
 export function RuntimeBlock({ runtime }: { runtime: RuntimeView }) {
-  if (runtime.error) return <p className={styles.error}>{runtime.error}</p>;
   return (
     <div className="grid-2" data-testid="runtime">
       <div className={styles.sub}>
         <h4>Errors by addon</h4>
+        {runtime.errorsError ? (
+          <p className={styles.error} data-testid="errors-missing">
+            {runtime.errorsError}
+          </p>
+        ) : null}
         {runtime.errorsSaid ? <p className="muted">{runtime.errorsSaid}</p> : null}
         <ul className={styles.errorGroups}>
           {runtime.groups.map((g) => (
@@ -155,9 +159,15 @@ export function RuntimeBlock({ runtime }: { runtime: RuntimeView }) {
       </div>
       <div className={styles.sub}>
         <h4>Heaviest addons</h4>
-        <p className="small muted" data-testid="usage-said">
-          {runtime.usageSaid}
-        </p>
+        {runtime.usageError ? (
+          <p className={styles.error} data-testid="usage-missing">
+            {runtime.usageError}
+          </p>
+        ) : (
+          <p className="small muted" data-testid="usage-said">
+            {runtime.usageSaid}
+          </p>
+        )}
         <ul className={styles.usage}>
           {runtime.usage.map((u) => (
             <li key={u.name} data-testid="usage-row">

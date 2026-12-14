@@ -559,6 +559,33 @@ export function profileSlug(name: string): string {
   return `${slug.slice(0, 33)}-${shortHash(name).slice(0, 6)}`;
 }
 
+/**
+ * A game folder as a backup name may hold it: `_forever_` → `forever`. One
+ * render stamps every folder's backups with the same time, so the folder is
+ * in the name. Only a folder spelled `_<slug>_` (16 at most) maps to its bare
+ * slug; any other gets a 6-digit hash of the exact name, so two folders never
+ * share one.
+ */
+export function flavorSlug(flavor: string): string {
+  const slug = flavor.replace(/[^A-Za-z0-9._-]/g, "_").replace(/^[_.-]+|[_.-]+$/g, "");
+  // Only the usual `_name_` spelling maps to its bare name; any other gets the hash.
+  if (slug && flavor === `_${slug}_` && /^[A-Za-z0-9]/.test(slug) && slug.length <= 16) return slug;
+  return `${slug.slice(0, 9) || "game"}-${shortHash(flavor).slice(0, 6)}`;
+}
+
+/**
+ * `addon-<game folder>-<addon>-`, the start of one addon's backup name. A
+ * profile name holds 64 characters at most, and the stamp takes 15 of them,
+ * so a long addon slug is cut and tagged with a hash of the exact name.
+ */
+export function addonBackupStem(flavor: string, name: string): string {
+  const f = flavorSlug(flavor);
+  const room = 64 - "addon-".length - f.length - 2 - 15;
+  let p = profileSlug(name);
+  if (p.length > room) p = `${p.slice(0, room - 7)}-${shortHash(name).slice(0, 6)}`;
+  return `addon-${f}-${p}-`;
+}
+
 /** YYYYMMDD-HHMMSS, as the local page stamps a backup's name; here in UTC. */
 export function backupStamp(now: Date): string {
   return `${now.getUTCFullYear()}${two(now.getUTCMonth() + 1)}${two(now.getUTCDate())}-${two(now.getUTCHours())}${two(now.getUTCMinutes())}${two(now.getUTCSeconds())}`;
@@ -615,7 +642,7 @@ function rowActions(addon: CheckedAddon, lab: boolean, update: UpdateView | null
       note: "Asks only when you run it. Nothing is downloaded or installed. If its TOC names no repository, add --repo OWNER/NAME.",
     });
   }
-  const stem = `addon-${profileSlug(name)}-`;
+  const stem = addonBackupStem(ctx.flavor, name);
   // Its folder and every saved-data file `sv list` finds for it, as the
   // local page's backup takes them (never the game's backup copies).
   const files = (ctx.saved ?? []).filter(
@@ -1010,7 +1037,10 @@ export interface UsageItem {
 }
 
 export interface RuntimeView {
-  error: string | null;
+  /** Why the errors half has nothing to show: its report was not synced. */
+  errorsError: string | null;
+  /** Why the usage half has nothing to show: its report was not synced. */
+  usageError: string | null;
   groups: ErrorGroupView[];
   errorsSaid: string | null;
   handlerNotes: string[];
@@ -1055,21 +1085,13 @@ export function runtimeView(r: FlavorReports): RuntimeView {
   const usage = r.usage?.usage;
   const caveat =
     "Each memory sample may cause a brief stutter (not yet confirmed). scriptProfile costs frame rate while on; turn it off with /console scriptProfile 0 and a /reload.";
-  if (!isObj(errors) || !Array.isArray(errors.groups) || !isObj(usage) || !Array.isArray(usage.addons)) {
-    return {
-      error: "No addons errors or usage report was synced for this game folder.",
-      groups: [],
-      errorsSaid: null,
-      handlerNotes: [],
-      usage: [],
-      usageSaid: "",
-      caveat,
-    };
-  }
-  const groups = objects(errors.groups).map(groupView);
-  const records = objects(errors.records);
+  // Each half stands alone: a report missing on one side never hides the other.
+  const errorsOk = isObj(errors) && Array.isArray(errors.groups);
+  const usageOk = isObj(usage) && Array.isArray(usage.addons);
+  const groups = errorsOk ? objects(errors.groups).map(groupView) : [];
+  const records = errorsOk ? objects(errors.records) : [];
   let errorsSaid: string | null = null;
-  if (!groups.length) {
+  if (errorsOk && !groups.length) {
     errorsSaid = records.some((x) => x.state === "kept")
       ? "No addon errors kept."
       : "No character's saved data holds addon errors yet. wowlab addon install lab updates the WowLab addon; then play, and log out or type /reload.";
@@ -1087,10 +1109,12 @@ export function runtimeView(r: FlavorReports): RuntimeView {
       );
     }
   }
-  const rows = objects(usage.addons);
+  const rows = usageOk ? objects(usage.addons) : [];
   const heaviest = Math.max(1, ...rows.map((row) => num(row.kib) ?? 0));
   let usageSaid: string;
-  if (!rows.length) {
+  if (!usageOk) {
+    usageSaid = "";
+  } else if (!rows.length) {
     usageSaid = usage.on
       ? "Sampling is on; the game writes the samples at the next logout or /reload."
       : "No samples kept. Type /wowlab resources on in the game, play a few minutes out of combat, and log out or type /reload.";
@@ -1106,7 +1130,8 @@ export function runtimeView(r: FlavorReports): RuntimeView {
     usageSaid = `${plural(num(usage.samples) ?? 0, "sample")} on ${visible(str(usage.character) ?? "")}, to ${fromSeconds(usage.last_at)}${cpu}`;
   }
   return {
-    error: null,
+    errorsError: errorsOk ? null : "No addons errors report was synced for this game folder.",
+    usageError: usageOk ? null : "No addons usage report was synced for this game folder.",
     groups,
     errorsSaid,
     handlerNotes,
@@ -1279,13 +1304,13 @@ export function flavorView(r: FlavorReports, now: Date = new Date()): FlavorView
     },
     {
       label: "Save a copy of all addons",
-      ...localCommand("profile", "save", "--preset=addons", opt("flavor", flavor), "--", `addons-${stamp}`),
+      ...localCommand("profile", "save", "--preset=addons", opt("flavor", flavor), "--", `addons-${flavorSlug(flavor)}-${stamp}`),
       note: "Keeps every addon, AddOns.txt and the addons' saved settings in wowlab's own store; never the lab-addon. It reads the game folder only.",
     },
     {
       label: "Restore all addons",
       ...localCommand("profile", "list"),
-      note: `Lists the copies you kept; copies of every addon are named addons-<date>-<time>. Put one back with ${LOCAL_COMMAND} profile apply -- <its name>: it shows the plan first, removes addons installed since the copy and undoes updates since. The game must be closed; wowlab undo reverses it.`,
+      note: `Lists the copies you kept; copies of every addon from this game folder are named addons-${flavorSlug(flavor)}-<date>-<time>. Put one back with ${LOCAL_COMMAND} profile apply -- <its name>: it shows the plan first, removes addons installed since the copy and undoes updates since. The game must be closed; wowlab undo reverses it.`,
     },
   ];
 

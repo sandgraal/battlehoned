@@ -67,7 +67,7 @@ test("gives each change as the exact local command, with a Copy button", async (
     "uv run wowlab addons update --flavor=_forever_ -- Questie",
     "uv run wowlab addons pin --flavor=_forever_ -- Questie",
     expect.stringMatching(
-      /^uv run wowlab profile save --subtree=Interface\/AddOns\/Questie --flavor=_forever_ -- addon-Questie-\d{8}-\d{6}$/,
+      /^uv run wowlab profile save --subtree=Interface\/AddOns\/Questie --flavor=_forever_ -- addon-forever-Questie-\d{8}-\d{6}$/,
     ),
     "uv run wowlab profile list",
   ]);
