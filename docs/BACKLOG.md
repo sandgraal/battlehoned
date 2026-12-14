@@ -1,5 +1,7 @@
 # Backlog
 
+**For the owner, start with [`docs/ROADMAP.md`](ROADMAP.md).** It explains what is left, why each piece exists, what it lets a player do, and which steps or decisions are yours. This file is the agents' spec. The conductor ticks both in the same PR.
+
 Agent-sized tickets. Each is independently reviewable and has a verifiable acceptance criterion. Dependencies are explicit; anything with no unmet dependency can be worked in parallel.
 
 Estimates assume one agent per ticket. `S` = under half a day, `M` = about a day, `L` = multiple days.
@@ -5184,7 +5186,7 @@ Read-only scan of every installed addon's files (no Lua run, L3; a tokenizer, no
 
 **Acceptance:** labelled constructed addon folders for each flag, and a run over the repository's real addon fixtures with no crash. Reviewed also by `domain-reviewer` and `security-reviewer`.
 
-## [ ] M25-23 — Addon errors and resource use, recorded by the lab-addon (ADR-0047)
+## [x] M25-23 — Addon errors and resource use, recorded by the lab-addon (ADR-0047)
 **Size:** M · **Depends on:** M25-11
 
 The lab-addon records Lua errors (message, stack, addon, count, first and last seen, through the client's own error handler, chained so other handlers such as BugSack still see them) and, with the switch on, per-addon memory (`GetAddOnMemoryUsage`) and CPU where the `scriptProfile` CVar is on (`GetAddOnCPUUsage`), sampled out of combat. Each record is its own `/wowlab` switch. The Lab reads them; the Addons page groups errors per addon with file and line, and ranks heavy addons.
@@ -5501,7 +5503,7 @@ Readers (`char pvp`, `crew matches`, the mcp crew tools) open the crew database 
 
 **Acceptance:** tests that a reader leaves an older database byte for byte unchanged and says why. Reviewed also by `security-reviewer`.
 
-## [ ] M25-66 — Split the constructed L1 sweeps into command groups
+## [x] M25-66 — Split the constructed L1 sweeps into command groups
 **Size:** S · **Depends on:** — · **Sources:** #846 review
 
 The two constructed sweeps in `test_l1_sweep_live.py` run every read command in one test and grow with each command (265–454 s, hence #846's 1200 s guard). Split them into a few groups that each hash the tree before and after and run in parallel, plus one small test that every leaf command is in some group. Drop the #846 timeout overrides.
@@ -5538,7 +5540,7 @@ A lab-addon schema bump records each spellbook tab's name (`GetSpellBookSkillLin
 
 **Acceptance:** apply round-trips on the real WTF fixtures (L4); refusal while the client runs; undo restores every file byte for byte; a UI test for the Confirm step. Reviewed also by `security-reviewer` and `domain-reviewer`.
 
-## [ ] M25-71 — `addons list` back under its performance budget
+## [x] M25-71 — `addons list` back under its performance budget
 **Size:** XS · **Depends on:** — · **Sources:** perf-nightly runs since 2026-12-08
 
 The nightly performance budget has failed since 2026-12-08: `addons-list` ran at ratio 3.32 against a 3.0 limit. Bisected to M25-21's `Layout.addon_sizes` walk. Make the shared file-map matching and link checks cheaper without changing any output.
@@ -5626,7 +5628,7 @@ Opened 2026-12-13 by owner decision in session ("build as much new stuff as you 
 - **Sweep:** the L1 sweep group entry.
 - **Review:** reviewed also by `domain-reviewer`.
 
-## [ ] M26-07 — `wowlab sync`: invite login, opt-in scopes, and the sync log
+## [x] M26-07 — `wowlab sync`: invite login, opt-in scopes, and the sync log
 **Size:** M · **Depends on:** M26-05, M26-06
 
 **Login:** `wowlab sync login` takes a one-time invite code from the site and keeps the device token it gets back under the user data directory, never in the install. This is the quiet-launch login. Battle.net sign-in (M26-09) replaces it for new players.
@@ -5665,7 +5667,7 @@ Opened 2026-12-13 by owner decision in session ("build as much new stuff as you 
 - **Review:** reviewed also by `security-reviewer`.
 - **Owner:** registers the Battle.net client and sets its secret in Vercel.
 
-## [ ] M26-10 — Bracket readiness on the site
+## [x] M26-10 — Bracket readiness on the site
 **Size:** M · **Depends on:** M26-04, M26-05
 
 `char twink` on the web: for each slot, the gap to the bracket's best, where to get the item, and its level or quest gate, with ForeverTwinking links. It is built from the gear in a synced packet, or from a lookup with Blizzard's API (cached 30 days, with the fetch time shown).
@@ -5725,7 +5727,7 @@ Each panel says when its report was synced. Built on fixture reports produced by
 
 **Acceptance:** Playwright on fixtures.
 
-## [ ] M26-15 — Web parity: practice, history and economy
+## [x] M26-15 — Web parity: practice, history and economy
 **Size:** M · **Depends on:** M26-04, M26-11
 
 **What it shows:**
@@ -5789,7 +5791,7 @@ Each panel says when its report was synced. Built on fixture reports produced by
 
 **Acceptance:** the existing hostile-text tests pass on both pages.
 
-## [ ] M26-22 — Readiness for a looked-up character
+## [x] M26-22 — Readiness for a looked-up character
 **Size:** M · **Depends on:** M26-10 · **Sources:** M26-10 code review; ADR-0050 decision 4
 
 **What:** ADR-0050 decision 4 says a lookup shows the bracket readiness view. Today a looked-up character shows its gear but no readiness, because the site has none of the twink tables that pick a bracket's best items. Publish the bracket best-item tables the local `char twink` uses as data the site can read. They are generated by the local tool from game tables (build-keyed, L5) and must carry no extracted assets. Then build readiness from a lookup's gear.
@@ -5830,3 +5832,14 @@ Each panel says when its report was synced. Built on fixture reports produced by
 **What:** `planSetup()` in `web/src/lib/plans.ts` returns `off` until a player session exists, so the Apply on my PC buttons are hidden. Once Battle.net sign-in lands, wire `planSetup` to the session, and give the queueing path a Playwright test against a local Supabase or a mocked client.
 
 **Acceptance:** the buttons show when signed in and queue a plan, a test covers that path, and they stay hidden when signed out.
+
+## [ ] M26-28 — A per-player storage bound and rate limit for sync
+**Size:** S · **Depends on:** M26-25 · **Sources:** M26-25 code review, M26-11 security review
+
+**What:** `sync_ingest` caps characters (M26-25), but not matches, match opponents or sync log rows. The M26-25 code review's probe added 2,000 matches to one character in 10 calls.
+- Add a per-player bound on stored matches, or on total bytes.
+- Add a per-device rate limit that still lets a first sync send its backlog in back-to-back packets of up to 200 items, for example a burst allowance.
+- Close the race in the character cap in both `sync_ingest` and `sync_reports` with a `for update` lock on the player row.
+- Fix `20261214130000_reports.sql`'s stale note that `sync_ingest` has no character cap.
+
+**Acceptance:** migration tests for the bound, the rate limit, a first-sync backlog passing, and the race closed.
