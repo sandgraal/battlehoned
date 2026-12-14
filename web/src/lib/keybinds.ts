@@ -315,6 +315,15 @@ function byDrawing(a: KeyRow, b: KeyRow): number {
   return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
 }
 
+/** The reports' own name for the character, "<realm folder>/<character folder>" ("1/Sandgraal-Rizzen"), raw; null when none says. */
+export function characterSpec(...reports: unknown[]): string | null {
+  for (const r of reports) {
+    const c = str(rec(r).character);
+    if (c) return c;
+  }
+  return null;
+}
+
 /** The character folder the reports are of ("Sandgraal-Rizzen"), from "1/Sandgraal-Rizzen"; null when none says. */
 export function characterFolder(...reports: unknown[]): string | null {
   for (const r of reports) {

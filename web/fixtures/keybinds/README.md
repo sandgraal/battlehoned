@@ -37,8 +37,8 @@ ones the CLI prints. The texts of the findings follow the wording of
 
 ## `hostile/`: rows of the demo character `constructed-hostile-text`
 
-`"a‮b\u0007\r\nc d"` (a right-to-left override, a bell, a carriage return,
-a line feed) in a key's spell (`SPELL …`), a key name, a key `SHIFT-‮`,
+the text `a`, U+202E, `b`, U+0007, U+000D, U+000A, `c d` (a right-to-left
+override, a bell, a carriage return, a line feed) in a key's spell (`SPELL …`), a key name, a key `SHIFT-` followed by U+202E,
 a macro's name and a line of its body. The page must show each as a visible
 code, never copy it, and never offer it for an edit. The files are written
 with ASCII escapes, so no raw control or format character is in the

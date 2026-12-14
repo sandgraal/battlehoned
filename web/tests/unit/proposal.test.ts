@@ -8,10 +8,13 @@ import coachRow from "../../fixtures/keybinds/constructed/binds-coach.json";
 import bindsRow from "../../fixtures/keybinds/constructed/binds-list.json";
 import checkRow from "../../fixtures/keybinds/constructed/macros-check.json";
 import macrosRow from "../../fixtures/keybinds/constructed/macros-list.json";
+import m11Coach from "../../fixtures/reports/binds-coach.json";
+import m11Binds from "../../fixtures/reports/binds-list.json";
 import { characterFolder, coachView, keyRows, macroViews, unusedView } from "@/lib/keybinds";
 import {
   applyCommands,
   changeProblem,
+  copyKeys,
   proposalDocument,
   proposalFileName,
   proposalProblems,
@@ -188,12 +191,60 @@ describe("the proposal file", () => {
     for (const b of bad) expect(validate(b, schema as Schema), JSON.stringify(b)).not.toEqual([]);
   });
 
-  it("picks the command that applies it", () => {
-    expect(applyCommands(SCENARIOS["swap-keys.toml"]?.() ?? [], "f.toml")).toEqual({
-      check: "wowlab char proposal --file f.toml",
-      apply: "wowlab binds coach --apply f.toml",
+  it("picks the command that applies it, naming the character", () => {
+    expect(applyCommands(SCENARIOS["swap-keys.toml"]?.() ?? [], "f.toml", "1/Sandgraal-Rizzen")).toEqual({
+      check: "wowlab char proposal --file f.toml --character 1/Sandgraal-Rizzen",
+      apply: "wowlab binds coach --apply f.toml --character 1/Sandgraal-Rizzen",
     });
-    expect(applyCommands(SCENARIOS["macros.toml"]?.() ?? [], "f.toml").apply).toBe("wowlab macros fix --apply f.toml");
+    expect(applyCommands(SCENARIOS["macros.toml"]?.() ?? [], "f.toml", "1/Sandgraal-Rizzen")?.apply).toBe(
+      "wowlab macros fix --apply f.toml --character 1/Sandgraal-Rizzen",
+    );
+    expect(applyCommands([], "f.toml", "Some Realm/Zoë")?.check).toBe("wowlab char proposal --file f.toml --character 'Some Realm/Zoë'");
+    for (const bad of [null, "", "a\u202eb", "a'b", "-x", 'a"b']) expect(applyCommands([], "f.toml", bad)).toBeNull();
+  });
+});
+
+describe("copying another character's keys", () => {
+  const mine = new Map<string, { command: string | null }>([
+    ["Q", { command: "MULTIACTIONBAR1BUTTON1" }],
+    ["E", { command: "MULTIACTIONBAR1BUTTON3" }],
+    ["BUTTON4", { command: "SPELL Fear" }],
+    ["1", { command: "ACTIONBUTTON1" }],
+  ]);
+  mine.set("SPACE", { command: "JUMP" });
+
+  it("binds each key they name to their command, and leaves the rest", () => {
+    const r = copyKeys([], mine, [
+      { key: "Q", action: "MULTIACTIONBAR1BUTTON3" }, // changed
+      { key: "E", action: "MULTIACTIONBAR1BUTTON3" }, // already so
+      { key: "BUTTON4", action: "JUMP" }, // a spell bound straight here: kept
+      { key: "G", action: "QUESTIE_TOGGLE" }, // a command this character has no key for: left
+      { key: "H", action: "SPELL Fear" }, // bound straight to a spell there: left
+      { key: "1", action: "NONE" }, // cleared there: unbound here
+      { key: "q", action: "JUMP" }, // not a key name a proposal may name: left
+      { key: "T", action: "ACTIONBUTTON9" }, // an action button: every character has it
+    ]);
+    expect(r.changes).toEqual([
+      { op: "bind", key: "Q", command: "MULTIACTIONBAR1BUTTON3" },
+      { op: "unbind", key: "1" },
+      { op: "bind", key: "T", command: "ACTIONBUTTON9" },
+    ]);
+    expect([r.made, r.left, r.kept]).toEqual([3, 3, 1]);
+  });
+
+  it("copies the constructed layout onto the real one as a proposal the schema accepts", () => {
+    const realBinds = readReport("binds list", m11Binds.body) as ReportBodies["binds list"];
+    const realCoach = readReport("binds coach", m11Coach.body) as ReportBodies["binds coach"];
+    const real = keyRows(realBinds, realCoach);
+    const r = copyKeys([], real, binds.bindings);
+    expect(r.made).toBeGreaterThan(0);
+    // Key 1 holds Corruption there through the default ACTIONBUTTON1; the file names it here.
+    expect(r.changes).toContainEqual({ op: "bind", key: "SHIFT-1", command: "MULTIACTIONBAR2BUTTON1" });
+    // Movement is no command the real reports put on a key: left.
+    expect(r.changes.some((c) => "key" in c && c.key === "W")).toBe(false);
+    const folder = "Sandgraal-Rizzen";
+    expect(validate(proposalDocument(folder, r.changes), schema as Schema)).toEqual([]);
+    expect(proposalProblems(folder, r.changes)).toEqual([]);
   });
 });
 

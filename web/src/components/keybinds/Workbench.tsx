@@ -25,6 +25,7 @@ import {
 import {
   applyCommands,
   changeWords,
+  copyKeys,
   effectiveCommand,
   keyChange,
   proposalDocument,
@@ -37,12 +38,17 @@ import {
   type Change,
   type Scope,
 } from "@/lib/proposal";
+import type { KeySource } from "@/lib/characters";
 import type { PageKind } from "@/lib/reports";
 import { visible, visibleLines } from "@/lib/safetext";
 
 export interface WorkbenchProps {
   /** The character folder a proposal names; null when no report says. */
   character: string | null;
+  /** The reports' `<realm folder>/<character folder>`, for the commands' `--character`. */
+  characterSpec: string | null;
+  /** The player's other characters with a synced bindings file, to copy keys from. */
+  sources: KeySource[];
   keys: KeyRow[] | null;
   bindNotes: string[];
   macros: MacroView[] | null;
@@ -65,10 +71,10 @@ export function Workbench(props: WorkbenchProps) {
   return (
     <>
       <ReportPanel id="keys" title="Keys" kind="binds list" synced={synced("binds list")} unreadable={bad("binds list")}>
-        {props.keys ? <KeyMap rows={rows} notes={props.bindNotes} sheetHref={props.sheetHref} changes={changes} setChanges={setChanges} /> : null}
+        {props.keys ? <KeyMap rows={rows} notes={props.bindNotes} sheetHref={props.sheetHref} sources={props.sources} changes={changes} setChanges={setChanges} /> : null}
       </ReportPanel>
 
-      <ChangesPanel character={props.character} changes={changes} setChanges={setChanges} />
+      <ChangesPanel character={props.character} characterSpec={props.characterSpec} changes={changes} setChanges={setChanges} />
 
       <ReportPanel id="coach" title="What the coach found" kind="binds coach" synced={synced("binds coach")} unreadable={bad("binds coach")}>
         {props.coach ? <Coach view={props.coach} changes={changes} setChanges={setChanges} /> : null}
@@ -100,7 +106,14 @@ type Edit = { changes: Change[]; setChanges: (c: Change[]) => void };
 
 // ─── the keyboard map ────────────────────────────────────────────────────────
 
-function KeyMap({ rows, notes, sheetHref, changes, setChanges }: { rows: Map<string, KeyRow>; notes: string[]; sheetHref: string } & Edit) {
+function KeyMap({
+  rows,
+  notes,
+  sheetHref,
+  sources,
+  changes,
+  setChanges,
+}: { rows: Map<string, KeyRow>; notes: string[]; sheetHref: string; sources: KeySource[] } & Edit) {
   const [layer, setLayer] = useState<LayerId>("none");
   const [selected, setSelected] = useState<string | null>(null);
   const [swapFrom, setSwapFrom] = useState<string | null>(null);
@@ -253,6 +266,8 @@ function KeyMap({ rows, notes, sheetHref, changes, setChanges }: { rows: Map<str
           </ul>
         </div>
       ) : null}
+
+      <CopyKeys rows={rows} sources={sources} changes={changes} setChanges={setChanges} />
 
       <p className="small muted">
         <a href={sheetHref} data-testid="sheet-link">
@@ -902,12 +917,17 @@ function Unused({ view, changes, setChanges }: { view: UnusedView } & Edit) {
 
 // ─── your changes and the proposal file ──────────────────────────────────────
 
-function ChangesPanel({ character, changes, setChanges }: { character: string | null } & Edit) {
+function ChangesPanel({
+  character,
+  characterSpec,
+  changes,
+  setChanges,
+}: { character: string | null; characterSpec: string | null } & Edit) {
   const problems = proposalProblems(character, changes);
   const ready = changes.length > 0 && problems.length === 0 && character !== null;
   const text = ready && character ? proposalToml(proposalDocument(character, changes)) : "";
   const file = character ? proposalFileName(character) : "character-keybinds.toml";
-  const commands = applyCommands(changes, file);
+  const commands = applyCommands(changes, file, characterSpec);
 
   function download() {
     const blob = new Blob([text], { type: "application/toml" });
@@ -993,6 +1013,8 @@ function ChangesPanel({ character, changes, setChanges }: { character: string | 
               </span>
             </span>
           </div>
+          {commands ? (
+            <>
           <p className="small">Then, in a terminal on your computer, with the game closed:</p>
           <ol className="proposal-steps small">
             <li>
@@ -1005,6 +1027,13 @@ function ChangesPanel({ character, changes, setChanges }: { character: string | 
             </li>
           </ol>
           <p className="small muted">From a source checkout, put <code>uv run</code> before each command.</p>
+            </>
+          ) : (
+            <p className="small warn" data-testid="commands-none">
+              The reports name this character in a way a command cannot carry: apply the file with wowlab binds coach
+              --apply and pick the character with --character.
+            </p>
+          )}
           <details>
             <summary className="small">The file</summary>
             <pre className="mono proposal-text" data-testid="proposal-text">
@@ -1014,5 +1043,67 @@ function ChangesPanel({ character, changes, setChanges }: { character: string | 
         </div>
       ) : null}
     </section>
+  );
+}
+
+// ─── copy the keys of another character ──────────────────────────────────────
+
+function CopyKeys({ rows, sources, changes, setChanges }: { rows: Map<string, KeyRow>; sources: KeySource[] } & Edit) {
+  const [from, setFrom] = useState(sources[0]?.id ?? "");
+  const [said, setSaid] = useState("");
+  if (!sources.length) return null;
+  const label = (s: KeySource) => `${visible(s.folder)} (${visible(s.id)})`;
+  return (
+    <div className="kb-copy" data-testid="copy-keys">
+      <h3>Copy the keys of another character</h3>
+      <p className="muted small">
+        Each key their bindings file names goes to the same command here, as changes you can check. Keys that run a spell,
+        item, macro or click bound straight to them are left alone, and so are their keys for commands this character has
+        no key for.
+      </p>
+      <div className="kb-actions">
+        <label className="kb-bind">
+          <span>From</span>
+          <select
+            value={from}
+            data-testid="copy-from"
+            onChange={(e) => {
+              setFrom(e.target.value);
+            }}
+          >
+            {sources.map((s) => (
+              <option key={s.id} value={s.id}>
+                {label(s)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          className="button button-ghost button-small"
+          data-testid="copy-keys-go"
+          onClick={() => {
+            const source = sources.find((s) => s.id === from);
+            if (!source) return;
+            const r = copyKeys(changes, rows, source.bindings);
+            setChanges(r.changes);
+            const name = label(source);
+            let text = r.made
+              ? `Copied ${words(r.made, "key change")} from ${name} into Your changes.`
+              : `Nothing to copy: these keys are already ${name}'s.`;
+            if (r.left) text += ` ${words(r.left, "key")} of theirs left as it is here: this character has no key for its command.`;
+            if (r.kept) text += ` ${words(r.kept, "key")} here runs a spell, item, macro or click bound to it and was left alone.`;
+            setSaid(text);
+          }}
+        >
+          Copy their keys
+        </button>
+      </div>
+      {said ? (
+        <p className="small" role="status" data-testid="copy-said">
+          {said}
+        </p>
+      ) : null}
+    </div>
   );
 }

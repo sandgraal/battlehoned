@@ -6,8 +6,8 @@ import { classStyle } from "@/components/character/Banner";
 import { SignedOut } from "@/components/character/SignedOut";
 import { Workbench } from "@/components/keybinds/Workbench";
 import { attempt, banner } from "@/lib/character";
-import { getCharacter, isDemo } from "@/lib/characters";
-import { characterFolder, coachView, keyRows, macroCheckView, macroViews, unusedView } from "@/lib/keybinds";
+import { getCharacter, getKeySources, isDemo } from "@/lib/characters";
+import { characterFolder, characterSpec, coachView, keyRows, macroCheckView, macroViews, unusedView } from "@/lib/keybinds";
 import type { PageKind } from "@/lib/reports";
 import { visible } from "@/lib/safetext";
 
@@ -62,6 +62,7 @@ export default async function KeybindsPage({ params }: Props) {
   const unused = view("macros check", () => (check ? unusedView(check) : null));
   const b = view("char gear", () => (gear ? banner(gear) : null));
   const folder = characterFolder(binds, list, coach, check);
+  const sources = await getKeySources(id);
   const name = b ? b.name : folder ? visible(folder) : "This character";
 
   const synced: Partial<Record<PageKind, string | null>> = {};
@@ -98,6 +99,8 @@ export default async function KeybindsPage({ params }: Props) {
       </nav>
       <Workbench
         character={folder}
+        characterSpec={characterSpec(binds, list, coach, check)}
+        sources={sources}
         keys={keys}
         bindNotes={(binds?.notes ?? []).filter((n): n is string => typeof n === "string").map(visible)}
         macros={macros}

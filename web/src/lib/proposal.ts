@@ -208,17 +208,124 @@ export function proposalFileName(character: string): string {
 }
 
 /**
+ * A word as a POSIX shell and PowerShell both read it: as it is when it holds
+ * only letters, digits and `_ . / -`, else in single quotes (a quote inside
+ * doubled for PowerShell is not needed: a character folder never holds one,
+ * and a text that does is refused by `characterArgument`).
+ */
+export function shellWord(text: string): string {
+  return /^[A-Za-z0-9_./-]+$/.test(text) ? text : `'${text}'`;
+}
+
+/**
+ * The `--character` value for the commands: the reports' own
+ * `<realm folder>/<character folder>` ("1/Sandgraal-Rizzen"), which names
+ * one character even when two share a name. Null when it holds a character
+ * that is shown as a code, a quote, or nothing.
+ */
+export function characterArgument(spec: string | null): string | null {
+  if (!spec || !copySafe(spec) || spec.includes("'") || spec.includes('"') || spec.startsWith("-")) return null;
+  return shellWord(spec);
+}
+
+/**
  * The commands that check and apply the file, as the local Keybinds view
  * picks them: `binds coach --apply` when a key changes, `macros fix --apply`
  * when only macros do. Both check the proposal, show the plan and ask before
- * writing; `char proposal --file` only checks.
+ * writing; `char proposal --file` only checks. Each names the character
+ * (`--character`): without it, `char proposal` checks the character whose
+ * lab-addon file was written last. Null when the reports name no character
+ * the commands can carry.
  */
-export function applyCommands(changes: Change[], fileName: string): { check: string; apply: string } {
+export function applyCommands(
+  changes: Change[],
+  fileName: string,
+  characterSpec: string | null,
+): { check: string; apply: string } | null {
+  const who = characterArgument(characterSpec);
+  if (who === null) return null;
   const keys = changes.some((c) => "key" in c);
   return {
-    check: `wowlab char proposal --file ${fileName}`,
-    apply: `wowlab ${keys ? "binds coach" : "macros fix"} --apply ${fileName}`,
+    check: `wowlab char proposal --file ${fileName} --character ${who}`,
+    apply: `wowlab ${keys ? "binds coach" : "macros fix"} --apply ${fileName} --character ${who}`,
   };
+}
+
+// ─── copying another character's keys ───────────────────────────────────────
+
+/** The default UI's action buttons of the main bar and Action Bars 2 to 5: game commands every character has. */
+const GAME_BUTTONS = /^(ACTIONBUTTON|MULTIACTIONBAR[1-4]BUTTON)([1-9]|1[0-2])$/;
+
+/**
+ * What a copy may bind: a command one of this character's keys holds, or an
+ * action button of the default bars (a game command every character's
+ * record lists). An addon's command this character has no key for is not:
+ * the addon may not be loaded here, and the local check would refuse it.
+ */
+export function canCopyCommand(command: string, rows: Map<string, { command: string | null }>): boolean {
+  if (!bindableCommand(command)) return false;
+  if (GAME_BUTTONS.test(command)) return true;
+  for (const r of rows.values()) if (r.command === command) return true;
+  return false;
+}
+
+/** One line of another character's bindings file, as its `binds list` gives it. */
+export interface TheirBinding {
+  key: string;
+  action: string;
+}
+
+export interface CopyResult {
+  changes: Change[];
+  /** Keys changed to match theirs. */
+  made: number;
+  /** Their keys left as they are here: a command this character's reports do not name, or one bound straight to a spell, item, macro or click. */
+  left: number;
+  /** Keys here that run a spell, item, macro or click bound straight to the key: never changed by a copy. */
+  kept: number;
+}
+
+/**
+ * Their keys as changes, as the local view's "Copy their keys": each key
+ * their bindings file names goes to the same command here. A key that here
+ * holds a spell, item, macro or click bound straight to it is left alone,
+ * and so is a key of theirs whose command is not one this character's
+ * reports name (a change may bind only a command the character's own record
+ * lists; the local check refuses any other). Keys their file does not name
+ * are not touched: the file leaves out the keys at the game's defaults.
+ */
+export function copyKeys(
+  changes: Change[],
+  mine: Map<string, { command: string | null }>,
+  theirs: TheirBinding[],
+): CopyResult {
+  let out = changes;
+  let made = 0;
+  let left = 0;
+  let kept = 0;
+  const seen = new Set<string>();
+  for (const b of theirs) {
+    if (seen.has(b.key)) continue;
+    seen.add(b.key);
+    if (!proposableKey(b.key)) {
+      left += 1;
+      continue;
+    }
+    const want = b.action === "NONE" ? null : b.action;
+    if (want !== null && !canCopyCommand(want, mine)) {
+      left += 1;
+      continue;
+    }
+    const now = effectiveCommand(mine.get(b.key)?.command ?? null, out, b.key);
+    if (now === want) continue;
+    if (now !== null && !bindableCommand(now)) {
+      kept += 1;
+      continue;
+    }
+    out = withChange(out, want === null ? { op: "unbind", key: b.key } : { op: "bind", key: b.key, command: want });
+    made += 1;
+  }
+  return { changes: out, made, left, kept };
 }
 
 /** A change in words, shown. */

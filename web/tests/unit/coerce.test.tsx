@@ -80,6 +80,8 @@ function keybinds(
   return (
     <Workbench
       character="Sandgraal-Rizzen"
+      characterSpec="1/Sandgraal-Rizzen"
+      sources={[{ id: "other", folder: "Other-Rizzen", bindings: [{ key: "Q", action: "JUMP" }] }]}
       keys={[...rows.values()]}
       bindNotes={[]}
       macros={macroViews(list, check)}

@@ -201,3 +201,43 @@ export function getCharacter(id: string, env: Env = process.env): Promise<Charac
   // readCharacterReports.
   return Promise.resolve({ kind: "signed-out" });
 }
+
+// ─── the player's other characters' keys (M26-13) ───────────────────────────
+
+/** Another character of the player's, with the lines of its synced bindings file. */
+export interface KeySource {
+  id: string;
+  /** Its character folder, raw (shown through `visible`). */
+  folder: string;
+  bindings: { key: string; action: string }[];
+}
+
+function keySource(id: string, result: CharacterResult): KeySource | null {
+  if (result.kind !== "ok") return null;
+  const body = result.reports["binds list"]?.body;
+  if (!body) return null;
+  const bindings: KeySource["bindings"] = [];
+  for (const b of Array.isArray(body.bindings) ? (body.bindings as unknown[]) : []) {
+    const r = (typeof b === "object" && b !== null ? b : {}) as Record<string, unknown>;
+    if (typeof r.key === "string" && r.key && typeof r.action === "string") bindings.push({ key: r.key, action: r.action });
+  }
+  const spec = typeof body.character === "string" ? body.character : "";
+  return { id, folder: spec.slice(spec.lastIndexOf("/") + 1) || id, bindings };
+}
+
+/**
+ * The player's other characters that have a synced `binds list`, for "Copy
+ * the keys of another character". In the demo, the other demo characters.
+ * Signed in, it reads the player's own rows under row-level security; until
+ * sign-in exists (M26-09) there is no player, so none.
+ */
+export function getKeySources(id: string, env: Env = process.env): Promise<KeySource[]> {
+  if (!isDemo(env)) return Promise.resolve([]);
+  const out: KeySource[] = [];
+  for (const other of demoCharacterIds()) {
+    if (other === id) continue;
+    const source = keySource(other, demoCharacter(other));
+    if (source && source.bindings.length) out.push(source);
+  }
+  return Promise.resolve(out);
+}
