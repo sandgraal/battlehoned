@@ -2020,8 +2020,12 @@ Reviewed by `code-reviewer`. User-facing: the page's layout and contrast.
 
 ---
 
-## [ ] M16-32 — Owner and conductor: Discussions, the announcement, PyPI
+## [x] M16-32 — Owner and conductor: Discussions, the announcement, PyPI
 **Size:** S · **owner** · **Depends on:** M16-01 (for PyPI only) · **Sources:** product:F1, F4, F13 (EV-30; owner Q3)
+
+*Closed 2026-12-14, not built (owner decision in session, "Do as recommended", on `docs/ROADMAP.md` §4):*
+- *This belongs to the old release plan. PyPI already ships.*
+- *The announcement is now ADR-0050's, made once the loop works end to end (roadmap §4.5).*
 
 - GitHub Discussions are enabled, with a "tell us your setup" thread.
 - A 60-second terminal recording: snapshot, break something, `snap diff`, `undo`.
@@ -2033,8 +2037,10 @@ Reviewed by `code-reviewer`. User-facing: the page's layout and contrast.
 
 ---
 
-## [ ] M16-33 — First screen and the audience split
+## [x] M16-33 — First screen and the audience split
 **Size:** M · **owner** (the first-screen wording) · **Depends on:** M16-07, M16-08 · **Sources:** product:F5, writer:F5, F6, F7, F9, F17, newcomer:F13 (EV-31)
+
+*Closed 2026-12-14, not built (owner decision in session, "Do as recommended", on `docs/ROADMAP.md` §4): the README written from scratch (M25-51) replaces the old first screen.*
 
 - The README's first screen leads with "snapshot before you break it, see what changed, undo". The roadmap moves to the wiki.
 - `CONTRIBUTING.md` holds cross-platform setup and `make setup`. The players' run-from-source recipe is `uv sync --frozen` then `uv run wowlab doctor`.
@@ -2193,8 +2199,13 @@ The store tree is created 0700 and its files 0600, whatever the umask. Existing 
 
 ---
 
-## [ ] M16-46 — The reader for schema 5, and bar-addon binds in the keybind views
+## [x] M16-46 — The reader for schema 5, and bar-addon binds in the keybind views
 **Size:** S · **Depends on:** M16-45, M20-15 · **Sources:** raider:F4, addon-author:F10 (owner Q10)
+
+*Closed 2026-12-14, not built (owner decision in session, "Do as recommended", on `docs/ROADMAP.md` §4):*
+- *Its first part is done (M20-13, M20-16).*
+- *The second targeted the frozen `wowlab ui` keybind views, and the owner's 2026-11-20 run found no `MACRO` or `CLICK` commands to name.*
+- *If bar-addon binds are wanted, they go to the site's Keybinds page as a new ticket.*
 *Sorted 2026-11-22: the first bullet below is done (M20-13 and M20-16 read schema 5). The second waits on M20-15. The owner's run of 2026-11-20 (build 71037) showed the game's binding list holding no `MACRO` or `CLICK` command at all, so there may be nothing for these views to name; the schema 5 capture settles it, and this ticket is built or dropped then.*
 
 - `labaddon` reads schema 5. A schema it does not know is still refused, as §13.1 says. *(2026-11-11: delivered by M16-45 with #379's reader half; this ticket keeps the bullet below.)*
@@ -2253,7 +2264,9 @@ Already on `main` at 3e53e5a, against M16-30's own acceptance line (`scrollWidth
 
 ---
 
-## [ ] M16-47 — M16 review
+## [x] M16-47 — M16 review
+
+*Closed 2026-12-14, not written (owner decision in session, "Do as recommended", on `docs/ROADMAP.md` §4): M16's open tickets are closed or superseded by ADR-0050, and the M25 wave review (M25-32) covers what shipped since.*
 **Size:** S · **Depends on:** M16-01, M16-02, M16-03T, M16-03, M16-04, M16-05, M16-06, M16-07, M16-08, M16-09T, M16-09, M16-10, M16-11T, M16-11, M16-12, M16-13, M16-14, M16-15, M16-16, M16-17, M16-18, M16-19, M16-20, M16-21, M16-22, M16-23T, M16-23, M16-24, M16-25, M16-26T, M16-26, M16-27, M16-28, M16-29, M16-30, M16-31, M16-32, M16-33, M16-34, M16-35, M16-36, M16-37, M16-38, M16-39T, M16-40, M16-41, M16-42, M16-43, M16-44, M16-45, M16-46, M16-48, M16-49T, M16-49, M16-50, M16-51, M16-52, M16-53, M16-54, M16-55, M16-56, M16-57, M16-58, M16-59, M16-60, M16-61T, M16-62T, M16-62, M16-63, M16-64, M16-65, M16-66T, M16-66, M16-67, M16-68, M16-69T, M16-69, M16-70T, M16-70, M16-71, M16-72, M16-73T, M16-74T, M16-75, M16-76, M16-77, M16-78, M16-79, M16-80, M16-81, M16-82, M16-83, M16-84T, M16-84, M16-85, M16-86, M16-87T, M16-87, M16-88, M16-89, M16-90T, M16-90, M16-91, M16-92, M16-93T, M16-94T, M16-94, M16-95, M16-78T, M16-96, M16-97, M16-98, M16-99, M16-100T
 
 `docs/handoffs/M16-review.md` per §11, including §11 item 5's folding of the amendments. It also covers whether v0.2 is tagged, when the gate's clock started, and whether M15 resumes.
@@ -4260,6 +4273,13 @@ The desk reads all four into crewdb. The UI gets a "Messages" panel on a crew pl
 ## [ ] M22-13 — Coach in the UI
 **Size:** L · **Depends on:** M25-19, M25-20 · **Sources:** ADR-0040 (4), ADR-0032
 
+*Re-targeted 2026-12-14 (owner decision in session, "Do as recommended", on `docs/ROADMAP.md` §4):*
+- *The coach is built on the site (ADR-0050's 90-day plan, days 76–90), not in the frozen `wowlab ui`. That means:*
+  - *deterministic findings with evidence;*
+  - *an optional LLM summary under a spending cap;*
+  - *each finding offered as a plan the player can Apply on my PC (M26-16).*
+- *The text below is the original UI design. Rewrite it for the site before it is dispatched.*
+
 A "Coach" panel in `wowlab ui` sends a question, along with the character's packet (gear, talents, binds, macros, PvP record, twink gaps), to an engine:
 - the local `claude` CLI (Claude Code), run headless as a child process with the packet on stdin, using the player's own subscription; or
 - a configured API provider.
@@ -4319,8 +4339,10 @@ Read, read-only, the WowUp app's `addons.json` under its user-data folder (on ma
 
 ---
 
-## [ ] M22-17 — "Open in WoWSims" without pasting
+## [x] M22-17 — "Open in WoWSims" without pasting
 **Size:** M · **Depends on:** M21-03 · **Sources:** wowsims/forever (MIT) `ui/sim/state/sim_links.ts`, `proto/`
+
+*Closed 2026-12-14, not built (owner decision in session, "Do as recommended", on `docs/ROADMAP.md` §4): ADR-0050 drops simc and the sim bridge.*
 
 Build the sim's share link from the record: the page `https://wowsims.com/forever/{class}/{spec}/` plus a `#` hash holding the `IndividualSimSettings` protobuf, zlib-deflated and base64'd. A minimal stdlib protobuf encoder for just the fields M21-08 already fills (race, class, level, talents, gear with enchant and random suffix); field numbers from the pinned commit's `proto/`. The Character tab's "Copy for WoWSims" panel gains "Open in WoWSims". Oracle: a link built by the sim itself for the same settings, decoded with `wowsimcli decodelink` by hand and recorded.
 
@@ -5233,6 +5255,11 @@ The unpacker and installer of ADR-0043 items 5 and 6: caps, refusals (absolute p
 ## [ ] M25-26 — Patch a third-party addon (ADR-0044)
 **Size:** M · **Depends on:** M25-17, M25-23
 
+*Re-targeted 2026-12-14 (owner decision in session, "Do as recommended", on `docs/ROADMAP.md` §4):*
+- *The patch flow moves to the site: the Addons page shows the error and the proposed diff, and the patch is queued as an Apply on my PC plan (M26-16, a new `patch` plan kind). It is applied locally through `guard` after the player confirms.*
+- *A `patch` plan kind needs its own security review, since M26-16 deliberately left `patch` out.*
+- *Rewrite the text below for the site before it is dispatched.*
+
 From an error card or by hand: open the file at the error's line, edit, and see the diff; or drop a proposal with a `patch` entry. Validated by `proposal` (M25-17), applied by one guard transaction, recorded in the patch ledger, the addon marked "patched locally", undo. An update (M25-25) that would replace a patched file says so and offers to re-apply. The Coach may propose a patch (M22-13), shown as a diff, never applied without confirm.
 
 **Acceptance:** apply, refuse-on-hash-mismatch, undo and re-apply tests; the mark shown; never a Lua run. Reviewed also by `security-reviewer`.
@@ -5311,6 +5338,11 @@ From a Crew entry or a Live opponent with a saved Blizzard profile: both paperdo
 
 ## [ ] M25-34 — intent-log: how often a macro or button fails
 **Size:** M · **Depends on:** M25-19
+
+*Re-targeted 2026-12-14 (owner decision in session, "Do as recommended", on `docs/ROADMAP.md` §4):*
+- *The lab-addon part is unchanged.*
+- *The result is shown on the site's Keybinds and macros page (M26-13), synced through report sync (M26-11), not in the frozen `wowlab ui`.*
+- *Rewrite the display part below for the site before it is dispatched.*
 
 The lab-addon records, behind its own switch, whether a key or macro press led to the intended cast (from the client's cast events, never in a combat-sensitive path and never a secret value), aggregated per macro or action slot: presses, successes, and the most common failure reason. The Keybinds tab shows "this macro fails 30% of the time: out of range" beside the key.
 
@@ -5420,15 +5452,19 @@ When a captured report names loaded addons or a module, `crashreport` lists them
 
 These came out of the M25-52 split and the reviews of M25-15, M25-25, M25-31, M25-35, M25-36, M25-39 and M25-43. None is a dependency of M25-32 or M25-51.
 
-## [ ] M25-56 — Live card: class icons for every class
+## [x] M25-56 — Live card: class icons for every class
 **Size:** XS · **Depends on:** M25-10 · **Sources:** M25-52 split
+
+*Closed 2026-12-14, not built (owner decision in session, "Do as recommended", on `docs/ROADMAP.md` §4): the Live card is in `wowlab ui`, which ADR-0050 freezes at the M25 release.*
 
 The Live card takes class icons only from the player's own characters; share Crew's per-flavor `art icons` read with Live so every class has its icon.
 
 **Acceptance:** a Live UI test with a class none of the player's characters has.
 
-## [ ] M25-57 — Live card: the match map's art
+## [x] M25-57 — Live card: the match map's art
 **Size:** S · **Depends on:** M25-10 · **Sources:** M25-52 split
+
+*Closed 2026-12-14, not built (owner decision in session, "Do as recommended", on `docs/ROADMAP.md` §4): the map art comes from extracted game assets, which ADR-0050 drops, and the Live card is in the frozen `wowlab ui`.*
 
 The match's instance id to its loading-screen art through `casc` (ADR-0033), shown on the Live card.
 
@@ -5436,6 +5472,10 @@ The match's instance id to its loading-screen art through `casc` (ADR-0033), sho
 
 ## [ ] M25-58 — Paperdoll: inventory type, enchant and gem names
 **Size:** S · **Depends on:** M25-06 · **Sources:** M25-52 split
+
+*Re-targeted 2026-12-14 (owner decision in session, "Do as recommended", on `docs/ROADMAP.md` §4):*
+- *The `char gear --json` change below stands.*
+- *Its consumer is the site's character page (M26-12), through report sync (M26-11), not the frozen `wowlab ui` paperdoll.*
 
 `char gear --json` gains each item's inventory type (so a two-hander fills both hands) and the names of its enchant and gems, from cached game data, ids kept beside them.
 
@@ -5517,8 +5557,10 @@ A lab-addon schema bump records each spellbook tab's name (`GetSpellBookSkillLin
 
 **Acceptance:** the real capture; an older record still reads. Reviewed also by `domain-reviewer`.
 
-## [ ] M25-68 — The Addons page's backup shows profile save's warning
+## [x] M25-68 — The Addons page's backup shows profile save's warning
 **Size:** XS · **Depends on:** M25-21 · **Sources:** M25-15 code review
+
+*Closed 2026-12-14, not built (owner decision in session, "Do as recommended", on `docs/ROADMAP.md` §4): the page is in `wowlab ui`, which ADR-0050 freezes at the M25 release.*
 
 `runBackup` on the Addons page drops `profile save`'s "could not confirm the client was closed" note, as "Save a copy" did before M25-15 fixed it. Show it.
 

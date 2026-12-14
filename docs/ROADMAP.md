@@ -10,7 +10,7 @@ This page is for the owner. `docs/BACKLOG.md` is the agents' spec, with acceptan
 - **M:** about a day.
 - **L:** several days.
 
-*Last updated 2026-12-14, after #898.*
+*Last updated 2026-12-14, after #899 and the owner's "Do as recommended" on section 4.*
 
 ---
 
@@ -126,23 +126,28 @@ These are not ticketed. They come from ADR-0050's 90-day plan, `docs/handoffs/M2
 | [ ] | M25-49, M25-50 | Addon updates from Wago and CurseForge | S + S | need your API keys for each site |
 | [ ] | M25-60, M25-61 | One proposal builder; one OAuth token per portrait run | S + S | cleanups |
 | [ ] | M25-70 | `wowlab state apply` | M | fits Apply on my PC well |
+| [ ] | M25-26 | Patch an addon from an error, as an Apply on my PC plan | M | re-targeted to the site 2026-12-14 |
+| [ ] | M25-34 | How often a macro or key fails, shown on the Keybinds page | M | re-targeted to the site 2026-12-14 |
+| [ ] | M25-58 | Item slot types, enchant and gem names on the character page | S | re-targeted to the site 2026-12-14 |
+| [ ] | M22-13 | The coach, on the site (section 3C) | L | re-targeted to the site 2026-12-14 |
+| [ ] | M22-19 | Read and compare addon share strings | M | still open; your call |
 
 ---
 
 ## 4. Decisions waiting for you
 
-1. **Tickets aimed at the frozen `wowlab ui`.** ADR-0050 freezes `wowlab ui` at the M25 release and drops some areas (3D and assets, simc, and others). These open tickets were written for it:
-   - M22-13, Coach in the UI;
-   - M25-26, patch an addon;
-   - M25-34, the macro failure log;
-   - M25-56 and M25-57, the Live card's icons and map art;
-   - M25-58, paperdoll names;
-   - M25-68, the Addons page's backup note;
-   - M22-17, open in WoWSims;
-   - M22-19, share strings.
-
-   **Recommendation:** close M25-57 (map art comes from game assets, which ADR-0050 drops) and M22-17 (simc is dropped). Re-target M22-13 to the site's coach, section 3C. Re-target M25-34, M25-58 and M25-26 to the site if you want them, or close them. Close M25-56 and M25-68 with the frozen UI.
-2. **Older owner checks.** M19-07, M20-06, M21-O2, M22-O1 and M24-O1 are all folded into M25-O1, so they close when it does. M16-32, M16-33, M16-46 and M16-47 belong to the old release plan. **Recommendation:** close them and fold whatever still matters into the README and the announcement.
+1. **Decided 2026-12-14 ("Do as recommended"):** the old `wowlab ui` tickets.
+   - **Closed, not built:**
+     - M25-57: map art comes from game assets, which ADR-0050 drops;
+     - M22-17: simc is dropped;
+     - M25-56 and M25-68: they belong to the frozen UI.
+   - **Re-targeted to the site:**
+     - M22-13 becomes the site's coach (section 3C);
+     - M25-26: an addon patch becomes an Apply on my PC plan, with its own security review;
+     - M25-34: the macro failure log shows on the Keybinds page;
+     - M25-58: item names show on the character page.
+   - **Still open, undecided:** M22-19, share strings. It is a CLI reader as much as a UI feature, so it can stay as is.
+2. **Decided 2026-12-14:** M16-32, M16-33, M16-46 and M16-47 are closed. The README (M25-51) and ADR-0050's announcement replace them. The older owner checks (M19-07, M20-06, M21-O2, M22-O1 and M24-O1) close when M25-O1 does.
 3. **The background companion first, or sign-in first?** Sign-in (M26-09) is smaller and unlocks everything on the site. The companion is what makes recaps automatic. **Recommendation:** sign-in first, as soon as your Blizzard client exists, and the companion right after.
 4. **Lookup readiness for every class?** It needs a one-off full recording of five game tables. Worth it before a public announcement, not before.
 5. **When to announce.** ADR-0050's kill rule starts its clock at the announcement: fewer than 20 weekly syncing players 30 days after it stops the web build. Don't announce until the loop (section 3A) works end to end, including the companion.
