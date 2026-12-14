@@ -3,27 +3,16 @@
  * shape and the report types are M26-11's, generated from the Pydantic
  * models into `src/generated/reports.ts`; this module only picks the kinds
  * the page draws and checks a body before a mapper reads it.
- *
- * `char twink` is not in the generated kinds yet (M26-11 adds it); until it
- * is, its type is the local `CharTwinkReport` below, typed for only the
- * fields the page reads. When the generated one lands, that interface
- * becomes a re-export.
  */
 
-import type {
-  CharGearReport,
-  CharHistoryReport,
-  CharSimcReport,
-  CharSpellsReport,
-  ReportKind as SyncedKind,
-  TalentsCharReport,
-} from "@/generated/reports";
+import type { ReportBodies as SyncedBodies, ReportKind as SyncedKind } from "@/generated/reports";
 
 export type {
   CharGearReport,
   CharHistoryReport,
   CharSimcReport,
   CharSpellsReport,
+  CharTwinkReport,
   TalentsCharReport,
 } from "@/generated/reports";
 
@@ -39,10 +28,9 @@ export const PAGE_KINDS = [
 
 export type PageKind = (typeof PAGE_KINDS)[number];
 
-// Every page kind but `char twink` is one M26-11 syncs; this fails to
-// compile if a kind is renamed there.
-type Synced = Exclude<PageKind, "char twink">;
-export const PAGE_KINDS_ARE_SYNCED: Synced extends SyncedKind ? true : never = true;
+// Every page kind is one M26-11 syncs; this fails to compile if a kind is
+// renamed there.
+export const PAGE_KINDS_ARE_SYNCED: PageKind extends SyncedKind ? true : never = true;
 
 export function isPageKind(s: string): s is PageKind {
   return (PAGE_KINDS as readonly string[]).includes(s);
@@ -63,65 +51,8 @@ export interface SyncedReport<T = unknown> {
   body: T;
 }
 
-// ─── char twink (local until M26-11 generates it) ────────────────────────────
-
-export interface TwinkStat {
-  stat: number;
-  name: string;
-  amount: number;
-}
-
-export interface TwinkItem {
-  item_id: number;
-  name: string;
-  quality: number | null;
-  item_level: number | null;
-  required_level: number | null;
-  score: number | null;
-  stats: TwinkStat[];
-  wowhead: string | null;
-  source: string | null;
-  icon: string | null;
-  worn?: boolean;
-}
-
-export interface TwinkSlot {
-  slot: number;
-  slot_name: string;
-  worn: TwinkItem | null;
-  candidates: TwinkItem[];
-  gap: number | null;
-  gap_words: string | null;
-  /** "better", "not_scored", … as the report words it. */
-  verdict: string | null;
-}
-
-export interface CharTwinkReport {
-  character: string;
-  mtime_ns: number;
-  twink: {
-    bracket: number;
-    brackets: number[];
-    level: number | null;
-    class_file: string | null;
-    weights_name: string | null;
-    tables_build: string | null;
-    slots: TwinkSlot[];
-    planner: string | null;
-    planner_absent: string | null;
-    words: string | null;
-    notes: string[];
-  };
-}
-
-export interface ReportBodies {
-  "char gear": CharGearReport;
-  "char twink": CharTwinkReport;
-  "talents char": TalentsCharReport;
-  "char spells": CharSpellsReport;
-  "char simc": CharSimcReport;
-  "char history": CharHistoryReport;
-}
+/** Each page kind's report body: what the command prints with --json. */
+export type ReportBodies = Pick<SyncedBodies, PageKind>;
 
 /** The reports synced for one character; a kind not synced yet is absent. */
 export type CharacterReports = { [K in PageKind]?: SyncedReport<ReportBodies[K]> };

@@ -265,9 +265,12 @@ describe("SimulationCraft", () => {
 });
 
 describe("a body wrong deeper than the shape check", () => {
-  it("is caught where it is mapped, not thrown at the page", () => {
-    const broken = { ...twink, twink: { ...twink.twink, slots: [{ slot: 1, candidates: null }] } };
-    expect(attempt(() => twinkView(broken as unknown as typeof twink)).ok).toBe(false);
+  it("is read as missing, not thrown at the page", () => {
+    const broken = { ...twink, twink: { ...twink.twink, slots: [{ slot: 1, candidates: null, gap: "x" }] } };
+    const view = twinkView(broken as unknown as typeof twink);
+    expect(view.rows).toEqual([
+      expect.objectContaining({ slot: 1, candidates: [], gap: null, verdict: "unknown" }),
+    ]);
     expect(attempt(() => twinkView(twink)).ok).toBe(true);
   });
 });

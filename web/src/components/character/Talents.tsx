@@ -1,4 +1,4 @@
-import type { TalentsView } from "@/lib/character";
+import { dash, type TalentsView } from "@/lib/character";
 
 import { CopyButton } from "./CopyButton";
 
@@ -16,10 +16,10 @@ export function Talents({ view }: { view: TalentsView }) {
     <div className="talents" data-testid="talents">
       <div className="talent-top">
         <p>
-          <strong className="gold">{view.spent}</strong>
+          <strong className="gold">{dash(view.spent)}</strong>
           {view.pool !== null ? <span className="muted"> of {view.pool}</span> : null} points spent
           {view.trees.length ? (
-            <span className="muted"> · {view.trees.map((t) => `${t.spent}`).join(" / ")}</span>
+            <span className="muted"> · {view.trees.map((t) => dash(t.spent)).join(" / ")}</span>
           ) : null}
         </p>
         {view.link ? (
@@ -46,7 +46,7 @@ export function Talents({ view }: { view: TalentsView }) {
             <figure key={t.label} className="talent-tree" data-testid="talent-tree">
               <figcaption>
                 <span>{t.label} tree</span>
-                <span className="talent-tree-spent">{t.spent}</span>
+                <span className="talent-tree-spent">{dash(t.spent)}</span>
               </figcaption>
               <ol
                 className="talent-grid"
@@ -56,8 +56,9 @@ export function Talents({ view }: { view: TalentsView }) {
                 }}
               >
                 {t.cells.map((c) => {
-                  const state = c.rank === 0 ? "none" : c.rank >= c.maxRank ? "max" : "some";
-                  const tip = `${c.name}: ${c.rank}/${c.maxRank}${c.requires.length ? ` · requires ${c.requires.join(", ")}` : ""}`;
+                  const state =
+                    c.rank === null || c.rank === 0 ? "none" : c.maxRank !== null && c.rank >= c.maxRank ? "max" : "some";
+                  const tip = `${c.name}: ${dash(c.rank)}/${dash(c.maxRank)}${c.requires.length ? ` · requires ${c.requires.join(", ")}` : ""}`;
                   return (
                     <li
                       key={c.id}
@@ -78,7 +79,7 @@ export function Talents({ view }: { view: TalentsView }) {
                         </span>
                       )}
                       <span className="talent-rank" aria-hidden="true">
-                        {c.rank}/{c.maxRank}
+                        {dash(c.rank)}/{dash(c.maxRank)}
                       </span>
                       <span className="talent-name" aria-hidden="true">
                         {c.name}

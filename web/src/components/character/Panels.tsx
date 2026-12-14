@@ -1,4 +1,4 @@
-import { sentence, type SimcView, type TimelineView, type TodayView } from "@/lib/character";
+import { dash, sentence, type SimcView, type TimelineView, type TodayView } from "@/lib/character";
 import { formatDate } from "@/lib/format";
 
 import { CopyButton } from "./CopyButton";
@@ -30,11 +30,11 @@ export function Today({ view }: { view: TodayView }) {
               <div className="prof-row">
                 <span>{p.name}</span>
                 <span className="mono small">
-                  {p.rank}
-                  <span className="muted">/{p.max}</span>
+                  {dash(p.rank)}
+                  <span className="muted">/{dash(p.max)}</span>
                 </span>
               </div>
-              <div className="bar" role="img" aria-label={`${p.rank} of ${p.max}`}>
+              <div className="bar" role="img" aria-label={`${dash(p.rank)} of ${dash(p.max)}`}>
                 <span style={{ width: `${p.pct}%` }} />
               </div>
             </li>
@@ -45,7 +45,7 @@ export function Today({ view }: { view: TodayView }) {
       {view.bags ? (
         <p className={view.bags.nearlyFull ? "bags bags-full" : "bags"} data-testid="bags">
           {view.bags.nearlyFull ? <strong>Bags nearly full: </strong> : null}
-          {view.bags.free} of {view.bags.slots} slots free {view.bags.scope}
+          {dash(view.bags.free)} of {dash(view.bags.slots)} slots free {view.bags.scope}
           <span className="small muted"> · as Syndicator last saved them</span>
         </p>
       ) : (

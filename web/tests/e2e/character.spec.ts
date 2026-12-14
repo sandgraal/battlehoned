@@ -177,18 +177,17 @@ test("an unknown character is a 404", async ({ page }) => {
   expect(bad?.status()).toBe(404);
 });
 
-test("M26-11's report rows draw, and char twink says it is not synced", async ({ page }) => {
+test("M26-11's report rows draw, every panel synced", async ({ page }) => {
   await stubIcons(page);
   const problems = watch(page);
   const res = await page.goto(M2611);
   expect(res?.status()).toBe(200);
   await expect(page.getByTestId("char-banner")).toContainText("Level 13");
-  await expect(page.getByTestId("not-synced-char-twink")).toContainText("Not synced yet");
-  await expect(page.getByTestId("not-synced-char-twink")).toContainText("wowlab char twink");
-  for (const kind of ["char-gear", "talents-char", "char-spells", "char-simc", "char-history"]) {
+  for (const kind of ["char-gear", "char-twink", "talents-char", "char-spells", "char-simc", "char-history"]) {
     await expect(page.getByTestId(`synced-${kind}`).first()).toContainText("Synced");
   }
   await expect(page.getByTestId("simc-left-out")).toContainText("Left out: name: the record holds none");
+  await expect(page.getByTestId("twink")).toContainText("19");
   await expect(page.getByTestId("bags")).toContainText("Syndicator");
   expect(problems).toEqual([]);
 });

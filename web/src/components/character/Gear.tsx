@@ -1,5 +1,5 @@
 import type { Banner, DollSlot, Paperdoll as PaperdollData, TwinkCandidate, TwinkView } from "@/lib/character";
-import { oneDecimal, sentence } from "@/lib/character";
+import { dash, oneDecimal, sentence } from "@/lib/character";
 
 import { ItemIcon } from "./ItemIcon";
 
@@ -93,17 +93,17 @@ export function TwinkGaps({ view }: { view: TwinkView }) {
     <div className="twink" data-testid="twink">
       <div className="twink-summary">
         <div className="twink-bracket">
-          <span className="twink-bracket-n">{view.bracket}</span>
+          <span className="twink-bracket-n">{dash(view.bracket)}</span>
           <span className="small muted">bracket</span>
         </div>
         <p>
           {view.upgrades > 0 ? (
             <>
-              <strong>{view.upgrades} slots</strong> can do better for the level {view.bracket}{" "}
+              <strong>{view.upgrades} slots</strong> can do better for the level {dash(view.bracket)}{" "}
               bracket, worth <strong className="gap-total">{gapLabel(view.totalGap)}</strong> score in all.
             </>
           ) : (
-            <>Every slot holds the best item listed for the level {view.bracket} bracket, or cannot be scored.</>
+            <>Every slot holds the best item listed for the level {dash(view.bracket)} bracket, or cannot be scored.</>
           )}
           {view.weights ? <span className="muted"> Weights: {view.weights}.</span> : null}
           {view.planner ? (
@@ -170,7 +170,7 @@ export function TwinkGaps({ view }: { view: TwinkView }) {
                           </p>
                           <p className="cand-stats small">{c.stats || "No scored stats"}</p>
                           <p className="cand-meta small muted">
-                            Item level {c.itemLevel ?? "?"}
+                            Item level {dash(c.itemLevel)}
                             {c.requiredLevel ? ` · requires level ${c.requiredLevel}` : ""}
                             {c.source ? ` · ${c.source}` : ""}
                           </p>

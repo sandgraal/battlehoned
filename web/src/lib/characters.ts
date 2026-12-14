@@ -28,6 +28,7 @@ import m11History from "../../fixtures/reports/char-history.json";
 import m11Simc from "../../fixtures/reports/char-simc.json";
 import m11Spells from "../../fixtures/reports/char-spells.json";
 import m11Talents from "../../fixtures/reports/talents-char.json";
+import m11Twink from "../../fixtures/reports/char-twink.json";
 import { supabaseConfig } from "./data";
 import { isPageKind, PAGE_KINDS, readReport, type CharacterReports, type PageKind, type SyncedReport } from "./reports";
 
@@ -99,6 +100,7 @@ const DEMO_ROWS: Record<string, unknown> = {
   "level-30/char-history": l30History,
   "reports/char-gear": m11Gear,
   "reports/talents-char": m11Talents,
+  "reports/char-twink": m11Twink,
   "reports/char-spells": m11Spells,
   "reports/char-simc": m11Simc,
   "reports/char-history": m11History,

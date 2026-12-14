@@ -7,7 +7,7 @@ import { ItemIcon } from "@/components/character/ItemIcon";
 import { PrintButton } from "@/components/character/PrintButton";
 import { NotSynced } from "@/components/character/ReportPanel";
 import { SignedOut } from "@/components/character/SignedOut";
-import { attempt, banner, paperdoll, talentsView, timelineView, todayView } from "@/lib/character";
+import { attempt, banner, dash, paperdoll, talentsView, timelineView, todayView } from "@/lib/character";
 import { getCharacter } from "@/lib/characters";
 import { formatDate } from "@/lib/format";
 import type { PageKind } from "@/lib/reports";
@@ -122,7 +122,7 @@ export default async function CodexPage({ params }: Props) {
             <ul className="codex-list">
               {today.professions.map((p) => (
                 <li key={p.name}>
-                  {p.name}: {p.rank} of {p.max}
+                  {p.name}: {dash(p.rank)} of {dash(p.max)}
                 </li>
               ))}
             </ul>
@@ -142,16 +142,16 @@ export default async function CodexPage({ params }: Props) {
           ) : (
             <>
               <p className="codex-sub">
-                {tv.spent} points
-                {tv.trees.length ? `: ${tv.trees.map((t) => `${t.label.toLowerCase()} ${t.spent}`).join(", ")}` : ""}
+                {dash(tv.spent)} points
+                {tv.trees.length ? `: ${tv.trees.map((t) => `${t.label.toLowerCase()} ${dash(t.spent)}`).join(", ")}` : ""}
               </p>
               <ul className="codex-list codex-cols">
                 {tv.trees.flatMap((t) =>
                   t.cells
-                    .filter((c) => c.rank > 0)
+                    .filter((c) => (c.rank ?? 0) > 0)
                     .map((c) => (
                       <li key={c.id}>
-                        {c.name} <span className="muted">{c.rank}/{c.maxRank}</span>
+                        {c.name} <span className="muted">{dash(c.rank)}/{dash(c.maxRank)}</span>
                       </li>
                     )),
                 )}

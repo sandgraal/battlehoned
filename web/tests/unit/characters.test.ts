@@ -7,6 +7,7 @@ import m11History from "../../fixtures/reports/char-history.json";
 import m11Simc from "../../fixtures/reports/char-simc.json";
 import m11Spells from "../../fixtures/reports/char-spells.json";
 import m11Talents from "../../fixtures/reports/talents-char.json";
+import m11Twink from "../../fixtures/reports/char-twink.json";
 import { REPORT_KINDS, REPORT_SCHEMA_VERSIONS } from "@/generated/reports";
 import {
   collectReports,
@@ -32,11 +33,8 @@ function fakeClient(result: { data: unknown[] | null; error: { message: string }
 }
 
 describe("the kinds", () => {
-  it("are M26-11's, as the command is typed, but char twink, which it does not sync yet", () => {
-    for (const kind of PAGE_KINDS) {
-      if (kind === "char twink") continue;
-      expect(REPORT_KINDS as readonly string[]).toContain(kind);
-    }
+  it("are M26-11's, as the command is typed", () => {
+    for (const kind of PAGE_KINDS) expect(REPORT_KINDS as readonly string[]).toContain(kind);
     expect(isPageKind("char gear")).toBe(true);
     expect(isPageKind("char-gear")).toBe(false);
   });
@@ -44,7 +42,7 @@ describe("the kinds", () => {
 
 describe("report shapes", () => {
   it("accepts every M26-11 fixture row's body as its kind", () => {
-    for (const row of [m11Gear, m11History, m11Simc, m11Spells, m11Talents]) {
+    for (const row of [m11Gear, m11History, m11Simc, m11Spells, m11Talents, m11Twink]) {
       expect(isPageKind(row.kind)).toBe(true);
       if (!isPageKind(row.kind)) continue;
       expect(readReport(row.kind, row.body), row.kind).not.toBeNull();
@@ -93,7 +91,7 @@ describe("collecting report rows", () => {
 });
 
 describe("the demo characters", () => {
-  it("has the level 30 save with every kind, and M26-11's rows without char twink", () => {
+  it("has the level 30 save and M26-11's rows, each with every kind", () => {
     expect(demoCharacterIds()).toContain("sandgraal-rizzen");
     const full = demoCharacter("sandgraal-rizzen");
     if (full.kind !== "ok") throw new Error("expected ok");
@@ -101,7 +99,7 @@ describe("the demo characters", () => {
     expect(full.unreadable).toEqual([]);
     const m11 = demoCharacter("sandgraal-rizzen-13");
     if (m11.kind !== "ok") throw new Error("expected ok");
-    expect(Object.keys(m11.reports).sort()).toEqual(PAGE_KINDS.filter((k) => k !== "char twink").sort());
+    expect(Object.keys(m11.reports).sort()).toEqual([...PAGE_KINDS].sort());
     expect(m11.unreadable).toEqual([]);
     const first = demoCharacter("sandgraal-rizzen-first-sync");
     if (first.kind !== "ok") throw new Error("expected ok");

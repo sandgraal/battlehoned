@@ -11,7 +11,7 @@ demo characters and which rows each has "synced".
 | id | rows |
 | --- | --- |
 | `sandgraal-rizzen` | `level-30/*`: every kind the page draws |
-| `sandgraal-rizzen-13` | M26-11's rows as they are; no `char twink`, which the reports scope does not send yet |
+| `sandgraal-rizzen-13` | M26-11's rows as they are |
 | `sandgraal-rizzen-first-sync` | `level-30/char-gear` only: the other panels say "Not synced yet" |
 | `constructed-hostile-text` | `hostile/*` |
 | `constructed-damaged` | `damaged/char-gear` (unreadable) and `level-30/char-simc` |
@@ -46,8 +46,7 @@ demo characters and which rows each has "synced".
 6. Commands, each with `--character Sandgraal-Rizzen --json`: `char gear`,
    `char twink`, `talents char --fetch`, `char spells`, `char simc` and
    `char history`. Each body was wrapped in a row as M26-11's fixtures are,
-   with the `schema_version` of `src/generated/reports.ts` for its kind
-   (`char twink` has none yet: `0000000000000000`).
+   with the `schema_version` of `src/generated/reports.ts` for its kind.
 7. Scrubbed as the sync would send them: the account folder as `<ACCOUNT>`,
    and the one machine path, `char twink`'s `config_file`, as `<HOME>/…`.
 8. **Constructed:** `char gear`'s `today.bags` (36 slots, 3 free; 20 general,
