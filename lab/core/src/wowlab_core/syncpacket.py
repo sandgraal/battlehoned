@@ -68,7 +68,7 @@ PRIVATE: dict[str, Any] = {"x-private": True}
 
 MAX_ITEMS = 200
 MAX_PLAYERS = 80
-MAX_GEAR = 30
+MAX_GEAR = 19
 
 Name = Annotated[str, StringConstraints(min_length=1, max_length=64)]
 Label = Annotated[str, StringConstraints(min_length=1, max_length=128)]
@@ -95,6 +95,31 @@ MatchKind = Literal["battleground", "arena"]
 MatchResult = Literal["win", "loss", "draw", "unknown"]
 MatchStatus = Literal["provisional", "final"]
 Scope = Literal["matches", "gear_talents", "binds_macros"]
+# The 19 equipment slots, by the client's slot number 1 to 19
+# (gear_slots.toml); the site's migration holds the same list.
+GearSlot = Literal[
+    "head",
+    "neck",
+    "shoulder",
+    "shirt",
+    "chest",
+    "waist",
+    "legs",
+    "feet",
+    "wrist",
+    "hands",
+    "finger1",
+    "finger2",
+    "trinket1",
+    "trinket2",
+    "back",
+    "main_hand",
+    "off_hand",
+    "ranged",
+    "tabard",
+]
+# A talent string: an export code or a points string, never free text.
+TALENTS_PATTERN = r"^[A-Za-z0-9+/=._:-]{1,512}$"
 
 
 class _Model(BaseModel):
@@ -211,9 +236,9 @@ class MatchSummary(_Model):
 class GearItem(_Model):
     """One equipped item: its id, its enchant and its gems."""
 
-    slot: Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,24}$")]
+    slot: GearSlot
     item_id: GameId
-    enchant_id: GameId | None = None
+    enchant_id: Annotated[int, Field(ge=0, le=2**31 - 1)] | None = None
     gem_ids: list[GameId] = Field(default_factory=list, max_length=4)
 
 
@@ -235,7 +260,7 @@ class CharacterSnapshot(_Model):
     level: Annotated[int, Field(ge=1, le=100)]
     class_name: ClassToken
     gear: list[GearItem] | None = Field(default=None, max_length=MAX_GEAR)
-    talents: Annotated[str, StringConstraints(max_length=512)] | None = None
+    talents: Annotated[str, StringConstraints(pattern=TALENTS_PATTERN)] | None = None
     binds: BindsSummary | None = None
 
     @field_validator("gear")

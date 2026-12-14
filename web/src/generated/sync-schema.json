@@ -103,7 +103,7 @@
               "items": {
                 "$ref": "#/$defs/GearItem"
               },
-              "maxItems": 30,
+              "maxItems": 19,
               "type": "array"
             },
             {
@@ -116,7 +116,7 @@
         "talents": {
           "anyOf": [
             {
-              "maxLength": 512,
+              "pattern": "^[A-Za-z0-9+/=._:-]{1,512}$",
               "type": "string"
             },
             {
@@ -193,7 +193,27 @@
       "description": "One equipped item: its id, its enchant and its gems.",
       "properties": {
         "slot": {
-          "pattern": "^[a-z_]{1,24}$",
+          "enum": [
+            "head",
+            "neck",
+            "shoulder",
+            "shirt",
+            "chest",
+            "waist",
+            "legs",
+            "feet",
+            "wrist",
+            "hands",
+            "finger1",
+            "finger2",
+            "trinket1",
+            "trinket2",
+            "back",
+            "main_hand",
+            "off_hand",
+            "ranged",
+            "tabard"
+          ],
           "title": "Slot",
           "type": "string"
         },
@@ -207,7 +227,7 @@
           "anyOf": [
             {
               "maximum": 2147483647,
-              "minimum": 1,
+              "minimum": 0,
               "type": "integer"
             },
             {
