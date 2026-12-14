@@ -981,6 +981,11 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - `domain-reviewer` reviews the addon side; `security-reviewer` the reader.
 - Tickets: M25-23, M25-34.
 
+**Amendment (2026-12-13, M25-23; Accepted 2026-12-13, owner decision in session ("Add the note"); the status edit was made by the conductor on the owner's explicit instruction):** ADR-0026's "nothing gathered in combat" gains one exception, for the error handler of decision 2.
+- **In combat,** the handler may queue each Lua error it is handed: the error's text, `debugstack` and `time()`, and nothing else.
+- **The queue drains** at the end of a fight, at a loading screen and at logout. The drain may run while the player is in combat (a `/reload` or a logout in combat), because it reads no game state.
+- **Everything else stays out of combat.** The resource samples and every other section still gather only out of combat, as before.
+
 ## ADR-0048 — `wowlab` may run the player's own SimulationCraft
 
 **Status:** Accepted (2026-12-01). Drafted by the conductor for M25-36, from the owner's pick of simc-bridge from the ideas menu on 2026-12-01. Owner decision in session ("i accept ADR-0046, ADR-0047 and ADR-0048"); the conductor made the status edit on the owner's explicit instruction.
