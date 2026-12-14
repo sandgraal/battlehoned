@@ -2806,6 +2806,17 @@ def sync(
             return _skipped(path)
         raise CrewDbError(f"The crew database {path} cannot be opened ({exc}).") from exc
     assert conn is not None
+    ident: tuple[int, int] | None = None
+    replaced = SyncOutcome(
+        state="skipped",
+        words=(
+            "wowlab's crew database was deleted or replaced while this sync ran (a forget "
+            "of every player does that), so nothing was synced or made again; run the "
+            "command again."
+        ),
+        database=str(path),
+    )
+    gone = False
     try:
         ident = _ident(path)
         outcome = _sync_open(
@@ -2850,15 +2861,8 @@ def sync(
             }
         )
     except (_Replaced, FileNotFoundError):
-        return SyncOutcome(
-            state="skipped",
-            words=(
-                "wowlab's crew database was deleted or replaced while this sync ran (a forget "
-                "of every player does that), so nothing was synced or made again; run the "
-                "command again."
-            ),
-            database=str(path),
-        )
+        gone = True
+        return replaced
     except _StaleBook:
         return SyncOutcome(
             state="skipped",
@@ -2871,11 +2875,19 @@ def sync(
     except sqlite3.OperationalError as exc:
         if _locked(exc):
             return _skipped(path)
+        if _wiped(conn):  # emptied in place before the lock (Windows): see `_wipe`
+            gone = True
+            return replaced
         raise CrewDbError(f"The crew database {path} could not be synced ({exc}).") from exc
     except sqlite3.Error as exc:
+        if _wiped(conn):
+            gone = True
+            return replaced
         raise CrewDbError(f"The crew database {path} could not be synced ({exc}).") from exc
     finally:
         conn.close()
+        if gone:
+            _drop_wiped(path, ident)
 
 
 class _StaleBook(Exception):  # noqa: N818 - a signal, not an error
@@ -2891,16 +2903,49 @@ def _ident(path: Path) -> tuple[int, int]:
     return (st.st_dev, st.st_ino)
 
 
-def _still(path: Path, ident: tuple[int, int] | None) -> None:
-    """Under the lock: the file at `path` is still the one opened."""
+def _still(path: Path, ident: tuple[int, int] | None, conn: sqlite3.Connection) -> None:
+    """Under the lock: the file at `path` is still the one opened, and a
+    forget of every player did not empty it in place (`_wipe`: Windows
+    refuses to delete a file another process holds open)."""
     if ident is None:
         return
     try:
         now = _ident(path)
     except FileNotFoundError:
         raise _Replaced from None
-    if now != ident:
+    if now != ident or _wiped(conn):
         raise _Replaced
+
+
+def _wiped(conn: sqlite3.Connection) -> bool:
+    """Whether the file `conn` has open was emptied by `_wipe`, which a
+    forget of every player does when it cannot delete the file."""
+    try:
+        return bool(conn.execute(_SQL_READ_APP_ID).fetchone()[0] != APPLICATION_ID)
+    except sqlite3.Error:
+        return False
+
+
+def _drop_wiped(path: Path, ident: tuple[int, int] | None) -> None:
+    """After a sync that found the database emptied by `_wipe` closed its
+    connection: delete the empty file, unless it is no longer that file, was
+    made into a database again meanwhile, or is still held open elsewhere
+    (the next forget or sync finds it empty either way)."""
+    try:
+        if ident is None or _ident(path) != ident:
+            return
+        probe = sqlite3.connect(f"{path.absolute().as_uri()}?mode=ro", uri=True)
+        try:
+            empty = (
+                probe.execute(_SQL_READ_APP_ID).fetchone()[0] == 0
+                and probe.execute(_SQL_COUNT_OBJECTS).fetchone()[0] == 0
+            )
+        finally:
+            probe.close()
+        if empty:
+            _gone(path)
+    except (OSError, sqlite3.Error):
+        return
 
 
 def _written_since(
@@ -2956,7 +3001,7 @@ def _sync_open(
     if not reasons and meta.get("book_sha256") == sha:
         if meta.get("journal_record") != newest:
             with _transaction(conn):
-                _still(path, ident)
+                _still(path, ident, conn)
                 conn.execute(_SQL_META_SET, ("journal_record", newest))
         return SyncOutcome(
             state="unchanged",
@@ -2985,7 +3030,7 @@ def _sync_open(
         # Under the write lock: the file is still the one opened, the book
         # was not written since it was read, and only then today's copy is
         # made, of the state this lock protects.
-        _still(path, ident)
+        _still(path, ident, conn)
         if _written_since(target, data, newest, reread):
             raise _StaleBook
         if synced_before:
@@ -3377,6 +3422,48 @@ def _has_bg(conn: sqlite3.Connection) -> bool:
     return bool(conn.execute(_SQL_HAS_BG).fetchone()[0])
 
 
+# Every table any schema made, the ones that refer to another first.
+_SQL_DROP_ALL: tuple[str, ...] = (
+    "DROP TABLE IF EXISTS match_players",
+    "DROP TABLE IF EXISTS matches",
+    "DROP TABLE IF EXISTS world_encounter_players",
+    "DROP TABLE IF EXISTS world_encounters",
+    "DROP TABLE IF EXISTS world_logs",
+    "DROP TABLE IF EXISTS log_names",
+    "DROP TABLE IF EXISTS spy_fights",
+    "DROP TABLE IF EXISTS spy_sightings",
+    "DROP TABLE IF EXISTS spy_players",
+    "DROP TABLE IF EXISTS bg_kills",
+    "DROP TABLE IF EXISTS bg_unknown_deaths",
+    "DROP TABLE IF EXISTS chat_invites",
+    "DROP TABLE IF EXISTS chat_trades",
+    "DROP TABLE IF EXISTS chat_whispers",
+    "DROP TABLE IF EXISTS players",
+    "DROP TABLE IF EXISTS meta",
+)
+_SQL_ZERO_APP_ID = "PRAGMA application_id = 0"
+_SQL_ZERO_VERSION = "PRAGMA user_version = 0"
+
+
+def _wipe(conn: sqlite3.Connection, path: Path) -> None:
+    """Empty the database `conn` holds the write lock on, in place: every
+    table dropped (`secure_delete` zeroes the freed pages) and the header's
+    `application_id` and `user_version` set to 0, so it reads as a new, empty
+    file (`_check`) and a sync that opened it before skips (`_still`). For a
+    forget of every player that cannot delete the file (Windows, while another
+    process holds it open; M26-29). A table it does not know is refused: the
+    caller rolls back."""
+    for statement in _SQL_DROP_ALL:
+        conn.execute(statement)
+    if conn.execute(_SQL_COUNT_OBJECTS).fetchone()[0]:
+        raise CrewDbError(
+            f"The crew database {path} holds a table wowlab did not make, so it "
+            "was not emptied. Close every other wowlab and run the forget again."
+        )
+    conn.execute(_SQL_ZERO_APP_ID)
+    conn.execute(_SQL_ZERO_VERSION)
+
+
 def _gone(path: Path) -> None:
     """Remove a file and SQLite's rollback journal beside it."""
     for f in (path, path.with_name(path.name + "-journal")):
@@ -3622,11 +3709,25 @@ class Forgetting(_Holding):
                 except PermissionError:  # an open file on Windows: after the close
                     held_open.append(f)
             if conn is not None:
-                with contextlib.suppress(sqlite3.Error):
-                    conn.execute(_SQL_ROLLBACK)
-                conn.close()
+                try:
+                    if self.path in held_open:
+                        # Windows refuses to delete a file any process holds
+                        # open, and a sync elsewhere may: emptied in place,
+                        # under the write lock, before it is let go.
+                        _wipe(conn, self.path)
+                        conn.execute(_SQL_COMMIT)
+                finally:
+                    with contextlib.suppress(sqlite3.Error):
+                        conn.execute(_SQL_ROLLBACK)
+                    conn.close()
             for f in held_open:
-                _gone(f)
+                try:
+                    _gone(f)
+                except PermissionError:
+                    if f != self.path or conn is None:
+                        raise
+                    # Still open elsewhere: left emptied, holding no player;
+                    # the sync that holds it skips and deletes it (`_drop_wiped`).
             return len(files)
         done = 0
         try:
@@ -4428,7 +4529,7 @@ def _record_open(
     foes: set[str] = set()
     allies: set[str] = set()
     with _transaction(conn):
-        _still(path, ident)
+        _still(path, ident, conn)
         if _resume(conn, log, size, head) != resume:
             raise _ReadMeanwhile
         if existed:
@@ -4734,7 +4835,7 @@ def recheck_world(target: Target, maps: Mapping[int, int]) -> WorldRecheck:
         ident = _ident(path)
         checked = removed = aside = back = players_removed = 0
         with _transaction(conn):
-            _still(path, ident)
+            _still(path, ident, conn)
             pending = [
                 (e, i, b, _rejudged(maps, i, b))
                 for e, i, b in conn.execute(_SQL_RECHECK_PENDING).fetchall()
@@ -5432,7 +5533,7 @@ def sync_spy(target: Target, survey: spy.SpySurvey, stamps: str | None = None) -
             return outcome("unchanged")
         ident = _ident(path)
         with _transaction(conn):
-            _still(path, ident)
+            _still(path, ident, conn)
             if exists:
                 _daily_copy(conn, path)
             plan = _spy_plan(conn, taken)
