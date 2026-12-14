@@ -46,7 +46,7 @@ export interface ClassRecord {
 
 /** One equipped item: its id, its enchant and its gems. */
 export interface GearItem {
-  slot: string;
+  slot: "head" | "neck" | "shoulder" | "shirt" | "chest" | "waist" | "legs" | "feet" | "wrist" | "hands" | "finger1" | "finger2" | "trinket1" | "trinket2" | "back" | "main_hand" | "off_hand" | "ranged" | "tabard";
   item_id: number;
   enchant_id: number | null;
   gem_ids: number[];

@@ -93,8 +93,7 @@
           "type": "integer"
         },
         "class_name": {
-          "maxLength": 64,
-          "minLength": 1,
+          "pattern": "^[A-Z]{2,16}$",
           "title": "Class Name",
           "type": "string"
         },
@@ -104,7 +103,7 @@
               "items": {
                 "$ref": "#/$defs/GearItem"
               },
-              "maxItems": 30,
+              "maxItems": 19,
               "type": "array"
             },
             {
@@ -117,7 +116,7 @@
         "talents": {
           "anyOf": [
             {
-              "maxLength": 512,
+              "pattern": "^[A-Za-z0-9+/=._:-]{1,512}$",
               "type": "string"
             },
             {
@@ -157,8 +156,7 @@
       "description": "How many opponents of one class were in the match, and the record against them.\n\nClass-level counts are public (ADR-0050 decision 7).",
       "properties": {
         "class_name": {
-          "maxLength": 64,
-          "minLength": 1,
+          "pattern": "^[A-Z]{2,16}$",
           "title": "Class Name",
           "type": "string"
         },
@@ -195,7 +193,27 @@
       "description": "One equipped item: its id, its enchant and its gems.",
       "properties": {
         "slot": {
-          "pattern": "^[a-z_]{1,24}$",
+          "enum": [
+            "head",
+            "neck",
+            "shoulder",
+            "shirt",
+            "chest",
+            "waist",
+            "legs",
+            "feet",
+            "wrist",
+            "hands",
+            "finger1",
+            "finger2",
+            "trinket1",
+            "trinket2",
+            "back",
+            "main_hand",
+            "off_hand",
+            "ranged",
+            "tabard"
+          ],
           "title": "Slot",
           "type": "string"
         },
@@ -209,7 +227,7 @@
           "anyOf": [
             {
               "maximum": 2147483647,
-              "minimum": 1,
+              "minimum": 0,
               "type": "integer"
             },
             {
@@ -313,8 +331,7 @@
           "$ref": "#/$defs/CharacterRef"
         },
         "map_name": {
-          "maxLength": 128,
-          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x21-\\x26\\x28-\\x2c\\x2e-\\x40\\x5b-\\x60\\x7b-\\x7f\\u0080-\\u009f\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069]{1,64}$",
           "title": "Map Name",
           "type": "string"
         },
@@ -343,8 +360,7 @@
         "bracket": {
           "anyOf": [
             {
-              "maxLength": 16,
-              "minLength": 1,
+              "pattern": "^[0-9]{1,2}(-[0-9]{1,2})?$",
               "type": "string"
             },
             {
@@ -474,8 +490,7 @@
         "class_name": {
           "anyOf": [
             {
-              "maxLength": 64,
-              "minLength": 1,
+              "pattern": "^[A-Z]{2,16}$",
               "type": "string"
             },
             {
