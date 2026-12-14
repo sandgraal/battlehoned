@@ -76,6 +76,14 @@
         "edge/char-gear",
         "edge/char-history"
       ]
+    },
+    {
+      "id": "constructed-sourced",
+      "about": "Constructed: the level 30 twink report with where three best items come from (a drop, a quest and a quest hand-over), for the readiness page.",
+      "rows": [
+        "level-30/char-gear",
+        "sourced/char-twink"
+      ]
     }
   ]
 }

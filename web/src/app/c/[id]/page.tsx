@@ -103,6 +103,9 @@ export default async function CharacterPage({ params }: Props) {
       <nav className="char-jump" aria-label="On this page">
         <a href="#gear">Gear</a>
         <a href="#twink">Twink gaps</a>
+        <Link href={`/c/${id}/readiness`} data-testid="readiness-link">
+          Bracket readiness
+        </Link>
         <a href="#talents">Talents</a>
         <a href="#spells">Spells</a>
         <a href="#timeline">Timeline</a>

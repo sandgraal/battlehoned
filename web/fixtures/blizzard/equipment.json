@@ -1,0 +1,109 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://us.api.blizzard.com/profile/wow/character/sandgraal-rizzen/equipment?namespace=profile-forever-us"
+    }
+  },
+  "character": {
+    "name": "Sandgraal",
+    "id": 12345678
+  },
+  "equipped_items": [
+    {
+      "item": {
+        "key": {
+          "href": "https://us.api.blizzard.com/data/wow/item/10289?namespace=static-forever-us"
+        },
+        "id": 10289
+      },
+      "slot": {
+        "type": "HEAD",
+        "name": "Head"
+      },
+      "quantity": 1,
+      "quality": {
+        "type": "UNCOMMON",
+        "name": "Uncommon"
+      },
+      "name": "Durable Hat of Shadow Wrath"
+    },
+    {
+      "item": {
+        "key": {
+          "href": "https://us.api.blizzard.com/data/wow/item/4344?namespace=static-forever-us"
+        },
+        "id": 4344
+      },
+      "slot": {
+        "type": "SHIRT",
+        "name": "Shirt"
+      },
+      "quantity": 1,
+      "quality": {
+        "type": "COMMON",
+        "name": "Common"
+      },
+      "name": "Brown Linen Shirt"
+    },
+    {
+      "item": {
+        "key": {
+          "href": "https://us.api.blizzard.com/data/wow/item/14184?namespace=static-forever-us"
+        },
+        "id": 14184
+      },
+      "slot": {
+        "type": "CHEST",
+        "name": "Chest"
+      },
+      "quantity": 1,
+      "quality": {
+        "type": "UNCOMMON",
+        "name": "Uncommon"
+      },
+      "name": "Watcher's Robes of Magic",
+      "enchantments": [
+        {
+          "display_string": "Enchanted: +3 Stats",
+          "enchantment_id": 724
+        }
+      ]
+    },
+    {
+      "item": {
+        "key": {
+          "href": "https://us.api.blizzard.com/data/wow/item/4320?namespace=static-forever-us"
+        },
+        "id": 4320
+      },
+      "slot": {
+        "type": "FEET",
+        "name": "Feet"
+      },
+      "quantity": 1,
+      "quality": {
+        "type": "RARE",
+        "name": "Rare"
+      },
+      "name": "Spidersilk Boots"
+    },
+    {
+      "item": {
+        "key": {
+          "href": "https://us.api.blizzard.com/data/wow/item/7001?namespace=static-forever-us"
+        },
+        "id": 7001
+      },
+      "slot": {
+        "type": "RANGED",
+        "name": "Ranged"
+      },
+      "quantity": 1,
+      "quality": {
+        "type": "RARE",
+        "name": "Rare"
+      },
+      "name": "Gravestone Scepter"
+    }
+  ]
+}

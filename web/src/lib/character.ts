@@ -174,12 +174,12 @@ export function rec(v: unknown): Record<string, unknown> {
 }
 
 /** A list of objects, each read with `rec`. */
-function recs(v: unknown): Record<string, unknown>[] {
+export function recs(v: unknown): Record<string, unknown>[] {
   return arr(v).map(rec);
 }
 
 /** A non-empty string from a report, shown through `visible`, or null. */
-function shown(s: unknown): string | null {
+export function shown(s: unknown): string | null {
   return typeof s === "string" && s !== "" ? visible(s) : null;
 }
 
@@ -444,7 +444,10 @@ export function twinkView(report: CharTwinkReport): TwinkView {
       const best = candidates[0] ?? null;
       const gap = num(s.gap);
       const better = s.verdict === "better" && gap !== null && gap > 0;
-      const verdict = better ? "upgrade" : best?.worn ? "best" : "unknown";
+      // The report's verdict decides (M26-10 review): "best" means no listed
+      // item scores more than the worn one, whether or not the worn item is
+      // itself the first candidate.
+      const verdict = better ? "upgrade" : s.verdict === "best" ? "best" : "unknown";
       const worn = s.worn === null || s.worn === undefined ? null : candidate(s.worn, true);
       // The worn item has no quality of its own; it is the candidate it matches, if listed.
       const match = worn?.itemId !== null && worn !== null ? candidates.find((c) => c.itemId === worn.itemId) : undefined;

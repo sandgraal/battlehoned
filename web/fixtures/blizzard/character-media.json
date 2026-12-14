@@ -1,0 +1,25 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://us.api.blizzard.com/profile/wow/character/sandgraal-rizzen/character-media?namespace=profile-forever-us"
+    }
+  },
+  "character": {
+    "name": "Sandgraal",
+    "id": 12345678
+  },
+  "assets": [
+    {
+      "key": "avatar",
+      "value": "https://render.worldofwarcraft.com/forever-us/character/sandgraal-rizzen/112/1234567-avatar.jpg"
+    },
+    {
+      "key": "inset",
+      "value": "https://render.worldofwarcraft.com/forever-us/character/sandgraal-rizzen/112/1234567-inset.jpg"
+    },
+    {
+      "key": "main-raw",
+      "value": "https://render.worldofwarcraft.com/forever-us/character/sandgraal-rizzen/112/1234567-main-raw.png"
+    }
+  ]
+}
