@@ -6,7 +6,7 @@ import { useEffect, useReducer, useState } from "react";
 
 import { ResultTag } from "@/components/ResultTag";
 import { StatusBadge } from "@/components/StatusBadge";
-import { formatDuration, formatNumber } from "@/lib/format";
+import { classColor, formatDate, formatDuration, formatNumber } from "@/lib/format";
 import {
   applyMatchChange,
   subscribeToMatches,
@@ -29,75 +29,113 @@ const STATE_TEXT: Record<LiveState, string> = {
   reconnecting: "Reconnecting…",
 };
 
-function reducer(list: LiveRecap[], change: MatchChange): LiveRecap[] {
-  return applyMatchChange(list, change);
+interface ListState {
+  recaps: LiveRecap[];
+  /** Whether a live event has changed the list since the page was rendered. */
+  changed: boolean;
 }
 
-function LiveSubscription({ setup }: { setup: Extract<LiveSetup, { kind: "on" }> }) {
-  const [recaps, dispatch] = useReducer(reducer, []);
-  const [state, setState] = useState<LiveState>("connecting");
+function reducer(state: ListState, change: MatchChange): ListState {
+  const recaps = applyMatchChange(state.recaps, change);
+  return { recaps, changed: state.changed || recaps !== state.recaps };
+}
 
+/** Subscribes while mounted; renders nothing itself. */
+function useLive(
+  setup: LiveSetup,
+  dispatch: (c: MatchChange) => void,
+  setState: (s: LiveState) => void,
+): void {
+  const on = setup.kind === "on" ? setup : null;
+  const url = on?.url;
+  const key = on?.publishableKey;
+  const playerId = on?.playerId;
+  const token = on?.accessToken;
   useEffect(() => {
+    if (url === undefined || key === undefined || playerId === undefined || token === undefined) {
+      return undefined;
+    }
     // The player's own session through RLS: the publishable key and the
     // player's access token. Never the service key.
-    const token = setup.accessToken;
-    const client = createClient(setup.url, setup.publishableKey, {
+    const client = createClient(url, key, {
       accessToken: () => Promise.resolve(token),
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     });
-    return subscribeToMatches(client, setup.playerId, { onChange: dispatch, onState: setState });
-  }, [setup.url, setup.publishableKey, setup.playerId, setup.accessToken]);
+    return subscribeToMatches(client, playerId, { onChange: dispatch, onState: setState });
+  }, [url, key, playerId, token, dispatch, setState]);
+}
 
+function MatchRow({ r }: { r: LiveRecap }) {
   return (
-    <>
-      <p
-        className={`muted small${state === "reconnecting" ? " live-reconnecting" : ""}`}
-        role="status"
-        data-testid="live-state"
-        data-state={state}
-      >
-        {STATE_TEXT[state]}
-      </p>
-      {recaps.length > 0 ? (
-        <ul className="match-list" data-testid="live-list">
-          {recaps.map((r) => (
-            <li key={r.match_id} data-testid="live-recap" data-status={r.status}>
-              <Link href={`/r/${r.id}`} className="match-link">
-                <span className="match-main">
-                  <ResultTag result={r.result} />
-                  <span>{visible(r.map)}</span>
-                  <StatusBadge status={r.status} />
-                </span>
-                <span className="match-meta muted">
-                  {r.bracket !== null ? `${visible(r.bracket)} · ` : ""}
-                  {formatDuration(r.duration_s)} · {formatNumber(r.stats.damage)} dmg ·{" "}
-                  {formatNumber(r.stats.healing)} heal · {r.stats.killing_blows} KB ·{" "}
-                  {r.stats.deaths} deaths
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </>
+    <li data-testid="recent-recap" data-match={r.match_id} data-status={r.status}>
+      <Link href={`/r/${encodeURIComponent(r.id)}`} className="match-link">
+        <span className="match-main">
+          <ResultTag result={r.result} />
+          <span>{visible(r.map)}</span>
+          <StatusBadge status={r.status} />
+        </span>
+        <span className="match-meta muted">
+          {r.player !== null ? (
+            <>
+              <span className={classColor(r.player.class)}>{visible(r.player.name)}</span> ·{" "}
+            </>
+          ) : null}
+          {r.bracket !== null ? `${visible(r.bracket)} · ` : ""}
+          {formatDuration(r.duration_s)} · {formatNumber(r.stats.damage)} dmg ·{" "}
+          {r.stats.killing_blows} KB · {r.stats.deaths} deaths · {formatDate(r.started_at)}
+        </span>
+      </Link>
+    </li>
   );
 }
 
 /**
- * The live panel on `/me`. Off (demo mode, or nobody signed in) it says so and
- * makes no connection; on, it subscribes to the player's own matches.
+ * Recent matches on `/me`, kept current by the live push (M26-08). The list
+ * starts from the server-rendered recaps, so a final that arrives live
+ * replaces its provisional row in place rather than adding a second one.
+ * Off (demo mode, or nobody signed in) it says so and makes no connection.
+ * The tiles and win rates above are the server's; they count a final on the
+ * next reload, and the panel says so once a live event has changed the list.
  */
-export function LiveRecaps({ setup }: { setup: LiveSetup }) {
+export function LiveMatches({ setup, initial }: { setup: LiveSetup; initial: LiveRecap[] }) {
+  const [list, dispatch] = useReducer(reducer, { recaps: initial, changed: false });
+  const [state, setState] = useState<LiveState>("connecting");
+  useLive(setup, dispatch, setState);
+
   return (
-    <section className="panel live" aria-labelledby="live" data-testid="live">
-      <h2 id="live">Live</h2>
+    <section aria-labelledby="recent" className="panel live" data-testid="live">
+      <h2 id="recent">Recent matches</h2>
       {setup.kind === "off" ? (
         <p className="muted small" data-testid="live-off" data-reason={setup.reason}>
           {OFF_TEXT[setup.reason]}
         </p>
       ) : (
-        <LiveSubscription setup={setup} />
+        <p
+          className={`muted small${state === "reconnecting" ? " live-reconnecting" : ""}`}
+          role="status"
+          data-testid="live-state"
+          data-state={state}
+        >
+          {STATE_TEXT[state]}
+        </p>
       )}
+      {list.recaps.length === 0 ? (
+        <p className="muted">No matches yet.</p>
+      ) : (
+        <ul className="match-list" data-testid="match-list">
+          {list.recaps.map((r) => (
+            <MatchRow key={r.match_id} r={r} />
+          ))}
+        </ul>
+      )}
+      <p className="muted small">
+        Provisional matches are listed but not counted until their final recap arrives.
+      </p>
+      {list.changed ? (
+        <p className="muted small" data-testid="live-reload-note">
+          New results here count toward your win rates and records when you reload the page.
+        </p>
+      ) : null}
     </section>
   );
 }

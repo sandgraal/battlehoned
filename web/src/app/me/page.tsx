@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
 import { HistoryView } from "@/components/HistoryView";
-import { LiveRecaps } from "@/components/LiveRecaps";
+import { LiveMatches } from "@/components/LiveRecaps";
 import { dataSource } from "@/lib/data";
-import type { LiveSetup } from "@/lib/live";
+import { liveRecapFromSummary, type LiveSetup } from "@/lib/live";
 
 export const dynamic = "force-dynamic";
 
@@ -23,13 +23,17 @@ export default async function MePage() {
             soon.
           </p>
         </div>
-        <LiveRecaps setup={{ kind: "off", reason: "signed-out" }} />
+        <LiveMatches setup={{ kind: "off", reason: "signed-out" }} initial={[]} />
       </>
     );
   }
   // A history with no session is the demo's: no subscription is made. The
   // signed-in case (`kind: "on"`, the player's id and access token) arrives
-  // with sign-in (M26-09).
+  // with sign-in (M26-09). The live list starts from the rendered recaps, so
+  // a final pushed live replaces its provisional row in place.
   const live: LiveSetup = { kind: "off", reason: source.mode === "demo" ? "demo" : "signed-out" };
-  return <HistoryView history={result.history} live={<LiveRecaps setup={live} />} />;
+  const initial = result.history.matches.map((m) => liveRecapFromSummary(m));
+  return (
+    <HistoryView history={result.history} live={<LiveMatches setup={live} initial={initial} />} />
+  );
 }

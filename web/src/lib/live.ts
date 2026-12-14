@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { MatchResult, PlayerStats, RecapStatus } from "./types";
+import type { ClassToken, MatchResult, MatchSummary, PlayerStats, RecapStatus } from "./types";
 
 /**
  * The live push on `/me` (ADR-0050 decision 2, and its amendment of
@@ -19,7 +19,17 @@ import type { MatchResult, PlayerStats, RecapStatus } from "./types";
  * signed out, no subscription is made.
  */
 
-/** A recap as the live panel shows it: the row's own figures, nothing private. */
+/** The player's own character, as the server-rendered list names it. */
+export interface LivePlayer {
+  name: string;
+  class: ClassToken;
+}
+
+/**
+ * A recap in the Recent matches list on `/me`: seeded from the server-rendered
+ * history, then kept current by the live push. The row's own figures, nothing
+ * private.
+ */
 export interface LiveRecap {
   /** The row's random share id: `/r/<id>`. */
   id: string;
@@ -32,6 +42,12 @@ export interface LiveRecap {
   started_at: string;
   duration_s: number;
   stats: PlayerStats;
+  /**
+   * The character, when the server-rendered history named it. A Realtime row
+   * does not (the panel never reads the private summary), so a live
+   * replacement keeps the name the list already showed.
+   */
+  player: LivePlayer | null;
 }
 
 /** One Realtime postgres_changes event, reduced to what the handler reads. */
@@ -50,6 +66,12 @@ export type LiveOffReason = "demo" | "signed-out";
 /**
  * What `/me` hands the live panel. `on` needs a signed-in player; sign-in is
  * M26-09's, which supplies the player id and the session's access token.
+ *
+ * For M26-09: realtime-js rejoins on its own after an error or a timeout, but
+ * not after a CLOSED the server sends (an expired token closes the channel
+ * that way). The panel then shows "Reconnecting…" and stays there, so the
+ * token refresh must end the subscription and subscribe again with the new
+ * token (a new `accessToken` here does that: the effect re-runs).
  */
 export type LiveSetup =
   | { kind: "off"; reason: LiveOffReason }
@@ -115,6 +137,34 @@ export function liveRecapFromRow(row: unknown): LiveRecap | null {
     started_at: startedAt,
     duration_s: duration,
     stats: { damage, healing, killing_blows: kb, deaths },
+    player: null,
+  };
+}
+
+/**
+ * A server-rendered summary as a list entry, to seed the live list, so a live
+ * final replaces the provisional the page already shows instead of adding a
+ * second row. `shareId` is the recap's `/r/` id: the demo's is its match id;
+ * with sign-in (M26-09) it is the matches row's UUID, which the history must
+ * then carry.
+ */
+export function liveRecapFromSummary(m: MatchSummary, shareId: string = m.match_id): LiveRecap {
+  return {
+    id: shareId,
+    match_id: m.match_id,
+    status: m.status,
+    map: m.map,
+    bracket: m.bracket,
+    result: m.result,
+    started_at: m.started_at,
+    duration_s: m.duration_s,
+    stats: {
+      damage: m.stats.damage,
+      healing: m.stats.healing,
+      killing_blows: m.stats.killing_blows,
+      deaths: m.stats.deaths,
+    },
+    player: { name: m.player.name, class: m.player.class },
   };
 }
 
@@ -122,7 +172,8 @@ export function liveRecapFromRow(row: unknown): LiveRecap | null {
  * The push handler: the live list after one event, newest first.
  *
  * - INSERT or UPDATE of a match already shown (same `match_id`, or the same
- *   row id) replaces it in place; a new one goes on top.
+ *   row id), seeded from the page or pushed earlier, replaces it in place,
+ *   keeping the character name the list showed; a new one goes on top.
  * - A provisional event never replaces a final one: the final recap is the
  *   one a share link shows, and it does not go back.
  * - DELETE removes the row by id when it is one shown here. A DELETE event
@@ -143,7 +194,7 @@ export function applyMatchChange(list: readonly LiveRecap[], change: MatchChange
   const current = list[at];
   if (current?.status === "final" && next.status === "provisional") return [...list];
   const out = [...list];
-  out[at] = next;
+  out[at] = next.player === null && current ? { ...next, player: current.player } : next;
   return out;
 }
 

@@ -1,9 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 
+import { demoSummaries } from "@/lib/data";
 import {
   applyMatchChange,
   liveRecapFromRow,
+  liveRecapFromSummary,
   stateForStatus,
   subscribeToMatches,
   type LiveRecap,
@@ -124,6 +126,63 @@ describe("the push handler", () => {
     expect(json).not.toContain("Grimfang");
     expect(json).not.toContain("Vexmoor");
     expect(recap).not.toHaveProperty("summary");
+  });
+});
+
+describe("the push handler, seeded from the page", () => {
+  // The list starts from the server-rendered recaps, as /me renders it.
+  const summaries = demoSummaries();
+  const provisional = summaries.find((m) => m.status === "provisional");
+  if (!provisional) throw new Error("fixtures need a provisional match");
+  const seeded = summaries.map((m) => liveRecapFromSummary(m));
+  const at = seeded.findIndex((r) => r.match_id === provisional.match_id);
+
+  it("a final event replaces the provisional already on the page, in place, with no duplicate", () => {
+    expect(seeded[at]?.status).toBe("provisional");
+    const final = row({
+      // The row's random share id differs from the page's link id; the
+      // stable match id is what pairs them.
+      id: "3b6f1c9e-2f43-4d8e-9a51-6b0f3c2d1e7a",
+      match_id: provisional.match_id,
+      status: "final",
+      damage: 99999,
+    });
+    const list = applyMatchChange(seeded, update(final));
+    expect(list).toHaveLength(seeded.length);
+    expect(list.filter((r) => r.match_id === provisional.match_id)).toHaveLength(1);
+    expect(list[at]?.status).toBe("final");
+    expect(list[at]?.stats.damage).toBe(99999);
+    // The character name the page showed stays.
+    expect(list[at]?.player).toEqual({ name: provisional.player.name, class: provisional.player.class });
+    // Every other row is untouched and in its place.
+    list.forEach((r, i) => {
+      if (i !== at) expect(r).toBe(seeded[i]);
+    });
+  });
+
+  it("the same final arriving as an INSERT also replaces in place", () => {
+    const list = applyMatchChange(
+      seeded,
+      insert(row({ match_id: provisional.match_id, status: "final" })),
+    );
+    expect(list).toHaveLength(seeded.length);
+    expect(list[at]?.status).toBe("final");
+  });
+
+  it("a new match goes on top of the seeded list", () => {
+    const list = applyMatchChange(seeded, insert(row({ match_id: "c".repeat(64) })));
+    expect(list).toHaveLength(seeded.length + 1);
+    expect(list[0]?.match_id).toBe("c".repeat(64));
+    expect(list.slice(1)).toEqual(seeded);
+  });
+
+  it("a delete for a row not on the page, another player's, changes nothing", () => {
+    const list = applyMatchChange(seeded, {
+      eventType: "DELETE",
+      new: {},
+      old: { id: "4b6f1c9e-2f43-4d8e-9a51-6b0f3c2d1e7a" },
+    });
+    expect(list).toEqual(seeded);
   });
 });
 
