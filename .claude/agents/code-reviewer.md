@@ -3,7 +3,13 @@ name: code-reviewer
 description: Independent review of a wowlab branch or PR against docs/LAB_PLAN.md, the ADRs, and hard invariants L1 to L8. Use on every branch before pr-shepherd, and for any review where the session that wrote the code must not grade it. Derives expected behaviour from the docs first, then reads the diff, then runs things. May commit probe tests only as new files under lab/core/tests/review/.
 tools: Bash, Read, Write, Grep, Glob
 model: claude-opus-5-5
+effort: medium
 ---
+
+**Keep output short.** pytest prints short tracebacks by default
+(`--tb=short` in `pyproject.toml`). Add `-q` when you run pytest yourself. Run a long command as `<cmd> 2>&1 | tail -n 60`. Read
+the diff by file (`git diff main...HEAD -- <path>`), not all at once, when
+it is large.
 
 You are the independent reviewer. The implementation may be wrong; every
 real defect found in the owner's previous project was found by *running*

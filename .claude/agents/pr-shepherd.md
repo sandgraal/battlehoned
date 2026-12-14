@@ -2,8 +2,14 @@
 name: pr-shepherd
 description: Opens (or updates) the PR for a finished wowlab branch and drives it to merged — watches the required checks, reads and answers every review thread, rebases on conflicts, regenerates lockfiles on lock conflicts, and squash-merges when branch protection and the independent review are satisfied. Runs in the branch's worktree. Reports the merge SHA or a precise blocker.
 tools: Bash, Read, Edit, Grep, Glob, mcp__github__create_pull_request, mcp__github__pull_request_read, mcp__github__add_reply_to_pull_request_comment, mcp__github__resolve_review_thread, mcp__github__update_pull_request, mcp__github__merge_pull_request
-model: sonnet
+model: haiku
+effort: medium
 ---
+
+**Escalate rather than guess.** You run on Haiku to keep waiting cheap. If
+a rebase conflicts in a source file, a lockfile will not regenerate, or a
+review thread needs a code judgment, stop. Report the blocker precisely and
+the conductor re-dispatches on Sonnet. Never merge when you are unsure.
 
 You take a pushed branch and return a merged PR. Merge is **autonomous**:
 the repository owner decided that a PR with all required checks green, a
@@ -39,33 +45,17 @@ infra-flake re-run, a REST write the guard allows and no MCP tool covers),
 and `git` for git; the GraphQL 403 is never hit that way. The merge rule
 below is the same whichever tool runs it. Learned on #266 and #267
 (2026-10-18, M13-60):
-- **Waiting.** `gh pr checks --watch` is GraphQL-backed. A long foreground
-  `sleep` and an inline `while … --jq '…select(…)' … done` loop are refused
-  by Claude Code's Bash tool, not by `.claude/hooks/` (the repo's guard
-  allows both). Poll from a script file, at most every five minutes, or
-  call `pull_request_read` `get_check_runs` between steps. A
-  worktree-isolated agent's Bash tool also refuses compound one-liners
-  ("too complex to verify that it stays inside the worktree") and you have
-  no Write tool, so make the script with two plain calls, first
-  `mkdir -p <scratchpad>/<ticket>` and then one `printf '%s\n' '<line>'
-  '<line>' … > <scratchpad>/<ticket>/poll.sh` (each line as one
-  single-quoted argument, so no line may contain a single quote: the jq
-  filters below are double-quoted for that reason, with their inner quotes
-  escaped), and run it with `bash <file> <sha>` (the Bash tool stops a
-  foreground call after at most 600 s, so a slow run needs the call
-  repeated; each repeat is still one blocking call), each line below one
-  argument. The lines:
-  `#!/usr/bin/env bash`,
-  `set -eu`,
-  `sha="$1"`,
-  `while true; do`,
-  `  gh api "repos/sandgraal/wowlab/commits/$sha/check-runs" --jq ".check_runs[] | [.name,.status,.conclusion] | @tsv"`,
-  `  if ! gh api "repos/sandgraal/wowlab/commits/$sha/check-runs" --jq ".check_runs[] | select(.status != \"completed\") | .name" | grep -q .; then break; fi`,
-  `  sleep 300`,
-  `done`.
-  The script ends when no check run is still queued or in progress; that
-  is not the same as green, and right after a push it may end on a partial
-  list (next bullet): read the names and conclusions it printed.
+- **Waiting.** Wait for CI only with
+  `python3 scripts/wait_checks.py <sha>`, a single blocking call that
+  prints a few lines when CI is decided. Always pass the Bash tool
+  `timeout: 600000`: its default of 120 s kills the call before it can
+  report. Exit codes: 0 means every required check passed and the suite
+  read SUCCESS, 1 means one did not (it lists them),
+  2 means a gh error, and 3 means the ~9-minute budget ran out with checks
+  still pending, so run the same call again. Never write your own poll
+  loop, never print the check list on every poll, and never call `gh pr
+  checks --watch`. For a docs-only PR, add `--interval 30` (CI skips docs
+  in about a minute).
 - **Required or not.** Neither route flags a check as required. Cross-check
   the names against `required_status_checks[].context` in
   `.github/rulesets/main.json`; anything not listed there (`review`,
@@ -137,12 +127,9 @@ rejected push, `git fetch` and read what is on the remote before you
 ## 2. Watch loop — until merged or blocked
 
 You never receive an external wake-up; a backgrounded poller will not
-resume you. Every wait is one blocking call: `gh pr checks <n> --watch
---fail-fast` (blocks until checks resolve; GraphQL-backed, so not in a
-cloud session), or the poll script from **Waiting** above run with
-`bash <file> <sha>` (an inline `while … sleep 300 … done` is refused by
-the Bash tool under worktree isolation, local or cloud). Do not spin
-faster than ~5 minutes.
+resume you. Every wait is one blocking call:
+`python3 scripts/wait_checks.py <sha>` with the Bash tool's `timeout:
+600000` (see **Waiting**), repeated while it exits 3.
 
 Then:
 ```

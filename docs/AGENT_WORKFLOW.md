@@ -29,9 +29,9 @@ area) is the review gate, as it already was for merging since 2026-10-17.
   - the capture tool and fixtures;
   - `.github/`;
   - the UI server's request handling, its CSP or headers, any new network call, and any new write site.
-- **`domain-reviewer`** for a change that parses game or addon data, or that states a WoW fact in output or docs.
+- **`domain-reviewer`** for a change that parses game or addon data, or that states a WoW fact in output.
 
-A change to UI layout or text, docs only, or tests only gets `code-reviewer` alone.
+A change to UI layout or text, docs only, or tests only gets `code-reviewer` alone. *Amended 2026-12-14 (owner):* this holds even when the docs state a WoW fact, and a docs-only change never gets `security-reviewer`.
 
 *Also 2026-11-23 (owner):*
 - **The UI is the product.** The owner uses only `wowlab ui`, so every feature must be reachable there, and a ticket that adds a command adds its UI control in the same ticket.
