@@ -1134,6 +1134,14 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - **The ready M25 tickets in dropped areas stop:** the banner art race, the Economy watch list, simc stage two, and the 3D facts. The conductor records each in the backlog with this ADR as the reason.
 - **Process weight is the owner's separate call:** whether to keep full review only for `guard`, `luadata` and sync security, and lighten the rest.
 
+**Amendment (2026-12-13, from the M26-01 spike; Accepted 2026-12-13, owner decision in session ("yes, accept the provisional recap target"); the status edit was made by the conductor on the owner's explicit instruction):** the go/no-go test and decision 2's "within 60 seconds" are replaced.
+- **What the spike found** (`docs/handoffs/M26-01-combat-log-spike-2026-12-13.md`): the client writes the combat log when its buffer fills, or every 5 minutes, and nothing in the game forces a write. In two battlegrounds the match's last events reached disk 17 s and 122 s after the scoreboard. The exit `ZONE_CHANGE` took 5 minutes, or arrived at logout. Every player on the scoreboard appears in the log.
+- **The new target:**
+  - a **provisional recap** within about 60 s of the scoreboard, built from what is on disk and marked provisional on the page;
+  - a **final recap** within about 5 minutes, once the exit `ZONE_CHANGE` or the next write lands, or at logout at the latest.
+- **The companion treats a quiet log after the battleground as the provisional end.** The final recap replaces the provisional one in place, and a share link always shows the final one.
+- **The kill rule and the rest of this ADR stand.** The Windows timing is still to be measured before the companion ships there.
+
 ---
 
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`
