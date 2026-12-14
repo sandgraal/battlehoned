@@ -1,0 +1,152 @@
+import type { ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import gearRow from "../../fixtures/character/level-30/char-gear.json";
+import historyRow from "../../fixtures/character/level-30/char-history.json";
+import simcRow from "../../fixtures/character/level-30/char-simc.json";
+import spellsRow from "../../fixtures/character/level-30/char-spells.json";
+import twinkRow from "../../fixtures/character/level-30/char-twink.json";
+import talentsRow from "../../fixtures/character/level-30/talents-char.json";
+import { CharacterBanner } from "@/components/character/Banner";
+import { Paperdoll, TwinkGaps } from "@/components/character/Gear";
+import { Simc, Timeline, Today } from "@/components/character/Panels";
+import { Spells } from "@/components/character/Spells";
+import { Talents } from "@/components/character/Talents";
+import {
+  banner,
+  paperdoll,
+  simcView,
+  siteButtons,
+  talentsView,
+  timelineView,
+  todayView,
+  twinkView,
+} from "@/lib/character";
+import { readReport, type PageKind, type ReportBodies } from "@/lib/reports";
+
+// Constructed hostile input (L8 allows it for this): every field of each
+// real fixture body, at every depth (a list's first element standing for
+// the list), replaced in turn by `{}` and by `"x"`. A body the shape check
+// refuses is shown as unreadable; any other must map and render without
+// throwing, its wrong field shown as missing.
+
+const BODIES: Record<PageKind, unknown> = {
+  "char gear": gearRow.body,
+  "char twink": twinkRow.body,
+  "talents char": talentsRow.body,
+  "char spells": spellsRow.body,
+  "char simc": simcRow.body,
+  "char history": historyRow.body,
+};
+
+const good = {
+  gear: readReport("char gear", gearRow.body),
+  twink: readReport("char twink", twinkRow.body),
+};
+if (!good.gear || !good.twink) throw new Error("the fixtures must have their kinds' shapes");
+const okGear = good.gear;
+const okTwink = good.twink;
+
+type Path = (string | number)[];
+
+/** Every path into `v`, down to `depth`; a list contributes its first element only. */
+function paths(v: unknown, depth: number, at: Path = []): Path[] {
+  if (depth === 0 || typeof v !== "object" || v === null) return [];
+  const out: Path[] = [];
+  if (Array.isArray(v)) {
+    if (v.length) {
+      out.push([...at, 0]);
+      out.push(...paths(v[0], depth - 1, [...at, 0]));
+    }
+    return out;
+  }
+  for (const [k, child] of Object.entries(v)) {
+    out.push([...at, k]);
+    out.push(...paths(child, depth - 1, [...at, k]));
+  }
+  return out;
+}
+
+function replaced(body: unknown, path: Path, value: unknown): unknown {
+  const copy: unknown = structuredClone(body);
+  let cur = copy as Record<string | number, unknown>;
+  for (const step of path.slice(0, -1)) cur = cur[step] as Record<string | number, unknown>;
+  const last = path[path.length - 1];
+  if (last !== undefined) cur[last] = value;
+  return copy;
+}
+
+function render(kind: PageKind, body: ReportBodies[PageKind]): string {
+  const views: ReactElement[] = [];
+  switch (kind) {
+    case "char gear": {
+      const gear = body as ReportBodies["char gear"];
+      const b = banner(gear);
+      views.push(<CharacterBanner banner={b} buttons={siteButtons(gear, okTwink)} synced={null} />);
+      views.push(<Paperdoll doll={paperdoll(gear, okTwink)} banner={b} />);
+      views.push(<Today view={todayView(gear)} />);
+      views.push(<Talents view={talentsView(null, gear)} />);
+      break;
+    }
+    case "char twink": {
+      const twink = body as ReportBodies["char twink"];
+      views.push(<TwinkGaps view={twinkView(twink)} />);
+      views.push(<Paperdoll doll={paperdoll(okGear, twink)} banner={banner(okGear)} />);
+      siteButtons(okGear, twink);
+      break;
+    }
+    case "talents char":
+      views.push(<Talents view={talentsView(body as ReportBodies["talents char"], okGear)} />);
+      break;
+    case "char spells":
+      views.push(<Spells report={body as ReportBodies["char spells"]} />);
+      break;
+    case "char simc":
+      views.push(<Simc view={simcView(body as ReportBodies["char simc"])} />);
+      break;
+    case "char history":
+      views.push(<Timeline view={timelineView(body as ReportBodies["char history"])} />);
+      break;
+  }
+  return views.map((v) => renderToStaticMarkup(v)).join("");
+}
+
+describe("a wrongly typed field never crashes the page", () => {
+  for (const kind of Object.keys(BODIES) as PageKind[]) {
+    it(`${kind}: every field replaced by {} or "x" maps and renders`, () => {
+      const body = BODIES[kind];
+      const all = paths(body, 6);
+      expect(all.length).toBeGreaterThan(10);
+      const failures: string[] = [];
+      let rendered = 0;
+      for (const path of all) {
+        for (const value of [{}, "x"]) {
+          const bent = readReport(kind, replaced(body, path, value));
+          if (bent === null) continue; // shown as "could not be read"
+          try {
+            render(kind, bent);
+            rendered += 1;
+          } catch (e) {
+            failures.push(`${path.join(".")} = ${JSON.stringify(value)}: ${(e as Error).message}`);
+          }
+        }
+      }
+      expect(failures).toEqual([]);
+      expect(rendered).toBeGreaterThan(0);
+    });
+  }
+
+  it("names the fields that crashed in review as covered", () => {
+    const covered = (kind: PageKind, path: string) =>
+      paths(BODIES[kind], 6).some((p) => p.join(".") === path);
+    expect(covered("char gear", "slots.0.item_level")).toBe(true);
+    expect(covered("char gear", "today.bags.general_free")).toBe(true);
+    expect(covered("char gear", "today.professions.0.max_rank")).toBe(true);
+    expect(covered("char twink", "twink.slots.0.candidates.0.item_level")).toBe(true);
+    expect(covered("talents char", "tree.nodes.0.entries.0.max_ranks")).toBe(true);
+    expect(covered("talents char", "plan.classic_points.0.spent")).toBe(true);
+    expect(covered("talents char", "plan.nodes.0.rank")).toBe(true);
+    expect(covered("char history", "rows.0.level")).toBe(true);
+  });
+});

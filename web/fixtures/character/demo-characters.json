@@ -1,0 +1,60 @@
+{
+  "characters": [
+    {
+      "id": "sandgraal-rizzen",
+      "about": "The level 30 save, with every report the page draws.",
+      "rows": [
+        "level-30/char-gear",
+        "level-30/char-twink",
+        "level-30/talents-char",
+        "level-30/char-spells",
+        "level-30/char-simc",
+        "level-30/char-history"
+      ]
+    },
+    {
+      "id": "sandgraal-rizzen-13",
+      "about": "M26-11's report fixtures as they are (the level 13 save).",
+      "rows": [
+        "reports/char-gear",
+        "reports/char-twink",
+        "reports/talents-char",
+        "reports/char-spells",
+        "reports/char-simc",
+        "reports/char-history"
+      ]
+    },
+    {
+      "id": "sandgraal-rizzen-first-sync",
+      "about": "After a first sync that sent only the gear: every other panel says it is not synced yet.",
+      "rows": [
+        "level-30/char-gear"
+      ]
+    },
+    {
+      "id": "constructed-hostile-text",
+      "about": "Constructed: control and format characters in an item name, a link label, the note, the SimulationCraft text and the loadout.",
+      "rows": [
+        "hostile/char-gear",
+        "hostile/char-simc",
+        "hostile/talents-char"
+      ]
+    },
+    {
+      "id": "constructed-damaged",
+      "about": "Constructed: a char gear body missing fields the page reads.",
+      "rows": [
+        "damaged/char-gear",
+        "level-30/char-simc"
+      ]
+    },
+    {
+      "id": "constructed-edge-cases",
+      "about": "Constructed: a char gear body with no today block, and a third save whose only change is the same boots at a higher item level.",
+      "rows": [
+        "edge/char-gear",
+        "edge/char-history"
+      ]
+    }
+  ]
+}

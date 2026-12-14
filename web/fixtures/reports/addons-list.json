@@ -1,0 +1,2316 @@
+{
+  "type": "report",
+  "kind": "addons list",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "ba9f5072f0c851a2",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "flavor_folder": "_forever_",
+    "addons": [
+      {
+        "name": "Auctionator",
+        "path": "Interface/AddOns/Auctionator",
+        "blizzard": false,
+        "tocs": [
+          {
+            "file": "Auctionator.toc",
+            "suffix": null,
+            "matches_folder": true,
+            "size": 2455,
+            "document": {
+              "bom": false,
+              "lines": [
+                {
+                  "raw": "IyMgSW50ZXJmYWNlOiAxMjAxMDAsIDEyMDEwNSwgMTYwMDEsIDUwNTA0LCAzODAwMCwgMjA1MDYsIDExNTA4LCAxMTUwOQ==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Interface",
+                  "value": "120100, 120105, 16001, 50504, 38000, 20506, 11508, 11509"
+                },
+                {
+                  "raw": "IyMgVGl0bGU6IEF1Y3Rpb25hdG9y",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title",
+                  "value": "Auctionator"
+                },
+                {
+                  "raw": "IyMgVmVyc2lvbjogMzQ2",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Version",
+                  "value": "346"
+                },
+                {
+                  "raw": "IyMgQXV0aG9yOiBwbHVzbW91c2UsIEJvcmphbWFjYXJl",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Author",
+                  "value": "plusmouse, Borjamacare"
+                },
+                {
+                  "raw": "IyMgWC1XZWJzaXRlOiBodHRwczovL3d3dy5jdXJzZWZvcmdlLmNvbS93b3cvYWRkb25zL2F1Y3Rpb25hdG9y",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-Website",
+                  "value": "https://www.curseforge.com/wow/addons/auctionator"
+                },
+                {
+                  "raw": "IyMgWC1DYXRlZ29yeTogQXVjdGlvbi9FY29ub215",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-Category",
+                  "value": "Auction/Economy"
+                },
+                {
+                  "raw": "IyMgWC1Mb2NhbGl6YXRpb25zOiBlblVTLCBpdElULCBkZURFLCBydVJVLCBrb0tSLCBmckZSLCBlc0VTLCBlc01YLCB6aFRXLCBwdEJSLCB6aENO",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-Localizations",
+                  "value": "enUS, itIT, deDE, ruRU, koKR, frFR, esES, esMX, zhTW, ptBR, zhCN"
+                },
+                {
+                  "raw": "IyMgTm90ZXM6IEEgbGlnaHR3ZWlnaHQgYWRkb24gdGhhdCBtYWtlcyBpdCBlYXN5IGFuZCBmYXN0IHRvIGJ1eSwgc2VsbCBhbmQgbWFuYWdlIGF1Y3Rpb25z",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Notes",
+                  "value": "A lightweight addon that makes it easy and fast to buy, sell and manage auctions"
+                },
+                {
+                  "raw": "IyMgTm90ZXMtZXNFUzogVW4gYWRkb24gbGl2aWFubyBxdWUgaGFjZSBxdWUgY29tcHJhciwgdmVuZGVyIHkgYWRtaW5pc3RyYXIgc3ViYXN0YXMgc2VhIGbDoWNpbCB5IHLDoXBpZG8=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Notes-esES",
+                  "value": "Un addon liviano que hace que comprar, vender y administrar subastas sea fácil y rápido"
+                },
+                {
+                  "raw": "IyMgTm90ZXMtZXNNWDogVW4gYWRkb24gbGl2aWFubyBxdWUgaGFjZSBxdWUgY29tcHJhciwgdmVuZGVyIHkgYWRtaW5pc3RyYXIgc3ViYXN0YXMgc2VhIGbDoWNpbCB5IHLDoXBpZG8=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Notes-esMX",
+                  "value": "Un addon liviano que hace que comprar, vender y administrar subastas sea fácil y rápido"
+                },
+                {
+                  "raw": "IyMgTm90ZXMtemhDTjog5LiA5qy-6L276YeP57qn5ouN5Y2W6KGM5o-S5Lu277yM6K6p6LSt5Lmw44CB5Ye65ZSu5ZKM566h55CG5ouN5Y2W562J54mp5ZOB5Y-Y5b6X566A5Y2V5b-r5o23",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Notes-zhCN",
+                  "value": "一款轻量级拍卖行插件，让购买、出售和管理拍卖等物品变得简单快捷"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktZW5VUzogQXVjdGlvbnM=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-enUS",
+                  "value": "Auctions"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktZGVERTogQXVrdGlvbmVu",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-deDE",
+                  "value": "Auktionen"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktZXNFUzogU3ViYXN0YXM=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-esES",
+                  "value": "Subastas"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktZXNNWDogU3ViYXN0YXM=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-esMX",
+                  "value": "Subastas"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktZnJGUjogVmVudGVz",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-frFR",
+                  "value": "Ventes"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktaXRJVDogQXN0ZQ==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-itIT",
+                  "value": "Aste"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnkta29LUjog6rK966ek",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-koKR",
+                  "value": "경매"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktcHRCUjogTGVpbMO1ZXM=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-ptBR",
+                  "value": "Leilões"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktcnVSVTog0JvQvtGC0Ys=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-ruRU",
+                  "value": "Лоты"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktemhDTjog5ouN5Y2W",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-zhCN",
+                  "value": "拍卖"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktemhUVzog5ouN6LOj",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-zhTW",
+                  "value": "拍賣"
+                },
+                {
+                  "raw": "IyMgU2F2ZWRWYXJpYWJsZXM6IEFVQ1RJT05BVE9SX0NPTkZJRywgQVVDVElPTkFUT1JfU0FWRURWQVJTLCBBVUNUSU9OQVRPUl9TSE9QUElOR19MSVNUUywgQVVDVElPTkFUT1JfUFJJQ0VfREFUQUJBU0UsIEFVQ1RJT05BVE9SX1BPU1RJTkdfSElTVE9SWSwgQVVDVElPTkFUT1JfVkVORE9SX1BSSUNFX0NBQ0hFLCBBVUNUSU9OQVRPUl9SRUNFTlRfU0VBUkNIRVMsIEFVQ1RJT05BVE9SX1NFTExJTkdfR1JPVVBT",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "SavedVariables",
+                  "value": "AUCTIONATOR_CONFIG, AUCTIONATOR_SAVEDVARS, AUCTIONATOR_SHOPPING_LISTS, AUCTIONATOR_PRICE_DATABASE, AUCTIONATOR_POSTING_HISTORY, AUCTIONATOR_VENDOR_PRICE_CACHE, AUCTIONATOR_RECENT_SEARCHES, AUCTIONATOR_SELLING_GROUPS"
+                },
+                {
+                  "raw": "IyMgU2F2ZWRWYXJpYWJsZXNQZXJDaGFyYWN0ZXI6IEFVQ1RJT05BVE9SX0NIQVJBQ1RFUl9DT05GSUc=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "SavedVariablesPerCharacter",
+                  "value": "AUCTIONATOR_CHARACTER_CONFIG"
+                },
+                {
+                  "raw": "IyMgT3B0aW9uYWxEZXBzOiBMaWJBSFRhYg==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "OptionalDeps",
+                  "value": "LibAHTab"
+                },
+                {
+                  "raw": "IyMgSWNvblRleHR1cmU6IEludGVyZmFjZVxBZGRPbnNcQXVjdGlvbmF0b3JcSW1hZ2VzXExvZ28=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "IconTexture",
+                  "value": "Interface\\AddOns\\Auctionator\\Images\\Logo"
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "TGlic1xNYW5pZmVzdC54bWw=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Libs\\Manifest.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "TGlic19Nb2Rlcm5BSFxNYW5pZmVzdC54bWwgW0FsbG93TG9hZEdhbWVUeXBlIGNhdGEsIG1pc3RzLCBtYWlubGluZV0=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Libs_ModernAH\\Manifest.xml",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType cata, mists, mainline",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "UGF0Y2hlc1xUYWludExlc3MueG1sIFtBbGxvd0xvYWRHYW1lVHlwZSB2YW5pbGxhLCB0YmMsIHdyYXRoXQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Patches\\TaintLess.xml",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType vanilla, tbc, wrath",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "TG9jYWxlc1xNYW5pZmVzdC54bWw=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Locales\\Manifest.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "SW1wb3J0c19Nb2Rlcm5BSFxNYW5pZmVzdC54bWwgW0FsbG93TG9hZEdhbWVUeXBlIGNhdGEsIG1pc3RzLCBtYWlubGluZV0=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Imports_ModernAH\\Manifest.xml",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType cata, mists, mainline",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "QXNzZXRzX01vZGVybkFILnhtbCBbQWxsb3dMb2FkR2FtZVR5cGUgY2F0YSwgbWlzdHMsIG1haW5saW5lXQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Assets_ModernAH.xml",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType cata, mists, mainline",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "QXNzZXRzX0xlZ2FjeUFILnhtbCBbQWxsb3dMb2FkR2FtZVR5cGUgdmFuaWxsYSwgdGJjLCB3cmF0aF0=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Assets_LegacyAH.xml",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType vanilla, tbc, wrath",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "SW1wb3J0c19MZWdhY3lBSFxNYW5pZmVzdC54bWwgW0FsbG93TG9hZEdhbWVUeXBlIHZhbmlsbGEsIHRiYywgd3JhdGhd",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Imports_LegacyAH\\Manifest.xml",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType vanilla, tbc, wrath",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "U291cmNlXE1hbmlmZXN0LnhtbA==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Source\\Manifest.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U291cmNlX01haW5saW5lXE1hbmlmZXN0LnhtbCBbQWxsb3dMb2FkR2FtZVR5cGUgbWFpbmxpbmVd",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Source_Mainline\\Manifest.xml",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType mainline",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "U291cmNlX0NsYXNzaWNcTWFuaWZlc3QueG1sIFtBbGxvd0xvYWRHYW1lVHlwZSBjbGFzc2ljXQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Source_Classic\\Manifest.xml",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType classic",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "U291cmNlX01vZGVybkFIXE1hbmlmZXN0LnhtbCBbQWxsb3dMb2FkR2FtZVR5cGUgY2F0YSwgbWlzdHMsIG1haW5saW5lXQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Source_ModernAH\\Manifest.xml",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType cata, mists, mainline",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "U291cmNlX1ZhbmlsbGFcTWFuaWZlc3QueG1sIFtBbGxvd0xvYWRHYW1lVHlwZSB2YW5pbGxhLCB0YmMsIHdyYXRoXQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Source_Vanilla\\Manifest.xml",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType vanilla, tbc, wrath",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "RGF0YV9WYW5pbGxhXFN1ZmZpeGVzLmx1YSBbQWxsb3dMb2FkR2FtZVR5cGUgdmFuaWxsYSwgdGJjLCB3cmF0aF0=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Data_Vanilla\\Suffixes.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType vanilla, tbc, wrath",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "U291cmNlX0xlZ2FjeUFIXE1hbmlmZXN0LnhtbCBbQWxsb3dMb2FkR2FtZVR5cGUgdmFuaWxsYSwgdGJjLCB3cmF0aF0=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Source_LegacyAH\\Manifest.xml",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType vanilla, tbc, wrath",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "U291cmNlX1RCQ1xDb25zdGFudHNcTWFpbi5sdWEgW0FsbG93TG9hZEdhbWVUeXBlIHRiYywgd3JhdGhd",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Source_TBC\\Constants\\Main.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType tbc, wrath",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "U291cmNlX0ZvcmV2ZXJcQ29uc3RhbnRzLmx1YSBbQWxsb3dMb2FkR2FtZVR5cGUgY2FtZWxvdF1bRXhjbHVkZUxvYWRHYW1lVHlwZSBjbGFzc2ljLCBzdGFuZGFyZF0=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Source_Forever\\Constants.lua [AllowLoadGameType camelot][ExcludeLoadGameType classic, standard]",
+                  "conditions": [],
+                  "variables": [
+                    "AllowLoadGameType camelot",
+                    "ExcludeLoadGameType classic, standard"
+                  ]
+                }
+              ],
+              "decode_errors": false,
+              "partial": false
+            },
+            "error": null
+          }
+        ],
+        "selected_toc": "Auctionator.toc",
+        "selection": "single"
+      },
+      {
+        "name": "Baganator",
+        "path": "Interface/AddOns/Baganator",
+        "blizzard": false,
+        "tocs": [
+          {
+            "file": "Baganator.toc",
+            "suffix": null,
+            "matches_folder": true,
+            "size": 5488,
+            "document": {
+              "bom": false,
+              "lines": [
+                {
+                  "raw": "IyMgSW50ZXJmYWNlOiAxMjAxMDAsIDEyMDEwNSwgMTYwMDEsIDUwNTA0LCAzODAwMSwgMjA1MDYsIDExNTA5",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Interface",
+                  "value": "120100, 120105, 16001, 50504, 38001, 20506, 11509"
+                },
+                {
+                  "raw": "IyMgRXhjbHVkZUxvYWRHYW1lVHlwZTogd293aGFjaw==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "ExcludeLoadGameType",
+                  "value": "wowhack"
+                },
+                {
+                  "raw": "IyMgVGl0bGU6IEJhZ2FuYXRvcg==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title",
+                  "value": "Baganator"
+                },
+                {
+                  "raw": "IyMgVmVyc2lvbjogODUw",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Version",
+                  "value": "850"
+                },
+                {
+                  "raw": "IyMgQXV0aG9yOiBwbHVzbW91c2U=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Author",
+                  "value": "plusmouse"
+                },
+                {
+                  "raw": "IyMgT3B0aW9uYWxEZXBzOiBTeW5kaWNhdG9yLCBNYXNxdWU=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "OptionalDeps",
+                  "value": "Syndicator, Masque"
+                },
+                {
+                  "raw": "IyMgU2F2ZWRWYXJpYWJsZXM6IEJBR0FOQVRPUl9DT05GSUcsIEJBR0FOQVRPUl9EQVRB",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "SavedVariables",
+                  "value": "BAGANATOR_CONFIG, BAGANATOR_DATA"
+                },
+                {
+                  "raw": "IyMgU2F2ZWRWYXJpYWJsZXNQZXJDaGFyYWN0ZXI6IEJBR0FOQVRPUl9DVVJSRU5UX1BST0ZJTEU=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "SavedVariablesPerCharacter",
+                  "value": "BAGANATOR_CURRENT_PROFILE"
+                },
+                {
+                  "raw": "IyMgSWNvblRleHR1cmU6IEludGVyZmFjZVxBZGRPbnNcQmFnYW5hdG9yXEFzc2V0c1xsb2dvLnRnYQ==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "IconTexture",
+                  "value": "Interface\\AddOns\\Baganator\\Assets\\logo.tga"
+                },
+                {
+                  "raw": "IyMgQWRkb25Db21wYXJ0bWVudEZ1bmM6IEJhZ2FuYXRvcl9BZGRvbkNvbXBhcnRtZW50Q2FsbGJhY2s=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "AddonCompartmentFunc",
+                  "value": "Baganator_AddonCompartmentCallback"
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktZW5VUzogSW52ZW50b3J5",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-enUS",
+                  "value": "Inventory"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktZGVERTogSW52ZW50YXI=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-deDE",
+                  "value": "Inventar"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktZXNFUzogSW52ZW50YXJpbw==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-esES",
+                  "value": "Inventario"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktZXNNWDogSW52ZW50YXJpbw==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-esMX",
+                  "value": "Inventario"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktZnJGUjogSW52ZW50YWlyZQ==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-frFR",
+                  "value": "Inventaire"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktaXRJVDogSW52ZW50YXJpbw==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-itIT",
+                  "value": "Inventario"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnkta29LUjog7IaM7KeA7ZKI",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-koKR",
+                  "value": "소지품"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktcHRCUjogSW52ZW50w6FyaW8=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-ptBR",
+                  "value": "Inventário"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktcnVSVTog0J_RgNC10LTQvNC10YLRiw==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-ruRU",
+                  "value": "Предметы"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktemhDTjog54mp5ZOB5qCP",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-zhCN",
+                  "value": "物品栏"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnktemhUVzog54mp5ZOB5qyE",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category-zhTW",
+                  "value": "物品欄"
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "TG9jYWxlcy5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Locales.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "Q29yZVxPYmplY3RzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Core\\Objects.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q29yZVxMb2NhbGVzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Core\\Locales.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q29yZVxDb25zdGFudHMubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Core\\Constants.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q29yZVxDb25maWcubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Core\\Config.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q29yZVxVdGlsaXRpZXMubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Core\\Utilities.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q29yZVxTbGFzaENtZC5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Core\\SlashCmd.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q29yZVxXZWxjb21lLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Core\\Welcome.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q29yZVxEaWFsb2dzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Core\\Dialogs.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q29yZVxJbml0aWFsaXplLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Core\\Initialize.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "U2tpbnNcVXRpbGl0aWVzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Skins\\Utilities.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2tpbnNcSW5pdGlhbGl6ZS5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Skins\\Initialize.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2tpbnNcQmxpenphcmQubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Skins\\Blizzard.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2tpbnNcQmxpenphcmRCbGFjay5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Skins\\BlizzardBlack.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2tpbnNcRGFyay5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Skins\\Dark.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2tpbnNcRWx2VUkubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Skins\\ElvUI.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2tpbnNcR1cyLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Skins\\GW2.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2tpbnNcTkR1aS5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Skins\\NDui.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2tpbnNcRWxsZXNtZXJlVUkubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Skins\\EllesmereUI.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "U29ydGluZ1xCYWdVc2FnZUNoZWNrcy5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Sorting\\BagUsageChecks.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U29ydGluZ1xJdGVtRmllbGRzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Sorting\\ItemFields.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U29ydGluZ1xPcmRlci5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Sorting\\Order.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U29ydGluZ1xPcmRlckJhZ3MubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Sorting\\OrderBags.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U29ydGluZ1xDb21iaW5lU3RhY2tzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Sorting\\CombineStacks.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U29ydGluZ1xNb2RlQ2hlY2subHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Sorting\\ModeCheck.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "VHJhbnNmZXJzXFV0aWxpdGllcy5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Transfers\\Utilities.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "VHJhbnNmZXJzXEZyb21CYWdzVG9CYWdzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Transfers\\FromBagsToBags.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "VHJhbnNmZXJzXEZyb21HdWlsZFRvQmFncy5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Transfers\\FromGuildToBags.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "VHJhbnNmZXJzXEZyb21CYWdzVG9HdWlsZC5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Transfers\\FromBagsToGuild.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "VHJhbnNmZXJzXEFkZFRvTWFpbC5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Transfers\\AddToMail.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "VHJhbnNmZXJzXFZlbmRvckl0ZW1zLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Transfers\\VendorItems.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "VHJhbnNmZXJzXEFkZFRvVHJhZGUubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Transfers\\AddToTrade.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cVXRpbGl0aWVzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\Utilities.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cU2VhcmNoLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\Search.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cU2VhcmNoLnhtbA==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\Search.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cSXRlbUJ1dHRvbi5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\ItemButton.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cSXRlbUJ1dHRvbi54bWw=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\ItemButton.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cUG9vbHMubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\Pools.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQ29udGFpbmVyU2xvdHMubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\ContainerSlots.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQmFua0NvbnRhaW5lclRhYlNsb3RzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\BankContainerTabSlots.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQ29udGFpbmVyU2xvdHMueG1s",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\ContainerSlots.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQ29tcG9uZW50cy54bWw=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\Components.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cTGF5b3V0cy5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\Layouts.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cTGF5b3V0cy54bWw=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\Layouts.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cRXF1aXBtZW50U2V0SW5mby5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\EquipmentSetInfo.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cTW9uZXlEaXNwbGF5Lmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\MoneyDisplay.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQ2hhcmFjdGVyU2VsZWN0Lmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\CharacterSelect.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQ2hhcmFjdGVyU2VsZWN0LnhtbA==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\CharacterSelect.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQ3VycmVuY3lCYXIubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\CurrencyBar.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQ3VycmVuY3lCYXIueG1s",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\CurrencyBar.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQ3VycmVuY3lQYW5lbC5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\CurrencyPanel.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQ3VycmVuY3lCbGl6emFyZFRyYWNraW5nLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\CurrencyBlizzardTracking.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQnV0dG9uVmlzaWJpbGl0eS5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\ButtonVisibility.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQnV0dG9uVmlzaWJpbGl0eS54bWw=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\ButtonVisibility.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cT3BlbkNsb3NlLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\OpenClose.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQmFja3BhY2tWaWV3Lmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\BackpackView.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQmFja3BhY2tWaWV3LnhtbA==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\BackpackView.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQmFua1ZpZXdDaGFyYWN0ZXJWaWV3Lmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\BankViewCharacterView.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQmFua1ZpZXdDaGFyYWN0ZXJWaWV3LnhtbA==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\BankViewCharacterView.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQmFua1ZpZXdDaGFyYWN0ZXJUYWJzVmlldy5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\BankViewCharacterTabsView.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQmFua1ZpZXdDaGFyYWN0ZXJUYWJzVmlldy54bWw=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\BankViewCharacterTabsView.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQmFua1ZpZXdDaGFyYWN0ZXJUYWJzQXNCYWdzVmlldy5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\BankViewCharacterTabsAsBagsView.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQmFua1ZpZXdDaGFyYWN0ZXJUYWJzQXNCYWdzVmlldy54bWw=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\BankViewCharacterTabsAsBagsView.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQmFua1ZpZXdXYXJiYW5kVmlldy5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\BankViewWarbandView.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQmFua1ZpZXdXYXJiYW5kVmlldy54bWw=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\BankViewWarbandView.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQmFua1ZpZXcubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\BankView.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQmFua1ZpZXcueG1s",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\BankView.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQmFua1RyYW5zZmVyTWFuYWdlci5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\BankTransferManager.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQmFnVHJhbnNmZXJzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\BagTransfers.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cTmV3SXRlbXNUcmFja2luZy5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\NewItemsTracking.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cQW5jaG9yU2V0dGVyLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\AnchorSetter.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cU2hvd0JsaXp6YXJkQmFnUHJlZmVyZW5jZXMubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\ShowBlizzardBagPreferences.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cR2FtZXBhZC5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\Gamepad.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "SXRlbVZpZXdDb21tb25cSW5pdGlhbGl6ZS5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ItemViewCommon\\Initialize.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "U2luZ2xlVmlld3NcUG9vbHMubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "SingleViews\\Pools.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2luZ2xlVmlld3NcQmFua1ZpZXdDaGFyYWN0ZXJWaWV3Lmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "SingleViews\\BankViewCharacterView.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2luZ2xlVmlld3NcQmFua1ZpZXdDaGFyYWN0ZXJWaWV3LnhtbA==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "SingleViews\\BankViewCharacterView.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2luZ2xlVmlld3NcQmFua1ZpZXdDaGFyYWN0ZXJUYWJzVmlldy5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "SingleViews\\BankViewCharacterTabsView.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2luZ2xlVmlld3NcQmFua1ZpZXdDaGFyYWN0ZXJUYWJzVmlldy54bWw=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "SingleViews\\BankViewCharacterTabsView.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2luZ2xlVmlld3MvQmFua1ZpZXdDaGFyYWN0ZXJUYWJzQXNCYWdzVmlldy5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "SingleViews/BankViewCharacterTabsAsBagsView.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2luZ2xlVmlld3MvQmFua1ZpZXdDaGFyYWN0ZXJUYWJzQXNCYWdzVmlldy54bWw=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "SingleViews/BankViewCharacterTabsAsBagsView.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2luZ2xlVmlld3NcQmFua1ZpZXdXYXJiYW5kVmlldy5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "SingleViews\\BankViewWarbandView.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2luZ2xlVmlld3NcQmFua1ZpZXdXYXJiYW5kVmlldy54bWw=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "SingleViews\\BankViewWarbandView.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2luZ2xlVmlld3NcQmFua1ZpZXcueG1s",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "SingleViews\\BankView.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2luZ2xlVmlld3NcQ29sbGFwc2luZ0JhZ1NlY3Rpb25zLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "SingleViews\\CollapsingBagSections.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2luZ2xlVmlld3NcQmFja3BhY2tWaWV3Lmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "SingleViews\\BackpackView.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2luZ2xlVmlld3NcQmFja3BhY2tWaWV3LnhtbA==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "SingleViews\\BackpackView.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2luZ2xlVmlld3NcR3VpbGRWaWV3Lmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "SingleViews\\GuildView.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2luZ2xlVmlld3NcR3VpbGRWaWV3LnhtbA==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "SingleViews\\GuildView.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xDb25zdGFudHMubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\Constants.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xVdGlsaXRpZXMubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\Utilities.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xDb21wb3NlQ2F0ZWdvcmllcy5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\ComposeCategories.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xQYWNraW5nLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\Packing.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xCYWdMYXlvdXQubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\BagLayout.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xDYXRlZ29yeUZpbHRlci5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\CategoryFilter.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xDYXRlZ29yeUdyb3VwaW5nLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\CategoryGrouping.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xDYXRlZ29yeVNvcnQubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\CategorySort.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xJdGVtc1ByZXBhcmF0aW9uLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\ItemsPreparation.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xTcGVjaWFsaXNlZFNwbGl0dGluZy5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\SpecialisedSplitting.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xDb21wb25lbnRzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\Components.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xDb21wb25lbnRzLnhtbA==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\Components.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xCYW5rVmlld0NoYXJhY3RlclZpZXcubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\BankViewCharacterView.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xCYW5rVmlld0NoYXJhY3RlclZpZXcueG1s",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\BankViewCharacterView.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xCYW5rVmlld0NoYXJhY3RlclRhYnNWaWV3Lmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\BankViewCharacterTabsView.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xCYW5rVmlld0NoYXJhY3RlclRhYnNWaWV3LnhtbA==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\BankViewCharacterTabsView.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xCYW5rVmlld0NoYXJhY3RlclRhYnNBc0JhZ3NWaWV3Lmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\BankViewCharacterTabsAsBagsView.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xCYW5rVmlld0NoYXJhY3RlclRhYnNBc0JhZ3NWaWV3LnhtbA==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\BankViewCharacterTabsAsBagsView.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xCYW5rVmlld1dhcmJhbmRWaWV3Lmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\BankViewWarbandView.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xCYW5rVmlld1dhcmJhbmRWaWV3LnhtbA==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\BankViewWarbandView.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xCYW5rVmlldy54bWw=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\BankView.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xCYWNrcGFja1ZpZXcubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\BackpackView.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xCYWNrcGFja1ZpZXcueG1s",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\BackpackView.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q2F0ZWdvcnlWaWV3c1xJbml0aWFsaXplLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CategoryViews\\Initialize.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "Vmlld01hbmFnZW1lbnRcSW5pdGlhbGl6ZS5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "ViewManagement\\Initialize.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "Q3VzdG9taXNlRGlhbG9nXENvbXBvbmVudHMubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CustomiseDialog\\Components.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q3VzdG9taXNlRGlhbG9nXENvcm5lcnMubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CustomiseDialog\\Corners.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q3VzdG9taXNlRGlhbG9nXENhdGVnb3JpZXNcT3JkZXIubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CustomiseDialog\\Categories\\Order.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q3VzdG9taXNlRGlhbG9nXENhdGVnb3JpZXNcRWRpdG9yLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CustomiseDialog\\Categories\\Editor.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q3VzdG9taXNlRGlhbG9nXENhdGVnb3JpZXNcRWRpdG9yLnhtbA==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CustomiseDialog\\Categories\\Editor.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q3VzdG9taXNlRGlhbG9nXENhdGVnb3JpZXNcU2VjdGlvbkVkaXRvci5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CustomiseDialog\\Categories\\SectionEditor.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q3VzdG9taXNlRGlhbG9nXENhdGVnb3JpZXNcU2VjdGlvbkVkaXRvci54bWw=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CustomiseDialog\\Categories\\SectionEditor.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q3VzdG9taXNlRGlhbG9nXENhdGVnb3JpZXNcRGl2aWRlckVkaXRvci5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CustomiseDialog\\Categories\\DividerEditor.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q3VzdG9taXNlRGlhbG9nXENhdGVnb3JpZXNcRGl2aWRlckVkaXRvci54bWw=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CustomiseDialog\\Categories\\DividerEditor.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q3VzdG9taXNlRGlhbG9nXENhdGVnb3JpZXNcUmVjZW50RWRpdG9yLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CustomiseDialog\\Categories\\RecentEditor.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q3VzdG9taXNlRGlhbG9nXENhdGVnb3JpZXNcRW1wdHlFZGl0b3IubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CustomiseDialog\\Categories\\EmptyEditor.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q3VzdG9taXNlRGlhbG9nXENhdGVnb3JpZXNcVXRpbGl0aWVzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CustomiseDialog\\Categories\\Utilities.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q3VzdG9taXNlRGlhbG9nXENhdGVnb3JpZXNcSW1wb3J0RXhwb3J0Lmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CustomiseDialog\\Categories\\ImportExport.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q3VzdG9taXNlRGlhbG9nXEltcG9ydERpYWxvZy5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CustomiseDialog\\ImportDialog.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q3VzdG9taXNlRGlhbG9nXEltcG9ydEV4cG9ydC5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CustomiseDialog\\ImportExport.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q3VzdG9taXNlRGlhbG9nXE1haW4ubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CustomiseDialog\\Main.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q3VzdG9taXNlRGlhbG9nXE1haW4ueG1s",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CustomiseDialog\\Main.xml",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q3VzdG9taXNlRGlhbG9nXEluaXRpYWxpemUubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "CustomiseDialog\\Initialize.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "SGVscFxTZWFyY2gubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Help\\Search.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "QVBJXE1haW4ubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "API\\Main.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "QVBJXEp1bmsubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "API\\Junk.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "QVBJXFVwZ3JhZGVzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "API\\Upgrades.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "QVBJXEl0ZW1CdXR0b24ubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "API\\ItemButton.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "QVBJXEVxdWlwbWVudFNldHMubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "API\\EquipmentSets.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "QVBJXFNvcnRpbmcubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "API\\Sorting.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "QVBJXFBhd24ubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "API\\Pawn.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "QVBJXFNraW5zLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "API\\Skins.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "Q29tcGF0aWJpbGl0eVxWYW5pbGxhRW5ncmF2aW5nLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Compatibility\\VanillaEngraving.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q29tcGF0aWJpbGl0eVxMb2NrcGlja2luZy5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Compatibility\\Lockpicking.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q29tcGF0aWJpbGl0eVxSZWZ1bmRzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Compatibility\\Refunds.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q29tcGF0aWJpbGl0eVxDb250ZXh0cy5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Compatibility\\Contexts.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q29tcGF0aWJpbGl0eVxJdGVtTGV2ZWxzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Compatibility\\ItemLevels.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q29tcGF0aWJpbGl0eVxBdWN0aW9uVmFsdWUubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Compatibility\\AuctionValue.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q29tcGF0aWJpbGl0eVxCYW5rVHlwZS5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Compatibility\\BankType.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "Q29tcGF0aWJpbGl0eVxVbnVzYWJsZS5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Compatibility\\Unusable.lua",
+                  "conditions": [],
+                  "variables": []
+                }
+              ],
+              "decode_errors": false,
+              "partial": false
+            },
+            "error": null
+          }
+        ],
+        "selected_toc": "Baganator.toc",
+        "selection": "single"
+      },
+      {
+        "name": "BanterBlocker",
+        "path": "Interface/AddOns/BanterBlocker",
+        "blizzard": false,
+        "tocs": [
+          {
+            "file": "BanterBlocker.toc",
+            "suffix": null,
+            "matches_folder": true,
+            "size": 479,
+            "document": {
+              "bom": false,
+              "lines": [
+                {
+                  "raw": "IyMgSW50ZXJmYWNlOiAxNjAwMQ==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Interface",
+                  "value": "16001"
+                },
+                {
+                  "raw": "IyMgVGl0bGU6IEJhbnRlckJsb2NrZXI=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title",
+                  "value": "BanterBlocker"
+                },
+                {
+                  "raw": "IyMgTm90ZXM6IEhpZGUgY2hhdCBtZXNzYWdlcyBjb250YWluaW5nIHdvcmRzIGZyb20geW91ciBvd24gZmlsdGVyIGxpc3RzLnxuVHlwZSAvYmFudGVyIG9yIC9iYiB0byBjb25maWd1cmUu",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Notes",
+                  "value": "Hide chat messages containing words from your own filter lists.|nType /banter or /bb to configure."
+                },
+                {
+                  "raw": "IyMgVmVyc2lvbjogMi4wLjE=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Version",
+                  "value": "2.0.1"
+                },
+                {
+                  "raw": "IyMgSWNvblRleHR1cmU6IEludGVyZmFjZVxBZGRPbnNcQmFudGVyQmxvY2tlclxCYW50ZXJCbG9ja2VySWNvbi50Z2E=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "IconTexture",
+                  "value": "Interface\\AddOns\\BanterBlocker\\BanterBlockerIcon.tga"
+                },
+                {
+                  "raw": "IyMgU2F2ZWRWYXJpYWJsZXM6IEJhbnRlckJsb2NrZXJEQiwgTm9Ob2lzZUNoYXREQg==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "SavedVariables",
+                  "value": "BanterBlockerDB, NoNoiseChatDB"
+                },
+                {
+                  "raw": "IyMgT3B0aW9uYWxEZXBzOiBCbGl6emFyZF9DaGF0RnJhbWVCYXNlLCBCbGl6emFyZF9TZXR0aW5ncw==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "OptionalDeps",
+                  "value": "Blizzard_ChatFrameBase, Blizzard_Settings"
+                },
+                {
+                  "raw": "IyMgWC1DYXRlZ29yeTogQ2hhdCAmIENvbW11bmljYXRpb24=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-Category",
+                  "value": "Chat & Communication"
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "VXNlckxpc3RzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "UserLists.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "RGVmYXVsdHMubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Defaults.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "RW5naW5lLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Engine.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U3RhdHMubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Stats.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "QmFudGVyQmxvY2tlci5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "BanterBlocker.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "T3B0aW9ucy5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Options.lua",
+                  "conditions": [],
+                  "variables": []
+                }
+              ],
+              "decode_errors": false,
+              "partial": false
+            },
+            "error": null
+          },
+          {
+            "file": "BanterBlocker_Mainline.toc",
+            "suffix": "Mainline",
+            "matches_folder": true,
+            "size": 479,
+            "document": {
+              "bom": false,
+              "lines": [
+                {
+                  "raw": "IyMgSW50ZXJmYWNlOiAxNjAwMQ==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Interface",
+                  "value": "16001"
+                },
+                {
+                  "raw": "IyMgVGl0bGU6IEJhbnRlckJsb2NrZXI=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title",
+                  "value": "BanterBlocker"
+                },
+                {
+                  "raw": "IyMgTm90ZXM6IEhpZGUgY2hhdCBtZXNzYWdlcyBjb250YWluaW5nIHdvcmRzIGZyb20geW91ciBvd24gZmlsdGVyIGxpc3RzLnxuVHlwZSAvYmFudGVyIG9yIC9iYiB0byBjb25maWd1cmUu",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Notes",
+                  "value": "Hide chat messages containing words from your own filter lists.|nType /banter or /bb to configure."
+                },
+                {
+                  "raw": "IyMgVmVyc2lvbjogMi4wLjE=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Version",
+                  "value": "2.0.1"
+                },
+                {
+                  "raw": "IyMgSWNvblRleHR1cmU6IEludGVyZmFjZVxBZGRPbnNcQmFudGVyQmxvY2tlclxCYW50ZXJCbG9ja2VySWNvbi50Z2E=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "IconTexture",
+                  "value": "Interface\\AddOns\\BanterBlocker\\BanterBlockerIcon.tga"
+                },
+                {
+                  "raw": "IyMgU2F2ZWRWYXJpYWJsZXM6IEJhbnRlckJsb2NrZXJEQiwgTm9Ob2lzZUNoYXREQg==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "SavedVariables",
+                  "value": "BanterBlockerDB, NoNoiseChatDB"
+                },
+                {
+                  "raw": "IyMgT3B0aW9uYWxEZXBzOiBCbGl6emFyZF9DaGF0RnJhbWVCYXNlLCBCbGl6emFyZF9TZXR0aW5ncw==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "OptionalDeps",
+                  "value": "Blizzard_ChatFrameBase, Blizzard_Settings"
+                },
+                {
+                  "raw": "IyMgWC1DYXRlZ29yeTogQ2hhdCAmIENvbW11bmljYXRpb24=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-Category",
+                  "value": "Chat & Communication"
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "VXNlckxpc3RzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "UserLists.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "RGVmYXVsdHMubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Defaults.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "RW5naW5lLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Engine.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U3RhdHMubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Stats.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "QmFudGVyQmxvY2tlci5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "BanterBlocker.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "T3B0aW9ucy5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Options.lua",
+                  "conditions": [],
+                  "variables": []
+                }
+              ],
+              "decode_errors": false,
+              "partial": false
+            },
+            "error": null
+          }
+        ],
+        "selected_toc": null,
+        "selection": "depends_on_game_type"
+      },
+      {
+        "name": "Questie",
+        "path": "Interface/AddOns/Questie",
+        "blizzard": false,
+        "tocs": [
+          {
+            "file": "Questie.toc",
+            "suffix": null,
+            "matches_folder": true,
+            "size": 99,
+            "document": {
+              "bom": false,
+              "lines": [
+                {
+                  "raw": "IyMgVGl0bGU6IFF1ZXN0aWU=",
+                  "ending": "\n",
+                  "kind": "directive",
+                  "key": "Title",
+                  "value": "Questie"
+                },
+                {
+                  "raw": "IyMgVmVyc2lvbjogMTIuMTUuMA==",
+                  "ending": "\n",
+                  "kind": "directive",
+                  "key": "Version",
+                  "value": "12.15.0"
+                },
+                {
+                  "raw": "IyMgWC1XZWJzaXRlOiBodHRwczovL2dpdGh1Yi5jb20vUXVlc3RpZS9RdWVzdGll",
+                  "ending": "\n",
+                  "kind": "directive",
+                  "key": "X-Website",
+                  "value": "https://github.com/Questie/Questie"
+                },
+                {
+                  "raw": "UXVlc3RpZS5sdWE=",
+                  "ending": "\n",
+                  "kind": "file",
+                  "path": "Questie.lua",
+                  "conditions": [],
+                  "variables": []
+                }
+              ],
+              "decode_errors": false,
+              "partial": false
+            },
+            "error": null
+          }
+        ],
+        "selected_toc": "Questie.toc",
+        "selection": "single"
+      }
+    ],
+    "sources": {
+      "files": [
+        {
+          "manager": "WowUp",
+          "path": "<path>",
+          "state": "missing",
+          "error": null,
+          "written_ns": null,
+          "records": [],
+          "skipped": 0,
+          "settings_path": "<path>",
+          "settings_state": "missing",
+          "settings_error": null,
+          "installations": []
+        },
+        {
+          "manager": "CurseForge",
+          "path": "<path>",
+          "state": "missing",
+          "error": null,
+          "written_ns": null,
+          "records": [],
+          "skipped": 0,
+          "settings_path": "<path>",
+          "settings_state": "missing",
+          "settings_error": null,
+          "installations": []
+        }
+      ],
+      "scopes": [
+        {
+          "manager": "WowUp",
+          "manages": null,
+          "installation_ids": [],
+          "others": [],
+          "by_name": 0
+        },
+        {
+          "manager": "CurseForge",
+          "manages": null,
+          "installation_ids": [],
+          "others": [],
+          "by_name": 0
+        }
+      ],
+      "records": [],
+      "folders": [
+        {
+          "folder": "Auctionator",
+          "claims": [],
+          "managers": [],
+          "same_name_as": [],
+          "unclaimed": null,
+          "lab_addon": false
+        },
+        {
+          "folder": "Baganator",
+          "claims": [],
+          "managers": [],
+          "same_name_as": [],
+          "unclaimed": null,
+          "lab_addon": false
+        },
+        {
+          "folder": "BanterBlocker",
+          "claims": [],
+          "managers": [],
+          "same_name_as": [],
+          "unclaimed": null,
+          "lab_addon": false
+        },
+        {
+          "folder": "Questie",
+          "claims": [],
+          "managers": [],
+          "same_name_as": [],
+          "unclaimed": null,
+          "lab_addon": false
+        }
+      ],
+      "judged_by": []
+    },
+    "sizes": [
+      {
+        "folder": "Auctionator",
+        "files": 1,
+        "bytes": 2455,
+        "changed_ns": 1797228189536632264,
+        "complete": true
+      },
+      {
+        "folder": "Baganator",
+        "files": 1,
+        "bytes": 5488,
+        "changed_ns": 1797228189537046685,
+        "complete": true
+      },
+      {
+        "folder": "BanterBlocker",
+        "files": 2,
+        "bytes": 958,
+        "changed_ns": 1797228189538321032,
+        "complete": true
+      },
+      {
+        "folder": "Questie",
+        "files": 1,
+        "bytes": 99,
+        "changed_ns": 1797230620216939350,
+        "complete": true
+      }
+    ]
+  }
+}
