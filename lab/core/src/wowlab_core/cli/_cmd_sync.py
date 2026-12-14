@@ -30,9 +30,10 @@ Reports (the `reports` scope, M26-11) are the `--json` output of each
 allowlisted read command (`syncpacket.REPORT_KINDS`), run for the character
 as the player would run it (`_run_report`, a child `wowlab` process), then
 redacted and stripped of paths by `syncpacket.make_report_item`, named by
-the snapshot's ref. `addons updates` and `char twink` are never run here:
-the one asks GitHub and the other may download game tables, and a sync
-makes no request but the site's.
+the snapshot's ref. `addons updates` is never run here: it asks GitHub, and
+a sync makes no request but the site's. `char twink` runs with
+`--cached-only` (M26-26): it downloads no game table, and when one is not
+cached it is left out and the note says so.
 """
 
 import json
@@ -692,7 +693,7 @@ def _sync_identity_realm(record: labaddon.CharDB) -> str | None:
 # `addons updates` asks GitHub (ADR-0043: only the player's own run asks),
 # and `char twink` downloads the item tables it scores with from wago.tools
 # when they are not cached (security review of M26-11), so neither is run.
-_REPORT_NOT_RUN = frozenset({"addons updates", "char twink"})
+_REPORT_NOT_RUN = frozenset({"addons updates"})
 _REPORT_RUN: tuple[str, ...] = tuple(k for k in syncpacket.REPORT_KINDS if k not in _REPORT_NOT_RUN)
 _REPORT_TIMEOUT_S = 300.0
 _REPORT_WORKERS = 4
@@ -725,6 +726,8 @@ def _report_argv(kind: str, row: sync.CharacterScopes, name: str, install_root: 
         args = [*character, *flavor, *at]
     else:
         args = [*account, *character, *flavor, *at]
+    if kind == "char twink":
+        args = [*args, "--cached-only"]  # never downloads the game tables (M26-26)
     return [*kind.split(), *args, "--json"]
 
 
@@ -833,6 +836,12 @@ def _sync_reports(
             continue
         if code == _REPORT_TIMED_OUT:
             left.append(f"{kind} (did not finish in time)")
+            continue
+        if kind == "char twink" and code == EXIT_REFUSED:
+            left.append(
+                "char twink (its game tables are not cached; run wowlab char twink once, "
+                "then sync again)"
+            )
             continue
         if not isinstance(body, dict):
             left.append(f"{kind} (exit {code}, no report)")
