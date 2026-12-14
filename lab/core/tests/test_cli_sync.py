@@ -196,16 +196,23 @@ def constructed_match(
     )
 
 
+# The capture's record's own GUID (`identity.guid`), and which character recap
+# counted in each constructed match (by match id; GUID when not named).
+GUID = "Player-9999-00000001"
+OWNERS: dict[str, str | None] = {}
+
+
 @pytest.fixture
 def matches(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[syncpacket.MatchSummary]]:
     """What match cutting finds; constructed, set by the test."""
     found: list[syncpacket.MatchSummary] = []
 
     def fake(*args: object, **kwargs: object) -> tuple[list[Any], None]:
-        return [(None, m) for m in found], None
+        return [(OWNERS.get(m.match_id, GUID), m) for m in found], None
 
     monkeypatch.setattr(cli, "_sync_matches", fake)
     yield found
+    OWNERS.clear()
 
 
 # ─── offline ─────────────────────────────────────────────────────────────────
@@ -480,9 +487,11 @@ def test_a_match_of_another_character_is_dropped_constructed(
     site: Site, matches: list[syncpacket.MatchSummary]
 ) -> None:
     login()
-    matches.append(
-        constructed_match("final", syncpacket.CharacterRef(name="Other", realm="1", region="us"))
+    other = constructed_match(
+        "final", syncpacket.CharacterRef(name="Other", realm="1", region="us")
     )
+    matches.append(other)
+    OWNERS[other.match_id] = "Player-9999-00000002"  # recap counted another character
     opt_in("--on", "matches")
     report = json.loads(run("--yes", "--json").stdout)
     assert report["new"] == 0 and ingests(site) == []
@@ -655,3 +664,66 @@ def test_the_matches_are_recaps_own_constructed(site: Site) -> None:
     # shows it without a summary; sync sends nothing of it and says why.
     assert len(shown) == 1 and not want
     assert any("realm is not known" in n for n in report["notes"] + report["skipped"])
+
+
+def _second_character(root: Path) -> str:
+    """A second character in the same account: the capture's record copied,
+    its GUID changed (constructed). Returns its `--character`."""
+    account = root / FOREVER / "WTF" / "Account" / "LABACCOUNTA" / "1"
+    other = account / "Sandgraal-Other"
+    shutil.copytree(account / "Sandgraal-Rizzen", other)
+    lua = other / "SavedVariables" / "WowLab.lua"
+    lua.write_bytes(lua.read_bytes().replace(GUID.encode(), b"Player-9999-00000002"))
+    return "1/Sandgraal-Other"
+
+
+@pytest.mark.parametrize("same_name", [True, False], ids=["names-equal", "names-differ"])
+def test_another_characters_match_is_never_sent_constructed(
+    site: Site, matches: list[syncpacket.MatchSummary], root: Path, same_name: bool
+) -> None:
+    """Two characters in one account, one opted in: a match recap counted
+    for the other is not sent, whatever its name; only the GUID decides."""
+    _second_character(root)
+    opt_in("--on", "matches")
+    mine = constructed_match()
+    other_ref = (
+        ME
+        if same_name
+        else syncpacket.CharacterRef(name="Sandgraal-Other", realm="Roleplay PvP", region="us")
+    )
+    theirs = syncpacket.MatchSummary.model_validate(
+        constructed_match(ref=other_ref).model_dump()
+        | {
+            "started_at": "2026-12-13T21:00:00+00:00",
+            "match_id": syncpacket.make_match_id(
+                other_ref, "Warsong Gulch", datetime(2026, 12, 13, 21, tzinfo=UTC)
+            ),
+        }
+    )
+    matches += [mine, theirs]
+    OWNERS[theirs.match_id] = "Player-9999-00000002"
+    report = json.loads(run("--dry-run", "--json").stdout)
+    sent = [i["match_id"] for p in report["packets"] or [] for i in p["items"]]
+    assert sent == [mine.match_id]
+
+
+def test_matches_need_the_records_guid_constructed(
+    site: Site, matches: list[syncpacket.MatchSummary], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    matches.append(constructed_match())
+    opt_in("--on", "matches")
+    monkeypatch.setattr(cli, "_identity_guid", lambda record: None)
+    report = json.loads(run("--dry-run", "--json").stdout)
+    assert report["packets"] is None
+    assert any("no GUID in the lab-addon record" in s for s in report["skipped"])
+
+
+def test_an_item_is_checked_against_its_own_rows_scopes_constructed() -> None:
+    """`packets_of` keyed by the opted-in row, not by the item's character:
+    a match under a row opted into gear only is refused."""
+    match = constructed_match()
+    with pytest.raises(sync.SyncError, match="matches"):
+        sync.packets_of(
+            [match], {"row-a": ["gear_talents"], "row-b": ["matches"]}, owners=["row-a"]
+        )
+    assert sync.packets_of([match], {"row-b": ["matches"]}, owners=["row-b"])

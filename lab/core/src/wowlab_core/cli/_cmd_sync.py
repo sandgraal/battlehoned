@@ -660,25 +660,25 @@ def _sync_items(
         return [], [f"{row.character} ({row.flavor}): not read ({exc})"]
     second = layout.has_second_names(lay)
     own_name = _identity_name(record, second)
-    folder_name = target.character_folder or ""
     scopes = set(row.scopes)
     items: list[syncpacket.SyncItem] = []
     notes: list[str] = []
     if "matches" in scopes:
-        # Each summary keeps the ref recap made from its own match's log;
-        # it is this character's when recap counted this character's game
-        # id, or, where either side gives none, when the names agree.
+        # Each summary keeps the ref recap made from its own match's log. It
+        # is this character's only when recap counted this character's game
+        # id: a name can be another character's (ADR-0050: only what the
+        # player opted in is sent).
         found, why = _sync_matches(inst, chosen, lay, acct.folder, cache)
         guid = _identity_guid(record)
-        names = {n for n in (own_name, folder_name) if n}
-        for owner, summary in found:
-            if owner is not None and guid is not None:
-                if owner == guid:
-                    items.append(summary)
-            elif summary.character.name in names:
-                items.append(summary)
-        if why:
-            notes.append(why)
+        if guid is None:
+            notes.append(
+                f"{row.character}: its matches cannot be matched to it (no GUID in the "
+                "lab-addon record); log in once with the current lab-addon, then /reload"
+            )
+        else:
+            items += [summary for owner, summary in found if owner == guid]
+            if why:
+                notes.append(why)
     if scopes & {"gear_talents", "binds_macros"}:
         # The snapshot's ref, by recap's rules: the region from Config.wtf,
         # else the crew book's; the name from the record, else the unit
@@ -695,7 +695,7 @@ def _sync_items(
         made = syncpacket.character_ref(
             name=own_name,
             realm=_sync_identity_realm(record),
-            unit_name=_own_unit_name(lay, own_name or folder_name, second),
+            unit_name=_own_unit_name(lay, own_name or target.character_folder or "", second),
             second_names=second,
             region=where,
             book_region=held.region if held is not None else None,
@@ -797,19 +797,24 @@ def _sync_send(
             )
         )
         return
+    # Each item is checked against the scopes of the opted-in row it came
+    # from: a match by the row's GUID (`_sync_items`), a snapshot by the row.
     items: list[syncpacket.SyncItem] = []
+    owners: list[str] = []
     allowed: dict[str, list[syncpacket.Scope]] = {}
     skipped: list[str] = []
     cache: _MatchCache = {}
     for row in rows:
         found, why = _sync_items(row, root, cache)
         skipped += [w for w in why if w not in skipped]
+        key = json.dumps([row.flavor, row.account, row.character], ensure_ascii=False)
+        allowed[key] = list(row.scopes)
         for item in found:
-            key = sync.character_key(item.character)
-            allowed[key] = [s for s in sync.SCOPES if s in {*allowed.get(key, []), *row.scopes}]
-        items += [i for i in found if i not in items]
-    fresh = [i for i in items if state.is_new(i)]
-    packets = sync.packets_of(fresh, allowed)
+            if item not in items:
+                items.append(item)
+                owners.append(key)
+    fresh = [(i, k) for i, k in zip(items, owners, strict=True) if state.is_new(i)]
+    packets = sync.packets_of([i for i, _ in fresh], allowed, owners=[k for _, k in fresh])
     base: dict[str, object] = {
         "host": host,
         "paused": state.paused,

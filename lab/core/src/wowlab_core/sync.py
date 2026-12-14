@@ -692,15 +692,21 @@ def _scopes_needed(item: syncpacket.SyncItem) -> set[syncpacket.Scope]:
 def packets_of(
     items: Sequence[syncpacket.SyncItem],
     allowed: Mapping[str, Sequence[syncpacket.Scope]],
+    *,
+    owners: Sequence[str] | None = None,
 ) -> list[syncpacket.SyncPacket]:
     """`items` in packets of at most `syncpacket.MAX_ITEMS` items and
-    `MAX_PACKET_BYTES` bytes. `allowed` is each character's opted-in scopes,
-    by `item_key` of its character snapshot (`character:...`); an item that
-    needs a scope its character was not opted into raises `SyncError` and
-    nothing is built. Each packet declares only the scopes its items need."""
-    for item in items:
+    `MAX_PACKET_BYTES` bytes. `allowed` is each opted-in character's scopes,
+    by a key the caller chooses; `owners[i]` is the key of the character
+    `items[i]` belongs to (by default `character_key` of the item's own
+    character). An item that needs a scope its owner was not opted into, or
+    whose owner has no entry, raises `SyncError` and nothing is built. Each
+    packet declares only the scopes its items need."""
+    if owners is not None and len(owners) != len(items):
+        raise ValueError("owners names one key per item")
+    for index, item in enumerate(items):
         c = item.character
-        key = character_key(c)
+        key = owners[index] if owners is not None else character_key(c)
         needed = _scopes_needed(item)
         if not needed:
             raise SyncError(f"an item for {c.name} holds nothing a scope covers; nothing was sent")
