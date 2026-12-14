@@ -83,6 +83,9 @@ test("readiness names quest gates and where each best item comes from (construct
   await expect(page.getByTestId("ready-from-8")).toContainText("A reward of the quest A Constructed Errand");
   await expect(page.getByTestId("ready-17")).toContainText("Quest: A Constructed Lesson");
   await expect(page.getByTestId("ready-from-7")).toHaveText("Drops from Constructed Cultist (1.5%, Constructed Hollow)");
+  // Wrist: the worn item needs level 40, above the 39 bracket, so it counts as nothing.
+  await expect(page.getByTestId("ready-9").getByTestId("above-cap")).toContainText("counts as nothing");
+  await expect(page.getByTestId("ready-9").locator(".gap-chip")).toHaveText("+6.6");
   expect(problems).toEqual([]);
 });
 

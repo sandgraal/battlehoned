@@ -91,3 +91,8 @@ demo characters and which rows each has "synced".
   (A Lesson in Destruction, the slot is empty) a quest hand-over with no level. Every NPC,
   quest and zone name is invented ("Constructed …"). The readiness page must
   show the quest gates and where each comes from.
+- In the same row, Wrist's worn item (Tabitha's Cuffs) is made to need
+  level 40, above the 39 bracket: `above_cap` true, `required_level` 40, a
+  score of 30, and the slot's `verdict`, `gap` (the best's 6.6) and
+  `gap_words` as `twink.build_panel` writes them for such an item. It counts
+  as nothing, so the readiness page shows that slot at 0%.

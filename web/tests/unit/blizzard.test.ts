@@ -177,6 +177,14 @@ describe("lookupView: a field Blizzard does not return is missing, never guessed
     );
   });
 
+  it("reads an item's quality from its type, whatever the reply's language", () => {
+    expect(view.items?.map((i) => i.quality)).toEqual(["uncommon", "common", "uncommon", "rare", "rare"]);
+    const korean = structuredClone(equipment) as { equipped_items: { quality: { type: string; name: string } }[] };
+    for (const row of korean.equipped_items) row.quality.name = "\ud76c\uadc0";
+    const v = lookupView({ ...Q, region: "kr" }, { profile, equipment: korean, media }, NOW.toISOString());
+    expect(v.items?.map((i) => i.quality)).toEqual(["uncommon", "common", "uncommon", "rare", "rare"]);
+  });
+
   it("links each item to Wowhead by its id", () => {
     expect(view.items?.[0]?.wowhead).toBe("https://www.wowhead.com/forever/item=10289");
   });
@@ -330,6 +338,30 @@ describe("lookupCharacter", () => {
     const { fetchFn } = stand({ profile: () => new Response(stream, { status: 200 }) });
     const r = await lookupCharacter(Q, { env: ENV, fetch: fetchFn, now: () => NOW, cache: new LookupCache() });
     expect(r.status).toBe("ok");
+  });
+
+  it.each([
+    ["the token", "token"],
+    ["the profile", "profile"],
+    ["the equipment", "equipment"],
+    ["the portrait", "media"],
+  ] as const)("cancels the body of an error reply to %s", async (_what, which) => {
+    let cancelled = false;
+    const errorReply = () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(c) {
+            c.enqueue(new TextEncoder().encode('{"detail":"no"}'));
+          },
+          cancel() {
+            cancelled = true;
+          },
+        }),
+        { status: 500 },
+      );
+    const { fetchFn } = stand({ [which]: errorReply });
+    await lookupCharacter(Q, { env: ENV, fetch: fetchFn, now: () => NOW, cache: new LookupCache() });
+    expect(cancelled).toBe(true);
   });
 
   it("is unavailable when the network fails, and does not throw", async () => {

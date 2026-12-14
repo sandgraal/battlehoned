@@ -42,6 +42,8 @@ export interface Gate {
 export interface ReadinessItem extends TwinkCandidate {
   /** Wowhead's page for the item: the report's address if it is Wowhead's, else built from the id. */
   wowheadUrl: string | null;
+  /** The worn item needs a level above the bracket's, so it counts as nothing (the report's `above_cap`). */
+  aboveCap: boolean;
 }
 
 export interface ReadinessSlot {
@@ -95,7 +97,7 @@ const VERDICTS: Record<string, ReadinessVerdict> = {
 function withWowhead(c: TwinkCandidate | null, raw: unknown): ReadinessItem | null {
   if (c === null) return null;
   const url = siteUrl(rec(raw).wowhead, "wowhead") ?? wowheadItem(c.itemId);
-  return { ...c, wowheadUrl: url };
+  return { ...c, wowheadUrl: url, aboveCap: rec(raw).above_cap === true };
 }
 
 /** The quests among an item's sources: `quest` rewards it, `quest_item` hands it over. */
@@ -119,25 +121,37 @@ export function gateOf(candidate: unknown): Gate {
 /**
  * The readiness percentage: of the score the bracket's best items add up to
  * in the slots that can be compared, how much the worn items already hold.
- * `100 × (1 − Σ gap ÷ Σ best score)`, over slots that are an upgrade or at
- * their best; a slot whose worn item is not scored, or that has no
- * candidate, is left out and counted apart. Rounded down, so 100 means every
- * compared slot is at its best. Null when no slot can be compared.
+ * `100 × (1 − Σ gap ÷ Σ top)`, over slots that are an upgrade or at their
+ * best. A slot's top is the best item's score for an upgrade, and the larger
+ * of the best's and the worn item's for a slot at its best; the gap is the
+ * report's. A worn item that needs a level above the bracket's counts as
+ * nothing, as the twink report counts it, so it never lifts the top. A slot
+ * whose worn item is not scored, or that has no candidate, is left out and
+ * counted apart. Rounded down, so 100 means every compared slot is at its
+ * best. Null when no slot can be compared.
  */
 export function readinessPercent(slots: Pick<ReadinessSlot, "verdict" | "gap" | "best" | "worn">[]): number | null {
   let best = 0;
   let gap = 0;
   let counted = 0;
   for (const s of slots) {
-    if (s.verdict !== "upgrade" && s.verdict !== "best") continue;
-    const top = Math.max(s.best?.score ?? 0, s.worn?.score ?? 0);
-    if (top <= 0) continue;
+    const top = slotTop(s);
+    if (top === null) continue;
     counted += 1;
     best += top;
-    gap += s.verdict === "upgrade" ? Math.min(s.gap ?? 0, top) : 0;
+    gap += s.verdict === "upgrade" ? Math.min(s.gap ?? top, top) : 0;
   }
   if (counted === 0 || best <= 0) return null;
   return Math.floor(100 * (1 - gap / best) + 1e-9);
+}
+
+/** A slot's top score for the percentage, or null when the slot is not compared. */
+function slotTop(s: Pick<ReadinessSlot, "verdict" | "best" | "worn">): number | null {
+  if (s.verdict !== "upgrade" && s.verdict !== "best") return null;
+  const bestScore = s.best?.score ?? 0;
+  const wornScore = s.worn && !s.worn.aboveCap ? (s.worn.score ?? 0) : 0;
+  const top = s.verdict === "upgrade" ? bestScore : Math.max(bestScore, wornScore);
+  return top > 0 ? top : null;
 }
 
 export function readinessView(report: CharTwinkReport): ReadinessView {
@@ -176,7 +190,7 @@ export function readinessView(report: CharTwinkReport): ReadinessView {
     planner: siteUrl(t.planner, "forevertwinking"),
     plannerAbsent: shown(t.planner_absent),
     percent: readinessPercent(slots),
-    scored: slots.filter((s) => (s.verdict === "upgrade" || s.verdict === "best") && Math.max(s.best?.score ?? 0, s.worn?.score ?? 0) > 0).length,
+    scored: slots.filter((s) => slotTop(s) !== null).length,
     atBest: slots.filter((s) => s.verdict === "best").length,
     upgrades: upgrades.length,
     unknown: slots.filter((s) => s.verdict === "unknown").length,

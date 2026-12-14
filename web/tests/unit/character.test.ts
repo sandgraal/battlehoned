@@ -183,6 +183,23 @@ describe("twink gaps", () => {
     expect(head?.verdict).toBe("unknown");
     expect(head?.gap).toBeNull();
   });
+
+  it("shows the report's verdict 'best' as best, even when the first candidate is not the worn item", () => {
+    // Constructed from the fixture: the legs' worn item scores as much as the
+    // first candidate, so the report says "best", but the first candidate is
+    // another item and is not marked worn.
+    const copy = structuredClone(twink) as unknown as {
+      twink: { slots: { slot: number; verdict: string; gap: number | null; candidates: { worn: boolean }[] }[] };
+    };
+    const legs = copy.twink.slots.find((s) => s.slot === 7);
+    if (!legs) throw new Error("no legs");
+    legs.verdict = "best";
+    legs.gap = 0;
+    expect(legs.candidates[0]?.worn).toBe(false);
+    const row = twinkView(copy as unknown as typeof twink).rows.find((r) => r.slot === 7);
+    expect(row?.verdict).toBe("best");
+    expect(row?.gap).toBeNull();
+  });
 });
 
 describe("talents", () => {

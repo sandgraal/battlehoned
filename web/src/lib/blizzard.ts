@@ -239,7 +239,8 @@ function item(row: unknown): LookupItem {
     slotName: text(slot) ?? slotType.toLowerCase(),
     itemId: id,
     name: text(r.name),
-    quality: quality(text(r.quality)),
+    // The language-independent `type` ("UNCOMMON"); `name` is in the reply's language.
+    quality: quality(typeof rec(r.quality).type === "string" ? (rec(r.quality).type) : null),
     // Forever's replies carry no `level`: shown as missing, never worked out from anything else.
     itemLevel: whole(r.level),
     enchantments: (Array.isArray(r.enchantments) ? r.enchantments : [])
@@ -358,6 +359,15 @@ async function readJson(res: Response): Promise<unknown> {
   }
 }
 
+/** Drop an answer's body unread, so its connection is closed. Never throws. */
+async function discard(res: Response): Promise<void> {
+  try {
+    await res.body?.cancel();
+  } catch {
+    // already closed or errored: nothing to release
+  }
+}
+
 function outcomeOf(status: number): Upstream {
   if (status === 404) return new Upstream("not-found");
   if (status === 401 || status === 403 || status === 429) return new Upstream("busy");
@@ -397,7 +407,10 @@ async function getToken(fetchFn: Fetch, creds: Credentials, now: number): Promis
     headers: { Authorization: `Basic ${basic}`, "Content-Type": "application/x-www-form-urlencoded" },
     body: "grant_type=client_credentials",
   });
-  if (res.status !== 200) throw res.status === 404 ? new Upstream("unavailable") : outcomeOf(res.status);
+  if (res.status !== 200) {
+    await discard(res);
+    throw res.status === 404 ? new Upstream("unavailable") : outcomeOf(res.status);
+  }
   const body = rec(await readJson(res));
   const value = body.access_token;
   if (typeof value !== "string" || !/^[A-Za-z0-9._~+/=-]{8,4096}$/.test(value)) throw new Upstream("unavailable");
@@ -469,13 +482,19 @@ export async function lookupCharacter(q: LookupQuery, deps: LookupDeps = {}): Pr
     const bearer = await getToken(fetchFn, creds, now.getTime());
     const headers = { Authorization: `Bearer ${bearer}`, Accept: "application/json" };
     const profileRes = await ask(fetchFn, profileUrl(q), { method: "GET", headers });
-    if (profileRes.status !== 200) throw outcomeOf(profileRes.status);
+    if (profileRes.status !== 200) {
+      await discard(profileRes);
+      throw outcomeOf(profileRes.status);
+    }
     const profile = await readJson(profileRes);
     // The equipment and the portrait are parts: one Blizzard lacks is missing, not an error.
     const part = async (which: "/equipment" | "/character-media"): Promise<unknown> => {
       const res = await ask(fetchFn, profileUrl(q, which), { method: "GET", headers });
-      if (res.status === 401 || res.status === 429) throw outcomeOf(res.status);
-      if (res.status !== 200) return null;
+      if (res.status !== 200) {
+        await discard(res);
+        if (res.status === 401 || res.status === 429) throw outcomeOf(res.status);
+        return null;
+      }
       try {
         return await readJson(res);
       } catch {

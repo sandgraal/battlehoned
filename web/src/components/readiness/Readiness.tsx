@@ -32,6 +32,11 @@ function Item({ item, empty }: { item: ReadinessItem | null; empty?: string }) {
           {item.itemLevel !== null ? `Item level ${item.itemLevel}` : "Item level not known"}
           {item.score !== null ? ` · score ${oneDecimal(item.score)}` : " · not scored"}
         </span>
+        {item.aboveCap ? (
+          <span className="small muted" data-testid="above-cap">
+            Needs a level above this bracket&apos;s, so it counts as nothing
+          </span>
+        ) : null}
       </span>
     </span>
   );

@@ -2271,7 +2271,7 @@
       "item_id": 251486,
       "name": "Tabitha's Cuffs",
       "suffix": null,
-      "score": 6.2,
+      "score": 30.0,
       "unscored": null,
       "stats": [
        {
@@ -2285,8 +2285,8 @@
         "amount": 3
        }
       ],
-      "required_level": 0,
-      "above_cap": false,
+      "required_level": 40,
+      "above_cap": true,
       "wowhead": "https://www.wowhead.com/forever/item=251486",
       "stats_from": "game tables",
       "icon": "https://wow.zamimg.com/images/wow/icons/medium/inv_bracer_10.jpg",
@@ -2548,8 +2548,8 @@
        ]
       }
      ],
-     "gap": 0.4,
-     "gap_words": "the best candidate scores 0.4 more",
+     "gap": 6.6,
+     "gap_words": "the worn item needs a level above this bracket's, so it counts as nothing; the best candidate scores 6.6",
      "verdict": "better"
     },
     {

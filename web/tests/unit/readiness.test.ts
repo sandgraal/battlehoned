@@ -90,6 +90,16 @@ describe("readinessView on the level 30 report", () => {
 describe("readinessView with sources (constructed)", () => {
   const view = readinessView(body(sourcedRow));
 
+  it("counts the above-cap worn wrist as nothing", () => {
+    const wrist = slot(view, 9);
+    expect(wrist.worn?.aboveCap).toBe(true);
+    expect(wrist.worn?.score).toBe(30);
+    expect(wrist.verdict).toBe("upgrade");
+    expect(wrist.gap).toBe(6.6);
+    expect(readinessPercent([wrist])).toBe(0);
+    expect(slot(view, 7).worn?.aboveCap).toBe(false);
+  });
+
   it("names quest gates and where each best item comes from", () => {
     expect(view.sourcesAbsent).toBeNull();
     const feet = slot(view, 8);
@@ -118,7 +128,23 @@ describe("readinessView on M26-11's report (level 13, 19 bracket)", () => {
 });
 
 describe("readinessPercent", () => {
-  const item = (score: number | null) => ({ score }) as unknown as ReadinessSlot["best"];
+  const item = (score: number | null, aboveCap = false) => ({ score, aboveCap }) as unknown as ReadinessSlot["best"];
+
+  it("counts a worn item above the bracket's cap as nothing: 0% for that slot", () => {
+    // The report gives such a slot the best's whole score as its gap.
+    expect(readinessPercent([{ verdict: "upgrade", gap: 10, best: item(10), worn: item(30, true) }])).toBe(0);
+    // Alongside a slot at its best, it halves the total.
+    expect(
+      readinessPercent([
+        { verdict: "upgrade", gap: 10, best: item(10), worn: item(30, true) },
+        { verdict: "best", gap: 0, best: item(10), worn: item(10) },
+      ]),
+    ).toBe(50);
+  });
+
+  it("takes an upgrade slot's top from the best item, not a higher worn score", () => {
+    expect(readinessPercent([{ verdict: "upgrade", gap: 4, best: item(10), worn: item(12) }])).toBe(60);
+  });
 
   it("is 100 when every compared slot is at its best", () => {
     expect(
