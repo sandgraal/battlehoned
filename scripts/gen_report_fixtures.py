@@ -35,7 +35,12 @@ repository except the output folder:
   whose TOC names its GitHub repository, in a child whose https handler
   replays `fixtures/github/Questie--Questie.2026-12-01.json` and whose
   sockets refuse; `sv list` three times (plain, `--orphans`,
-  `--unreadable`), one kind each.
+  `--unreadable`), one kind each;
+- runs `addons errors` and `addons usage` on a second install
+  (`_diagnostics_install`): `macos-71139`'s `.build.info` and the
+  character's schema-5 `WowLab.lua`, with M25-23's constructed `errors` and
+  `resources` sections spliced in by `test_labaddon_errors_resources.py`'s
+  own `spliced`.
 
 The output is not byte-stable across machines (file times come from the
 checkout), so there is no `--check`. `tests/web/test_report_fixtures.py`
@@ -86,6 +91,14 @@ TWINK_TABLES = (
     "ItemAppearance",
     "ManifestInterfaceData",
 )
+# `addons errors` and `addons usage` (M25-23) read the lab-addon's `errors`
+# and `resources` sections, which no capture holds yet: they run on a second
+# install, `macos-71139`'s schema-5 WowLab.lua with the constructed sections
+# of `lab/core/tests/test_labaddon_errors_resources.py` spliced in, as that
+# test splices them (and as M26-14's `addons-errors.json` was made).
+DIAGNOSTICS_CAPTURE = FIXTURES / "macos-71139"
+DIAGNOSTICS_TEST = ROOT / "lab" / "core" / "tests" / "test_labaddon_errors_resources.py"
+DIAGNOSTICS_KINDS = ("addons errors", "addons usage")
 GITHUB = FIXTURES / "github"
 QUESTIE_REPLY = GITHUB / "Questie--Questie.2026-12-01.json"
 # A constructed addon folder (as `test_cli_addons_updates.py` adds one): the
@@ -124,6 +137,26 @@ cli.app(prog_name="wowlab")
 def fixture_name(kind: str) -> str:
     """`char show` -> `char-show.json`, `sv list --orphans` -> `sv-list--orphans.json`."""
     return kind.replace(" --", "--").replace(" ", "-") + ".json"
+
+
+def _diagnostics_install(home: Path) -> Path:
+    """The second install, for `DIAGNOSTICS_KINDS`."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("_m25_23_sections", DIAGNOSTICS_TEST)
+    if spec is None or spec.loader is None:
+        raise SystemExit(f"cannot load {DIAGNOSTICS_TEST}")
+    sections = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sections)
+    data: bytes = sections.spliced(sections.ERRORS_CONSTRUCTED, sections.RESOURCES_CONSTRUCTED)
+    root = home / "Games" / "World of Warcraft"
+    (root / FLAVOR).mkdir(parents=True)
+    shutil.copy2(DIAGNOSTICS_CAPTURE / ".build.info", root / ".build.info")
+    shutil.copy2(DIAGNOSTICS_CAPTURE / "forever" / ".flavor.info", root / FLAVOR / ".flavor.info")
+    folder = root / FLAVOR / "WTF" / "Account" / ACCOUNT / "1" / CHARACTER / "SavedVariables"
+    folder.mkdir(parents=True)
+    (folder / "WowLab.lua").write_bytes(data)
+    return root
 
 
 def _arguments(kind: str, root: Path) -> list[str]:
@@ -233,9 +266,11 @@ def build(out_dir: Path = OUT_DIR) -> list[Path]:
         # this process's home and user folders: point them at the sandbox.
         saved = {name: os.environ.get(name) for name in _USER_VARIABLES}
         os.environ.update({name: env[name] for name in _USER_VARIABLES})
+        diagnostics = _diagnostics_install(home)
         try:
             for kind in syncpacket.REPORT_KINDS:
-                written.append(_one(kind, me, env, base, root, out_dir))
+                at = diagnostics if kind in DIAGNOSTICS_KINDS else root
+                written.append(_one(kind, me, env, base, at, out_dir))
         finally:
             for name, value in saved.items():
                 if value is None:

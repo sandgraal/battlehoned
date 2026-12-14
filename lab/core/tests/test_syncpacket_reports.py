@@ -131,7 +131,7 @@ def _command(kind: str) -> str:
 
 def test_kinds_and_models_are_the_same_list() -> None:
     assert list(REPORT_MODELS) == list(REPORT_KINDS)
-    assert len(set(REPORT_KINDS)) == len(REPORT_KINDS) == 25
+    assert len(set(REPORT_KINDS)) == len(REPORT_KINDS) == 27
     for kind, where in REPORT_MODELS.items():
         model = report_model(kind)
         assert f"{model.__module__}:{model.__qualname__}" == where

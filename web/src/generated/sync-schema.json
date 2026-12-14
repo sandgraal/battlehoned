@@ -580,6 +580,8 @@
             "addons check",
             "addons scan",
             "addons crashes",
+            "addons errors",
+            "addons usage",
             "addons updates",
             "sv list",
             "sv list --orphans",
