@@ -654,7 +654,7 @@ function rowActions(addon: CheckedAddon, lab: boolean, update: UpdateView | null
   actions.push({
     label: "Restore a copy you kept",
     ...localCommand("profile", "list"),
-    note: `Lists the copies you kept; this addon's are named ${stem}<date>-<time>. Put one back with ${LOCAL_COMMAND} profile apply -- <its name>: it shows the plan first, the game must be closed, a snapshot is taken first and wowlab undo reverses it.`,
+    note: `Lists the copies you kept; this addon's are named ${stem}<date>-<time>. Put one back with the profile apply command, giving that copy's name after --: it shows the plan first, the game must be closed, a snapshot is taken first and wowlab undo reverses it.`,
   });
   return actions;
 }
@@ -1296,7 +1296,7 @@ export function flavorView(r: FlavorReports, now: Date = new Date()): FlavorView
     {
       label: "Restore all addons",
       ...localCommand("profile", "list"),
-      note: `Lists the copies you kept; copies of every addon from this game folder are named addons-${flavorSlug(flavor)}-<date>-<time>. Put one back with ${LOCAL_COMMAND} profile apply -- <its name>: it shows the plan first, removes addons installed since the copy and undoes updates since. The game must be closed; wowlab undo reverses it.`,
+      note: `Lists the copies you kept; copies of every addon from this game folder are named addons-${flavorSlug(flavor)}-<date>-<time>. Put one back with the profile apply command, giving that copy's name after --: it shows the plan first, removes addons installed since the copy and undoes updates since. The game must be closed; wowlab undo reverses it.`,
     },
   ];
 

@@ -146,6 +146,30 @@ test("never offers a control that writes from the site", async ({ page }) => {
   await expect(page.getByTestId("local-only")).toContainText("Pick the shell you paste into");
 });
 
+test("with no clipboard, Copy selects the command alone, never the prompt", async ({ page }) => {
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: () => Promise.reject(new Error("no clipboard")) },
+    });
+  });
+  const questie = page.locator('[data-flavor="_forever_"] [data-addon="Questie"]');
+  await questie.getByText("Commands", { exact: true }).click();
+  const second = questie.getByTestId("local-command").nth(1);
+  for (const [shell, want] of [
+    ["posix", "uv run wowlab addons update --flavor=_forever_ -- Questie"],
+    ["powershell", "uv run wowlab addons update --flavor=_forever_ '--' Questie"],
+  ] as const) {
+    await page.getByTestId(`shell-${shell}`).first().check();
+    await expect(second).toHaveAttribute("data-shell", shell);
+    await second.getByRole("button").click();
+    await expect(second.getByRole("status")).toHaveText("Selected: press Ctrl+C or ⌘C");
+    const selected = await page.evaluate(() => window.getSelection()?.toString() ?? "");
+    expect(selected).toBe(want);
+    expect(selected).not.toMatch(/^(PS>|\$)/);
+  }
+});
+
 test("the shell switch gives every command in its PowerShell form", async ({ page, context, browserName }) => {
   const questie = page.locator('[data-flavor="_forever_"] [data-addon="Questie"]');
   await questie.getByText("Commands", { exact: true }).click();

@@ -570,6 +570,11 @@ export interface SnapshotView {
   flavor: string;
   files: string;
   size: string;
+  /**
+   * The POSIX forms as plain strings, kept for callers and tests that read
+   * them; the page renders `restoreForms` and `showForms`, whose `posix`
+   * entries are these same strings.
+   */
   restore: string;
   restoreShown: string;
   show: string;

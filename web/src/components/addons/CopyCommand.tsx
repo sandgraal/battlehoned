@@ -29,11 +29,13 @@ export function CopyCommand({
   const ps = shell === "powershell" && powershell !== undefined;
   const command = ps ? powershell : posixCommand;
   const refused = ps ? powershellRefused : posixRefused;
-  const code = useRef<HTMLElement>(null);
+  // The command alone, without the prompt: a hand copy of `PS> uv …` pasted
+  // into PowerShell would run `ps` and redirect into a file named `uv`.
+  const text = useRef<HTMLSpanElement>(null);
   const [said, setSaid] = useState("");
 
   function selectIt() {
-    const node = code.current;
+    const node = text.current;
     const selection = typeof window === "undefined" ? null : window.getSelection();
     if (!node || !selection) return;
     const range = document.createRange();
@@ -73,11 +75,13 @@ export function CopyCommand({
   }
   return (
     <div className={styles.cmd} data-testid="local-command" data-shell={ps ? "powershell" : "posix"}>
-      <code ref={code} className={styles.cmdText}>
+      <code className={styles.cmdText}>
         <span className={styles.cmdPrompt} aria-hidden="true">
           {ps ? "PS> " : "$ "}
         </span>
-        {command}
+        <span ref={text} data-testid="local-command-text">
+          {command}
+        </span>
       </code>
       <button
         type="button"

@@ -10,10 +10,14 @@
  * makes the command one to read, never to copy.
  *
  * **POSIX.** A word is left bare only when it holds letters, digits and
- * `_ . / : @ % + , - =` and does not start with `=` (zsh expands a leading
- * `=cmd` to a path); `~` is never bare (a leading `~` is a home folder).
- * Anything else is put in single quotes, inside which a POSIX shell treats
- * every character literally except `'` itself, written `'\''`.
+ * `_ . / : @ % + , -`, or when it is an ASCII option `--name=value` whose
+ * value holds none of `= : ~` (letters, digits and `_ . / @ % + , -`). Any
+ * other `=` is quoted: zsh expands a leading `=cmd` to a path, and with its
+ * `magicequalsubst` option it expands what follows an `=` (or a `:` after
+ * one) as if it started a word, so `a==ls` or `a=b:=ls` would become a path.
+ * `~` is never bare (a leading `~` is a home folder). Anything else is put
+ * in single quotes, inside which a POSIX shell treats every character
+ * literally except `'` itself, written `'\''`.
  *
  * **PowerShell.** A word is left bare only when it is plainly an ASCII
  * word: it starts with a letter or `_` and holds letters, digits and
@@ -28,9 +32,9 @@
  *   two arguments) and a backtick (PowerShell's escape character);
  * - a dash word holding `.` or `:`: Windows PowerShell 5.1 splits a bare
  *   `-foo.bar` into two arguments before a native program sees it;
- * - `--` itself and `--%`: a bare `--` is PowerShell's own end-of-parameters
- *   token and `--%` its stop-parsing token. Quoted, `'--'` is an ordinary
- *   argument in every version, so `wowlab` always receives the `--`;
+ * - `--` itself: a bare `--` is PowerShell's own end-of-parameters token.
+ *   Quoted, `'--'` is an ordinary argument in every version, so `wowlab`
+ *   always receives the `--`;
  * - the dash characters U+2013, U+2014 and U+2015, which PowerShell reads as
  *   `-` when they start a bare word, and the non-ASCII spaces it splits on.
  *
@@ -51,7 +55,11 @@
  *   holds a space in `"…"` for the program, and a trailing `\` escapes the
  *   closing `"`;
  * - an empty word: those same versions drop an empty argument to a native
- *   program, which would shift the next one into its place.
+ *   program, which would shift the next one into its place;
+ * - a word that is exactly `--%`: PowerShell's stop-parsing token, which it
+ *   honours for a native program even when quoted (`'--%'`, checked on
+ *   PowerShell 7.5): the token is dropped and the rest of the line is passed
+ *   on unparsed, so `'My Addon'` reaches the program as two words.
  */
 
 import { copySafe, visible } from "./safetext";
@@ -66,11 +74,12 @@ export const SHELL_LABEL: Record<Shell, string> = {
   powershell: "Windows PowerShell",
 };
 
-const POSIX_BARE = /^[\p{L}\p{N}_./:@%+,-][\p{L}\p{N}_./:=@%+,-]*$/u;
+const POSIX_BARE = /^[\p{L}\p{N}_./:@%+,-]+$/u;
+const POSIX_OPTION = /^--?[A-Za-z0-9][A-Za-z0-9-]*=[A-Za-z0-9_./@%+,-]*$/;
 
 /** One word for a POSIX shell: as it is when safe, else single-quoted. */
 export function posixWord(word: string): string {
-  if (POSIX_BARE.test(word)) return word;
+  if (POSIX_BARE.test(word) || POSIX_OPTION.test(word)) return word;
   return `'${word.replace(/'/g, `'\\''`)}'`;
 }
 
@@ -96,6 +105,7 @@ export function powershellUnsafe(word: string): string[] {
   for (const m of word.matchAll(POWERSHELL_UNSAFE)) out.add(code(m[0]));
   if (word === "") out.add("an empty name");
   if (word.endsWith("\\")) out.add("a trailing backslash");
+  if (word === "--%") out.add("PowerShell's stop-parsing token --%");
   return [...out];
 }
 
@@ -112,7 +122,7 @@ export const REFUSED_CONTROL =
   "A name in this command holds a control or formatting character (shown as ⟨U+…⟩), which could change what a terminal runs, so the page offers no Copy.";
 
 export const REFUSED_POWERSHELL =
-  "A name in this command holds something PowerShell would not pass on as the page shows it (a typographic single quote, a double quote, a trailing backslash or an empty name; quotes are shown as ⟨U+…⟩), so the page offers no PowerShell Copy.";
+  "A name in this command holds something PowerShell would not pass on as the page shows it (a typographic single quote, a double quote, a trailing backslash, an empty name or the word --%; quotes are shown as ⟨U+…⟩), so the page offers no PowerShell Copy.";
 
 /** One shell's form of a command. */
 export interface ShellForm {

@@ -5,11 +5,11 @@
 // must be the words the page meant. Hostile characters are written as \u
 // escapes so this file holds none of them raw.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 
 import { copySafe } from "@/lib/safetext";
 import {
@@ -46,13 +46,18 @@ const HOSTILE = [
   "a,b",
   "-y",
   "--yes",
-  "--%",
   "--",
   "-foo.bar",
   "-foo:bar",
   "~",
   "~root",
   "=ls",
+  "a==ls",
+  "a=b:=ls",
+  "--x==ls",
+  "--x=a:=ls",
+  "--x=~",
+  "a=~",
   "*",
   "a?b",
   "[ab]",
@@ -74,7 +79,7 @@ const HOSTILE = [
 ];
 
 /** Copy-safe, but PowerShell would not pass them on as shown. */
-const POWERSHELL_REFUSED = ["a\u2018b", "a\u2019b", "a\u201ab", "a\u201bb", 'a"b', 'say "hi"', "a b\\", ""];
+const POWERSHELL_REFUSED = ["a\u2018b", "a\u2019b", "a\u201ab", "a\u201bb", 'a"b', 'say "hi"', "a b\\", "", "--%"];
 
 /** Refused for both shells by `copySafe`. */
 const CONTROL = [
@@ -96,7 +101,10 @@ const CONTROL = [
 
 /** A POSIX single-quoted word, read back: `'\''` is one quote. */
 function readPosix(word: string): string | null {
-  if (!word.startsWith("'")) return /^[\p{L}\p{N}_./:@%+,-][\p{L}\p{N}_./:=@%+,-]*$/u.test(word) ? word : null;
+  if (!word.startsWith("'")) {
+    const bare = /^[\p{L}\p{N}_./:@%+,-]+$/u.test(word) || /^--?[A-Za-z0-9-]+=[A-Za-z0-9_./@%+,-]*$/.test(word);
+    return bare ? word : null;
+  }
   const m = /^'((?:[^']|'\\'')*)'$/.exec(word);
   return m ? (m[1] ?? "").replace(/'\\''/g, "'") : null;
 }
@@ -123,6 +131,12 @@ describe("POSIX words", () => {
     expect(posixWord("a;b")).toBe("'a;b'");
     expect(posixWord("~")).toBe("'~'");
     expect(posixWord("=ls")).toBe("'=ls'");
+    expect(posixWord("a==ls")).toBe("'a==ls'");
+    expect(posixWord("a=b:=ls")).toBe("'a=b:=ls'");
+    expect(posixWord("a=b")).toBe("'a=b'");
+    expect(posixWord("--x=a:b")).toBe("'--x=a:b'");
+    expect(posixWord("--x==ls")).toBe("'--x==ls'");
+    expect(posixWord("--character=1/Zo\u00eb")).toBe("'--character=1/Zo\u00eb'");
     expect(posixWord("")).toBe("''");
   });
 
@@ -142,7 +156,6 @@ describe("PowerShell words", () => {
 
   it("quotes what PowerShell would read as code, a number, an array or its own token", () => {
     expect(powershellWord("--")).toBe("'--'");
-    expect(powershellWord("--%")).toBe("'--%'");
     expect(powershellWord("1/Sandgraal-Rizzen")).toBe("'1/Sandgraal-Rizzen'");
     expect(powershellWord("1kb")).toBe("'1kb'");
     expect(powershellWord("0x10")).toBe("'0x10'");
@@ -178,6 +191,8 @@ describe("PowerShell words", () => {
     expect(powershellUnsafe('a"b')).toEqual(["U+0022"]);
     expect(powershellUnsafe("a b\\")).toEqual(["a trailing backslash"]);
     expect(powershellUnsafe("")).toEqual(["an empty name"]);
+    expect(powershellUnsafe("--%")).toEqual(["PowerShell's stop-parsing token --%"]);
+    for (const w of ["--%x", "a--%", " --%", "-%", "\u2014%"]) expect(powershellUnsafe(w), w).toEqual([]);
     // A lone typographic quote would end the string: the reader proves the danger.
     expect(readPowerShell(powershellWord("a\u2019b"))).toBeNull();
   });
@@ -237,7 +252,14 @@ describe("guessing the shell", () => {
   });
 });
 
-// ─── through real shells, where they are installed ──────────────────────────
+// ─── through real shells ─────────────────────────────────────────────────────
+//
+// Under CI (GitHub sets CI=true) a missing shell fails the run: web.yml
+// installs zsh, and ubuntu-latest ships bash and pwsh. Locally a missing one
+// is skipped. Each shell runs in a folder holding files a glob would match,
+// with globbing on and off.
+
+const ON_CI = Boolean(process.env.CI);
 
 function which(name: string): string | null {
   for (const dir of (process.env.PATH ?? "").split(delimiter)) {
@@ -247,56 +269,132 @@ function which(name: string): string | null {
   return null;
 }
 
-const ARGV_SCRIPT = (() => {
-  const dir = mkdtempSync(join(tmpdir(), "m26-19-argv-"));
-  const file = join(dir, "argv.js");
-  writeFileSync(file, "process.stdout.write(JSON.stringify(process.argv.slice(2)));\n");
-  return file;
-})();
+const WORK = mkdtempSync(join(tmpdir(), "m26-19-argv-"));
+const ARGV_SCRIPT = join(WORK, "argv.js");
+writeFileSync(ARGV_SCRIPT, "process.stdout.write(JSON.stringify(process.argv.slice(2)));\n");
+// What `*`, `a?b` and `[ab]` would match if a shell globbed them.
+for (const f of ["a", "b", "axb", "ls"]) writeFileSync(join(WORK, f), "");
 
-/** The words after the program, as each shell hands them to a native program. */
-function viaPosix(shell: string, words: string[]): string[] {
+afterAll(() => {
+  rmSync(WORK, { recursive: true, force: true });
+});
+
+/** The words after the program, as a POSIX shell hands them to a native program. */
+function viaPosix(shell: string, options: string[], words: string[]): string[] {
   const line = quoteCommand("posix", [process.execPath, ARGV_SCRIPT, ...words]);
-  return JSON.parse(execFileSync(shell, ["-f", "-c", line], { encoding: "utf8" })) as string[];
+  return JSON.parse(execFileSync(shell, [...options, "-c", line], { encoding: "utf8", cwd: WORK })) as string[];
 }
 
-function viaPowerShell(pwsh: string, words: string[]): string[] {
-  const line = `& ${quoteCommand("powershell", [process.execPath, ARGV_SCRIPT, ...words])}`;
-  return JSON.parse(
-    execFileSync(pwsh, ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", line], { encoding: "utf8" }),
-  ) as string[];
+/** The same through PowerShell; `prefix` is PowerShell code run first. */
+function viaPowerShell(pwsh: string, line: string, prefix = ""): string {
+  return execFileSync(pwsh, ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", `${prefix}& ${line}`], {
+    encoding: "utf8",
+    cwd: WORK,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
 }
 
-const POSIX_SHELLS = ["bash", "zsh"].map(which).filter((s): s is string => s !== null);
-const PWSH = which("pwsh");
+function psLine(words: string[], quote: (w: string) => string = powershellWord): string {
+  return [process.execPath, ARGV_SCRIPT, ...words].map(quote).join(" ");
+}
 
-describe("through a real POSIX shell", () => {
-  for (const shell of POSIX_SHELLS) {
-    it(`passes every hostile name as one word (${shell})`, () => {
-      const words = ["snap", "show", "--", ...HOSTILE, ...POWERSHELL_REFUSED];
-      expect(viaPosix(shell, words)).toEqual(words);
+/** A quoter that knows only the `''` doubling: what the refusals guard against. */
+const naivePowerShell = (w: string) => `'${w.replace(/'/g, "''")}'`;
+
+const LEGACY = "$PSNativeCommandArgumentPassing = 'Legacy'; ";
+
+const SHELL_PATHS = { bash: which("bash"), zsh: which("zsh"), pwsh: which("pwsh") };
+
+describe("the shells the quoting is run through", () => {
+  for (const [name, path] of Object.entries(SHELL_PATHS)) {
+    it.skipIf(!ON_CI)(`${name} is installed under CI`, () => {
+      expect(path, `${name} is missing: web.yml must provide it`).not.toBeNull();
     });
   }
 });
 
-describe.skipIf(PWSH === null)("through PowerShell", () => {
-  it("passes every accepted hostile name, and --, as one word", { timeout: 30_000 }, () => {
-    const words = ["snap", "show", "--", ...HOSTILE];
-    expect(viaPowerShell(PWSH ?? "", words)).toEqual(words);
-  });
+const POSIX_RUNS: [string, string[]][] = [
+  ["bash", []],
+  ["bash", ["-f"]],
+  ["zsh", []],
+  ["zsh", ["-f"]],
+  ["zsh", ["-o", "magicequalsubst"]],
+  ["zsh", ["-o", "magicequalsubst", "-o", "extendedglob"]],
+];
 
-  it("would not pass a typographic single quote on as shown, which is why it is refused", { timeout: 30_000 }, () => {
-    const naive = (w: string) => `'${w.replace(/'/g, "''")}'`;
-    const line = `& ${naive(process.execPath)} ${naive(ARGV_SCRIPT)} ${naive("a\u2019b")}`;
+describe("through a real POSIX shell", () => {
+  for (const [name, options] of POSIX_RUNS) {
+    const shell = SHELL_PATHS[name as "bash" | "zsh"];
+    it.skipIf(shell === null)(`passes every hostile name as one word (${name} ${options.join(" ")})`, () => {
+      const words = ["snap", "show", "--", ...HOSTILE, ...POWERSHELL_REFUSED];
+      expect(viaPosix(shell ?? "", options, words)).toEqual(words);
+    });
+  }
+
+  it.skipIf(SHELL_PATHS.zsh === null)("would expand a bare a==ls under magicequalsubst, which is why = is quoted", () => {
+    const line = `${posixWord(process.execPath)} ${posixWord(ARGV_SCRIPT)} a==ls`;
     let out: string;
     try {
-      out = execFileSync(PWSH ?? "", ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", line], {
+      out = execFileSync(SHELL_PATHS.zsh ?? "", ["-o", "magicequalsubst", "-c", line], {
         encoding: "utf8",
+        cwd: WORK,
         stdio: ["ignore", "pipe", "ignore"],
       });
     } catch {
       out = "error";
     }
-    expect(out).not.toBe(JSON.stringify(["a\u2019b"]));
+    expect(out).not.toBe(JSON.stringify(["a==ls"]));
   });
+});
+
+describe.skipIf(SHELL_PATHS.pwsh === null)("through PowerShell", () => {
+  const pwsh = SHELL_PATHS.pwsh ?? "";
+
+  for (const [mode, prefix] of [
+    ["Standard", ""],
+    ["Legacy", LEGACY],
+  ] as const) {
+    it(`passes every accepted hostile name, and --, as one word (${mode} argument passing)`, { timeout: 30_000 }, () => {
+      const words = ["snap", "show", "--", ...HOSTILE];
+      expect(JSON.parse(viaPowerShell(pwsh, psLine(words), prefix))).toEqual(words);
+    });
+  }
+
+  it("would not pass a typographic single quote on as shown, which is why it is refused", { timeout: 30_000 }, () => {
+    for (const q of ["\u2018", "\u2019", "\u201a", "\u201b"]) {
+      const w = `a${q}b`;
+      let out: string;
+      try {
+        out = viaPowerShell(pwsh, psLine([w, "end"], naivePowerShell));
+      } catch {
+        out = "error";
+      }
+      expect(out, JSON.stringify(w)).not.toBe(JSON.stringify([w, "end"]));
+    }
+  });
+
+  it("would drop a quoted --% and pass the rest unparsed, which is why it is refused", { timeout: 30_000 }, () => {
+    const words = ["--%", "My Addon", "end"];
+    expect(JSON.parse(viaPowerShell(pwsh, psLine(words, naivePowerShell)))).not.toEqual(words);
+  });
+
+  it(
+    "would not pass a double quote or an empty word on as shown under Legacy, which is why they are refused",
+    { timeout: 30_000 },
+    () => {
+      // A trailing backslash goes wrong on Windows only, where the program
+      // parses the command line itself; on Linux .NET passes it through, so
+      // it is not shown here.
+      for (const w of ['a"b', 'say "hi"', ""]) {
+        expect(powershellUnsafe(w), JSON.stringify(w)).not.toEqual([]);
+        let out: string;
+        try {
+          out = viaPowerShell(pwsh, psLine([w, "end"], naivePowerShell), LEGACY);
+        } catch {
+          out = "error";
+        }
+        expect(out, JSON.stringify(w)).not.toBe(JSON.stringify([w, "end"]));
+      }
+    },
+  );
 });
