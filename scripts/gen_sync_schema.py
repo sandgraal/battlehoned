@@ -1,19 +1,33 @@
 """Write the sync packet's JSON Schema and TypeScript types for the web app (M26-05).
 
 `wowlab_core.syncpacket` is the one source of the packet's shape (ADR-0050,
-ADR-0051). This script writes two files from it, and nothing else:
+ADR-0051). This script writes three files from it, and nothing else:
 
 - `web/src/generated/sync-schema.json`: `SyncPacket`'s JSON Schema, in
   serialization mode (what `model_dump(mode="json")` writes), every field
   required;
 - `web/src/generated/sync.ts`: TypeScript types for every model in the
   schema, `SCHEMA_VERSION`, and `PRIVATE_FIELDS`, each model's fields marked
-  `x-private` (shown only to the uploader).
+  `x-private` (shown only to the uploader);
+- `web/src/generated/reports.ts` (M26-11): TypeScript types for the report
+  model of every kind in `syncpacket.REPORT_MODELS`, in serialization mode,
+  with `REPORT_KINDS`, `REPORT_SCHEMA_VERSIONS` (each kind's
+  `report_schema_version`) and `ReportBodies`, each kind's body type. A
+  `ReportItem.body` in `sync.ts` is `Record<string, unknown>`; the web reads
+  it as `ReportBodies[item.kind]`.
 
 The TypeScript comes from this small generator, not from an npm tool, so the
 web app needs no code generator of its own. It supports the subset of JSON
 Schema that Pydantic writes for these models and raises on anything else, so
 a model change it cannot express fails here instead of producing a wrong type.
+The report models are the CLI's, which are not closed the way the packet is,
+so `reports.ts` alone (`open_types`) also takes: a schema with no constraint
+(`{}`, a model with its own serializer), which is `unknown`; a map
+(`additionalProperties` holding a schema, or `true`), which is a `Record`,
+`Partial` when its keys are an enum (`propertyNames`); a fixed-length tuple
+(`prefixItems`); an enum as a definition of its own; and a field name that is
+not an identifier, quoted. A model with no `additionalProperties` (extra keys
+ignored, never dumped) is read as closed in both files.
 
     uv run python scripts/gen_sync_schema.py           # write both files
     uv run python scripts/gen_sync_schema.py --check   # exit 1 if either is stale
@@ -31,12 +45,16 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from pydantic.json_schema import GenerateJsonSchema, models_json_schema
+from pydantic_core import core_schema
+
 from wowlab_core import syncpacket
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "web" / "src" / "generated"
 SCHEMA_FILE = OUT_DIR / "sync-schema.json"
 TS_FILE = OUT_DIR / "sync.ts"
+REPORTS_TS_FILE = OUT_DIR / "reports.ts"
 GENERATOR = "scripts/gen_sync_schema.py"
 
 # Keys that constrain or describe a value but do not change its TypeScript type.
@@ -51,12 +69,17 @@ _ANNOTATIONS = frozenset(
         "maxLength",
         "minItems",
         "maxItems",
+        "exclusiveMinimum",
+        "exclusiveMaximum",
         "pattern",
         "format",
         "discriminator",
         "x-private",
+        "x-report-body",
     }
 )
+# What a report body is in `sync.ts`: its type per kind is in `reports.ts`.
+REPORT_BODY_TS = "Record<string, unknown>"
 
 
 class SchemaError(ValueError):
@@ -82,9 +105,18 @@ def _literal(value: Any) -> str:
     raise SchemaError(f"unsupported literal {value!r}")
 
 
-def ts_type(node: Mapping[str, Any]) -> str:
-    """The TypeScript type of one schema node (not an object with properties)."""
+def ts_type(node: Mapping[str, Any], *, open_types: bool = False) -> str:
+    """The TypeScript type of one schema node (not an object with properties).
+
+    `open_types` admits the constructs only the report models use (module
+    docstring)."""
     keys = set(node) - _ANNOTATIONS
+    if node.get("x-report-body") is True:
+        if node.get("type") != "object" or node.get("additionalProperties") is not True:
+            raise SchemaError("x-report-body on a node that is not a free object")
+        if keys - {"type", "additionalProperties"}:
+            raise SchemaError(f"x-report-body with keys {sorted(keys)}")
+        return REPORT_BODY_TS
     if "$ref" in node:
         if keys - {"$ref"}:
             raise SchemaError(f"$ref with siblings {sorted(keys - {'$ref'})}")
@@ -93,7 +125,7 @@ def ts_type(node: Mapping[str, Any]) -> str:
         if union in node:
             if keys - {union}:
                 raise SchemaError(f"{union} with siblings {sorted(keys - {union})}")
-            return " | ".join(ts_type(part) for part in node[union])
+            return " | ".join(ts_type(part, open_types=open_types) for part in node[union])
     if "const" in node:
         if keys - {"const", "type"}:
             raise SchemaError(f"const with siblings {sorted(keys - {'const', 'type'})}")
@@ -109,12 +141,44 @@ def ts_type(node: Mapping[str, Any]) -> str:
         if keys - {"type"}:
             raise SchemaError(f"{kind} with keys {sorted(keys - {'type'})}")
         return simple[kind]
+    if kind == "array" and open_types and "prefixItems" in node:
+        return _tuple(node, keys)
     if kind == "array":
         if keys - {"type", "items"} or "items" not in node:
             raise SchemaError(f"array with keys {sorted(keys)}")
-        inner = ts_type(node["items"])
+        inner = ts_type(node["items"], open_types=open_types)
         return f"({inner})[]" if " | " in inner else f"{inner}[]"
+    if open_types and not keys:
+        return "unknown"  # `{}`: no constraint (a model with its own serializer)
+    if open_types and kind == "object" and "properties" not in node:
+        return _record(node, keys)
     raise SchemaError(f"unsupported schema node with keys {sorted(node)}")
+
+
+def _tuple(node: Mapping[str, Any], keys: set[str]) -> str:
+    parts = node["prefixItems"]
+    if keys - {"type", "prefixItems"} or not isinstance(parts, list) or not parts:
+        raise SchemaError(f"tuple with keys {sorted(keys)}")
+    if node.get("minItems") != len(parts) or node.get("maxItems") != len(parts):
+        raise SchemaError("a tuple whose length is not fixed")
+    return "[" + ", ".join(ts_type(part, open_types=True) for part in parts) + "]"
+
+
+def _record(node: Mapping[str, Any], keys: set[str]) -> str:
+    if keys - {"type", "additionalProperties", "propertyNames"}:
+        raise SchemaError(f"map with keys {sorted(keys)}")
+    values = node.get("additionalProperties", True)
+    if values is False:
+        raise SchemaError("an object with no properties and no additional properties")
+    value = "unknown" if values is True else ts_type(values, open_types=True)
+    names = node.get("propertyNames")
+    if names is None:
+        return f"Record<string, {value}>"
+    if set(names) - _ANNOTATIONS - {"type"} == {"enum"} and names.get("type", "string") == "string":
+        return f"Partial<Record<{ts_type(names, open_types=True)}, {value}>>"
+    if set(names) - _ANNOTATIONS == {"type"} and names["type"] == "string":
+        return f"Record<string, {value}>"  # a pattern or a length on the keys only
+    raise SchemaError(f"map keys {sorted(names)}")
 
 
 def _doc(text: str, indent: str) -> list[str]:
@@ -130,7 +194,11 @@ def _doc(text: str, indent: str) -> list[str]:
     ]
 
 
-def _interface(name: str, node: Mapping[str, Any]) -> list[str]:
+def _interface(name: str, node: Mapping[str, Any], *, open_types: bool = False) -> list[str]:
+    if open_types and "properties" not in node:
+        # A definition that is not an object: an enum, or `{}`.
+        lines = _doc(node["description"], "") if "description" in node else []
+        return [*lines, f"export type {name} = {ts_type(node, open_types=True)};"]
     if node.get("type") != "object" or "properties" not in node:
         raise SchemaError(f"{name} is not an object with properties")
     if node.get("additionalProperties", False) is not False:
@@ -143,12 +211,18 @@ def _interface(name: str, node: Mapping[str, Any]) -> list[str]:
     lines = _doc(node["description"], "") if "description" in node else []
     lines.append(f"export interface {name} {{")
     for prop, child in node["properties"].items():
-        if not prop.isidentifier():
+        if prop.isidentifier():
+            key = prop
+        elif open_types:
+            key = json.dumps(prop)
+        else:
             raise SchemaError(f"{name}.{prop} is not an identifier")
         if child.get("x-private") is True:
             lines.append("  /** Private: shown only to the uploader (ADR-0050 decision 7). */")
+        if child.get("x-report-body") is True:
+            lines.append("  /** The report; its type per kind is ReportBodies in reports.ts. */")
         optional = "" if prop in required else "?"
-        lines.append(f"  {prop}{optional}: {ts_type(child)};")
+        lines.append(f"  {key}{optional}: {ts_type(child, open_types=open_types)};")
     lines.append("}")
     return lines
 
@@ -188,12 +262,77 @@ def render_ts(schema: Mapping[str, Any]) -> str:
     return "\n".join(out) + "\n"
 
 
+class DumpedSchema(GenerateJsonSchema):
+    """Serialization mode, with every field required that `model_dump`
+    always writes: all but those with `exclude_if`, which a dump may leave
+    out. (The packet's models say the same with
+    `json_schema_serialization_defaults_required`; the CLI's do not.)"""
+
+    def field_is_required(
+        self,
+        field: core_schema.ModelField | core_schema.DataclassField | core_schema.TypedDictField,
+        total: bool,
+    ) -> bool:
+        if self.mode == "serialization":
+            excluded = field.get("serialization_exclude") or field.get("serialization_exclude_if")
+            return not excluded
+        return super().field_is_required(field, total)
+
+
+def build_reports_schema() -> dict[str, Any]:
+    """One JSON Schema holding every allowlisted report model, in
+    serialization mode, and `$defs` names by kind. Pydantic qualifies a
+    name two models share with its module."""
+    models = [syncpacket.report_model(kind) for kind in syncpacket.REPORT_KINDS]
+    keys, schema = models_json_schema(
+        [(model, "serialization") for model in models], schema_generator=DumpedSchema
+    )
+    refs = {
+        kind: _ref_name(keys[(model, "serialization")]["$ref"])
+        for kind, model in zip(syncpacket.REPORT_KINDS, models, strict=True)
+    }
+    return {"$defs": schema.get("$defs", {}), "kinds": refs}
+
+
+def render_reports_ts(schema: Mapping[str, Any]) -> str:
+    """`reports.ts` for `build_reports_schema()`."""
+    kinds: Mapping[str, str] = schema["kinds"]
+    versions = {kind: syncpacket.report_schema_version(kind) for kind in kinds}
+    out = [
+        f"// Generated by {GENERATOR} from the report models of",
+        "// wowlab_core.syncpacket.REPORT_MODELS. Do not edit by hand.",
+        "",
+        "/** The commands whose --json report may be synced, under the reports scope. */",
+        "export const REPORT_KINDS = [",
+        *(f"  {json.dumps(kind)}," for kind in kinds),
+        "] as const;",
+        "",
+        "export type ReportKind = (typeof REPORT_KINDS)[number];",
+        "",
+        "/** The report shape these types were generated for (ReportItem.schema_version). */",
+        "export const REPORT_SCHEMA_VERSIONS = {",
+        *(f"  {json.dumps(kind)}: {json.dumps(version)}," for kind, version in versions.items()),
+        "} as const;",
+        "",
+    ]
+    for name, node in sorted(schema["$defs"].items()):
+        out += [*_interface(name, node, open_types=True), ""]
+    out.append("/** Each kind's report body: what the command prints with --json. */")
+    out.append("export interface ReportBodies {")
+    out += [f"  {json.dumps(kind)}: {ref};" for kind, ref in kinds.items()]
+    out.append("}")
+    out.append("")
+    out.append("export type ReportBody = ReportBodies[ReportKind];")
+    return "\n".join(out) + "\n"
+
+
 def render() -> dict[Path, str]:
-    """Both generated files and their text."""
+    """The three generated files and their text."""
     schema = build_schema()
     return {
         SCHEMA_FILE: json.dumps(schema, indent=2, ensure_ascii=False) + "\n",
         TS_FILE: render_ts(schema),
+        REPORTS_TS_FILE: render_reports_ts(build_reports_schema()),
     }
 
 
@@ -217,7 +356,7 @@ def main(argv: list[str] | None = None) -> int:
     for name in stale:
         print(f"wrote {name}")
     if not stale:
-        print("sync schema and types: up to date")
+        print("sync schema, sync types and report types: up to date")
     return 0
 
 

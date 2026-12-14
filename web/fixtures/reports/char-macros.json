@@ -1,0 +1,1314 @@
+{
+  "type": "report",
+  "kind": "char macros",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "2f3dfdacad738b9d",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "flavor_folder": "_forever_",
+    "account": "<ACCOUNT>",
+    "character": "1/Sandgraal-Rizzen",
+    "chosen_by": "--character",
+    "files": [
+      {
+        "scope": "account",
+        "path": "WTF/Account/<ACCOUNT>/macros-cache.txt",
+        "mtime_ns": 1797228189545990116,
+        "macros": 0,
+        "unknown_lines": 0
+      },
+      {
+        "scope": "character",
+        "path": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "mtime_ns": 1797228189543764050,
+        "macros": 29,
+        "unknown_lines": 0
+      }
+    ],
+    "bindings_files": [
+      {
+        "scope": "account",
+        "path": "WTF/Account/<ACCOUNT>/bindings-cache.wtf",
+        "mtime_ns": 1797228189545133565,
+        "bind_lines": 0,
+        "unknown_lines": 0,
+        "note": "(account bindings; a character with character-specific key bindings on uses its own file instead [verify]. The server can replace this file at login when binding sync is on; see wowlab doctor)"
+      },
+      {
+        "scope": "character",
+        "path": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/bindings-cache.wtf",
+        "mtime_ns": 1797228189540464139,
+        "bind_lines": 8,
+        "unknown_lines": 0,
+        "note": "(the server can replace this file at login when binding sync is on; see wowlab doctor)"
+      }
+    ],
+    "record_file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
+    "record_mtime_ns": 1797228189540090051,
+    "record_schema": 4,
+    "record_error": null,
+    "macros": [
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 1,
+        "line": 1,
+        "id": "010000000000001D",
+        "name": " ",
+        "icon": "136220",
+        "body_lines": [
+          "#showtooltip Summon Succubus",
+          "/cast Summon Succubus"
+        ],
+        "complete": true,
+        "bytes": 50,
+        "characters": 50,
+        "placement": {
+          "status": "none",
+          "candidate_index": 121,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 121, which the candidate numbering [verify] gives character macro 1; under another numbering it may be on one"
+        },
+        "findings": [
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "010000000000001D",
+              "line": 1
+            },
+            "name": " ",
+            "line": 2,
+            "detail": "'Summon Succubus' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          },
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "010000000000001D",
+              "line": 1
+            },
+            "name": " ",
+            "line": 3,
+            "detail": "'Summon Succubus' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          }
+        ],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 2,
+        "line": 5,
+        "id": "0100000000000002",
+        "name": " ",
+        "icon": "134400",
+        "body_lines": [
+          "#showtooltip Corruption",
+          "/cast [@mouseover,harm,nodead][harm,nodead] Corruption"
+        ],
+        "complete": true,
+        "bytes": 78,
+        "characters": 78,
+        "placement": {
+          "status": "none",
+          "candidate_index": 122,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 122, which the candidate numbering [verify] gives character macro 2; under another numbering it may be on one"
+        },
+        "findings": [],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 3,
+        "line": 9,
+        "id": "0100000000000003",
+        "name": " ",
+        "icon": "134400",
+        "body_lines": [
+          "#showtooltip Bane of Agony",
+          "/cast [@mouseover,harm,nodead][harm,nodead] Bane of Agony"
+        ],
+        "complete": true,
+        "bytes": 84,
+        "characters": 84,
+        "placement": {
+          "status": "none",
+          "candidate_index": 123,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 123, which the candidate numbering [verify] gives character macro 3; under another numbering it may be on one"
+        },
+        "findings": [],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 4,
+        "line": 13,
+        "id": "0100000000000004",
+        "name": " ",
+        "icon": "134400",
+        "body_lines": [
+          "#showtooltip Fear",
+          "/cast [@mouseover,harm,nodead][harm,nodead] Fear"
+        ],
+        "complete": true,
+        "bytes": 66,
+        "characters": 66,
+        "placement": {
+          "status": "none",
+          "candidate_index": 124,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 124, which the candidate numbering [verify] gives character macro 4; under another numbering it may be on one"
+        },
+        "findings": [],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 5,
+        "line": 17,
+        "id": "0100000000000005",
+        "name": " ",
+        "icon": "134400",
+        "body_lines": [
+          "#showtooltip Immolate",
+          "/cast [@mouseover,harm,nodead][harm,nodead] Immolate"
+        ],
+        "complete": true,
+        "bytes": 74,
+        "characters": 74,
+        "placement": {
+          "status": "none",
+          "candidate_index": 125,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 125, which the candidate numbering [verify] gives character macro 5; under another numbering it may be on one"
+        },
+        "findings": [],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 6,
+        "line": 21,
+        "id": "0100000000000006",
+        "name": " ",
+        "icon": "134400",
+        "body_lines": [
+          "#showtooltip Life Tap",
+          "/cast Life Tap"
+        ],
+        "complete": true,
+        "bytes": 36,
+        "characters": 36,
+        "placement": {
+          "status": "none",
+          "candidate_index": 126,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 126, which the candidate numbering [verify] gives character macro 6; under another numbering it may be on one"
+        },
+        "findings": [],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 7,
+        "line": 25,
+        "id": "0100000000000007",
+        "name": " ",
+        "icon": "134400",
+        "body_lines": [
+          "#showtooltip Curse of Weakness",
+          "/cast [@mouseover,harm,nodead][harm,nodead] Curse of Weakness"
+        ],
+        "complete": true,
+        "bytes": 92,
+        "characters": 92,
+        "placement": {
+          "status": "none",
+          "candidate_index": 127,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 127, which the candidate numbering [verify] gives character macro 7; under another numbering it may be on one"
+        },
+        "findings": [],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 8,
+        "line": 29,
+        "id": "0100000000000008",
+        "name": " ",
+        "icon": "134400",
+        "body_lines": [
+          "#showtooltip Drain Soul",
+          "/cast [@mouseover,harm,nodead][harm,nodead] Drain Soul"
+        ],
+        "complete": true,
+        "bytes": 78,
+        "characters": 78,
+        "placement": {
+          "status": "none",
+          "candidate_index": 128,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 128, which the candidate numbering [verify] gives character macro 8; under another numbering it may be on one"
+        },
+        "findings": [],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 9,
+        "line": 33,
+        "id": "010000000000000C",
+        "name": " ",
+        "icon": "134400",
+        "body_lines": [
+          "#showtooltip Summon Voidwalker",
+          "/cast Summon Voidwalker"
+        ],
+        "complete": true,
+        "bytes": 54,
+        "characters": 54,
+        "placement": {
+          "status": "none",
+          "candidate_index": 129,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 129, which the candidate numbering [verify] gives character macro 9; under another numbering it may be on one"
+        },
+        "findings": [],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 10,
+        "line": 37,
+        "id": "010000000000000D",
+        "name": " ",
+        "icon": "134400",
+        "body_lines": [
+          "#showtooltip Health Funnel",
+          "/cast Health Funnel"
+        ],
+        "complete": true,
+        "bytes": 46,
+        "characters": 46,
+        "placement": {
+          "status": "none",
+          "candidate_index": 130,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 130, which the candidate numbering [verify] gives character macro 10; under another numbering it may be on one"
+        },
+        "findings": [
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "010000000000000D",
+              "line": 37
+            },
+            "name": " ",
+            "line": 38,
+            "detail": "'Health Funnel' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          },
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "010000000000000D",
+              "line": 37
+            },
+            "name": " ",
+            "line": 39,
+            "detail": "'Health Funnel' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          }
+        ],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 11,
+        "line": 41,
+        "id": "010000000000000E",
+        "name": " ",
+        "icon": "136169",
+        "body_lines": [
+          "#showtooltip Drain Life",
+          "/cast [@mouseover,harm,nodead][harm,nodead] Drain Life"
+        ],
+        "complete": true,
+        "bytes": 78,
+        "characters": 78,
+        "placement": {
+          "status": "none",
+          "candidate_index": 131,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 131, which the candidate numbering [verify] gives character macro 11; under another numbering it may be on one"
+        },
+        "findings": [
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "010000000000000E",
+              "line": 41
+            },
+            "name": " ",
+            "line": 42,
+            "detail": "'Drain Life' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          },
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "010000000000000E",
+              "line": 41
+            },
+            "name": " ",
+            "line": 43,
+            "detail": "'Drain Life' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          }
+        ],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 12,
+        "line": 45,
+        "id": "010000000000000F",
+        "name": " ",
+        "icon": "136147",
+        "body_lines": [
+          "#showtooltip Howl of Terror",
+          "/cast Howl of Terror"
+        ],
+        "complete": true,
+        "bytes": 48,
+        "characters": 48,
+        "placement": {
+          "status": "none",
+          "candidate_index": 132,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 132, which the candidate numbering [verify] gives character macro 12; under another numbering it may be on one"
+        },
+        "findings": [
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "010000000000000F",
+              "line": 45
+            },
+            "name": " ",
+            "line": 46,
+            "detail": "'Howl of Terror' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          },
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "010000000000000F",
+              "line": 45
+            },
+            "name": " ",
+            "line": 47,
+            "detail": "'Howl of Terror' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          }
+        ],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 13,
+        "line": 49,
+        "id": "0100000000000010",
+        "name": " ",
+        "icon": "136145",
+        "body_lines": [
+          "#showtooltip Death Coil",
+          "/cast [@mouseover,harm,nodead][harm,nodead] Death Coil"
+        ],
+        "complete": true,
+        "bytes": 78,
+        "characters": 78,
+        "placement": {
+          "status": "none",
+          "candidate_index": 133,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 133, which the candidate numbering [verify] gives character macro 13; under another numbering it may be on one"
+        },
+        "findings": [
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "0100000000000010",
+              "line": 49
+            },
+            "name": " ",
+            "line": 50,
+            "detail": "'Death Coil' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          },
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "0100000000000010",
+              "line": 49
+            },
+            "name": " ",
+            "line": 51,
+            "detail": "'Death Coil' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          }
+        ],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 14,
+        "line": 53,
+        "id": "0100000000000011",
+        "name": " ",
+        "icon": "136135",
+        "body_lines": [
+          "#showtooltip Banish",
+          "/cast [@mouseover,harm,nodead][harm,nodead] Banish"
+        ],
+        "complete": true,
+        "bytes": 70,
+        "characters": 70,
+        "placement": {
+          "status": "none",
+          "candidate_index": 134,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 134, which the candidate numbering [verify] gives character macro 14; under another numbering it may be on one"
+        },
+        "findings": [
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "0100000000000011",
+              "line": 53
+            },
+            "name": " ",
+            "line": 54,
+            "detail": "'Banish' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          },
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "0100000000000011",
+              "line": 53
+            },
+            "name": " ",
+            "line": 55,
+            "detail": "'Banish' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          }
+        ],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 15,
+        "line": 57,
+        "id": "0100000000000012",
+        "name": " ",
+        "icon": "136121",
+        "body_lines": [
+          "#showtooltip Shadow Ward",
+          "/use Shadow Ward"
+        ],
+        "complete": true,
+        "bytes": 41,
+        "characters": 41,
+        "placement": {
+          "status": "none",
+          "candidate_index": 135,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 135, which the candidate numbering [verify] gives character macro 15; under another numbering it may be on one"
+        },
+        "findings": [
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "0100000000000012",
+              "line": 57
+            },
+            "name": " ",
+            "line": 58,
+            "detail": "'Shadow Ward' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          }
+        ],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 16,
+        "line": 61,
+        "id": "0100000000000013",
+        "name": " ",
+        "icon": "136225",
+        "body_lines": [
+          "#showtooltip Curse of Recklessness",
+          "/cast [@mouseover,harm,nodead][harm,nodead] Curse of Recklessness"
+        ],
+        "complete": true,
+        "bytes": 100,
+        "characters": 100,
+        "placement": {
+          "status": "none",
+          "candidate_index": 136,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 136, which the candidate numbering [verify] gives character macro 16; under another numbering it may be on one"
+        },
+        "findings": [
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "0100000000000013",
+              "line": 61
+            },
+            "name": " ",
+            "line": 62,
+            "detail": "'Curse of Recklessness' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          },
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "0100000000000013",
+              "line": 61
+            },
+            "name": " ",
+            "line": 63,
+            "detail": "'Curse of Recklessness' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          }
+        ],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 17,
+        "line": 65,
+        "id": "0100000000000014",
+        "name": " ",
+        "icon": "135827",
+        "body_lines": [
+          "#showtooltip Searing Pain",
+          "/cast [@mouseover,harm,nodead][harm,nodead] Searing Pain"
+        ],
+        "complete": true,
+        "bytes": 82,
+        "characters": 82,
+        "placement": {
+          "status": "none",
+          "candidate_index": 137,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 137, which the candidate numbering [verify] gives character macro 17; under another numbering it may be on one"
+        },
+        "findings": [
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "0100000000000014",
+              "line": 65
+            },
+            "name": " ",
+            "line": 66,
+            "detail": "'Searing Pain' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          },
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "0100000000000014",
+              "line": 65
+            },
+            "name": " ",
+            "line": 67,
+            "detail": "'Searing Pain' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          }
+        ],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 18,
+        "line": 69,
+        "id": "0100000000000015",
+        "name": " ",
+        "icon": "136130",
+        "body_lines": [
+          "#showtooltip Curse of the Elements",
+          "/cast [@mouseover,harm,nodead][harm,nodead] Curse of the Elements"
+        ],
+        "complete": true,
+        "bytes": 100,
+        "characters": 100,
+        "placement": {
+          "status": "none",
+          "candidate_index": 138,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 138, which the candidate numbering [verify] gives character macro 18; under another numbering it may be on one"
+        },
+        "findings": [
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "0100000000000015",
+              "line": 69
+            },
+            "name": " ",
+            "line": 70,
+            "detail": "'Curse of the Elements' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          },
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "0100000000000015",
+              "line": 69
+            },
+            "name": " ",
+            "line": 71,
+            "detail": "'Curse of the Elements' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          }
+        ],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 19,
+        "line": 73,
+        "id": "0100000000000016",
+        "name": " ",
+        "icon": "136191",
+        "body_lines": [
+          "#showtooltip Shadowburn",
+          "/cast [@mouseover,harm,nodead][harm,nodead] Shadowburn"
+        ],
+        "complete": true,
+        "bytes": 78,
+        "characters": 78,
+        "placement": {
+          "status": "none",
+          "candidate_index": 139,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 139, which the candidate numbering [verify] gives character macro 19; under another numbering it may be on one"
+        },
+        "findings": [
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "0100000000000016",
+              "line": 73
+            },
+            "name": " ",
+            "line": 74,
+            "detail": "'Shadowburn' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          },
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "0100000000000016",
+              "line": 73
+            },
+            "name": " ",
+            "line": 75,
+            "detail": "'Shadowburn' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          }
+        ],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 20,
+        "line": 77,
+        "id": "0100000000000017",
+        "name": " ",
+        "icon": "136148",
+        "body_lines": [
+          "#showtooltip Unending Breath",
+          "/cast [@mouseover,help,nodead][@target,help,nodead][@player] Unending Breath"
+        ],
+        "complete": true,
+        "bytes": 105,
+        "characters": 105,
+        "placement": {
+          "status": "none",
+          "candidate_index": 140,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 140, which the candidate numbering [verify] gives character macro 20; under another numbering it may be on one"
+        },
+        "findings": [
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "0100000000000017",
+              "line": 77
+            },
+            "name": " ",
+            "line": 78,
+            "detail": "'Unending Breath' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          },
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "0100000000000017",
+              "line": 77
+            },
+            "name": " ",
+            "line": 79,
+            "detail": "'Unending Breath' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          }
+        ],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 21,
+        "line": 81,
+        "id": "0100000000000018",
+        "name": " ",
+        "icon": "136210",
+        "body_lines": [
+          "#showtooltip Create Soulstone",
+          "/cast Create Soulstone"
+        ],
+        "complete": true,
+        "bytes": 52,
+        "characters": 52,
+        "placement": {
+          "status": "none",
+          "candidate_index": 141,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 141, which the candidate numbering [verify] gives character macro 21; under another numbering it may be on one"
+        },
+        "findings": [
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "0100000000000018",
+              "line": 81
+            },
+            "name": " ",
+            "line": 82,
+            "detail": "'Create Soulstone' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          },
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "0100000000000018",
+              "line": 81
+            },
+            "name": " ",
+            "line": 83,
+            "detail": "'Create Soulstone' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          }
+        ],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 22,
+        "line": 85,
+        "id": "0100000000000019",
+        "name": " ",
+        "icon": "136185",
+        "body_lines": [
+          "#showtooltip Demon Armor",
+          "/cast Demon Armor"
+        ],
+        "complete": true,
+        "bytes": 42,
+        "characters": 42,
+        "placement": {
+          "status": "none",
+          "candidate_index": 142,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 142, which the candidate numbering [verify] gives character macro 22; under another numbering it may be on one"
+        },
+        "findings": [
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "0100000000000019",
+              "line": 85
+            },
+            "name": " ",
+            "line": 86,
+            "detail": "'Demon Armor' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          },
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "0100000000000019",
+              "line": 85
+            },
+            "name": " ",
+            "line": 87,
+            "detail": "'Demon Armor' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          }
+        ],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 23,
+        "line": 89,
+        "id": "010000000000001A",
+        "name": " ",
+        "icon": "136186",
+        "body_lines": [
+          "#showtooltip Rain of Fire",
+          "/cast Rain of Fire"
+        ],
+        "complete": true,
+        "bytes": 44,
+        "characters": 44,
+        "placement": {
+          "status": "none",
+          "candidate_index": 143,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 143, which the candidate numbering [verify] gives character macro 23; under another numbering it may be on one"
+        },
+        "findings": [
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "010000000000001A",
+              "line": 89
+            },
+            "name": " ",
+            "line": 90,
+            "detail": "'Rain of Fire' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          },
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "010000000000001A",
+              "line": 89
+            },
+            "name": " ",
+            "line": 91,
+            "detail": "'Rain of Fire' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          }
+        ],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 24,
+        "line": 93,
+        "id": "010000000000001B",
+        "name": " ",
+        "icon": "136223",
+        "body_lines": [
+          "#showtooltip Ritual of Summoning",
+          "/cast Ritual of Summoning"
+        ],
+        "complete": true,
+        "bytes": 58,
+        "characters": 58,
+        "placement": {
+          "status": "none",
+          "candidate_index": 144,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 144, which the candidate numbering [verify] gives character macro 24; under another numbering it may be on one"
+        },
+        "findings": [
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "010000000000001B",
+              "line": 93
+            },
+            "name": " ",
+            "line": 94,
+            "detail": "'Ritual of Summoning' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          },
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "010000000000001B",
+              "line": 93
+            },
+            "name": " ",
+            "line": 95,
+            "detail": "'Ritual of Summoning' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          }
+        ],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 25,
+        "line": 97,
+        "id": "010000000000001C",
+        "name": " ",
+        "icon": "133741",
+        "body_lines": [
+          "#showtooltip Summon Incubus",
+          "/cast Summon Incubus"
+        ],
+        "complete": true,
+        "bytes": 48,
+        "characters": 48,
+        "placement": {
+          "status": "none",
+          "candidate_index": 145,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 145, which the candidate numbering [verify] gives character macro 25; under another numbering it may be on one"
+        },
+        "findings": [
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "010000000000001C",
+              "line": 97
+            },
+            "name": " ",
+            "line": 98,
+            "detail": "'Summon Incubus' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          },
+          {
+            "rule": "spell-not-in-spellbook",
+            "macro": {
+              "scope": "character",
+              "id": "010000000000001C",
+              "line": 97
+            },
+            "name": " ",
+            "line": 99,
+            "detail": "'Summon Incubus' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+            "same_as": null,
+            "fixable": false
+          }
+        ],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 26,
+        "line": 101,
+        "id": "0100000000000001",
+        "name": " ",
+        "icon": "134400",
+        "body_lines": [
+          "#showtooltip Shadow Bolt",
+          "/cast [@mouseover,harm,nodead][harm,nodead] Shadow Bolt"
+        ],
+        "complete": true,
+        "bytes": 80,
+        "characters": 80,
+        "placement": {
+          "status": "none",
+          "candidate_index": 146,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 146, which the candidate numbering [verify] gives character macro 26; under another numbering it may be on one"
+        },
+        "findings": [],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 27,
+        "line": 105,
+        "id": "0100000000000020",
+        "name": "aa wowlab two",
+        "icon": "134400",
+        "body_lines": [
+          "/kneel"
+        ],
+        "complete": true,
+        "bytes": 6,
+        "characters": 6,
+        "placement": {
+          "status": "unconfirmed",
+          "candidate_index": 147,
+          "slots": [
+            {
+              "slot": 67,
+              "page_note": "Action Bar 2 (bottom left) button 7, page 6",
+              "unfollowed_page": false
+            }
+          ],
+          "keys": [],
+          "reason": "character macro 27 in its file's order is macro index 147 in the candidate numbering [verify], and slot 67 holds a macro with index 147 and no subtype"
+        },
+        "findings": [],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 28,
+        "line": 108,
+        "id": "010000000000001E",
+        "name": "HonorBound Save",
+        "icon": "134400",
+        "body_lines": [
+          "#HonorBound save data. Do not edit or delete this macro: a changed line is ignored and your pledge may be lost.",
+          "#HB3 l=1;s=282;p=43863;u=553;n=392;h=0000000000000000"
+        ],
+        "complete": true,
+        "bytes": 165,
+        "characters": 165,
+        "placement": {
+          "status": "none",
+          "candidate_index": 148,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 148, which the candidate numbering [verify] gives character macro 28; under another numbering it may be on one"
+        },
+        "findings": [],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 29,
+        "line": 112,
+        "id": "010000000000001F",
+        "name": "zz wowlab one",
+        "icon": "134400",
+        "body_lines": [
+          "/dance"
+        ],
+        "complete": true,
+        "bytes": 6,
+        "characters": 6,
+        "placement": {
+          "status": "unconfirmed",
+          "candidate_index": 149,
+          "slots": [
+            {
+              "slot": 66,
+              "page_note": "Action Bar 2 (bottom left) button 6, page 6",
+              "unfollowed_page": false
+            }
+          ],
+          "keys": [],
+          "reason": "character macro 29 in its file's order is macro index 149 in the candidate numbering [verify], and slot 66 holds a macro with index 149 and no subtype"
+        },
+        "findings": [],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      }
+    ],
+    "cannot_judge": [
+      {
+        "rule": "not-on-action-bar",
+        "macro": null,
+        "name": null,
+        "line": null,
+        "reason": "the record has 3 macro slot(s) on 1/Sandgraal-Rizzen's action bars (slots 1 to 180), and how a slot's macro index maps to the ids in macros-cache.txt is [verify]; at least 26 of the 29 macros are on none of 1/Sandgraal-Rizzen's action bars"
+      }
+    ],
+    "keys_incomplete": null,
+    "notes": [
+      "An action slot holding a macro keeps an id only, never the macro's name or body. With no subtype the id is taken to be the macro index [verify], and which macro of macros-cache.txt an index names is not known [verify]. The candidate numbering gives account macros 1 to 120 and character macros from 121: the offset of 120 is Retail's, from memory [verify]; counting the records in each file's order is this tool's assumption [verify]. Every slot given here is a candidate only. If macros-cache.txt is older than the record, positions in it, and so every candidate here, may be off.",
+      "A key reaches an action slot through the default UI's action buttons: button n of the bar showing page p is slot (p - 1) x 12 + n [verify]. The main bar is read at page 1 only, the page shown with no form, stance or stealth active; the pages shown by paging, a form, stance or stealth, or a possess, override or vehicle bar [verify], the pet and stance bars and an addon's buttons are not followed.",
+      "The bindings files are what the client last wrote; the record is what GetBindingKey returned at the lab-addon's last save. Neither is taken as the truth: each row names the sources that have that key on that command, and says where they disagree.",
+      "Length: counted in characters and UTF-8 bytes of the body lines joined by LF, with no final line break; over 255 characters is a finding, over 255 bytes only is cannot judge; the client's limit is 255, and whether it counts characters or bytes is [verify].",
+      "macros-cache.txt is what the client last wrote; the server can replace it at login when macro sync is on. In a real capture (docs/LAB_FORMATS.md, 2026-10-16) a macro made in a finished session was missing from it (whether the client rewrites it at logout is [verify]), so a macro may be missing here, or still listed after you deleted it.",
+      "The spellbook and action bars are the lab-addon's record as of its last save (logout or /reload), not the session in progress. It reads the player's spellbook only, so an item, a pet, mount or toy spell after /cast reads as not in the spellbook."
+    ]
+  }
+}

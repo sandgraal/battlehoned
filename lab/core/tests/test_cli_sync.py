@@ -7,7 +7,8 @@ region `US`), copied into `tmp_path`. The user data and config directories
 are redirected under `tmp_path` and every socket is refused.
 
 The site is a **constructed** stand-in (`Site`), handed to the client
-through `sync.urllib_send`: it answers `redeem_invite` and `sync_ingest` as
+through `sync.urllib_send`: it answers `redeem_invite`, `sync_ingest` and
+`sync_reports` as
 the migration's functions do, in PostgREST's shapes (a JSON value on
 success; `{"code", "message", "details", "hint"}` with the HTTP status
 PostgREST gives the SQLSTATE on failure). No Supabase project exists to
@@ -24,6 +25,7 @@ import os
 import re
 import shutil
 import stat
+import sys
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -100,6 +102,13 @@ class Site:
                     }
                 ).encode(),
             )
+        if function == "sync_reports":
+            if body.get("device_token") not in self.tokens:
+                return self._error(403, "28000", "invalid device token")
+            if body["packet"].get("scopes") != ["reports"]:
+                return self._error(401, "42501", "a reports packet has the reports scope alone")
+            packet = syncpacket.SyncPacket.model_validate(body["packet"])
+            return httpsget.Reply(200, json.dumps({"reports": len(packet.items)}).encode())
         return self._error(404, "PGRST202", "Could not find the function")
 
 
@@ -167,6 +176,10 @@ def tree(path: Path) -> dict[str, str]:
 
 def ingests(fake: Site) -> list[dict[str, Any]]:
     return [r for r in fake.requests if r["url"].endswith("/sync_ingest")]
+
+
+def report_calls(fake: Site) -> list[dict[str, Any]]:
+    return [r for r in fake.requests if r["url"].endswith("/sync_reports")]
 
 
 # What `syncpacket.character_ref` makes of the capture's character: the
@@ -486,7 +499,7 @@ def test_json_without_yes_refuses_a_packet_it_has_not_shown_constructed(site: Si
     assert done.exit_code == 0, done.output
     report = json.loads(done.stdout)
     assert report["sent"] is True and report["packets"] is not None
-    assert report["results"] == [{"matches": 0, "characters": 1, "recaps": []}]
+    assert report["results"] == [{"matches": 0, "characters": 1, "reports": 0, "recaps": []}]
 
 
 def test_a_scope_not_opted_in_is_never_sent_constructed(
@@ -800,3 +813,263 @@ def test_an_item_is_checked_against_its_own_rows_scopes_constructed() -> None:
             [match], {"row-a": ["gear_talents"], "row-b": ["matches"]}, owners=["row-a"]
         )
     assert sync.packets_of([match], {"row-b": ["matches"]}, owners=["row-b"])
+
+
+# ─── reports (M26-11) ────────────────────────────────────────────────────────
+
+REPORTS = Path(__file__).resolve().parents[3] / "web" / "fixtures" / "reports"
+
+
+def _kind_of(argv: list[str]) -> str:
+    """The allowlisted kind an argv runs (the longest that starts it)."""
+    found = [k for k in syncpacket.REPORT_KINDS if argv[: len(k.split())] == k.split()]
+    return max(found, key=len)
+
+
+@pytest.fixture
+def reports(monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, Any]]:
+    """The child `wowlab` runs, replaced: each answers with the committed
+    fixture's body (`web/fixtures/reports/`; provenance row in
+    `web/fixtures/README.md`), or with what a test puts in `over`. Every
+    argv run is kept in `argv`."""
+    seen: dict[str, Any] = {"argv": [], "over": {}}
+
+    def fake(argv: list[str]) -> tuple[int, str]:
+        seen["argv"].append(argv)
+        kind = _kind_of(argv)
+        if kind in seen["over"]:
+            return seen["over"][kind]
+        name = kind.replace(" --", "--").replace(" ", "-") + ".json"
+        body = json.loads((REPORTS / name).read_text(encoding="utf-8"))["body"]
+        return 0, json.dumps(body)
+
+    monkeypatch.setattr(cli, "_run_report", fake)
+    yield seen
+
+
+def test_reports_are_sent_alone_to_sync_reports(site: Site, reports: dict[str, Any]) -> None:
+    login()
+    opt_in("--on", "reports", "--on", "gear_talents")
+    done = run("--yes", "--json")
+    assert done.exit_code == 0, done.output
+    (ingest,) = ingests(site)
+    assert ingest["body"]["packet"]["scopes"] == ["gear_talents"]
+    (sent,) = report_calls(site)
+    packet = sent["body"]["packet"]
+    assert sent["body"]["device_token"] == TOKEN
+    assert packet["scopes"] == ["reports"]
+    kinds = [i["kind"] for i in packet["items"]]
+    assert sorted(kinds) == sorted(
+        k for k in syncpacket.REPORT_KINDS if k not in ("addons updates", "char twink")
+    )
+    assert all(i["character"] == ME.model_dump() for i in packet["items"])
+    report = json.loads(done.stdout)
+    assert report["results"][-1]["reports"] == len(kinds)
+    log = json.loads(run("log", "--json").stdout)
+    assert log["entries"][-1]["reports"] == len(kinds)
+    assert log["entries"][-1]["scopes"] == ["reports"]
+    # Unchanged reports are not sent again, though each run is a new time.
+    again = json.loads(run("--yes", "--json").stdout)
+    assert again["new"] == 0 and len(report_calls(site)) == 1
+
+
+def test_reports_need_the_reports_scope(site: Site, reports: dict[str, Any]) -> None:
+    login()
+    opt_in("--on", "gear_talents")
+    assert run("--yes").exit_code == 0
+    assert report_calls(site) == [] and reports["argv"] == []
+
+
+def test_each_report_is_run_for_the_opted_in_character(root: Path, reports: dict[str, Any]) -> None:
+    """Each command gets the opted-in row's flavor, account and character
+    (the practice trends the game name), the install's root and `--json`;
+    `addons updates`, which asks GitHub, and `char twink`, which may
+    download game tables, are never run."""
+    opt_in("--on", "reports")
+    done = run("--dry-run", "--json")
+    assert done.exit_code == 0, done.output
+    runs = {_kind_of(a): a for a in reports["argv"]}
+    assert "addons updates" not in runs and "char twink" not in runs
+    assert len(runs) == len(syncpacket.REPORT_KINDS) - 2
+
+    def value(argv: list[str], option: str) -> str | None:
+        found = [a.split("=", 1)[1] for a in argv if a.startswith(option + "=")]
+        return found[0] if found else None
+
+    for kind, argv in runs.items():
+        assert argv[-1] == "--json"
+        # Every value is joined to its option: none can be read as one.
+        assert all(a.startswith("--") for a in argv[len(kind.split()) :])
+        if kind not in ("snap list", "log practice-trends", "market history"):
+            assert value(argv, "--root") == str(root)
+    assert value(runs["char show"], "--character") == CHARACTER
+    assert value(runs["char show"], "--flavor") == FOREVER
+    assert value(runs["log practice-trends"], "--character") == ME.name
+
+
+def test_a_report_is_redacted_and_stripped_of_paths_constructed(
+    root: Path, reports: dict[str, Any]
+) -> None:
+    """A constructed doctor body naming the install, the account folder and
+    an email: the packet holds none of them."""
+    account = next((root / FOREVER / "WTF" / "Account").iterdir()).name
+    body = json.loads((REPORTS / "doctor.json").read_text(encoding="utf-8"))["body"]
+    body["install_root"] = str(root)
+    body["install_error"] = f"{root}/{FOREVER}/WTF/Account/{account} someone@example.invalid"
+    reports["over"]["doctor"] = (0, json.dumps(body))
+    opt_in("--on", "reports")
+    done = run("--dry-run", "--json")
+    assert done.exit_code == 0, done.output
+    text = json.dumps(json.loads(done.stdout)["packets"])
+    assert str(root) not in text and account not in text
+    assert "someone@example.invalid" not in text
+    (doctor,) = [
+        i for p in json.loads(done.stdout)["packets"] for i in p["items"] if i["kind"] == "doctor"
+    ]
+    assert doctor["body"]["install_root"] == "<install>"
+
+
+def test_a_report_that_cannot_be_read_is_left_out_and_said(reports: dict[str, Any]) -> None:
+    reports["over"]["doctor"] = (2, "")
+    reports["over"]["snap list"] = (0, '{"not": "a snap list"}')
+    opt_in("--on", "reports")
+    report = json.loads(run("--dry-run", "--json").stdout)
+    kinds = {i["kind"] for p in report["packets"] for i in p["items"]}
+    assert "doctor" not in kinds and "snap list" not in kinds and "char show" in kinds
+    (note,) = [s for s in report["skipped"] if "reports were not sent" in s]
+    assert "doctor (exit 2, no report)" in note
+    assert "snap list (a report the site does not take)" in note
+
+
+def test_a_report_command_runs_as_a_child_wowlab(
+    root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The real runner: a child `wowlab` with stdin closed, its home moved
+    under `tmp_path` so it reads and writes nothing of the machine's."""
+    for name in ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_DATA_HOME"):
+        monkeypatch.setenv(name, str(tmp_path / "childhome"))
+    before = tree(root)
+    code, out = cli._run_report(
+        ["addons", "list", "--flavor", FOREVER, "--root", str(root), "--json"]
+    )
+    assert code == 0
+    assert isinstance(json.loads(out), dict)
+    assert tree(root) == before
+
+
+@pytest.mark.parametrize("exe", ["", "python3", "bin/python"], ids=["empty", "name", "relative"])
+def test_no_report_runs_without_an_absolute_interpreter_constructed(
+    exe: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Security review of M26-11: the child is this interpreter by absolute
+    path, never a name looked up on PATH; anything else refuses, and no
+    process is started."""
+    import subprocess
+
+    started: list[object] = []
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: started.append(a))
+    monkeypatch.setattr(sys, "executable", exe)
+    with pytest.raises(sync.SyncError, match="absolute path"):
+        cli._run_report(["snap", "list", "--json"])
+    assert started == []
+
+
+def test_a_sync_with_reports_refuses_without_an_absolute_interpreter_constructed(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    login()
+    opt_in("--on", "reports")
+    monkeypatch.setattr(sys, "executable", "")
+    done = run("--yes", "--json")
+    assert done.exit_code != 0
+    assert report_calls(site) == [] and ingests(site) == []
+
+
+# A constructed `sitecustomize`, put first on the children's import path:
+# every socket a child opens, and every name it looks up, is written to the
+# file `WOWLAB_TEST_NET_LOG` names and refused.
+_NO_NETWORK = """
+import os, socket
+_log = os.environ["WOWLAB_TEST_NET_LOG"]
+with open(os.environ["WOWLAB_TEST_NET_LOADED"], "a", encoding="utf-8") as _f:
+    _f.write(str(os.getpid()) + "\\n")
+def _refuse(*args, **kwargs):
+    with open(_log, "a", encoding="utf-8") as f:
+        f.write(repr(args[:2]) + "\\n")
+    raise OSError("no network in a sync's report (test)")
+socket.socket.connect = _refuse
+socket.socket.connect_ex = _refuse
+socket.create_connection = _refuse
+socket.getaddrinfo = _refuse
+"""
+
+
+def test_no_report_a_sync_runs_asks_the_network(
+    root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Security review of M26-11: every kind a sync runs, run for real
+    through `_run_report` with an empty user data folder (so no game table
+    is cached) and the network refused in the child, makes no request and
+    still prints its report."""
+    hook = tmp_path / "nonet"
+    hook.mkdir()
+    (hook / "sitecustomize.py").write_text(_NO_NETWORK, encoding="utf-8")
+    log = tmp_path / "net.log"
+    monkeypatch.setenv("PYTHONPATH", str(hook))
+    monkeypatch.setenv("WOWLAB_TEST_NET_LOG", str(log))
+    loaded = tmp_path / "net.loaded"
+    monkeypatch.setenv("WOWLAB_TEST_NET_LOADED", str(loaded))
+    for name in ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_DATA_HOME"):
+        monkeypatch.setenv(name, str(tmp_path / "emptyhome"))
+    row = sync.CharacterScopes(
+        flavor=FOREVER, account=_account(root), character=CHARACTER, scopes=["reports"], set_at="t"
+    )
+    printed: list[str] = []
+
+    def run_and_keep(argv: list[str]) -> tuple[int, str]:
+        code, out = cli._run_report(argv)
+        if out.strip().startswith("{"):
+            printed.append(_kind_of(argv))
+        return code, out
+
+    items, notes = cli._sync_reports(row, ME, root, run_and_keep)
+    assert not log.exists() or log.read_text(encoding="utf-8") == ""
+    # The hook ran in every child: one line per process started.
+    assert len(loaded.read_text(encoding="utf-8").splitlines()) >= len(cli._REPORT_RUN)
+    assert sorted(printed) == sorted(cli._REPORT_RUN), notes
+    assert items
+
+
+def _account(root: Path) -> str:
+    return next((root / FOREVER / "WTF" / "Account").iterdir()).name
+
+
+def test_a_child_that_prints_too_much_is_stopped_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Security review of M26-11: output past the cap stops the child; the
+    report is left out as too large."""
+    monkeypatch.setattr(cli, "_REPORT_OUTPUT_CAP", 1024)
+    script = tmp_path / "loud.py"
+    script.write_text("import sys\nwhile True: sys.stdout.write('x' * 4096)\n", encoding="utf-8")
+    monkeypatch.setattr(cli, "_wowlab_argv", lambda: [sys.executable, str(script)])
+    assert cli._run_report([]) == (cli._REPORT_TOO_LARGE, "")
+
+
+def test_a_child_that_does_not_finish_is_stopped_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cli, "_REPORT_TIMEOUT_S", 0.5)
+    script = tmp_path / "slow.py"
+    script.write_text("import time\ntime.sleep(60)\n", encoding="utf-8")
+    monkeypatch.setattr(cli, "_wowlab_argv", lambda: [sys.executable, str(script)])
+    assert cli._run_report([]) == (cli._REPORT_TIMED_OUT, "")
+
+
+def test_too_large_and_timed_out_reports_are_named(reports: dict[str, Any]) -> None:
+    reports["over"]["doctor"] = (cli._REPORT_TOO_LARGE, "")
+    reports["over"]["snap list"] = (cli._REPORT_TIMED_OUT, "")
+    opt_in("--on", "reports")
+    report = json.loads(run("--dry-run", "--json").stdout)
+    (note,) = [s for s in report["skipped"] if "reports were not sent" in s]
+    assert "doctor (too large)" in note and "snap list (did not finish in time)" in note

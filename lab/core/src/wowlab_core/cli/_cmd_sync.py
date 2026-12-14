@@ -8,9 +8,9 @@ and `sync pause` and `sync resume` stop and restart sending. `sync apply`
 (M26-16) fetches the plans queued on the site with Apply on my PC and applies
 each one only after the player's yes here, through the local apply paths and
 so through `guard`. The calls are Supabase RPC (`redeem_invite`,
-`sync_ingest`, `plans_pending`, `plan_mark`) made by `wowlab_core.sync` over
-https with the site's publishable key; there is no web route between, and
-nothing here listens on a socket.
+`sync_ingest`, `sync_reports`, `plans_pending`, `plan_mark`) made by
+`wowlab_core.sync` over https with the site's publishable key; there is no
+web route between, and nothing here listens on a socket.
 
 Nothing goes over the network without a login, a scope and the player's
 yes: the first send, and every `--show`, prints the whole packet and asks.
@@ -25,14 +25,28 @@ included; a final one replaces its provisional one on the site. Every
 item's character is `syncpacket.character_ref`'s, the snapshot's too: its
 realm is the one the player's own unit name (found by the record's GUID)
 gives in the newest combat logs, so a snapshot and a match name the character alike.
+
+Reports (the `reports` scope, M26-11) are the `--json` output of each
+allowlisted read command (`syncpacket.REPORT_KINDS`), run for the character
+as the player would run it (`_run_report`, a child `wowlab` process), then
+redacted and stripped of paths by `syncpacket.make_report_item`, named by
+the snapshot's ref. `addons updates` and `char twink` are never run here:
+the one asks GitHub and the other may download game tables, and a sync
+makes no request but the site's.
 """
 
 import json
+import os
 import re
+import signal
+import subprocess
 import sys
+import threading
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Annotated, Literal, get_args
+from typing import IO, Annotated, Literal, get_args
 
 import typer
 from pydantic import ValidationError
@@ -325,7 +339,10 @@ def sync_scopes(
             help="A scope to opt the character into: matches (your figures, the result, who "
             "killed you, your record against each opponent and class), gear_talents (level, "
             "class, item ids, enchants, gems and talent string) or binds_macros (how many key "
-            "bindings and macros, never their text). Repeat for more.",
+            "bindings and macros, never their text) or reports (the --json report of each "
+            "read command the site's pages show: character, talents, binds, macros, addons, "
+            "practice, market, settings plan, snapshots and doctor; private to you, with "
+            "account names and paths removed). Repeat for more.",
         ),
     ] = None,
     off: Annotated[
@@ -338,7 +355,7 @@ def sync_scopes(
 ) -> None:
     """List the characters opted into sync and their scopes, or, with
     --character and --on or --off, set that character's: matches,
-    gear_talents, binds_macros. A scope not named keeps its value. Nothing is sent here, and nothing of a character with
+    gear_talents, binds_macros, reports. A scope not named keeps its value. Nothing is sent here, and nothing of a character with
     no scope is ever sent.
 
     \f
@@ -474,7 +491,9 @@ def sync_log(
     if not report.entries:
         _say("Nothing was sent yet.")
     for e in report.entries:
-        what = f"{e.matches} matches, {e.characters} characters, {e.bytes} bytes"
+        what = (
+            f"{e.matches} matches, {e.characters} characters, {e.reports} reports, {e.bytes} bytes"
+        )
         extra = f": {e.detail}" if e.detail else ""
         _say(f"{e.at}  {e.host}  {e.outcome}  {what}{extra}")
 
@@ -669,8 +688,175 @@ def _sync_identity_realm(record: labaddon.CharDB) -> str | None:
     return ident.realm if isinstance(ident.realm, str) and ident.realm else None
 
 
+# The report kinds a sync runs: a sync makes no request but the site's.
+# `addons updates` asks GitHub (ADR-0043: only the player's own run asks),
+# and `char twink` downloads the item tables it scores with from wago.tools
+# when they are not cached (security review of M26-11), so neither is run.
+_REPORT_NOT_RUN = frozenset({"addons updates", "char twink"})
+_REPORT_RUN: tuple[str, ...] = tuple(k for k in syncpacket.REPORT_KINDS if k not in _REPORT_NOT_RUN)
+_REPORT_TIMEOUT_S = 300.0
+_REPORT_WORKERS = 4
+# The most of a child's output read: past it the child is stopped.
+_REPORT_OUTPUT_CAP = 8 * syncpacket.MAX_REPORT_BYTES
+_REPORT_CHUNK = 64 * 1024
+# `_run_report`'s codes for a child stopped by wowlab (or not started).
+_REPORT_FAILED = -1
+_REPORT_TOO_LARGE = -2
+_REPORT_TIMED_OUT = -3
+
+
+def _report_argv(kind: str, row: sync.CharacterScopes, name: str, install_root: Path) -> list[str]:
+    """`kind`'s command line for the opted-in character, `--json` last. Each
+    value is joined to its option (`--character=NAME`), so none is read as
+    an option of its own; no shell ever sees it."""
+    at = [f"--root={install_root}"]
+    flavor = [f"--flavor={row.flavor}"]
+    account = [f"--account={row.account}"]
+    character = [f"--character={row.character}"]
+    if kind == "log practice-trends":
+        args = [f"--character={name}"]
+    elif kind == "snap list":
+        args = []
+    elif kind == "market history":
+        args = [*account, *flavor]
+    elif kind.startswith(("addons ", "doctor")):
+        args = [*flavor, *at]
+    elif kind == "state plan":
+        args = [*character, *flavor, *at]
+    else:
+        args = [*account, *character, *flavor, *at]
+    return [*kind.split(), *args, "--json"]
+
+
+def _wowlab_argv() -> list[str]:
+    """The running interpreter by absolute path, never a name on PATH, with
+    the working directory kept off the import path (`-P`); as `wowlab mcp`
+    starts its reports. No interpreter path, or a relative one, refuses."""
+    exe = sys.executable
+    if not exe or not Path(exe).is_absolute():
+        raise sync.SyncError(
+            "the running Python has no absolute path to start the reports with; nothing was sent"
+        )
+    return [exe, "-P", "-m", "wowlab_core"]
+
+
+def _stop(process: subprocess.Popen[bytes]) -> None:
+    """Kill the child and, on POSIX, its whole session."""
+    try:
+        if os.name == "posix":
+            os.killpg(process.pid, signal.SIGKILL)
+        else:
+            process.kill()
+    except (ProcessLookupError, PermissionError, OSError):
+        pass
+
+
+def _run_report(argv: list[str]) -> tuple[int, str]:
+    """Run `wowlab <argv>` in a child process: no shell, stdin closed,
+    stderr discarded. Its exit code and standard output, read up to
+    `_REPORT_OUTPUT_CAP` bytes; a child that prints more
+    (`_REPORT_TOO_LARGE`) or does not finish in time (`_REPORT_TIMED_OUT`)
+    is killed, its session with it, and reaped."""
+    command = [*_wowlab_argv(), *argv]
+    try:
+        process = subprocess.Popen(
+            command,
+            env=dict(os.environ),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            shell=False,
+            start_new_session=os.name == "posix",
+        )
+    except OSError:
+        return _REPORT_FAILED, ""
+    assert process.stdout is not None
+    out = bytearray()
+    over = threading.Event()
+
+    def pump(stream: IO[bytes]) -> None:
+        while chunk := stream.read(_REPORT_CHUNK):
+            if len(out) + len(chunk) > _REPORT_OUTPUT_CAP:
+                over.set()
+                _stop(process)
+                return
+            out.extend(chunk)
+
+    reader = threading.Thread(target=pump, args=(process.stdout,), daemon=True)
+    reader.start()
+    timed_out = False
+    try:
+        process.wait(timeout=_REPORT_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        _stop(process)
+        process.wait()
+    if os.name == "posix":
+        # Anything the child started and left holding the pipe goes too.
+        _stop(process)
+    reader.join(timeout=5.0)
+    if not reader.is_alive():
+        process.stdout.close()
+    if over.is_set():
+        return _REPORT_TOO_LARGE, ""
+    if timed_out:
+        return _REPORT_TIMED_OUT, ""
+    return process.returncode, out.decode("utf-8", errors="replace")
+
+
+_RunReport = Callable[[list[str]], tuple[int, str]]
+
+
+def _sync_reports(
+    row: sync.CharacterScopes,
+    ref: syncpacket.CharacterRef,
+    install_root: Path,
+    run_report: _RunReport | None = None,
+) -> tuple[list[syncpacket.SyncItem], list[str]]:
+    """Each allowlisted report of the character, wrapped and cleaned by
+    `syncpacket.make_report_item`; and why any was left out. A command that
+    exits with an error still counts when it printed its report (`addons
+    check` and the like exit 1 on a finding)."""
+    run = run_report or _run_report
+    jobs = [(kind, _report_argv(kind, row, ref.name, install_root)) for kind in _REPORT_RUN]
+    with ThreadPoolExecutor(max_workers=_REPORT_WORKERS) as pool:
+        outputs = list(pool.map(lambda job: run(job[1]), jobs))
+    items: list[syncpacket.SyncItem] = []
+    left: list[str] = []
+    for (kind, _), (code, out) in zip(jobs, outputs, strict=True):
+        try:
+            body = json.loads(out)
+        except ValueError:
+            body = None
+        if code == _REPORT_TOO_LARGE:
+            left.append(f"{kind} (too large)")
+            continue
+        if code == _REPORT_TIMED_OUT:
+            left.append(f"{kind} (did not finish in time)")
+            continue
+        if not isinstance(body, dict):
+            left.append(f"{kind} (exit {code}, no report)")
+            continue
+        try:
+            items.append(
+                syncpacket.make_report_item(
+                    kind, ref, body, install_root=install_root, accounts=[row.account]
+                )
+            )
+        except (ValidationError, ValueError):
+            # The error names the field, never the body; say only which.
+            left.append(f"{kind} (a report the site does not take)")
+    notes = []
+    if left:
+        notes.append(f"{row.character}: these reports were not sent: {', '.join(left)}")
+    return items, notes
+
+
 def _sync_items(
-    row: sync.CharacterScopes, root: Path | None, cache: _MatchCache | None = None
+    row: sync.CharacterScopes,
+    root: Path | None,
+    cache: _MatchCache | None = None,
+    run_report: _RunReport | None = None,
 ) -> tuple[list[syncpacket.SyncItem], list[str]]:
     """What one opted-in character holds within its scopes, and why anything
     was left out. Each item names its character with its own ref."""
@@ -703,8 +889,8 @@ def _sync_items(
             items += [summary for owner, summary in found if owner == guid]
             if why:
                 notes.append(why)
-    if scopes & {"gear_talents", "binds_macros"}:
-        # The snapshot's ref, by recap's rules: the region from Config.wtf,
+    if scopes & {"gear_talents", "binds_macros", "reports"}:
+        # The snapshot's (and the reports') ref, by recap's rules: the region from Config.wtf,
         # else the crew book's; the name from the record, else the unit
         # name; the realm from the unit name the record's own GUID has in
         # the newest logs, else the record's.
@@ -725,14 +911,24 @@ def _sync_items(
             book_region=held.region if held is not None else None,
         )
         if isinstance(made, str):
-            notes.append(f"{row.character}: its snapshot was not sent: {made}")
+            if scopes & {"gear_talents", "binds_macros"}:
+                notes.append(f"{row.character}: its snapshot was not sent: {made}")
+            if "reports" in scopes:
+                notes.append(f"{row.character}: its reports were not sent: {made}")
         else:
-            seconds, nanos = divmod(target.mtime_ns, 1_000_000_000)
-            taken = datetime.fromtimestamp(seconds, UTC) + timedelta(microseconds=nanos // 1000)
-            snap, why_list = _snapshot(record, made, taken, scopes)
-            notes += why_list
-            if snap is not None:
-                items.append(snap)
+            if scopes & {"gear_talents", "binds_macros"}:
+                seconds, nanos = divmod(target.mtime_ns, 1_000_000_000)
+                taken = datetime.fromtimestamp(seconds, UTC) + timedelta(microseconds=nanos // 1000)
+                snap, why_list = _snapshot(record, made, taken, scopes)
+                notes += why_list
+                if snap is not None:
+                    items.append(snap)
+            if "reports" in scopes:
+                found_reports, why_reports = _sync_reports(
+                    row, made, Path(lay.install_root), run_report
+                )
+                items += found_reports
+                notes += why_reports
     return items, notes
 
 
@@ -923,6 +1119,7 @@ def _sync_send(
                 packets=1,
                 matches=got.matches,
                 characters=got.characters,
+                reports=got.reports,
                 bytes=size,
                 scopes=list(packet.scopes),
                 recaps=got.recaps,
@@ -932,7 +1129,11 @@ def _sync_send(
         sync.save_state(state)
     matches = sum(r.matches for r in results)
     chars = sum(r.characters for r in results)
-    notes.append(f"Sent to {site.host}: {matches} matches, {chars} characters.")
+    reports = sum(r.reports for r in results)
+    sent_words = f"{matches} matches, {chars} characters"
+    if reports or any(p.scopes == ["reports"] for p in packets):
+        sent_words += f", {reports} reports"
+    notes.append(f"Sent to {site.host}: {sent_words}.")
     finish(
         SyncReport.model_validate(
             base

@@ -131,7 +131,9 @@ def test_a_first_run_on_the_fixture_install_ends_with_a_verified_snapshot_and_th
     assert "wago.tools, a community-run public site of game data" in trust
     assert "takes a snapshot before it writes, so `wowlab undo` can put things back" in trust
     assert "never runs code from your files" in trust
-    assert "Nothing is uploaded:" in trust
+    # M26-11 reworded the disclosure head: only an opted-in `wowlab sync` uploads.
+    assert "Only `wowlab sync` uploads, and only what you opted into:" in trust
+    assert "Nothing is uploaded" not in trust
     assert "downloads the public list of game versions from wago.tools" in trust
     assert "Without `--check-builds`, `doctor` makes no network request." in trust
     assert "--offline" not in out

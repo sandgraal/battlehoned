@@ -5810,7 +5810,7 @@ Each panel says when its report was synced. Built on fixture reports produced by
 
 **Acceptance:** a test on Auctionator's TOC lines with no request made.
 
-## [ ] M26-19 — Commands to copy, for Windows shells
+## [x] M26-19 — Commands to copy, for Windows shells
 **Size:** S · **Depends on:** M26-14 · **Sources:** M26-14 review; ADR-0050 Windows first
 
 **What:** the web pages' copied commands are POSIX-quoted only. Add PowerShell forms, chosen by a platform switch on the page, with the same refusal of unsafe characters.
@@ -5854,7 +5854,7 @@ Each panel says when its report was synced. Built on fixture reports produced by
 
 **Acceptance:** a real fixture with crafted gear builds a `char show` report item, and no GUID is in it.
 
-## [ ] M26-25 — A per-player character cap in `sync_ingest`
+## [x] M26-25 — A per-player character cap in `sync_ingest`
 **Size:** XS · **Depends on:** M26-07 · **Sources:** M26-11 security review
 
 **What:** `sync_reports` caps characters at 50 per player, but `sync_ingest` still creates characters with no cap. Apply the same cap (errcode `54000`) in a new migration that redefines `sync_ingest` and keeps the final-update rule, and consider a per-device rate limit for both functions.
@@ -5885,3 +5885,42 @@ Each panel says when its report was synced. Built on fixture reports produced by
 - Fix `20261214130000_reports.sql`'s stale note that `sync_ingest` has no character cap.
 
 **Acceptance:** migration tests for the bound, the rate limit, a first-sync backlog passing, and the race closed.
+
+*The owner accepted every recommendation in `docs/ROADMAP.md` §4 on 2026-12-14, in session ("i accept all of your recommendations"). M26-29 to M26-31 below come from that.*
+
+## [ ] M26-29 — Windows CI green again
+**Size:** M · **Depends on:** — · **Sources:** ADR-0050 ("Windows first"), the 90-day plan (days 0–14), `docs/handoffs/M26-web-companion.md`
+
+**Why:** the companion (M26-30) is Windows first, and the Windows CI run has been red since 2026-11-20. Nothing Windows-specific can be trusted until it is green.
+
+**What:** find every failing test in the Windows workflow and fix the cause, not the test, in the code it grades. A test that is wrong for Windows gets a fix that keeps its intent, said in the report. A failure in a load-bearing file (`luadata.py`, `guard.py`, `proposal.py`) goes through a `[TEST]` ticket first (ADR-0013).
+
+**Acceptance:** the Windows workflow is green on `main`, and the report lists each failure with its cause and fix.
+
+## [ ] M26-30 — The background companion
+**Size:** L · **Depends on:** M26-29, M26-07 · **Sources:** ADR-0050 decisions 2 and 6, the 90-day plan
+
+**Why:** this is ADR-0050's go/no-go piece. Recaps arrive without the player typing anything: a provisional one within about 60 s of the scoreboard, and the final one within about 5 minutes.
+
+**What:** a small background app, Windows first, built from this package.
+- **Tray icon** with Pause, Sync now, Open the site and Quit.
+- **Watching:** it tails the combat log (M26-06's match cutting) and syncs each finished match through `wowlab sync`'s code path, with the same opt-in scopes, sync log and redaction. It sends a provisional summary first and the final one when the log flushes.
+- **Outgoing only:** it never listens on a port, and its only requests are the site's.
+- **Writes:** it never writes into the install except through `guard`, and only for ADR-0050 decision 10's tooltip, which is a later ticket.
+- **Startup:** it starts on login only if the player turns that on.
+- **Login:** it uses the same device login as `wowlab sync login`, so live use waits on M26-09. It is built and tested without the live site.
+- **How it ships:** the shape (a `wowlab companion` command, a PyInstaller-free launcher, or a new ADR) is decided at dispatch, under ADR-0030's rule that a new runtime or build tool needs an ADR.
+
+**Acceptance:**
+- tests: no listening socket; a match in a fixture log produces one provisional and one final sync, through a mocked transport; Pause stops syncing; nothing is sent without the scope;
+- a measured time from the scoreboard to the provisional sync on the owner's Windows machine (owner check);
+- reviewed by `security-reviewer`.
+
+## [ ] M26-31 — Lookup readiness for every class
+**Size:** M · **Depends on:** M26-22 · **When:** before the public announcement, not before · **Sources:** M26-22 report
+
+**Why:** lookup readiness (M26-22) covers only an Undead warlock at levels 19 and 29, because the repo holds only ID-filtered subsets of the item tables. A looked-up player of any other class or race sees "no lists yet".
+
+**What:** record the full Item, ItemSparse, ItemXBonusTree, ItemBonusTreeNode and Faction tables for the current build from wago.tools, once, by hand. Give each a provenance row, and keep the files out of the web bundle. Then widen `gen_web_twink.py`'s sources to every class, race and weight set the local `char twink` supports, keyed by build (L5). Keep the table server-only and its size reasonable, or split it per bracket.
+
+**Acceptance:** `--check` passes; parity with `char twink` on a sample of classes; the page covers every class.

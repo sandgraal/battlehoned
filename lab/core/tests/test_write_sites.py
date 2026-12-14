@@ -522,6 +522,14 @@ ALLOWED: dict[tuple[str, str], str] = {
     "O_DIRECTORY) to examine it for install markers, and writes nothing",
     (_SNAPARCHIVE, "target.unlink()"): _EXPORT_CLEANUP,
     (_UI, "import subprocess"): _UI_RUN,
+    ("lab/core/src/wowlab_core/cli/_cmd_sync.py", "import subprocess"): (
+        "`wowlab sync` with the reports scope (M26-11): starts only the same `wowlab` (this "
+        "interpreter by absolute path, `-P -m wowlab_core`) with an argv list and no shell, "
+        "one per kind of the fixed allowlist of read-only reports "
+        "(`syncpacket.REPORT_KINDS`, `--json`, every value joined to its option), its "
+        "input closed; the child writes only what those read commands write, never into "
+        "an install"
+    ),
     (_WINJOB, "import ctypes"): _JOB,
     (_WINJOB, "from ctypes import wintypes"): _JOB,
     (_CLI_UI, "opened = bool(webbrowser.open(server.url))"): _BROWSER,

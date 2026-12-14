@@ -55,8 +55,8 @@ def test_the_first_run_intro_prints_the_block() -> None:
         assert text.count(row) == 1
 
 
-def test_the_block_has_the_seven_rows() -> None:
-    doctor, tables, blizzard, pictures, sgdb, addons, link = disclosure.ROWS
+def test_the_block_has_the_eight_rows() -> None:
+    doctor, tables, blizzard, pictures, sgdb, addons, sync_row, link = disclosure.ROWS
     # M25-24 (ADR-0043 (3), (4)): addon updates, when GitHub is asked, what
     # each request sends, and where the token goes and is kept.
     assert addons.startswith("`wowlab addons updates` asks GitHub's API (api.github.com)")
@@ -88,7 +88,26 @@ def test_the_block_has_the_seven_rows() -> None:
     assert "`wowlab db2` and `wowlab looks` download" in tables and "`--build`" in tables
     assert "dressing room" in link and "opens in your own browser, and only when you click" in link
     assert "wowlab itself makes no request to it" in link
-    assert "Nothing is uploaded" in disclosure.HEAD and "these seven" in disclosure.HEAD
+    assert "Only `wowlab sync` uploads" in disclosure.HEAD and "these eight" in disclosure.HEAD
+    assert "Nothing is uploaded" not in disclosure.HEAD
+    # M26-07 and M26-11: the opt-in sync, to the site named, per scope.
+    assert sync_row.startswith("`wowlab sync` uploads to the companion site")
+    for said in (
+        "`wowlab sync config`",
+        "no redirect is followed",
+        "the token goes only to that site",
+        "only when you run it",
+        "`wowlab sync scopes`",
+        "matches (",
+        "gear_talents (",
+        "binds_macros (",
+        "reports (",
+        "prints the whole of what would go and asks first, unless you add `--yes`",
+        "some cover the whole game account or this computer",
+        "`char pvp`, which sends the account's match tallies and fights with your opponents' names",
+        "The crew book's ratings and notes are never sent",
+    ):
+        assert said in sync_row, said
     # M22-11 (ADR-0040 (2)): the Blizzard profile fetch, what it sends, and
     # that nothing is asked without the player's own API client.
     assert blizzard.startswith("`wowlab blizzard fetch`")
