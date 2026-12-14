@@ -208,24 +208,18 @@ export function proposalFileName(character: string): string {
 }
 
 /**
- * A word as a POSIX shell and PowerShell both read it: as it is when it holds
- * only letters, digits and `_ . / -`, else in single quotes (a quote inside
- * doubled for PowerShell is not needed: a character folder never holds one,
- * and a text that does is refused by `characterArgument`).
- */
-export function shellWord(text: string): string {
-  return /^[A-Za-z0-9_./-]+$/.test(text) ? text : `'${text}'`;
-}
-
-/**
  * The `--character` value for the commands: the reports' own
  * `<realm folder>/<character folder>` ("1/Sandgraal-Rizzen"), which names
- * one character even when two share a name. Null when it holds a character
- * that is shown as a code, a quote, or nothing.
+ * one character even when two share a name. Only letters, digits, space and
+ * `_ . / -` are allowed (a letter may be any script's: "Zoë"); a value with
+ * a space is put in single quotes, which a POSIX shell and PowerShell read
+ * alike. Anything else (a quote of any kind, `$`, a backtick, a control or
+ * format character), a leading `-`, or no value is refused: null, never
+ * quoted.
  */
 export function characterArgument(spec: string | null): string | null {
-  if (!spec || !copySafe(spec) || spec.includes("'") || spec.includes('"') || spec.startsWith("-")) return null;
-  return shellWord(spec);
+  if (!spec || spec.startsWith("-") || !/^[\p{L}\p{N}_./ -]+$/u.test(spec)) return null;
+  return spec.includes(" ") ? `'${spec}'` : spec;
 }
 
 /**
@@ -253,18 +247,14 @@ export function applyCommands(
 
 // ─── copying another character's keys ───────────────────────────────────────
 
-/** The default UI's action buttons of the main bar and Action Bars 2 to 5: game commands every character has. */
-const GAME_BUTTONS = /^(ACTIONBUTTON|MULTIACTIONBAR[1-4]BUTTON)([1-9]|1[0-2])$/;
-
 /**
- * What a copy may bind: a command one of this character's keys holds, or an
- * action button of the default bars (a game command every character's
- * record lists). An addon's command this character has no key for is not:
- * the addon may not be loaded here, and the local check would refuse it.
+ * What a copy may bind: a command one of this character's keys holds. The
+ * lab-addon records only the commands that hold a key, and the local check
+ * refuses a bind to any other, even a default bar's button; the synced
+ * reports name no more than that.
  */
 export function canCopyCommand(command: string, rows: Map<string, { command: string | null }>): boolean {
   if (!bindableCommand(command)) return false;
-  if (GAME_BUTTONS.test(command)) return true;
   for (const r of rows.values()) if (r.command === command) return true;
   return false;
 }

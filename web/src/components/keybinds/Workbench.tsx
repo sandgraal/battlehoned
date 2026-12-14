@@ -1058,8 +1058,9 @@ function CopyKeys({ rows, sources, changes, setChanges }: { rows: Map<string, Ke
       <h3>Copy the keys of another character</h3>
       <p className="muted small">
         Each key their bindings file names goes to the same command here, as changes you can check. Keys that run a spell,
-        item, macro or click bound straight to them are left alone, and so are their keys for commands this character has
-        no key for.
+        item, macro or click bound straight to them are left alone. A copy can only use commands this character already
+        has on a key; their other keys are left as they are here until the companion syncs this character&apos;s full key
+        list.
       </p>
       <div className="kb-actions">
         <label className="kb-bind">

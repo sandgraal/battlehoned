@@ -200,7 +200,8 @@ describe("the proposal file", () => {
       "wowlab macros fix --apply f.toml --character 1/Sandgraal-Rizzen",
     );
     expect(applyCommands([], "f.toml", "Some Realm/Zoë")?.check).toBe("wowlab char proposal --file f.toml --character 'Some Realm/Zoë'");
-    for (const bad of [null, "", "a\u202eb", "a'b", "-x", 'a"b']) expect(applyCommands([], "f.toml", bad)).toBeNull();
+    expect(applyCommands([], "f.toml", "1/Zoë-Rizzen")?.check).toBe("wowlab char proposal --file f.toml --character 1/Zoë-Rizzen");
+    for (const bad of [null, "", "a\u202eb", "a'b", "-x", 'a"b', "a\u2019b", "a\u201cb", "a$b", "a`b", "a;b", "a\nb"]) expect(applyCommands([], "f.toml", bad)).toBeNull();
   });
 });
 
@@ -222,14 +223,13 @@ describe("copying another character's keys", () => {
       { key: "H", action: "SPELL Fear" }, // bound straight to a spell there: left
       { key: "1", action: "NONE" }, // cleared there: unbound here
       { key: "q", action: "JUMP" }, // not a key name a proposal may name: left
-      { key: "T", action: "ACTIONBUTTON9" }, // an action button: every character has it
+      { key: "T", action: "ACTIONBUTTON9" }, // a bar button no key here holds: the record lists no such command
     ]);
     expect(r.changes).toEqual([
       { op: "bind", key: "Q", command: "MULTIACTIONBAR1BUTTON3" },
       { op: "unbind", key: "1" },
-      { op: "bind", key: "T", command: "ACTIONBUTTON9" },
     ]);
-    expect([r.made, r.left, r.kept]).toEqual([3, 3, 1]);
+    expect([r.made, r.left, r.kept]).toEqual([2, 4, 1]);
   });
 
   it("copies the constructed layout onto the real one as a proposal the schema accepts", () => {
@@ -238,10 +238,10 @@ describe("copying another character's keys", () => {
     const real = keyRows(realBinds, realCoach);
     const r = copyKeys([], real, binds.bindings);
     expect(r.made).toBeGreaterThan(0);
-    // Key 1 holds Corruption there through the default ACTIONBUTTON1; the file names it here.
-    expect(r.changes).toContainEqual({ op: "bind", key: "SHIFT-1", command: "MULTIACTIONBAR2BUTTON1" });
-    // Movement is no command the real reports put on a key: left.
-    expect(r.changes.some((c) => "key" in c && c.key === "W")).toBe(false);
+    // ITEMTREE_OPEN is on ALT-I there, and on I here.
+    expect(r.changes).toEqual([{ op: "bind", key: "I", command: "ITEMTREE_OPEN" }]);
+    // Movement and the bar buttons no key there holds: left.
+    expect(r.left).toBeGreaterThan(10);
     const folder = "Sandgraal-Rizzen";
     expect(validate(proposalDocument(folder, r.changes), schema as Schema)).toEqual([]);
     expect(proposalProblems(folder, r.changes)).toEqual([]);

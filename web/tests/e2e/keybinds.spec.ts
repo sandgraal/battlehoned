@@ -262,13 +262,12 @@ test("copy the keys of another character into the changes", async ({ page }) => 
   await page.getByTestId("copy-keys-go").click();
   await expect(page.getByTestId("copy-said")).toContainText("Copied");
   await expect(page.getByTestId("copy-said")).toContainText("left as it is here");
-  await expect(page.getByTestId("change-list")).toContainText("Bind SHIFT-1 to Action Bar 3 (bottom right) button 1");
-  // Movement is not on a key of this character's reports: not copied.
-  await expect(page.getByTestId("change-list")).not.toContainText("Bind W ");
+  await expect(page.getByTestId("change")).toHaveCount(1);
+  await expect(page.getByTestId("change-list")).toContainText("Bind I to ITEMTREE_OPEN");
   await expect(page.getByTestId("command-apply")).toHaveText(
     "wowlab binds coach --apply Sandgraal-Rizzen-keybinds.toml --character 1/Sandgraal-Rizzen",
   );
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("proposal-download").click()]);
   const text = readFileSync(await download.path(), "utf8");
-  expect(text).toContain('[[change]]\nop = "bind"\nkey = "SHIFT-1"\ncommand = "MULTIACTIONBAR2BUTTON1"');
+  expect(text).toContain('[[change]]\nop = "bind"\nkey = "I"\ncommand = "ITEMTREE_OPEN"');
 });

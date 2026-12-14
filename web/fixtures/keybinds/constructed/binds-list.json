@@ -115,74 +115,79 @@
         "line": 21
       },
       {
+        "key": "I",
+        "action": "ITEMTREE_OPEN",
+        "line": 22
+      },
+      {
         "key": ";",
         "action": "QUESTIE_TOGGLE_JOURNEY",
-        "line": 22
+        "line": 23
       },
       {
         "key": "SHIFT-1",
         "action": "MULTIACTIONBAR2BUTTON1",
-        "line": 23
+        "line": 24
       },
       {
         "key": "SHIFT-W",
         "action": "MULTIACTIONBAR2BUTTON2",
-        "line": 24
+        "line": 25
       },
       {
         "key": "CTRL-1",
         "action": "MULTIACTIONBAR1BUTTON5",
-        "line": 25
+        "line": 26
       },
       {
         "key": "ALT-6",
         "action": "ACTIONBUTTON8",
-        "line": 26
+        "line": 27
       },
       {
         "key": "ALT-Z",
         "action": "MACRO Mount up",
-        "line": 27
+        "line": 28
       },
       {
         "key": "CTRL-SHIFT-F",
         "action": "MULTIACTIONBAR3BUTTON1",
-        "line": 28
+        "line": 29
       },
       {
         "key": "BUTTON3",
         "action": "MULTIACTIONBAR1BUTTON2",
-        "line": 29
+        "line": 30
       },
       {
         "key": "BUTTON4",
         "action": "SPELL Fear",
-        "line": 30
+        "line": 31
       },
       {
         "key": "BUTTON5",
         "action": "ITEM Hearthstone",
-        "line": 31
+        "line": 32
       },
       {
         "key": "MOUSEWHEELUP",
         "action": "CAMERAZOOMIN",
-        "line": 32
+        "line": 33
       },
       {
         "key": "MOUSEWHEELDOWN",
         "action": "CAMERAZOOMOUT",
-        "line": 33
+        "line": 34
       },
       {
         "key": "NUMPADPLUS",
         "action": "NONE",
-        "line": 34
+        "line": 35
       },
       {
         "key": "PAGEUP",
         "action": "CHATPAGEUP",
-        "line": 35
+        "line": 36
       }
     ],
     "unknown_lines": 0,

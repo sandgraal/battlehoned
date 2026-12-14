@@ -20,7 +20,8 @@ ones the CLI prints. The texts of the findings follow the wording of
 - `binds-list.json`: a warlock's layout on all four layers: movement on
   W/A/S/D, the main bar on 1 to 6 and R, Action Bar 2 on Q and E, Shift, Ctrl
   and Alt chords, a two-modifier chord (`CTRL-SHIFT-F`), mouse buttons 3 to 5
-  and the wheel, keys bound straight to a spell, an item and a macro
+  and the wheel, `I` on `ITEMTREE_OPEN` (on `ALT-I` in M26-11's real rows,
+  so a copy between them has a key to move), keys bound straight to a spell, an item and a macro
   (`SPELL Fear`, `ITEM Hearthstone`, `MACRO Mount up`), a cleared key
   (`NUMPADPLUS` = `NONE`) and an addon command.
 - `binds-coach.json`: one finding in each section: a duplicate key (1 and F),
