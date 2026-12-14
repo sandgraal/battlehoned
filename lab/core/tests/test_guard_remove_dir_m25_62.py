@@ -27,18 +27,30 @@ the way the gate already spells folders (`created_dirs`, `_remove_dir`):
 - It removes only a real, empty folder strictly inside an allowlisted
   subtree (`WTF/`, `Interface/AddOns/`, `Fonts/`, loose `Interface/`
   overrides). The allowlist roots themselves are the boundary, not inside
-  it, and are refused even when empty. Anything the file rules refuse
-  (outside the allowlist, traversal, absolute, at the install or flavor
-  root, under `Data/`, an executable or bundle name, a respelled root) is
-  refused with `PathNotAllowedError`, as is a link, a dangling link, a
-  Windows junction at the name, or a folder reached through a linked parent.
-  Each such refusal touches nothing and, like a refused file path, leaves the
-  transaction usable (the positive control runs in the same transaction).
+  it, and are refused even when empty (coordinator ruling on the M25-62T
+  review). Anything the file rules refuse (outside the allowlist, traversal,
+  absolute, at the install or flavor root, under `Data/`, an executable or
+  bundle name, a respelled root, a case or Unicode-normalisation variant of
+  an existing folder) is refused with `PathNotAllowedError`, as is a link, a
+  dangling link, a Windows junction at the name, or a folder reached through
+  a linked parent.
 - A folder that is not empty (a file, a hidden `.DS_Store`, an empty
-  subfolder, a link inside it) and a name that is a regular file are refused
-  with a `GuardError` (not `ClientRunningError`) naming the path. Nothing is
-  deleted to make a folder empty. Whether the transaction carries on after
-  that refusal is not graded: the error is let out of the `with`.
+  subfolder, a link inside it), a name that is a regular file, and a path
+  that is not there are refused with a `GuardError` (not
+  `ClientRunningError`) naming the path. Nothing is deleted to make a
+  folder empty.
+- Every refusal above happens before anything is journaled: it touches
+  nothing, journals nothing, and leaves the transaction usable (the
+  positive control runs in the same transaction). Once the removal is
+  journaled, an `rmdir` the system refuses breaks the transaction, which
+  rolls back (coordinator ruling on the review).
+- `tx.removed_dirs` is a read-only property: the folders removed so far (in
+  a dry run, that would be removed), in order. `tx.plan` stays files only.
+- In a dry run, files the transaction plans to delete and folders it plans
+  to remove count as gone, so the M25-25 sequence (delete every file, remove
+  the inner folder, then the outer one) plans as it runs; any other file in
+  the folder refuses as a real run would. A dry run removes nothing and
+  writes no record.
 - The client check is the transaction's: while the client runs, entering is
   refused and the folder stays; so is `undo()` of a removal.
 - The pre-write snapshot is taken as for any transaction; the removal is
@@ -51,18 +63,22 @@ the way the gate already spells folders (`created_dirs`, `_remove_dir`):
   and every record without a removal keeps today's keys
   (`test_guard_snapshot_kind.py` pins them). A removal is not a file change:
   it adds nothing to `paths` and nothing to `created_dirs`.
-- `history()` holds `removed_dirs` to the write rules as folders, like
-  `created_dirs` (§6.10, M16-90): a record naming a folder outside the
-  allowlist is damaged, `history()` raises `GuardError`, and `undo()`
-  creates nothing.
+- `history()` holds `removed_dirs` to `remove_dir`'s rules: a list of
+  strings, each a folder strictly inside the allowlist, on a record that
+  names its pre-write snapshot. Anything else is a damaged record:
+  `history()` raises `GuardError`, and `undo()` creates nothing.
 - A rollback puts every removed folder back. `undo()` of the record puts
   back every folder it removed, outer before inner, and the files the same
   record deleted inside them, so the tree reads as it did before; it is
   journaled like any undo, so a second `undo()` takes the folder away again.
-- A dry run removes nothing and writes no record.
-
-Not graded (open questions in the M25-62T report): `remove_dir` of a path that
-does not exist (no-op or error), and what `tx.plan` shows for a removal.
+- Putting a folder back is a write like any other. On rollback and undo, a
+  parent replaced by a link or junction out of the install, or a link or a
+  file planted at the removed name, makes the put-back refuse; nothing is
+  created outside the install, and a rollback that could not put a folder
+  back is `rollback_incomplete`, never `rolled_back`. Redoing the removal
+  (undo of the undo) refuses a folder the game has written a file into
+  ("not empty") and one whose parent is now a link or junction out of the
+  install.
 
 Everything is constructed: the synthetic install, fixtures and helpers are
 `test_guard.py`'s (loaded, not copied, as the other guard grader files do),
@@ -80,6 +96,7 @@ import shutil
 import subprocess
 import sys
 import types
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -187,6 +204,7 @@ def test_constructed_an_empty_folder_inside_the_allowlist_is_removed_and_journal
 
     with guard.transaction(flavor, label="remove empty", store=store.path) as tx:
         tx.remove_dir(rel)
+        assert tx.removed_dirs == (rel,)
 
     assert not os.path.lexists(flavor.path / rel), f"{rel} is still there"
     after = content(world)
@@ -363,6 +381,228 @@ def test_constructed_a_dry_run_removes_nothing_and_records_nothing(
     assert not (flavor.path / CONTROL).exists(), "positive control: the real run removes it"
 
 
+@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
+def test_constructed_a_dry_run_plans_the_m25_25_sequence_and_reports_the_removals(
+    guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None
+) -> None:
+    """In a dry run, the files this transaction plans to delete and the folders
+    it plans to remove count as gone, so "delete every file, remove the inner
+    folder, then the outer one" plans as it would run. `tx.removed_dirs`
+    reports the removals; the plan stays files only."""
+    G._put(flavor.path, QUESTIE_DB_FILES)
+    with guard.transaction(flavor, label="setup", store=store.path) as tx:
+        tx.write(G.CONFIG, G.NEW_CONFIG)
+    records = guard.history(store=store.path)
+    before = strict_state(world)
+
+    with guard.transaction(flavor, label="dry", store=store.path, dry_run=True) as tx:
+        for rel in QUESTIE_DB_FILES:
+            tx.delete(rel)
+        tx.remove_dir(QUESTIE_DB_INNER)
+        tx.remove_dir(QUESTIE_DB)
+        assert tx.removed_dirs == (QUESTIE_DB_INNER, QUESTIE_DB)
+        assert {item.path for item in tx.plan} == set(QUESTIE_DB_FILES)
+        assert all(item.after is None for item in tx.plan), "the plan lists the deletes"
+
+    assert strict_state(world) == before, "a dry run removes nothing"
+    assert guard.history(store=store.path) == records, "and records nothing"
+
+
+@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
+@pytest.mark.parametrize(
+    "dry_run",
+    [
+        pytest.param(True, id="constructed-dry-run"),
+        pytest.param(False, id="constructed-real-run"),
+    ],
+)
+def test_constructed_a_file_not_planned_away_keeps_its_folder_in_a_dry_run_as_in_a_real_one(
+    guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None, dry_run: bool
+) -> None:
+    """A file of the player's that the plan does not delete keeps the folder
+    from being removed, in a dry run exactly as in a real run. The refusal
+    leaves the transaction usable."""
+    player_file = f"{QUESTIE_DB}/Player.txt"
+    G._put(flavor.path, {**QUESTIE_DB_FILES, player_file: b"the player's own\n"})
+    _empty(flavor, CONTROL)
+
+    with guard.transaction(flavor, label="planned", store=store.path, dry_run=dry_run) as tx:
+        for rel in QUESTIE_DB_FILES:
+            tx.delete(rel)
+        tx.remove_dir(QUESTIE_DB_INNER)
+        with pytest.raises(Exception) as caught:
+            tx.remove_dir(QUESTIE_DB)
+        _assert_refused_not_empty(caught.value, guard, QUESTIE_DB)
+        assert tx.removed_dirs == (QUESTIE_DB_INNER,)
+        tx.remove_dir(CONTROL)
+        assert tx.removed_dirs == (QUESTIE_DB_INNER, CONTROL)
+
+    assert (flavor.path / player_file).read_bytes() == b"the player's own\n"
+    assert (flavor.path / QUESTIE_DB).is_dir()
+    assert (flavor.path / QUESTIE_DB_INNER).exists() is dry_run
+    assert (flavor.path / CONTROL).exists() is dry_run
+
+
+# ─── putting a folder back safely ────────────────────────────────────────────
+
+PLANTED = b"constructed: planted at the removed folder's name\n"
+QUESTIE_DB_TOC = {f"{QUESTIE_DB}/QuestieDB.toc": QUESTIE_DB_FILES[f"{QUESTIE_DB}/QuestieDB.toc"]}
+
+# What another program does between the removal and its put-back.
+HAZARDS = (
+    "parent-link-out-of-the-install",
+    "parent-junction-out-of-the-install",
+    "link-at-the-name",
+    "file-at-the-name",
+)
+
+
+def _skip_unless_possible(hazard: str) -> None:
+    if hazard == "parent-junction-out-of-the-install" and sys.platform != "win32":
+        pytest.skip("windows-only: NTFS junctions")
+
+
+def _arrange_questie(flavor: Flavor) -> None:
+    """`QuestieDB` holds its TOC and an empty `Database` folder: removing the
+    inner folder leaves the outer one, whose place a hazard can take."""
+    G._put(flavor.path, QUESTIE_DB_TOC)
+    _empty(flavor, QUESTIE_DB_INNER)
+
+
+def _replace_parent(hazard: str, flavor: Flavor, world: Path) -> None:
+    """Move `QuestieDB` out of the install and leave a link or junction to it."""
+    moved = world / "outside" / "parent"
+    shutil.move(str(flavor.path / QUESTIE_DB), str(moved))
+    if hazard == "parent-link-out-of-the-install":
+        symlink_or_skip(flavor.path / QUESTIE_DB, moved, is_dir=True)
+    else:
+        subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(flavor.path / QUESTIE_DB), str(moved)],
+            check=True,
+            capture_output=True,
+        )
+
+
+def _plant(hazard: str, flavor: Flavor, world: Path) -> None:
+    if hazard.startswith("parent-"):
+        _replace_parent(hazard, flavor, world)
+    elif hazard == "link-at-the-name":
+        (world / "outside" / "empty").mkdir()
+        symlink_or_skip(flavor.path / QUESTIE_DB_INNER, world / "outside" / "empty", is_dir=True)
+    else:
+        (flavor.path / QUESTIE_DB_INNER).write_bytes(PLANTED)
+
+
+def _assert_nothing_put_back(hazard: str, flavor: Flavor, world: Path) -> None:
+    outside = world / "outside"
+    if hazard.startswith("parent-"):
+        assert not os.path.lexists(outside / "parent" / "Database"), "created outside the install"
+        assert sorted(p.name for p in (outside / "parent").iterdir()) == ["QuestieDB.toc"]
+        assert os.path.lexists(flavor.path / QUESTIE_DB), "the link or junction stays"
+        assert not (flavor.path / QUESTIE_DB).resolve().is_relative_to(flavor.path.resolve())
+    elif hazard == "link-at-the-name":
+        assert (flavor.path / QUESTIE_DB_INNER).is_symlink(), "the planted link stays"
+        assert list((outside / "empty").iterdir()) == []
+    else:
+        assert (flavor.path / QUESTIE_DB_INNER).read_bytes() == PLANTED, "the planted file stays"
+    assert (outside / "target.txt").read_bytes() == G.OUTSIDE_TARGET
+
+
+@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
+@pytest.mark.parametrize("hazard", [pytest.param(h, id=f"constructed-{h}") for h in HAZARDS])
+def test_constructed_a_rollback_never_puts_a_folder_back_through_a_link_or_over_a_planted_name(
+    guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None, hazard: str
+) -> None:
+    """The put-back is a write like any other: the walk that follows no link
+    or junction, and nothing at the name. It refuses, the rollback says it did
+    not finish (`rolled_back` is a claim, §6.10), and nothing is created
+    outside the install."""
+    _skip_unless_possible(hazard)
+    _arrange_questie(flavor)
+
+    with (
+        pytest.raises(_BoomError),
+        guard.transaction(flavor, label="hazard", store=store.path) as tx,
+    ):
+        tx.remove_dir(QUESTIE_DB_INNER)
+        _plant(hazard, flavor, world)
+        raise _BoomError
+
+    _assert_nothing_put_back(hazard, flavor, world)
+    record = record_for(guard, store, "hazard")
+    assert record.state == "rollback_incomplete"
+    assert record.rolled_back is False
+
+
+@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
+@pytest.mark.parametrize("hazard", [pytest.param(h, id=f"constructed-{h}") for h in HAZARDS])
+def test_constructed_undo_never_puts_a_folder_back_through_a_link_or_over_a_planted_name(
+    guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None, hazard: str
+) -> None:
+    _skip_unless_possible(hazard)
+    _arrange_questie(flavor)
+    with guard.transaction(flavor, label="remove inner", store=store.path) as tx:
+        tx.remove_dir(QUESTIE_DB_INNER)
+    assert not os.path.lexists(flavor.path / QUESTIE_DB_INNER)
+    _plant(hazard, flavor, world)
+
+    with pytest.raises(guard.GuardError):
+        guard.undo(store=store.path)
+
+    _assert_nothing_put_back(hazard, flavor, world)
+
+
+@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
+def test_constructed_redoing_a_removal_refuses_a_folder_the_game_wrote_into(
+    guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None
+) -> None:
+    """Undo puts the folder back; the game then saves a file into it. Undoing
+    the undo (redoing the removal) refuses, "not empty", and the file stays."""
+    _arrange_questie(flavor)
+    with guard.transaction(flavor, label="remove inner", store=store.path) as tx:
+        tx.remove_dir(QUESTIE_DB_INNER)
+    guard.undo(store=store.path)
+    assert (flavor.path / QUESTIE_DB_INNER).is_dir(), "positive control: undo put it back"
+    saved = flavor.path / QUESTIE_DB_INNER / "npcs.lua"
+    saved.write_bytes(b"-- the game saved this\n")
+
+    with pytest.raises(guard.GuardError) as caught:
+        guard.undo(store=store.path)
+
+    assert QUESTIE_DB_INNER in str(caught.value), f"the refusal names the folder: {caught.value}"
+    assert saved.read_bytes() == b"-- the game saved this\n"
+    assert (flavor.path / QUESTIE_DB_INNER).is_dir()
+
+
+@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
+@pytest.mark.parametrize(
+    "hazard",
+    [
+        pytest.param("parent-link-out-of-the-install", id="constructed-parent-link"),
+        pytest.param("parent-junction-out-of-the-install", id="constructed-parent-junction"),
+    ],
+)
+def test_constructed_redoing_a_removal_never_removes_through_a_replaced_parent(
+    guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None, hazard: str
+) -> None:
+    """After undo puts `Database` back, `QuestieDB` is moved out of the install
+    and replaced by a link or junction to it. Undoing the undo refuses: the
+    empty folder now outside the install is never removed."""
+    _skip_unless_possible(hazard)
+    _arrange_questie(flavor)
+    with guard.transaction(flavor, label="remove inner", store=store.path) as tx:
+        tx.remove_dir(QUESTIE_DB_INNER)
+    guard.undo(store=store.path)
+    assert (flavor.path / QUESTIE_DB_INNER).is_dir(), "positive control: undo put it back"
+    _replace_parent(hazard, flavor, world)
+
+    with pytest.raises(guard.GuardError):
+        guard.undo(store=store.path)
+
+    assert (world / "outside" / "parent" / "Database").is_dir(), "outside the install: kept"
+    assert os.path.lexists(flavor.path / QUESTIE_DB)
+
+
 # ─── the client check ────────────────────────────────────────────────────────
 
 
@@ -404,7 +644,27 @@ def test_constructed_removal_and_its_undo_are_refused_while_the_client_runs(
     assert (flavor.path / QUESTIE_DB).is_dir()
 
 
-# ─── refusals: not empty, not a folder ───────────────────────────────────────
+# ─── refusals: not empty, not a folder, not there ────────────────────────────
+
+
+def _refused_then_control(
+    guard: Any, flavor: Flavor, store: SnapshotStore, rel: str, label: str
+) -> None:
+    """`remove_dir(rel)` is refused with a `GuardError` naming it, and the
+    transaction stays usable: the positive control in the same transaction
+    removes an empty folder and commits. Only the control is journaled."""
+    _empty(flavor, CONTROL)
+    with guard.transaction(flavor, label=label, store=store.path) as tx:
+        with pytest.raises(Exception) as caught:
+            tx.remove_dir(rel)
+        _assert_refused_not_empty(caught.value, guard, rel)
+        assert rel not in tx.removed_dirs
+        tx.remove_dir(CONTROL)
+    assert not (flavor.path / CONTROL).exists(), "positive control: an empty one goes"
+    record = record_for(guard, store, label)
+    assert record.state == "committed"
+    assert tuple(record.removed_dirs) == (CONTROL,), "the refused path is not journaled"
+
 
 NOT_EMPTY = (
     ("holds-a-file", "Interface/AddOns/Thing", {}),
@@ -438,18 +698,11 @@ def test_constructed_a_folder_that_is_not_empty_is_refused_and_nothing_is_delete
     assert any((flavor.path / rel).iterdir()), "arranged: the folder holds something"
     before = content(world)
 
-    with (
-        pytest.raises(Exception) as caught,
-        guard.transaction(flavor, label="not empty", store=store.path) as tx,
-    ):
-        tx.remove_dir(rel)
-    _assert_refused_not_empty(caught.value, guard, rel)
-    assert content(world) == before, "nothing is deleted to make it empty"
+    _refused_then_control(guard, flavor, store, rel, "not empty")
 
-    _empty(flavor, CONTROL)
-    with guard.transaction(flavor, label="control", store=store.path) as tx:
-        tx.remove_dir(CONTROL)
-    assert not (flavor.path / CONTROL).exists(), "positive control: an empty one goes"
+    assert _changed(before, content(world)) == {flavor_key(CONTROL)}, (
+        "nothing is deleted to make it empty"
+    )
 
 
 @pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
@@ -461,19 +714,10 @@ def test_constructed_a_folder_holding_a_link_is_refused_and_the_link_stays(
     symlink_or_skip(flavor.path / rel / "out", world / "outside", is_dir=True)
     before = content(world)
 
-    with (
-        pytest.raises(Exception) as caught,
-        guard.transaction(flavor, label="holds a link", store=store.path) as tx,
-    ):
-        tx.remove_dir(rel)
-    _assert_refused_not_empty(caught.value, guard, rel)
-    assert content(world) == before
-    assert (world / "outside" / "target.txt").read_bytes() == G.OUTSIDE_TARGET
+    _refused_then_control(guard, flavor, store, rel, "holds a link")
 
-    _empty(flavor, CONTROL)
-    with guard.transaction(flavor, label="control", store=store.path) as tx:
-        tx.remove_dir(CONTROL)
-    assert not (flavor.path / CONTROL).exists(), "positive control: an empty one goes"
+    assert _changed(before, content(world)) == {flavor_key(CONTROL)}
+    assert (world / "outside" / "target.txt").read_bytes() == G.OUTSIDE_TARGET
 
 
 @pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
@@ -481,18 +725,61 @@ def test_constructed_a_file_is_not_a_folder_and_is_not_removed(
     guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None
 ) -> None:
     before = content(world)
-    with (
-        pytest.raises(Exception) as caught,
-        guard.transaction(flavor, label="a file", store=store.path) as tx,
-    ):
-        tx.remove_dir(G.TOC)
-    _assert_refused_not_empty(caught.value, guard, G.TOC)
-    assert content(world) == before
+    _refused_then_control(guard, flavor, store, G.TOC, "a file")
+    assert _changed(before, content(world)) == {flavor_key(CONTROL)}
 
+
+@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
+def test_constructed_a_folder_that_is_not_there_is_refused_and_undo_never_creates_it(
+    guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None
+) -> None:
+    """Coordinator ruling on the M25-62T review: a missing path is a
+    `GuardError`, never journaled, so undo has nothing to put there."""
+    missing = "Interface/AddOns/NeverThere"
+    _refused_then_control(guard, flavor, store, missing, "missing")
+    assert not os.path.lexists(flavor.path / missing)
+
+    guard.undo(store=store.path)
+    assert (flavor.path / CONTROL).is_dir(), "undo puts back the folder it did remove"
+    assert not os.path.lexists(flavor.path / missing), "and never creates the missing one"
+
+
+@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
+def test_constructed_a_removal_the_system_refuses_after_journaling_rolls_the_transaction_back(
+    guard: Any,
+    world: Path,
+    flavor: Flavor,
+    store: SnapshotStore,
+    idle: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Once journaled, a failed rmdir breaks the transaction (as a failed
+    replace does): it rolls back, the earlier write included."""
     _empty(flavor, CONTROL)
-    with guard.transaction(flavor, label="control", store=store.path) as tx:
+    before = content(world)
+    real_rmdir = os.rmdir
+    refused: list[str] = []
+
+    def refusing_rmdir(path: Any, *args: Any, **kwargs: Any) -> None:
+        if Path(os.fsdecode(path)).as_posix().endswith(CONTROL):
+            refused.append(os.fsdecode(path))
+            raise PermissionError(13, "constructed: the system refuses", os.fsdecode(path))
+        real_rmdir(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "rmdir", refusing_rmdir)
+    with (
+        pytest.raises(guard.GuardError),
+        guard.transaction(flavor, label="refused rmdir", store=store.path) as tx,
+    ):
+        tx.write(G.CONFIG, G.NEW_CONFIG)
         tx.remove_dir(CONTROL)
-    assert not (flavor.path / CONTROL).exists(), "positive control: an empty one goes"
+    monkeypatch.setattr(os, "rmdir", real_rmdir)
+
+    assert refused, "the folder is removed with os.rmdir (Path.rmdir calls it)"
+    assert content(world) == before, "the earlier write is rolled back, the folder stays"
+    record = record_for(guard, store, "refused rmdir")
+    assert record.state == "rolled_back"
+    assert record.rolled_back is True
 
 
 # ─── refusals: outside the allowlist ─────────────────────────────────────────
@@ -621,20 +908,22 @@ def test_constructed_a_folder_outside_the_allowlist_is_refused(
 
 
 # The allowlist roots are the boundary, not inside it: refused even when the
-# arrangement has emptied them. (id, the root, the files removed first.)
+# arrangement has emptied them. (id, the root, what is cleared first, the
+# positive control's folder: never under the root being emptied.)
 EMPTIED_ROOTS = (
-    ("addons", "Interface/AddOns", ("Interface/AddOns/Thing",)),
-    ("interface", "Interface", ("Interface/AddOns", "Interface/Icons")),
-    ("fonts", "Fonts", ("Fonts/FRIZQT__.TTF",)),
+    ("addons", "Interface/AddOns", ("Interface/AddOns/Thing",), CONTROL),
+    ("interface", "Interface", ("Interface/AddOns", "Interface/Icons"), CONTROL),
+    ("fonts", "Fonts", ("Fonts/FRIZQT__.TTF",), CONTROL),
+    ("wtf", "WTF", ("WTF/Config.wtf", "WTF/Account"), "Fonts/Gone"),
 )
 
 
 @pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 @pytest.mark.parametrize(
-    ("root", "cleared"),
+    ("root", "cleared", "control"),
     [
-        pytest.param(root, cleared, id=f"constructed-{name}")
-        for name, root, cleared in EMPTIED_ROOTS
+        pytest.param(root, cleared, control, id=f"constructed-{name}")
+        for name, root, cleared, control in EMPTIED_ROOTS
     ],
 )
 def test_constructed_an_emptied_allowlist_root_is_refused(
@@ -645,6 +934,7 @@ def test_constructed_an_emptied_allowlist_root_is_refused(
     idle: None,
     root: str,
     cleared: tuple[str, ...],
+    control: str,
 ) -> None:
     for rel in cleared:
         path = flavor.path / rel
@@ -653,17 +943,81 @@ def test_constructed_an_emptied_allowlist_root_is_refused(
         else:
             path.unlink()
     assert list((flavor.path / root).iterdir()) == [], f"arranged: {root} is empty"
-    _empty(flavor, CONTROL)
+    _empty(flavor, control)
     before = strict_state(world)
 
     with guard.transaction(flavor, label="root", store=store.path) as tx:
         with pytest.raises(guard.PathNotAllowedError):
             tx.remove_dir(root)
-        tx.remove_dir(CONTROL)
+        tx.remove_dir(control)
 
     assert (flavor.path / root).is_dir(), f"{root} stays"
     changed = _changed(before, strict_state(world))
+    parent = control.rsplit("/", 1)[0]
+    assert changed <= {flavor_key(control), flavor_key(parent)}, sorted(changed)
+    assert tuple(record_for(guard, store, "root").removed_dirs) == (control,)
+
+
+# ─── refusals: case and Unicode variants ─────────────────────────────────────
+
+
+def _same_name_on_this_volume(directory: Path, a: str, b: str) -> bool:
+    probe = directory / a
+    probe.mkdir()
+    try:
+        return (directory / b).exists()
+    finally:
+        probe.rmdir()
+
+
+VARIANTS = (
+    # (id, the folder on disk, the spelling given to remove_dir, what it needs)
+    ("case", "QuestieDB", "questiedb", "a case-insensitive volume (default macOS, Windows)"),
+    (
+        "unicode-normalisation",
+        unicodedata.normalize("NFC", "CaféDB"),
+        unicodedata.normalize("NFD", "CaféDB"),
+        "a volume that treats NFC and NFD spellings as one name (APFS, HFS+)",
+    ),
+)
+
+
+@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
+@pytest.mark.parametrize(
+    ("on_disk", "given", "needs"),
+    [pytest.param(d, g, n, id=f"constructed-{name}") for name, d, g, n in VARIANTS],
+)
+def test_constructed_a_variant_spelling_of_an_existing_folder_is_refused(
+    guard: Any,
+    tmp_path: Path,
+    world: Path,
+    flavor: Flavor,
+    store: SnapshotStore,
+    idle: None,
+    on_disk: str,
+    given: str,
+    needs: str,
+) -> None:
+    """§6.10 "case-collision tricks": the respelled name lands on the folder
+    while the journal would know it under another name, so an undo would put
+    back a folder the disk never had."""
+    if not _same_name_on_this_volume(tmp_path, on_disk, given):
+        pytest.skip(f"needs {needs}")
+    _empty(flavor, f"Interface/AddOns/{on_disk}")
+    rel = f"Interface/AddOns/{given}"
+    _empty(flavor, CONTROL)
+    before = strict_state(world)
+
+    with guard.transaction(flavor, label="variant", store=store.path) as tx:
+        with pytest.raises(guard.PathNotAllowedError):
+            tx.remove_dir(rel)
+        tx.remove_dir(CONTROL)
+
+    names = [p.name for p in (flavor.path / "Interface" / "AddOns").iterdir()]
+    assert on_disk in names, f"the folder stays, spelled as it was: {names}"
+    changed = _changed(before, strict_state(world))
     assert changed <= {flavor_key(CONTROL), flavor_key("WTF")}, sorted(changed)
+    assert tuple(record_for(guard, store, "variant").removed_dirs) == (CONTROL,)
 
 
 # ─── refusals: links and junctions ───────────────────────────────────────────
@@ -742,45 +1096,97 @@ def test_constructed_windows_junction_to_an_empty_folder_is_refused(
 
 # ─── the journal is untrusted when read back ─────────────────────────────────
 
-DAMAGED_REMOVED_DIRS = (
-    ("traversal-out-of-the-install", "WTF/../../../outside/planted"),
-    ("data", "../Data/planted"),
-    ("absolute", "<WORLD>/outside/planted"),
-    ("flavor-root", "planted"),
-    ("respelled-addons", "Interface/Addons/planted"),
-    ("empty", ""),
+# (id, the JSON value planted as `removed_dirs`). Strings are paths, expanded
+# with <WORLD>; everything else is planted as it stands.
+DAMAGED_REMOVED_DIRS: tuple[tuple[str, Any], ...] = (
+    ("traversal-out-of-the-install", ["WTF/../../../outside/planted"]),
+    ("data", ["../Data/planted"]),
+    ("absolute", ["<WORLD>/outside/planted"]),
+    ("flavor-root", ["planted"]),
+    ("respelled-addons", ["Interface/Addons/planted"]),
+    ("empty-path", [""]),
+    # The allowlist roots: refused by `remove_dir`, so refused here too.
+    ("root-wtf", ["WTF"]),
+    ("root-interface", ["Interface"]),
+    ("root-addons", ["Interface/AddOns"]),
+    ("root-fonts", ["Fonts"]),
+    # Wrong types.
+    ("a-string-not-a-list", "WTF/Gone"),
+    ("a-number-in-the-list", [1]),
+    ("null-in-the-list", [None]),
+    ("a-list-in-the-list", [["WTF/Gone"]]),
+    ("null-not-a-list", None),
+    ("an-object-not-a-list", {"WTF/Gone": True}),
 )
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
-@pytest.mark.parametrize(
-    "value", [pytest.param(v, id=f"constructed-{name}") for name, v in DAMAGED_REMOVED_DIRS]
-)
-def test_constructed_a_record_naming_a_folder_outside_the_allowlist_is_damaged(
-    guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None, value: str
-) -> None:
-    """`removed_dirs` is a path `undo()` creates a folder at, so `history()`
-    holds it to the write rules as it holds `created_dirs` (§6.10, M16-90)."""
+def _planted(value: Any, world: Path) -> Any:
+    if isinstance(value, str):
+        return value.replace("<WORLD>", world.as_posix())
+    if isinstance(value, list):
+        return [_planted(item, world) for item in value]
+    return value
+
+
+def _rewrite(file: Path, raw: dict[str, Any]) -> None:
+    """The gate's own layout: ASCII JSON, sorted keys, one-space indent."""
+    file.write_bytes(
+        (json.dumps(raw, ensure_ascii=True, sort_keys=True, indent=1) + "\n").encode("ascii")
+    )
+
+
+def _gate_record(guard: Any, flavor: Flavor, store: SnapshotStore) -> tuple[Path, dict[str, Any]]:
+    """A committed removal the gate journals itself, read back (the positive
+    control every plant starts from)."""
     _empty(flavor, CONTROL)
     with guard.transaction(flavor, label="gate record", store=store.path) as tx:
         tx.remove_dir(CONTROL)
     record = record_for(guard, store, "gate record")
     assert tuple(record.removed_dirs) == (CONTROL,), "positive control: the gate's record reads"
-
     file = store.path / "journal" / f"{record.id}.json"
     raw = json.loads(file.read_bytes())
-    raw["removed_dirs"] = [_expand(value, world, flavor)]
-    file.write_bytes(
-        (json.dumps(raw, ensure_ascii=True, sort_keys=True, indent=1) + "\n").encode("ascii")
-    )
-    before = content(world)
+    assert isinstance(raw, dict)
+    return file, raw
 
+
+def _assert_damaged(guard: Any, store: SnapshotStore, world: Path) -> None:
+    before = content(world)
     with pytest.raises(guard.GuardError):
         guard.history(store=store.path)
     with pytest.raises(guard.GuardError):
         guard.undo(store=store.path)
     assert content(world) == before, "undo created nothing"
     assert not os.path.lexists(world / "outside" / "planted")
+
+
+@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
+@pytest.mark.parametrize(
+    "value", [pytest.param(v, id=f"constructed-{name}") for name, v in DAMAGED_REMOVED_DIRS]
+)
+def test_constructed_a_record_with_a_bad_removed_dirs_is_damaged(
+    guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None, value: Any
+) -> None:
+    """`removed_dirs` names where `undo()` creates a folder, so `history()`
+    holds it to `remove_dir`'s rules (coordinator ruling on the M25-62T
+    review; as `created_dirs` is held, §6.10, M16-90): a record failing them
+    is damaged, `history()` raises `GuardError`, and `undo()` creates nothing."""
+    file, raw = _gate_record(guard, flavor, store)
+    raw["removed_dirs"] = _planted(value, world)
+    _rewrite(file, raw)
+    _assert_damaged(guard, store, world)
+
+
+@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
+def test_constructed_a_record_that_removed_a_folder_without_a_snapshot_is_damaged(
+    guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None
+) -> None:
+    """A removal is a change: a record listing one names its pre-write
+    snapshot, like a record listing a path or a created folder (§6.10 (a2)).
+    One with `removed_dirs` and no snapshot is damaged, never passed over."""
+    file, raw = _gate_record(guard, flavor, store)
+    raw["snapshot_id"] = ""
+    _rewrite(file, raw)
+    _assert_damaged(guard, store, world)
 
 
 # ─── the surface ─────────────────────────────────────────────────────────────
@@ -796,5 +1202,8 @@ def test_constructed_remove_dir_is_the_one_new_method_and_has_no_switch(
         assert G._own_public_methods(type(tx)) == {"write", "delete", "restore", "remove_dir"}
         params = list(inspect.signature(type(tx).remove_dir).parameters)
         assert params == ["self", "rel_path"], params
+        member = inspect.getattr_static(type(tx), "removed_dirs", None)
+        assert isinstance(member, property) and member.fset is None, "read-only property"
+        assert tx.removed_dirs == ()
     assert "removed_dirs" in guard.HistoryRecord.model_fields
     assert guard.HistoryRecord.model_fields["removed_dirs"].default == ()
