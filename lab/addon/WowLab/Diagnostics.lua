@@ -260,16 +260,10 @@ local function keep(message, stack, first, last, count)
     remember(entry)
 end
 
--- Moves what the handler queued into the record. The first time a session,
--- and after `/wowlab errors clear`, it indexes the kept entries first.
+-- Moves what the handler queued into the record. The first time a session
+-- it indexes the kept entries first.
 local indexed = false
 local function drain()
-    if store.cleared then
-        store.cleared = nil
-        pending = {}
-        missed = 0
-        byMessage = {}
-    end
     if not indexed then
         indexed = true
         for _, entry in ipairs(store.list) do
@@ -506,7 +500,10 @@ function ns.ErrorsCommand(word)
             ns.Say(REFUSED)
         end
     elseif word == "clear" then
-        store.cleared = true
+        -- At once, so an error queued after the clear survives the next drain.
+        pending = {}
+        missed = 0
+        byMessage = {}
         store.list = {}
         store.seen = 0
         store.dropped = 0

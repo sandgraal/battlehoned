@@ -99,7 +99,7 @@ WowLabCharDB = {
                 state_from = "IsLoggingCombat"|"LoggingCombat", advanced_from = "IsLoggingCombat"|"setting",  -- M21-11
                 dormant?, refused_in_combat? } | { absent },  -- absent only when switched off with /wowlab skip
   -- schema 5 (M25-23, ADR-0047), addon errors (on by default) and resource use (off by default):
-  errors = { handler = "chained"|"refused"|"replaced"|"missing"|"not set", paused?, cleared?, seen, dropped, missed?, secret?,
+  errors = { handler = "chained"|"refused"|"replaced"|"missing"|"not set", paused?, seen, dropped, missed?, secret?,
              list = { { message, stack?, addon?, count, first_seen, last_seen, clipped? } } } | { absent },
   resources = { on, cpu = "on"|"off"?, cpu_absent?, carried?, dormant?, sampled_at = { <time()>, ... },
                 addons = { { name, kib = { <n>, ... }, cpu_ms = { <n>, ... }? } } } | { absent },

@@ -3860,6 +3860,16 @@ SECTIONLESS_API: dict[tuple[str, str, str], tuple[dict[str, int], str]] = {
         {"test": 1, "value": 2},
         "the stack: tested for a secret, tested as text, then cut",
     ),
+    # `/wowlab errors clear` empties the queue and its missed count at once,
+    # so an error the handler queues after the clear survives the next drain.
+    ("Diagnostics.lua", "ns.ErrorsCommand", "pending"): (
+        {"store": 1},
+        "the queue, emptied by `/wowlab errors clear`",
+    ),
+    ("Diagnostics.lua", "ns.ErrorsCommand", "missed"): (
+        {"store": 1},
+        "the queue's missed count, reset by `/wowlab errors clear`",
+    ),
     ("Diagnostics.lua", "install", "geterrorhandler"): (
         {"test": 1, "call": 2},
         "the handler in place before wowlab's, and whether wowlab's is the one set after",
@@ -3898,6 +3908,8 @@ SECTIONLESS_CALLERS: dict[tuple[str, str], dict[tuple[str, str], int]] = {
     },
     ("Core.lua", "startFirstPass"): {("Core.lua", 'ns.On("PLAYER_ENTERING_WORLD")'): 1},
     ("Core.lua", "clientInfo"): {("Core.lua", "ns.Write"): 1},
+    # M25-23: `/wowlab errors`, handed on by the slash command.
+    ("Diagnostics.lua", "ns.ErrorsCommand"): {("Core.lua", "SlashCmdList.WOWLAB"): 1},
     # M25-23: called only by the error handler, through pcall.
     ("Diagnostics.lua", "queue"): {("Diagnostics.lua", "seterrorhandler(handler)"): 1},
     # M25-23: the errors section's carry (twice: with and without a saved

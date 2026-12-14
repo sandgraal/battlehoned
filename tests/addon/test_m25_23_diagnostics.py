@@ -77,7 +77,7 @@ QUEUE = (
 HASHED = {
     "install": "ce4f3643113285ff16641733dd08b197dc8282fbfe2baaceb0566308bfec9725",
     "keep": "5fc6abad9131d4416deebe461c23dfa5645480b228683b1f4f4e5a1147462740",
-    "drain": "5a3ab3d38c6c55ee7e10318edb1c27e705ab2992c8e39f6db0553d171caa860a",
+    "drain": "cd2788274b8097776280dc1353a26ac77364716f6e9e4f1ef5f7d93e2eb7b163",
     "dropOldest": "f1efb20aac7f2eefdf2223ae775b06f3150710eeb661f20bb50a9326a33dd3c2",
     "folderIn": "46743a8e0fc35d2cfe1441fee8ee6a24852a91d93037f400bb6e675a8442bc98",
     "remember": "385399d03f81f29cbbc98f06b7da92344d7d7b0d1c416d36f40c3e1dad1b6679",
@@ -309,6 +309,14 @@ class Errors:
             self.store["seen"] = int(str(self.store["seen"])) + self.missed
             self.missed = 0
 
+    def clear(self) -> None:
+        """`/wowlab errors clear`: the record, the queue, its missed count and
+        the index, all at once."""
+        self.pending, self.missed, self.by_message = [], 0, {}
+        self.store.update({"list": [], "seen": 0, "dropped": 0})
+        self.store.pop("missed", None)
+        self.store.pop("secret", None)
+
     @property
     def kept(self) -> list[dict[str, object]]:
         kept = self.store["list"]
@@ -439,6 +447,26 @@ def test_folder_names_are_printable_and_cut_whole() -> None:
         == body
     )
     assert g._body(flow, "cutSaved").replace("cutSaved", "cutText") == g._body(flow, "cutText")
+
+
+def test_an_error_queued_after_a_clear_survives_the_next_drain() -> None:
+    e = Errors()
+    e.handler("before", stack="s")
+    e.clear()
+    e.handler("after", stack="s")
+    e.drain()
+    assert [x["message"] for x in e.kept] == ["after"]
+    assert e.store["seen"] == 1
+    # The source does it the same way: the clear resets the queue at once,
+    # and the drain no longer throws a queue away.
+    flow = _flow(DIAG)
+    command = g._body(flow, "ns.ErrorsCommand")
+    assert (
+        'elseif word == "clear" then pending = { } missed = 0 byMessage = { } store . list = { }'
+        in command
+    )
+    assert "cleared" not in g._body(flow, "drain")
+    assert "pending = { }" in g._body(flow, "drain")  # the drain's own swap only
 
 
 # ─── 3. static rules ────────────────────────────────────────────────────────
