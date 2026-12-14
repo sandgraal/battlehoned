@@ -1,23 +1,69 @@
-# M26 web app handoff
+# M26: the battleground companion
 
-Owner direction, 2026-12-10. Changed on 2026-12-13 by the owner's answers in session, and recorded in proposed ADR-0050 and ADR-0051: the website **replaces the local UI**. It is public and launched quietly, runs on Vercel and Supabase, signs in with Battle.net, and is written in TypeScript and Next.js under `web/`. The local `wowlab` CLI stays: it uploads with `wowlab sync`, and it is the only thing that ever writes to the game. Nothing below starts until the owner accepts both ADRs and the `AGENTS.md` amendment they need.
+Owner direction, 2026-12-10. Reshaped on 2026-12-13 by the owner's answers in session and the independent product review the owner asked for ([product-reckoning-2026-12-13.md](product-reckoning-2026-12-13.md)). Both are recorded in proposed ADR-0050 and ADR-0051.
 
-Finish M25 lean first. The in-flight fixes (M25-66, M25-71), then M25-23, the owner's session M25-O1, the README (M25-51), the release and the review (M25-32). Every other ready M25 ticket carries into M26 by id.
+**What it is:** "The battleground companion for Forever: every match you play, recapped automatically; your bracket gear gap; your rivals." It has three parts:
+- a public site (Vercel, Supabase, Next.js under `web/`), whose name contains neither "WoW" nor "Warcraft";
+- a background companion, run by double-click and Windows first, that tails the combat log and syncs summaries;
+- the lab-addon.
 
-## Proposed first tickets (filed after acceptance)
+The local `wowlab ui` is frozen at the M25 release. Nothing below starts until the owner accepts both ADRs and the `AGENTS.md` amendment they need.
 
-1. **M26-01, spike:** what Blizzard's profile API returns for Forever. Region, realm list, character profile, equipment, specializations and talents, media, PvP. Recorded as fixtures with a provenance row, and the gaps written down. No page is designed before this.
-2. **M26-02, scaffold:**
-   - `web/` with Next.js and strict TypeScript, plus the CI job of ADR-0051 and `.claude/rules/web.md`;
-   - Supabase project setup with row-level security on every table;
-   - quiet-launch settings (noindex, no analytics).
-3. **M26-03, lookup:** a character by region, realm and name, with gear, talents and portrait from the API and links from `link_sites.toml`. Each answer shows its fetch time and marks missing fields. Acceptance: a friend opens the link without installing anything.
-4. **M26-04, sign-in:** Battle.net sign-in, the player's own character list, and claiming a character.
-5. **M26-05, snapshots:** a dated build snapshot and its unlisted share link, plus deletion.
-6. **M26-06, sync endpoint and its graders:** versioned packets generated from the Pydantic models (TypeScript types generated, never hand-written).
-7. **M26-07, `wowlab sync`:** a device-code login, the whole packet shown before sending, and confirm. Works offline without a login.
-8. **M26-08 onward, views move over one at a time:** characters (gear, binds, macros, talents), match history, practice. Each passes the continuity checks below before its `wowlab ui` view retires.
-9. **Plans the site builds and the CLI applies:** a bind layout, an addon set, a profile, a proposal file.
+**One rule until the day-90 numbers are met:** no ticket that is not in the core loop (ADR-0050, decision 2).
+
+## Before M26: finish M25 lean
+
+- **The in-flight fixes:** M25-66 and M25-71.
+- **M25-23:** the addon's error recording.
+- **The owner's session, M25-O1:** it also measures the combat log on Forever (see the go/no-go test below).
+- **The release:** the README (M25-51), the release itself, and the review (M25-32).
+- **The ready M25 tickets in areas ADR-0050 drops stop:** M25-59 (banner art), M25-63 (Economy watch list), M25-64 (simc), M25-69 (3D facts). The rest carry into M26 by id.
+
+## The 90 days (from the review, section 5)
+
+**Days 0–14: prove the moat, and fix the plumbing.**
+1. **M26-01, combat-log spike on Forever,** over three or more battlegrounds and one world-PvP session. Measure:
+   - whether logging needs turning on each session;
+   - the flush delay;
+   - events at range;
+   - size per hour;
+   - whether match boundaries can be found.
+   **Go/no-go:** a recap within 60 seconds of the match ending, in 3 of 3 matches.
+2. **M26-02, Blizzard API spike:** what the profile, equipment, talents, media and PvP endpoints return for Forever, and whether `/profile/user/wow` lists Forever characters. Recorded as fixtures with a provenance row.
+3. **M26-03, the Windows suite green again,** and a companion build that runs from a double-click.
+4. **Owner:** choose the site's name, then register the domain and the Battle.net client.
+
+**Days 15–45: the loop, for 10–20 invited players.**
+5. **M26-04, the `web/` scaffold:**
+   - the ADR-0051 CI job and `.claude/rules/web.md`;
+   - Supabase with row-level security on every table;
+   - noindex and the cookieless counter.
+6. **M26-05, Battle.net sign-in,** with claiming and deletion or de-link.
+7. **M26-06, the companion:** device-code login, opt-in scopes, the sync log, Pause, and match cutting and summaries. The summary packet's types are generated from Pydantic.
+8. **M26-07, the recap page:** live push, history, and the share card.
+
+**Days 46–75: what makes players stay.**
+9. **M26-08, readiness:** the bracket gap per slot and where to get each item, with ForeverTwinking links.
+10. **M26-09, the private opponent book,** and the addon tooltip written through `guard`.
+11. **M26-10, the lab-addon on CurseForge and Wago,** with value of its own.
+
+**Days 76–90: the coach, then the decision.**
+12. **M26-11, the coach:**
+    - deterministic findings with evidence;
+    - an on-demand LLM summary under a spending cap;
+    - a one-click plan the companion applies.
+13. **The decision:** announce publicly if the numbers hold.
+
+| Metric | Day 45 | Day 90 |
+|---|---|---|
+| Installs reaching a first synced match within 24 h | ≥ 60% | ≥ 70% |
+| Weekly active syncing players | ≥ 15 | ≥ 100 |
+| Matches synced per active player per week | ≥ 10 | ≥ 15 |
+| Still syncing after 4 weeks | — | ≥ 40% |
+| Share links opened by others, per week | ≥ 20 | ≥ 300 |
+| Lab-addon downloads | — | ≥ 2,000 |
+
+**Kill or pivot:** if fewer than 20 players a week are still syncing 30 days after the announcement, the web build stops. The addon ships alone, with an in-game recap from the scoreboard.
 
 ### How to verify continuity
 
@@ -30,10 +76,20 @@ The release review records the M25 baseline revision, the checks performed, any 
 
 ## Starting work in a fresh session
 
-Read the current M25 backlog and release handoff first. Use the final M25 tag for continuity checks once it exists. The planning checkout was at 1fa3401, while M25 was still in progress.
+Read, in this order:
+1. ADR-0050 and ADR-0051;
+2. the product review;
+3. the current M25 backlog.
 
-Start with a Forever character lookup by region, realm and name. Check what Blizzard actually returns for gear, talents, portraits and item images. Record timestamps, missing fields and the player experience when no profile is available. Use the existing profile client and slot comparison in `lab/core/src/wowlab_core/bnet.py` and `geardiff.py` as references. The first browser acceptance check is for a friend to open both a latest-profile link and a dated build link without installing wowlab.
+Use the final M25 tag for the continuity checks once it exists. Start with M26-01, the combat-log spike: nothing on the site is designed before the go/no-go test answers.
 
-Then resolve the data gaps for the next workflows. The QuestieDB reader provides reference locations. Verify how to capture the character's active quests and progress. For open-world encounters, measure the delay between a fight and a readable combat-log event on Forever. Check `worldpvp.py` and `live.py` for the existing readers. Label opponent gear with its observation time. For coaching, begin with a specific finding such as a missing spell binding or a broken macro, show its evidence, and let the player choose an action.
+**Code to reuse:**
+- the log readers in `combatlog.py`, `live.py` and `worldpvp.py`;
+- the twink gap of `char twink`;
+- `bnet.py` and `geardiff.py` for the API;
+- `macros check` and `binds coach` for the first findings.
 
-Open design decisions include how a player claims and publishes a character, which fields each link exposes, how a player withdraws a profile or snapshot, and how optional local sync works. Record these in a proposed ADR against the current local-only architecture before implementing hosted transfers. The release sequence and preservation requirements above are settled.
+**Still open for the owner:**
+- the site's name;
+- whether to lighten review outside `guard`, `luadata` and sync security;
+- whether to ask ForeverTwinking about sharing data.
