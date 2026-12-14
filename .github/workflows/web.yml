@@ -40,7 +40,10 @@ concurrency:
 jobs:
   # Whether anything the web app depends on changed. Narrows a pull request
   # only: a push to main (already filtered by `on.push.paths`) and a manual
-  # run always take the full path.
+  # run always take the full path. On a pull request the filter lists the
+  # changed files through the API, so it needs no checkout; that list stops
+  # at 3000 files without saying so, and a pull request that large always
+  # takes the full path too (M26-20 security review).
   changes:
     name: "Web: detect changes"
     runs-on: ubuntu-latest
@@ -49,13 +52,11 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      web: ${{ github.event_name != 'pull_request' || steps.filter.outputs.web == 'true' }}
+      web: ${{ github.event_name != 'pull_request' || steps.filter.outputs.web == 'true' || github.event.pull_request.changed_files >= 3000 }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
+        if: github.event_name == 'pull_request'
         with:
           filters: |
             web:
