@@ -183,17 +183,35 @@ def repo_from_record(match: RecordMatch) -> str | None:
     return parse_repo(match.external_url)
 
 
+def _names_repository(key: str) -> bool:
+    """Whether an `X-` directive's name says its value is a repository
+    (`X-Github`, `X-GitHub-Repo`, `X-Repository`), so a bare `owner/repo`
+    in it counts. Other `X-` directives count only with a github.com
+    address: `X-Category: Auction/Economy` (Auctionator) is no repository
+    (M26-18)."""
+    folded = key.casefold()
+    return "github" in folded or "repo" in folded
+
+
+def _toc_repo(key: str, value: str) -> str | None:
+    if not key.casefold().startswith("x-"):
+        return None
+    if not _names_repository(key) and not value.strip().lower().startswith(("https://", "http://")):
+        return None
+    return parse_repo(value)
+
+
 def repo_from_toc(addon: layout.Addon) -> tuple[RepoFound | None, tuple[str, ...]]:
     """The one repository the folder's TOCs name in an `X-` directive, and
-    every distinct one they name (two or more: none is chosen)."""
+    every distinct one they name (two or more: none is chosen). A github.com
+    address counts in any `X-` directive; a bare `owner/repo` only in one
+    whose name says it is a repository (`_names_repository`)."""
     found: dict[str, tuple[str, str]] = {}
     for toc in addon.tocs:
         if not toc.matches_folder or toc.document is None:
             continue
         for directive in toc.document.directives:
-            if not directive.key.lower().startswith("x-"):
-                continue
-            repo = parse_repo(directive.value)
+            repo = _toc_repo(directive.key, directive.value)
             if repo is not None:
                 found.setdefault(repo.lower(), (repo, directive.key))
     named = tuple(spelled for spelled, _ in found.values())
