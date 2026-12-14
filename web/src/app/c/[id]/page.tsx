@@ -110,6 +110,12 @@ export default async function CharacterPage({ params }: Props) {
         <Link href={`/c/${id}/codex`} data-testid="codex-link">
           Codex
         </Link>
+        <Link href={`/c/${id}/practice`} data-testid="practice-link">
+          Practice
+        </Link>
+        <Link href={`/c/${id}/state`} data-testid="state-link">
+          Desired state
+        </Link>
       </nav>
 
       <div className="char-grid">

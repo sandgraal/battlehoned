@@ -1,0 +1,514 @@
+{
+  "type": "report",
+  "kind": "log practice-trends",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "cd5aa03e2922c2ef",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "file": "<path>",
+    "character": null,
+    "characters": [
+      "Labchard-LabrealmbPartbPartcPartd-",
+      "Sandgraal-Rizzen-Roleplay PvP-US"
+    ],
+    "rows": [
+      {
+        "session": {
+          "id": 1,
+          "saved_at": "2026-12-14T07:02:13Z",
+          "label": "dummy warm-up",
+          "character": "Labchard-LabrealmbPartbPartcPartd-",
+          "log": "WoWCombatLog-040126_021630.txt",
+          "segment": 1,
+          "start": "4/1/2026 02:16:35.890-4",
+          "end": "4/1/2026 02:17:01.968-4",
+          "log_patch": "1.60.1",
+          "numbers": {
+            "seconds": 26.078,
+            "dps": 6.9,
+            "gcd_busy": 0.605,
+            "idle_share": 0.3288,
+            "pauses_per_minute": 4.6,
+            "longest_pause": 3.844,
+            "casts_per_minute": 13.8,
+            "spells": [
+              {
+                "name": "Bane of Agony",
+                "value": 4.6
+              },
+              {
+                "name": "Corruption",
+                "value": 4.6
+              },
+              {
+                "name": "Immolate",
+                "value": 2.3
+              },
+              {
+                "name": "Shadow Bolt",
+                "value": 2.3
+              }
+            ],
+            "cooldowns": [],
+            "buffs": [],
+            "debuffs": [
+              {
+                "name": "Bane of Agony",
+                "value": 0.7983
+              },
+              {
+                "name": "Corruption",
+                "value": 0.6751
+              },
+              {
+                "name": "Immolate",
+                "value": 0.5711
+              }
+            ],
+            "assumed": true
+          }
+        },
+        "grades": [
+          {
+            "goal": {
+              "metric": "gcd-busy",
+              "spell": null,
+              "target": 0.6,
+              "set_at": "2026-12-14T07:02:14Z"
+            },
+            "direction": "at_least",
+            "value": 0.605,
+            "met": true,
+            "source": null,
+            "words": "Busy casting or on the global cooldown: at least 60%; 60%, met"
+          },
+          {
+            "goal": {
+              "metric": "dps",
+              "spell": null,
+              "target": 12.0,
+              "set_at": "2026-12-14T07:02:14Z"
+            },
+            "direction": "at_least",
+            "value": 6.9,
+            "met": false,
+            "source": null,
+            "words": "Damage a second: at least 12.0 a second; 6.9 a second, not met"
+          },
+          {
+            "goal": {
+              "metric": "longest-pause",
+              "spell": null,
+              "target": 5.0,
+              "set_at": "2026-12-14T07:02:15Z"
+            },
+            "direction": "at_most",
+            "value": 3.844,
+            "met": true,
+            "source": null,
+            "words": "Longest pause: at most 5.0 s; 3.8 s, met"
+          }
+        ],
+        "met": 2
+      },
+      {
+        "session": {
+          "id": 2,
+          "saved_at": "2026-12-14T07:02:13Z",
+          "label": "open world",
+          "character": "Sandgraal-Rizzen-Roleplay PvP-US",
+          "log": "WoWCombatLog-080227_122158.txt",
+          "segment": 1,
+          "start": "8/2/2027 13:14:56.129-6",
+          "end": "8/2/2027 13:15:37.977-6",
+          "log_patch": "1.60.1",
+          "numbers": {
+            "seconds": 41.848,
+            "dps": 15.6,
+            "gcd_busy": 0.3495,
+            "idle_share": 0.6498,
+            "pauses_per_minute": 4.3,
+            "longest_pause": 9.117,
+            "casts_per_minute": 12.9,
+            "spells": [
+              {
+                "name": "Shoot",
+                "value": 4.3
+              },
+              {
+                "name": "Bane of Agony",
+                "value": 2.87
+              },
+              {
+                "name": "Corruption",
+                "value": 2.87
+              },
+              {
+                "name": "Skinning",
+                "value": 1.43
+              },
+              {
+                "name": "Transformative Cocoon",
+                "value": 1.43
+              }
+            ],
+            "cooldowns": [],
+            "buffs": [
+              {
+                "name": "Demon Armor",
+                "value": 0.5447
+              },
+              {
+                "name": "Soulstone Resurrection",
+                "value": 0.5447
+              },
+              {
+                "name": "Transformative Cocoon",
+                "value": 0.0157
+              }
+            ],
+            "debuffs": [
+              {
+                "name": "Corruption",
+                "value": 0.3847
+              },
+              {
+                "name": "Bane of Agony",
+                "value": 0.0909
+              },
+              {
+                "name": "Immolate",
+                "value": 0.0909
+              }
+            ],
+            "assumed": true
+          }
+        },
+        "grades": [
+          {
+            "goal": {
+              "metric": "gcd-busy",
+              "spell": null,
+              "target": 0.6,
+              "set_at": "2026-12-14T07:02:14Z"
+            },
+            "direction": "at_least",
+            "value": 0.3495,
+            "met": false,
+            "source": null,
+            "words": "Busy casting or on the global cooldown: at least 60%; 35%, not met"
+          },
+          {
+            "goal": {
+              "metric": "dps",
+              "spell": null,
+              "target": 12.0,
+              "set_at": "2026-12-14T07:02:14Z"
+            },
+            "direction": "at_least",
+            "value": 15.6,
+            "met": true,
+            "source": null,
+            "words": "Damage a second: at least 12.0 a second; 15.6 a second, met"
+          },
+          {
+            "goal": {
+              "metric": "longest-pause",
+              "spell": null,
+              "target": 5.0,
+              "set_at": "2026-12-14T07:02:15Z"
+            },
+            "direction": "at_most",
+            "value": 9.117,
+            "met": false,
+            "source": null,
+            "words": "Longest pause: at most 5.0 s; 9.1 s, not met"
+          }
+        ],
+        "met": 1
+      },
+      {
+        "session": {
+          "id": 3,
+          "saved_at": "2026-12-14T07:02:14Z",
+          "label": "opener only",
+          "character": "Sandgraal-Rizzen-Roleplay PvP-US",
+          "log": "WoWCombatLog-080227_122158.txt",
+          "segment": 1,
+          "start": "8/2/2027 13:14:56.129-6",
+          "end": "8/2/2027 13:15:02.868-6",
+          "log_patch": "1.60.1",
+          "numbers": {
+            "seconds": 6.739,
+            "dps": 62.8,
+            "gcd_busy": 0.5943,
+            "idle_share": 0.4032,
+            "pauses_per_minute": 0.0,
+            "longest_pause": 2.717,
+            "casts_per_minute": 26.71,
+            "spells": [
+              {
+                "name": "Shoot",
+                "value": 26.71
+              }
+            ],
+            "cooldowns": [],
+            "buffs": [
+              {
+                "name": "Demon Armor",
+                "value": 1.0
+              },
+              {
+                "name": "Soulstone Resurrection",
+                "value": 1.0
+              }
+            ],
+            "debuffs": [
+              {
+                "name": "Bane of Agony",
+                "value": 0.5646
+              },
+              {
+                "name": "Immolate",
+                "value": 0.5646
+              },
+              {
+                "name": "Corruption",
+                "value": 0.5424
+              }
+            ],
+            "assumed": true
+          }
+        },
+        "grades": [
+          {
+            "goal": {
+              "metric": "gcd-busy",
+              "spell": null,
+              "target": 0.6,
+              "set_at": "2026-12-14T07:02:14Z"
+            },
+            "direction": "at_least",
+            "value": 0.5943,
+            "met": false,
+            "source": null,
+            "words": "Busy casting or on the global cooldown: at least 60%; 59%, not met"
+          },
+          {
+            "goal": {
+              "metric": "dps",
+              "spell": null,
+              "target": 12.0,
+              "set_at": "2026-12-14T07:02:14Z"
+            },
+            "direction": "at_least",
+            "value": 62.8,
+            "met": true,
+            "source": null,
+            "words": "Damage a second: at least 12.0 a second; 62.8 a second, met"
+          },
+          {
+            "goal": {
+              "metric": "longest-pause",
+              "spell": null,
+              "target": 5.0,
+              "set_at": "2026-12-14T07:02:15Z"
+            },
+            "direction": "at_most",
+            "value": 2.717,
+            "met": true,
+            "source": null,
+            "words": "Longest pause: at most 5.0 s; 2.7 s, met"
+          }
+        ],
+        "met": 2
+      },
+      {
+        "session": {
+          "id": 4,
+          "saved_at": "2026-12-14T07:02:14Z",
+          "label": "duel finish",
+          "character": "Sandgraal-Rizzen-Roleplay PvP-US",
+          "log": "WoWCombatLog-080227_122158.txt",
+          "segment": 5,
+          "start": "8/2/2027 13:15:31.699-6",
+          "end": "8/2/2027 13:15:34.955-6",
+          "log_patch": "1.60.1",
+          "numbers": {
+            "seconds": 3.256,
+            "dps": 34.1,
+            "gcd_busy": 0.4536,
+            "idle_share": 0.5464,
+            "pauses_per_minute": 0.0,
+            "longest_pause": 1.779,
+            "casts_per_minute": 36.86,
+            "spells": [
+              {
+                "name": "Bane of Agony",
+                "value": 18.43
+              },
+              {
+                "name": "Corruption",
+                "value": 18.43
+              }
+            ],
+            "cooldowns": [],
+            "buffs": [],
+            "debuffs": [
+              {
+                "name": "Corruption",
+                "value": 1.0
+              }
+            ],
+            "assumed": true
+          }
+        },
+        "grades": [
+          {
+            "goal": {
+              "metric": "gcd-busy",
+              "spell": null,
+              "target": 0.6,
+              "set_at": "2026-12-14T07:02:14Z"
+            },
+            "direction": "at_least",
+            "value": 0.4536,
+            "met": false,
+            "source": null,
+            "words": "Busy casting or on the global cooldown: at least 60%; 45%, not met"
+          },
+          {
+            "goal": {
+              "metric": "dps",
+              "spell": null,
+              "target": 12.0,
+              "set_at": "2026-12-14T07:02:14Z"
+            },
+            "direction": "at_least",
+            "value": 34.1,
+            "met": true,
+            "source": null,
+            "words": "Damage a second: at least 12.0 a second; 34.1 a second, met"
+          },
+          {
+            "goal": {
+              "metric": "longest-pause",
+              "spell": null,
+              "target": 5.0,
+              "set_at": "2026-12-14T07:02:15Z"
+            },
+            "direction": "at_most",
+            "value": 1.779,
+            "met": true,
+            "source": null,
+            "words": "Longest pause: at most 5.0 s; 1.8 s, met"
+          }
+        ],
+        "met": 2
+      }
+    ],
+    "goals": [
+      {
+        "metric": "gcd-busy",
+        "spell": null,
+        "target": 0.6,
+        "set_at": "2026-12-14T07:02:14Z"
+      },
+      {
+        "metric": "dps",
+        "spell": null,
+        "target": 12.0,
+        "set_at": "2026-12-14T07:02:14Z"
+      },
+      {
+        "metric": "longest-pause",
+        "spell": null,
+        "target": 5.0,
+        "set_at": "2026-12-14T07:02:15Z"
+      }
+    ],
+    "goal_words": [
+      "Busy casting or on the global cooldown: at least 60%",
+      "Damage a second: at least 12.0 a second",
+      "Longest pause: at most 5.0 s"
+    ],
+    "metrics": [
+      {
+        "metric": "gcd-busy",
+        "kind": "share",
+        "direction": "at_least",
+        "label": "Busy casting or on the global cooldown",
+        "unit": "%",
+        "spell": "none"
+      },
+      {
+        "metric": "idle",
+        "kind": "share",
+        "direction": "at_most",
+        "label": "Idle for a global cooldown or more",
+        "unit": "%",
+        "spell": "none"
+      },
+      {
+        "metric": "pauses",
+        "kind": "rate",
+        "direction": "at_most",
+        "label": "Pauses over 3 s a minute",
+        "unit": "a minute",
+        "spell": "none"
+      },
+      {
+        "metric": "longest-pause",
+        "kind": "seconds",
+        "direction": "at_most",
+        "label": "Longest pause",
+        "unit": "s",
+        "spell": "none"
+      },
+      {
+        "metric": "dps",
+        "kind": "rate",
+        "direction": "at_least",
+        "label": "Damage a second",
+        "unit": "a second",
+        "spell": "none"
+      },
+      {
+        "metric": "casts",
+        "kind": "rate",
+        "direction": "at_least",
+        "label": "Casts a minute",
+        "unit": "a minute",
+        "spell": "optional"
+      },
+      {
+        "metric": "uptime",
+        "kind": "share",
+        "direction": "at_least",
+        "label": "Uptime",
+        "unit": "%",
+        "spell": "needed"
+      },
+      {
+        "metric": "cooldown-use",
+        "kind": "share",
+        "direction": "at_least",
+        "label": "Cooldown use",
+        "unit": "%",
+        "spell": "needed"
+      }
+    ],
+    "notes": [
+      "Sessions are compared by rates and shares (casts and pauses a minute, damage a second, the share of the segment busy or idle, a buff's or debuff's uptime, a cooldown's use), so sessions of different lengths compare; the longest pause is in seconds.",
+      "A debuff's uptime is the share of the segment at least one unit had your debuff of that name, its ranks counted once; an uptime goal reads your debuff of that name, and only when there is none, the buff of that name on you.",
+      "A debuff whose removal the log never shows (the unit out of sight, or your death) counts to the segment's end.",
+      "Busy and idle compare only between sessions timed the same way: a session marked timings assumed took every cast as a 1.5 s global cooldown, without the game's spell table.",
+      "Idle time counts whole global cooldowns of 1.5 s, and a stretch says what the log shows in it: casts that failed, debuffs put on you, and your death. A session in a battleground holds time that was not yours to use.",
+      "wowlab keeps at most 200 sessions, dropping the oldest, and 20 goals."
+    ]
+  }
+}
