@@ -217,6 +217,22 @@ def test_cached_only_without_icon_tables_gives_a_panel_without_icons(
     assert got.icons_absent is not None
 
 
+def test_cached_only_never_fetches_a_table_that_goes_missing_constructed(
+    served: Tables, root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """M26-26 review: a table deleted after the check is a refusal (exit 3),
+    never a download."""
+    report()
+    served.asked.clear()
+    # The check passes, then the table goes: the read must still not fetch.
+    monkeypatch.setattr(cli.gamedata, "missing_tables", lambda *a, **k: [])
+    (gamedata.default_cache_dir() / "tables" / BUILD / "Item.csv").unlink()
+    result = run("--json", "--cached-only")
+    assert result.exit_code == 3, (result.stdout, result.stderr)
+    assert served.asked == []
+    assert "not cached" in json.loads(result.stdout)["message"]
+
+
 def test_a_source_that_is_down_is_an_error_constructed(served: Tables, root: Path) -> None:
     served.down = True
     result = run("--json")

@@ -31,6 +31,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, get_args
 
+import _user_dirs
 import platformdirs
 import pytest
 from test_bnet import no_network  # noqa: F401  (autouse: every socket refused)
@@ -38,6 +39,9 @@ from typer.testing import CliRunner
 
 from wowlab_core import cli, httpsget, install, sync, syncpacket
 
+# The real function, kept before a fixture replaces it in this process: the
+# child processes of the no-network test resolve their data folder with it.
+_REAL_USER_DATA_PATH = platformdirs.user_data_path
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 RECORD = FIXTURES / "macos-71139" / "forever"
 LAUNCH = FIXTURES / "macos-70888"
@@ -1034,8 +1038,7 @@ def test_no_report_a_sync_runs_asks_the_network(
     monkeypatch.setenv("WOWLAB_TEST_NET_LOG", str(log))
     loaded = tmp_path / "net.loaded"
     monkeypatch.setenv("WOWLAB_TEST_NET_LOADED", str(loaded))
-    for name in ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_DATA_HOME"):
-        monkeypatch.setenv(name, str(tmp_path / "emptyhome"))
+    _user_dirs.redirect_user_dirs(monkeypatch, tmp_path / "emptyhome", separate=False)
     row = sync.CharacterScopes(
         flavor=FOREVER, account=_account(root), character=CHARACTER, scopes=["reports"], set_at="t"
     )
@@ -1048,7 +1051,7 @@ def test_no_report_a_sync_runs_asks_the_network(
         return code, out
 
     if cached:
-        _cache_twink_tables(tmp_path / "emptyhome")
+        _cache_twink_tables()
     items, notes = cli._sync_reports(row, ME, root, run_and_keep)
     assert not log.exists() or log.read_text(encoding="utf-8") == ""
     # The hook ran in every child: one line per process started.
@@ -1064,15 +1067,14 @@ def test_no_report_a_sync_runs_asks_the_network(
     assert items
 
 
-def _cache_twink_tables(home: Path) -> None:
-    """Put the recorded tables of the capture's build where the children
-    (their data folder under `home`) look; the same files a download makes."""
+def _cache_twink_tables() -> None:
+    """Put the recorded tables of the capture's build in the (redirected)
+    user data folder the children read; the same files a download makes."""
     from wowlab_core import twink
 
     wago = FIXTURES / "wago"
     build = "1.60.1.70888"
-    found = [d for d in home.rglob("wowlab") if d.is_dir()] or [home / "wowlab"]
-    folder = found[0] / "gamedata" / "tables" / build
+    folder = _REAL_USER_DATA_PATH("wowlab") / "gamedata" / "tables" / build
     folder.mkdir(parents=True, exist_ok=True)
     for name in twink.TABLES:
         whole = wago / f"{name}.{build}.csv"

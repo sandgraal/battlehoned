@@ -690,9 +690,9 @@ def _sync_identity_realm(record: labaddon.CharDB) -> str | None:
 
 
 # The report kinds a sync runs: a sync makes no request but the site's.
-# `addons updates` asks GitHub (ADR-0043: only the player's own run asks),
-# and `char twink` downloads the item tables it scores with from wago.tools
-# when they are not cached (security review of M26-11), so neither is run.
+# `addons updates` asks GitHub (ADR-0043: only the player's own run asks), so
+# it is not run. `char twink` is run with `--cached-only` (M26-26): it reads
+# the game tables already cached and downloads nothing.
 _REPORT_NOT_RUN = frozenset({"addons updates"})
 _REPORT_RUN: tuple[str, ...] = tuple(k for k in syncpacket.REPORT_KINDS if k not in _REPORT_NOT_RUN)
 _REPORT_TIMEOUT_S = 300.0
