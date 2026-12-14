@@ -246,6 +246,7 @@ if TYPE_CHECKING:
     from wowlab_core.cli import _cmd_names as _cmd_names
     from wowlab_core.cli import _cmd_practice as _cmd_practice
     from wowlab_core.cli import _cmd_profile as _cmd_profile
+    from wowlab_core.cli import _cmd_recap as _cmd_recap
     from wowlab_core.cli import _cmd_restore as _cmd_restore
     from wowlab_core.cli import _cmd_snap as _cmd_snap
     from wowlab_core.cli import _cmd_spy as _cmd_spy
@@ -3269,6 +3270,39 @@ if TYPE_CHECKING:
     )
     from wowlab_core.cli._cmd_profile import (
         profile_show as profile_show,
+    )
+    from wowlab_core.cli._cmd_recap import (
+        _RECAP_MAX_LOGS as _RECAP_MAX_LOGS,
+    )
+    from wowlab_core.cli._cmd_recap import (
+        _RECAP_NOTES as _RECAP_NOTES,
+    )
+    from wowlab_core.cli._cmd_recap import (
+        _RECAP_RESULT as _RECAP_RESULT,
+    )
+    from wowlab_core.cli._cmd_recap import (
+        RecapReport as RecapReport,
+    )
+    from wowlab_core.cli._cmd_recap import (
+        _recap_characters as _recap_characters,
+    )
+    from wowlab_core.cli._cmd_recap import (
+        _recap_clock as _recap_clock,
+    )
+    from wowlab_core.cli._cmd_recap import (
+        _recap_detail as _recap_detail,
+    )
+    from wowlab_core.cli._cmd_recap import (
+        _recap_line as _recap_line,
+    )
+    from wowlab_core.cli._cmd_recap import (
+        _recap_pick as _recap_pick,
+    )
+    from wowlab_core.cli._cmd_recap import (
+        _recap_when as _recap_when,
+    )
+    from wowlab_core.cli._cmd_recap import (
+        recap_command as recap_command,
     )
     from wowlab_core.cli._cmd_restore import (
         IntoFlavorOpt as IntoFlavorOpt,

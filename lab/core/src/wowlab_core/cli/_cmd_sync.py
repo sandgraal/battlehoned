@@ -16,9 +16,11 @@ log`, `sync pause|resume` and `sync --dry-run` work offline. Nothing here
 writes into an install: the state, the token and the site live in wowlab's
 own folders (`sync`).
 
-Match summaries come from the combat log's match cutting (M26-06,
-`wowlab recap`). Until that is on this branch, `_sync_matches` finds none
-and says so; a test replaces it with constructed summaries.
+Match summaries are `wowlab recap`'s (`_recap_found`), provisional ones
+included; a final one replaces its provisional one on the site. Every
+item's character is `syncpacket.character_ref`'s, the snapshot's too: its
+realm is the one the player's own unit name gives in the newest combat
+logs, so a snapshot and a match name the character alike.
 """
 
 import json
@@ -32,14 +34,19 @@ import typer
 from pydantic import ValidationError
 
 from wowlab_core import (
-    charname,
+    combatlog,
     dressing,
     gear,
+    install,
     labaddon,
+    layout,
     region,
     sync,
     syncpacket,
+    worldpvp,
 )
+from wowlab_core.cli._cmd_log import _logs_dir
+from wowlab_core.cli._cmd_recap import _recap_found
 from wowlab_core.cli._common import (
     EXIT_USAGE,
     AccountOpt,
@@ -452,10 +459,11 @@ def sync_log(
 
 # ─── sending ─────────────────────────────────────────────────────────────────
 
-_MATCHES_NOT_YET = (
-    "match summaries come from the combat log's match cutting (`wowlab recap`), which this "
-    "version does not have yet; no match was sent"
-)
+# How many of the newest combat logs are read for the player's own unit name.
+_UNIT_NAME_LOGS = 3
+_UNIT_NAME_LINES = 200_000
+
+
 # The wire's slot tokens, by the client's slot number 1 to 19 (the order of
 # `syncpacket.GearSlot`, which is `gear_slots.toml`'s numbering).
 _SLOTS: tuple[syncpacket.GearSlot, ...] = get_args(syncpacket.GearSlot)
@@ -463,12 +471,77 @@ _TALENTS = re.compile(syncpacket.TALENTS_PATTERN)
 _CLASS_TOKEN = re.compile(r"[A-Z]{2,16}")
 
 
+_MatchCache = dict[tuple[str, str], tuple[list[syncpacket.MatchSummary], str | None]]
+
+
 def _sync_matches(
-    lay: object, target: object, ref: syncpacket.CharacterRef
+    inst: install.Install,
+    chosen: install.Flavor,
+    lay: layout.Layout,
+    account: str,
+    cache: _MatchCache | None = None,
 ) -> tuple[list[syncpacket.MatchSummary], str | None]:
-    """The character's match summaries, and why there are none. M26-06's
-    match cutting fills this; until then there are none."""
-    return [], _MATCHES_NOT_YET
+    """Every match summary the flavor's combat logs give for the account
+    (`wowlab recap`'s, provisional ones included), and why there are none.
+    A run reads each flavor's and account's logs once (`cache`)."""
+    key = (chosen.folder, account)
+    if cache is not None and key in cache:
+        return cache[key]
+    read = _recap_found(inst, chosen, lay, account)
+    summaries = [m.summary for m in read.found if m.summary is not None]
+    unsent = [m for m in read.found if m.summary is None]
+    words = read.words
+    if unsent and words is None:
+        many = "1 match" if len(unsent) == 1 else f"{len(unsent)} matches"
+        words = f"{many} in the combat logs could not be sent: {unsent[0].summary_words}"
+    got = (summaries, words)
+    if cache is not None:
+        cache[key] = got
+    return got
+
+
+def _own_unit_name(lay: layout.Layout, name: str, second_names: bool) -> str | None:
+    """The player's own unit name as the newest combat logs write it
+    (`<First>-<Second>-<Realm>-<Region>` on Forever), or None when none of
+    them names the character."""
+    folder = _logs_dir(lay)
+    if folder is None:
+        return None
+    try:
+        logs = list(reversed(combatlog.find_logs(folder)))[:_UNIT_NAME_LOGS]
+    except OSError:
+        return None
+    needle = f'"{name}-'
+    for log in logs:
+        try:
+            for n, entry in enumerate(combatlog.read_log(log)):
+                if n >= _UNIT_NAME_LINES:
+                    break
+                if not isinstance(entry, combatlog.Record) or needle not in entry.raw:
+                    continue
+                for field in entry.fields:
+                    if not isinstance(field, combatlog.Quoted):
+                        continue
+                    parts = worldpvp.unit_parts(field.text, second_names=second_names)
+                    whole = f"{parts.name}-{parts.second}" if parts.second else parts.name
+                    if whole == name and parts.realm:
+                        return field.text
+        except OSError:
+            continue
+    return None
+
+
+def _game_name(record: labaddon.CharDB, folder: str, second_names: bool) -> str:
+    """The character's game name as the readers give it, `wowlab recap`'s
+    rule: the record's own name (with the second name on a flavor with
+    second names), else the character folder's name."""
+    ident = getattr(record, "identity", None)
+    if isinstance(ident, labaddon.IdentityV5) and isinstance(ident.name, str) and ident.name:
+        if second_names and isinstance(ident.second_name, str) and ident.second_name:
+            return f"{ident.name}-{ident.second_name}"
+        if not second_names:
+            return ident.name
+    return folder
 
 
 def _slot_token(slot: int) -> syncpacket.GearSlot | None:
@@ -552,40 +625,49 @@ def _snapshot(
     return snap, why
 
 
+def _sync_identity_realm(record: labaddon.CharDB) -> str | None:
+    """The record's own realm, never the value `UnitFullName` gave (on
+    Forever the second name), as `wowlab recap` reads it."""
+    ident = getattr(record, "identity", None)
+    if not isinstance(ident, labaddon.IdentityV5) or ident.realm_from == "full_name":
+        return None
+    return ident.realm if isinstance(ident.realm, str) and ident.realm else None
+
+
 def _sync_items(
-    row: sync.CharacterScopes, root: Path | None
+    row: sync.CharacterScopes, root: Path | None, cache: _MatchCache | None = None
 ) -> tuple[list[syncpacket.SyncItem], syncpacket.CharacterRef | None, list[str]]:
     """What one opted-in character holds within its scopes, its reference
     on the wire, and why anything was left out."""
     try:
-        _, _, lay = _open(root, row.flavor)
+        inst, chosen, lay = _open(root, row.flavor)
         acct = _select_account(lay, row.account)
         files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
         target, _, _ = _lab_char_file(acct, files, row.character)
         record = _listed(labaddon.read_char, lay, target.path)
     except (WowlabError, OSError) as exc:
         return [], None, [f"{row.character} ({row.flavor}): not read ({exc})"]
-    realm = target.realm_folder or ""
-    folder = target.character_folder or ""
-    first, second = charname.split_folder(folder, numeric=charname.is_numeric_folder(realm))
-    where = region.read(lay.flavor_path, root=lay.install_root)
-    if where.region is None:
-        return [], None, [f"{row.character}: its region is not known ({where.absent})"]
-    # The realm rule is M26-06's shared `syncpacket.character_ref`; until it
-    # lands here: the record's own realm, else the realm folder.
-    held = getattr(record, "identity", None)
-    named = held.realm if isinstance(held, labaddon.IdentityV5) and held.realm else None
+    second = layout.has_second_names(lay)
+    name = _game_name(record, target.character_folder or "", second)
     try:
-        ref = syncpacket.CharacterRef(
-            name=charname.game_name(first, second), realm=named or realm, region=where.region
-        )
-    except ValueError:
-        return [], None, [f"{row.character}: its name or realm cannot be sent"]
+        where = region.read(lay.flavor_path, root=lay.install_root).region
+    except (WowlabError, OSError):
+        where = None
+    made = syncpacket.character_ref(
+        name=name,
+        realm=_sync_identity_realm(record),
+        unit_name=_own_unit_name(lay, name, second),
+        second_names=second,
+        region=where,
+    )
+    if isinstance(made, str):
+        return [], None, [f"{row.character}: {made}; nothing of it was sent"]
+    ref = made
     scopes = set(row.scopes)
     items: list[syncpacket.SyncItem] = []
     notes: list[str] = []
     if "matches" in scopes:
-        found, why = _sync_matches(lay, target, ref)
+        found, why = _sync_matches(inst, chosen, lay, acct.folder, cache)
         items += [m for m in found if m.character == ref]
         if why:
             notes.append(why)
@@ -687,8 +769,9 @@ def _sync_send(
     items: list[syncpacket.SyncItem] = []
     allowed: dict[str, list[syncpacket.Scope]] = {}
     skipped: list[str] = []
+    cache: _MatchCache = {}
     for row in rows:
-        found, ref, why = _sync_items(row, root)
+        found, ref, why = _sync_items(row, root, cache)
         skipped += [w for w in why if w not in skipped]
         if ref is not None:
             key = sync.character_key(ref)

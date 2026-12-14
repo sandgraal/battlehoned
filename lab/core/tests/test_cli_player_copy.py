@@ -571,6 +571,10 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
         # say so; test_cli_live.py runs it on a constructed match and store.
         ["live", "recap"],
         ["live", "recap", "--notes"],
+        # M26-06: the captures hold no game id, so both say so;
+        # test_recap.py runs it on constructed matches.
+        ["recap"],
+        ["recap", "--last", "--notes"],
         # M22-01: the sandbox (macos/ and its overlays) holds no Spy file,
         # so list says so and show ends in its one error line;
         # test_cli_spy.py runs both on the Spy files of macos-71037/.

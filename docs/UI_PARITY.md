@@ -25,6 +25,7 @@ it), *refused* (with the reason), or *not offered*.
 | `undo` | `--yes` (the plan and Confirm), `--expect` (the plan and Confirm), `--json` (always given) | Characters > All characters > Install the wowlab addon (a dialog on the roster: plan, Install, Undo); Backups > Undo the last change… (opens its form) |
 | `lookup` | `QUERY`, `--kind`, `--limit`, `--fetch`, `--root`, `--flavor`, `--json` (always given), `--notes` | Characters > Look up > Search |
 | `ui` | none | Command line only: the UI itself |
+| `recap` | `--last`, `--match`, `--account`, `--root`, `--flavor`, `--json` (always given), `--notes` | Commands form only: the battleground recap is for the site that replaces wowlab ui, which gets no new panels; the Live view shows the latest match from live recap |
 | `install show` | `--root`, `--json` (always given) | Characters > All characters > Install the wowlab addon (a dialog on the roster: plan, Install, Undo); Advanced > Explorer > Preview |
 | `filemap gaps` | `--root`, `--json` (always given) | Advanced > Gaps > Gaps |
 | `sv list` | `--account`, `--character`, `--orphans`, `--unreadable`, `--root`, `--flavor`, `--json` (always given), `--notes` | Addons > Issues; Addons > Your addons: Save a copy, Save a copy of all addons |
@@ -267,4 +268,4 @@ command's form in Advanced > Commands and runs nothing until the player asks.
 | Advanced > Explorer | Preview | `explain-preview` | `install show`, `cvar list`, `sv dump`, `binds list`, `macros list`, `addons list`, `addons check`, `addons crashes`, `log tail` |
 | Advanced > Gaps | Gaps | `gaps-view` | `filemap gaps` |
 | Advanced > Looks | Write the looks page | `looks-write` | `looks page` |
-| Advanced | Commands | `commands` | every command not marked *Command line only* (134) |
+| Advanced | Commands | `commands` | every command not marked *Command line only* (135) |

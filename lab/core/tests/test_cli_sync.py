@@ -169,7 +169,10 @@ def ingests(fake: Site) -> list[dict[str, Any]]:
     return [r for r in fake.requests if r["url"].endswith("/sync_ingest")]
 
 
-ME = syncpacket.CharacterRef(name="Sandgraal Rizzen", realm="1", region="us")
+# What `syncpacket.character_ref` makes of the capture's character: the
+# folder's game name, the realm part of its own unit name in the newest
+# combat log that names it (the ruleset on Forever), the region of Config.wtf.
+ME = syncpacket.CharacterRef(name="Sandgraal-Rizzen", realm="Roleplay PvP", region="us")
 START = datetime(2026, 12, 13, 20, 15, 30, tzinfo=UTC)
 
 
@@ -198,7 +201,7 @@ def matches(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[syncpacket.MatchSu
     """What match cutting finds; constructed, set by the test."""
     found: list[syncpacket.MatchSummary] = []
 
-    def fake(lay: object, target: object, ref: syncpacket.CharacterRef) -> tuple[list[Any], None]:
+    def fake(*args: object, **kwargs: object) -> tuple[list[Any], None]:
         return list(found), None
 
     monkeypatch.setattr(cli, "_sync_matches", fake)
@@ -412,7 +415,7 @@ def test_the_first_send_shows_the_packet_and_asks_constructed(site: Site) -> Non
     opt_in("--on", "gear_talents", "--on", "binds_macros")
     done = run(stdin="n\n")
     assert done.exit_code == 1
-    assert '"schema_version": 1' in done.stdout and "Sandgraal Rizzen" in done.stdout
+    assert '"schema_version": 1' in done.stdout and "Sandgraal-Rizzen" in done.stdout
     assert ingests(site) == []
     done = run(stdin="y\n")
     assert done.exit_code == 0, done.output
@@ -604,3 +607,51 @@ def test_a_packet_holding_an_identifier_is_withheld_and_logged_constructed(
     assert log["entries"][-1]["outcome"] == "withheld"
     assert "someone@example.invalid" not in json.dumps(log)
     assert "someone@example.invalid" not in sync.state_path().read_text()
+
+
+def test_the_snapshot_names_the_character_as_a_match_does_constructed(site: Site) -> None:
+    """One rule for both (`syncpacket.character_ref`): the snapshot's realm is
+    the realm part of the player's own unit name in the capture's combat
+    log (`Sandgraal-Rizzen-Roleplay PvP-US`), never the numeric folder."""
+    opt_in("--on", "gear_talents")
+    (packet,) = json.loads(run("--dry-run", "--json").stdout)["packets"]
+    (item,) = packet["items"]
+    assert item["character"] == ME.model_dump()
+
+
+def test_without_a_log_naming_the_character_nothing_of_it_is_sent_constructed(
+    site: Site, root: Path
+) -> None:
+    shutil.rmtree(root / FOREVER / "Logs")
+    opt_in("--on", "gear_talents")
+    report = json.loads(run("--dry-run", "--json").stdout)
+    assert report["packets"] is None and report["new"] == 0
+    assert any("realm is not known" in s for s in report["skipped"])
+
+
+def test_the_matches_are_recaps_own_constructed(site: Site) -> None:
+    """No stand-in: `wowlab sync` reads the capture's logs through `wowlab
+    recap`; a match it sends is one recap shows with a summary."""
+    login()
+    opt_in("--on", "matches")
+    recap = runner.invoke(cli.app, ["recap", "--json"])
+    assert recap.exit_code in (0, 1), recap.output
+    shown = json.loads(recap.stdout).get("matches", []) if recap.stdout else []
+    want = {m["summary"]["match_id"] for m in shown if m.get("summary")}
+    report = json.loads(run("--dry-run", "--json").stdout)
+    sent = {
+        i["match_id"]
+        for p in report["packets"] or []
+        for i in p["items"]
+        if i["type"] == "match" and i["character"] == ME.model_dump()
+    }
+    mine = {
+        m["summary"]["match_id"]
+        for m in shown
+        if m.get("summary") and m["summary"]["character"] == ME.model_dump()
+    }
+    assert sent == mine and sent <= want
+    # The capture's one battleground had the log off for the match, so recap
+    # shows it without a summary; sync sends nothing of it and says why.
+    assert len(shown) == 1 and not want
+    assert any("realm is not known" in n for n in report["notes"] + report["skipped"])

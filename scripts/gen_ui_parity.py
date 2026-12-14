@@ -757,6 +757,11 @@ FORM_ONLY: Mapping[str, str] = {
     "log practice-goal list": (
         "Characters > Practice lists your goals with your kept sessions, from log practice-trends"
     ),
+    # M26-06: wowlab ui is frozen at the M25 release; the site shows the recap.
+    "recap": (
+        "the battleground recap is for the site that replaces wowlab ui, which gets no new "
+        "panels; the Live view shows the latest match from live recap"
+    ),
 }
 """Commands the UI offers in the Commands form only, each with why it has no
 control of its own. A command with a control is not listed here."""

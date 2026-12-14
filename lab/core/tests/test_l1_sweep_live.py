@@ -889,8 +889,12 @@ def run_flavors(inst: install.Install, sweep: Sweep) -> None:
             # M25-14: a segment compared with itself, and a window, read only.
             sweep.cli("log", "practice", "--segment", "1", "--with", "1", *fl, "--json")
             sweep.cli("log", "practice", "--since", "0", "--until", "4000000000", *fl, "--json")
+            # M26-06: the matches the logs show, and the newest one in full.
+            sweep.cli("recap", *fl, "--json")
+            sweep.cli("recap", "--last", *fl, "--json")
         else:
             sweep.skipped.append(f"log tail: {f.folder} has no combat log")
+            sweep.skipped.append(f"recap: {f.folder} has no combat log")
             sweep.skipped.append(f"log practice: {f.folder} has no combat log")
 
 
@@ -1664,6 +1668,7 @@ GROUP_LEAVES = {
         "share diff",
         "log tail",
         "log practice",
+        "recap",
     },
     "accounts": {
         "cvar list",
