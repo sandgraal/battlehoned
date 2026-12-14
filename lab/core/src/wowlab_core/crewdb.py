@@ -1176,6 +1176,10 @@ def _check(conn: sqlite3.Connection, path: Path) -> int:
     except sqlite3.DatabaseError as exc:
         if "locked" in str(exc):
             raise
+        if getattr(exc, "sqlite_errorname", "").startswith("SQLITE_READONLY"):
+            # A read-only open met what only a writer may do, such as
+            # rolling back a crashed writer's journal (M25-65).
+            raise
         raise _not_ours(path) from exc
     if app_id == 0 and version == 0 and objects == 0:
         return 0
@@ -1433,6 +1437,19 @@ def _not_synced(path: Path, words: str) -> CrewDbError:
     )
 
 
+def _rollback_journal(path: Path) -> bool:
+    """Whether the file's header (read without SQLite, read-only) names the
+    rollback journal, as wowlab writes it: its read and write versions
+    (bytes 18 and 19) are 1, not 2 (WAL). A file shorter than a header is
+    left to `_check`."""
+    try:
+        with path.open("rb") as f:
+            header = f.read(100)
+    except OSError as exc:
+        raise CrewDbError(f"The crew database {path} cannot be opened ({exc}).") from exc
+    return len(header) < 100 or header[18:20] == b"\x01\x01"
+
+
 def _open_read(path: Path) -> sqlite3.Connection | None:
     """The database at `path` for reading only (M25-65): opened read-only
     (`mode=ro`), so SQLite itself refuses any write and never creates the
@@ -1446,6 +1463,10 @@ def _open_read(path: Path) -> sqlite3.Connection | None:
         return None
     if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
         raise _not_ours(path)
+    if not _rollback_journal(path):
+        # A WAL file would make even a read-only open leave `-wal` and
+        # `-shm` beside it.
+        raise _not_synced(path, "is in a journal mode this wowlab does not read")
     uri = path.absolute().as_uri() + "?mode=ro"
     try:
         conn = sqlite3.connect(uri, uri=True, timeout=LOCK_WAIT_SECONDS, isolation_level=None)
@@ -1461,7 +1482,7 @@ def _open_read(path: Path) -> sqlite3.Connection | None:
             raise _not_synced(
                 path, f"is of an older version ({version}; this wowlab reads version {SCHEMA})"
             )
-    except sqlite3.OperationalError as exc:
+    except sqlite3.DatabaseError as exc:
         conn.close()
         raise CrewDbError(
             f"The crew database {path} cannot be read now ({exc}). Nothing was read or written; "
@@ -1471,6 +1492,27 @@ def _open_read(path: Path) -> sqlite3.Connection | None:
         conn.close()
         raise
     return conn
+
+
+def upgrade(flavor_folder: str, account: str) -> None:
+    """Bring the database up to this wowlab's schema through the writer's
+    open (a copy kept first, as a sync does), for a command that writes
+    into it or that brought it up to date before readers opened it
+    read-only (M25-65): `crew scan-log`, and `crew list`, `crew show`,
+    `crew matches` and `crew sync` with the book off. Nothing happens when
+    there is no database or it is current; a lock another wowlab holds
+    leaves it as it is, and the read that follows says so."""
+    path = database_path(flavor_folder, account)
+    if not os.path.lexists(path):
+        return
+    try:
+        conn = _open(path, create=False)
+    except sqlite3.OperationalError as exc:
+        if _locked(exc):
+            return
+        raise CrewDbError(f"The crew database {path} cannot be opened ({exc}).") from exc
+    if conn is not None:
+        conn.close()
 
 
 # ─── reading ─────────────────────────────────────────────────────────────────

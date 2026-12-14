@@ -39,7 +39,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import test_cli_char_pvp as charpvp
+import test_crew_world as world
 from _crew_build import ACCOUNT, FLAVOR, KEY_A, KEY_B, book, match, player
+from test_crew_world import owner  # noqa: F401 - the fixture
 from test_crewdb import Env, before_schema_11, make  # noqa: F401 - the fixture
 
 READERS: dict[str, Callable[[], object]] = {
@@ -257,3 +259,141 @@ def test_the_writer_open_still_migrates_constructed(make: Any) -> None:
     finally:
         conn.close()
     assert env.db().with_name(env.db().name + ".before-schema-10").exists()
+
+
+# ─── review fixes (security review, 2026-12-14) ──────────────────────────────
+
+
+def _as_wal(env: Env) -> None:
+    """The database switched to WAL by another program, then closed (which
+    removes its `-wal` and `-shm`)."""
+    conn = sqlite3.connect(env.db(), isolation_level=None)
+    try:
+        assert conn.execute("PRAGMA journal_mode = WAL").fetchone()[0] == "wal"
+    finally:
+        conn.close()
+
+
+@pytest.mark.parametrize("name", sorted(READERS))
+def test_a_wal_database_is_refused_and_nothing_is_left_beside_it_constructed(
+    make: Any, name: str
+) -> None:
+    env: Env = make(_book())
+    env.sync()
+    _as_wal(env)
+    before = _state(env.db())
+    assert not [n for n in before[2] if n.endswith(("-wal", "-shm"))]
+    with pytest.raises(crewdb.CrewDbError) as caught:
+        READERS[name]()
+    words = str(caught.value)
+    assert "journal mode this wowlab does not read" in words and "wowlab crew sync" in words
+    assert _state(env.db()) == before
+
+
+def _with_hot_journal(env: Env, scratch: Path) -> None:
+    """A crashed writer's journal beside the database: a copy is changed in
+    a transaction large enough to spill to the file, and the copy and its
+    journal are taken while it is still open."""
+    copy = scratch / "copy.sqlite"
+    copy.write_bytes(env.db().read_bytes())
+    conn = sqlite3.connect(copy, isolation_level=None)
+    try:
+        conn.execute("PRAGMA cache_size = 1")
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute("CREATE TABLE filler (x BLOB)")
+        for _ in range(64):
+            conn.execute("INSERT INTO filler VALUES (zeroblob(4000))")
+        conn.execute("UPDATE players SET met = met + 1")
+        journal = copy.with_name(copy.name + "-journal").read_bytes()
+        data = copy.read_bytes()
+    finally:
+        conn.close()
+    assert journal
+    env.db().write_bytes(data)
+    env.db().with_name(env.db().name + "-journal").write_bytes(journal)
+
+
+def test_a_hot_journal_asks_for_a_sync_and_changes_nothing_constructed(
+    make: Any, tmp_path: Path
+) -> None:
+    env: Env = make(_book())
+    env.sync()
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    _with_hot_journal(env, scratch)
+    before = _state(env.db())
+    journal = env.db().with_name(env.db().name + "-journal")
+    journal_before = journal.read_bytes()
+    with pytest.raises(crewdb.CrewDbError) as caught:
+        crewdb.read(FLAVOR, ACCOUNT)
+    words = str(caught.value)
+    assert "cannot be read now" in words and "wowlab crew sync" in words
+    assert "is not a crew database" not in words
+    assert _state(env.db()) == before
+    assert journal.read_bytes() == journal_before
+    # A sync, a writer, rolls the journal back and reads it again.
+    env.sync()
+    assert {r.key for r in crewdb.read(FLAVOR, ACCOUNT)} == {KEY_A, KEY_B}
+
+
+# ─── review fix (code review, 2026-12-14): the book off ──────────────────────
+
+BOOK_OFF: dict[str, Callable[[], bytes | None]] = {
+    "off": lambda: book({KEY_A: player(), KEY_B: player()}, on=False),
+    "not_turned_on": lambda: None,
+}
+
+
+def _version(env: Env) -> int:
+    conn = sqlite3.connect(env.db())
+    try:
+        return int(conn.execute("PRAGMA user_version").fetchone()[0])
+    finally:
+        conn.close()
+
+
+def _old_book_off(make: Any, off: str) -> Env:
+    env = _old(make)
+    env.save(BOOK_OFF[off]())
+    return env
+
+
+def _migrated(env: Env) -> None:
+    assert _version(env) == crewdb.SCHEMA
+    assert env.db().with_name(env.db().name + ".before-schema-10").exists()
+
+
+@pytest.mark.parametrize("off", sorted(BOOK_OFF))
+def test_crew_list_with_the_book_off_brings_an_older_database_up_to_date_constructed(
+    make: Any, off: str
+) -> None:
+    env = _old_book_off(make, off)
+    done = env.run("crew", "list")
+    assert done.exit_code == 0, done.output
+    _migrated(env)
+    assert KEY_A in done.stdout
+    shown = env.run("crew", "show", KEY_A)
+    assert shown.exit_code == 0, shown.output
+
+
+@pytest.mark.parametrize("off", sorted(BOOK_OFF))
+def test_crew_sync_with_the_book_off_brings_an_older_database_up_to_date_constructed(
+    make: Any, off: str
+) -> None:
+    env = _old_book_off(make, off)
+    done = env.run("crew", "sync")
+    assert done.exit_code == 0, done.output
+    _migrated(env)
+    assert {r.key for r in crewdb.read(FLAVOR, ACCOUNT)} == {KEY_A, KEY_B}
+
+
+@pytest.mark.parametrize("off", sorted(BOOK_OFF))
+def test_scan_log_with_the_book_off_brings_an_older_database_up_to_date_constructed(
+    make: Any, owner: Any, off: str
+) -> None:
+    env = _old_book_off(make, off)
+    world._write_log(env, world._fight())
+    done = world._scan(env)
+    assert done.exit_code == 0, done.output
+    _migrated(env)
+    assert len(crewdb.world_encounters(FLAVOR, ACCOUNT)) == 1
