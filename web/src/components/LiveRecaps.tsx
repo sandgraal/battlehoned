@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { classColor, formatDate, formatDuration, formatNumber } from "@/lib/format";
 import {
   applyMatchChange,
+  recentRowsFetcher,
   subscribeToMatches,
   type LiveRecap,
   type LiveSetup,
@@ -61,7 +62,15 @@ function useLive(
       accessToken: () => Promise.resolve(token),
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     });
-    return subscribeToMatches(client, playerId, { onChange: dispatch, onState: setState });
+    // On every SUBSCRIBED the player's newest rows are read again (through
+    // RLS, the allowlisted columns only) and merged, so nothing synced before
+    // the subscription or while it was down is missed.
+    return subscribeToMatches(
+      client,
+      playerId,
+      { onChange: dispatch, onState: setState },
+      recentRowsFetcher(client, playerId),
+    );
   }, [url, key, playerId, token, dispatch, setState]);
 }
 

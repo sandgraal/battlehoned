@@ -218,19 +218,103 @@ export interface LiveHandlers {
 }
 
 /**
+ * The columns the live list reads: the row's typed figures, the same
+ * allowlist `liveRecapFromRow` reads. Never `summary`, which holds the
+ * opponent and killer names.
+ */
+export const LIVE_COLUMNS =
+  "id,match_id,map_name,bracket,started_at,duration_seconds,result,status,damage,healing,killing_blows,deaths";
+
+/** How many of the player's newest recaps a reconcile reads. */
+export const RECONCILE_LIMIT = 50;
+
+/** How long a failed reconcile waits before it tries again. */
+export const RECONCILE_RETRY_MS = 5000;
+
+/**
+ * Reads the player's newest rows through RLS with the player's own session,
+ * for the reconcile on each SUBSCRIBED. Throws on a database error.
+ */
+export function recentRowsFetcher(
+  client: Pick<SupabaseClient, "from">,
+  playerId: string,
+): () => Promise<unknown[]> {
+  return async () => {
+    const { data, error } = await client
+      .from("matches")
+      .select(LIVE_COLUMNS)
+      .eq("player_id", playerId)
+      .order("started_at", { ascending: false })
+      .limit(RECONCILE_LIMIT);
+    if (error) throw new Error(`matches: ${error.message}`);
+    const rows: unknown = data;
+    return Array.isArray(rows) ? (rows as unknown[]) : [];
+  };
+}
+
+/**
+ * Merges rows read by a reconcile into the list under the push handler's
+ * rules: a match already listed is replaced in place (a final never goes back
+ * to provisional), a new one goes on top, and a row that does not parse is
+ * dropped. Rows come newest first; they are applied oldest first so the
+ * newest new one ends up on top.
+ */
+export function reconcileRows(list: readonly LiveRecap[], rows: readonly unknown[]): LiveRecap[] {
+  let out: LiveRecap[] = [...list];
+  for (const row of [...rows].reverse()) {
+    out = applyMatchChange(out, { eventType: "UPDATE", new: row, old: {} });
+  }
+  return out;
+}
+
+/**
  * Subscribes to the player's own `matches` rows and returns the function that
  * ends the subscription. For INSERT and UPDATE the filter narrows the stream
  * to the player and RLS enforces it; for DELETE Realtime applies neither, and
- * every subscriber gets the deleted row's id only. A player id that is not a UUID is never sent (it would be
- * spliced into the filter), so nothing is subscribed.
+ * every subscriber gets the deleted row's id only. A player id that is not a
+ * UUID is never sent (it would be spliced into the filter), so nothing is
+ * subscribed.
+ *
+ * Realtime sends only what changes while the channel is joined, so a recap
+ * synced between the page's render and the first SUBSCRIBED, or one that
+ * changed while the connection was lost, would never arrive. On every
+ * SUBSCRIBED, first or after a reconnect, `fetchRecent` reads the player's
+ * newest rows and each is handed to `onChange` as an UPDATE, so the push
+ * handler's rules merge them. The state turns `live` only once that read has
+ * finished; until then it stays `connecting` or `reconnecting`. A read that
+ * fails is tried again after `RECONCILE_RETRY_MS`.
  */
 export function subscribeToMatches(
   client: Pick<SupabaseClient, "channel" | "removeChannel">,
   playerId: string,
   handlers: LiveHandlers,
+  fetchRecent: () => Promise<unknown[]>,
 ): () => void {
   if (!UUID.test(playerId)) return () => undefined;
   let stopped = false;
+  // Each SUBSCRIBED starts a new reconcile; a later one supersedes it.
+  let generation = 0;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+
+  const reconcile = (gen: number): void => {
+    fetchRecent().then(
+      (rows) => {
+        if (stopped || gen !== generation) return;
+        for (const row of [...rows].reverse()) {
+          handlers.onChange({ eventType: "UPDATE", new: row, old: {} });
+        }
+        handlers.onState("live");
+      },
+      () => {
+        if (stopped || gen !== generation) return;
+        handlers.onState("reconnecting");
+        retry = setTimeout(() => {
+          if (!stopped && gen === generation) reconcile(gen);
+        }, RECONCILE_RETRY_MS);
+      },
+    );
+  };
+
   handlers.onState("connecting");
   const channel = client
     .channel(`matches:${playerId}`)
@@ -242,13 +326,26 @@ export function subscribeToMatches(
         handlers.onChange({ eventType: payload.eventType, new: payload.new, old: payload.old });
       },
     )
-    .subscribe((status) => {
+    .subscribe((channelStatus) => {
       if (stopped) return;
+      const status: string = channelStatus;
+      if (status === "SUBSCRIBED") {
+        generation += 1;
+        clearTimeout(retry);
+        reconcile(generation);
+        return;
+      }
       const state = stateForStatus(status);
-      if (state !== null) handlers.onState(state);
+      if (state !== null) {
+        // A reconcile still running belongs to the connection just lost.
+        generation += 1;
+        clearTimeout(retry);
+        handlers.onState(state);
+      }
     });
   return () => {
     stopped = true;
+    clearTimeout(retry);
     void client.removeChannel(channel);
   };
 }
