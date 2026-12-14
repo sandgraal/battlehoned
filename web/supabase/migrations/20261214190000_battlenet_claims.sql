@@ -32,12 +32,41 @@
 
 alter table public.characters add column claimed_via_bnet boolean not null default false;
 
+-- Public text. A claimed character's name and realm appear on a public recap,
+-- and both are free text the uploader controls. Refuse control characters,
+-- line and paragraph separators, zero-width and bidi controls, as map_name
+-- does, in new and changed rows only (NOT VALID: no existing row is
+-- re-checked). Digits, spaces and punctuation stay allowed: a realm may be
+-- "Area 52", and the companion's ruleset is "Roleplay PvP".
+alter table public.characters
+  add constraint characters_public_text check (
+    name ~ '^[^\x01-\x1f\x7f-\x9f\u2028\u2029\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]{1,64}$'
+    and realm ~ '^[^\x01-\x1f\x7f-\x9f\u2028\u2029\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]{1,64}$'
+  ) not valid;
+
+-- A letters-only name part, 1 to 24 characters, that does not depend on the
+-- database's ctype (the [[:alpha:]] class does): everything except ASCII
+-- control, space, digits, punctuation and symbols, the C1 controls, no-break
+-- space and the format and separator characters. It accepts every string the
+-- site's own check (\p{L}{1,24}, bnetauth.ts) lets through; claim_characters
+-- skips an entry this refuses.
+create function public._bnet_name_ok(v text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select v ~ '^[^\x01-\x40\x5b-\x60\x7b-\xbf\u2000-\u206f\u2028\u2029\ufeff]{1,24}-[^\x01-\x40\x5b-\x60\x7b-\xbf\u2000-\u206f\u2028\u2029\ufeff]{1,24}$';
+$$;
+
+revoke all on function public._bnet_name_ok(text) from public, anon, authenticated;
+
 create table public.bnet_listed (
   id uuid primary key default gen_random_uuid(),
   player_id uuid not null references public.players (id) on delete cascade,
   region text not null check (region in ('us', 'eu', 'kr', 'tw')),
   -- "First-Second", letters only, as syncpacket.character_ref names it.
-  name text not null check (name ~ '^[[:alpha:]]{1,24}-[[:alpha:]]{1,24}$'),
+  name text not null check (public._bnet_name_ok(name)),
   listed_at timestamptz not null default now()
 );
 
@@ -55,6 +84,9 @@ grant select, delete on table public.bnet_listed to authenticated;
 -- At most one claimed character per (region, realm, name) across players.
 create unique index characters_one_claim on public.characters (region, lower(realm), lower(name))
   where claimed;
+-- One listing marks one realm (ruleset) of a name per player, not every one.
+create unique index characters_one_claim_per_player on public.characters (player_id, region, lower(name))
+  where claimed;
 
 -- A character the companion inserts after a listing is claimed from the start,
 -- unless another claimed row already holds the character.
@@ -70,8 +102,8 @@ begin
       and lower(b.name) = lower(new.name)
   ) and not exists (
     select 1 from public.characters c
-    where c.claimed and c.region = new.region
-      and lower(c.realm) = lower(new.realm) and lower(c.name) = lower(new.name)
+    where c.claimed and c.region = new.region and lower(c.name) = lower(new.name)
+      and (c.player_id = new.player_id or lower(c.realm) = lower(new.realm))
   ) then
     new.claimed := true;
     new.claimed_via_bnet := true;
@@ -127,8 +159,10 @@ begin
       raise exception 'bad character' using errcode = '22023';
     end if;
     key := (e ->> 'first') || '-' || (e ->> 'second');
-    if key !~ '^[[:alpha:]]{1,24}-[[:alpha:]]{1,24}$' then
-      raise exception 'bad character name' using errcode = '22023';
+    -- An entry this site would not name is skipped, never fatal: one odd name
+    -- must not stop the rest of the list, or the sign-in.
+    if not public._bnet_name_ok(key) then
+      continue;
     end if;
     -- Blizzard's list is the authority: any other player's claim is withdrawn.
     update public.characters c
@@ -149,18 +183,24 @@ begin
 
   -- Mark the rows the companion already synced (a row held claimed by someone
   -- else is left alone; the unique index would refuse it).
+  -- At most one row per (region, lower(name)): the most recently synced.
   update public.characters c
     set claimed = true, claimed_via_bnet = true
-    where c.player_id = p_player and not c.claimed
-      and exists (
-        select 1 from public.bnet_listed b
-        where b.player_id = p_player and b.region = c.region and lower(b.name) = lower(c.name)
-      )
-      and not exists (
-        select 1 from public.characters o
-        where o.claimed and o.region = c.region
-          and lower(o.realm) = lower(c.realm) and lower(o.name) = lower(c.name)
-      );
+    where c.id in (
+      select distinct on (x.region, lower(x.name)) x.id
+      from public.characters x
+      where x.player_id = p_player
+        and exists (
+          select 1 from public.bnet_listed b
+          where b.player_id = p_player and b.region = x.region and lower(b.name) = lower(x.name)
+        )
+        and not exists (
+          select 1 from public.characters o
+          where o.claimed and o.region = x.region and lower(o.name) = lower(x.name)
+            and (o.player_id = p_player or lower(o.realm) = lower(x.realm))
+        )
+      order by x.region, lower(x.name), x.updated_at desc, x.id
+    );
   return n;
 end;
 $$;

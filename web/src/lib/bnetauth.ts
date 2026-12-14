@@ -333,7 +333,16 @@ export async function completeSignIn(
     // An empty list claims nothing and changes nothing: a region that failed
     // looks the same as a region with no characters, so it must not wipe a
     // listing. A listing nobody refreshes is purged after 30 days.
-    const claimed = listing.listed ? await store.claim(userId, listing.characters) : 0;
+    let claimed = 0;
+    if (listing.listed) {
+      try {
+        claimed = await store.claim(userId, listing.characters);
+      } catch {
+        // Claiming is best effort: the player is signed in, and the next
+        // sign-in claims again. A claim failure never costs them the session.
+        claimed = 0;
+      }
+    }
     return { ok: true, session, listed: listing.listed, claimed };
   } catch {
     return { ok: false, failure: "unavailable" };

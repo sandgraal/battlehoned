@@ -211,6 +211,27 @@ describe("callback", () => {
   });
 });
 
+describe("a failed claim", () => {
+  it("does not cost the player their sign-in", async () => {
+    const s = startThenCookie();
+    const c = calls();
+    const base = store(c);
+    const res = await handleCallback(
+      new Request(`https://site.example/api/auth/bnet/callback?code=abc&state=${s.state}`, {
+        headers: { cookie: `wl_bnet_oauth=${s.cookie}` },
+      }),
+      { env: ENV, fetch: blizzard(), store: { ...base, claim: () => Promise.reject(new Error("claim_characters")) } },
+    );
+    expect(res.headers.get("location")).toMatch(/^\/me\?signin=ok/);
+    expect(res.headers.getSetCookie().join("\n")).toContain("wl_access=ACCESSTOKEN123");
+  });
+
+  it("keeps a non-ASCII letters-only name that the database accepts", () => {
+    const l = readCharacters({ wow_accounts: [{ characters: [{ name: "Zoë", surname: "Ábc" }] }] }, "us");
+    expect(l.characters).toEqual([{ region: "us", first: "Zoë", second: "Ábc" }]);
+  });
+});
+
 describe("readCharacters", () => {
   it("skips unreadable names, dedupes, and treats an empty list as not listed", () => {
     const l = readCharacters(userWow, "us");

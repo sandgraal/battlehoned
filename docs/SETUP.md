@@ -142,10 +142,21 @@ repository; set each in Vercel (and `.env` for local runs).
 4. `CRON_SECRET`: at least 16 random characters. Vercel sends it to the daily
    `/api/cron/purge-claims` job (`web/vercel.json`) that enforces Blizzard's
    30-day limit. Without it the route refuses every call.
-5. In the Supabase project, turn **off** e-mail sign-up and the e-mail
-   provider (Authentication, Providers). Players are created only by the
-   site's server, and the sign-in refuses an existing account it did not
-   create, but a public sign-up would still be an open door.
+5. In the Supabase project, disable public sign-up (Authentication, Sign In
+   / Providers, "Allow new users to sign up" off). Players are created only
+   by the site's server with the service-role key, and the sign-in refuses an
+   existing account it did not create. Whether the e-mail provider itself
+   must stay enabled is **not verified**: the sign-in uses
+   `auth.admin.generateLink` (magiclink) and `verifyOtp`, which may need it.
+   Leave the provider as it is until the manual live check below says
+   otherwise; do not rely on switching it off.
+
+Manual live check (once the Battle.net client is registered; never in CI):
+with sign-up disabled and the e-mail provider as it is, run one sign-in and
+confirm a session cookie is set; then try with the provider off and write
+down which setting made `generateLink` or `verifyOtp` fail. Also check that
+`/profile/user/wow` lists Forever characters, that the claim marks the row the
+companion synced, and that `POST /api/account/delete` removes the player.
 
 ## Claude Code
 
