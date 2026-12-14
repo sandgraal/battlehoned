@@ -1,17 +1,14 @@
-"""The README's first screen says what M13-10 requires, and nothing in it is stale.
+"""The README's first screen says what a player needs first, and nothing in it is stale.
 
-The first screen is everything above the marker comment the README carries
-(`FIRST_SCREEN_END`). These tests pin, against the repository as it is:
+The README was written from scratch for the release that ships M25 (M25-51,
+owner decision of 2026-12-01). The first screen is everything above the
+marker comment the README carries (`FIRST_SCREEN_END`). These tests pin,
+against the repository as it is:
 
-- the one wheel install line is byte for byte the v0.6.0 line `test_release.py`
-  pins as `INSTALL_V060`, the line `scripts/release_check.py` prints for
-  v0.6.0 with the published wheel's hash, as the release notes carry it
-  (2026-12-01, as M18-09 did for v0.3.0; the v0.1.0, v0.2.1, v0.3.0,
-  v0.4.0 and v0.5.0 lines, `INSTALL_V010`, `INSTALL_V021`, `INSTALL_V030`,
-  `INSTALL_V040` and `INSTALL_V050`, are history);
-  beside it are the
-  PyPI lines, `uvx` to try and `uv tool install wowlab` to install, added
-  after the first PyPI upload (v0.2.1, 2026-11-14), and the upgrade note;
+- the install is PyPI's: `uvx` to try and `uv tool install wowlab` to
+  install, with the upgrade note, and no wheel line (a wheel line carries
+  the published wheel's hash, which a README written before its release
+  cannot know; the release page and `docs/INSTALL.md` carry it);
 - every `wowlab ...` invocation anywhere in the README names a command, and
   options, that exist in the Click tree (the wiki checker's own walk), and the
   three first commands are leaves of it;
@@ -20,9 +17,11 @@ The first screen is everything above the marker comment the README carries
   M18-15, Windows in `windows.yml`, called "Paused" while that workflow starts only by hand,
   M22-27), and macOS is called "Supported" only while its recorded
   first run on a real install (`MACOS_RECORD`) exists and is linked;
-- the statements ADR-0029's and ADR-0031's owner rulings ask for are there.
-- the first screen leads with what a player gets, names no ticket or ADR,
-  and the roadmap is a link to the wiki's Roadmap page (M16-33).
+- the statements ADR-0029's and ADR-0031's owner rulings ask for are there,
+  and no app is named (ADR-0031 amendment of 2026-11-30);
+- the first screen says what wowlab is, names no ticket or ADR, and the
+  roadmap is a link to the wiki's Roadmap page (M16-33);
+- what you can do is grouped by task, under the headings the ticket names.
 
 Reads README.md and the workflow files; writes only a copy of the README
 into `tmp_path` for the wiki checker.
@@ -39,30 +38,16 @@ import yaml
 # The modules those test files already loaded: loading them again would replace
 # them in sys.modules and break identity checks elsewhere.
 from test_check_wiki import cw, gen
-from test_release import INSTALL_V060, WHEEL_V060_SHA256, rc
 
 ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "README.md"
 WORKFLOWS = ROOT / ".github" / "workflows"
 FIRST_SCREEN_END = "<!-- The first screen ends here"
 WIKI = "https://github.com/sandgraal/wowlab/wiki"
+ROADMAP = WIKI + "/Roadmap"
 FIRST_COMMANDS = ("wowlab doctor", "wowlab ui", "wowlab snap create")
 # ADR-0031's human half for macOS: the owner's recorded first run on a real install.
 MACOS_RECORD = ROOT / "docs" / "handoffs" / "M13-10-macos.md"
-# What `wowlab ui` runs (ui/__init__.py, ADR-0029's owner rulings of 2026-10-15,
-# and the confirm step on every `--yes` command, M14-02 and M14-03).
-UI_RUNS = (
-    "It runs every wowlab command except `ui` itself, `log tail --follow`, "
-    "`looks page --out`, `snap export` and `snap rm`. The commands that read, and the ones that save only to "
-    "wowlab's own data (snapshots, profiles, saved looks, the game-table cache, "
-    "pages), run directly. A command that asks before changing anything (`--yes`) "
-    "runs first as a plan that changes nothing, and runs for real only when you "
-    "confirm the plan it shows: `snap gc` and `doctor --yes` change only wowlab's "
-    "own store, and `snap restore`, `undo`, `profile apply`, `sv merge`, `macros fix`, "
-    "`addon install` and `addon remove` change your install through the same write gate as "
-    "on the command line, which takes a snapshot first, so `wowlab undo` reverses "
-    "them."
-)
 
 
 def _readme() -> str:
@@ -89,15 +74,15 @@ INSTALL_PYPI = "uv tool install --python 3.12 wowlab"
 UPGRADE_NOTE = "Installed v0.1.0 (`wowlab-core`)? Run `uv tool uninstall wowlab-core` first."
 
 
-def test_one_wheel_install_line_and_it_is_the_v060_line() -> None:
-    release = rc.parse_version("0.6.0")
-    assert rc.install_line("sandgraal/wowlab", release, WHEEL_V060_SHA256) == INSTALL_V060
-    assert _install_lines(_readme()) == [INSTALL_PYPI, INSTALL_V060], (
-        "two install lines: PyPI's, then the v0.6.0 wheel's"
-    )
-    wheels = [line for line in _install_lines(_readme()) if ".whl" in line]
-    assert wheels == [INSTALL_V060], "exactly one wheel install line, the v0.6.0 one"
-    assert INSTALL_V060 + "\n" in _first_screen(), "on the first screen, on a line of its own"
+RELEASES = "https://github.com/sandgraal/wowlab/releases/latest"
+
+
+def test_the_install_is_pypi_and_names_no_wheel() -> None:
+    assert _install_lines(_readme()) == [INSTALL_PYPI], "one install line, PyPI's"
+    assert ".whl" not in _readme(), "no wheel line: its hash is the release's to give"
+    screen = _first_screen()
+    assert f"]({RELEASES})" in screen, "the release page, for the files and their sums"
+    assert "](docs/INSTALL.md)" in screen, "the install guide, for checking a download"
 
 
 def test_the_pypi_lines_come_first_with_the_upgrade_note() -> None:
@@ -109,7 +94,7 @@ def test_the_pypi_lines_come_first_with_the_upgrade_note() -> None:
     ], "one uvx line, the PyPI one"
     for line in (TRY_PYPI, INSTALL_PYPI):
         assert f"\n{line}\n" in screen, f"{line} on the first screen, on a line of its own"
-    assert screen.index(TRY_PYPI) < screen.index(INSTALL_PYPI) < screen.index(INSTALL_V060)
+    assert screen.index(TRY_PYPI) < screen.index(INSTALL_PYPI)
     assert CHECK_PYPI in screen
     assert screen.index(CHECK_PYPI) < screen.index(INSTALL_PYPI)
     assert UPGRADE_NOTE in screen
@@ -175,12 +160,17 @@ def test_the_trust_model_sentences_name_the_clicked_link() -> None:
     assert disclosure.BEGIN in screen and disclosure.END in screen, (
         "the network block is on the first screen"
     )
+    assert screen.count(disclosure.BEGIN) == 1, "the block is in the README once"
     (link,) = [row for row in disclosure.ROWS if "dressing room" in row]
     assert "opens in your own browser, and only when you click it" in link
     assert LINK_PAYLOAD in link and LINK_PAYLOAD in LINK_CLAUSE
-    row = next(line for line in _readme().splitlines() if "**Stays on your machine.**" in line)
-    assert '"What leaves your machine"' in row, "the promise row points at the block"
-    assert "wago.tools" not in row, "and does not say it a second time"
+    # One fact in one place (.claude/rules/player-copy.md): the promise points
+    # at the block and does not list the sites a second time.
+    row = next(line for line in screen.splitlines() if "**Nothing is uploaded.**" in line)
+    assert "in this list" in row, "the promise points at the block"
+    for site in ("wago.tools", "SteamGridDB", "GitHub", "Blizzard"):
+        assert site not in row, f"and does not name {site} a second time"
+    assert screen.index(row) < screen.index(disclosure.BEGIN), "the block follows it"
     security = " ".join(SECURITY.read_text(encoding="utf-8").split())
     # M22-11 (ADR-0040 (2)): the Blizzard profile fetch is the second kind of
     # traffic and the second exception, named where the rule is.
@@ -266,14 +256,12 @@ def test_the_platform_claims_match_ci() -> None:
     assert _suite_runners("windows.yml") == {"windows-latest"}
     assert set(_windows_triggers()) == {"workflow_dispatch"}
     assert (
-        "| Windows | **Paused.** The Windows test suite is paused for now: "
-        "CI no longer runs the suite on Windows on its own, and there is no Windows app."
-    ) in screen
-    # M22-31: no Mac app or Windows app is offered; install is PyPI.
-    assert (
-        "There is no Mac app and no Windows app any more: install wowlab from PyPI, "
-        "with the lines below. Windows is not supported for now."
-    ) in screen
+        "| Windows | **Paused.** CI no longer runs the test suite on Windows on its own" in screen
+    )
+    # M22-31 withdrew both apps (ADR-0031 amendment of 2026-11-30), and the
+    # owner's rule for M25-51 is that the README never mentions one.
+    for app in ("Mac app", "Windows app", "macOS app", ".app", "app bundle"):
+        assert app not in _readme(), app
     assert (
         "(`uv tool upgrade wowlab` updates it later; with [pipx](https://pipx.pypa.io/) "
         "instead of uv, `pipx install --python python3.12 wowlab`):"
@@ -302,12 +290,10 @@ def test_macos_is_supported_only_with_a_recorded_first_run() -> None:
 def test_the_ui_statements_the_owner_rulings_require() -> None:
     screen = _first_screen()
     assert "`wowlab ui` changes game files only when you confirm a plan it showed you." in screen
-    assert UI_RUNS in screen
-    # One description of what the UI runs, said once (M16-08 dropped the copy).
-    assert _readme().count(UI_RUNS) == 1
-    assert "What the browser explorer runs, exactly" not in _readme()
+    assert "only this computer can reach" in screen
+    assert "made for a single-user machine" in screen
     # ADR-0029, owner ruling of 2026-10-16: the token URL on shared Linux.
-    assert "On a shared Linux machine" in screen
+    assert "On a shared Linux machine" in screen or "on a shared Linux machine" in screen
     assert (
         "in their process listing for a while "
         "(a newly started browser can keep it in its command line)" in screen
@@ -325,29 +311,41 @@ def test_the_first_screen_says_what_it_was_tested_on() -> None:
     assert TESTED_ON in _first_screen()
 
 
-# M16-33: the first screen leads with what a player gets (every character in
-# one place, a UI that can be put back), and the roadmap lives on the wiki.
-ROADMAP = WIKI + "/Roadmap"
-LEADS = (
-    "**All your characters in one place.**",
-    "**A UI you can put back.**",
-    "`wowlab char history`",
-    "`wowlab addons check`",
-    "`wowlab binds coach`",
+# M25-51: the first screen says what wowlab is before how to install it, how
+# the characters get there, and what a snapshot cannot hold.
+WHAT_IT_IS = "wowlab is a local toolchain for World of Warcraft that runs on your own computer"
+
+
+def test_the_first_screen_says_what_wowlab_is() -> None:
+    screen = _first_screen()
+    install = screen.index(INSTALL_PYPI)
+    assert screen.index(WHAT_IT_IS) < install
+    for said in ("explains what every file in it is", "snapshots it", "can be undone"):
+        assert said in screen, said
+        assert screen.index(said) < install, f"{said} comes before the install line"
+    assert "run `wowlab addon install lab` with the game closed" in screen
+    assert "log out or `/reload` once" in screen
+    # What a snapshot cannot hold is said where the promise is made.
+    assert "Action bars and talents are kept on Blizzard's servers" in screen
+
+
+# The groups the ticket's brief names, in order, after the first screen.
+GROUPS = (
+    "### Your characters",
+    "### Battlegrounds and practice",
+    "### Addons",
+    "### Keybinds and macros",
+    "### The crew book",
+    "### Snapshots and undo",
 )
 
 
-def test_the_first_screen_leads_with_the_player_features() -> None:
-    screen = _first_screen()
-    install = screen.index(INSTALL_V060)
-    for phrase in LEADS:
-        assert phrase in screen, phrase
-        assert screen.index(phrase) < install, f"{phrase} comes before the install line"
-    # M18-04: the home is Characters now (the Account tab before M18-03).
-    assert "opens on Characters" in screen
-    assert "`wowlab addon install lab`, then log out or `/reload` once" in screen
-    # What a snapshot cannot hold is said where the promise is made.
-    assert "Action bars and talents are kept on Blizzard's servers" in screen
+def test_what_you_can_do_is_grouped_by_task() -> None:
+    readme = _readme()
+    rest = readme.split(FIRST_SCREEN_END, 1)[1]
+    places = [rest.index(f"\n{group}\n") for group in GROUPS]
+    assert places == sorted(places), "the groups, in order"
+    assert "\n## What you can do\n" in rest
 
 
 def test_the_roadmap_lives_on_the_wiki() -> None:
