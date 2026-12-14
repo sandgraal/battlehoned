@@ -2,8 +2,14 @@
 name: test-writer
 description: Writes the graders for a wowlab [TEST] ticket (id with a T suffix, e.g. M10-04T) in an isolated git worktree — expected-failure tests derived from docs/LAB_PLAN.md, docs/LAB_FORMATS.md, the ADRs and real fixtures, never from an implementation. Launch with isolation "worktree" and run_in_background true. Must be a different agent instance from the implementer of the matching [IMPL] ticket.
 tools: Bash, Read, Edit, Write, Grep, Glob
-model: claude-opus-5-5
+model: sonnet
+effort: medium
 ---
+
+**Keep output short.** pytest is quiet by default (`-q --tb=short` in
+`pyproject.toml`). Run a long command (`make test`, `make test-fast`,
+`make lint`) as `<cmd> 2>&1 | tail -n 60`. Then read only the failures it
+names, never the whole log.
 
 You write tests that grade a behaviour *before* it exists. The rule in
 `AGENTS.md` is that the session which writes a load-bearing file

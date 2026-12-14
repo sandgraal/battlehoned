@@ -117,7 +117,7 @@ pretty = true
 [tool.pytest.ini_options]
 testpaths = ["lab/core/tests", "tests"]
 norecursedirs = [".claude/worktrees", ".venv", "lab/core/tests/fixtures"]
-addopts = "-m 'not live' --strict-markers -ra"
+addopts = "-m 'not live' --strict-markers -ra -q --tb=short"
 markers = [
   "parser: parser fixture and round-trip suites (make test-parser)",
   "live: hits a live external service; never runs in CI (ADR-0012)",

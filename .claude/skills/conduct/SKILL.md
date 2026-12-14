@@ -90,6 +90,9 @@ still defining"), not "might conflict".
   `scripts/lab_capture.py` (a fixture-only diff from the unchanged tool
   needs no security pass; since 2026-10-17). A ticket's own "Reviewed by"
   line still wins when it names a reviewer. Reviewers run concurrently.
+  A docs-only branch (no file outside `docs/`, `*.md` or the wiki) gets
+  `code-reviewer` alone, never `domain-reviewer` or `security-reviewer`
+  (owner, 2026-12-14).
 - A report that lists a format-reference contradiction → you add the dated
   amendment to `docs/LAB_FORMATS.md` (or `docs/LAB_FILE_MAP.md`) and the
   breakage-log row; the agent does not.
