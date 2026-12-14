@@ -766,6 +766,11 @@ def is_link(path: Path, st: os.stat_result) -> bool:
     refused)."""
     if _snapshot_link(st):
         return True
+    if stat.S_ISREG(st.st_mode):
+        # A junction is a folder; a regular file never is one, so its path
+        # is not built and asked again (M25-71: `addons list` sizes every
+        # file of every addon folder).
+        return False
     try:
         return longpath.is_junction(path)
     except OSError:
