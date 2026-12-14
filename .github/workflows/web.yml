@@ -1,8 +1,18 @@
 name: Web
 
-# The web app under web/ (ADR-0051, M26-04): its own job, run when web/ or
-# this file changes. Not a required check yet; ADR-0051 makes it one once it
-# is green.
+# The web app under web/ (ADR-0051, M26-04): its own job. ADR-0051 makes
+# "Web: lint, typecheck, tests" a required check once it is green, so since
+# M26-20 it reports on every pull request, the way ci.yml's `quality` job
+# does on a docs-only one: the `changes` job below asks whether anything the
+# web app depends on changed (web/** or this file; the app reads nothing
+# outside web/, and the generated types' `--check` runs in ci.yml), and when
+# nothing did, the `web` job runs one genuinely successful step instead of
+# the build. There is deliberately no `on.pull_request.paths` filter: it
+# would stop the workflow from triggering, leaving a required check stuck at
+# "Expected". The `web` job carries `if: ${{ !cancelled() }}`, so a failure
+# of `changes` runs the full job rather than skipping it (a skipped required
+# job reports as passing), and a push to main always takes the full path.
+# tests/repo/test_web_check_always_reports.py pins all of it.
 #
 # Nothing is cached (M13-42, tests/repo/test_workflows_use_no_cache.py): no
 # setup-node, no actions/cache. Node is downloaded at an exact release and
@@ -13,9 +23,6 @@ name: Web
 on:
   pull_request:
     branches: [main]
-    paths:
-      - "web/**"
-      - ".github/workflows/web.yml"
   push:
     branches: [main]
     paths:
@@ -31,8 +38,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Whether anything the web app depends on changed. Narrows a pull request
+  # only: a push to main (already filtered by `on.push.paths`) and a manual
+  # run always take the full path.
+  changes:
+    name: "Web: detect changes"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      web: ${{ github.event_name != 'pull_request' || steps.filter.outputs.web == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            web:
+              - 'web/**'
+              - '.github/workflows/web.yml'
+
   web:
     name: "Web: lint, typecheck, tests"
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -51,6 +84,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install Node
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
         working-directory: ${{ runner.temp }}
         run: |
           curl -sSfL -o node.tar.xz \
@@ -60,22 +94,36 @@ jobs:
           tar -xJf node.tar.xz -C node --strip-components=1
           echo "$RUNNER_TEMP/node/bin" >> "$GITHUB_PATH"
       - name: Node version
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
         run: |
           node --version
           npm --version
       - name: npm ci
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Typecheck
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
         run: npx tsc --noEmit
       - name: ESLint
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
         run: npm run lint
       - name: Unit tests (Vitest)
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
         run: npx vitest run
       - name: Build
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
         run: npm run build
       - name: Install Chromium headless shell for Playwright
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
         run: |
           echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/ms-playwright" >> "$GITHUB_ENV"
           PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/ms-playwright" npx playwright install --only-shell chromium
       - name: Smoke tests (Playwright, against next start)
+        if: needs.changes.result != 'success' || needs.changes.outputs.web == 'true'
         run: npx playwright test
+      # Nothing the web app depends on changed: the check still reports, so
+      # it can be required without blocking every other pull request.
+      - name: No web change — build skipped
+        if: needs.changes.result == 'success' && needs.changes.outputs.web != 'true'
+        working-directory: ${{ runner.temp }}
+        run: echo "Nothing under web/ or in web.yml changed; the web build and tests are skipped."
