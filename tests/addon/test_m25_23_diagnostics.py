@@ -50,16 +50,24 @@ HANDLER = (
     "pcall ( seterrorhandler , function ( ... ) local stack = nil "
     'if type ( debugstack ) == "function" then '
     "local okStack , trace = pcall ( debugstack , 2 ) if okStack then stack = trace end end "
-    "queue ( ( ... ) , stack ) if previous then return previous ( ... ) end end )"
+    "pcall ( queue , ( ... ) , stack ) if previous then return previous ( ... ) end end )"
 )
-# What the handler calls: it cannot raise (the cuts go through pcall).
+# What the handler calls, through pcall: the secret test first, before any
+# cut or comparison touches the value.
 QUEUE = (
     "function queue ( message , stack ) if store . paused or ns . state [ ERRORS ] ~= store "
     "then return end local text , trace = nil , nil "
-    'if type ( message ) == "string" then local ok , cut = pcall ( string . sub , message , 1 , '
-    'MAX_MESSAGE + 1 ) if ok and type ( cut ) == "string" then text = cut end end '
-    'if type ( stack ) == "string" then local ok , cut = pcall ( string . sub , stack , 1 , '
-    'MAX_STACK + 1 ) if ok and type ( cut ) == "string" then trace = cut end end '
+    'if type ( issecretvalue ) == "function" then '
+    "local okMessage , hiddenMessage = pcall ( issecretvalue , message ) "
+    "local okStack , hiddenStack = pcall ( issecretvalue , stack ) "
+    "if not okMessage or hiddenMessage ~= false or not okStack or hiddenStack ~= false then "
+    "text = SECRET end end "
+    'if text == nil and type ( message ) == "string" then '
+    "local ok , cut = pcall ( string . sub , message , 1 , MAX_MESSAGE + 1 ) "
+    'if ok and type ( cut ) == "string" then text = cut end end '
+    'if text ~= SECRET and type ( stack ) == "string" then '
+    "local ok , cut = pcall ( string . sub , stack , 1 , MAX_STACK + 1 ) "
+    'if ok and type ( cut ) == "string" then trace = cut end end '
     "local now = time ( ) local last = pending [ # pending ] "
     "if last and last [ 1 ] == text and last [ 2 ] == trace then "
     "last [ 4 ] = last [ 4 ] + 1 last [ 5 ] = now "
@@ -67,16 +75,21 @@ QUEUE = (
     "else missed = missed + 1 end end"
 )
 HASHED = {
-    "install": "5fa3d5cc321cc3a0a8d8a4dc62ae1e6e4e6980adc6f54cc4e5feae5314c39530",
-    "keep": "3aeef9e6bb516f4933b8b774930c35c10520b6886e972c409f52651065a660d8",
+    "install": "ce4f3643113285ff16641733dd08b197dc8282fbfe2baaceb0566308bfec9725",
+    "keep": "5fc6abad9131d4416deebe461c23dfa5645480b228683b1f4f4e5a1147462740",
     "drain": "5a3ab3d38c6c55ee7e10318edb1c27e705ab2992c8e39f6db0553d171caa860a",
     "dropOldest": "f1efb20aac7f2eefdf2223ae775b06f3150710eeb661f20bb50a9326a33dd3c2",
-    "folderIn": "3ff963907a18bab9768391b8216adb2e2f4824d192b4e2cb0b4900c69412ba6d",
+    "folderIn": "46743a8e0fc35d2cfe1441fee8ee6a24852a91d93037f400bb6e675a8442bc98",
     "remember": "385399d03f81f29cbbc98f06b7da92344d7d7b0d1c416d36f40c3e1dad1b6679",
     "secret": "9cde226be0b2ed213234c9e4cca8c3eca512cd7bea8d7cdb60578c98dc35f537",  # gitleaks:allow
-    "sample": "c1825271b05d422ed63fe991251826b4dbb4ffca5c9e03b30e2ed45826909b1e",
+    "sample": "137516c115343e6b96aeb6dd022f2feb084b32d7ef6273a29b37e26695e5ce70",
     "trim": "544d81dd493cd44a3cc8cbda6d22989f2fa29876d839dfe2789abaf305d2be2b",
-    "arm": "67ba9bd619f346b061fb024a8f984caf6edd42ac68bef1bcef2a0b2b24a63284",
+    "arm": "72a1cf1a1eb6648ce3c15897fd3893a7d847e7ebeae3e977f076bcae54b53181",
+    "cutText": "52047238b4a026e7b3149aff84f90f61a5b66db8cc03e04e7738a65dd8f7fbd6",
+    "folderName": "38f18fa4eac0aa89bf3a5389efd5561f9ea6c532af693ea6d0225a8ecd3d8d44",
+    "cutSaved": "59fc0414f1ee13975ba8323928d022d094883be04f19f5239bd3bc8b88ba6769",
+    "savedFolderName": "e3eb31fd27df9317ec0e1c94c46a2502097f9b952445704c4e22ad9d769e9148",
+    "carried": "5e5a9d11555e37eceaf2b4522c60d2bdf66de7a1fe71c72d8f97625d2f46a75c",
 }
 BOUNDS = {
     "MAX_ERRORS": labaddon.ERROR_LIMIT,
@@ -129,11 +142,15 @@ def test_an_edited_handler_fails_its_pin_constructed(tmp_path: Path) -> None:
 def test_the_handler_always_hands_the_error_on_last() -> None:
     """`previous(...)` is the handler's last statement, with every argument;
     nothing between the stack and it can raise into the client (debugstack
-    through pcall, queue cannot raise)."""
+    and queue each through pcall), and queue tests for a secret before it
+    cuts or compares."""
     body = HANDLER
     assert body.endswith("if previous then return previous ( ... ) end end )")
     assert body.count("pcall ( debugstack , 2 )") == 1
+    assert body.count("pcall ( queue , ( ... ) , stack )") == 1
     assert "pcall ( string . sub" in QUEUE and "string . sub ( message" not in QUEUE
+    assert QUEUE.index("pcall ( issecretvalue , message )") < QUEUE.index("string . sub")
+    assert QUEUE.index("pcall ( issecretvalue , stack )") < QUEUE.index("last [ 1 ] == text")
 
 
 # ─── 2. a stub client ───────────────────────────────────────────────────────
@@ -144,6 +161,37 @@ MAX_STACK = BOUNDS["MAX_STACK"]
 MAX_MESSAGE = BOUNDS["MAX_MESSAGE"]
 MAX_PENDING = BOUNDS["MAX_PENDING"]
 NOT_TEXT = "(an error value that is not text)"
+EMPTY = "(empty message)"
+SECRET = object()  # Diagnostics.lua's SECRET marker
+
+
+def cut_text(text: str, limit: int) -> str:
+    """cutText, over the UTF-8 bytes Lua sees."""
+    data = text.encode("utf-8")
+    n = len(data)
+    if n > limit:
+        n = limit
+        i = limit
+        while i > 0 and i > limit - 4:
+            b = data[i - 1]
+            if b < 128:
+                break
+            if b >= 192:
+                need = 4 if b >= 240 else (3 if b >= 224 else 2)
+                if limit - i + 1 < need:
+                    n = i - 1
+                break
+            i -= 1
+    return data[:n].decode("utf-8")
+
+
+def folder_name(name: object) -> str | None:
+    """folderName: printable folder names only, cut on a character boundary."""
+    if not isinstance(name, str) or name == "":
+        return None
+    if any(ord(c) < 32 or c in "/\\:\x7f" or 0x80 <= ord(c) <= 0x9F for c in name):
+        return None
+    return cut_text(name, BOUNDS["MAX_ADDON_NAME"])
 
 
 @dataclass
@@ -180,10 +228,14 @@ class Errors:
     def queue(self, message: object, stack: object) -> None:
         if self.paused or self.switched_off:
             return
-        text = message[: MAX_MESSAGE + 1] if isinstance(message, str) else None
-        if isinstance(message, Secret):
-            text = message  # string.sub of a secret is secret
-        trace = stack[: MAX_STACK + 1] if isinstance(stack, str) else None
+        text: object = None
+        trace = None
+        if self.secret(message) or self.secret(stack):
+            text = SECRET  # tested first; nothing else touches it
+        elif isinstance(message, str):
+            text = message[: MAX_MESSAGE + 1]
+        if text is not SECRET and isinstance(stack, str):
+            trace = stack[: MAX_STACK + 1]
         last = self.pending[-1] if self.pending else None
         if last and last[0] == text and last[1] == trace:
             last[3] = int(str(last[3])) + 1
@@ -215,12 +267,16 @@ class Errors:
 
     def keep(self, message: object, stack: object, first: int, last: int, count: int) -> None:
         self.store["seen"] = int(str(self.store["seen"])) + count
-        if self.secret(message) or self.secret(stack):
+        if message is SECRET or self.secret(message) or self.secret(stack):
             self.store["secret"] = int(str(self.store.get("secret") or 0)) + count
             return
-        text = message[:MAX_MESSAGE] if isinstance(message, str) else NOT_TEXT
-        trace = stack[:MAX_STACK] if isinstance(stack, str) else None
-        clipped = (isinstance(message, str) and len(message) > MAX_MESSAGE) or (
+        text = NOT_TEXT
+        if message == "":
+            text = EMPTY
+        elif isinstance(message, str):
+            text = cut_text(message, MAX_MESSAGE)
+        trace = cut_text(stack, MAX_STACK) if isinstance(stack, str) and stack else None
+        clipped = (isinstance(message, str) and len(message.encode()) > MAX_MESSAGE) or (
             isinstance(stack, str) and len(stack) > MAX_STACK
         )
         known = self.by_message.get(text, {}).get(trace or "")
@@ -339,6 +395,52 @@ def test_a_value_that_is_not_text_is_kept_under_a_fixed_message() -> None:
     assert [x["message"] for x in e.kept] == [NOT_TEXT]
 
 
+def test_a_secret_stack_is_counted_and_not_kept() -> None:
+    e = Errors()
+    e.handler("plain", stack=Secret("hidden"))
+    e.drain()
+    assert e.kept == [] and e.store["secret"] == 1
+
+
+def test_an_empty_message_and_stack_are_kept_readably() -> None:
+    e = Errors()
+    e.handler("", stack="")
+    e.drain()
+    assert [(x["message"], x["stack"]) for x in e.kept] == [(EMPTY, None)]
+
+
+def test_cuts_never_split_a_character() -> None:
+    # A three-byte character straddling the limit is left out whole.
+    assert cut_text("ab€", 4) == "ab"
+    assert cut_text("ab€", 5) == "ab€"
+    assert cut_text("é" * 40, 64) == "é" * 32
+    assert cut_text("a" * 70, 64) == "a" * 64
+    e = Errors()
+    e.handler("x" * (MAX_MESSAGE - 1) + "€", stack=None)
+    e.drain()
+    assert e.kept[0]["message"] == "x" * (MAX_MESSAGE - 1) and e.kept[0]["clipped"]
+
+
+def test_folder_names_are_printable_and_cut_whole() -> None:
+    assert folder_name("WeakAuras") == "WeakAuras"
+    assert folder_name("Bad\x07Name") is None
+    assert folder_name("Next\x85Line") is None  # U+0085, a C1 control
+    assert folder_name("") is None
+    assert folder_name("é" * 40) == "é" * 32
+    flow = _flow(DIAG)
+    body = g._body(flow, "folderName")
+    assert 'string . find ( name , "[%c/\\:]" )' in body
+    assert 'string . find ( name , "\u00c2[\x80-\x9f]" )' in body
+    # The carries clean what an older build saved the same way.
+    assert (
+        g._body(flow, "savedFolderName")
+        .replace("savedFolderName", "folderName")
+        .replace("cutSaved", "cutText")
+        == body
+    )
+    assert g._body(flow, "cutSaved").replace("cutSaved", "cutText") == g._body(flow, "cutText")
+
+
 # ─── 3. static rules ────────────────────────────────────────────────────────
 
 
@@ -356,7 +458,10 @@ def test_the_sampler_reads_only_out_of_combat_and_sets_nothing() -> None:
     assert '"scriptProfile"' in g._body(flow, "profiling")
 
 
-def test_the_handler_is_set_only_by_the_errors_gather() -> None:
+def test_the_handler_is_set_at_addon_loaded_by_the_errors_carry() -> None:
+    """The carry sets it, after reading `paused`, and returns the live record
+    whether or not anything was saved; the gather sets it only after
+    `/wowlab errors on` (install does nothing once installed)."""
     flow = _flow(DIAG)
     t = flow.tokens
     calls = [
@@ -364,14 +469,84 @@ def test_the_handler_is_set_only_by_the_errors_gather() -> None:
         for i, x in enumerate(t)
         if x.text == "install" and t[i + 1].text == "(" and t[i - 1].text != "function"
     ]
-    # The errors spec's gather literal (the only one in the file that calls it).
-    assert calls == ["gather"], calls
-    spec = g._render(t)
-    errors_spec = spec[spec.index("ns . Section ( { key = ERRORS") :]
-    errors_spec = errors_spec[: errors_spec.index("ns . Section (", 5)]
+    assert sorted(calls) == ["carry", "carry", "gather"], calls
+    rendered = g._render(t)
+    spec = rendered[rendered.index("ns . Section ( { key = ERRORS") :]
+    spec = spec[: spec.index("ns . Section (", 5)]
     assert (
-        "gather = function ( ) install ( ) stillSet ( ) drain ( ) return store end" in errors_spec
+        'if type ( r ) ~= "table" or type ( r . absent ) ~= "nil" then install ( ) return store end'
+        in spec
     )
+    assert spec.index("if r . paused == true then store . paused = true end") < spec.rindex(
+        "install ( ) return store end , gather"
+    )
+    assert "gather = function ( ) install ( ) stillSet ( ) drain ( ) return store end" in spec
+    assert g._body(flow, "install").startswith(
+        "function install ( ) if installed or store . paused then return end installed = true"
+    )
+
+
+def test_a_refused_handler_is_said_plainly() -> None:
+    rendered = g._render(_flow(DIAG).tokens)
+    assert (
+        'local REFUSED = "another addon (BugGrabber, if installed) keeps the error handler; '
+        'WowLab records no " .. "errors this session; that addon still shows them."'
+    ) in rendered
+    assert 'store . handler = "refused" previous = nil ns . Say ( REFUSED )' in rendered
+    assert rendered.count('if store . handler == "refused" then ns . Say ( REFUSED ) end') == 2
+
+
+def test_the_cost_is_said_when_sampling_is_turned_on() -> None:
+    flow = _flow(DIAG)
+    rendered = g._render(flow.tokens)
+    assert (
+        'scriptProfile on, which " .. "costs frame rate while on; turn it off with /console scriptProfile 0 and a /reload.'
+        in rendered
+    )
+    assert "each memory sample may cause a brief stutter" in rendered
+    assert "ns . Say ( COST )" in g._body(flow, "ns.ResourcesCommand")
+
+
+def test_a_timer_dropped_in_combat_does_not_stop_sampling() -> None:
+    """arm asks again once SAMPLE_SECONDS have passed since the last ask (a
+    timer that ended in combat was dropped); a timer that ends before its
+    time is an older one and is ignored."""
+    flow = _flow(DIAG)
+    arm = g._body(flow, "arm")
+    assert "if armedAt and now and now < armedAt + SAMPLE_SECONDS then return end" in arm
+    rendered = g._render(flow.tokens)
+    assert (
+        "if not armedAt or not now or now < armedAt + SAMPLE_SECONDS - 1 then return usage end "
+        "armedAt = nil sample ( ) end arm ( )"
+    ) in rendered
+
+
+def test_core_s_logout_write_runs_before_the_errors_logout_drain() -> None:
+    """The logout save depends on the handler order: Core.lua's own
+    PLAYER_LOGOUT handler is registered when Core.lua loads (it is the TOC's
+    first file), every section's at ADDON_LOADED through `listen`, and the
+    dispatcher calls an event's handlers in the order they were added. So
+    `ns.Write` puts the errors record into WowLabCharDB first and the
+    section's drain adds to that same table after."""
+    toc = (g.ADDON / "WowLab.toc").read_text(encoding="utf-8").splitlines()
+    files = [line for line in toc if line.endswith(".lua")]
+    assert files[0] == "Core.lua" and files.index("Diagnostics.lua") > 0
+    core = _flow(CORE)
+    rendered = g._render(core.tokens)
+    assert 'ns . On ( "PLAYER_LOGOUT" , function ( )' in rendered
+    [at] = [
+        i
+        for i, x in enumerate(core.tokens)
+        if x.text == "PLAYER_LOGOUT" and core.tokens[i - 2].text == "On"
+    ]
+    assert core.label_at(at) == g._TOP  # registered as Core.lua loads
+    assert "list [ # list + 1 ] = fn" in g._body(core, "ns.On")
+    assert "for _ , fn in ipairs ( list ) do fn ( event , ... ) end" in rendered
+    assert "if not section . off then listen ( section ) end" in g._body(
+        core, 'ns.On("ADDON_LOADED")'
+    )
+    spec = g._render(_flow(DIAG).tokens)
+    assert 'events = { "PLAYER_ENTERING_WORLD" , "PLAYER_REGEN_ENABLED" , "PLAYER_LOGOUT" }' in spec
 
 
 def test_core_hands_the_two_commands_on() -> None:

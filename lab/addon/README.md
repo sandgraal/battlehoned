@@ -99,9 +99,9 @@ WowLabCharDB = {
                 state_from = "IsLoggingCombat"|"LoggingCombat", advanced_from = "IsLoggingCombat"|"setting",  -- M21-11
                 dormant?, refused_in_combat? } | { absent },  -- absent only when switched off with /wowlab skip
   -- schema 5 (M25-23, ADR-0047), addon errors (on by default) and resource use (off by default):
-  errors = { handler = "chained"|"refused"|"replaced"|"missing"|"not set", paused?, seen, dropped, missed?, secret?,
+  errors = { handler = "chained"|"refused"|"replaced"|"missing"|"not set", paused?, cleared?, seen, dropped, missed?, secret?,
              list = { { message, stack?, addon?, count, first_seen, last_seen, clipped? } } } | { absent },
-  resources = { on, cpu = "on"|"off"?, carried?, dormant?, sampled_at = { <time()>, ... },
+  resources = { on, cpu = "on"|"off"?, cpu_absent?, carried?, dormant?, sampled_at = { <time()>, ... },
                 addons = { { name, kib = { <n>, ... }, cpu_ms = { <n>, ... }? } } } | { absent },
 }
 probes = { { api, present, calls, errors, answered, secret } }  -- one per API the section asks, in a fixed order, then issecretvalue, C_Secrets, canaccessvalue
@@ -795,49 +795,74 @@ at login, an instance and an idle; a switch in combat; and how many files
 switch, both in `WowLabCharDB` and still schema 5 (an older file simply has
 neither; the Lab reads it as before):
 
-- **`errors`, on by default.** On entering the world the addon reads the
-  client's error handler (`geterrorhandler`) and sets its own
-  (`seterrorhandler`), once a session. Its handler takes the stack
-  (`debugstack(2)`), queues the error, and then always calls the handler it
-  replaced with the same arguments, so BugSack or the game's own error
-  window still sees every error. The queueing cannot raise (its cuts run
-  through `pcall`), so wowlab's own code never hides an error. The queue
-  (at most 100 entries, a repeat of the last one only counted; more are
-  counted in `missed`) is read at each loading screen, at the end of each
-  fight, on the first recording pass, on `/wowlab save` and at logout: then
-  each error is kept once per distinct message and stack, with a `count`,
-  `first_seen` and `last_seen` (`time()`), and `addon`, the folder the
-  message (or else the stack) names as `AddOns/<folder>/`. Bounds: at most
-  200 entries (the one seen longest ago is dropped first, counted in
-  `dropped`), a message cut at 2048 bytes and a stack at 4096 (`clipped`).
-  Errors are queued in combat too: the handler reads only the error itself,
-  the stack and `time()`. An error that is a secret value, or that
-  `issecretvalue` cannot test, is counted in `secret` and not kept. The list
-  is kept across sessions. `handler` says what setting it did this session:
-  `chained`, `refused` (another addon keeps the handler to itself; BugGrabber
-  is believed to replace `seterrorhandler` **[verify]**), `replaced`
-  (another addon set its own later), `missing`, or `not set` (paused).
-  `/wowlab errors off` stops keeping errors at once (`paused`, saved),
-  `/wowlab errors on` starts again (the handler is set at the next loading
-  screen or end of a fight if it was not), `/wowlab errors clear` forgets
-  them, `/wowlab errors` says what it holds. `/wowlab skip errors` drops the
-  record; a handler already set then only hands each error on, since one
-  another addon chained after it cannot be taken back.
+- **`errors`, on by default.** At WowLab's own `ADDON_LOADED` the
+  section's carry reads the saved record and, unless it is paused, reads
+  the client's error handler (`geterrorhandler`) and sets its own
+  (`seterrorhandler`), once a session. So errors raised while addons that
+  load after WowLab are loading are seen; those raised while addons that
+  load before it are loading are not. Its handler takes the stack
+  (`debugstack(2)`), queues the error through `pcall`, and then always
+  calls the handler it replaced with the same arguments, so BugSack or the
+  game's own error window still sees every error and nothing in wowlab can
+  stop that call. The queue tests the message and the stack with
+  `issecretvalue` before anything else touches them; a secret or
+  untestable one is queued as a marker and counted in `secret`, never kept.
+  The queue (at most 100 entries, a repeat of the last one only counted;
+  more are counted in `missed`) is read at each loading screen, at the end
+  of each fight, on the first recording pass, on `/wowlab save` and at
+  logout (the section's own `PLAYER_LOGOUT` handler, after Core.lua's
+  write, into the same table). Then each error is kept once per distinct
+  message and stack, with a `count`, `first_seen` and `last_seen`
+  (`time()`), and `addon`, the folder the message (or else the stack)
+  names as `AddOns/<folder>/`, kept only when it is printable (no control
+  byte, no C1 control, no slash or colon). Bounds: at most 200 entries (the
+  one seen longest ago is dropped first, counted in `dropped`), a message
+  cut at 2048 bytes, a stack at 4096 and a folder name at 64, each on a
+  UTF-8 character boundary (`clipped`). An empty message is kept as
+  `(empty message)` and an empty stack as none; an entry an older build
+  saved otherwise is cleaned the same way when it is carried. Errors are
+  queued in combat too: the handler reads only the error itself,
+  `issecretvalue`, the stack and `time()`, and no game state. The list is
+  kept across sessions. `handler` says what setting it did this session:
+  `chained`, `refused`, `replaced` (another addon set its own later),
+  `missing`, or `not set` (paused). When refused, WowLab says in chat, in
+  `/wowlab errors` and on the Addons page: "another addon (BugGrabber, if
+  installed) keeps the error handler; WowLab records no errors this
+  session; that addon still shows them". `/wowlab errors off` stops keeping
+  errors at once (`paused`, saved), `/wowlab errors on` starts again (the
+  handler is set at the next loading screen or end of a fight if it was
+  not), `/wowlab errors clear` forgets them, `/wowlab errors` says what it
+  holds. `/wowlab skip errors` drops the record; a handler already set then
+  only hands each error on, since one another addon chained after it
+  cannot be taken back.
 - **`resources`, off by default.** `/wowlab resources on` turns it on
   (saved); then, at most once every 60 s and out of combat only, the addon
   calls `UpdateAddOnMemoryUsage` and records each loaded addon's
   `GetAddOnMemoryUsage` (KiB, rounded), and where the `scriptProfile`
   setting is already `"1"`, `UpdateAddOnCPUUsage` and `GetAddOnCPUUsage`
   (milliseconds since the UI loaded). The addon never turns `scriptProfile`
-  on. Kept: the last 60 sample times of the session (`sampled_at`) and, per
-  addon (at most 200), its values aligned to the end of that list. A
-  session's first sample replaces what the last session kept (`carried`
-  until then). `/wowlab resources off` stops sampling; `/wowlab resources`
-  says its state.
-- Nothing else is read: no chat, no other player. That `debugstack(2)` is
-  the erroring code's frame, that `GetAddOnCPUUsage` answers with profiling
-  on, and how the client's own handler behaves when wowlab's sits before it
-  are **[verify]** until the owner's run (M25-O1).
+  on, and reads it once a session, at the first sample (`cpu`: `on`, `off`,
+  or left out when not known; a change takes a `/reload`); with it on and
+  no `GetAddOnCPUUsage`, `cpu_absent` says so. What it costs, said in chat
+  when it is turned on and on the Addons page: each memory sample may
+  cause a brief stutter **[verify]**, and `scriptProfile` costs frame rate
+  while on; turn it off with `/console scriptProfile 0` and a `/reload`
+  **[verify]**. Kept: the last 60 sample times of the session
+  (`sampled_at`) and, per addon (at most 200, by its name as kept: cut at
+  64 bytes and printable only), its values aligned to the end of that list.
+  A session's first sample replaces what the last session kept (`carried`
+  until then). A sample timer that ends in combat is dropped; the next end
+  of combat or loading screen asks for a new one once its time has passed,
+  and an older timer that ends early is ignored. `/wowlab resources off`
+  stops sampling; `/wowlab resources` says its state.
+- Nothing else is read: no chat, no other player (an addon's own error
+  text can hold whatever that addon put in it). **[verify]** until the
+  owner's run (M25-O1): that `debugstack(2)` is the erroring code's frame;
+  that the handler before wowlab's, called from it, sees a stack and locals
+  one frame off (BugSack's locals view, the default error window's
+  stack); that BugGrabber refuses `seterrorhandler` (if so, its callback
+  `BugGrabber_BugGrabbed` could feed WowLab in a later ticket); that
+  `GetAddOnCPUUsage` answers with profiling on; and the two costs above.
 
 ### The crew book
 
@@ -1528,8 +1553,8 @@ on from one, fails the test until someone lists it on purpose.
 | `IsInInstance` | combatlog: its first return, `true` in an instance, `false` in the open world; its second, the instance's kind: `pvp` (a battleground) and `arena` (an arena) turn the log on, any other kind (`party`, `raid`, ...) off (M22-15) | [verify] | yes |
 | `C_CVar.GetCVar` | combatlog: `advancedCombatLogging`, `"1"` or `"0"`, read after a switch on when `C_ChatInfo.IsLoggingCombat` gives no advanced flag (M21-11; `advanced_from = "setting"`); resources (M25-23): `scriptProfile`, `"1"` or `"0"`, at a session's first sample; never set | [verify] | yes |
 | `C_ChatInfo.IsLoggingCombat` | combatlog (M21-11): its first return, whether the combat log is on, read before `LoggingCombat()` (`state_from = "IsLoggingCombat"`); its second, Advanced Combat Logging, read after a switch on before the setting (`advanced_from = "IsLoggingCombat"`); the documented way to read both (71037 API documentation) | [verify] | yes |
-| `geterrorhandler` | errors: the handler in place, read once a session before wowlab's is set (and called after it), and read again at each gather to see whether wowlab's is still the one set (`handler`) | [verify] | yes |
-| `seterrorhandler` | errors: sets wowlab's handler once a session, at `ADDON_LOADED`, unless the record is paused; the handler it replaced is always called after it with the same arguments | [verify] | yes |
+| `geterrorhandler` | errors: the handler in place, read once a session at WowLab's `ADDON_LOADED` before wowlab's is set (and called after it), and read again at each gather to see whether wowlab's is still the one set (`handler`) | [verify] | yes |
+| `seterrorhandler` | errors: sets wowlab's handler once a session, at WowLab's `ADDON_LOADED` (the section's carry), unless the record is paused (then at the next gather after `/wowlab errors on`); the handler it replaced is always called after it with the same arguments | [verify] | yes |
 | `debugstack` | errors: called from wowlab's handler as `debugstack(2)`, the stack where the error was raised; cut at 4096 bytes. That level 2 is the erroring code's frame is [verify] | [verify] | yes |
 | `C_AddOns.GetNumAddOns` | resources: how many addons to walk (at most 400) | [verify] | yes |
 | `C_AddOns.GetAddOnInfo` | resources: its first return, the addon's folder name | [verify] | yes |

@@ -47,9 +47,15 @@ ERRORS_WHERE = (
 )
 ERRORS_NOTES = [ERRORS_WHAT, ERRORS_SWITCH, ERRORS_WHERE]
 
+NO_FOLDER = "No addon folder named in the message or stack"
+REFUSED = (
+    "another addon (BugGrabber, if installed) keeps the error handler; WowLab records no "
+    "errors this session; that addon still shows them"
+)
+
 _HANDLER_WORDS = {
     "chained": "set",
-    "refused": "refused: another addon keeps the error handler to itself",
+    "refused": REFUSED,
     "replaced": "replaced later by another addon's",
     "missing": "not available in this game",
     "not set": "not set (paused)",
@@ -97,7 +103,9 @@ def addons_errors(
         total = sum(g.count for g in summary.groups)
         _say(f"{_plural(total, 'error')} kept, from {_plural(len(summary.groups), 'source')}:")
         for group in summary.groups:
-            name = group.addon or "the game's own code (no addon named)"
+            name = group.addon or NO_FOLDER
+            if group.interface:
+                name += " (the game's own interface)"
             _say(f"  {name}: {_plural(group.count, 'time')}")
             for error in group.errors:
                 where = f"{error.file}:{error.line}" if error.file else "no file named"
@@ -107,7 +115,11 @@ def addons_errors(
                 )
     for record in summary.records:
         if record.state == "kept" and record.handler and record.handler != "chained":
-            _say(f"  {record.character}: the error handler was {_HANDLER_WORDS[record.handler]}")
+            words = _HANDLER_WORDS[record.handler]
+            if record.handler == "refused":
+                _say(f"  {record.character}: {words}.")
+            else:
+                _say(f"  {record.character}: the error handler was {words}.")
     _say_notes(ERRORS_NOTES, notes_out, caveat)
 
 
@@ -147,8 +159,10 @@ USAGE_WHAT = (
 )
 USAGE_CPU = (
     "CPU time is sampled only when the game's scriptProfile setting is on, which WowLab never "
-    "turns on: type /console scriptProfile 1 and then /reload. It makes every addon run "
-    "slower while it is on; /console scriptProfile 0 and /reload turn it off."
+    "turns on: type /console scriptProfile 1 and then /reload. WowLab reads the setting once a "
+    "session, at its first sample. scriptProfile costs frame rate while on; turn it off with "
+    "/console scriptProfile 0 and a /reload. Each memory sample may cause a brief stutter "
+    "(not yet confirmed)."
 )
 USAGE_NOTES = [USAGE_WHAT, USAGE_CPU]
 
@@ -195,6 +209,10 @@ def addons_usage(
             if row.cpu_ms_per_minute is not None:
                 bits.append(f"CPU {row.cpu_ms_per_minute} ms a minute")
             _say(", ".join(bits))
-        if usage.cpu != "on":
+        if usage.cpu == "on" and usage.cpu_absent:
+            caveat = "CPU was not sampled: this game gives addons no CPU figures."
+        elif usage.cpu == "off":
             caveat = "CPU was not sampled: the game's scriptProfile setting was off."
+        elif usage.cpu is None:
+            caveat = "Whether CPU could be sampled is not known: the setting could not be read."
     _say_notes(USAGE_NOTES, notes_out, caveat)

@@ -5,27 +5,35 @@
 -- errors` drops it): every Lua error the client's error handler sees, kept as
 -- its message, its stack, the addon folder the message (or else the stack)
 -- names, a count, and the time() it was first and last seen. The handler is
--- chained: wowlab's is set with seterrorhandler at ADDON_LOADED, and the one
--- it replaced (the default UI's, or BugSack's) is always called after it with
--- the same arguments, so every other handler still sees every error. What
--- wowlab does with an error runs through pcall, so a failure in it never
--- hides the original error. An addon that keeps the handler to itself
--- (BugGrabber is believed to replace seterrorhandler [verify]) leaves
--- `handler = "refused"`; one that sets its own later leaves "replaced" at the
--- next gather. Bounded so the file cannot balloon: one entry per distinct
--- message and stack (a repeat only counts), at most MAX_ERRORS entries (the
--- one seen longest ago is dropped first, counted in `dropped`), a message
--- cut at MAX_MESSAGE bytes and a stack at MAX_STACK. Kept across sessions
--- until `/wowlab errors clear`. An error is recorded in combat too: the
--- handler reads only the error itself, debugstack and time(), and calls no
--- other client function. An error value that is secret, or that cannot be
--- tested, is counted in `secret` and not kept.
+-- set at WowLab's own ADDON_LOADED (from the section's carry, unless the
+-- saved record is paused), so errors raised while addons that load after
+-- WowLab are loading are seen; those raised while addons that load before it
+-- are loading are not. It is chained: the handler it replaced (the default
+-- UI's, or another addon's) is always called after it with the same
+-- arguments, and what wowlab does with an error runs through pcall, so a
+-- failure in it never hides the original error. An addon that keeps the
+-- handler to itself (BugGrabber, BugSack's half, is believed to replace
+-- seterrorhandler [verify]) leaves `handler = "refused"`: WowLab then says in
+-- chat that it records no errors this session and that addon still shows
+-- them. One that sets its own later leaves "replaced" at the next gather.
+-- Bounded so the file cannot balloon: one entry per distinct message and
+-- stack (a repeat only counts), at most MAX_ERRORS entries (the one seen
+-- longest ago is dropped first, counted in `dropped`), a message cut at
+-- MAX_MESSAGE bytes, a stack at MAX_STACK and an addon folder name at
+-- MAX_ADDON_NAME, each on a UTF-8 character boundary. Kept across sessions
+-- until `/wowlab errors clear`. An error is queued in combat too: the handler
+-- reads only the error itself, issecretvalue, debugstack and time(), and no
+-- game state. An error value that is secret, or that cannot be tested, is
+-- counted in `secret` and not kept; an empty one is kept as EMPTY_MESSAGE.
 --
 -- `resources` (off by default; `/wowlab resources on`): per-addon memory
 -- (GetAddOnMemoryUsage, KiB) and, only where the scriptProfile setting is
 -- already "1", CPU (GetAddOnCPUUsage, milliseconds since the UI loaded),
 -- sampled at most once every SAMPLE_SECONDS seconds, out of combat only, for
--- loaded addons. The addon never turns scriptProfile on. History: the last
+-- loaded addons. The addon never turns scriptProfile on, and reads it once a
+-- session, at the first sample (a change takes a /reload). Its cost, said in
+-- chat: scriptProfile costs frame rate while it is on, and each memory
+-- sample may cause a brief stutter [verify]. History: the last
 -- MAX_SAMPLES samples of this session (`sampled_at`), each addon's values
 -- aligned to the end of that list (an addon loaded later has a shorter
 -- list), at most MAX_ADDONS addons. A session's first sample replaces what
@@ -44,6 +52,8 @@ local MAX_ERRORS = 200
 local MAX_STACK = 4096
 local MAX_MESSAGE = 2048
 local MAX_ADDON_NAME = 64
+-- What `keep` stores for an error whose message is the empty string.
+local EMPTY_MESSAGE = "(empty message)"
 
 -- Resources' bounds (ADR-0047: at most once a minute, at most 60 samples).
 local SAMPLE_SECONDS = 60
@@ -71,6 +81,91 @@ local installed = false
 local MAX_PENDING = 100
 local pending = {}
 local missed = 0
+-- What `queue` queues in place of an error that is secret or untestable:
+-- compared by identity only, never stored, and counted as `secret`.
+local SECRET = {}
+
+-- `text` cut to at most `limit` bytes on a UTF-8 character boundary: a
+-- lead byte whose sequence the cut would split is left out with it.
+-- For what the session sees (keep, folderIn, the sampler).
+local function cutText(text, limit)
+    local n = #text
+    if n > limit then
+        n = limit
+        local i = limit
+        while i > 0 and i > limit - 4 do
+            local b = string.byte(text, i)
+            if b < 128 then
+                break
+            end
+            if b >= 192 then
+                local need = b >= 240 and 4 or (b >= 224 and 3 or 2)
+                if limit - i + 1 < need then
+                    n = i - 1
+                end
+                break
+            end
+            i = i - 1
+        end
+    end
+    return string.sub(text, 1, n)
+end
+
+-- An addon folder name as kept: printable only (no control byte, no C1
+-- control as UTF-8, no slash or colon), cut on a character boundary; nil
+-- when it is anything else or empty.
+-- For what the session sees (keep, folderIn, the sampler).
+local function folderName(name)
+    if type(name) ~= "string" or name == "" then
+        return nil
+    end
+    if string.find(name, "[%c/\\:]") or string.find(name, "\194[\128-\159]") then
+        return nil
+    end
+    return cutText(name, MAX_ADDON_NAME)
+end
+
+-- `text` cut to at most `limit` bytes on a UTF-8 character boundary: a
+-- lead byte whose sequence the cut would split is left out with it.
+-- The same for what the saved file holds (the carries); a copy, so a value
+-- the client passed never reaches the carries' code.
+local function cutSaved(text, limit)
+    local n = #text
+    if n > limit then
+        n = limit
+        local i = limit
+        while i > 0 and i > limit - 4 do
+            local b = string.byte(text, i)
+            if b < 128 then
+                break
+            end
+            if b >= 192 then
+                local need = b >= 240 and 4 or (b >= 224 and 3 or 2)
+                if limit - i + 1 < need then
+                    n = i - 1
+                end
+                break
+            end
+            i = i - 1
+        end
+    end
+    return string.sub(text, 1, n)
+end
+
+-- An addon folder name as kept: printable only (no control byte, no C1
+-- control as UTF-8, no slash or colon), cut on a character boundary; nil
+-- when it is anything else or empty.
+-- The same for what the saved file holds (the carries); a copy, so a value
+-- the client passed never reaches the carries' code.
+local function savedFolderName(name)
+    if type(name) ~= "string" or name == "" then
+        return nil
+    end
+    if string.find(name, "[%c/\\:]") or string.find(name, "\194[\128-\159]") then
+        return nil
+    end
+    return cutSaved(name, MAX_ADDON_NAME)
+end
 
 local function secret(value)
     if type(issecretvalue) ~= "function" then
@@ -87,10 +182,7 @@ local function folderIn(text)
         return nil
     end
     local folder = string.match(text, "[Aa][Dd][Dd][Oo][Nn][Ss][/\\]([^/\\:%s]+)[/\\]")
-    if type(folder) ~= "string" then
-        return nil
-    end
-    return string.sub(folder, 1, MAX_ADDON_NAME)
+    return folderName(folder)
 end
 
 local function remember(entry)
@@ -129,17 +221,19 @@ local function keep(message, stack, first, last, count)
         return
     end
     store.seen = math.floor(store.seen + count)
-    if secret(message) or secret(stack) then
+    if message == SECRET or secret(message) or secret(stack) then
         store.secret = math.floor((type(store.secret) == "number" and store.secret or 0) + count)
         return
     end
     local text = "(an error value that is not text)"
-    if type(message) == "string" then
-        text = string.sub(message, 1, MAX_MESSAGE)
+    if message == "" then
+        text = EMPTY_MESSAGE
+    elseif type(message) == "string" then
+        text = cutText(message, MAX_MESSAGE)
     end
     local trace = nil
-    if type(stack) == "string" then
-        trace = string.sub(stack, 1, MAX_STACK)
+    if type(stack) == "string" and stack ~= "" then
+        trace = cutText(stack, MAX_STACK)
     end
     local clipped = (type(message) == "string" and #message > MAX_MESSAGE)
         or (type(stack) == "string" and #stack > MAX_STACK)
@@ -196,25 +290,33 @@ local function drain()
     end
 end
 
--- Queues one error for the gather, outside every section. It cannot raise
--- (the cuts run through pcall, the rest is a table and a count), so the
--- handler below calls it directly and a failure here never hides the error. What is
--- queued is a cut copy of the message and the stack, never the values the
--- client passed (an error may be a table); a repeat of the last queued error is only counted.
--- Nothing is queued once the section is switched off (Core.lua then forgets
--- the record) or paused.
+-- Queues one error for the gather, outside every section; the handler calls
+-- it through pcall, so a failure here never hides the error. A secret or
+-- untestable message or stack is tested before anything else touches it and
+-- queued as SECRET. Otherwise what is queued is a cut copy of the message
+-- and the stack, never the values the client passed (an error may be a
+-- table); a repeat of the last queued error is only counted. Nothing is
+-- queued once the section is switched off (Core.lua then forgets the record)
+-- or paused.
 local function queue(message, stack)
     if store.paused or ns.state[ERRORS] ~= store then
         return
     end
     local text, trace = nil, nil
-    if type(message) == "string" then
+    if type(issecretvalue) == "function" then
+        local okMessage, hiddenMessage = pcall(issecretvalue, message)
+        local okStack, hiddenStack = pcall(issecretvalue, stack)
+        if not okMessage or hiddenMessage ~= false or not okStack or hiddenStack ~= false then
+            text = SECRET
+        end
+    end
+    if text == nil and type(message) == "string" then
         local ok, cut = pcall(string.sub, message, 1, MAX_MESSAGE + 1)
         if ok and type(cut) == "string" then
             text = cut
         end
     end
-    if type(stack) == "string" then
+    if text ~= SECRET and type(stack) == "string" then
         local ok, cut = pcall(string.sub, stack, 1, MAX_STACK + 1)
         if ok and type(cut) == "string" then
             trace = cut
@@ -232,11 +334,17 @@ local function queue(message, stack)
     end
 end
 
+-- What WowLab says when another addon keeps the error handler to itself.
+local REFUSED = "another addon (BugGrabber, if installed) keeps the error handler; WowLab records no "
+    .. "errors this session; that addon still shows them."
+
 -- Sets the handler once a session, chained to the one in place. The handler
 -- is written here, where it is handed to the client. It runs outside every
 -- section, so it does as little as it can: it takes the stack, queues the
--- error, and always hands it, unchanged, to the handler it
--- replaced. The queue is read by the section's gather.
+-- error through pcall, and always hands it, unchanged, to the handler it
+-- replaced. The queue is read by the section's gather. Called from the
+-- section's carry, at WowLab's ADDON_LOADED, and from its gather, after
+-- `/wowlab errors on`.
 local function install()
     if installed or store.paused then
         return
@@ -260,7 +368,7 @@ local function install()
                 stack = trace
             end
         end
-        queue((...), stack)
+        pcall(queue, (...), stack)
         if previous then
             return previous(...)
         end
@@ -272,6 +380,7 @@ local function install()
     else
         store.handler = "refused"
         previous = nil
+        ns.Say(REFUSED)
     end
 end
 
@@ -286,27 +395,27 @@ local function stillSet()
     end
 end
 
--- One saved entry, rebuilt from checked values and the bounds, or nil.
+-- One saved entry, rebuilt from checked values and the bounds, or nil: an
+-- entry an older build saved with an empty message, a name with a control
+-- byte, or a cut through a character is cleaned the same way `keep` would.
 local function carried(entry)
     if type(entry) ~= "table" or type(entry.message) ~= "string" then
         return nil
     end
     local out = { count = 1 }
-    local message = string.sub(entry.message, 1, MAX_MESSAGE)
+    local message = entry.message == "" and EMPTY_MESSAGE or cutSaved(entry.message, MAX_MESSAGE)
     if type(message) == "string" then
         out.message = message
     end
-    if type(entry.stack) == "string" then
-        local stack = string.sub(entry.stack, 1, MAX_STACK)
+    if type(entry.stack) == "string" and entry.stack ~= "" then
+        local stack = cutSaved(entry.stack, MAX_STACK)
         if type(stack) == "string" then
             out.stack = stack
         end
     end
-    if type(entry.addon) == "string" then
-        local addon = string.sub(entry.addon, 1, MAX_ADDON_NAME)
-        if type(addon) == "string" then
-            out.addon = addon
-        end
+    local addon = savedFolderName(entry.addon)
+    if type(addon) == "string" then
+        out.addon = addon
     end
     if type(entry.count) == "number" and entry.count >= 1 then
         out.count = entry.count
@@ -326,20 +435,23 @@ end
 ns.Section({
     key = ERRORS,
     path = { ERRORS },
-    -- Set on entering the world (on the event itself: the handler must be in
-    -- place early, and setting it reads nothing of the game); the queue is
+    -- The handler is set by the carry, at WowLab's ADDON_LOADED; the queue is
     -- read at each loading screen, at the end of each fight, on the first
-    -- pass, on `/wowlab save`, and at logout.
+    -- pass, on `/wowlab save`, and at logout (after Core.lua's own logout
+    -- write, into the same table).
     events = { "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT" },
     immediate = true,
     on_world = true,
     not_gathered = "the error handler was not set this session",
     -- At ADDON_LOADED: what the last session kept, rebuilt from checked
-    -- values and the bounds.
+    -- values and the bounds; then the handler is set, unless paused. The
+    -- live record is returned even when nothing was saved, so the handler
+    -- queues from here on.
     carry = function(saved)
         local r = type(saved) == "table" and saved.errors or nil
         if type(r) ~= "table" or type(r.absent) ~= "nil" then
-            return nil
+            install()
+            return store
         end
         if r.paused == true then
             store.paused = true
@@ -367,6 +479,7 @@ ns.Section({
                 end
             end
         end
+        install()
         return store
     end,
     gather = function()
@@ -389,6 +502,9 @@ function ns.ErrorsCommand(word)
     elseif word == "on" then
         store.paused = nil
         ns.Say("addon errors: on (the handler is set at the next loading screen or fight's end if it was not).")
+        if store.handler == "refused" then
+            ns.Say(REFUSED)
+        end
     elseif word == "clear" then
         store.cleared = true
         store.list = {}
@@ -409,6 +525,9 @@ function ns.ErrorsCommand(word)
                 .. store.handler
                 .. ")."
         )
+        if store.handler == "refused" then
+            ns.Say(REFUSED)
+        end
     else
         ns.Say("/wowlab errors on  or  /wowlab errors off  or  /wowlab errors clear")
     end
@@ -418,8 +537,10 @@ end
 
 -- The live record, as for errors. `on` is the switch, saved; off by default.
 local usage = { on = false }
--- time() a sample timer was last asked for; a timer that ends in combat is
--- dropped (Core.lua's wake), so the next end of combat asks again.
+-- time() a sample timer was last asked for. A timer that ends in combat is
+-- dropped (Core.lua's wake): once SAMPLE_SECONDS have passed since it was
+-- asked for, the next end of combat or loading screen asks again; a timer
+-- that ends before its time (an older one) is ignored.
 local armedAt = nil
 -- The session's first sample replaces what the last session kept.
 local sampledThisSession = false
@@ -437,7 +558,7 @@ local function arm()
         return
     end
     local now = ns.Number(time())
-    if armedAt and now and now < armedAt + SAMPLE_SECONDS + 5 then
+    if armedAt and now and now < armedAt + SAMPLE_SECONDS then
         return
     end
     if ns.Wake(RESOURCES, SAMPLE_SECONDS, SAMPLE_EVENT) then
@@ -509,26 +630,32 @@ local function sample()
         usage.sampled_at = {}
         usage.addons = {}
         usage.carried = nil
+        usage.cpu_absent = nil
         usage.cpu = ns.String(profiling())
     end
     if type(UpdateAddOnMemoryUsage) == "function" then
         pcall(UpdateAddOnMemoryUsage)
+    end
+    if usage.cpu == "on" and type(GetAddOnCPUUsage) ~= "function" then
+        usage.cpu_absent = "GetAddOnCPUUsage missing"
     end
     local cpu = usage.cpu == "on" and type(GetAddOnCPUUsage) == "function"
     if cpu and type(UpdateAddOnCPUUsage) == "function" then
         pcall(UpdateAddOnCPUUsage)
     end
     usage.sampled_at[#usage.sampled_at + 1] = ns.Number(time())
+    -- By the name as kept (cut, cleaned), so a long name is one row.
     local rows = {}
     for _, row in ipairs(usage.addons) do
         rows[row.name] = row
     end
     for i = 1, math.min(total, MAX_ADDONS * 2) do
-        local name = ns.Call(info, i)
-        if type(name) == "string" and not secret(name) and ns.Call(isLoaded, i) == true then
+        local full = ns.Call(info, i)
+        local name = not secret(full) and folderName(full) or nil
+        if type(name) == "string" and ns.Call(isLoaded, i) == true then
             local row = rows[name]
             if not row and #usage.addons < MAX_ADDONS then
-                row = { name = ns.String(string.sub(name, 1, MAX_ADDON_NAME)), kib = {} }
+                row = { name = ns.String(name), kib = {} }
                 if cpu then
                     row.cpu_ms = {}
                 end
@@ -568,9 +695,10 @@ ns.Section({
                 if #usage.addons >= MAX_ADDONS then
                     break
                 end
-                if type(row) == "table" and type(row.name) == "string" then
+                local name = type(row) == "table" and savedFolderName(row.name) or nil
+                if type(name) == "string" then
                     local out = {
-                        name = ns.String(string.sub(row.name, 1, MAX_ADDON_NAME)),
+                        name = ns.String(name),
                         kib = ns.Numbers(row.kib),
                     }
                     if type(row.cpu_ms) == "table" then
@@ -590,6 +718,10 @@ ns.Section({
             return usage
         end
         if event == SAMPLE_EVENT then
+            local now = ns.Number(time())
+            if not armedAt or not now or now < armedAt + SAMPLE_SECONDS - 1 then
+                return usage
+            end
             armedAt = nil
             sample()
         end
@@ -597,6 +729,10 @@ ns.Section({
         return usage
     end,
 })
+
+-- What sampling costs, said when it is turned on [verify].
+local COST = "each memory sample may cause a brief stutter; CPU is sampled only with scriptProfile on, which "
+    .. "costs frame rate while on; turn it off with /console scriptProfile 0 and a /reload."
 
 -- `/wowlab resources [on|off]`. The typed word is only compared. True when
 -- it turned the switch on, so Core.lua asks for the first timer.
@@ -612,12 +748,18 @@ function ns.ResourcesCommand(word)
             usage.addons = {}
         end
         ns.Say("addon resource use: on; memory (and CPU where scriptProfile is 1) is sampled once a minute out of combat.")
+        ns.Say(COST)
         return true
     elseif word == "off" then
         usage.on = false
         ns.Say("addon resource use: off; nothing more is sampled (/reload or log out to save that).")
     elseif word == "" then
-        local cpu = usage.cpu == "on" and "CPU too" or "memory only (CPU needs /console scriptProfile 1 and a /reload)"
+        local cpu = "CPU not known yet (scriptProfile is read at the first sample of a session)"
+        if usage.cpu == "on" then
+            cpu = "CPU too (scriptProfile costs frame rate while on; turn it off with /console scriptProfile 0 and a /reload)"
+        elseif usage.cpu == "off" then
+            cpu = "memory only (CPU needs /console scriptProfile 1 and a /reload)"
+        end
         local samples = type(usage.sampled_at) == "table" and #usage.sampled_at or 0
         ns.Say("addon resource use: " .. (usage.on and "on" or "off") .. ", " .. samples .. " samples, " .. cpu .. ".")
     else

@@ -231,6 +231,152 @@ def test_constructed_a_split_character_and_controls_are_repaired_not_refused() -
     message.encode("utf-8")  # always encodes
 
 
+def _one_error(fields: bytes) -> labaddon.Errors:
+    """A record whose errors list holds one entry with `fields` (raw Lua
+    bytes, so a cut through a character can be written as the addon did)."""
+    data = REAL_FILE.read_bytes()
+    section = (
+        b'["errors"] = {\r\n["list"] = {\r\n{\r\n'
+        + fields
+        + b'["count"] = 1,\r\n},\r\n},\r\n},\r\n'
+    )
+    record = parse(HEAD + section + data[len(HEAD) :])
+    assert isinstance(record.errors, labaddon.Errors)
+    return record.errors
+
+
+@pytest.mark.parametrize(
+    ("label", "fields", "message", "stack", "addon"),
+    [
+        (
+            "constructed: an empty message, as error('', 0) leaves",
+            b'["message"] = "",\r\n',
+            "(empty message)",
+            None,
+            None,
+        ),
+        (
+            "constructed: an empty stack",
+            b'["message"] = "x",\r\n["stack"] = "",\r\n',
+            "x",
+            None,
+            None,
+        ),
+        (
+            "constructed: an addon name with control bytes",
+            b'["message"] = "Interface/AddOns/Good/a.lua:1: x",\r\n["addon"] = "Ba\\7d",\r\n',
+            "Interface/AddOns/Good/a.lua:1: x",
+            None,
+            None,
+        ),
+        (
+            "constructed: an addon name with U+0085",
+            b'["message"] = "x",\r\n["addon"] = "Next\xc2\x85Line",\r\n',
+            "x",
+            None,
+            None,
+        ),
+        (
+            "constructed: an addon name cut through a character",
+            b'["message"] = "x",\r\n["addon"] = "Caf\xc3",\r\n',
+            "x",
+            None,
+            None,
+        ),
+        (
+            "constructed: an addon name with a slash",
+            b'["message"] = "x",\r\n["addon"] = "a/b",\r\n',
+            "x",
+            None,
+            None,
+        ),
+        (
+            "constructed: a plain addon name is kept",
+            b'["message"] = "x",\r\n["addon"] = "WeakAuras",\r\n',
+            "x",
+            None,
+            "WeakAuras",
+        ),
+    ],
+    ids=lambda v: v if isinstance(v, str) and v.startswith("constructed") else "",
+)
+def test_odd_entries_are_repaired_never_refused_constructed(
+    label: str, fields: bytes, message: str, stack: str | None, addon: str | None
+) -> None:
+    [error] = _one_error(fields).list_
+    assert (error.message, error.stack, error.addon) == (message, stack, addon), label
+
+
+def test_a_message_or_stack_past_the_bound_is_cut_and_flagged_constructed() -> None:
+    long = b"a" * (labaddon.ERROR_MESSAGE_LIMIT + 5)
+    stack = b"s" * (labaddon.ERROR_STACK_LIMIT + 5)
+    [error] = _one_error(
+        b'["message"] = "' + long + b'",\r\n["stack"] = "' + stack + b'",\r\n'
+    ).list_
+    assert len(error.message) == labaddon.ERROR_MESSAGE_LIMIT
+    assert error.stack is not None and len(error.stack) == labaddon.ERROR_STACK_LIMIT
+    assert error.clipped is True
+
+
+def test_a_bad_addon_name_falls_back_to_the_folder_in_the_message_constructed(
+    flavor: Path,
+) -> None:
+    data = REAL_FILE.read_bytes()
+    section = (
+        b'["errors"] = {\r\n["list"] = {\r\n{\r\n'
+        b'["message"] = "Interface/AddOns/Good/a.lua:7: x",\r\n["addon"] = "Ba\\7d",\r\n'
+        b'["count"] = 1,\r\n},\r\n},\r\n},\r\n'
+    )
+    put(flavor, HEAD + section + data[len(HEAD) :])
+    lay = layout.Layout.for_flavor(install.discover(flavor.parent).flavors[0], flavor.parent)
+    summary = addonruntime.errors_of(labaddon.survey(lay).characters)
+    assert [(g.addon, g.errors[0].file, g.errors[0].line) for g in summary.groups] == [
+        ("Good", "a.lua", 7)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("label", "name", "shown"),
+    [
+        ("constructed: a sampled name cut through a character", b"Caf\xc3", "Caf\ufffd"),
+        ("constructed: a sampled name with a slash", b"a/b", "a\ufffdb"),
+        ("constructed: a sampled name with a control byte", b"A\\7B", "A\ufffdB"),
+    ],
+    ids=lambda v: v if isinstance(v, str) and v.startswith("constructed") else "",
+)
+def test_odd_sampled_names_are_repaired_constructed(label: str, name: bytes, shown: str) -> None:
+    data = REAL_FILE.read_bytes()
+    section = (
+        b'["resources"] = {\r\n["on"] = true,\r\n["sampled_at"] = {\r\n1,\r\n},\r\n'
+        b'["addons"] = {\r\n{\r\n["name"] = "'
+        + name
+        + b'",\r\n["kib"] = {\r\n1,\r\n},\r\n},\r\n},\r\n},\r\n'
+    )
+    record = parse(HEAD + section + data[len(HEAD) :])
+    assert isinstance(record.resources, labaddon.Resources) and record.resources.addons
+    assert record.resources.addons[0].name == shown, label
+
+
+def test_constructed_blizzard_folders_are_the_game_s_interface(flavor: Path) -> None:
+    data = REAL_FILE.read_bytes()
+    section = (
+        b'["errors"] = {\r\n["list"] = {\r\n{\r\n'
+        b'["message"] = "Interface/AddOns/Blizzard_UIPanels/x.lua:3: y",\r\n'
+        b'["addon"] = "Blizzard_UIPanels",\r\n["count"] = 1,\r\n},\r\n},\r\n},\r\n'
+    )
+    put(flavor, HEAD + section + data[len(HEAD) :])
+    lay = layout.Layout.for_flavor(install.discover(flavor.parent).flavors[0], flavor.parent)
+    [group] = addonruntime.errors_of(labaddon.survey(lay).characters).groups
+    assert group.interface is True
+    assert "Blizzard_UIPanels (the game's own interface): 1 time" in run("addons", "errors").stdout
+
+
+def test_a_long_folder_name_groups_with_its_cut_name() -> None:
+    long = "A" * 80
+    found = addonruntime.place_of(f"Interface/AddOns/{long}/x.lua:1: y")
+    assert found is not None and found[0] == "A" * labaddon.ADDON_FOLDER_LIMIT
+
+
 @pytest.mark.parametrize(
     ("label", "section", "words"),
     [
@@ -239,13 +385,6 @@ def test_constructed_a_split_character_and_controls_are_repaired_not_refused() -
             '["errors"] = {\n["list"] = {\n'
             + '{\n["message"] = "x",\n["count"] = 1,\n},\n' * (labaddon.ERROR_LIMIT + 1)
             + "},\n},\n",
-            "errors.list",
-        ),
-        (
-            "constructed: a message past the bound",
-            '["errors"] = {\n["list"] = {\n{\n["message"] = "'
-            + "a" * (labaddon.ERROR_MESSAGE_LIMIT + 1)
-            + '",\n["count"] = 1,\n},\n},\n},\n',
             "errors.list",
         ),
         (
@@ -262,12 +401,6 @@ def test_constructed_a_split_character_and_controls_are_repaired_not_refused() -
             "constructed: text in an unknown key",
             '["errors"] = {\n["note"] = "hello",\n},\n',
             "holds text",
-        ),
-        (
-            "constructed: an addon name with a slash",
-            '["resources"] = {\n["on"] = true,\n["sampled_at"] = {\n1,\n},\n'
-            '["addons"] = {\n{\n["name"] = "a/b",\n["kib"] = {\n1,\n},\n},\n},\n},\n',
-            "name",
         ),
         (
             "constructed: more values than sample times",
@@ -356,7 +489,7 @@ def test_constructed_addons_errors_json_and_text(flavor: Path) -> None:
     assert "9 errors kept, from 3 sources:" in out
     assert "  WeakAuras: 6 times" in out
     assert "5x  WeakAuras.lua:123  Interface/AddOns/WeakAuras/WeakAuras.lua:123: attempt" in out
-    assert "the game's own code (no addon named)" in out
+    assert "No addon folder named in the message or stack" in out
 
 
 def test_addons_errors_on_an_older_record_says_how_to_update(flavor: Path) -> None:
@@ -369,7 +502,10 @@ def test_addons_errors_on_an_older_record_says_how_to_update(flavor: Path) -> No
 def test_constructed_a_refused_handler_is_said(flavor: Path) -> None:
     put(flavor, spliced(ERRORS_CONSTRUCTED.replace('"chained"', '"refused"')))
     out = run("addons", "errors").stdout
-    assert "1/Sandgraal-Rizzen: the error handler was refused" in out
+    assert (
+        "1/Sandgraal-Rizzen: another addon (BugGrabber, if installed) keeps the error handler; "
+        "WowLab records no errors this session; that addon still shows them." in out
+    )
 
 
 def test_constructed_addons_usage_json_and_text(flavor: Path) -> None:

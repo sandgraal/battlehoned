@@ -14850,7 +14850,9 @@
 
   function runtimeGroup(group) {
     const item = make("li");
-    const name = hubStr(group.addon) ? visible(group.addon) : "The game's own code (no addon named)";
+    const name = hubStr(group.addon)
+      ? visible(group.addon) + (group.interface === true ? " (the game's own interface)" : "")
+      : "No addon folder named in the message or stack";
     item.appendChild(make("strong", name + ": " + grouped(hubNum(group.count) || 0)));
     const list = make("ul");
     list.className = "crashes-list";
@@ -14888,9 +14890,10 @@
     }
     for (const r of records) {
       if (r.state === "kept" && hubStr(r.handler) && r.handler !== "chained") {
-        crashesLine(errorsBox, "crashes-clear", visible(r.character) + ": WowLab's error handler was " +
-          ({ refused: "refused: another addon keeps it to itself", replaced: "replaced later by another addon's",
-            missing: "not available in this game", "not set": "not set (paused)" }[r.handler] || "not set") + ".");
+        crashesLine(errorsBox, "crashes-clear", visible(r.character) + ": " + (r.handler === "refused"
+          ? "another addon (BugGrabber, if installed) keeps the error handler; WowLab records no errors this session; that addon still shows them."
+          : "WowLab's error handler was " + ({ replaced: "replaced later by another addon's",
+            missing: "not available in this game", "not set": "not set (paused)" }[r.handler] || "not set") + "."));
       }
     }
     const usage = read.usage;
@@ -14902,7 +14905,10 @@
     } else {
       crashesLine(usageBox, "crashes-file", grouped(hubNum(usage.samples) || 0) + " samples on " +
         visible(hubStr(usage.character) || "") + ", to " + runtimeWhen(usage.last_at) +
-        (usage.cpu === "on" ? "" : "; CPU not sampled: the game's scriptProfile setting was off."));
+        (usage.cpu === "on"
+          ? (hubStr(usage.cpu_absent) ? "; CPU not sampled: this game gives addons no CPU figures." : "")
+          : usage.cpu === "off" ? "; CPU not sampled: the game's scriptProfile setting was off."
+            : "; whether CPU could be sampled is not known."));
       const list = make("ul");
       list.className = "crashes-list";
       list.replaceChildren(...rows.map((row) => {
@@ -14916,6 +14922,8 @@
       }));
       usageBox.appendChild(list);
     }
+    crashesLine(usageBox, "crashes-clear", "Each memory sample may cause a brief stutter (not yet confirmed). " +
+      "scriptProfile costs frame rate while on; turn it off with /console scriptProfile 0 and a /reload.");
     return [errorsBox, usageBox];
   }
 

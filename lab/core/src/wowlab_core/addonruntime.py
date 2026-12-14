@@ -45,6 +45,8 @@ __all__ = [
 # the folder. The file is the path inside the addon folder.
 _PLACE = re.compile(r"[Aa][Dd][Dd][Oo][Nn][Ss][/\\]([^/\\:\s]+)[/\\]([^:\n]{1,256}?):(\d{1,9})\b")
 NO_ADDON = ""
+# The game's own interface ships as addon folders named so.
+INTERFACE_PREFIX = "Blizzard_"
 
 
 class _Model(BaseModel):
@@ -59,7 +61,8 @@ def place_of(text: str | None) -> tuple[str, str, int] | None:
     match = _PLACE.search(text)
     if match is None:
         return None
-    return match.group(1), match.group(2).replace("\\", "/"), int(match.group(3))
+    folder = match.group(1)[: labaddon.ADDON_FOLDER_LIMIT]
+    return folder, match.group(2).replace("\\", "/"), int(match.group(3))
 
 
 class KeptError(_Model):
@@ -81,12 +84,15 @@ class KeptError(_Model):
 
 
 class ErrorGroup(_Model):
-    """The errors one addon raised (`addon`; "" when no error names a
-    folder), the most seen first, and their count together."""
+    """The errors one addon raised (`addon`; "" when no folder is named in
+    the message or stack), the most seen first, and their count together.
+    `interface`: the folder is one of the game's own interface addons
+    (`Blizzard_*`)."""
 
     addon: str
     count: int
     errors: list[KeptError]
+    interface: bool = False
 
 
 class RecordState(_Model):
@@ -212,6 +218,7 @@ def errors_of(files: Iterable[labaddon.CharacterFile]) -> ErrorsSummary:
     out = [
         ErrorGroup(
             addon=addon,
+            interface=addon.startswith(INTERFACE_PREFIX),
             count=sum(e.count for e in errors),
             errors=sorted(errors, key=lambda e: (-e.count, -(e.last_seen or 0))),
         )
@@ -240,12 +247,14 @@ class HeavyAddon(_Model):
 class UsageSummary(_Model):
     """The newest samples any character's record holds (`character`), or
     none: whether any record has the switch on (`on`), whether CPU was
-    sampled (`cpu`), the first and last sample time, and the addons ranked
+    sampled (`cpu`: "on", "off", or None when not known; `cpu_absent`, why
+    not when it was on), the first and last sample time, and the addons ranked
     by memory at the last sample."""
 
     character: str | None
     on: bool
     cpu: Literal["on", "off"] | None
+    cpu_absent: str | None
     first_at: int | None
     last_at: int | None
     samples: int
@@ -274,6 +283,7 @@ def usage_of(files: Iterable[labaddon.CharacterFile]) -> UsageSummary:
             character=None,
             on=any_on,
             cpu=None,
+            cpu_absent=None,
             first_at=None,
             last_at=None,
             samples=0,
@@ -311,6 +321,7 @@ def usage_of(files: Iterable[labaddon.CharacterFile]) -> UsageSummary:
         character=who,
         on=section.on,
         cpu=section.cpu,
+        cpu_absent=section.cpu_absent,
         first_at=times[0],
         last_at=times[-1],
         samples=len(times),

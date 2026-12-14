@@ -1845,27 +1845,50 @@ ERROR_HANDLER_STATES: tuple[str, ...] = ("chained", "refused", "replaced", "miss
 _ERROR_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ud800-\udfff]")
 
 
-def _error_text(limit: int) -> Callable[[Any], Any]:
+EMPTY_ERROR_MESSAGE = "(empty message)"
+NO_ADDON_NAME = "(no name)"
+_ADDON_FOLDER_BAD = re.compile(r"[\x00-\x1f\x7f-\x9f\ud800-\udfff/\\:]")
+
+
+def _error_text(limit: int, empty: str | None) -> Callable[[Any], Any]:
     """An error's message or stack as the client gave it, cut by the addon:
-    any text of 1 to `limit` characters. A character the addon's byte cut
-    split (a lone surrogate from `luadata`) and a control character other
-    than a line break or tab become U+FFFD, so the text always encodes and
-    prints; nothing else is changed."""
+    any text up to `limit` characters (a longer one is cut here, flagged by
+    `AddonError`). A character the addon's byte cut split (a lone surrogate
+    from `luadata`) and a control character other than a line break or tab
+    become U+FFFD, so the text always encodes and prints; the empty string
+    becomes `empty` (the message) or is left for `AddonError` to drop (the
+    stack). Never refused: one odd error must not hide the record."""
 
     def repair(value: Any) -> Any:
         if not isinstance(value, str):
             return value
-        if not 0 < len(value) <= limit:
-            raise ValueError(f"the text is not 1 to {limit} characters")
-        return _ERROR_CONTROL.sub("\ufffd", value)
+        if value == "" and empty is not None:
+            return empty
+        return _ERROR_CONTROL.sub("\ufffd", value[:limit])
 
     return repair
 
 
-ErrorMessage = Annotated[str, BeforeValidator(_error_text(ERROR_MESSAGE_LIMIT))]
-ErrorStack = Annotated[str, BeforeValidator(_error_text(ERROR_STACK_LIMIT))]
-# An addon folder name as an error's path or GetAddOnInfo names it.
-AddonFolder = Annotated[str, StringConstraints(pattern=r"^[^\x00-\x1f\x7f-\x9f/\\:]{1,64}$")]
+def _addon_folder(value: Any) -> Any:
+    """An addon folder name: a control character (C0 or C1, U+0085
+    included), a split UTF-8 character, a slash or a colon becomes U+FFFD,
+    and a longer name is cut at ADDON_FOLDER_LIMIT characters. Never
+    refused."""
+    if not isinstance(value, str):
+        return value
+    return _ADDON_FOLDER_BAD.sub("\ufffd", value[:ADDON_FOLDER_LIMIT]) or NO_ADDON_NAME
+
+
+ErrorMessage = Annotated[
+    str, BeforeValidator(_error_text(ERROR_MESSAGE_LIMIT, EMPTY_ERROR_MESSAGE))
+]
+ErrorStack = Annotated[str, BeforeValidator(_error_text(ERROR_STACK_LIMIT, None))]
+# An addon folder name as an error's path or GetAddOnInfo names it, repaired.
+AddonFolder = Annotated[
+    str,
+    BeforeValidator(_addon_folder),
+    StringConstraints(min_length=1, max_length=ADDON_FOLDER_LIMIT),
+]
 
 
 class AddonError(_Record):
@@ -1882,6 +1905,29 @@ class AddonError(_Record):
     first_seen: Int | None = None
     last_seen: Int | None = None
     clipped: bool | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _repair(cls, data: Any) -> Any:
+        """An empty stack is no stack; an addon name that held anything but
+        a plain folder name is set aside (None), and `addonruntime.place_of`
+        finds the folder from the message or stack instead; a message or
+        stack longer than its bound is cut and `clipped`."""
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        if data.get("stack") == "":
+            del data["stack"]
+        addon = data.get("addon")
+        if isinstance(addon, str) and (
+            not addon or len(addon) > ADDON_FOLDER_LIMIT or _ADDON_FOLDER_BAD.search(addon)
+        ):
+            del data["addon"]
+        for key, limit in (("message", ERROR_MESSAGE_LIMIT), ("stack", ERROR_STACK_LIMIT)):
+            value = data.get(key)
+            if isinstance(value, str) and len(value) > limit:
+                data["clipped"] = True
+        return data
 
 
 class Errors(_Section):
@@ -1926,17 +1972,21 @@ class Resources(_Section):
     holds `time()` of each sample of the session that wrote it (at most 60,
     oldest dropped); `carried` when no sample was taken in that session and
     these are the one before's; `dormant` when the client could not be
-    asked."""
+    asked; `cpu_absent` when `scriptProfile` was on and the client had no
+    `GetAddOnCPUUsage`. `cpu` is read once a session, at its first sample;
+    None means not known."""
 
     on: bool
     cpu: Literal["on", "off"] | None = None
+    cpu_absent: Reason | None = None
     carried: bool | None = None
     dormant: Reason | None = None
     sampled_at: Annotated[Lst[Int], Field(max_length=SAMPLE_LIMIT)] | None = None
     addons: Annotated[Lst[AddonUsage], Field(max_length=SAMPLED_ADDON_LIMIT)] | None = None
 
-    reason_fields: ClassVar[tuple[str, ...]] = ("dormant",)
+    reason_fields: ClassVar[tuple[str, ...]] = ("dormant", "cpu_absent")
     dormant_clipped: ClippedReason | None = None
+    cpu_absent_clipped: ClippedReason | None = None
 
     @model_validator(mode="after")
     def _aligned(self) -> Self:

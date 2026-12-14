@@ -3815,12 +3815,17 @@ SECTIONLESS_API: dict[tuple[str, str, str], tuple[dict[str, int], str]] = {
         "the gather's race id, and the PLAYER_ENTERING_WORLD check that drops a carried "
         "record made for another race",
     ),
-    # M25-23 (ADR-0047): the error handler, handed to the client by the errors
-    # section's gather (HANDED_ON). The client calls it on every Lua error, so
-    # it runs outside every section: it reads only the error, the stack and
-    # the clock, queues them (never saved; the gather checks and keeps them),
-    # and always calls the handler it replaced with the same arguments. It
-    # queues nothing once the section is switched off or paused.
+    # M25-23 (ADR-0047): the error handler, set by `install` at WowLab's
+    # ADDON_LOADED (the errors section's carry) or by its gather after
+    # `/wowlab errors on`. A `carry` is not switchable within a session, and
+    # the handler outlives `/wowlab skip errors`, since a handler another
+    # addon chained after it cannot be taken back: from then on `queue`
+    # returns at once (ns.state.errors is no longer the live record) and the
+    # handler only hands each error on. The client calls it on every Lua
+    # error, so it runs outside every section: it reads only the error,
+    # issecretvalue, the stack and the clock, queues them through pcall
+    # (never saved; the gather checks and keeps them), and always calls the
+    # handler it replaced with the same arguments.
     ("Diagnostics.lua", "seterrorhandler(handler)", "..."): (
         {"value": 2},
         "the error and the rest of the handler's arguments: the first taken as the message, "
@@ -3831,8 +3836,8 @@ SECTIONLESS_API: dict[tuple[str, str, str], tuple[dict[str, int], str]] = {
         "the stack where the error was raised",
     ),
     ("Diagnostics.lua", "queue", "message"): (
-        {"test": 1, "value": 1},
-        "the error: tested as text, then cut",
+        {"test": 1, "value": 2},
+        "the error: tested for a secret, tested as text, then cut",
     ),
     ("Diagnostics.lua", "queue", "time"): ({"call": 1}, "when the error was seen"),
     ("Diagnostics.lua", "queue", "pending"): (
@@ -3846,6 +3851,30 @@ SECTIONLESS_API: dict[tuple[str, str, str], tuple[dict[str, int], str]] = {
     ("Diagnostics.lua", "seterrorhandler(handler)", "previous"): (
         {"test": 1, "call": 1},
         "the handler this one replaced, always called with the same arguments",
+    ),
+    ("Diagnostics.lua", "queue", "issecretvalue"): (
+        {"test": 1, "call": 2},
+        "the message and the stack, each tested through pcall before anything else touches them",
+    ),
+    ("Diagnostics.lua", "queue", "stack"): (
+        {"test": 1, "value": 2},
+        "the stack: tested for a secret, tested as text, then cut",
+    ),
+    ("Diagnostics.lua", "install", "geterrorhandler"): (
+        {"test": 1, "call": 2},
+        "the handler in place before wowlab's, and whether wowlab's is the one set after",
+    ),
+    ("Diagnostics.lua", "install", "seterrorhandler"): (
+        {"test": 1, "call": 1},
+        "sets wowlab's handler, once a session, through pcall",
+    ),
+    ("Diagnostics.lua", "install", "previous"): (
+        {"store": 2},
+        "the handler wowlab's replaced, kept for the handler to call; cleared when refused",
+    ),
+    ("Diagnostics.lua", "install", "mine"): (
+        {"store": 1},
+        "wowlab's handler as the client gave it back, compared at each gather (`replaced`)",
     ),
 }
 
@@ -3869,8 +3898,14 @@ SECTIONLESS_CALLERS: dict[tuple[str, str], dict[tuple[str, str], int]] = {
     },
     ("Core.lua", "startFirstPass"): {("Core.lua", 'ns.On("PLAYER_ENTERING_WORLD")'): 1},
     ("Core.lua", "clientInfo"): {("Core.lua", "ns.Write"): 1},
-    # M25-23: called only by the error handler.
+    # M25-23: called only by the error handler, through pcall.
     ("Diagnostics.lua", "queue"): {("Diagnostics.lua", "seterrorhandler(handler)"): 1},
+    # M25-23: the errors section's carry (twice: with and without a saved
+    # record) and its gather (after `/wowlab errors on`).
+    ("Diagnostics.lua", "install"): {
+        ("Diagnostics.lua", 'carry("errors")'): 2,
+        ("Diagnostics.lua", 'gather("errors")'): 1,
+    },
     # M20-13: `gather` and `ns.Write` read the clock (SECTIONLESS_API).
     ("Core.lua", "gather"): {
         ("Core.lua", "gatherDirty"): 1,
@@ -3952,22 +3987,6 @@ HANDED_ON: dict[tuple[str, str, str], str] = {
         "a timer that runs `wake`: the immediate section's gather, through `gather`, which "
         "returns at once for a section switched off"
     ),
-    # M25-23 (ADR-0047): the errors section sets the client's error handler,
-    # once a session. The handler outlives `/wowlab skip errors`, since a
-    # handler another addon chained after it cannot be taken back; it then
-    # queues nothing (`queue` returns once ns.state.errors is not the live
-    # record) and only hands each error on to the handler it replaced.
-    (
-        "Diagnostics.lua",
-        "install",
-        "pcall ( seterrorhandler , function ( ... ) local stack = nil "
-        'if type ( debugstack ) == "function" then '
-        "local okStack , trace = pcall ( debugstack , 2 ) if okStack then stack = trace end end "
-        "queue ( ( ... ) , stack ) if previous then return previous ( ... ) end end )",
-    ): (
-        "the error handler: queues the error (queue cannot raise) and always calls the handler it "
-        "replaced; queues nothing once the section is switched off or paused"
-    ),
 }
 
 # Operators whose result is a boolean, a number or a string, never a function.
@@ -4020,6 +4039,19 @@ def _api_span(tokens: list[Token], k: int) -> tuple[str, int]:
         if tokens[j - 2].text == ":":
             break
     return name, j
+
+
+def _pcall_target(flow: _Flow, s: int, e: int) -> bool:
+    """M25-23: a reference that is exactly the first argument of `pcall(`,
+    `pcall(f, ...)`, which calls it where it stands, like a direct call."""
+    t = flow.tokens
+    return (
+        s >= 2
+        and t[s - 1].text == "("
+        and t[s - 2].text == "pcall"
+        and e < len(t)
+        and t[e].text in {",", ")"}
+    )
 
 
 class _SectionScan:
@@ -5035,7 +5067,7 @@ class _SectionScan:
                     self.flows[f], s, _core_file_events(self.flows.get("Core.lua"))
                 ):
                     continue  # M19-01: Crew.lua's ns.On calls, by their own rule
-                if not self.flows[f].call_start(e):
+                if not self.flows[f].call_start(e) and not _pcall_target(self.flows[f], s, e):
                     self.fail(
                         "callers",
                         f"{self.at(f, s)}: {label} is referred to other than by a direct call",

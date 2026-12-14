@@ -922,7 +922,13 @@ ns.On("PLAYER_LOGOUT", function()
     end
     -- Nothing is gathered in combat: a logout or /reload in combat writes
     -- what the session's earlier passes gathered. Out of combat only what
-    -- gatherAtLogout allows (M20-17).
+    -- gatherAtLogout allows (M20-17). One exception (M25-23, ADR-0047): the
+    -- addon-error queue fills in combat too, and Diagnostics.lua drains it
+    -- at loading screens, at the end of a fight and at logout, in combat or
+    -- not, reading no game state. Its logout drain is the errors section's
+    -- own PLAYER_LOGOUT handler, which runs after this one (this one is
+    -- registered when Core.lua loads, the section's at ADDON_LOADED) and
+    -- adds to the same table this write put into WowLabCharDB.
     if not inCombat then
         gatherAtLogout()
     end
