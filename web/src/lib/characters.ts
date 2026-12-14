@@ -29,6 +29,16 @@ import m11Simc from "../../fixtures/reports/char-simc.json";
 import m11Spells from "../../fixtures/reports/char-spells.json";
 import m11Talents from "../../fixtures/reports/talents-char.json";
 import m11Twink from "../../fixtures/reports/char-twink.json";
+import kbBinds from "../../fixtures/keybinds/constructed/binds-list.json";
+import kbCoach from "../../fixtures/keybinds/constructed/binds-coach.json";
+import kbCheck from "../../fixtures/keybinds/constructed/macros-check.json";
+import kbMacros from "../../fixtures/keybinds/constructed/macros-list.json";
+import hostileBinds from "../../fixtures/keybinds/hostile/binds-list.json";
+import hostileMacros from "../../fixtures/keybinds/hostile/macros-list.json";
+import m11Binds from "../../fixtures/reports/binds-list.json";
+import m11Coach from "../../fixtures/reports/binds-coach.json";
+import m11Check from "../../fixtures/reports/macros-check.json";
+import m11Macros from "../../fixtures/reports/macros-list.json";
 import { supabaseConfig } from "./data";
 import { isPageKind, PAGE_KINDS, readReport, type CharacterReports, type PageKind, type SyncedReport } from "./reports";
 
@@ -108,6 +118,16 @@ const DEMO_ROWS: Record<string, unknown> = {
   "hostile/char-simc": hostileSimc,
   "hostile/talents-char": hostileTalents,
   "damaged/char-gear": damagedGear,
+  "reports/binds-list": m11Binds,
+  "reports/binds-coach": m11Coach,
+  "reports/macros-list": m11Macros,
+  "reports/macros-check": m11Check,
+  "keybinds/constructed/binds-list": kbBinds,
+  "keybinds/constructed/binds-coach": kbCoach,
+  "keybinds/constructed/macros-list": kbMacros,
+  "keybinds/constructed/macros-check": kbCheck,
+  "keybinds/hostile/binds-list": hostileBinds,
+  "keybinds/hostile/macros-list": hostileMacros,
 };
 
 interface DemoCharacter {

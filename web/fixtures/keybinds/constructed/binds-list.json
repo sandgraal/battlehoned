@@ -1,0 +1,193 @@
+{
+  "type": "report",
+  "kind": "binds list",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "a38fc490fc1274cc",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/bindings-cache.wtf",
+    "scope": "character",
+    "account": "<ACCOUNT>",
+    "character": "1/Sandgraal-Rizzen",
+    "bindings": [
+      {
+        "key": "ESCAPE",
+        "action": "TOGGLEGAMEMENU",
+        "line": 2
+      },
+      {
+        "key": "F1",
+        "action": "TARGETSELF",
+        "line": 3
+      },
+      {
+        "key": "TAB",
+        "action": "TARGETNEARESTENEMY",
+        "line": 4
+      },
+      {
+        "key": "W",
+        "action": "MOVEFORWARD",
+        "line": 5
+      },
+      {
+        "key": "S",
+        "action": "MOVEBACKWARD",
+        "line": 6
+      },
+      {
+        "key": "A",
+        "action": "STRAFELEFT",
+        "line": 7
+      },
+      {
+        "key": "D",
+        "action": "STRAFERIGHT",
+        "line": 8
+      },
+      {
+        "key": "SPACE",
+        "action": "JUMP",
+        "line": 9
+      },
+      {
+        "key": "1",
+        "action": "ACTIONBUTTON1",
+        "line": 10
+      },
+      {
+        "key": "2",
+        "action": "ACTIONBUTTON2",
+        "line": 11
+      },
+      {
+        "key": "3",
+        "action": "ACTIONBUTTON3",
+        "line": 12
+      },
+      {
+        "key": "4",
+        "action": "ACTIONBUTTON4",
+        "line": 13
+      },
+      {
+        "key": "5",
+        "action": "ACTIONBUTTON5",
+        "line": 14
+      },
+      {
+        "key": "6",
+        "action": "ACTIONBUTTON6",
+        "line": 15
+      },
+      {
+        "key": "R",
+        "action": "ACTIONBUTTON7",
+        "line": 16
+      },
+      {
+        "key": "F",
+        "action": "ACTIONBUTTON1",
+        "line": 17
+      },
+      {
+        "key": "Q",
+        "action": "MULTIACTIONBAR1BUTTON1",
+        "line": 18
+      },
+      {
+        "key": "E",
+        "action": "MULTIACTIONBAR1BUTTON3",
+        "line": 19
+      },
+      {
+        "key": "M",
+        "action": "TOGGLEWORLDMAP",
+        "line": 20
+      },
+      {
+        "key": "B",
+        "action": "OPENALLBAGS",
+        "line": 21
+      },
+      {
+        "key": ";",
+        "action": "QUESTIE_TOGGLE_JOURNEY",
+        "line": 22
+      },
+      {
+        "key": "SHIFT-1",
+        "action": "MULTIACTIONBAR2BUTTON1",
+        "line": 23
+      },
+      {
+        "key": "SHIFT-W",
+        "action": "MULTIACTIONBAR2BUTTON2",
+        "line": 24
+      },
+      {
+        "key": "CTRL-1",
+        "action": "MULTIACTIONBAR1BUTTON5",
+        "line": 25
+      },
+      {
+        "key": "ALT-6",
+        "action": "ACTIONBUTTON8",
+        "line": 26
+      },
+      {
+        "key": "ALT-Z",
+        "action": "MACRO Mount up",
+        "line": 27
+      },
+      {
+        "key": "CTRL-SHIFT-F",
+        "action": "MULTIACTIONBAR3BUTTON1",
+        "line": 28
+      },
+      {
+        "key": "BUTTON3",
+        "action": "MULTIACTIONBAR1BUTTON2",
+        "line": 29
+      },
+      {
+        "key": "BUTTON4",
+        "action": "SPELL Fear",
+        "line": 30
+      },
+      {
+        "key": "BUTTON5",
+        "action": "ITEM Hearthstone",
+        "line": 31
+      },
+      {
+        "key": "MOUSEWHEELUP",
+        "action": "CAMERAZOOMIN",
+        "line": 32
+      },
+      {
+        "key": "MOUSEWHEELDOWN",
+        "action": "CAMERAZOOMOUT",
+        "line": 33
+      },
+      {
+        "key": "NUMPADPLUS",
+        "action": "NONE",
+        "line": 34
+      },
+      {
+        "key": "PAGEUP",
+        "action": "CHATPAGEUP",
+        "line": 35
+      }
+    ],
+    "unknown_lines": 0,
+    "notes": [
+      "(the server can replace this file at login when binding sync is on; see wowlab doctor)"
+    ]
+  }
+}

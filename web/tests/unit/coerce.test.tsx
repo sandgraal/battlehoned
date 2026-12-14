@@ -8,11 +8,16 @@ import simcRow from "../../fixtures/character/level-30/char-simc.json";
 import spellsRow from "../../fixtures/character/level-30/char-spells.json";
 import twinkRow from "../../fixtures/character/level-30/char-twink.json";
 import talentsRow from "../../fixtures/character/level-30/talents-char.json";
+import kbCoachRow from "../../fixtures/keybinds/constructed/binds-coach.json";
+import kbBindsRow from "../../fixtures/keybinds/constructed/binds-list.json";
+import kbCheckRow from "../../fixtures/keybinds/constructed/macros-check.json";
+import kbMacrosRow from "../../fixtures/keybinds/constructed/macros-list.json";
 import { CharacterBanner } from "@/components/character/Banner";
 import { Paperdoll, TwinkGaps } from "@/components/character/Gear";
 import { Simc, Timeline, Today } from "@/components/character/Panels";
 import { Spells } from "@/components/character/Spells";
 import { Talents } from "@/components/character/Talents";
+import { Workbench } from "@/components/keybinds/Workbench";
 import {
   banner,
   paperdoll,
@@ -23,6 +28,7 @@ import {
   todayView,
   twinkView,
 } from "@/lib/character";
+import { cheatSheet, coachView, keyRows, macroCheckView, macroViews, unusedView } from "@/lib/keybinds";
 import { readReport, type PageKind, type ReportBodies } from "@/lib/reports";
 
 // Constructed hostile input (L8 allows it for this): every field of each
@@ -38,6 +44,10 @@ const BODIES: Record<PageKind, unknown> = {
   "char spells": spellsRow.body,
   "char simc": simcRow.body,
   "char history": historyRow.body,
+  "binds list": kbBindsRow.body,
+  "binds coach": kbCoachRow.body,
+  "macros list": kbMacrosRow.body,
+  "macros check": kbCheckRow.body,
 };
 
 const good = {
@@ -46,6 +56,42 @@ const good = {
 };
 if (!good.gear || !good.twink) throw new Error("the fixtures must have their kinds' shapes");
 const okGear = good.gear;
+const kb = {
+  binds: readReport("binds list", kbBindsRow.body),
+  coach: readReport("binds coach", kbCoachRow.body),
+  macros: readReport("macros list", kbMacrosRow.body),
+  check: readReport("macros check", kbCheckRow.body),
+};
+if (!kb.binds || !kb.coach || !kb.macros || !kb.check) throw new Error("the keybinds fixtures must have their kinds' shapes");
+const okBinds = kb.binds;
+const okCoach = kb.coach;
+const okMacros = kb.macros;
+const okCheck = kb.check;
+
+/** The Keybinds page's views of one set of bodies, rendered. */
+function keybinds(
+  binds: ReportBodies["binds list"],
+  coach: ReportBodies["binds coach"],
+  list: ReportBodies["macros list"],
+  check: ReportBodies["macros check"],
+): ReactElement {
+  const rows = keyRows(binds, coach);
+  cheatSheet(rows);
+  return (
+    <Workbench
+      character="Sandgraal-Rizzen"
+      keys={[...rows.values()]}
+      bindNotes={[]}
+      macros={macroViews(list, check)}
+      check={macroCheckView(check)}
+      coach={coachView(coach)}
+      unused={unusedView(check)}
+      synced={{ "binds list": "2026-12-14T12:00:00Z", "binds coach": "2026-12-14T12:00:00Z", "macros list": "2026-12-14T12:00:00Z", "macros check": "2026-12-14T12:00:00Z" }}
+      unreadable={[]}
+      sheetHref="/c/x/keybinds/sheet"
+    />
+  );
+}
 const okTwink = good.twink;
 
 type Path = (string | number)[];
@@ -108,6 +154,18 @@ function render(kind: PageKind, body: ReportBodies[PageKind]): string {
     case "char history":
       views.push(<Timeline view={timelineView(body as ReportBodies["char history"])} />);
       break;
+    case "binds list":
+      views.push(keybinds(body as ReportBodies["binds list"], okCoach, okMacros, okCheck));
+      break;
+    case "binds coach":
+      views.push(keybinds(okBinds, body as ReportBodies["binds coach"], okMacros, okCheck));
+      break;
+    case "macros list":
+      views.push(keybinds(okBinds, okCoach, body as ReportBodies["macros list"], okCheck));
+      break;
+    case "macros check":
+      views.push(keybinds(okBinds, okCoach, okMacros, body as ReportBodies["macros check"]));
+      break;
   }
   return views.map((v) => renderToStaticMarkup(v)).join("");
 }
@@ -148,5 +206,8 @@ describe("a wrongly typed field never crashes the page", () => {
     expect(covered("talents char", "plan.classic_points.0.spent")).toBe(true);
     expect(covered("talents char", "plan.nodes.0.rank")).toBe(true);
     expect(covered("char history", "rows.0.level")).toBe(true);
+    expect(covered("binds coach", "duplicate_keys.0.fix.changes.0.key")).toBe(true);
+    expect(covered("macros check", "findings.0.macro.id")).toBe(true);
+    expect(covered("macros list", "macros.0.body_lines.0")).toBe(true);
   });
 });

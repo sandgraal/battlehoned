@@ -107,6 +107,9 @@ export default async function CharacterPage({ params }: Props) {
         <a href="#spells">Spells</a>
         <a href="#timeline">Timeline</a>
         <a href="#simc">SimulationCraft</a>
+        <Link href={`/c/${id}/keybinds`} data-testid="keybinds-link">
+          Keybinds
+        </Link>
         <Link href={`/c/${id}/codex`} data-testid="codex-link">
           Codex
         </Link>

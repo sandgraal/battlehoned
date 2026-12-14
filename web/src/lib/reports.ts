@@ -8,15 +8,22 @@
 import type { ReportBodies as SyncedBodies, ReportKind as SyncedKind } from "@/generated/reports";
 
 export type {
+  BindsCoachReport,
+  BindsReport,
   CharGearReport,
   CharHistoryReport,
   CharSimcReport,
   CharSpellsReport,
   CharTwinkReport,
+  MacrosCheckReport,
+  MacrosReport,
   TalentsCharReport,
 } from "@/generated/reports";
 
-/** The kinds the character page draws, as the command is typed after `wowlab`. */
+/**
+ * The kinds the character's pages draw, as the command is typed after
+ * `wowlab`: the character page (M26-12), then its Keybinds page (M26-13).
+ */
 export const PAGE_KINDS = [
   "char gear",
   "char twink",
@@ -24,6 +31,10 @@ export const PAGE_KINDS = [
   "char spells",
   "char simc",
   "char history",
+  "binds list",
+  "binds coach",
+  "macros list",
+  "macros check",
 ] as const;
 
 export type PageKind = (typeof PAGE_KINDS)[number];
@@ -111,6 +122,38 @@ const FIELDS: Record<PageKind, Record<string, Want>> = {
   },
   "char simc": { character: "string", profile: "object" },
   "char history": { character: "string", rows: "array", item_icons: "array" },
+  "binds list": { scope: "string", bindings: "array", notes: "array", character: "string?", account: "string?", file: "string?" },
+  "binds coach": {
+    account: "string",
+    character: "string?",
+    record_error: "string?",
+    log: "object",
+    spells: "array",
+    frequent_on_high_cost: "array",
+    cast_without_bind: "array",
+    on_unfollowed_page: "array",
+    bound_never_cast: "array",
+    cannot_judge: "array",
+    caveats: "array",
+    duplicate_keys: "array",
+    movement_conflicts: "array",
+    modifier_overload: "array",
+    layout_cannot_judge: "string?",
+    notes: "array",
+  },
+  "macros list": { scope: "string", macros: "array", notes: "array", character: "string?", account: "string?", file: "string?" },
+  "macros check": {
+    account: "string",
+    character: "string?",
+    record_error: "string?",
+    length_limit: "number",
+    files: "array",
+    macros: "array",
+    findings: "array",
+    cannot_judge: "array",
+    on_no_bar_at_least: "number?",
+    notes: "array",
+  },
 };
 
 const NESTED: Partial<Record<PageKind, (b: Record<string, unknown>) => boolean>> = {

@@ -1,0 +1,770 @@
+/**
+ * The Keybinds page's mappers (M26-13): the keyboard map, the macros, the
+ * macro check, the coach's findings, the macros on no action bar and the
+ * cheat sheet, each from the synced reports `binds list`, `binds coach`,
+ * `macros list` and `macros check` (M26-11). Pure functions, unit-tested in
+ * tests/unit/keybinds.test.ts; nothing here reads a file or the network.
+ *
+ * As the character page does, the site reimplements no parser and judges
+ * nothing itself: every finding is the local report's. What a key holds is
+ * the bindings file's line (`binds list`), with the spell the coach found on
+ * it (`binds coach`, through the lab-addon's record of the action bars).
+ * Every text handed to a page has been through `visible`; a raw text is
+ * kept beside it only where an edit or a copy needs it (a key, a command, a
+ * macro body), and `copySafe` decides whether it may be copied or edited.
+ *
+ * The edits the page offers become a proposal (proposal.ts); nothing here
+ * or there writes anywhere.
+ */
+
+import type { BindsCoachReport, BindsReport, MacrosCheckReport, MacrosReport } from "./reports";
+import { arr, num, rec, str } from "./character";
+import { copySafe, visible } from "./safetext";
+
+/** A list of objects, each read with `rec`. */
+function recs(v: unknown): Record<string, unknown>[] {
+  return arr(v).map(rec);
+}
+
+// ─── keys ────────────────────────────────────────────────────────────────────
+
+/** The modifiers the game writes, in its order; an L or R form is its own. */
+export const MODIFIERS = ["ALT", "LALT", "RALT", "CTRL", "LCTRL", "RCTRL", "SHIFT", "LSHIFT", "RSHIFT", "META", "LMETA", "RMETA"];
+
+/** The layers the map draws, one modifier each, as the local Keybinds view. */
+export const LAYERS = [
+  { id: "none", mod: "", label: "No modifier" },
+  { id: "shift", mod: "SHIFT", label: "Shift" },
+  { id: "ctrl", mod: "CTRL", label: "Ctrl" },
+  { id: "alt", mod: "ALT", label: "Alt" },
+] as const;
+
+export type LayerId = (typeof LAYERS)[number]["id"];
+
+/** One key cap: the name the game writes, what the cap says, its width class. */
+export interface Cap {
+  key: string;
+  label: string;
+  width?: "w15" | "w2" | "w25" | "w6";
+}
+
+function caps(...names: (string | [string, string, Cap["width"]?] | null)[]): (Cap | null)[] {
+  return names.map((n) => {
+    if (n === null) return null;
+    if (typeof n === "string") return { key: n, label: n };
+    return n[2] ? { key: n[0], label: n[1], width: n[2] } : { key: n[0], label: n[1] };
+  });
+}
+
+/**
+ * The drawing, in the local view's order (page.js `KB_GROUPS`): groups of
+ * rows of caps, a null being a gap. A key the game writes that is not drawn
+ * is listed under the map, never dropped.
+ */
+export const KEY_GROUPS: { id: string; title: string; rows: (Cap | null)[][] }[] = [
+  {
+    id: "main",
+    title: "Keyboard",
+    rows: [
+      caps(["ESCAPE", "Esc"], null, "F1", "F2", "F3", "F4", null, "F5", "F6", "F7", "F8", null, "F9", "F10", "F11", "F12"),
+      caps("`", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", ["BACKSPACE", "Backspace", "w2"]),
+      caps(["TAB", "Tab", "w15"], "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "[", "]", ["\\", "\\", "w15"]),
+      caps(["CAPSLOCK", "Caps", "w2"], "A", "S", "D", "F", "G", "H", "J", "K", "L", ";", "'", ["ENTER", "Enter", "w2"]),
+      caps(["Z", "Z", "w25"], "X", "C", "V", "B", "N", "M", ",", ".", "/"),
+      caps(["SPACE", "Space", "w6"]),
+    ],
+  },
+  {
+    id: "nav",
+    title: "Arrows and editing keys",
+    rows: [
+      caps(["PRINTSCREEN", "PrtSc"], ["SCROLLLOCK", "ScrLk"], ["PAUSE", "Pause"]),
+      caps(["INSERT", "Ins"], ["HOME", "Home"], ["PAGEUP", "PgUp"]),
+      caps(["DELETE", "Del"], ["END", "End"], ["PAGEDOWN", "PgDn"]),
+      caps(null, ["UP", "Up"], null),
+      caps(["LEFT", "Left"], ["DOWN", "Down"], ["RIGHT", "Right"]),
+    ],
+  },
+  {
+    id: "pad",
+    title: "Number pad",
+    rows: [
+      caps(["NUMLOCK", "Num"], ["NUMPADDIVIDE", "/"], ["NUMPADMULTIPLY", "*"], ["NUMPADMINUS", "-"]),
+      caps(["NUMPAD7", "7"], ["NUMPAD8", "8"], ["NUMPAD9", "9"], ["NUMPADPLUS", "+"]),
+      caps(["NUMPAD4", "4"], ["NUMPAD5", "5"], ["NUMPAD6", "6"]),
+      caps(["NUMPAD1", "1"], ["NUMPAD2", "2"], ["NUMPAD3", "3"]),
+      caps(["NUMPAD0", "0", "w2"], ["NUMPADDECIMAL", "."]),
+    ],
+  },
+  {
+    id: "mouse",
+    title: "Mouse",
+    rows: [
+      caps(["BUTTON1", "Left button", "w2"], ["BUTTON3", "Middle button", "w2"], ["BUTTON2", "Right button", "w2"]),
+      caps(["MOUSEWHEELUP", "Wheel up", "w2"], ["MOUSEWHEELDOWN", "Wheel down", "w2"]),
+      caps(["BUTTON4", "Button 4", "w2"], ["BUTTON5", "Button 5", "w2"]),
+    ],
+  },
+];
+
+const DRAWN: Cap[] = KEY_GROUPS.flatMap((g) => g.rows.flatMap((r) => r.filter((c): c is Cap => c !== null)));
+const DRAWN_KEYS = new Set(DRAWN.map((c) => c.key));
+const DRAWN_ORDER = new Map(DRAWN.map((c, i) => [c.key, i]));
+
+/**
+ * A key's modifiers and the key under them, as page.js's `kbSplit`:
+ * "CTRL-SHIFT-1" is {mods: ["CTRL", "SHIFT"], base: "1"}; "CTRL--" is
+ * {mods: ["CTRL"], base: "-"}.
+ */
+export function splitKey(key: string): { mods: string[]; base: string } {
+  const mods: string[] = [];
+  let rest = key;
+  for (;;) {
+    const at = rest.indexOf("-");
+    if (at <= 0 || at === rest.length - 1) break;
+    const mod = rest.slice(0, at);
+    if (!MODIFIERS.includes(mod)) break;
+    mods.push(mod);
+    rest = rest.slice(at + 1);
+  }
+  return { mods, base: rest };
+}
+
+/** The layer a key is drawn on, or null when no layer draws it. */
+export function layerOf(key: string): LayerId | null {
+  const { mods, base } = splitKey(key);
+  if (!DRAWN_KEYS.has(base) || mods.length > 1) return null;
+  const layer = LAYERS.find((l) => l.mod === (mods[0] ?? ""));
+  return layer ? layer.id : null;
+}
+
+export function fullKey(layer: LayerId, base: string): string {
+  const mod = LAYERS.find((l) => l.id === layer)?.mod ?? "";
+  return mod ? `${mod}-${base}` : base;
+}
+
+/**
+ * Whether a key name is one a proposal may name (the `key` rule of
+ * `wowlab_core.proposal`, checked again there): modifiers, then one
+ * printable non-space ASCII character that is not lower case, `"` or `|`,
+ * or an upper-case name such as `F12`. A key outside this (the report's
+ * text, shown as codes) is drawn but never offered for a change.
+ */
+export function proposableKey(key: string): boolean {
+  if (key.length === 0 || key.length > 64) return false;
+  const { base } = splitKey(key);
+  if (/^[A-Z][A-Z0-9]{1,31}$/.test(base)) return true;
+  return base.length === 1 && /^[!-~]$/.test(base) && !/[a-z"|]/.test(base);
+}
+
+/**
+ * Whether a command may be bound by a proposal: a plain upper-case binding
+ * command, as the lab-addon's record keeps them. A key bound straight to a
+ * spell, an item or a macro ("SPELL Fear") is shown, and may be unbound, but
+ * is never offered as a command to bind.
+ */
+export function bindableCommand(command: string): boolean {
+  return /^[A-Z0-9_]{1,128}$/.test(command) && command !== "NONE";
+}
+
+// ─── what a key holds ────────────────────────────────────────────────────────
+
+export type KeyKind = "spell" | "macro" | "item" | "click" | "button" | "command" | "cleared";
+
+/** Each kind's words, said with its colour so the colour is never the only sign. */
+export const KIND_WORDS: Record<KeyKind | "free", string> = {
+  spell: "spell",
+  macro: "macro",
+  item: "item",
+  click: "button click",
+  button: "action button",
+  command: "game or addon command",
+  cleared: "cleared key",
+  free: "nothing on it",
+};
+
+const BAR_NAMES: Record<string, string> = {
+  ACTIONBUTTON: "Action Bar",
+  MULTIACTIONBAR1BUTTON: "Action Bar 2 (bottom left)",
+  MULTIACTIONBAR2BUTTON: "Action Bar 3 (bottom right)",
+  MULTIACTIONBAR3BUTTON: "Action Bar 4 (right)",
+  MULTIACTIONBAR4BUTTON: "Action Bar 5 (right, second)",
+  MULTIACTIONBAR5BUTTON: "Action Bar 6",
+  MULTIACTIONBAR6BUTTON: "Action Bar 7",
+  MULTIACTIONBAR7BUTTON: "Action Bar 8",
+};
+const BUTTON = /^(ACTIONBUTTON|MULTIACTIONBAR[1-7]BUTTON)([1-9]|1[0-2])$/;
+const DIRECT = /^(SPELL|ITEM|MACRO) ([\s\S]+)$/;
+const CLICK = /^CLICK ([\s\S]+)$/;
+
+/** A command in words: "Action Bar 2 (bottom left) button 3"; else the command, shown. */
+export function commandWords(command: string): string {
+  const m = BUTTON.exec(command);
+  if (m?.[1] && m[2]) return `${BAR_NAMES[m[1]] ?? m[1]} button ${m[2]}`;
+  return visible(command);
+}
+
+/** One key and what it holds. `key` and `command` are raw (a proposal names them); the rest are shown. */
+export interface KeyRow {
+  key: string;
+  keyShown: string;
+  /** The binding command; null when only the coach names the key (its spell, no command). */
+  command: string | null;
+  commandShown: string;
+  kind: KeyKind;
+  /** What the key does, short: the spell or item, else the command in words. */
+  what: string;
+  /** Where the page read it. */
+  from: ("bindings file" | "coach")[];
+  /** May a change name this key? */
+  editable: boolean;
+}
+
+function kindOf(command: string): { kind: KeyKind; what: string } {
+  if (command === "NONE") return { kind: "cleared", what: "cleared key" };
+  const direct = DIRECT.exec(command);
+  if (direct?.[1] && direct[2] !== undefined) {
+    const kind = direct[1] === "SPELL" ? "spell" : direct[1] === "ITEM" ? "item" : "macro";
+    return { kind, what: visible(direct[2]) };
+  }
+  const click = CLICK.exec(command);
+  if (click?.[1] !== undefined) return { kind: "click", what: `click ${visible(click[1])}` };
+  if (BUTTON.test(command)) return { kind: "button", what: commandWords(command) };
+  return { kind: "command", what: visible(command) };
+}
+
+function newRow(key: string, command: string | null, from: KeyRow["from"][number]): KeyRow {
+  const k = command === null ? { kind: "spell" as KeyKind, what: "" } : kindOf(command);
+  return {
+    key,
+    keyShown: visible(key),
+    command,
+    commandShown: command === null ? "" : commandWords(command),
+    kind: k.kind,
+    what: k.what,
+    from: [from],
+    editable: proposableKey(key),
+  };
+}
+
+/**
+ * Every key the reports name, by key: the bindings file's lines first (the
+ * file the game loads for this character, `binds list`), then the keys the
+ * coach names. A spell the coach found on a key names what it holds; a key
+ * only the coach names (its record has it at the client's default, which
+ * the file leaves out) is listed with its spell and the command the coach
+ * gives, if any.
+ */
+export function keyRows(binds: BindsReport | null, coach: BindsCoachReport | null): Map<string, KeyRow> {
+  const rows = new Map<string, KeyRow>();
+  for (const b of recs(binds?.bindings)) {
+    const key = str(b.key);
+    const action = str(b.action);
+    if (!key || action === null) continue;
+    rows.set(key, newRow(key, action, "bindings file"));
+  }
+  if (!coach) return rows;
+  const touch = (key: unknown, command: unknown, spell: unknown) => {
+    if (typeof key !== "string" || !key) return;
+    const cmd = str(command) || null;
+    const sp = str(spell) || null;
+    let row = rows.get(key);
+    if (!row) {
+      row = newRow(key, cmd, "coach");
+      rows.set(key, row);
+    } else if (!row.from.includes("coach")) {
+      row.from.push("coach");
+    }
+    if (row.command === null && cmd !== null) {
+      const k = kindOf(cmd);
+      row.command = cmd;
+      row.commandShown = commandWords(cmd);
+      if (!sp) {
+        row.kind = k.kind;
+        row.what = k.what;
+      }
+    }
+    if (sp && (row.kind === "button" || row.kind === "spell")) {
+      row.kind = "spell";
+      row.what = visible(sp);
+    }
+  };
+  for (const s of recs(coach.spells)) for (const k of recs(s.keys)) touch(k.key, null, s.spell_name);
+  for (const d of recs(coach.duplicate_keys)) for (const k of recs(d.keys)) touch(k.key, d.command, null);
+  for (const m of recs(coach.movement_conflicts)) {
+    touch(m.key, m.command, null);
+    touch(m.movement_key, m.movement_command, null);
+  }
+  for (const o of recs(coach.modifier_overload)) touch(o.key, o.command, null);
+  for (const b of recs(coach.bound_never_cast)) for (const k of recs(b.keys)) touch(k.key, b.command, b.spell_name);
+  for (const f of recs(coach.frequent_on_high_cost)) for (const k of recs(f.keys)) touch(k.key, null, f.spell_name);
+  // A key with no command and no spell is no row worth drawing.
+  for (const [key, row] of rows) if (row.command === null && !row.what) rows.delete(key);
+  return rows;
+}
+
+/** The keys no layer draws (a chord of two modifiers, Meta, a left or right modifier, a key not on the drawing). */
+export function otherKeys(rows: Map<string, KeyRow>): KeyRow[] {
+  return [...rows.values()].filter((r) => layerOf(r.key) === null).sort(byDrawing);
+}
+
+function byDrawing(a: KeyRow, b: KeyRow): number {
+  const ra = DRAWN_ORDER.get(splitKey(a.key).base) ?? DRAWN.length;
+  const rb = DRAWN_ORDER.get(splitKey(b.key).base) ?? DRAWN.length;
+  if (ra !== rb) return ra - rb;
+  return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+}
+
+/** The character folder the reports are of ("Sandgraal-Rizzen"), from "1/Sandgraal-Rizzen"; null when none says. */
+export function characterFolder(...reports: unknown[]): string | null {
+  for (const r of reports) {
+    const c = str(rec(r).character);
+    if (!c) continue;
+    const at = c.lastIndexOf("/");
+    const folder = at >= 0 ? c.slice(at + 1) : c;
+    if (folder) return folder;
+  }
+  return null;
+}
+
+// ─── the cheat sheet ─────────────────────────────────────────────────────────
+
+export interface SheetTable {
+  title: string;
+  rows: { cap: string; what: string }[];
+}
+
+/**
+ * The keys as tables, one per modifier (a left or right one folded into
+ * it), then the chords of two or more; each in the drawing's order, cleared
+ * keys left out. As page.js's `kbDrawSheet`.
+ */
+export function cheatSheet(rows: Map<string, KeyRow>): SheetTable[] {
+  const labels = new Map(DRAWN.map((c) => [c.key, c.label]));
+  const tables: { title: string; mod: string | null }[] = [
+    { title: "No modifier", mod: "" },
+    { title: "Shift", mod: "SHIFT" },
+    { title: "Ctrl", mod: "CTRL" },
+    { title: "Alt", mod: "ALT" },
+    { title: "Cmd (Meta)", mod: "META" },
+    { title: "More than one modifier", mod: null },
+  ];
+  const tableOf = (mods: string[]): string | null => {
+    if (mods.length === 0) return "";
+    if (mods.length > 1) return null;
+    const one = mods[0] ?? "";
+    const side = /^[LR](SHIFT|CTRL|ALT|META)$/.exec(one);
+    return side?.[1] ?? one;
+  };
+  const out: SheetTable[] = [];
+  for (const t of tables) {
+    const here = [...rows.values()]
+      .filter((r) => r.kind !== "cleared" && tableOf(splitKey(r.key).mods) === t.mod)
+      .sort(byDrawing)
+      .map((r) => {
+        const { mods, base } = splitKey(r.key);
+        const plain = t.mod !== null && (mods[0] ?? "") === t.mod;
+        return { cap: plain ? visible(labels.get(base) ?? base) : r.keyShown, what: r.what || r.commandShown };
+      });
+    if (here.length) out.push({ title: t.title, rows: here });
+  }
+  return out;
+}
+
+// ─── macros ──────────────────────────────────────────────────────────────────
+
+export const LENGTH_LIMIT = 255;
+
+export interface MacroFindingView {
+  rule: string;
+  detail: string;
+  line: number | null;
+}
+
+export interface MacroView {
+  scope: "account" | "character";
+  id: string;
+  idShown: string;
+  name: string;
+  nameShown: string;
+  /** The body as the macro file has it (lines joined by LF); null when not synced. */
+  body: string | null;
+  bodyShown: string | null;
+  characters: number | null;
+  bytes: number | null;
+  complete: boolean;
+  findings: MacroFindingView[];
+  onNoBar: boolean;
+  /** Its name and body hold no character, but a line feed, that is shown and not applied: it may be copied and edited. */
+  safe: boolean;
+  /** A proposal may name it (its id is the plain hex a `VER` line writes). */
+  addressable: boolean;
+}
+
+function bodyLines(lines: unknown): string[] {
+  return arr(lines).filter((l): l is string => typeof l === "string");
+}
+
+/** A text's length in code points, as Python's `len` counts it (`macros check`, `proposal.NAME_LIMIT`). */
+export function codePoints(text: string): number {
+  let n = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text.charCodeAt(i);
+    // A high surrogate followed by a low one is one code point.
+    if (c >= 0xd800 && c <= 0xdbff && i + 1 < text.length) {
+      const d = text.charCodeAt(i + 1);
+      if (d >= 0xdc00 && d <= 0xdfff) i += 1;
+    }
+    n += 1;
+  }
+  return n;
+}
+
+/** A body's length as `macros check` counts it: characters (code points) and UTF-8 bytes. */
+export function bodyLength(body: string): { characters: number; bytes: number } {
+  return { characters: codePoints(body), bytes: new TextEncoder().encode(body).length };
+}
+
+type ScopeName = "account" | "character";
+const scopeOf = (v: unknown): ScopeName | null => (v === "account" || v === "character" ? v : null);
+const addressKey = (scope: string, id: string) => `${scope}\u0000${id}`;
+const addressable = (id: string) => /^[0-9A-F]{1,32}$/.test(id);
+
+/** A finding's macro: its scope and id, or null when the finding names none readable. */
+function findingMacro(f: Record<string, unknown>): { scope: ScopeName; id: string } | null {
+  const m = rec(f.macro);
+  const scope = scopeOf(m.scope);
+  const id = str(m.id);
+  return scope && id !== null ? { scope, id } : null;
+}
+
+function findingView(f: Record<string, unknown>): MacroFindingView {
+  return { rule: visible(str(f.rule) ?? ""), detail: visible(str(f.detail) ?? ""), line: num(f.line) };
+}
+
+/**
+ * The macros: the ones `macros list` read, with their text, then the other
+ * scope's ones `macros check` read (name and length; their text is not
+ * synced). Each carries its own findings from `macros check`.
+ */
+export function macroViews(list: MacrosReport | null, check: MacrosCheckReport | null): MacroView[] {
+  const findings = new Map<string, MacroFindingView[]>();
+  const noBar = new Set<string>();
+  for (const f of recs(check?.findings)) {
+    const m = findingMacro(f);
+    if (!m) continue;
+    const at = addressKey(m.scope, m.id);
+    const had = findings.get(at) ?? [];
+    had.push(findingView(f));
+    findings.set(at, had);
+    if (f.rule === "not-on-action-bar") noBar.add(at);
+  }
+  const sizes = new Map<string, Record<string, unknown>>();
+  for (const m of recs(check?.macros)) {
+    const scope = scopeOf(m.scope);
+    const id = str(m.id);
+    if (scope && id !== null) sizes.set(addressKey(scope, id), m);
+  }
+  const out: MacroView[] = [];
+  const seen = new Set<string>();
+  const listScope = scopeOf(list?.scope);
+  for (const m of listScope ? recs(list?.macros) : []) {
+    const id = str(m.id);
+    if (id === null || !listScope) continue;
+    const at = addressKey(listScope, id);
+    seen.add(at);
+    const lines = bodyLines(m.body_lines);
+    const body = lines.join("\n");
+    const len = bodyLength(body);
+    const name = str(m.name) ?? "";
+    const size = sizes.get(at);
+    out.push({
+      scope: listScope,
+      id,
+      idShown: visible(id),
+      name,
+      nameShown: visible(name),
+      body,
+      // Line by line: a line feed inside a line (never one the file can
+      // hold) is shown as a code, not as a line break.
+      bodyShown: lines.map(visible).join("\n"),
+      characters: num(size?.characters) ?? len.characters,
+      bytes: num(size?.bytes) ?? len.bytes,
+      complete: m.complete !== false,
+      findings: findings.get(at) ?? [],
+      onNoBar: noBar.has(at),
+      safe: lines.every((l) => copySafe(l)) && copySafe(name),
+      addressable: addressable(id),
+    });
+  }
+  for (const [at, m] of sizes) {
+    if (seen.has(at)) continue;
+    seen.add(at);
+    const scope = scopeOf(m.scope) ?? "character";
+    const id = str(m.id) ?? "";
+    const name = str(m.name) ?? "";
+    out.push({
+      scope,
+      id,
+      idShown: visible(id),
+      name,
+      nameShown: visible(name),
+      body: null,
+      bodyShown: null,
+      characters: num(m.characters),
+      bytes: num(m.bytes),
+      complete: m.complete !== false,
+      findings: findings.get(at) ?? [],
+      onNoBar: noBar.has(at),
+      safe: copySafe(name),
+      addressable: addressable(id),
+    });
+  }
+  // Account macros first, as the game's macro window shows them.
+  return out.sort((a, b) => (a.scope === b.scope ? 0 : a.scope === "account" ? -1 : 1));
+}
+
+/** The macro check's findings, by macro, and what it could not judge. */
+export interface MacroCheckView {
+  findings: { scope: string; id: string; name: string; items: MacroFindingView[] }[];
+  total: number;
+  cannotJudge: string[];
+  recordError: string | null;
+  notes: string[];
+  lengthUnit: string;
+}
+
+export function macroCheckView(check: MacrosCheckReport): MacroCheckView {
+  const by = new Map<string, MacroCheckView["findings"][number]>();
+  const all = recs(check.findings);
+  for (const f of all) {
+    const m = findingMacro(f) ?? { scope: "character", id: "" };
+    const at = addressKey(m.scope, m.id);
+    let group = by.get(at);
+    if (!group) {
+      group = { scope: m.scope, id: visible(m.id), name: visible(str(f.name) ?? ""), items: [] };
+      by.set(at, group);
+    }
+    group.items.push(findingView(f));
+  }
+  return {
+    findings: [...by.values()],
+    total: all.length,
+    cannotJudge: recs(check.cannot_judge).map((c) => {
+      const name = str(c.name);
+      const which = name !== null ? `“${visible(name)}”: ` : "";
+      return `${which}${visible(str(c.rule) ?? "")}: ${visible(str(c.reason) ?? "")}`;
+    }),
+    recordError: str(check.record_error) ? visible(check.record_error) : null,
+    notes: arr(check.notes)
+      .filter((n): n is string => typeof n === "string")
+      .map(visible),
+    lengthUnit: visible(str(check.length_unit) ?? ""),
+  };
+}
+
+/** The macros on no action bar the lab-addon recorded, or why that cannot be judged. */
+export interface UnusedView {
+  macros: { scope: ScopeName; id: string; name: string; nameShown: string; addressable: boolean }[];
+  atLeast: number | null;
+  cannotJudge: string[];
+}
+
+export function unusedView(check: MacrosCheckReport): UnusedView {
+  const seen = new Set<string>();
+  const macros: UnusedView["macros"] = [];
+  for (const f of recs(check.findings)) {
+    if (f.rule !== "not-on-action-bar") continue;
+    const m = findingMacro(f);
+    if (!m) continue;
+    const at = addressKey(m.scope, m.id);
+    if (seen.has(at)) continue;
+    seen.add(at);
+    const name = str(f.name) ?? "";
+    macros.push({ scope: m.scope, id: m.id, name, nameShown: visible(name), addressable: addressable(m.id) });
+  }
+  return {
+    macros,
+    atLeast: num(check.on_no_bar_at_least),
+    cannotJudge: recs(check.cannot_judge)
+      .filter((c) => c.rule === "not-on-action-bar")
+      .map((c) => visible(str(c.reason) ?? "")),
+  };
+}
+
+// ─── the coach ───────────────────────────────────────────────────────────────
+
+/** One fix's changes, in a proposal's terms, raw: they go into a proposal as they are. */
+export interface FixView {
+  words: string;
+  changes: ({ op: "bind"; key: string; command: string } | { op: "unbind"; key: string })[];
+  /** Every key and command of it may go into a proposal. */
+  usable: boolean;
+}
+
+export interface CoachItem {
+  id: string;
+  title: string;
+  detail: string;
+  keys: string[];
+  fix: FixView | null;
+  noFix: string | null;
+}
+
+export type CoachSectionId =
+  | "duplicate-keys"
+  | "movement-conflicts"
+  | "modifier-overload"
+  | "bound-never-cast"
+  | "frequent-on-high-cost"
+  | "cast-without-bind"
+  | "on-unfollowed-page";
+
+export interface CoachSection {
+  id: CoachSectionId;
+  title: string;
+  about: string;
+  items: CoachItem[];
+}
+
+export interface CoachView {
+  sections: CoachSection[];
+  findings: number;
+  warning: string | null;
+  recordError: string | null;
+  cannotJudge: string[];
+  caveats: string[];
+  notes: string[];
+  log: string | null;
+  casts: number | null;
+}
+
+function fixView(fix: unknown): FixView | null {
+  if (typeof fix !== "object" || fix === null || Array.isArray(fix)) return null;
+  const f = rec(fix);
+  const list = arr(f.changes);
+  const changes: FixView["changes"] = [];
+  let usable = list.length > 0;
+  for (const c of list.map(rec)) {
+    const key = str(c.key);
+    const command = str(c.command);
+    if (c.op === "bind" && key !== null && command !== null) {
+      changes.push({ op: "bind", key, command });
+      usable &&= proposableKey(key) && bindableCommand(command);
+    } else if (c.op === "unbind" && key !== null) {
+      changes.push({ op: "unbind", key });
+      usable &&= proposableKey(key);
+    } else {
+      usable = false;
+    }
+  }
+  return { words: visible(str(f.words) ?? ""), changes, usable };
+}
+
+const shownOr = (v: unknown, or = ""): string => visible(str(v) ?? or);
+const keysOf = (keys: unknown): string[] =>
+  recs(keys)
+    .map((k) => str(k.key))
+    .filter((k): k is string => k !== null)
+    .map(visible);
+const noFixOf = (v: unknown): string | null => (str(v) ? visible(str(v) ?? "") : null);
+const commandOf = (v: unknown): string => commandWords(str(v) ?? "");
+
+/**
+ * The coach's findings, each section the local view's "What the coach
+ * found": the layout findings (judged from the record alone) first, then
+ * the ones judged from the combat log.
+ */
+export function coachView(coach: BindsCoachReport): CoachView {
+  const section = (
+    id: CoachSectionId,
+    title: string,
+    about: string,
+    list: unknown,
+    item: (r: Record<string, unknown>) => Omit<CoachItem, "id" | "fix" | "noFix">,
+  ): CoachSection => ({
+    id,
+    title,
+    about,
+    items: recs(list).map((r, i) => ({ id: `${id}-${i}`, ...item(r), fix: fixView(r.fix), noFix: noFixOf(r.no_fix) })),
+  });
+  const casts = (r: Record<string, unknown>) => `${num(r.casts) ?? "?"} casts`;
+  const sections: CoachSection[] = [
+    section("duplicate-keys", "Duplicate keys", "One action button on two or more keys.", coach.duplicate_keys, (d) => ({
+      title: commandOf(d.command),
+      detail: shownOr(d.detail),
+      keys: keysOf(d.keys),
+    })),
+    section(
+      "movement-conflicts",
+      "Movement conflicts",
+      "A button on a modifier with a key that moves you: while the modifier is held, you stop moving.",
+      coach.movement_conflicts,
+      (m) => ({ title: `${shownOr(m.key)}: ${commandOf(m.command)}`, detail: shownOr(m.detail), keys: keysOf([m]) }),
+    ),
+    section(
+      "modifier-overload",
+      "Modifier overload",
+      "A button on a key that needs two or more modifiers held at once.",
+      coach.modifier_overload,
+      (o) => ({ title: `${shownOr(o.key)}: ${commandOf(o.command)}`, detail: shownOr(o.detail), keys: keysOf([o]) }),
+    ),
+    section(
+      "bound-never-cast",
+      "Keys whose spells were not cast",
+      "A key on a spell the combat log never shows you casting.",
+      coach.bound_never_cast,
+      (b) => ({
+        title: str(b.spell_name) ? shownOr(b.spell_name) : `spell ${num(b.spell_id) ?? "?"}`,
+        detail: `on ${commandOf(b.command)}`,
+        keys: keysOf(b.keys),
+      }),
+    ),
+    section(
+      "frequent-on-high-cost",
+      "Cast often, on a hard key",
+      "A spell you cast often, on a key that costs a reach or a modifier.",
+      coach.frequent_on_high_cost,
+      (f) => ({
+        title: shownOr(f.spell_name),
+        detail: `${casts(f)} (${Math.round((num(f.share) ?? 0) * 100)}% of yours); its cheapest key costs ${num(f.cheapest) ?? "?"}`,
+        keys: keysOf(f.keys),
+      }),
+    ),
+    section(
+      "cast-without-bind",
+      "Cast with no key",
+      "A spell you cast from its button with the mouse: no key reaches it.",
+      coach.cast_without_bind,
+      (c) => ({ title: shownOr(c.spell_name), detail: `${casts(c)}; ${shownOr(c.detail)}`, keys: [] }),
+    ),
+    section(
+      "on-unfollowed-page",
+      "On a bar page the coach does not follow",
+      "Not counted as having no key.",
+      coach.on_unfollowed_page,
+      (o) => ({ title: shownOr(o.spell_name), detail: `${casts(o)}; ${shownOr(o.detail)}`, keys: [] }),
+    ),
+  ];
+  // A page the coach does not follow offers no fix.
+  const last = sections[sections.length - 1];
+  if (last) for (const item of last.items) item.fix = null;
+  const cannot = recs(coach.cannot_judge).map((c) => `${shownOr(c.report)}: ${shownOr(c.reason)}`);
+  if (str(coach.layout_cannot_judge)) cannot.push(`layout: ${shownOr(coach.layout_cannot_judge)}`);
+  const log = rec(coach.log);
+  return {
+    sections,
+    findings: sections.reduce((n, s) => n + s.items.length, 0),
+    warning: str(log.warning) ? shownOr(log.warning) : null,
+    recordError: str(coach.record_error) ? shownOr(coach.record_error) : null,
+    cannotJudge: cannot,
+    caveats: arr(coach.caveats)
+      .filter((n): n is string => typeof n === "string")
+      .map(visible),
+    notes: arr(coach.notes)
+      .filter((n): n is string => typeof n === "string")
+      .map(visible),
+    log: str(log.file) ? shownOr(log.file) : null,
+    casts: num(rec(log.counts).mine),
+  };
+}

@@ -1,0 +1,194 @@
+{
+  "type": "report",
+  "kind": "macros check",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "658fae47d46a0112",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "flavor_folder": "_forever_",
+    "account": "<ACCOUNT>",
+    "character": "1/Sandgraal-Rizzen",
+    "files": [
+      {
+        "scope": "account",
+        "file": "WTF/Account/<ACCOUNT>/macros-cache.txt",
+        "macros": 2,
+        "unknown_lines": 0
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "macros": 5,
+        "unknown_lines": 0
+      }
+    ],
+    "record_file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
+    "record_schema": 4,
+    "record_error": null,
+    "length_limit": 255,
+    "length_unit": "characters and UTF-8 bytes of the body lines joined by LF, with no final line break; over 255 characters is a finding, over 255 bytes only is cannot judge",
+    "macros": [
+      {
+        "scope": "account",
+        "file": "WTF/Account/<ACCOUNT>/macros-cache.txt",
+        "id": "0000000000000001",
+        "name": "Hearth",
+        "line": 1,
+        "bytes": 16,
+        "characters": 16,
+        "complete": true
+      },
+      {
+        "scope": "account",
+        "file": "WTF/Account/<ACCOUNT>/macros-cache.txt",
+        "id": "0000000000000002",
+        "name": "Wave",
+        "line": 4,
+        "bytes": 5,
+        "characters": 5,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000001",
+        "name": "Fear",
+        "line": 1,
+        "bytes": 55,
+        "characters": 55,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000002",
+        "name": "Mount up",
+        "line": 5,
+        "bytes": 23,
+        "characters": 23,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000003",
+        "name": "Dance",
+        "line": 8,
+        "bytes": 6,
+        "characters": 6,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000004",
+        "name": "Portal",
+        "line": 11,
+        "bytes": 262,
+        "characters": 262,
+        "complete": true
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "id": "0100000000000005",
+        "name": "Pet attack",
+        "line": 15,
+        "bytes": 23,
+        "characters": 23,
+        "complete": true
+      }
+    ],
+    "findings": [
+      {
+        "rule": "length",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000004",
+          "line": 11
+        },
+        "name": "Portal",
+        "line": 11,
+        "detail": "the body is 262 bytes (262 characters), over 255",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "showtooltip-not-first",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000005",
+          "line": 15
+        },
+        "name": "Pet attack",
+        "line": 17,
+        "detail": "#showtooltip is on body line 2, not the first",
+        "same_as": null,
+        "fixable": true
+      },
+      {
+        "rule": "spell-not-in-spellbook",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000001",
+          "line": 1
+        },
+        "name": "Fear",
+        "line": 3,
+        "detail": "'Fear' is not in the spellbook record (it may be an item, a pet, mount or toy spell, or a spell learned after the record was saved)",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "not-on-action-bar",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000003",
+          "line": 8
+        },
+        "name": "Dance",
+        "line": 8,
+        "detail": "on none of 1/Sandgraal-Rizzen's action bars (slots 1 to 180): the record has no macro slot there",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "not-on-action-bar",
+        "macro": {
+          "scope": "character",
+          "id": "0100000000000005",
+          "line": 15
+        },
+        "name": "Pet attack",
+        "line": 15,
+        "detail": "on none of 1/Sandgraal-Rizzen's action bars (slots 1 to 180): the record has no macro slot there",
+        "same_as": null,
+        "fixable": false
+      },
+      {
+        "rule": "not-on-action-bar",
+        "macro": {
+          "scope": "account",
+          "id": "0000000000000002",
+          "line": 4
+        },
+        "name": "Wave",
+        "line": 4,
+        "detail": "on none of 1/Sandgraal-Rizzen's action bars (slots 1 to 180): the record has no macro slot there",
+        "same_as": null,
+        "fixable": false
+      }
+    ],
+    "cannot_judge": [],
+    "on_no_bar_at_least": null,
+    "blank_names": 0,
+    "notes": [
+      "macros-cache.txt is what the client last wrote; the server can replace it at login when macro sync is on. In a real capture (docs/LAB_FORMATS.md, 2026-10-16) a macro made in a finished session was missing from it (whether the client rewrites it at logout is [verify]), so a macro may be missing here, or still listed after you deleted it.",
+      "The spellbook and action bars are the lab-addon's record as of its last save (logout or /reload), not the session in progress. It reads the player's spellbook only, so an item, a pet, mount or toy spell after /cast reads as not in the spellbook."
+    ]
+  }
+}
