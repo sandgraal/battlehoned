@@ -88,8 +88,10 @@ __all__ = [
     "item_key",
     "item_sha256",
     "load_site",
+    "mark_plan",
     "packet_bytes",
     "packets_of",
+    "pending_plans",
     "read_device",
     "read_site_file",
     "read_state",
@@ -905,6 +907,92 @@ class IngestResult(_Model):
     characters: int = Field(default=0, ge=0)
     reports: int = Field(default=0, ge=0)
     recaps: list[RecapLink] = Field(default_factory=list, max_length=syncpacket.MAX_ITEMS)
+
+
+def _token_for(site: Site, token: DeviceToken, what: str) -> None:
+    """Refuse to send `token` anywhere but the site it was issued for."""
+    if token.url != site.url:
+        raise SyncNotLoggedInError(
+            f"this computer is logged in to {urllib.parse.urlsplit(token.url).hostname}, not "
+            f"{site.host}; {what}. Log in to this site with `wowlab sync login`"
+        )
+
+
+_REVOKED = (
+    "the site refused this computer's device token (it was revoked, or the site was "
+    "reset); log in again with a new invite code: `wowlab sync login`"
+)
+
+
+_MAX_PLAN_PAGES = 20
+_MAX_PLANS = 20
+
+
+def pending_plans(site: Site, token: DeviceToken, *, send: Send | None = None) -> list[object]:
+    """This account's pending plans (`plans_pending`, M26-16), oldest first,
+    as the site sent them: outgoing requests with the device token, one per
+    page, each entry still to be checked by `syncplan.parse_plan`. The site
+    pages them so each reply stays under `MAX_REPLY_BYTES` (a page's bodies
+    add up to at most 192 KiB), and marks a plan past its 24 hours expired
+    and leaves it out. At most 20 pages and 20 plans are read."""
+    _token_for(site, token, "no plan was fetched")
+    plans: list[object] = []
+    after: str | None = None
+    for _ in range(_MAX_PLAN_PAGES):
+        args: dict[str, object] = {"device_token": token.secret()}
+        if after is not None:
+            args["after_id"] = after
+        try:
+            answer = _call(site, "plans_pending", args, send)
+        except SyncAuthError:
+            raise SyncAuthError(_REVOKED) from None
+        page = answer.get("plans") if isinstance(answer, dict) else None
+        more = answer.get("more") if isinstance(answer, dict) else None
+        if not isinstance(page, list) or not isinstance(more, bool):
+            raise SyncUnavailableError("the site's list of plans was not one wowlab reads")
+        plans.extend(page)
+        if not more or not page or len(plans) >= _MAX_PLANS:
+            break
+        last = page[-1]
+        last_id = last.get("id") if isinstance(last, dict) else None
+        try:
+            after = str(uuid.UUID(last_id)) if isinstance(last_id, str) else None
+        except ValueError:
+            after = None
+        if after is None:
+            break
+    return plans
+
+
+def mark_plan(
+    site: Site,
+    token: DeviceToken,
+    plan_id: str,
+    outcome: Literal["applied", "declined"],
+    *,
+    send: Send | None = None,
+) -> None:
+    """Tell the site a plan was applied or declined on this computer
+    (`plan_mark`, M26-16). A plan that is not this account's, or no longer
+    pending, is `SyncRejectedError`."""
+    _token_for(site, token, "the plan was not marked")
+    checked = str(uuid.UUID(plan_id))
+    try:
+        answer = _call(
+            site,
+            "plan_mark",
+            {"device_token": token.secret(), "plan_id": checked, "outcome": outcome},
+            send,
+        )
+    except SyncAuthError:
+        raise SyncAuthError(_REVOKED) from None
+    except SyncRejectedError:
+        raise SyncRejectedError(
+            "the site did not take the mark: the plan is no longer pending there, or is not "
+            "this account's"
+        ) from None
+    if answer != outcome:
+        raise SyncUnavailableError("the site's answer to the mark was not one wowlab reads")
 
 
 def ingest(

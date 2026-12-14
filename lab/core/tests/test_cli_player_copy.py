@@ -752,6 +752,8 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
         ["sync", "pause"],
         ["sync", "resume"],
         ["sync", "logout"],
+        # M26-16: no site is set here, so it fetches nothing.
+        ["sync", "apply"],
         ["sync", "login", "wli_" + "0" * 64],
         ["sync", "--dry-run"],
         ["snap", "diff", "{A}", "{B}"],

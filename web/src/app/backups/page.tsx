@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 
+import { PlanSetupProvider } from "@/components/PlanSetup";
 import { Backups, PracticePanel, Store } from "@/components/practice/Views";
 import { attempt } from "@/lib/character";
 import { isDemo } from "@/lib/characters";
+import { planSetup } from "@/lib/plans";
 import { backupsView } from "@/lib/practice";
 import { getPlayerPractice } from "@/lib/practice-reports";
 
@@ -51,7 +53,11 @@ export default async function BackupsPage() {
         synced={unreadable.has("snap list") ? null : (snap?.synced_at ?? null)}
         unreadable={unreadable.has("snap list")}
       >
-        {view ? <Backups view={view} /> : null}
+        {view ? (
+          <PlanSetupProvider setup={planSetup()}>
+            <Backups view={view} />
+          </PlanSetupProvider>
+        ) : null}
       </PracticePanel>
       {view?.store ? (
         <section className="panel" aria-labelledby="store-title" data-testid="panel-store">

@@ -142,6 +142,8 @@ test("never offers a control that writes from the site", async ({ page }) => {
   await expect(page.locator("form")).toHaveCount(0);
   const buttons = await page.locator("main button").allTextContents();
   for (const b of buttons) expect(b).toBe("Copy");
+  // Apply on my PC queues a plan only for a signed-in player (M26-16).
+  await expect(page.getByTestId("apply-on-pc")).toHaveCount(0);
   await expect(page.getByTestId("local-only")).toContainText("This site never writes to your game folder.");
   await expect(page.getByTestId("local-only")).toContainText("Pick the shell you paste into");
 });

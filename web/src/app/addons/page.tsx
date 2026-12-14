@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 
 import { AddonsView } from "@/components/addons/AddonsView";
+import { PlanSetupProvider } from "@/components/PlanSetup";
 import { flavorView } from "@/lib/addons";
 import { getAddons } from "@/lib/addons-data";
 import { dataSource } from "@/lib/data";
+import { planSetup } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
 
@@ -22,5 +24,9 @@ export default async function AddonsPage() {
     );
   }
   const now = new Date();
-  return <AddonsView flavors={result.flavors.map((f) => flavorView(f, now))} syncedAt={result.syncedAt} />;
+  return (
+    <PlanSetupProvider setup={planSetup()}>
+      <AddonsView flavors={result.flavors.map((f) => flavorView(f, now))} syncedAt={result.syncedAt} />
+    </PlanSetupProvider>
+  );
 }

@@ -538,12 +538,6 @@
   margin: 12px 0 8px;
 }
 
-.apply-later {
-  display: inline-flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .proposal-steps {
   padding-left: 20px;
 }

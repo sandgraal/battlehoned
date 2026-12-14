@@ -21,6 +21,16 @@ What the entries cover:
 - wins and losses, deaths with a killer, and opponents met more than once,
   so the opponent record on `/me` has running totals.
 
+## `plans/` (M26-16)
+
+The plans **Apply on my PC** queues, as `src/lib/plans.ts` builds them from
+the constructed keybinds fixtures and the demo addons reports (and one
+made-up profile name). They are output, not captures:
+`tests/unit/plans.test.tsx` holds each file to the builders
+(`WEB_WRITE_PLANS=1` rewrites them), `lab/core/tests/test_syncplan.py`
+proves `wowlab sync apply` takes each one, and
+`tests/web/test_plans_migration.py` that the database's `_valid_plan` does.
+
 # Report fixtures (derived)
 
 `reports/*.json` are not constructed: `scripts/gen_report_fixtures.py` writes

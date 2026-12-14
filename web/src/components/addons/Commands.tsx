@@ -1,3 +1,4 @@
+import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
 import type { CommandAction } from "@/lib/addons";
 
 import { CopyCommand } from "./CopyCommand";
@@ -15,6 +16,7 @@ export function CommandItem({ action, labelled = true }: { action: CommandAction
         powershell={action.powershell}
         powershellRefused={action.powershellRefused}
       />
+      {action.plan && !action.refused ? <ApplyOnMyPc plan={action.plan} /> : null}
       {action.note ? <span className={styles.actionNote}>{action.note}</span> : null}
     </li>
   );

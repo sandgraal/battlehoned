@@ -7,6 +7,7 @@ import { SignedOut } from "@/components/character/SignedOut";
 import { Workbench } from "@/components/keybinds/Workbench";
 import { attempt, banner } from "@/lib/character";
 import { getCharacter, getKeySources, isDemo } from "@/lib/characters";
+import { planSetup } from "@/lib/plans";
 import { characterFolder, characterSpec, coachView, keyRows, macroCheckView, macroViews, unusedView } from "@/lib/keybinds";
 import type { PageKind } from "@/lib/reports";
 import { visible } from "@/lib/safetext";
@@ -110,6 +111,7 @@ export default async function KeybindsPage({ params }: Props) {
         synced={synced}
         unreadable={[...unreadable]}
         sheetHref={`/c/${id}/keybinds/sheet`}
+        planSetup={planSetup()}
       />
     </div>
   );

@@ -140,7 +140,11 @@ ROWS: tuple[str, ...] = (
     "names, email addresses, BattleTags, GUIDs and your home folder's path are never "
     "sent: they are removed from reports, every path in a report is cut to its place in "
     "the game folder or a placeholder, and a send that still holds one is stopped. The "
-    "crew book's ratings and notes are never sent. Each request names the program asking, wowlab and its "
+    "crew book's ratings and notes are never sent. `wowlab sync apply`, only when you run "
+    "it in a terminal, sends the device token to that site to fetch the plans you queued "
+    "there with Apply on my PC, and tells it which you applied or declined; it sends "
+    "nothing read from your game folder, and nothing on your computer listens for the "
+    "site. Each request names the program asking, wowlab and its "
     "version, and like any request carries your IP address.",
     "A link to another site, such as a dressing room or a character's profile, opens in "
     "your own browser, and only when you click it, carrying what that page needs: a "

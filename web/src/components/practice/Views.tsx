@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
 
+import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
+import { CopyButton } from "@/components/character/CopyButton";
 import { ShellCopyLine } from "@/components/shell/ShellCopy";
 import { ShellSwitch } from "@/components/shell/ShellSwitch";
 import { formatDate, formatRate } from "@/lib/format";
+import { profilePlan } from "@/lib/plans";
 import type { BackupsView, MarketView, StateView, TrendsView } from "@/lib/practice";
 import { whenShown } from "@/lib/practice";
 import { practiceSlug, type PracticeKind } from "@/lib/practice-reports";
@@ -444,6 +447,13 @@ export function Backups({ view }: { view: BackupsView }) {
               <div className="snap-cmd">
                 <ShellCopyLine forms={s.restoreForms} codeTestId={`restore-${i}`} copyTestId={`copy-restore-${i}`} />
               </div>
+              {s.profile && s.profileApply ? (
+                <div className="snap-cmd" data-testid={`profile-${i}`}>
+                  <code className="mono">{s.profileApply}</code>
+                  <CopyButton text={s.profileApply} label="Copy" testId={`copy-profile-${i}`} />
+                  <ApplyOnMyPc plan={profilePlan(s.profile)} testId={`apply-profile-${i}`} />
+                </div>
+              ) : null}
               <details className="snap-more">
                 <summary>See what it holds first</summary>
                 <div className="snap-cmd">
