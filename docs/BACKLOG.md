@@ -5573,7 +5573,7 @@ Gates M25-40. If the owner declines ADR-0049, M25-40 is closed as declined and M
 
 Opened 2026-12-13 by owner decision in session ("build as much new stuff as you can overnight … I would like to see the new web UI ready"), alongside M25's last tickets. Under ADR-0050 (with its amendment of 2026-12-13) and ADR-0051. Plan and metrics: `docs/handoffs/M26-web-companion.md`. The hosted database is the Supabase project `bg-companion` (ref `prfydbxypuuhdctkehzx`, us-east-1), created 2026-12-13 with the owner's approval of its $10/month cost. The site's name is still the owner's to pick, so "bg-companion" is a working name only.
 
-## [ ] M26-04 — The `web/` app: scaffold, CI, and the first pages
+## [x] M26-04 — The `web/` app: scaffold, CI, and the first pages
 **Size:** L · **Depends on:** — · **ADR:** 0050, 0051
 
 **What:** a Next.js (App Router) app under `web/`, in strict TypeScript, with Node 22 as its target. Dependencies are pinned in `web/package-lock.json`.
@@ -5594,7 +5594,7 @@ Opened 2026-12-13 by owner decision in session ("build as much new stuff as you 
 - a test that a public recap page holds no opponent name;
 - reviewed also by `security-reviewer`.
 
-## [ ] M26-05 — The sync packet, the database schema, and the generated types
+## [x] M26-05 — The sync packet, the database schema, and the generated types
 **Size:** M · **Depends on:** — · **ADR:** 0050
 
 - **The packet:** Pydantic models for the versioned summary packet the companion and the CLI send: a match summary and the character's gear, talents and binds summary. They live in `lab/core/src/wowlab_core/syncpacket.py`.
@@ -5608,7 +5608,7 @@ Opened 2026-12-13 by owner decision in session ("build as much new stuff as you 
 - **Schema:** the migrations apply to a fresh Postgres in a test (local Supabase or a Postgres container; skipped with a reason where Docker is missing). An RLS test proves one player cannot read another player's rows, or an opponent name through the public view.
 - **Review:** reviewed also by `security-reviewer`.
 
-## [ ] M26-06 — Match cutting and the local recap
+## [x] M26-06 — Match cutting and the local recap
 **Size:** M · **Depends on:** M26-05
 
 **Cutting:** split a combat log into battleground matches from `ZONE_CHANGE` (ignoring segments under 60 s). Join each with the lab-addon's saved scoreboard (`wowlab crew matches`), and build the M26-05 match summary:
@@ -5644,7 +5644,7 @@ Opened 2026-12-13 by owner decision in session ("build as much new stuff as you 
 - **Offline:** nothing is sent without login, scopes and confirmation, and the CLI still works offline.
 - **Review:** reviewed also by `security-reviewer`.
 
-## [ ] M26-08 — Live recap push and the share card
+## [x] M26-08 — Live recap push and the share card
 **Size:** S · **Depends on:** M26-04, M26-07
 
 **Live push:** the `/me` page subscribes with Supabase Realtime and shows a new recap as soon as it syncs, marked provisional, and replaces it when the final one arrives.
@@ -5699,7 +5699,7 @@ Opened 2026-12-13 by owner decision in session ("build as much new stuff as you 
 - the generated types under `--check`;
 - reviewed also by `security-reviewer`.
 
-## [ ] M26-12 — Web parity: the character page
+## [x] M26-12 — Web parity: the character page
 **Size:** L · **Depends on:** M26-04, M26-11
 
 `/c/[id]` for the signed-in player's own characters, matching the local Character tab from synced reports:
@@ -5711,14 +5711,14 @@ Each panel says when its report was synced. Built on fixture reports produced by
 
 **Acceptance:** Playwright on fixtures, on phone and desktop. Panels with no synced report say so.
 
-## [ ] M26-13 — Web parity: keybinds and macros
+## [x] M26-13 — Web parity: keybinds and macros
 **Size:** L · **Depends on:** M26-04, M26-11
 
 **What it shows:** the keyboard map with modifier layers, macros, `macros check` findings, the coach's findings, and macros on no action bar. Edits (bind, unbind, swap, macro text) build a **proposal file** the player downloads and applies with `wowlab char proposal --apply` (or the companion). The site never writes to the player's machine (ADR-0050 decision 9).
 
 **Acceptance:** Playwright on fixtures, plus a test that a downloaded proposal validates against the proposal schema.
 
-## [ ] M26-14 — Web parity: addons
+## [x] M26-14 — Web parity: addons
 **Size:** M · **Depends on:** M26-04, M26-11
 
 **What it shows:** the addons table with status chips, size and last-changed date, Issues, scan findings, errors and resource use, crashes, and update availability (from GitHub releases, shown and linked). Install, update, enable/disable and backup stay local actions; the page shows the exact command for each.
@@ -5759,7 +5759,7 @@ Each panel says when its report was synced. Built on fixture reports produced by
 - **Tests:** the addon's stub-client tests; the reader for the new schema, graded on an owner capture with a provenance row; an older record still reads.
 - **Review:** reviewed also by `domain-reviewer`.
 
-## [ ] M26-18 — `addons updates` reads `X-Category` as a GitHub repository
+## [x] M26-18 — `addons updates` reads `X-Category` as a GitHub repository
 **Size:** XS · **Depends on:** — · **Sources:** M26-11, M26-14
 
 **The bug:** a TOC directive like `X-Category: Auction/Economy` (Auctionator) is taken as the GitHub repository `Auction/Economy`, which costs one wasted request and a 404 per check. Only directives that name a repository (`X-Github`, a github.com URL, and the like) should count.
@@ -5775,14 +5775,14 @@ Each panel says when its report was synced. Built on fixture reports produced by
 
 **Acceptance:** quoting tests with hostile names.
 
-## [ ] M26-20 — The web CI job, ready to be required
+## [x] M26-20 — The web CI job, ready to be required
 **Size:** XS · **Depends on:** M26-04
 
 **What:** `web.yml` runs only on `web/**`, so a required "Web: lint, typecheck, tests" would block every other PR. Add a path-filter job or a no-op job that reports success when `web/` is unchanged, as `ci.yml` does for docs-only PRs. Then the owner makes it a required check (ADR-0051).
 
 **Acceptance:** a workflow test.
 
-## [ ] M26-21 — One escape helper for the whole site
+## [x] M26-21 — One escape helper for the whole site
 **Size:** XS · **Depends on:** M26-12, M26-14
 
 **What:** the Addons page keeps its own `visible`/`hasUnsafe` in `lib/addons.ts`. Switch it to `lib/safetext.ts`, so every page escapes text and refuses Copy the same way.
