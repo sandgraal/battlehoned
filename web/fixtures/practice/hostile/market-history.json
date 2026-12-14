@@ -1,0 +1,429 @@
+{
+  "type": "report",
+  "kind": "market history",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "83cc3c9a1ca97ecd",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "store": "<path>",
+    "asked": [],
+    "not_found": [],
+    "days": 60,
+    "books": [
+      {
+        "flavor": "_forever_",
+        "account": "a\u202eb\u0007\r\nc d",
+        "realm": "Rizzena\u202eb\u0007\r\nc d",
+        "synced_at": "2026-12-14T07:03:30Z",
+        "newest_date": "2026-12-14",
+        "items_total": 5,
+        "moved_total": 3,
+        "items": [
+          {
+            "key": "2592a\u202eb\u0007\r\nc d",
+            "kind": "other",
+            "item_id": 2592,
+            "days_kept": 15,
+            "move": "down",
+            "median": 414.0,
+            "points": [
+              {
+                "day": 2525,
+                "date": "2026-11-30",
+                "low": 410,
+                "high": 410,
+                "available": 25,
+                "move": null
+              },
+              {
+                "day": 2526,
+                "date": "2026-12-01",
+                "low": 425,
+                "high": 425,
+                "available": 30,
+                "move": null
+              },
+              {
+                "day": 2527,
+                "date": "2026-12-02",
+                "low": 400,
+                "high": 400,
+                "available": 35,
+                "move": null
+              },
+              {
+                "day": 2528,
+                "date": "2026-12-03",
+                "low": 432,
+                "high": 432,
+                "available": 40,
+                "move": null
+              },
+              {
+                "day": 2529,
+                "date": "2026-12-04",
+                "low": 404,
+                "high": 404,
+                "available": 25,
+                "move": null
+              },
+              {
+                "day": 2530,
+                "date": "2026-12-05",
+                "low": 419,
+                "high": 419,
+                "available": 30,
+                "move": null
+              },
+              {
+                "day": 2531,
+                "date": "2026-12-06",
+                "low": 414,
+                "high": 414,
+                "available": 35,
+                "move": null
+              },
+              {
+                "day": 2532,
+                "date": "2026-12-07",
+                "low": 410,
+                "high": 410,
+                "available": 40,
+                "move": null
+              },
+              {
+                "day": 2533,
+                "date": "2026-12-08",
+                "low": 425,
+                "high": 425,
+                "available": 25,
+                "move": null
+              },
+              {
+                "day": 2534,
+                "date": "2026-12-09",
+                "low": 400,
+                "high": 400,
+                "available": 30,
+                "move": null
+              },
+              {
+                "day": 2535,
+                "date": "2026-12-10",
+                "low": 432,
+                "high": 432,
+                "available": 35,
+                "move": null
+              },
+              {
+                "day": 2536,
+                "date": "2026-12-11",
+                "low": 404,
+                "high": 404,
+                "available": 40,
+                "move": null
+              },
+              {
+                "day": 2537,
+                "date": "2026-12-12",
+                "low": 419,
+                "high": 419,
+                "available": 25,
+                "move": null
+              },
+              {
+                "day": 2538,
+                "date": "2026-12-13",
+                "low": 414,
+                "high": 414,
+                "available": 30,
+                "move": null
+              },
+              {
+                "day": 2539,
+                "date": "2026-12-14",
+                "low": 180,
+                "high": 180,
+                "available": 35,
+                "move": "down"
+              }
+            ]
+          },
+          {
+            "key": "2589",
+            "kind": "item",
+            "item_id": 2589,
+            "days_kept": 15,
+            "move": "a\u202eb\u0007\r\nc d",
+            "median": 123.0,
+            "points": [
+              {
+                "day": 2525,
+                "date": "2026-11-30",
+                "low": 120,
+                "high": 120,
+                "available": 40,
+                "move": null
+              },
+              {
+                "day": 2526,
+                "date": "2026-12-01",
+                "low": 126,
+                "high": 126,
+                "available": 47,
+                "move": null
+              },
+              {
+                "day": 2527,
+                "date": "a\u202eb\u0007\r\nc d",
+                "low": 116,
+                "high": 116,
+                "available": 54,
+                "move": null
+              },
+              {
+                "day": 2528,
+                "date": "2026-12-03",
+                "low": 123,
+                "high": 123,
+                "available": 61,
+                "move": null
+              },
+              {
+                "day": 2529,
+                "date": "2026-12-04",
+                "low": 128,
+                "high": 128,
+                "available": 43,
+                "move": null
+              },
+              {
+                "day": 2530,
+                "date": "2026-12-05",
+                "low": 118,
+                "high": 118,
+                "available": 50,
+                "move": null
+              },
+              {
+                "day": 2531,
+                "date": "2026-12-06",
+                "low": 95,
+                "high": 125,
+                "available": 57,
+                "move": null
+              },
+              {
+                "day": 2532,
+                "date": "2026-12-07",
+                "low": 120,
+                "high": 120,
+                "available": 64,
+                "move": null
+              },
+              {
+                "day": 2533,
+                "date": "2026-12-08",
+                "low": 126,
+                "high": 126,
+                "available": 46,
+                "move": null
+              },
+              {
+                "day": 2534,
+                "date": "2026-12-09",
+                "low": 116,
+                "high": 116,
+                "available": 53,
+                "move": null
+              },
+              {
+                "day": 2535,
+                "date": "2026-12-10",
+                "low": 123,
+                "high": 123,
+                "available": 60,
+                "move": null
+              },
+              {
+                "day": 2536,
+                "date": "2026-12-11",
+                "low": 128,
+                "high": 128,
+                "available": 42,
+                "move": null
+              },
+              {
+                "day": 2537,
+                "date": "2026-12-12",
+                "low": 118,
+                "high": 118,
+                "available": 49,
+                "move": null
+              },
+              {
+                "day": 2538,
+                "date": "2026-12-13",
+                "low": 125,
+                "high": 125,
+                "available": 56,
+                "move": null
+              },
+              {
+                "day": 2539,
+                "date": "2026-12-14",
+                "low": 260,
+                "high": 260,
+                "available": 63,
+                "move": "up"
+              }
+            ]
+          },
+          {
+            "key": "4235",
+            "kind": "item",
+            "item_id": 4235,
+            "days_kept": 15,
+            "move": "up",
+            "median": 2690.0,
+            "points": [
+              {
+                "day": 2525,
+                "date": "2026-11-30",
+                "low": 2600,
+                "high": 2600,
+                "available": 4,
+                "move": null
+              },
+              {
+                "day": 2526,
+                "date": "2026-12-01",
+                "low": 2720,
+                "high": 2720,
+                "available": 5,
+                "move": null
+              },
+              {
+                "day": 2527,
+                "date": "2026-12-02",
+                "low": 2660,
+                "high": 2660,
+                "available": 6,
+                "move": null
+              },
+              {
+                "day": 2528,
+                "date": "2026-12-03",
+                "low": 2800,
+                "high": 2800,
+                "available": 7,
+                "move": null
+              },
+              {
+                "day": 2529,
+                "date": "2026-12-04",
+                "low": 2690,
+                "high": 2690,
+                "available": 4,
+                "move": null
+              },
+              {
+                "day": 2530,
+                "date": "2026-12-05",
+                "low": 2760,
+                "high": 2760,
+                "available": 5,
+                "move": null
+              },
+              {
+                "day": 2531,
+                "date": "2026-12-06",
+                "low": 2630,
+                "high": 2630,
+                "available": 6,
+                "move": null
+              },
+              {
+                "day": 2532,
+                "date": "2026-12-07",
+                "low": 2600,
+                "high": 2600,
+                "available": 7,
+                "move": null
+              },
+              {
+                "day": 2533,
+                "date": "2026-12-08",
+                "low": 2720,
+                "high": 2720,
+                "available": 4,
+                "move": null
+              },
+              {
+                "day": 2534,
+                "date": "2026-12-09",
+                "low": 2660,
+                "high": 2660,
+                "available": 5,
+                "move": null
+              },
+              {
+                "day": 2535,
+                "date": "2026-12-10",
+                "low": 2800,
+                "high": 2800,
+                "available": 6,
+                "move": null
+              },
+              {
+                "day": 2536,
+                "date": "2026-12-11",
+                "low": 2690,
+                "high": 2690,
+                "available": 7,
+                "move": null
+              },
+              {
+                "day": 2537,
+                "date": "2026-12-12",
+                "low": 2760,
+                "high": 2760,
+                "available": 4,
+                "move": null
+              },
+              {
+                "day": 2538,
+                "date": "2026-12-13",
+                "low": 2630,
+                "high": 2630,
+                "available": 5,
+                "move": null
+              },
+              {
+                "day": 2539,
+                "date": "2026-12-14",
+                "low": 4100,
+                "high": 5400,
+                "available": 6,
+                "move": "up"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "notes": [
+      "The prices come from the Auctionator addon: it records them when it scans the auction house or you post an item, and saves them when you log out or type /reload, so what is shown is as of your last logout or /reload. wowlab reads what it saved and never changes Auctionator's file.",
+      "For each item and day: low is the lowest price Auctionator saw or you posted that day, high the highest of the day's lowest prices, and on sale the most it counted on sale at once (older Auctionator data, and a day priced only from a price you posted, has no count). Prices are per item, in gold, silver and copper; a price Auctionator kept with a fraction of a copper is rounded down.",
+      "A sudden move: a day whose low is at least 1.5 times the middle value of the item's lows on up to 7 earlier days (at least 3, within 14 days), or at most that value divided by the same. A move may be one cheap or dear listing, or a price you posted, not a change in the market.",
+      "An item is named by Auctionator's key: the item number, p: and a pet's species number, g: with an item number and an item level for gear of a high enough level, or gr: with an item number and a name ending for gear of the old auction house. The plain item number holds every listing of the item, at every item level and suffix together, beside any g: or gr: key for the same listing; a move there may only be a different version of the item selling.",
+      "A day is the day Auctionator was loaded (your login or your last /reload), counted from midnight on that computer, so a scan after midnight in a session that began the day before counts for the day before.",
+      "By Auctionator's own code, its price data holds no seller's or buyer's name, and wowlab keeps none: only the item, the day, the two prices and the count.",
+      "a\u202eb\u0007\r\nc d"
+    ]
+  }
+}

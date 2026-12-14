@@ -1,0 +1,119 @@
+{
+  "type": "report",
+  "kind": "log practice-trends",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "cd5aa03e2922c2ef",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "file": "<path>",
+    "character": null,
+    "characters": [
+      "Labchard-LabrealmbPartbPartcPartd-",
+      "Sandgraal-Rizzen-Roleplay PvP-US"
+    ],
+    "rows": "not a list",
+    "goals": [
+      {
+        "metric": "gcd-busy",
+        "spell": null,
+        "target": 0.6,
+        "set_at": "2026-12-14T07:02:14Z"
+      },
+      {
+        "metric": "dps",
+        "spell": null,
+        "target": 12.0,
+        "set_at": "2026-12-14T07:02:14Z"
+      },
+      {
+        "metric": "longest-pause",
+        "spell": null,
+        "target": 5.0,
+        "set_at": "2026-12-14T07:02:15Z"
+      }
+    ],
+    "goal_words": [
+      "Busy casting or on the global cooldown: at least 60%",
+      "Damage a second: at least 12.0 a second",
+      "Longest pause: at most 5.0 s"
+    ],
+    "metrics": [
+      {
+        "metric": "gcd-busy",
+        "kind": "share",
+        "direction": "at_least",
+        "label": "Busy casting or on the global cooldown",
+        "unit": "%",
+        "spell": "none"
+      },
+      {
+        "metric": "idle",
+        "kind": "share",
+        "direction": "at_most",
+        "label": "Idle for a global cooldown or more",
+        "unit": "%",
+        "spell": "none"
+      },
+      {
+        "metric": "pauses",
+        "kind": "rate",
+        "direction": "at_most",
+        "label": "Pauses over 3 s a minute",
+        "unit": "a minute",
+        "spell": "none"
+      },
+      {
+        "metric": "longest-pause",
+        "kind": "seconds",
+        "direction": "at_most",
+        "label": "Longest pause",
+        "unit": "s",
+        "spell": "none"
+      },
+      {
+        "metric": "dps",
+        "kind": "rate",
+        "direction": "at_least",
+        "label": "Damage a second",
+        "unit": "a second",
+        "spell": "none"
+      },
+      {
+        "metric": "casts",
+        "kind": "rate",
+        "direction": "at_least",
+        "label": "Casts a minute",
+        "unit": "a minute",
+        "spell": "optional"
+      },
+      {
+        "metric": "uptime",
+        "kind": "share",
+        "direction": "at_least",
+        "label": "Uptime",
+        "unit": "%",
+        "spell": "needed"
+      },
+      {
+        "metric": "cooldown-use",
+        "kind": "share",
+        "direction": "at_least",
+        "label": "Cooldown use",
+        "unit": "%",
+        "spell": "needed"
+      }
+    ],
+    "notes": [
+      "Sessions are compared by rates and shares (casts and pauses a minute, damage a second, the share of the segment busy or idle, a buff's or debuff's uptime, a cooldown's use), so sessions of different lengths compare; the longest pause is in seconds.",
+      "A debuff's uptime is the share of the segment at least one unit had your debuff of that name, its ranks counted once; an uptime goal reads your debuff of that name, and only when there is none, the buff of that name on you.",
+      "A debuff whose removal the log never shows (the unit out of sight, or your death) counts to the segment's end.",
+      "Busy and idle compare only between sessions timed the same way: a session marked timings assumed took every cast as a 1.5 s global cooldown, without the game's spell table.",
+      "Idle time counts whole global cooldowns of 1.5 s, and a stretch says what the log shows in it: casts that failed, debuffs put on you, and your death. A session in a battleground holds time that was not yours to use.",
+      "wowlab keeps at most 200 sessions, dropping the oldest, and 20 goals."
+    ]
+  }
+}
