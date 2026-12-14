@@ -1,0 +1,13 @@
+# A wowlab proposal, made on the Keybinds page. Nothing is changed until you apply it
+# on your computer, with the game closed: wowlab checks it against your character first.
+character = "Sandgraal-Rizzen"
+
+[[change]]
+op = "bind"
+key = "Q"
+command = "MULTIACTIONBAR1BUTTON3"
+
+[[change]]
+op = "bind"
+key = "E"
+command = "MULTIACTIONBAR1BUTTON1"

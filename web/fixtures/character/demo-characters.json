@@ -9,7 +9,11 @@
         "level-30/talents-char",
         "level-30/char-spells",
         "level-30/char-simc",
-        "level-30/char-history"
+        "level-30/char-history",
+        "reports/binds-list",
+        "reports/binds-coach",
+        "reports/macros-list",
+        "reports/macros-check"
       ]
     },
     {
@@ -21,7 +25,11 @@
         "reports/talents-char",
         "reports/char-spells",
         "reports/char-simc",
-        "reports/char-history"
+        "reports/char-history",
+        "reports/binds-list",
+        "reports/binds-coach",
+        "reports/macros-list",
+        "reports/macros-check"
       ]
     },
     {
@@ -37,7 +45,9 @@
       "rows": [
         "hostile/char-gear",
         "hostile/char-simc",
-        "hostile/talents-char"
+        "hostile/talents-char",
+        "keybinds/hostile/binds-list",
+        "keybinds/hostile/macros-list"
       ]
     },
     {
@@ -46,6 +56,17 @@
       "rows": [
         "damaged/char-gear",
         "level-30/char-simc"
+      ]
+    },
+    {
+      "id": "constructed-keybinds",
+      "about": "Constructed: a key layout, macros and coach findings with something in every Keybinds panel (web/fixtures/keybinds/README.md), on the level 30 save's gear.",
+      "rows": [
+        "level-30/char-gear",
+        "keybinds/constructed/binds-list",
+        "keybinds/constructed/binds-coach",
+        "keybinds/constructed/macros-list",
+        "keybinds/constructed/macros-check"
       ]
     },
     {
