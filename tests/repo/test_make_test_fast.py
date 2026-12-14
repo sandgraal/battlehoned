@@ -116,8 +116,9 @@ def test_make_ci_runs_every_stage() -> None:
     # M15-21: `test` already runs every parser test and tests/harness under
     # 3.12, so `make ci` no longer repeats `test-parser` or the 3.12 hook leg;
     # the 3.9 leg, which `test` cannot run, stays.
+    # ADR-0051 (M26-04, 2026-12-13): `make ci` gains the web app's stage.
     stages = _variable("CI_STAGES").split()
-    assert stages == ["lint", "lint-lua", "test", "hooks-test-py39"]
+    assert stages == ["lint", "lint-lua", "test", "hooks-test-py39", "web"]
     assert "test-fast" not in " ".join(_recipe("ci"))
     (py39,) = _recipe("hooks-test-py39")
     assert _pytest_args(py39) == ["tests/harness"] and "--python 3.9" in py39

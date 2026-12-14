@@ -116,6 +116,10 @@ ALLOWED: Mapping[str, frozenset[str]] = {
     "perf-nightly.yml": frozenset({CHECKOUT, SETUP_UV}),
     "release.yml": frozenset({CHECKOUT, SETUP_UV, UPLOAD, DOWNLOAD, ATTEST, PYPI_PUBLISH}),
     "windows.yml": frozenset({CHECKOUT, SETUP_UV}),
+    # ADR-0051, M26-04: the web app's job. Node is downloaded at a pinned,
+    # checksummed release rather than through setup-node, so checkout is the
+    # only action.
+    "web.yml": frozenset({CHECKOUT}),
 }
 
 Finding = tuple[str, str]
@@ -447,7 +451,9 @@ def test_a_dependabot_bump_fails_once_and_says_which_pin_to_update(tmp_path: Pat
     old, new = SETUP_UV.partition("@")[2], "2" * 40
     for path in _workflow_files():
         text = path.read_text(encoding="utf-8")
-        assert old in text, path.name
+        # web.yml (ADR-0051, M26-04) runs no Python, so it has no setup-uv
+        # to move; it is copied unchanged. Every other workflow has one.
+        assert (old in text) != (SETUP_UV not in ALLOWED[path.name]), path.name
         target = tmp_path / ".github" / "workflows" / path.name
         target.write_text(text.replace(old, new), encoding="utf-8")
     # `-o addopts=` clears only the ini value; the environment can add

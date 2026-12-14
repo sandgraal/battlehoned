@@ -36,3 +36,11 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 2
+
+  # ADR-0051: the web app under web/ (Next.js, CI and Vercel).
+  - package-ecosystem: npm
+    directory: "/web"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
