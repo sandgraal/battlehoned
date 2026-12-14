@@ -271,3 +271,19 @@ test("copy the keys of another character into the changes", async ({ page }) => 
   const text = readFileSync(await download.path(), "utf8");
   expect(text).toContain('[[change]]\nop = "bind"\nkey = "I"\ncommand = "ITEMTREE_OPEN"');
 });
+
+test("a key bound to a command that is not synced is never swapped or unbound", async ({ page }) => {
+  await page.route("https://wow.zamimg.com/**", (route) => route.abort());
+  await page.goto(REAL);
+  // Q holds Action Bar 2 button 1; 1 holds Corruption, its command not synced.
+  await page.getByTestId("key-Q").click();
+  await page.getByTestId("swap").click();
+  await page.getByTestId("key-1").click();
+  await expect(page.getByTestId("keymap-said")).toContainText("cannot be swapped: 1 is bound, but this key's command isn't synced yet");
+  await expect(page.getByTestId("change")).toHaveCount(0);
+  await expect(page.getByTestId("changes-none")).toBeVisible();
+  // From 1's side: no swap, no unbind, and the reason.
+  await expect(page.getByTestId("key-unknown")).toContainText("this key's command isn't synced yet");
+  await expect(page.getByTestId("swap")).toBeDisabled();
+  await expect(page.getByTestId("unbind")).toBeDisabled();
+});

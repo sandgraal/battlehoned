@@ -143,10 +143,12 @@ export function effectiveCommand(current: string | null, changes: Change[], key:
  */
 export function swapChanges(
   changes: Change[],
-  a: { key: string; command: string | null },
-  b: { key: string; command: string | null },
+  a: { key: string; command: string | null; known?: boolean },
+  b: { key: string; command: string | null; known?: boolean },
 ): Change[] | null {
   if (a.key === b.key || !proposableKey(a.key) || !proposableKey(b.key)) return null;
+  // A key that holds something whose command is not synced is never treated as empty.
+  if (commandUnknown(a, changes) || commandUnknown(b, changes)) return null;
   const ca = effectiveCommand(a.command, changes, a.key);
   const cb = effectiveCommand(b.command, changes, b.key);
   if (ca === null && cb === null) return null;
@@ -156,6 +158,21 @@ export function swapChanges(
   out = withChange(out, ca === null ? { op: "unbind", key: b.key } : { op: "bind", key: b.key, command: ca });
   return out;
 }
+
+/**
+ * Whether a key is bound to something whose command the synced reports do
+ * not give (the coach found a spell on it; its line is not in the bindings
+ * file), with no change of the player's on it yet. Such a key is never
+ * swapped, unbound or overwritten by a copy: the page cannot say what it
+ * would move or lose. `known: false` marks one; a key no report names is
+ * `known` (empty).
+ */
+export function commandUnknown(k: { key: string; command: string | null; known?: boolean }, changes: Change[]): boolean {
+  return k.known === false && k.command === null && keyChange(changes, k.key) === null;
+}
+
+/** The words for a key `commandUnknown` refuses. */
+export const UNKNOWN_COMMAND_WORDS = "this key's command isn't synced yet";
 
 // ─── what the page refuses before the local check ────────────────────────────
 
@@ -306,7 +323,13 @@ export function copyKeys(
       left += 1;
       continue;
     }
-    const now = effectiveCommand(mine.get(b.key)?.command ?? null, out, b.key);
+    const here = mine.get(b.key);
+    if (here && commandUnknown({ key: b.key, command: here.command, known: here.command !== null }, out)) {
+      // Bound here to something the reports do not name: never overwritten.
+      kept += 1;
+      continue;
+    }
+    const now = effectiveCommand(here?.command ?? null, out, b.key);
     if (now === want) continue;
     if (now !== null && !bindableCommand(now)) {
       kept += 1;

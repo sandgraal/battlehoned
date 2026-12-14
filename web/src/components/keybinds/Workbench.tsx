@@ -24,6 +24,8 @@ import {
 } from "@/lib/keybinds";
 import {
   applyCommands,
+  commandUnknown,
+  UNKNOWN_COMMAND_WORDS,
   changeWords,
   copyKeys,
   effectiveCommand,
@@ -132,12 +134,15 @@ function KeyMap({
     if (swapFrom !== null && swapFrom !== key) {
       const a = rows.get(swapFrom);
       const b = rows.get(key);
-      const next = swapChanges(
-        changes,
-        { key: swapFrom, command: a?.command ?? null },
-        { key, command: b?.command ?? null },
-      );
-      if (next) {
+      const ka = { key: swapFrom, command: a?.command ?? null, known: !a || a.command !== null };
+      const kb = { key, command: b?.command ?? null, known: !b || b.command !== null };
+      const unknown = [ka, kb].find((k) => commandUnknown(k, changes));
+      const next = unknown ? null : swapChanges(changes, ka, kb);
+      if (unknown) {
+        setSaid(
+          `${visible(ka.key)} and ${visible(kb.key)} cannot be swapped: ${visible(unknown.key)} is bound, but ${UNKNOWN_COMMAND_WORDS}.`,
+        );
+      } else if (next) {
         setChanges(next);
         setSaid(`Swapped ${visible(swapFrom)} and ${visible(key)}: two changes added.`);
       } else {
@@ -369,6 +374,8 @@ function KeyDetail({
   const change = keyChange(changes, keyName);
   const current = effectiveCommand(row?.command ?? null, changes, keyName);
   const editable = row ? row.editable : true;
+  // Bound, by the coach's spell list, to a command the reports do not give.
+  const unknown = row ? commandUnknown({ key: keyName, command: row.command, known: row.command !== null }, changes) : false;
   const shown = visible(keyName);
 
   return (
@@ -450,7 +457,7 @@ function KeyDetail({
           <button
             type="button"
             className="button button-ghost button-small"
-            disabled={current === null}
+            disabled={current === null || unknown}
             data-testid="unbind"
             onClick={() => {
               setChanges(withChange(changes, { op: "unbind", key: keyName }));
@@ -458,9 +465,21 @@ function KeyDetail({
           >
             Unbind
           </button>
-          <button type="button" className="button button-ghost button-small" data-testid="swap" onClick={onSwap}>
+          <button
+            type="button"
+            className="button button-ghost button-small"
+            data-testid="swap"
+            disabled={unknown}
+            onClick={onSwap}
+          >
             Swap with…
           </button>
+          {unknown ? (
+            <p className="small warn kb-unknown" data-testid="key-unknown">
+              This key is bound, but {UNKNOWN_COMMAND_WORDS}: it cannot be unbound or swapped here, and a copy leaves it
+              alone. Binding it to a command replaces what is on it.
+            </p>
+          ) : null}
         </div>
       )}
     </div>

@@ -14,6 +14,7 @@ import { characterFolder, coachView, keyRows, macroViews, unusedView } from "@/l
 import {
   applyCommands,
   changeProblem,
+  commandUnknown,
   copyKeys,
   proposalDocument,
   proposalFileName,
@@ -263,6 +264,29 @@ describe("edits", () => {
     // A key bound straight to a spell cannot be bound elsewhere by a proposal.
     expect(swapChanges([], { key: "Q", command: "JUMP" }, { key: "BUTTON4", command: "SPELL Fear" })).toBeNull();
     expect(swapChanges([], { key: "Q", command: null }, { key: "G", command: null })).toBeNull();
+  });
+
+  it("never swaps a key whose command is not synced (the real fixture's 1, Corruption)", () => {
+    const realBinds = readReport("binds list", m11Binds.body) as ReportBodies["binds list"];
+    const realCoach = readReport("binds coach", m11Coach.body) as ReportBodies["binds coach"];
+    const real = keyRows(realBinds, realCoach);
+    const one = real.get("1");
+    const q = real.get("Q");
+    expect(one?.what).toBe("Corruption");
+    expect(one?.command).toBeNull();
+    const k1 = { key: "1", command: one?.command ?? null, known: one?.command !== null };
+    const kq = { key: "Q", command: q?.command ?? null, known: true };
+    expect(commandUnknown(k1, [])).toBe(true);
+    expect(swapChanges([], kq, k1)).toBeNull();
+    expect(swapChanges([], k1, kq)).toBeNull();
+    // Once the player binds it themselves, it is known.
+    const bound: Change[] = [{ op: "bind", key: "1", command: "MULTIACTIONBAR1BUTTON2" }];
+    expect(commandUnknown(k1, bound)).toBe(false);
+    expect(swapChanges(bound, kq, k1)).not.toBeNull();
+    // A copy never overwrites it either.
+    const r = copyKeys([], real, [{ key: "1", action: "MULTIACTIONBAR1BUTTON1" }]);
+    expect(r.changes).toEqual([]);
+    expect(r.kept).toBe(1);
   });
 
   it("refuses what the local check is sure to refuse", () => {
