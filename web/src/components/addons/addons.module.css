@@ -305,6 +305,25 @@
   cursor: pointer;
 }
 
+.copy:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.cmdRefused {
+  border-color: rgba(224, 98, 90, 0.6);
+}
+
+.cmdRefusedBox {
+  display: grid;
+  gap: 4px;
+}
+
+.refusedWhy {
+  color: var(--loss);
+  font-size: 0.8rem;
+}
+
 .copy:hover,
 .copy:focus-visible {
   background: rgba(214, 178, 94, 0.15);

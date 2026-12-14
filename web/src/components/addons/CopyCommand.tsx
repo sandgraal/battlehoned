@@ -8,7 +8,7 @@ import styles from "./addons.module.css";
  * One local command, with a Copy button. The site never runs it: the player
  * copies it into a terminal on their own computer (ADR-0050 decision 9).
  */
-export function CopyCommand({ command, label }: { command: string; label: string }) {
+export function CopyCommand({ command, label, refused }: { command: string; label: string; refused?: string }) {
   const code = useRef<HTMLElement>(null);
   const [said, setSaid] = useState("");
 
@@ -36,6 +36,21 @@ export function CopyCommand({ command, label }: { command: string; label: string
     }, 2500);
   }
 
+  if (refused) {
+    // A command holding an unsafe character is shown escaped, to read, and
+    // never offered to copy: a terminal would act on the character.
+    return (
+      <div className={styles.cmdRefusedBox} data-testid="local-command" data-refused="true">
+        <div className={`${styles.cmd} ${styles.cmdRefused}`}>
+          <code className={styles.cmdText}>{command}</code>
+          <button type="button" className={styles.copy} disabled aria-label={`No copy: ${label}`}>
+            No copy
+          </button>
+        </div>
+        <span className={styles.refusedWhy}>{refused}</span>
+      </div>
+    );
+  }
   return (
     <div className={styles.cmd} data-testid="local-command">
       <code ref={code} className={styles.cmdText}>

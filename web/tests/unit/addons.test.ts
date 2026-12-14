@@ -5,6 +5,10 @@ import {
   crashesView,
   flavorView,
   formatKib,
+  hasUnsafe,
+  profileSlug,
+  REFUSED_UNSAFE,
+  visible,
   formatSize,
   githubPage,
   issuesView,
@@ -15,9 +19,10 @@ import {
   shellWord,
   updateView,
 } from "@/lib/addons";
-import { DEMO_REPORTS, getAddons, groupReports, reportKind } from "@/lib/addons-data";
+import { DEMO_REPORTS, DEMO_SYNCED_AT, fromItem, getAddons, groupReports, newestSync, reportKey } from "@/lib/addons-data";
 import type { FlavorReports } from "@/lib/addons-types";
 
+const NOW = new Date("2026-12-14T09:08:07Z");
 const flavors = groupReports(DEMO_REPORTS);
 const forever = flavors.find((f) => f.flavor === "_forever_");
 const beta = flavors.find((f) => f.flavor === "_classic_beta_");
@@ -33,6 +38,7 @@ function empty(flavor: string): FlavorReports {
     errors: null,
     usage: null,
     updates: null,
+    svList: null,
     orphans: null,
     unreadable: null,
   };
@@ -42,7 +48,7 @@ describe("the fixture reports", () => {
   it("group into one set per game folder, every report present", () => {
     expect(flavors.map((f) => f.flavor)).toEqual(["_forever_", "_classic_beta_"]);
     for (const f of flavors) {
-      for (const kind of ["list", "check", "scan", "crashes", "errors", "usage", "updates", "orphans", "unreadable"] as const) {
+      for (const kind of ["list", "check", "scan", "crashes", "errors", "usage", "updates", "svList", "orphans", "unreadable"] as const) {
         expect(f[kind], `${f.flavor} ${kind}`).not.toBeNull();
       }
     }
@@ -55,26 +61,45 @@ describe("the fixture reports", () => {
 
   it("are the demo source's, and a configured site reads nothing without a session", async () => {
     const demo = await getAddons("demo");
-    expect(demo.kind).toBe("ok");
+    expect(demo).toMatchObject({ kind: "ok", syncedAt: "2026-12-14T12:00:00Z" });
     expect(await getAddons("supabase")).toEqual({ kind: "signed-out" });
   });
 });
 
-describe("reportKind and groupReports", () => {
-  it("know the kinds by their command names", () => {
-    expect(reportKind("addons-scan")).toBe("scan");
-    expect(reportKind("addons errors")).toBe("errors");
-    expect(reportKind("sv list orphans")).toBe("orphans");
-    expect(reportKind("char show")).toBeNull();
+describe("reportKey, fromItem and groupReports", () => {
+  it("know exactly M26-11's kind names", () => {
+    expect(reportKey("addons scan")).toBe("scan");
+    expect(reportKey("addons updates")).toBe("updates");
+    expect(reportKey("sv list")).toBe("svList");
+    expect(reportKey("sv list --orphans")).toBe("orphans");
+    expect(reportKey("sv list --unreadable")).toBe("unreadable");
+    expect(reportKey("addons-scan")).toBeNull();
+    expect(reportKey("char show")).toBeNull();
+    expect(reportKey("__proto__")).toBeNull();
+    expect(reportKey("constructor")).toBeNull();
+  });
+
+  it("read a ReportItem, or a bare body with its kind", () => {
+    expect(fromItem({ type: "report", kind: "addons check", synced_at: "2026-12-14T12:00:00Z", body: { a: 1 } })).toEqual({
+      kind: "addons check",
+      body: { a: 1 },
+      syncedAt: "2026-12-14T12:00:00Z",
+    });
+    expect(fromItem({ a: 1 }, "addons usage")).toEqual({ kind: "addons usage", body: { a: 1 } });
+    expect(fromItem({ a: 1 })).toBeNull();
+    expect(newestSync([{ kind: "x", body: 1, syncedAt: "2026-12-01T00:00:00Z" }, { kind: "x", body: 1, syncedAt: "bad" }], null)).toBe(
+      "2026-12-01T00:00:00Z",
+    );
+    expect(newestSync([], DEMO_SYNCED_AT)).toBe(DEMO_SYNCED_AT);
   });
 
   it("leave out a report of no kind or no folder, and a later one replaces an earlier", () => {
     const grouped = groupReports([
-      { kind: "check", body: { flavor_folder: "_x_", check: { addons: [] } } },
-      { kind: "check", body: { flavor_folder: "_x_", check: { addons: [], client_interface: 1 } } },
-      { kind: "binds", body: { flavor_folder: "_x_" } },
-      { kind: "scan", body: { no: "folder" } },
-      { kind: "scan", body: "not an object" },
+      { kind: "addons check", body: { flavor_folder: "_x_", check: { addons: [] } } },
+      { kind: "addons check", body: { flavor_folder: "_x_", check: { addons: [], client_interface: 1 } } },
+      { kind: "binds list", body: { flavor_folder: "_x_" } },
+      { kind: "addons scan", body: { no: "folder" } },
+      { kind: "addons scan", body: "not an object" },
     ]);
     expect(grouped).toHaveLength(1);
     expect(grouped[0]?.check?.check?.client_interface).toBe(1);
@@ -85,15 +110,41 @@ describe("reportKind and groupReports", () => {
 describe("local commands", () => {
   it("quote only what a shell would split or expand", () => {
     expect(shellWord("_forever_")).toBe("_forever_");
-    expect(shellWord("1/Sandgraal-Rizzen")).toBe("1/Sandgraal-Rizzen");
+    expect(shellWord("--character=1/Sandgraal-Rizzen")).toBe("--character=1/Sandgraal-Rizzen");
     expect(shellWord("90000001#6")).toBe("'90000001#6'");
     expect(shellWord("My Addon")).toBe("'My Addon'");
     expect(shellWord("it's; rm -rf ~")).toBe(`'it'\\''s; rm -rf ~'`);
     expect(shellWord("$(id)")).toBe("'$(id)'");
   });
 
-  it("start with the local tool", () => {
-    expect(localCommand("addons", "update", "--all")).toBe("uv run wowlab addons update --all");
+  it("start with the local tool, and put a name after --", () => {
+    expect(localCommand("addons", "update", "--all")).toEqual({ command: "uv run wowlab addons update --all" });
+    expect(localCommand("addons", "pin", "--flavor=_x_", "--", "-y").command).toBe("uv run wowlab addons pin --flavor=_x_ -- -y");
+  });
+
+  it("refuse to offer a command that holds a control or formatting character", () => {
+    for (const evil of ["A\u001b[201~\u0015touch /tmp/pwned\n", "x\u0085y", "a\u202eb", "a\u200bb", "a\u2028b", "a\u2029b", "a\u0000b"]) {
+      expect(hasUnsafe(evil), JSON.stringify(evil)).toBe(true);
+      const made = localCommand("addons", "updates", "--", evil);
+      expect(made.refused).toBe(REFUSED_UNSAFE);
+      expect(hasUnsafe(made.command)).toBe(false);
+    }
+    expect(localCommand("addons", "updates", "--", "A\u001b[201~").command).toBe(
+      "uv run wowlab addons updates -- 'A⟨U+001B⟩[201~'",
+    );
+  });
+
+  it("write unsafe characters as the local page does", () => {
+    expect(visible("a\u001bb\u202ec\u0085")).toBe("a⟨U+001B⟩b⟨U+202E⟩c⟨U+0085⟩");
+    expect(visible("plain é ⚔")).toBe("plain é ⚔");
+  });
+
+  it("make collision-free backup names", () => {
+    expect(profileSlug("Questie")).toBe("Questie");
+    expect(profileSlug("A B")).not.toBe(profileSlug("A_B"));
+    expect(profileSlug("A B")).toMatch(/^A_B-[0-9a-f]{6}$/);
+    expect(profileSlug("x".repeat(60)).length).toBeLessThanOrEqual(40);
+    expect(profileSlug("x".repeat(60))).not.toBe(profileSlug("x".repeat(61)));
   });
 });
 
@@ -122,68 +173,89 @@ describe("words and numbers", () => {
 });
 
 describe("the table", () => {
-  const view = flavorView(forever);
-  const row = (name: string) => {
-    const found = view.rows?.find((r) => r.name === name);
+  const view = flavorView(forever, NOW);
+  const betaView = flavorView(beta, NOW);
+  const row = (v: typeof view, name: string) => {
+    const found = v.rows?.find((r) => r.name === name);
     if (!found) throw new Error(`no row ${name}`);
     return found;
   };
 
   it("has one row per addon the check found, with version, size and date", () => {
-    expect(view.rows?.map((r) => r.name)).toEqual([
-      "Auctionator",
-      "Baganator",
-      "BanterBlocker",
-      "DBM-Brawlers",
-      "DBM-Challenges",
-      "Questie",
-    ]);
-    expect(row("Auctionator").version).toBe("346");
-    expect(row("Auctionator").size).toBe("2.5 KB");
-    expect(row("Auctionator").sizeTitle).toBe("2,455 bytes in 1 file");
-    expect(row("Auctionator").changed).toMatch(/^\d{1,2} [A-Z][a-z]{2} \d{4}$/);
-    expect(row("DBM-Challenges").title).toBe("<DBM Mod> Challenges");
+    expect(view.rows?.map((r) => r.name)).toEqual(["Auctionator", "Baganator", "BanterBlocker", "Questie"]);
+    expect(betaView.rows?.map((r) => r.name)).toEqual(["DBM-Brawlers", "DBM-Challenges", "Questie"]);
+    expect(row(view, "Auctionator").version).toBe("346");
+    expect(row(view, "Auctionator").size).toBe("2.5 KB");
+    expect(row(view, "Auctionator").sizeTitle).toBe("2,455 bytes in 1 file");
+    expect(row(view, "Auctionator").changed).toMatch(/^\d{1,2} [A-Z][a-z]{2} \d{4}$/);
+    expect(row(betaView, "DBM-Challenges").title).toBe("<DBM Mod> Challenges");
   });
 
   it("gives the local page's chips, in its order", () => {
-    expect(row("Auctionator").chips.map((c) => c.kind)).toEqual(["ok", "flagged"]);
-    expect(row("DBM-Brawlers").chips.map((c) => c.text)).toEqual([
+    expect(row(view, "Auctionator").chips.map((c) => c.kind)).toEqual(["ok", "flagged"]);
+    expect(row(betaView, "DBM-Brawlers").chips.map((c) => c.text)).toEqual([
       "Missing dependency",
       "Made for another version",
       "1 kind of flag",
     ]);
-    expect(row("Questie").chips.map((c) => c.kind)).toEqual(["ok", "clean", "update"]);
+    expect(row(betaView, "Questie").chips.map((c) => c.kind)).toEqual(["ok", "clean", "update"]);
   });
 
-  it("offers the update, a pin, on or off per character, and a backup, each as a command", () => {
-    const commands = row("Questie").actions.map((a) => a.command);
-    expect(commands).toContain("uv run wowlab addons update Questie --flavor _forever_");
-    expect(commands).toContain("uv run wowlab addons pin Questie --flavor _forever_");
-    expect(commands).toContain(
-      "uv run wowlab addons disable Questie --character 1/Sandgraal-Rizzen --flavor _forever_",
+  it("offers the update, a pin, on or off per character, and a stamped backup, each as a command", () => {
+    const commands = row(view, "Questie").actions.map((a) => a.command);
+    expect(commands).toEqual([
+      "uv run wowlab addons disable --character=1/Sandgraal-Rizzen --flavor=_forever_ -- Questie",
+      "uv run wowlab addons update --flavor=_forever_ -- Questie",
+      "uv run wowlab addons pin --flavor=_forever_ -- Questie",
+      "uv run wowlab profile save --subtree=Interface/AddOns/Questie --flavor=_forever_ -- addon-Questie-20261214-090807",
+      "uv run wowlab profile list",
+    ]);
+    expect(row(view, "Questie").actions.every((a) => a.refused === undefined)).toBe(true);
+    expect(row(view, "Baganator").actions.map((a) => a.command)).toContain(
+      "uv run wowlab addons updates --flavor=_forever_ -- Baganator",
     );
-    expect(commands).toContain(
-      "uv run wowlab profile save addon-Questie --subtree Interface/AddOns/Questie --flavor _forever_",
+  });
+
+  it("takes an addon's saved settings into its copy, unless their path holds a placeholder", () => {
+    const saved = (files: { path: string; addon: string; backup?: boolean }[]) =>
+      flavorView(
+        {
+          ...empty("_x_"),
+          check: { flavor_folder: "_x_", check: { client_interface: 1, addons: [{ name: "Pawn", path: "Interface/AddOns/Pawn" }] } },
+          svList: { flavor_folder: "_x_", files },
+        },
+        NOW,
+      ).rows?.[0]?.actions.find((a) => a.label === "Save a copy");
+    const both = saved([
+      { path: "WTF/Account/A/SavedVariables/Pawn.lua", addon: "Pawn" },
+      { path: "WTF/Account/A/SavedVariables/Pawn.lua.bak", addon: "Pawn", backup: true },
+      { path: "WTF/Account/A/SavedVariables/Other.lua", addon: "Other" },
+    ]);
+    expect(both?.command).toBe(
+      "uv run wowlab profile save --subtree=Interface/AddOns/Pawn --subtree=WTF/Account/A/SavedVariables/Pawn.lua --flavor=_x_ -- addon-Pawn-20261214-090807",
     );
-    expect(commands).toContain("uv run wowlab profile apply addon-Questie");
-    // No update found: it is asked about, not updated.
-    expect(row("Baganator").actions.map((a) => a.command)).toContain(
-      "uv run wowlab addons updates Baganator --flavor _forever_",
-    );
+    const held = saved([{ path: "WTF/Account/<ACCOUNT>/SavedVariables/Pawn.lua", addon: "pawn" }]);
+    expect(held?.command).not.toContain("<ACCOUNT>");
+    expect(held?.note).toContain("1 file under your account folder");
+    const none = flavorView(
+      { ...empty("_x_"), check: { flavor_folder: "_x_", check: { client_interface: 1, addons: [{ name: "Pawn", path: "Interface/AddOns/Pawn" }] } } },
+      NOW,
+    ).rows?.[0]?.actions.find((a) => a.label === "Save a copy");
+    expect(none?.note).toContain("No sv list report was synced");
   });
 
   it("has the commands for every addon", () => {
     expect(view.toolbar.map((a) => a.command)).toEqual([
-      "uv run wowlab addons update --all --flavor _forever_",
-      "uv run wowlab addons updates --all --flavor _forever_",
-      "uv run wowlab addons scan --flavor _forever_",
-      "uv run wowlab profile save addons-backup --preset addons --flavor _forever_",
-      "uv run wowlab profile apply addons-backup",
+      "uv run wowlab addons update --all --flavor=_forever_",
+      "uv run wowlab addons updates --all --flavor=_forever_",
+      "uv run wowlab addons scan --flavor=_forever_",
+      "uv run wowlab profile save --preset=addons --flavor=_forever_ -- addons-20261214-090807",
+      "uv run wowlab profile list",
     ]);
   });
 
   it("says what the scan read and why calls were not checked", () => {
-    expect(view.scanSaid).toMatch(/^Scanned: 6 addons, 5 with flags\. Calls were not checked/);
+    expect(view.scanSaid).toMatch(/^Scanned: 4 addons, 4 with flags\. Calls were not checked/);
   });
 
   it("gives the lab-addon no backup or update", () => {
@@ -196,6 +268,37 @@ describe("the table", () => {
     });
     expect(lab.rows?.[0]?.lab).toBe(true);
     expect(lab.rows?.[0]?.actions).toEqual([]);
+  });
+
+  it("offers no copy of a command built from a hostile folder name, and no option from a dash", () => {
+    const hostile = flavorView(
+      {
+        ...empty("_x_"),
+        check: {
+          flavor_folder: "_x_",
+          check: {
+            client_interface: 1,
+            addons: [
+              { name: "A\u001b[201~\u0015touch /tmp/pwned\n", path: "Interface/AddOns/A", characters: [{ realm_folder: "1", character_folder: "C", enabled: true }] },
+              { name: "-y", path: "Interface/AddOns/-y" },
+            ],
+          },
+        },
+      },
+      NOW,
+    );
+    const [evil, dash] = hostile.rows ?? [];
+    expect(evil?.name).toBe("A⟨U+001B⟩[201~⟨U+0015⟩touch /tmp/pwned⟨U+000A⟩");
+    // Every command that names the folder itself; the backup's name is a slug, safe as it is.
+    const byName = evil?.actions.filter((a) => a.command.includes("⟨U+")) ?? [];
+    expect(evil?.actions.filter((a) => a.refused === undefined).every((a) => !hasUnsafe(a.command))).toBe(true);
+    expect(byName.length).toBeGreaterThan(0);
+    for (const a of byName) {
+      expect(a.refused).toBe(REFUSED_UNSAFE);
+      expect(hasUnsafe(a.command)).toBe(false);
+    }
+    expect(dash?.actions.map((a) => a.command)).toContain("uv run wowlab addons updates --flavor=_x_ -- -y");
+    expect(JSON.stringify(hostile)).not.toMatch(/\\u001b|\\u0015/);
   });
 });
 
@@ -233,26 +336,30 @@ describe("scanView", () => {
 });
 
 describe("issues", () => {
-  const issues = issuesView(forever);
+  const issues = issuesView(beta);
   const group = (id: string) => issues.groups.find((g) => g.id === id);
 
   it("count the current addons and say what each issue means", () => {
-    expect(issues.summary).toBe("4 of 6 addons are current for this game version.");
+    expect(issues.summary).toBe("1 of 3 addons are current for this game version.");
     for (const g of issues.groups) expect(g.meaning.length).toBeGreaterThan(20);
     expect(issues.groups.map((g) => g.id)).toEqual(["late", "needs", "orphans"]);
+    expect(issuesView(forever).groups.map((g) => g.id)).toEqual(["unchecked", "orphans"]);
   });
 
   it("offer the out-of-date setting and the orphans' removal as commands", () => {
     expect(group("late")?.fixes[0]?.command).toBe(
-      "uv run wowlab cvar set checkAddonVersion 0 --flavor _forever_",
+      "uv run wowlab cvar set --flavor=_classic_beta_ -- checkAddonVersion 0",
     );
     expect(group("late")?.items[0]?.text).toBe(
       "lists interface 120100, made for another game version; this game is 16001.",
     );
     expect(group("needs")?.items[0]?.text).toBe("needs DBM-Core, which is not installed.");
-    expect(group("orphans")?.fixes[0]?.command).toBe("uv run wowlab sv remove-orphans --flavor _forever_");
+    expect(group("needs")?.items[0]?.fix?.command).toBe(
+      "uv run wowlab addons install --repo=OWNER/NAME --flavor=_classic_beta_ -- DBM-Core",
+    );
+    expect(group("orphans")?.fixes[0]?.command).toBe("uv run wowlab sv remove-orphans --flavor=_classic_beta_");
     const fixes = group("orphans")?.items.flatMap((i) => (i.fix ? [i.fix.command] : []));
-    expect(fixes).toContain("uv run wowlab sv remove-orphans --addon GodMacro --flavor _forever_");
+    expect(fixes).toContain("uv run wowlab sv remove-orphans --addon=DBM-Party-Vanilla --flavor=_classic_beta_");
     // One removal per addon, however many files it left.
     expect(new Set(fixes).size).toBe(fixes?.length);
   });
@@ -262,6 +369,14 @@ describe("issues", () => {
     expect(none.errors).toHaveLength(3);
     expect(none.summary).toBeNull();
   });
+
+  it("list each missing report with the local command that prints it", () => {
+    const missing = flavorView({ ...empty("_x_"), check: forever.check }).missing;
+    expect(missing.map((m) => m.kind)).toContain("sv list --orphans");
+    expect(missing.find((m) => m.kind === "addons updates")?.command).toBe(
+      "uv run wowlab addons updates --all --flavor=_x_ --json",
+    );
+  });
 });
 
 describe("updates", () => {
@@ -270,6 +385,10 @@ describe("updates", () => {
     const questie = checks.find((c) => c.folders?.includes("Questie"));
     if (!questie) throw new Error("no Questie check");
     const view = updateView(questie, "_forever_");
+    expect(view.actions.map((a) => a.command)).toEqual([
+      "uv run wowlab addons update --flavor=_forever_ -- Questie",
+      "uv run wowlab addons pin --flavor=_forever_ -- Questie",
+    ]);
     expect(view.available).toBe(true);
     expect(view.latest).toEqual({
       name: "v12.16.0+v1.1.7",
@@ -323,10 +442,10 @@ describe("errors, resource use and crashes", () => {
   });
 
   it("list the crash reports newest first, and say a missing Errors folder", () => {
-    const view = crashesView(forever);
+    const view = crashesView(beta);
     expect(view.items.map((c) => c.when)).toEqual(["2026-11-20 11:50:20", "2026-11-20 11:17:07"]);
     expect(view.items[0]?.what).toBe("SIGTERM [HANG]: Terminated, process 43169");
-    expect(crashesView(beta).said).toBe("No Errors folder. A crash may not always leave a report here.");
+    expect(crashesView(forever).said).toBe("No Errors folder. A crash may not always leave a report here.");
     expect(crashesView(empty("_x_")).error).toBe(true);
   });
 });
@@ -346,7 +465,7 @@ describe("a hostile or broken report", () => {
       updates: { flavor_folder: "_x_", checks: [{ folders: ["Ok"], state: "differs", latest: { page_url: "javascript:x" } }] },
     } as unknown as FlavorReports;
     const view = flavorView(broken);
-    expect(view.rows?.map((r) => r.name)).toEqual(["Ok"]);
+    expect(view.rows?.map((r) => r.name)).toEqual(["Ok⟨U+0007⟩"]);
     expect(view.clientInterface).toBeNull();
     expect(view.updates?.[0]?.latest?.url).toBeNull();
   });

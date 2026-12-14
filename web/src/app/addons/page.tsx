@@ -21,5 +21,6 @@ export default async function AddonsPage() {
       </div>
     );
   }
-  return <AddonsView flavors={result.flavors.map(flavorView)} syncedAt={result.syncedAt} />;
+  const now = new Date();
+  return <AddonsView flavors={result.flavors.map((f) => flavorView(f, now))} syncedAt={result.syncedAt} />;
 }

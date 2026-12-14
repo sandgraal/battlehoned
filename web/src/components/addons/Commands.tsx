@@ -8,7 +8,7 @@ export function CommandItem({ action, labelled = true }: { action: CommandAction
   return (
     <li className={styles.action}>
       {labelled ? <span className={styles.actionLabel}>{action.label}</span> : null}
-      <CopyCommand command={action.command} label={action.label} />
+      <CopyCommand command={action.command} label={action.label} refused={action.refused} />
       {action.note ? <span className={styles.actionNote}>{action.note}</span> : null}
     </li>
   );

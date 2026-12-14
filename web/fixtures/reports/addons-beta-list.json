@@ -1,1134 +1,1219 @@
 {
-  "flavor_folder": "_classic_beta_",
-  "addons": [
-    {
-      "name": "DBM-Brawlers",
-      "path": "Interface/AddOns/DBM-Brawlers",
-      "blizzard": false,
-      "tocs": [
+  "type": "report",
+  "kind": "addons list",
+  "character": {
+    "name": "Labcharb",
+    "realm": "Labrealmf",
+    "region": "us"
+  },
+  "schema_version": "ba9f5072f0c851a2",
+  "synced_at": "2026-12-14T00:08:00Z",
+  "body": {
+    "flavor_folder": "_classic_beta_",
+    "addons": [
+      {
+        "name": "DBM-Brawlers",
+        "path": "Interface/AddOns/DBM-Brawlers",
+        "blizzard": false,
+        "tocs": [
+          {
+            "file": "DBM-Brawlers.toc",
+            "suffix": null,
+            "matches_folder": true,
+            "size": 2052,
+            "document": {
+              "bom": false,
+              "lines": [
+                {
+                  "raw": "IyMgSW50ZXJmYWNlOiAxMjAxMDA=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Interface",
+                  "value": "120100"
+                },
+                {
+                  "raw": "IyMgQWxsb3dMb2FkR2FtZVR5cGU6IHN0YW5kYXJk",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "AllowLoadGameType",
+                  "value": "standard"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnk6IERCTQ==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category",
+                  "value": "DBM"
+                },
+                {
+                  "raw": "IyMgVGl0bGU6fGNmZmZmZTAwYTx8cnxjZmZmZjdkMGFEQk0gTW9kfHJ8Y2ZmZmZlMDBhPnxyIHxjZmY0NTY1ZmZCcmF3bGVyc3xy",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title",
+                  "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cff4565ffBrawlers|r"
+                },
+                {
+                  "raw": "IyMgVGl0bGUtcnVSVTp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSDQnNC-0LR8cnxjZmZmZmUwMGE-fHIgfGNmZjQ1NjVmZtCR0L7QudGG0L7QstGB0LrQsNGPINCz0LjQu9GM0LTQuNGPfHI=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title-ruRU",
+                  "value": "|cffffe00a<|r|cffff7d0aDBM Мод|r|cffffe00a>|r |cff4565ffБойцовская гильдия|r"
+                },
+                {
+                  "raw": "IyMgVGl0bGUta29LUjp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZjQ1NjVmZuyLuOybgOq-vCDsobDtlal8cg==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title-koKR",
+                  "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cff4565ff싸움꾼 조합|r"
+                },
+                {
+                  "raw": "IyMgVGl0bGUtZGVERTp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZjQ1NjVmZkthbXBmZ2lsZGV8cg==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title-deDE",
+                  "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cff4565ffKampfgilde|r"
+                },
+                {
+                  "raw": "IyMgVGl0bGUtemhDTjp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZjQ1NjVmZuaQj-WHu-S_seS5kOmDqHxy",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title-zhCN",
+                  "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cff4565ff搏击俱乐部|r"
+                },
+                {
+                  "raw": "IyMgVGl0bGUtemhUVzp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZjQ1NjVmZumspemZo-S_seaogumDqHxy",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title-zhTW",
+                  "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cff4565ff鬥陣俱樂部|r"
+                },
+                {
+                  "raw": "IyMgVGl0bGUtZXNFUzp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZjQ1NjVmZkhlcm1hbmRhZCBkZSBjYW1vcnJpc3Rhc3xy",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title-esES",
+                  "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cff4565ffHermandad de camorristas|r"
+                },
+                {
+                  "raw": "IyMgVGl0bGUtZnJGUjp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZjQ1NjVmZkJhc3Rvbm5ldXJzfHI=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title-frFR",
+                  "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cff4565ffBastonneurs|r"
+                },
+                {
+                  "raw": "IyMgVGl0bGUtaXRJVDp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZjQ1NjVmZkNpcmNvbG8gZGVpIENvbWJhdHRlbnRpfHI=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title-itIT",
+                  "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cff4565ffCircolo dei Combattenti|r"
+                },
+                {
+                  "raw": "IyMgQXV0aG9yOiBNeXN0aWNhbE9T",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Author",
+                  "value": "MysticalOS"
+                },
+                {
+                  "raw": "IyMgTG9hZE9uRGVtYW5kOiAx",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "LoadOnDemand",
+                  "value": "1"
+                },
+                {
+                  "raw": "IyMgUmVxdWlyZWREZXBzOiBEQk0tQ29yZQ==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "RequiredDeps",
+                  "value": "DBM-Core"
+                },
+                {
+                  "raw": "IyMgU2F2ZWRWYXJpYWJsZXM6IERCTUJyYXdsZXJzX0FsbFNhdmVkVmFycw==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "SavedVariables",
+                  "value": "DBMBrawlers_AllSavedVars"
+                },
+                {
+                  "raw": "IyMgSWNvblRleHR1cmU6IEludGVyZmFjZVxBZGRPbnNcREJNLUNvcmVcdGV4dHVyZXNcZGJtX2Fpcmhvcm4=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "IconTexture",
+                  "value": "Interface\\AddOns\\DBM-Core\\textures\\dbm_airhorn"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kOiAx",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod",
+                  "value": "1"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLVR5cGU6IE9USEVS",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Type",
+                  "value": "OTHER"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLUNhdGVnb3J5OiBPVEhFUg==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Category",
+                  "value": "OTHER"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU5vLVN0YXRpc3RpY3M6IDE=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-No-Statistics",
+                  "value": "1"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU5hbWU6IEJyYXdsZXJz",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Name",
+                  "value": "Brawlers"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU5hbWUta29LUjog7Iu47JuA6r68IOyhsO2VqQ==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Name-koKR",
+                  "value": "싸움꾼 조합"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU5hbWUtZGVERTogS2FtcGZnaWxkZQ==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Name-deDE",
+                  "value": "Kampfgilde"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU5hbWUtemhDTjog5pCP5Ye75L-x5LmQ6YOo",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Name-zhCN",
+                  "value": "搏击俱乐部"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU5hbWUtemhUVzog6ayl6Zmj5L-x5qiC6YOo",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Name-zhTW",
+                  "value": "鬥陣俱樂部"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU5hbWUtZXNFUzogSGVybWFuZGFkIGRlIGNhbW9ycmlzdGFz",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Name-esES",
+                  "value": "Hermandad de camorristas"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU5hbWUtZnJGUjogQmFzdG9ubmV1cnM=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Name-frFR",
+                  "value": "Bastonneurs"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU5hbWUtcnVSVTog0JHQvtC50YbQvtCy0YHQutCw0Y8g0LPQuNC70YzQtNC40Y8=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Name-ruRU",
+                  "value": "Бойцовская гильдия"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU5hbWUtcHRCUjogQnJpZ8O1ZXM=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Name-ptBR",
+                  "value": "Brigões"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU5hbWUtaXRJVDogQ2lyY29sbyBkZWkgQ29tYmF0dGVudGk=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Name-itIT",
+                  "value": "Circolo dei Combattenti"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLVNvcnQ6IDIxNw==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Sort",
+                  "value": "217"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU1hcElEOiAzNjksMTA0Mw==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-MapID",
+                  "value": "369,1043"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU1pbkNvcmVSZXZpc2lvbjogMjAyNjA1MjIwMDAwMDA=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-MinCoreRevision",
+                  "value": "20260522000000"
+                },
+                {
+                  "raw": "bG9jYWxpemF0aW9uLmVuLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "localization.en.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "bG9jYWxpemF0aW9uLmtyLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "localization.kr.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "bG9jYWxpemF0aW9uLmRlLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "localization.de.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "bG9jYWxpemF0aW9uLmNuLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "localization.cn.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "bG9jYWxpemF0aW9uLnR3Lmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "localization.tw.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "bG9jYWxpemF0aW9uLmVzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "localization.es.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "bG9jYWxpemF0aW9uLmZyLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "localization.fr.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "bG9jYWxpemF0aW9uLnJ1Lmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "localization.ru.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "bG9jYWxpemF0aW9uLmJyLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "localization.br.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "bG9jYWxpemF0aW9uLml0Lmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "localization.it.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "QnJhd2xlcnMubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Brawlers.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "UmFuazEubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Rank1.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "UmFuazIubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Rank2.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "UmFuazMubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Rank3.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "UmFuazQubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Rank4.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "UmFuazUubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Rank5.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "UmFuazYubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Rank6.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "UmFuazcubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Rank7.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "QnJhd2xSdW1ibGUubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "BrawlRumble.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "QnJhd2xMZWdhY3kubHVh",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "BrawlLegacy.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "QnJhd2xDaGFsbGVuZ2VzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "BrawlChallenges.lua",
+                  "conditions": [],
+                  "variables": []
+                }
+              ],
+              "decode_errors": false,
+              "partial": false
+            },
+            "error": null
+          }
+        ],
+        "selected_toc": "DBM-Brawlers.toc",
+        "selection": "single"
+      },
+      {
+        "name": "DBM-Challenges",
+        "path": "Interface/AddOns/DBM-Challenges",
+        "blizzard": false,
+        "tocs": [
+          {
+            "file": "DBM-Challenges.toc",
+            "suffix": null,
+            "matches_folder": true,
+            "size": 3307,
+            "document": {
+              "bom": false,
+              "lines": [
+                {
+                  "raw": "IyMgSW50ZXJmYWNlOiA1MDUwNCwgMTIwMTAw",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Interface",
+                  "value": "50504, 120100"
+                },
+                {
+                  "raw": "IyMgQWxsb3dMb2FkR2FtZVR5cGU6IG1pc3RzLCBzdGFuZGFyZA==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "AllowLoadGameType",
+                  "value": "mists, standard"
+                },
+                {
+                  "raw": "IyMgVmVyc2lvbjogcjI2NA==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Version",
+                  "value": "r264"
+                },
+                {
+                  "raw": "IyMgQ2F0ZWdvcnk6IERCTQ==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Category",
+                  "value": "DBM"
+                },
+                {
+                  "raw": "IyMgVGl0bGU6fGNmZmZmZTAwYTx8cnxjZmZmZjdkMGFEQk0gTW9kfHJ8Y2ZmZmZlMDBhPnxyIHxjZmZjMDMwYzBDaGFsbGVuZ2VzfHI=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title",
+                  "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffc030c0Challenges|r"
+                },
+                {
+                  "raw": "IyMgVGl0bGUtZGVERTp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZmMwMzBjMEhlcmF1c2ZvcmRlcnVuZ2VufHI=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title-deDE",
+                  "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffc030c0Herausforderungen|r"
+                },
+                {
+                  "raw": "IyMgVGl0bGUtZXNFUzp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZmMwMzBjMFRlcnJlbm8gZGUgUHJ1ZWJhc3xy",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title-esES",
+                  "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffc030c0Terreno de Pruebas|r"
+                },
+                {
+                  "raw": "IyMgVGl0bGUta29LUjp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZmMwMzBjMOuPhOyghCDsu6jthZDsuKB8cg==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title-koKR",
+                  "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffc030c0도전 컨텐츠|r"
+                },
+                {
+                  "raw": "IyMgVGl0bGUtemhUVzp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZmMwMzBjMOaMkeaIsHxy",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title-zhTW",
+                  "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffc030c0挑戰|r"
+                },
+                {
+                  "raw": "IyMgVGl0bGUtemhDTjp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZmMwMzBjMOeZveiZjuivlee7g-Wcunxy",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title-zhCN",
+                  "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffc030c0白虎试练场|r"
+                },
+                {
+                  "raw": "IyMgVGl0bGUtcnVSVTp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSDQnNC-0LR8cnxjZmZmZmUwMGE-fHIgfGNmZmMwMzBjMNCY0YHQv9GL0YLQsNC90LjRj3xy",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Title-ruRU",
+                  "value": "|cffffe00a<|r|cffff7d0aDBM Мод|r|cffffe00a>|r |cffc030c0Испытания|r"
+                },
+                {
+                  "raw": "IyMgQXV0aG9yOiBNeXN0aWNhbE9T",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "Author",
+                  "value": "MysticalOS"
+                },
+                {
+                  "raw": "IyMgTG9hZE9uRGVtYW5kOiAx",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "LoadOnDemand",
+                  "value": "1"
+                },
+                {
+                  "raw": "IyMgUmVxdWlyZWREZXBzOiBEQk0tQ29yZQ==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "RequiredDeps",
+                  "value": "DBM-Core"
+                },
+                {
+                  "raw": "IyMgU2F2ZWRWYXJpYWJsZXM6IERCTUNoYWxsZW5nZXNfQWxsU2F2ZWRWYXJz",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "SavedVariables",
+                  "value": "DBMChallenges_AllSavedVars"
+                },
+                {
+                  "raw": "IyMgU2F2ZWRWYXJpYWJsZXNQZXJDaGFyYWN0ZXI6IERCTUNoYWxsZW5nZXNfU2F2ZWRTdGF0cw==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "SavedVariablesPerCharacter",
+                  "value": "DBMChallenges_SavedStats"
+                },
+                {
+                  "raw": "IyMgSWNvblRleHR1cmU6IEludGVyZmFjZVxBZGRPbnNcREJNLUNvcmVcdGV4dHVyZXNcZGJtX2Fpcmhvcm4=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "IconTexture",
+                  "value": "Interface\\AddOns\\DBM-Core\\textures\\dbm_airhorn"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kOiAx",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod",
+                  "value": "1"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLVR5cGU6IFNDRU5BUklP",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Type",
+                  "value": "SCENARIO"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLUNhdGVnb3J5OiBTQ0VOQVJJTw==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Category",
+                  "value": "SCENARIO"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tU3RhdFR5cGVzOiBub3JtYWw=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-StatTypes",
+                  "value": "normal"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLVN1YkNhdGVnb3JpZXM6IFNoYWRvd2xhbmRzLEJhdHRsZSBmb3IgQXplcm90aCxMZWdpb24sUHJvdmluZyBHcm91bmRz",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-SubCategories",
+                  "value": "Shadowlands,Battle for Azeroth,Legion,Proving Grounds"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLVN1YkNhdGVnb3JpZXMtZGVERTogU2hhZG93bGFuZHMsQmZBIFZpc2lvbnMsTGVnaW9uIEFydGVmYWt0ZSxGZXVlcnByb2Jl",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-SubCategories-deDE",
+                  "value": "Shadowlands,BfA Visions,Legion Artefakte,Feuerprobe"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLVN1YkNhdGVnb3JpZXMta29LUjog7Ja065Gg65WFLOqyqeyVhCDtmZjsmIEs6rWw64uoIOycoOusvCzsiJjroKjsnZgg7J6l",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-SubCategories-koKR",
+                  "value": "어둠땅,격아 환영,군단 유물,수련의 장"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLVN1YkNhdGVnb3JpZXMtcnVSVTog0KLQtdC80L3Ri9C1INCX0LXQvNC70Lgs0JHQuNGC0LLQsCDQt9CwINCQ0LfQtdGA0L7RgizQm9C10LPQuNC-0L0s0JDRgNC10L3QsCDQuNGB0L_Ri9GC0LDQvdC40Lk=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-SubCategories-ruRU",
+                  "value": "Темные Земли,Битва за Азерот,Легион,Арена испытаний"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU5hbWU6IENoYWxsZW5nZXM=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Name",
+                  "value": "Challenges"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU5hbWUtZGVERTogSGVyYXVzZm9yZGVydW5nZW4=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Name-deDE",
+                  "value": "Herausforderungen"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU5hbWUtZXNFUzogVGVycmVubyBkZSBQcnVlYmFz",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Name-esES",
+                  "value": "Terreno de Pruebas"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU5hbWUta29LUjog64-E7KCEIOy7qO2FkOy4oA==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Name-koKR",
+                  "value": "도전 컨텐츠"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU5hbWUtemhUVzog5oyR5oiw",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Name-zhTW",
+                  "value": "挑戰"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU5hbWUtemhDTjog55m96JmO6K-V57uD5Zy6",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Name-zhCN",
+                  "value": "白虎试练场"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU5hbWUtcnVSVTog0JjRgdC_0YvRgtCw0L3QuNGP",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Name-ruRU",
+                  "value": "Испытания"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLVNvcnQ6IDIxNg==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-Sort",
+                  "value": "216"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU1hcElEOiAxMTQ4LCAxNjk4LCAxNzEwLCAxNzAzLCAxNzAyLCAxNjg0LCAxNjczLCAxNjE2LCAyMjEyLCAyMjEzLCAyMjE1LCAyMTYyLCAxOTExLCAyMzc1LCAyODI4LCAyODI3",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-MapID",
+                  "value": "1148, 1698, 1710, 1703, 1702, 1684, 1673, 1616, 2212, 2213, 2215, 2162, 1911, 2375, 2828, 2827"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU1pbkNvcmVSZXZpc2lvbjogMjAyNjA1MjIwMDAwMDA=",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-MinCoreRevision",
+                  "value": "20260522000000"
+                },
+                {
+                  "raw": "IyMgWC1EQk0tTW9kLU1pbkV4cGFuc2lvbjogNA==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-DBM-Mod-MinExpansion",
+                  "value": "4"
+                },
+                {
+                  "raw": "IyMgWC1DdXJzZS1Qcm9qZWN0LUlEOiA2MTYyMQ==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-Curse-Project-ID",
+                  "value": "61621"
+                },
+                {
+                  "raw": "IyMgWC1XYWdvLUlEOiBSbjZWTExHZA==",
+                  "ending": "\r\n",
+                  "kind": "directive",
+                  "key": "X-Wago-ID",
+                  "value": "Rn6VLLGd"
+                },
+                {
+                  "raw": "",
+                  "ending": "\r\n",
+                  "kind": "blank"
+                },
+                {
+                  "raw": "bG9jYWxpemF0aW9uLmVuLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "localization.en.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "bG9jYWxpemF0aW9uLmRlLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "localization.de.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "bG9jYWxpemF0aW9uLmVzLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "localization.es.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "bG9jYWxpemF0aW9uLmtyLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "localization.kr.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "bG9jYWxpemF0aW9uLnR3Lmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "localization.tw.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "bG9jYWxpemF0aW9uLmNuLmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "localization.cn.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "bG9jYWxpemF0aW9uLnJ1Lmx1YQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "localization.ru.lua",
+                  "conditions": [],
+                  "variables": []
+                },
+                {
+                  "raw": "U2hhZG93bGFuZHNcVG9yZ2hhc3QubHVhIFtBbGxvd0xvYWRHYW1lVHlwZSBzdGFuZGFyZF0=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Shadowlands\\Torghast.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "U2hhZG93bGFuZHNcUG9BX0VjaHRocmEubHVhIFtBbGxvd0xvYWRHYW1lVHlwZSBzdGFuZGFyZF0=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Shadowlands\\PoA_Echthra.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "U2hhZG93bGFuZHNcUG9BX051dW1pbnV1cnUubHVhIFtBbGxvd0xvYWRHYW1lVHlwZSBzdGFuZGFyZF0=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Shadowlands\\PoA_Nuuminuuru.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "U2hhZG93bGFuZHNcUG9BX1NwbGludGVyYmFyay5sdWEgW0FsbG93TG9hZEdhbWVUeXBlIHN0YW5kYXJkXQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Shadowlands\\PoA_Splinterbark.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "U2hhZG93bGFuZHNcUG9BX0NyYXZlbkNvcmludGgubHVhIFtBbGxvd0xvYWRHYW1lVHlwZSBzdGFuZGFyZF0=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Shadowlands\\PoA_CravenCorinth.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "U2hhZG93bGFuZHNcUG9BX0thbGlzdGhlbmUubHVhIFtBbGxvd0xvYWRHYW1lVHlwZSBzdGFuZGFyZF0=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Shadowlands\\PoA_Kalisthene.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "U2hhZG93bGFuZHNcUG9BX0FsZGVyeW5hbmRNeW5pci5sdWEgW0FsbG93TG9hZEdhbWVUeXBlIHN0YW5kYXJkXQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Shadowlands\\PoA_AlderynandMynir.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "U2hhZG93bGFuZHNcUG9BX01hZE1vcnRpbWVyLmx1YSBbQWxsb3dMb2FkR2FtZVR5cGUgc3RhbmRhcmRd",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Shadowlands\\PoA_MadMortimer.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "U2hhZG93bGFuZHNcUG9BX1RocmFudGlvay5sdWEgW0FsbG93TG9hZEdhbWVUeXBlIHN0YW5kYXJkXQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Shadowlands\\PoA_Thrantiok.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "U2hhZG93bGFuZHNcUG9BX0F0aGFub3MubHVhIFtBbGxvd0xvYWRHYW1lVHlwZSBzdGFuZGFyZF0=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Shadowlands\\PoA_Athanos.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "U2hhZG93bGFuZHNcUG9BX0F6YXJ1dXgubHVhIFtBbGxvd0xvYWRHYW1lVHlwZSBzdGFuZGFyZF0=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Shadowlands\\PoA_Azaruux.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "QmZBXE56b3RoVmlzaW9uU3Rvcm13aW5kLmx1YSBbQWxsb3dMb2FkR2FtZVR5cGUgc3RhbmRhcmRd",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "BfA\\NzothVisionStormwind.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "QmZBXE56b3RoVmlzaW9uT3JncmltbWFyLmx1YSBbQWxsb3dMb2FkR2FtZVR5cGUgc3RhbmRhcmRd",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "BfA\\NzothVisionOrgrimmar.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "TGVnaW9uXERQU0ZlbFRvdGVtLmx1YSBbQWxsb3dMb2FkR2FtZVR5cGUgc3RhbmRhcmRd",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Legion\\DPSFelTotem.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "TGVnaW9uXERQU0ltcG9zc2libGVGb2UubHVhIFtBbGxvd0xvYWRHYW1lVHlwZSBzdGFuZGFyZF0=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Legion\\DPSImpossibleFoe.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "TGVnaW9uXERQU1F1ZWVuLmx1YSBbQWxsb3dMb2FkR2FtZVR5cGUgc3RhbmRhcmRd",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Legion\\DPSQueen.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "TGVnaW9uXERQU1R3aW5zLmx1YSBbQWxsb3dMb2FkR2FtZVR5cGUgc3RhbmRhcmRd",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Legion\\DPSTwins.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "TGVnaW9uXERQU1h5bGVtLmx1YSBbQWxsb3dMb2FkR2FtZVR5cGUgc3RhbmRhcmRd",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Legion\\DPSXylem.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "TGVnaW9uXEhlYWxlci5sdWEgW0FsbG93TG9hZEdhbWVUeXBlIHN0YW5kYXJkXQ==",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Legion\\Healer.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "TGVnaW9uXFRhbmsubHVhIFtBbGxvd0xvYWRHYW1lVHlwZSBzdGFuZGFyZF0=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "Legion\\Tank.lua",
+                  "conditions": [
+                    {
+                      "text": "AllowLoadGameType standard",
+                      "position": "after"
+                    }
+                  ],
+                  "variables": []
+                },
+                {
+                  "raw": "TW9QXFBHV2hpdGVUaWdlci5sdWE=",
+                  "ending": "\r\n",
+                  "kind": "file",
+                  "path": "MoP\\PGWhiteTiger.lua",
+                  "conditions": [],
+                  "variables": []
+                }
+              ],
+              "decode_errors": false,
+              "partial": false
+            },
+            "error": null
+          }
+        ],
+        "selected_toc": "DBM-Challenges.toc",
+        "selection": "single"
+      },
+      {
+        "name": "Questie",
+        "path": "Interface/AddOns/Questie",
+        "blizzard": false,
+        "tocs": [
+          {
+            "file": "Questie.toc",
+            "suffix": null,
+            "matches_folder": true,
+            "size": 119,
+            "document": {
+              "bom": false,
+              "lines": [
+                {
+                  "raw": "IyMgSW50ZXJmYWNlOiAxNjAwMQ==",
+                  "ending": "\n",
+                  "kind": "directive",
+                  "key": "Interface",
+                  "value": "16001"
+                },
+                {
+                  "raw": "IyMgVGl0bGU6IFF1ZXN0aWU=",
+                  "ending": "\n",
+                  "kind": "directive",
+                  "key": "Title",
+                  "value": "Questie"
+                },
+                {
+                  "raw": "IyMgVmVyc2lvbjogMTIuMTUuMA==",
+                  "ending": "\n",
+                  "kind": "directive",
+                  "key": "Version",
+                  "value": "12.15.0"
+                },
+                {
+                  "raw": "IyMgWC1XZWJzaXRlOiBodHRwczovL2dpdGh1Yi5jb20vUXVlc3RpZS9RdWVzdGll",
+                  "ending": "\n",
+                  "kind": "directive",
+                  "key": "X-Website",
+                  "value": "https://github.com/Questie/Questie"
+                },
+                {
+                  "raw": "UXVlc3RpZS5sdWE=",
+                  "ending": "\n",
+                  "kind": "file",
+                  "path": "Questie.lua",
+                  "conditions": [],
+                  "variables": []
+                }
+              ],
+              "decode_errors": false,
+              "partial": false
+            },
+            "error": null
+          }
+        ],
+        "selected_toc": "Questie.toc",
+        "selection": "single"
+      }
+    ],
+    "sources": {
+      "files": [
         {
-          "file": "DBM-Brawlers.toc",
-          "suffix": null,
-          "matches_folder": true,
-          "size": 2052,
-          "document": {
-            "bom": false,
-            "lines": [
-              {
-                "raw": "IyMgSW50ZXJmYWNlOiAxMjAxMDA=",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Interface",
-                "value": "120100"
-              },
-              {
-                "raw": "IyMgQWxsb3dMb2FkR2FtZVR5cGU6IHN0YW5kYXJk",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "AllowLoadGameType",
-                "value": "standard"
-              },
-              {
-                "raw": "IyMgQ2F0ZWdvcnk6IERCTQ==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Category",
-                "value": "DBM"
-              },
-              {
-                "raw": "IyMgVGl0bGU6fGNmZmZmZTAwYTx8cnxjZmZmZjdkMGFEQk0gTW9kfHJ8Y2ZmZmZlMDBhPnxyIHxjZmY0NTY1ZmZCcmF3bGVyc3xy",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Title",
-                "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cff4565ffBrawlers|r"
-              },
-              {
-                "raw": "IyMgVGl0bGUtcnVSVTp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSDQnNC-0LR8cnxjZmZmZmUwMGE-fHIgfGNmZjQ1NjVmZtCR0L7QudGG0L7QstGB0LrQsNGPINCz0LjQu9GM0LTQuNGPfHI=",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Title-ruRU",
-                "value": "|cffffe00a<|r|cffff7d0aDBM Мод|r|cffffe00a>|r |cff4565ffБойцовская гильдия|r"
-              },
-              {
-                "raw": "IyMgVGl0bGUta29LUjp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZjQ1NjVmZuyLuOybgOq-vCDsobDtlal8cg==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Title-koKR",
-                "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cff4565ff싸움꾼 조합|r"
-              },
-              {
-                "raw": "IyMgVGl0bGUtZGVERTp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZjQ1NjVmZkthbXBmZ2lsZGV8cg==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Title-deDE",
-                "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cff4565ffKampfgilde|r"
-              },
-              {
-                "raw": "IyMgVGl0bGUtemhDTjp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZjQ1NjVmZuaQj-WHu-S_seS5kOmDqHxy",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Title-zhCN",
-                "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cff4565ff搏击俱乐部|r"
-              },
-              {
-                "raw": "IyMgVGl0bGUtemhUVzp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZjQ1NjVmZumspemZo-S_seaogumDqHxy",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Title-zhTW",
-                "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cff4565ff鬥陣俱樂部|r"
-              },
-              {
-                "raw": "IyMgVGl0bGUtZXNFUzp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZjQ1NjVmZkhlcm1hbmRhZCBkZSBjYW1vcnJpc3Rhc3xy",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Title-esES",
-                "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cff4565ffHermandad de camorristas|r"
-              },
-              {
-                "raw": "IyMgVGl0bGUtZnJGUjp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZjQ1NjVmZkJhc3Rvbm5ldXJzfHI=",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Title-frFR",
-                "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cff4565ffBastonneurs|r"
-              },
-              {
-                "raw": "IyMgVGl0bGUtaXRJVDp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZjQ1NjVmZkNpcmNvbG8gZGVpIENvbWJhdHRlbnRpfHI=",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Title-itIT",
-                "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cff4565ffCircolo dei Combattenti|r"
-              },
-              {
-                "raw": "IyMgQXV0aG9yOiBNeXN0aWNhbE9T",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Author",
-                "value": "MysticalOS"
-              },
-              {
-                "raw": "IyMgTG9hZE9uRGVtYW5kOiAx",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "LoadOnDemand",
-                "value": "1"
-              },
-              {
-                "raw": "IyMgUmVxdWlyZWREZXBzOiBEQk0tQ29yZQ==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "RequiredDeps",
-                "value": "DBM-Core"
-              },
-              {
-                "raw": "IyMgU2F2ZWRWYXJpYWJsZXM6IERCTUJyYXdsZXJzX0FsbFNhdmVkVmFycw==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "SavedVariables",
-                "value": "DBMBrawlers_AllSavedVars"
-              },
-              {
-                "raw": "IyMgSWNvblRleHR1cmU6IEludGVyZmFjZVxBZGRPbnNcREJNLUNvcmVcdGV4dHVyZXNcZGJtX2Fpcmhvcm4=",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "IconTexture",
-                "value": "Interface\\AddOns\\DBM-Core\\textures\\dbm_airhorn"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kOiAx",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod",
-                "value": "1"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLVR5cGU6IE9USEVS",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Type",
-                "value": "OTHER"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLUNhdGVnb3J5OiBPVEhFUg==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Category",
-                "value": "OTHER"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU5vLVN0YXRpc3RpY3M6IDE=",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-No-Statistics",
-                "value": "1"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU5hbWU6IEJyYXdsZXJz",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Name",
-                "value": "Brawlers"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU5hbWUta29LUjog7Iu47JuA6r68IOyhsO2VqQ==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Name-koKR",
-                "value": "싸움꾼 조합"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU5hbWUtZGVERTogS2FtcGZnaWxkZQ==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Name-deDE",
-                "value": "Kampfgilde"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU5hbWUtemhDTjog5pCP5Ye75L-x5LmQ6YOo",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Name-zhCN",
-                "value": "搏击俱乐部"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU5hbWUtemhUVzog6ayl6Zmj5L-x5qiC6YOo",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Name-zhTW",
-                "value": "鬥陣俱樂部"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU5hbWUtZXNFUzogSGVybWFuZGFkIGRlIGNhbW9ycmlzdGFz",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Name-esES",
-                "value": "Hermandad de camorristas"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU5hbWUtZnJGUjogQmFzdG9ubmV1cnM=",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Name-frFR",
-                "value": "Bastonneurs"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU5hbWUtcnVSVTog0JHQvtC50YbQvtCy0YHQutCw0Y8g0LPQuNC70YzQtNC40Y8=",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Name-ruRU",
-                "value": "Бойцовская гильдия"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU5hbWUtcHRCUjogQnJpZ8O1ZXM=",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Name-ptBR",
-                "value": "Brigões"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU5hbWUtaXRJVDogQ2lyY29sbyBkZWkgQ29tYmF0dGVudGk=",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Name-itIT",
-                "value": "Circolo dei Combattenti"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLVNvcnQ6IDIxNw==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Sort",
-                "value": "217"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU1hcElEOiAzNjksMTA0Mw==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-MapID",
-                "value": "369,1043"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU1pbkNvcmVSZXZpc2lvbjogMjAyNjA1MjIwMDAwMDA=",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-MinCoreRevision",
-                "value": "20260522000000"
-              },
-              {
-                "raw": "bG9jYWxpemF0aW9uLmVuLmx1YQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "localization.en.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "bG9jYWxpemF0aW9uLmtyLmx1YQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "localization.kr.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "bG9jYWxpemF0aW9uLmRlLmx1YQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "localization.de.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "bG9jYWxpemF0aW9uLmNuLmx1YQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "localization.cn.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "bG9jYWxpemF0aW9uLnR3Lmx1YQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "localization.tw.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "bG9jYWxpemF0aW9uLmVzLmx1YQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "localization.es.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "bG9jYWxpemF0aW9uLmZyLmx1YQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "localization.fr.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "bG9jYWxpemF0aW9uLnJ1Lmx1YQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "localization.ru.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "bG9jYWxpemF0aW9uLmJyLmx1YQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "localization.br.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "bG9jYWxpemF0aW9uLml0Lmx1YQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "localization.it.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "QnJhd2xlcnMubHVh",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Brawlers.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "UmFuazEubHVh",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Rank1.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "UmFuazIubHVh",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Rank2.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "UmFuazMubHVh",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Rank3.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "UmFuazQubHVh",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Rank4.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "UmFuazUubHVh",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Rank5.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "UmFuazYubHVh",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Rank6.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "UmFuazcubHVh",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Rank7.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "QnJhd2xSdW1ibGUubHVh",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "BrawlRumble.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "QnJhd2xMZWdhY3kubHVh",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "BrawlLegacy.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "QnJhd2xDaGFsbGVuZ2VzLmx1YQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "BrawlChallenges.lua",
-                "conditions": [],
-                "variables": []
-              }
-            ],
-            "decode_errors": false,
-            "partial": false
-          },
-          "error": null
+          "manager": "WowUp",
+          "path": "<HOME>/Library/Application Support/WowUp/addons.json",
+          "state": "missing",
+          "error": null,
+          "written_ns": null,
+          "records": [],
+          "skipped": 0,
+          "settings_path": "<HOME>/Library/Application Support/WowUp/preferences.json",
+          "settings_state": "missing",
+          "settings_error": null,
+          "installations": []
+        },
+        {
+          "manager": "CurseForge",
+          "path": "<HOME>/Library/Application Support/CurseForge/agent/GameInstances/AddonGameInstance.json",
+          "state": "missing",
+          "error": null,
+          "written_ns": null,
+          "records": [],
+          "skipped": 0,
+          "settings_path": "<HOME>/Library/Application Support/CurseForge/agent/GameInstances/AddonGameInstance.json",
+          "settings_state": "missing",
+          "settings_error": null,
+          "installations": []
         }
       ],
-      "selected_toc": "DBM-Brawlers.toc",
-      "selection": "single"
+      "scopes": [
+        {
+          "manager": "WowUp",
+          "manages": null,
+          "installation_ids": [],
+          "others": [],
+          "by_name": 0
+        },
+        {
+          "manager": "CurseForge",
+          "manages": null,
+          "installation_ids": [],
+          "others": [],
+          "by_name": 0
+        }
+      ],
+      "records": [],
+      "folders": [
+        {
+          "folder": "DBM-Brawlers",
+          "claims": [],
+          "managers": [],
+          "same_name_as": [],
+          "unclaimed": null,
+          "lab_addon": false
+        },
+        {
+          "folder": "DBM-Challenges",
+          "claims": [],
+          "managers": [],
+          "same_name_as": [],
+          "unclaimed": null,
+          "lab_addon": false
+        },
+        {
+          "folder": "Questie",
+          "claims": [],
+          "managers": [],
+          "same_name_as": [],
+          "unclaimed": null,
+          "lab_addon": false
+        }
+      ],
+      "judged_by": []
     },
-    {
-      "name": "DBM-Challenges",
-      "path": "Interface/AddOns/DBM-Challenges",
-      "blizzard": false,
-      "tocs": [
-        {
-          "file": "DBM-Challenges.toc",
-          "suffix": null,
-          "matches_folder": true,
-          "size": 3307,
-          "document": {
-            "bom": false,
-            "lines": [
-              {
-                "raw": "IyMgSW50ZXJmYWNlOiA1MDUwNCwgMTIwMTAw",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Interface",
-                "value": "50504, 120100"
-              },
-              {
-                "raw": "IyMgQWxsb3dMb2FkR2FtZVR5cGU6IG1pc3RzLCBzdGFuZGFyZA==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "AllowLoadGameType",
-                "value": "mists, standard"
-              },
-              {
-                "raw": "IyMgVmVyc2lvbjogcjI2NA==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Version",
-                "value": "r264"
-              },
-              {
-                "raw": "IyMgQ2F0ZWdvcnk6IERCTQ==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Category",
-                "value": "DBM"
-              },
-              {
-                "raw": "IyMgVGl0bGU6fGNmZmZmZTAwYTx8cnxjZmZmZjdkMGFEQk0gTW9kfHJ8Y2ZmZmZlMDBhPnxyIHxjZmZjMDMwYzBDaGFsbGVuZ2VzfHI=",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Title",
-                "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffc030c0Challenges|r"
-              },
-              {
-                "raw": "IyMgVGl0bGUtZGVERTp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZmMwMzBjMEhlcmF1c2ZvcmRlcnVuZ2VufHI=",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Title-deDE",
-                "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffc030c0Herausforderungen|r"
-              },
-              {
-                "raw": "IyMgVGl0bGUtZXNFUzp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZmMwMzBjMFRlcnJlbm8gZGUgUHJ1ZWJhc3xy",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Title-esES",
-                "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffc030c0Terreno de Pruebas|r"
-              },
-              {
-                "raw": "IyMgVGl0bGUta29LUjp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZmMwMzBjMOuPhOyghCDsu6jthZDsuKB8cg==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Title-koKR",
-                "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffc030c0도전 컨텐츠|r"
-              },
-              {
-                "raw": "IyMgVGl0bGUtemhUVzp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZmMwMzBjMOaMkeaIsHxy",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Title-zhTW",
-                "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffc030c0挑戰|r"
-              },
-              {
-                "raw": "IyMgVGl0bGUtemhDTjp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSBNb2R8cnxjZmZmZmUwMGE-fHIgfGNmZmMwMzBjMOeZveiZjuivlee7g-Wcunxy",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Title-zhCN",
-                "value": "|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffc030c0白虎试练场|r"
-              },
-              {
-                "raw": "IyMgVGl0bGUtcnVSVTp8Y2ZmZmZlMDBhPHxyfGNmZmZmN2QwYURCTSDQnNC-0LR8cnxjZmZmZmUwMGE-fHIgfGNmZmMwMzBjMNCY0YHQv9GL0YLQsNC90LjRj3xy",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Title-ruRU",
-                "value": "|cffffe00a<|r|cffff7d0aDBM Мод|r|cffffe00a>|r |cffc030c0Испытания|r"
-              },
-              {
-                "raw": "IyMgQXV0aG9yOiBNeXN0aWNhbE9T",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "Author",
-                "value": "MysticalOS"
-              },
-              {
-                "raw": "IyMgTG9hZE9uRGVtYW5kOiAx",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "LoadOnDemand",
-                "value": "1"
-              },
-              {
-                "raw": "IyMgUmVxdWlyZWREZXBzOiBEQk0tQ29yZQ==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "RequiredDeps",
-                "value": "DBM-Core"
-              },
-              {
-                "raw": "IyMgU2F2ZWRWYXJpYWJsZXM6IERCTUNoYWxsZW5nZXNfQWxsU2F2ZWRWYXJz",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "SavedVariables",
-                "value": "DBMChallenges_AllSavedVars"
-              },
-              {
-                "raw": "IyMgU2F2ZWRWYXJpYWJsZXNQZXJDaGFyYWN0ZXI6IERCTUNoYWxsZW5nZXNfU2F2ZWRTdGF0cw==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "SavedVariablesPerCharacter",
-                "value": "DBMChallenges_SavedStats"
-              },
-              {
-                "raw": "IyMgSWNvblRleHR1cmU6IEludGVyZmFjZVxBZGRPbnNcREJNLUNvcmVcdGV4dHVyZXNcZGJtX2Fpcmhvcm4=",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "IconTexture",
-                "value": "Interface\\AddOns\\DBM-Core\\textures\\dbm_airhorn"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kOiAx",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod",
-                "value": "1"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLVR5cGU6IFNDRU5BUklP",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Type",
-                "value": "SCENARIO"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLUNhdGVnb3J5OiBTQ0VOQVJJTw==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Category",
-                "value": "SCENARIO"
-              },
-              {
-                "raw": "IyMgWC1EQk0tU3RhdFR5cGVzOiBub3JtYWw=",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-StatTypes",
-                "value": "normal"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLVN1YkNhdGVnb3JpZXM6IFNoYWRvd2xhbmRzLEJhdHRsZSBmb3IgQXplcm90aCxMZWdpb24sUHJvdmluZyBHcm91bmRz",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-SubCategories",
-                "value": "Shadowlands,Battle for Azeroth,Legion,Proving Grounds"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLVN1YkNhdGVnb3JpZXMtZGVERTogU2hhZG93bGFuZHMsQmZBIFZpc2lvbnMsTGVnaW9uIEFydGVmYWt0ZSxGZXVlcnByb2Jl",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-SubCategories-deDE",
-                "value": "Shadowlands,BfA Visions,Legion Artefakte,Feuerprobe"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLVN1YkNhdGVnb3JpZXMta29LUjog7Ja065Gg65WFLOqyqeyVhCDtmZjsmIEs6rWw64uoIOycoOusvCzsiJjroKjsnZgg7J6l",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-SubCategories-koKR",
-                "value": "어둠땅,격아 환영,군단 유물,수련의 장"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLVN1YkNhdGVnb3JpZXMtcnVSVTog0KLQtdC80L3Ri9C1INCX0LXQvNC70Lgs0JHQuNGC0LLQsCDQt9CwINCQ0LfQtdGA0L7RgizQm9C10LPQuNC-0L0s0JDRgNC10L3QsCDQuNGB0L_Ri9GC0LDQvdC40Lk=",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-SubCategories-ruRU",
-                "value": "Темные Земли,Битва за Азерот,Легион,Арена испытаний"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU5hbWU6IENoYWxsZW5nZXM=",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Name",
-                "value": "Challenges"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU5hbWUtZGVERTogSGVyYXVzZm9yZGVydW5nZW4=",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Name-deDE",
-                "value": "Herausforderungen"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU5hbWUtZXNFUzogVGVycmVubyBkZSBQcnVlYmFz",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Name-esES",
-                "value": "Terreno de Pruebas"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU5hbWUta29LUjog64-E7KCEIOy7qO2FkOy4oA==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Name-koKR",
-                "value": "도전 컨텐츠"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU5hbWUtemhUVzog5oyR5oiw",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Name-zhTW",
-                "value": "挑戰"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU5hbWUtemhDTjog55m96JmO6K-V57uD5Zy6",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Name-zhCN",
-                "value": "白虎试练场"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU5hbWUtcnVSVTog0JjRgdC_0YvRgtCw0L3QuNGP",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Name-ruRU",
-                "value": "Испытания"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLVNvcnQ6IDIxNg==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-Sort",
-                "value": "216"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU1hcElEOiAxMTQ4LCAxNjk4LCAxNzEwLCAxNzAzLCAxNzAyLCAxNjg0LCAxNjczLCAxNjE2LCAyMjEyLCAyMjEzLCAyMjE1LCAyMTYyLCAxOTExLCAyMzc1LCAyODI4LCAyODI3",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-MapID",
-                "value": "1148, 1698, 1710, 1703, 1702, 1684, 1673, 1616, 2212, 2213, 2215, 2162, 1911, 2375, 2828, 2827"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU1pbkNvcmVSZXZpc2lvbjogMjAyNjA1MjIwMDAwMDA=",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-MinCoreRevision",
-                "value": "20260522000000"
-              },
-              {
-                "raw": "IyMgWC1EQk0tTW9kLU1pbkV4cGFuc2lvbjogNA==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-DBM-Mod-MinExpansion",
-                "value": "4"
-              },
-              {
-                "raw": "IyMgWC1DdXJzZS1Qcm9qZWN0LUlEOiA2MTYyMQ==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-Curse-Project-ID",
-                "value": "61621"
-              },
-              {
-                "raw": "IyMgWC1XYWdvLUlEOiBSbjZWTExHZA==",
-                "ending": "\r\n",
-                "kind": "directive",
-                "key": "X-Wago-ID",
-                "value": "Rn6VLLGd"
-              },
-              {
-                "raw": "",
-                "ending": "\r\n",
-                "kind": "blank"
-              },
-              {
-                "raw": "bG9jYWxpemF0aW9uLmVuLmx1YQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "localization.en.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "bG9jYWxpemF0aW9uLmRlLmx1YQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "localization.de.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "bG9jYWxpemF0aW9uLmVzLmx1YQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "localization.es.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "bG9jYWxpemF0aW9uLmtyLmx1YQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "localization.kr.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "bG9jYWxpemF0aW9uLnR3Lmx1YQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "localization.tw.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "bG9jYWxpemF0aW9uLmNuLmx1YQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "localization.cn.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "bG9jYWxpemF0aW9uLnJ1Lmx1YQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "localization.ru.lua",
-                "conditions": [],
-                "variables": []
-              },
-              {
-                "raw": "U2hhZG93bGFuZHNcVG9yZ2hhc3QubHVhIFtBbGxvd0xvYWRHYW1lVHlwZSBzdGFuZGFyZF0=",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Shadowlands\\Torghast.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "U2hhZG93bGFuZHNcUG9BX0VjaHRocmEubHVhIFtBbGxvd0xvYWRHYW1lVHlwZSBzdGFuZGFyZF0=",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Shadowlands\\PoA_Echthra.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "U2hhZG93bGFuZHNcUG9BX051dW1pbnV1cnUubHVhIFtBbGxvd0xvYWRHYW1lVHlwZSBzdGFuZGFyZF0=",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Shadowlands\\PoA_Nuuminuuru.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "U2hhZG93bGFuZHNcUG9BX1NwbGludGVyYmFyay5sdWEgW0FsbG93TG9hZEdhbWVUeXBlIHN0YW5kYXJkXQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Shadowlands\\PoA_Splinterbark.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "U2hhZG93bGFuZHNcUG9BX0NyYXZlbkNvcmludGgubHVhIFtBbGxvd0xvYWRHYW1lVHlwZSBzdGFuZGFyZF0=",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Shadowlands\\PoA_CravenCorinth.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "U2hhZG93bGFuZHNcUG9BX0thbGlzdGhlbmUubHVhIFtBbGxvd0xvYWRHYW1lVHlwZSBzdGFuZGFyZF0=",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Shadowlands\\PoA_Kalisthene.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "U2hhZG93bGFuZHNcUG9BX0FsZGVyeW5hbmRNeW5pci5sdWEgW0FsbG93TG9hZEdhbWVUeXBlIHN0YW5kYXJkXQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Shadowlands\\PoA_AlderynandMynir.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "U2hhZG93bGFuZHNcUG9BX01hZE1vcnRpbWVyLmx1YSBbQWxsb3dMb2FkR2FtZVR5cGUgc3RhbmRhcmRd",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Shadowlands\\PoA_MadMortimer.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "U2hhZG93bGFuZHNcUG9BX1RocmFudGlvay5sdWEgW0FsbG93TG9hZEdhbWVUeXBlIHN0YW5kYXJkXQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Shadowlands\\PoA_Thrantiok.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "U2hhZG93bGFuZHNcUG9BX0F0aGFub3MubHVhIFtBbGxvd0xvYWRHYW1lVHlwZSBzdGFuZGFyZF0=",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Shadowlands\\PoA_Athanos.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "U2hhZG93bGFuZHNcUG9BX0F6YXJ1dXgubHVhIFtBbGxvd0xvYWRHYW1lVHlwZSBzdGFuZGFyZF0=",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Shadowlands\\PoA_Azaruux.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "QmZBXE56b3RoVmlzaW9uU3Rvcm13aW5kLmx1YSBbQWxsb3dMb2FkR2FtZVR5cGUgc3RhbmRhcmRd",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "BfA\\NzothVisionStormwind.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "QmZBXE56b3RoVmlzaW9uT3JncmltbWFyLmx1YSBbQWxsb3dMb2FkR2FtZVR5cGUgc3RhbmRhcmRd",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "BfA\\NzothVisionOrgrimmar.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "TGVnaW9uXERQU0ZlbFRvdGVtLmx1YSBbQWxsb3dMb2FkR2FtZVR5cGUgc3RhbmRhcmRd",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Legion\\DPSFelTotem.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "TGVnaW9uXERQU0ltcG9zc2libGVGb2UubHVhIFtBbGxvd0xvYWRHYW1lVHlwZSBzdGFuZGFyZF0=",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Legion\\DPSImpossibleFoe.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "TGVnaW9uXERQU1F1ZWVuLmx1YSBbQWxsb3dMb2FkR2FtZVR5cGUgc3RhbmRhcmRd",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Legion\\DPSQueen.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "TGVnaW9uXERQU1R3aW5zLmx1YSBbQWxsb3dMb2FkR2FtZVR5cGUgc3RhbmRhcmRd",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Legion\\DPSTwins.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "TGVnaW9uXERQU1h5bGVtLmx1YSBbQWxsb3dMb2FkR2FtZVR5cGUgc3RhbmRhcmRd",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Legion\\DPSXylem.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "TGVnaW9uXEhlYWxlci5sdWEgW0FsbG93TG9hZEdhbWVUeXBlIHN0YW5kYXJkXQ==",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Legion\\Healer.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "TGVnaW9uXFRhbmsubHVhIFtBbGxvd0xvYWRHYW1lVHlwZSBzdGFuZGFyZF0=",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "Legion\\Tank.lua",
-                "conditions": [
-                  {
-                    "text": "AllowLoadGameType standard",
-                    "position": "after"
-                  }
-                ],
-                "variables": []
-              },
-              {
-                "raw": "TW9QXFBHV2hpdGVUaWdlci5sdWE=",
-                "ending": "\r\n",
-                "kind": "file",
-                "path": "MoP\\PGWhiteTiger.lua",
-                "conditions": [],
-                "variables": []
-              }
-            ],
-            "decode_errors": false,
-            "partial": false
-          },
-          "error": null
-        }
-      ],
-      "selected_toc": "DBM-Challenges.toc",
-      "selection": "single"
-    }
-  ],
-  "sources": {
-    "files": [
-      {
-        "manager": "WowUp",
-        "path": "<HOME>/Library/Application Support/WowUp/addons.json",
-        "state": "missing",
-        "error": null,
-        "written_ns": null,
-        "records": [],
-        "skipped": 0,
-        "settings_path": "<HOME>/Library/Application Support/WowUp/preferences.json",
-        "settings_state": "missing",
-        "settings_error": null,
-        "installations": []
-      },
-      {
-        "manager": "CurseForge",
-        "path": "<HOME>/Library/Application Support/CurseForge/agent/GameInstances/AddonGameInstance.json",
-        "state": "missing",
-        "error": null,
-        "written_ns": null,
-        "records": [],
-        "skipped": 0,
-        "settings_path": "<HOME>/Library/Application Support/CurseForge/agent/GameInstances/AddonGameInstance.json",
-        "settings_state": "missing",
-        "settings_error": null,
-        "installations": []
-      }
-    ],
-    "scopes": [
-      {
-        "manager": "WowUp",
-        "manages": null,
-        "installation_ids": [],
-        "others": [],
-        "by_name": 0
-      },
-      {
-        "manager": "CurseForge",
-        "manages": null,
-        "installation_ids": [],
-        "others": [],
-        "by_name": 0
-      }
-    ],
-    "records": [],
-    "folders": [
+    "sizes": [
       {
         "folder": "DBM-Brawlers",
-        "claims": [],
-        "managers": [],
-        "same_name_as": [],
-        "unclaimed": null,
-        "lab_addon": false
+        "files": 1,
+        "bytes": 2052,
+        "changed_ns": 1797228493702586818,
+        "complete": true
       },
       {
         "folder": "DBM-Challenges",
-        "claims": [],
-        "managers": [],
-        "same_name_as": [],
-        "unclaimed": null,
-        "lab_addon": false
+        "files": 1,
+        "bytes": 3307,
+        "changed_ns": 1797228493701663100,
+        "complete": true
+      },
+      {
+        "folder": "Questie",
+        "files": 2,
+        "bytes": 132,
+        "changed_ns": 1797230000847053504,
+        "complete": true
       }
-    ],
-    "judged_by": []
-  },
-  "sizes": [
-    {
-      "folder": "DBM-Brawlers",
-      "files": 1,
-      "bytes": 2052,
-      "changed_ns": 1797228493702586818,
-      "complete": true
-    },
-    {
-      "folder": "DBM-Challenges",
-      "files": 1,
-      "bytes": 3307,
-      "changed_ns": 1797228493701663100,
-      "complete": true
-    }
-  ]
+    ]
+  }
 }

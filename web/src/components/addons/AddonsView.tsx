@@ -88,7 +88,8 @@ export function AddonsView({ flavors, syncedAt }: { flavors: FlavorView[]; synce
       <aside className={styles.local} data-testid="local-only">
         <strong>Changes happen on your computer.</strong> This site never writes to your game folder. Each change
         below comes as the exact command to copy into a terminal there; it shows its plan first, needs the game
-        closed, takes a snapshot, and <code>wowlab undo</code> reverses it.
+        closed, takes a snapshot, and <code>wowlab undo</code> reverses it. The commands are written for a macOS or
+        Linux shell for now; Windows quoting is not offered yet.
       </aside>
 
       <nav aria-label="On this page" className={styles.jump}>

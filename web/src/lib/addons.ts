@@ -16,12 +16,14 @@ import type {
   ErrorGroup,
   FlavorReports,
   KeptError,
+  ReportKey,
   ReportKind,
+  SavedFile,
   ScannedAddon,
   TocCheck,
   UpdateCheck,
 } from "./addons-types";
-import { REPORT_COMMANDS } from "./addons-types";
+import { REPORT_COMMANDS, REPORT_KIND_OF } from "./addons-types";
 
 // ─── guards ─────────────────────────────────────────────────────────────────
 
@@ -55,9 +57,30 @@ export function str(v: unknown): string | null {
   return typeof v === "string" && v !== "" ? v : null;
 }
 
-/** Text as it may be shown: control characters dropped. React escapes the rest. */
+/**
+ * Control, format and line or paragraph separator characters (C0, C1, bidi
+ * overrides, zero-width marks): the local page's `UNSAFE`, the same class.
+ * The page's only escape is `visible` and `hasUnsafe` below; M26-12's shared
+ * `lib/safetext.ts` replaces both with one import when it lands.
+ */
+export const UNSAFE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
+const HAS_UNSAFE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+
+/** "\u001b" → "⟨U+001B⟩". */
+function escapeChar(ch: string): string {
+  return `⟨U+${(ch.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}⟩`;
+}
+
+/**
+ * Text as it may be shown: every unsafe character written as ⟨U+XXXX⟩, as
+ * the local page's `visible()` writes it. React escapes the rest.
+ */
 export function visible(text: string): string {
-  return text.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "");
+  return text.replace(UNSAFE, escapeChar);
+}
+
+export function hasUnsafe(text: string): boolean {
+  return HAS_UNSAFE.test(text);
 }
 
 // ─── words and numbers ─────────────────────────────────────────────────────
@@ -141,19 +164,43 @@ export function shellWord(word: string): string {
   return `'${word.replace(/'/g, `'\\''`)}'`;
 }
 
-/** The exact command line: `uv run wowlab <words…>`, each word quoted as needed. */
-export function localCommand(...words: string[]): string {
-  return [LOCAL_COMMAND, ...words.map(shellWord)].join(" ");
+export interface LocalCommand {
+  /**
+   * The command line: `uv run wowlab <words…>`, each word quoted for a POSIX
+   * shell. When `refused` is set it is for reading only, with every unsafe
+   * character written ⟨U+XXXX⟩.
+   */
+  command: string;
+  /** Why the page offers no Copy for it; absent when it may be copied. */
+  refused?: string;
 }
 
-export interface CommandAction {
+export const REFUSED_UNSAFE =
+  "A name in this command holds a control or formatting character (shown as ⟨U+…⟩), which could change what a terminal runs, so the page offers no Copy. Look at that folder or file in your game folder first.";
+
+/**
+ * The exact command for macOS and Linux shells. Values from a report go
+ * after `--` (a positional) or after `=` (an option's), never as a word of
+ * their own, so a folder named `-y` cannot become an option. A word holding
+ * an unsafe character makes the command one to read, never to copy: a
+ * terminal would act on the character (a paste-jacking escape, a newline).
+ */
+export function localCommand(...words: string[]): LocalCommand {
+  if (words.some(hasUnsafe)) {
+    return { command: [LOCAL_COMMAND, ...words.map((w) => shellWord(visible(w)))].join(" "), refused: REFUSED_UNSAFE };
+  }
+  return { command: [LOCAL_COMMAND, ...words.map(shellWord)].join(" ") };
+}
+
+export interface CommandAction extends LocalCommand {
   /** What the command does, as a button on the local page would say it. */
   label: string;
-  /** The exact command to run on the player's computer. */
-  command: string;
   /** What to know before running it. */
   note?: string;
 }
+
+/** `--name=value`, one word. */
+const opt = (name: string, value: string) => `--${name}=${value}`;
 
 // ─── the table's chips ─────────────────────────────────────────────────────
 
@@ -428,7 +475,9 @@ function releaseName(release: { tag?: string; name?: string | null }): string {
 }
 
 export function updateView(check: UpdateCheck, flavor: string): UpdateView {
-  const folders = texts(check.folders).map(visible);
+  const rawFolders = texts(check.folders);
+  const folders = rawFolders.map(visible);
+  const rawFirst = rawFolders[0] ?? "";
   const state = str(check.state) ?? "not_asked";
   const repo = isObj(check.repo) ? str(check.repo.repo) : null;
   const latest = isObj(check.latest) ? check.latest : null;
@@ -436,15 +485,15 @@ export function updateView(check: UpdateCheck, flavor: string): UpdateView {
   const available = state === "differs" && latest !== null;
   const first = folders[0] ?? "";
   const actions: CommandAction[] = [];
-  if (available && first) {
+  if (available && rawFirst) {
     actions.push({
       label: `Update ${folders.join(", ")} to ${releaseName(latest)}`,
-      command: localCommand("addons", "update", ...folders, "--flavor", flavor),
+      ...localCommand("addons", "update", opt("flavor", flavor), "--", ...rawFolders),
       note: "Shows the plan first, then asks. The game must be closed; a snapshot is taken first and wowlab undo puts the old files back. Saved settings are never touched.",
     });
     actions.push({
       label: `Pin ${first} at its version instead`,
-      command: localCommand("addons", "pin", first, "--flavor", flavor),
+      ...localCommand("addons", "pin", opt("flavor", flavor), "--", rawFirst),
       note: "Update all then leaves it alone. Pins are kept in wowlab's data folder; nothing in the game folder changes.",
     });
   }
@@ -488,14 +537,42 @@ export interface AddonRow {
   actions: CommandAction[];
 }
 
-/** A folder name as a profile name may hold it. */
-export function profileSlug(name: string): string {
-  return name.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 40);
+/** FNV-1a, 32 bits, as 8 hex digits: a short tag for a name, not a secret. */
+export function shortHash(text: string): string {
+  let h = 0x811c9dc5;
+  for (const ch of text) {
+    h ^= ch.codePointAt(0) ?? 0;
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, "0");
 }
+
+/**
+ * A folder name as a profile name may hold it: the local page's slug when
+ * that is the name itself; else the slug cut to 33 and a 6-digit hash of the
+ * exact name, so two folders whose slugs meet (`A B`, `A_B`) never share a
+ * backup name. At most 40 characters.
+ */
+export function profileSlug(name: string): string {
+  const slug = name.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 40);
+  if (slug === name) return slug;
+  return `${slug.slice(0, 33)}-${shortHash(name).slice(0, 6)}`;
+}
+
+/** YYYYMMDD-HHMMSS, as the local page stamps a backup's name; here in UTC. */
+export function backupStamp(now: Date): string {
+  return `${now.getUTCFullYear()}${two(now.getUTCMonth() + 1)}${two(now.getUTCDate())}-${two(now.getUTCHours())}${two(now.getUTCMinutes())}${two(now.getUTCSeconds())}`;
+}
+
+/** A path a report holds with a placeholder (`<ACCOUNT>`, `<HOME>`): not one to run. */
+const PLACEHOLDER = /<[A-Za-z_]+>/;
 
 interface Context {
   flavor: string;
   severalAccounts: boolean;
+  stamp: string;
+  /** `sv list`'s files, for each addon's saved settings; null when not synced. */
+  saved: SavedFile[] | null;
 }
 
 function characterActions(addon: CheckedAddon, ctx: Context): CommandAction[] {
@@ -506,12 +583,10 @@ function characterActions(addon: CheckedAddon, ctx: Context): CommandAction[] {
     if (!realm || !character) return [];
     const account = str(c.account);
     const who = `${realm}/${character}`;
-    const tail = [
-      "--character",
-      who,
-      ...(ctx.severalAccounts && account ? ["--account", account] : []),
-      "--flavor",
-      ctx.flavor,
+    const options = [
+      opt("character", who),
+      ...(ctx.severalAccounts && account ? [opt("account", account)] : []),
+      opt("flavor", ctx.flavor),
     ];
     const on = c.enabled === true;
     const off = c.enabled === false;
@@ -519,7 +594,7 @@ function characterActions(addon: CheckedAddon, ctx: Context): CommandAction[] {
     return [
       {
         label: `${on ? "Turn off" : "Turn on"} for ${visible(who)}`,
-        command: localCommand("addons", on ? "disable" : "enable", name, ...tail),
+        ...localCommand("addons", on ? "disable" : "enable", ...options, "--", name),
         note: "Changes that character's AddOns.txt, as the character screen's AddOns list does. The game must be closed; wowlab undo puts the old file back.",
       },
     ];
@@ -536,20 +611,37 @@ function rowActions(addon: CheckedAddon, lab: boolean, update: UpdateView | null
   } else {
     actions.push({
       label: "Ask GitHub for its latest release",
-      command: localCommand("addons", "updates", name, "--flavor", ctx.flavor),
+      ...localCommand("addons", "updates", opt("flavor", ctx.flavor), "--", name),
       note: "Asks only when you run it. Nothing is downloaded or installed. If its TOC names no repository, add --repo OWNER/NAME.",
     });
   }
-  const profile = `addon-${profileSlug(name)}`;
+  const stem = `addon-${profileSlug(name)}-`;
+  // Its folder and every saved-data file `sv list` finds for it, as the
+  // local page's backup takes them (never the game's backup copies).
+  const files = (ctx.saved ?? []).filter(
+    (f) => f.blizzard !== true && f.backup !== true && typeof f.addon === "string" && fold(f.addon) === fold(name) && str(f.path),
+  );
+  const runnable = files.map((f) => String(f.path)).filter((p) => !PLACEHOLDER.test(p));
+  const held = files.length - runnable.length;
+  let saved: string;
+  if (ctx.saved === null) {
+    saved = "No sv list report was synced, so this copy holds the addon's folder only, not its saved settings; Save a copy of all addons keeps every addon's settings.";
+  } else if (held) {
+    saved = `It holds the folder and ${plural(runnable.length, "saved-settings file")}; ${plural(held, "file")} under your account folder, whose name the site never receives, ${held === 1 ? "is" : "are"} left out. Save a copy of all addons keeps those.`;
+  } else if (runnable.length) {
+    saved = `It holds the folder and ${plural(runnable.length, "saved-settings file")} the last sync listed for it.`;
+  } else {
+    saved = "The last sync listed no saved-settings file for it, so it holds the folder only.";
+  }
   actions.push({
     label: "Save a copy",
-    command: localCommand("profile", "save", profile, "--subtree", path, "--flavor", ctx.flavor),
-    note: "Keeps a copy of the addon's folder in wowlab's own store; it reads the game folder only.",
+    ...localCommand("profile", "save", ...[path, ...runnable].map((p) => opt("subtree", p)), opt("flavor", ctx.flavor), "--", `${stem}${ctx.stamp}`),
+    note: `Keeps a copy in wowlab's own store; it reads the game folder only. ${saved} The name ends in this page's time (UTC).`,
   });
   actions.push({
-    label: "Restore that copy",
-    command: localCommand("profile", "apply", profile),
-    note: "Shows the plan first. The game must be closed; a snapshot is taken first and wowlab undo reverses it. uv run wowlab profile list lists every copy you kept.",
+    label: "Restore a copy you kept",
+    ...localCommand("profile", "list"),
+    note: `Lists the copies you kept; this addon's are named ${stem}<date>-<time>. Put one back with ${LOCAL_COMMAND} profile apply -- <its name>: it shows the plan first, the game must be closed, a snapshot is taken first and wowlab undo reverses it.`,
   });
   return actions;
 }
@@ -681,7 +773,7 @@ export function issuesView(r: FlavorReports): IssuesView {
       fixes: [
         {
           label: "Load out of date addons",
-          command: localCommand("cvar", "set", "checkAddonVersion", "0", "--flavor", flavor),
+          ...localCommand("cvar", "set", opt("flavor", flavor), "--", "checkAddonVersion", "0"),
           note: "Ticks the game's \"Load out of date AddOns\" box in WTF/Config.wtf. The game must be closed; wowlab undo puts the old file back.",
         },
       ],
@@ -700,7 +792,7 @@ export function issuesView(r: FlavorReports): IssuesView {
         if (first) {
           item.fix = {
             label: `Install ${visible(first)} from GitHub`,
-            command: localCommand("addons", "install", first, "--repo", "OWNER/NAME", "--flavor", flavor),
+            ...localCommand("addons", "install", opt("repo", "OWNER/NAME"), opt("flavor", flavor), "--", first),
             note: `Replace OWNER/NAME with ${visible(first)}'s GitHub repository; if it is not on GitHub, get it where you get your addons. Shows the plan first; nothing in the archive is run.`,
           };
         }
@@ -755,7 +847,7 @@ export function issuesView(r: FlavorReports): IssuesView {
         })),
         after: loss ? `${UNREAD_LOSS} ${UNREAD_COPY}` : unread.some((f) => f.kind === "too_large") ? UNREAD_TOO_LARGE : undefined,
         fixes: loss
-          ? [{ label: "Keep a copy of them first", command: localCommand("snap", "create", "--flavor", flavor), note: "Reads the game folder only; the copy goes to wowlab's own store." }]
+          ? [{ label: "Keep a copy of them first", ...localCommand("snap", "create", opt("flavor", flavor)), note: "Reads the game folder only; the copy goes to wowlab's own store." }]
           : [],
       });
     }
@@ -791,7 +883,7 @@ export function issuesView(r: FlavorReports): IssuesView {
             removable.add(fold(name));
             item.fix = {
               label: `Remove ${visible(name)}'s saved data`,
-              command: localCommand("sv", "remove-orphans", "--addon", name, "--flavor", flavor),
+              ...localCommand("sv", "remove-orphans", opt("addon", name), opt("flavor", flavor)),
               note: "Shows the plan first. The game must be closed; a snapshot is taken first and wowlab undo puts every file back.",
             };
           }
@@ -801,7 +893,7 @@ export function issuesView(r: FlavorReports): IssuesView {
         fixes: [
           {
             label: "Remove all of them",
-            command: localCommand("sv", "remove-orphans", "--flavor", flavor),
+            ...localCommand("sv", "remove-orphans", opt("flavor", flavor)),
             note: "Shows the plan first. The game must be closed; a snapshot is taken first and wowlab undo puts every file back.",
           },
         ],
@@ -1049,7 +1141,7 @@ export interface FlavorView {
   updatesAvailable: number;
   crashes: CrashesView;
   runtime: RuntimeView;
-  missing: { kind: ReportKind; command: string }[];
+  missing: ({ kind: ReportKind } & LocalCommand)[];
   counts: { addons: number; issues: number; flagged: number; errors: number; crashes: number; updates: number };
 }
 
@@ -1103,13 +1195,21 @@ function scanNotes(notes: string[]): { noApi: string | null; flags: string | nul
   return { noApi: notes.length > 3 ? (notes[0] ?? null) : null, flags: flags ?? null, limits: limits ?? null, api: api ?? null };
 }
 
-export function flavorView(r: FlavorReports): FlavorView {
+/** `now` stamps the backup names, as the local page stamps them at the click. */
+export function flavorView(r: FlavorReports, now: Date = new Date()): FlavorView {
+  const stamp = backupStamp(now);
   const flavor = r.flavor;
   const check = r.check?.check;
   const clientInterface = num(check?.client_interface);
   const addons = check ? objects(check.addons).filter((a) => str(a.name) && str(a.path)) : null;
   const accounts = new Set(objects(check?.addons_txt).map((l) => l.account).filter((a) => typeof a === "string"));
-  const ctx: Context = { flavor, severalAccounts: accounts.size > 1 };
+  const svList = r.svList;
+  const ctx: Context = {
+    flavor,
+    severalAccounts: accounts.size > 1,
+    stamp,
+    saved: svList ? objects(svList.files) : null,
+  };
 
   const scan = r.scan?.scan;
   const scanned = isObj(scan) ? objects(scan.addons) : null;
@@ -1164,37 +1264,37 @@ export function flavorView(r: FlavorReports): FlavorView {
   const toolbar: CommandAction[] = [
     {
       label: "Update all",
-      command: localCommand("addons", "update", "--all", "--flavor", flavor),
+      ...localCommand("addons", "update", "--all", opt("flavor", flavor)),
       note: "Asks GitHub, then shows the plan for every addon wowlab installed whose latest release differs. Pinned addons and ones installed by hand or another app are left alone.",
     },
     {
       label: "Check for updates",
-      command: localCommand("addons", "updates", "--all", "--flavor", flavor),
+      ...localCommand("addons", "updates", "--all", opt("flavor", flavor)),
       note: "Asks GitHub only when you run it; nothing is downloaded. The next sync brings the answer here.",
     },
     {
       label: "Scan the addons",
-      command: localCommand("addons", "scan", "--flavor", flavor),
+      ...localCommand("addons", "scan", opt("flavor", flavor)),
       note: "Reads every addon's Lua and TOC files as text, never runs them. It can take a minute.",
     },
     {
       label: "Save a copy of all addons",
-      command: localCommand("profile", "save", "addons-backup", "--preset", "addons", "--flavor", flavor),
+      ...localCommand("profile", "save", "--preset=addons", opt("flavor", flavor), "--", `addons-${stamp}`),
       note: "Keeps every addon, AddOns.txt and the addons' saved settings in wowlab's own store; never the lab-addon. It reads the game folder only.",
     },
     {
       label: "Restore all addons",
-      command: localCommand("profile", "apply", "addons-backup"),
-      note: "Shows the plan first. Addons installed since the copy are removed and updates since are undone. The game must be closed; wowlab undo reverses it.",
+      ...localCommand("profile", "list"),
+      note: `Lists the copies you kept; copies of every addon are named addons-<date>-<time>. Put one back with ${LOCAL_COMMAND} profile apply -- <its name>: it shows the plan first, removes addons installed since the copy and undoes updates since. The game must be closed; wowlab undo reverses it.`,
     },
   ];
 
   const issues = issuesView(r);
   const crashes = crashesView(r);
   const runtime = runtimeView(r);
-  const missing = (Object.keys(REPORT_COMMANDS) as ReportKind[])
+  const missing = (Object.keys(REPORT_COMMANDS) as ReportKey[])
     .filter((k) => r[k] === null)
-    .map((k) => ({ kind: k, command: `${LOCAL_COMMAND} ${REPORT_COMMANDS[k]} --flavor ${shellWord(flavor)} --json` }));
+    .map((k) => ({ kind: REPORT_KIND_OF[k], ...localCommand(...REPORT_COMMANDS[k], opt("flavor", flavor), "--json") }));
 
   return {
     flavor: visible(flavor),

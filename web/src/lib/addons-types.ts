@@ -245,6 +245,11 @@ export interface UnreadableReport {
   read_failures?: SavedFile[];
 }
 
+export interface SvListReport {
+  flavor_folder?: string;
+  files?: SavedFile[];
+}
+
 /** Every addons report synced for one game folder; null when none was. */
 export interface FlavorReports {
   flavor: string;
@@ -255,33 +260,46 @@ export interface FlavorReports {
   errors: ErrorsReport | null;
   usage: UsageReport | null;
   updates: UpdatesReport | null;
+  svList: SvListReport | null;
   orphans: OrphansReport | null;
   unreadable: UnreadableReport | null;
 }
 
-export const REPORT_KINDS = [
-  "list",
-  "check",
-  "scan",
-  "crashes",
-  "errors",
-  "usage",
-  "updates",
-  "orphans",
-  "unreadable",
-] as const;
+/**
+ * The report kinds this page reads, by M26-11's names for them
+ * (`syncpacket.REPORT_MODELS`, branch m26/11-reports), each with the key
+ * it is held under here.
+ */
+export const REPORT_KEYS = {
+  "addons list": "list",
+  "addons check": "check",
+  "addons scan": "scan",
+  "addons crashes": "crashes",
+  "addons errors": "errors",
+  "addons usage": "usage",
+  "addons updates": "updates",
+  "sv list": "svList",
+  "sv list --orphans": "orphans",
+  "sv list --unreadable": "unreadable",
+} as const;
 
-export type ReportKind = (typeof REPORT_KINDS)[number];
+export type ReportKind = keyof typeof REPORT_KEYS;
+export type ReportKey = (typeof REPORT_KEYS)[ReportKind];
 
-/** The local command that prints each report, for "not synced yet". */
-export const REPORT_COMMANDS: Record<ReportKind, string> = {
-  list: "addons list",
-  check: "addons check",
-  scan: "addons scan",
-  crashes: "addons crashes",
-  errors: "addons errors",
-  usage: "addons usage",
-  updates: "addons updates --all",
-  orphans: "sv list --orphans",
-  unreadable: "sv list --unreadable",
+export const REPORT_KIND_OF = Object.fromEntries(
+  Object.entries(REPORT_KEYS).map(([kind, key]) => [key, kind]),
+) as Record<ReportKey, ReportKind>;
+
+/** The local command (its words) that prints each report, for "not synced yet". */
+export const REPORT_COMMANDS: Record<ReportKey, string[]> = {
+  list: ["addons", "list"],
+  check: ["addons", "check"],
+  scan: ["addons", "scan"],
+  crashes: ["addons", "crashes"],
+  errors: ["addons", "errors"],
+  usage: ["addons", "usage"],
+  updates: ["addons", "updates", "--all"],
+  svList: ["sv", "list"],
+  orphans: ["sv", "list", "--orphans"],
+  unreadable: ["sv", "list", "--unreadable"],
 };
