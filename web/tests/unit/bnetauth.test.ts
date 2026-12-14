@@ -1,0 +1,234 @@
+import { createHash } from "node:crypto";
+
+import { describe, expect, it } from "vitest";
+
+import empty from "../../fixtures/blizzard/user-wow-empty.json";
+import userWow from "../../fixtures/blizzard/user-wow.json";
+import userinfo from "../../fixtures/blizzard/userinfo.json";
+import token from "../../fixtures/blizzard/token.json";
+import { handleCallback, handleDeleteAccount, handleStart, ACCESS_COOKIE } from "@/lib/authRoutes";
+import {
+  accountEmail,
+  checkState,
+  readCharacters,
+  type ClaimedCharacter,
+  type Fetch,
+  type PlayerStore,
+} from "@/lib/bnetauth";
+import { RateLimiter } from "@/lib/ratelimit";
+
+// Every Blizzard answer is constructed (fixtures/blizzard/README.md). Nothing
+// reaches Blizzard or Supabase: fetch and the store are stand-ins.
+
+const ENV = {
+  NEXT_PUBLIC_SITE_URL: "https://site.example",
+  BLIZZARD_CLIENT_ID: "constructedclientid000000000001",
+  BLIZZARD_CLIENT_SECRET: "constructedSECRETvalue0000000099",
+};
+const RANDOM = (n: number) => Buffer.alloc(n, 7);
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+}
+
+function blizzard(profile: unknown = userWow, asked: { url: string; init: RequestInit }[] = []): Fetch {
+  return (url, init) => {
+    asked.push({ url, init });
+    if (url === "https://oauth.battle.net/token") return Promise.resolve(json(200, token));
+    if (url === "https://oauth.battle.net/userinfo") return Promise.resolve(json(200, userinfo));
+    if (url.includes(".api.blizzard.com/profile/user/wow")) {
+      return Promise.resolve(url.startsWith("https://us.") ? json(200, profile) : json(404, {}));
+    }
+    return Promise.reject(new Error(`unexpected ${url}`));
+  };
+}
+
+interface Calls {
+  emails: string[];
+  claimed: ClaimedCharacter[][];
+  deleted: string[];
+}
+
+function store(calls: Calls): PlayerStore {
+  return {
+    signIn(email) {
+      calls.emails.push(email);
+      return Promise.resolve({
+        session: { accessToken: "ACCESSTOKEN123", refreshToken: "REFRESHTOKEN123", expiresIn: 3600 },
+        claim(chars) {
+          calls.claimed.push(chars);
+          return Promise.resolve(chars.length);
+        },
+      });
+    },
+    deleteAccount(id) {
+      calls.deleted.push(id);
+      return Promise.resolve();
+    },
+    userOf(t) {
+      return Promise.resolve(t === "ACCESSTOKEN123" ? "user-1" : null);
+    },
+  };
+}
+
+const calls = (): Calls => ({ emails: [], claimed: [], deleted: [] });
+
+function startThenCookie(): { state: string; cookie: string; location: URL } {
+  const res = handleStart(new Request("https://site.example/api/auth/bnet/start"), {
+    env: ENV,
+    random: RANDOM,
+    limiter: new RateLimiter(10, 60_000),
+  });
+  const location = new URL(res.headers.get("location") ?? "");
+  const set = res.headers.get("set-cookie") ?? "";
+  const cookie = /wl_bnet_oauth=([^;]+)/.exec(set)?.[1] ?? "";
+  return { state: location.searchParams.get("state") ?? "", cookie, location };
+}
+
+describe("start", () => {
+  it("redirects to Battle.net with state and a PKCE challenge, and sets an HttpOnly cookie", () => {
+    const res = handleStart(new Request("https://site.example/api/auth/bnet/start"), {
+      env: ENV,
+      random: RANDOM,
+      limiter: new RateLimiter(10, 60_000),
+    });
+    expect(res.status).toBe(303);
+    const loc = new URL(res.headers.get("location") ?? "");
+    expect(loc.origin + loc.pathname).toBe("https://oauth.battle.net/authorize");
+    expect(loc.searchParams.get("client_id")).toBe(ENV.BLIZZARD_CLIENT_ID);
+    expect(loc.searchParams.get("redirect_uri")).toBe("https://site.example/api/auth/bnet/callback");
+    expect(loc.searchParams.get("scope")).toBe("openid wow.profile");
+    expect(loc.searchParams.get("code_challenge_method")).toBe("S256");
+    const cookie = res.headers.get("set-cookie") ?? "";
+    expect(cookie).toMatch(/HttpOnly/);
+    expect(cookie).toMatch(/Secure/);
+    expect(cookie).toMatch(/SameSite=Lax/);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    // The secret never leaves the server.
+    expect(res.headers.get("location")).not.toContain(ENV.BLIZZARD_CLIENT_SECRET);
+    const verifier = cookie.split("=")[1]?.split(";")[0]?.split(".")[1] ?? "";
+    expect(loc.searchParams.get("code_challenge")).toBe(createHash("sha256").update(verifier).digest("base64url"));
+  });
+
+  it("says not-configured without a client, and rate-limits", () => {
+    const none = handleStart(new Request("https://site.example/x"), { env: { NEXT_PUBLIC_SITE_URL: "https://site.example" } });
+    expect(none.headers.get("location")).toBe("/me?signin=not-configured");
+    const limiter = new RateLimiter(1, 60_000);
+    const deps = { env: ENV, random: RANDOM, limiter };
+    expect(handleStart(new Request("https://site.example/x"), deps).status).toBe(303);
+    expect(handleStart(new Request("https://site.example/x"), deps).status).toBe(429);
+  });
+});
+
+describe("callback", () => {
+  async function run(over: { state?: string; cookie?: string; query?: string; profile?: unknown } = {}) {
+    const s = startThenCookie();
+    const c = calls();
+    const asked: { url: string; init: RequestInit }[] = [];
+    const q = over.query ?? `code=abc123&state=${over.state ?? s.state}`;
+    const res = await handleCallback(
+      new Request(`https://site.example/api/auth/bnet/callback?${q}`, {
+        headers: { cookie: `wl_bnet_oauth=${over.cookie ?? s.cookie}` },
+      }),
+      { env: ENV, fetch: blizzard(over.profile, asked), store: store(c) },
+    );
+    return { res, c, asked };
+  }
+
+  it("signs in on a recorded answer, claims the Forever characters, and sets session cookies", async () => {
+    const { res, c, asked } = await run();
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("/me?signin=ok&claimed=2");
+    expect(c.emails).toEqual([accountEmail("123456789")]);
+    expect(c.emails[0]).not.toContain("123456789");
+    expect(c.claimed[0]).toEqual([
+      { region: "us", realm: "Rizzen", name: "Sandgraal", level: 30, class_name: "DEATHKNIGHT" },
+      { region: "us", realm: "Rizzen", name: "Otherchar", level: 12, class_name: "MAGE" },
+    ]);
+    const cookies = res.headers.getSetCookie().join("\n");
+    expect(cookies).toContain("wl_access=ACCESSTOKEN123");
+    expect(cookies).toMatch(/wl_access=[^\n]*HttpOnly/);
+    // The Battle.net token is in no cookie and no redirect.
+    expect(cookies + (res.headers.get("location") ?? "")).not.toContain(token.access_token);
+    const profile = asked.find((a) => a.url.startsWith("https://us.api.blizzard.com/profile/user/wow"));
+    expect(profile?.url).toContain("namespace=profile-forever-us");
+    expect(new Headers(profile?.init.headers).get("authorization")).toBe(`Bearer ${token.access_token}`);
+    for (const a of asked) expect(a.init.redirect).toBe("error");
+  });
+
+  it("claims nothing when the profile lists no Forever characters", async () => {
+    const { res, c } = await run({ profile: empty });
+    expect(res.headers.get("location")).toBe("/me?signin=ok&claimed=none");
+    expect(c.claimed).toEqual([]);
+    expect(c.emails.length).toBe(1);
+  });
+
+  it("refuses a wrong state, a missing cookie, and a denied sign-in", async () => {
+    const bad = await run({ state: "x".repeat(32) });
+    expect(bad.res.headers.get("location")).toBe("/me?signin=bad-state");
+    expect(bad.c.emails).toEqual([]);
+    expect(bad.asked).toEqual([]);
+    const nocookie = await run({ cookie: "garbage" });
+    expect(nocookie.res.headers.get("location")).toBe("/me?signin=bad-state");
+    const denied = await run({ query: "error=access_denied&state=x" });
+    expect(denied.res.headers.get("location")).toBe("/me?signin=denied");
+  });
+
+  it("turns a Blizzard failure into a fixed word and never echoes it", async () => {
+    const s = startThenCookie();
+    const c = calls();
+    const res = await handleCallback(
+      new Request(`https://site.example/api/auth/bnet/callback?code=abc&state=${s.state}`, {
+        headers: { cookie: `wl_bnet_oauth=${s.cookie}` },
+      }),
+      { env: ENV, fetch: () => Promise.resolve(json(500, { error: "SECRET-DETAIL" })), store: store(c) },
+    );
+    expect(res.headers.get("location")).toBe("/me?signin=unavailable");
+    expect(c.emails).toEqual([]);
+  });
+
+  it("is not configured without a store", async () => {
+    const res = await handleCallback(new Request("https://site.example/api/auth/bnet/callback?code=a&state=b"), {
+      env: ENV,
+      store: null,
+    });
+    expect(res.headers.get("location")).toBe("/me?signin=not-configured");
+  });
+});
+
+describe("readCharacters", () => {
+  it("skips unreadable names, dedupes, and treats an empty list as not listed", () => {
+    const l = readCharacters(userWow, "us");
+    expect(l.characters.map((x) => x.name)).toEqual(["Sandgraal", "Otherchar"]);
+    expect(readCharacters(empty, "us").listed).toBe(false);
+    expect(readCharacters("nonsense", "us").listed).toBe(false);
+    expect(readCharacters({ wow_accounts: [{ characters: [{ name: "Aa", realm: { name: "Bb" } }, { name: "aa", realm: { name: "bb" } }] }] }, "eu").characters).toHaveLength(1);
+  });
+
+  it("checkState is exact", () => {
+    expect(checkState(`${"a".repeat(32)}.${"b".repeat(43)}`, "a".repeat(32))).toBe("b".repeat(43));
+    expect(checkState(`${"a".repeat(32)}.${"b".repeat(43)}`, "a".repeat(31) + "c")).toBeNull();
+    expect(checkState(null, "x")).toBeNull();
+  });
+});
+
+describe("delete account (unlink)", () => {
+  const req = (headers: Record<string, string>) =>
+    new Request("https://site.example/api/account/delete", { method: "POST", headers });
+
+  it("deletes the signed-in player's account and clears the cookies", async () => {
+    const c = calls();
+    const res = await handleDeleteAccount(req({ origin: "https://site.example", cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` }), { env: ENV, store: store(c) });
+    expect(res.status).toBe(200);
+    expect(c.deleted).toEqual(["user-1"]);
+    expect(res.headers.getSetCookie().join("\n")).toMatch(/wl_access=; .*Max-Age=0/);
+  });
+
+  it("refuses a foreign origin, a missing origin and a signed-out caller", async () => {
+    const c = calls();
+    expect((await handleDeleteAccount(req({ origin: "https://evil.example", cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` }), { env: ENV, store: store(c) })).status).toBe(403);
+    expect((await handleDeleteAccount(req({ cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` }), { env: ENV, store: store(c) })).status).toBe(403);
+    expect((await handleDeleteAccount(req({ origin: "https://site.example", cookie: `${ACCESS_COOKIE}=nope` }), { env: ENV, store: store(c) })).status).toBe(401);
+    expect(c.deleted).toEqual([]);
+  });
+});

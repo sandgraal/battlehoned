@@ -38,3 +38,16 @@ client exists, is what confirms or corrects these shapes.
 | `profile.json` | `GET https://us.api.blizzard.com/profile/wow/character/sandgraal-rizzen?namespace=profile-forever-us&locale=en_US` |
 | `equipment.json` | the same path with `/equipment` |
 | `character-media.json` | the same path with `/character-media` |
+
+## Sign-in answers (M26-09, constructed)
+
+`userinfo.json`, `user-wow.json` and `user-wow-empty.json` are **constructed**,
+like the rest: no recorded `/userinfo` or `/profile/user/wow` answer exists
+(the owner has not registered a Battle.net client). They follow Blizzard's
+documented OAuth `userinfo` (`sub`, `id`, `battletag`) and Profile API
+`wow_accounts[].characters[]` shapes; the Forever character form (`name` plus
+`surname`, no realm) follows the notes above. **Whether `/profile/user/wow`
+lists Forever characters at all is [verify]** (M26-02); `user-wow-empty.json`
+is the case where it does not, and the page then points the player at
+claiming through the companion. The third character in `user-wow.json` has a
+digit in its name and must be skipped.

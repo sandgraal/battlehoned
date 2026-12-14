@@ -1,0 +1,13 @@
+{
+  "id": 123456789,
+  "wow_accounts": [
+    {
+      "id": 1000001,
+      "characters": [
+        { "name": "Sandgraal", "surname": "Rizzen", "id": 5550001, "level": 30, "playable_class": { "name": "Death Knight", "id": 6 }, "faction": { "type": "HORDE" } },
+        { "name": "Otherchar", "surname": "Rizzen", "id": 5550002, "level": 12, "playable_class": { "name": "Mage", "id": 8 } },
+        { "name": "Bad1Name", "surname": "Rizzen", "level": 5 }
+      ]
+    }
+  ]
+}

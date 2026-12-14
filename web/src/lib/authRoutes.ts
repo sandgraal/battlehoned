@@ -1,0 +1,122 @@
+/**
+ * The handlers behind `/api/auth/bnet/start`, `/api/auth/bnet/callback` and
+ * `/api/account/delete` (M26-09). The route files only call these, so the
+ * unit tests hand them a request, an environment, a stand-in `fetch` and a
+ * stand-in store.
+ *
+ * Every answer is `no-store`. Failures redirect to `/me?signin=<word>` with
+ * a fixed word; Blizzard's text never appears. Session cookies are HttpOnly,
+ * SameSite=Lax, and Secure on https.
+ */
+
+import {
+  STATE_COOKIE,
+  clearStateCookieHeader,
+  completeSignIn,
+  cookieValue,
+  credentials,
+  startSignIn,
+  stateCookieHeader,
+  type AuthDeps,
+  type Failure,
+  type PlayerStore,
+} from "./bnetauth";
+import { siteOrigin } from "./origin";
+import { playerStore } from "./playerstore";
+import { clientKey, RateLimiter } from "./ratelimit";
+
+export const ACCESS_COOKIE = "wl_access";
+export const REFRESH_COOKIE = "wl_refresh";
+const REFRESH_MAX_AGE_S = 60 * 60 * 24 * 30;
+
+export interface AuthRouteDeps extends AuthDeps {
+  store?: PlayerStore | null;
+  limiter?: RateLimiter;
+}
+
+/** Ten sign-in starts a minute per address. */
+export const signInLimiter = new RateLimiter(10, 60_000);
+
+const secure = (origin: string): boolean => origin.startsWith("https://");
+
+function redirect(to: string, cookies: string[]): Response {
+  const h = new Headers({ Location: to, "Cache-Control": "no-store" });
+  for (const c of cookies) h.append("Set-Cookie", c);
+  return new Response(null, { status: 303, headers: h });
+}
+
+function fail(failure: Failure, origin: string): Response {
+  return redirect(`/me?signin=${failure}`, [clearStateCookieHeader(secure(origin))]);
+}
+
+export function handleStart(request: Request, deps: AuthRouteDeps = {}): Response {
+  const env = deps.env ?? process.env;
+  const origin = siteOrigin(env, request.headers);
+  const creds = credentials(env);
+  if (!origin || !creds) return redirect("/me?signin=not-configured", []);
+  const limit = (deps.limiter ?? signInLimiter).take(clientKey(request.headers), (deps.now?.() ?? new Date()).getTime());
+  if (!limit.ok) {
+    return new Response("Too many sign-in attempts.", {
+      status: 429,
+      headers: { "Retry-After": String(limit.retryAfter), "Cache-Control": "no-store" },
+    });
+  }
+  const started = startSignIn(origin, creds, deps.random);
+  return redirect(started.location, [stateCookieHeader(started.cookie, secure(origin))]);
+}
+
+export async function handleCallback(request: Request, deps: AuthRouteDeps = {}): Promise<Response> {
+  const env = deps.env ?? process.env;
+  const origin = siteOrigin(env, request.headers);
+  if (!origin) return redirect("/me?signin=not-configured", []);
+  const store = deps.store === undefined ? playerStore(env) : deps.store;
+  if (!store) return fail("not-configured", origin);
+  const q = new URL(request.url).searchParams;
+  const result = await completeSignIn(
+    { code: q.get("code"), state: q.get("state"), error: q.get("error") },
+    cookieValue(request.headers.get("cookie"), STATE_COOKIE),
+    origin,
+    store,
+    { ...deps, env },
+  );
+  if (!result.ok) return fail(result.failure, origin);
+  const s = secure(origin);
+  const flags = `Path=/; HttpOnly; SameSite=Lax${s ? "; Secure" : ""}`;
+  const where = result.listed ? `/me?signin=ok&claimed=${result.claimed}` : "/me?signin=ok&claimed=none";
+  return redirect(where, [
+    clearStateCookieHeader(s),
+    `${ACCESS_COOKIE}=${result.session.accessToken}; Max-Age=${Math.max(60, Math.min(result.session.expiresIn, 86400))}; ${flags}`,
+    `${REFRESH_COOKIE}=${result.session.refreshToken}; Max-Age=${REFRESH_MAX_AGE_S}; ${flags}`,
+  ]);
+}
+
+function json(status: number, body: unknown, cookies: string[] = []): Response {
+  const h = new Headers({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  for (const c of cookies) h.append("Set-Cookie", c);
+  return new Response(JSON.stringify(body), { status, headers: h });
+}
+
+/**
+ * Unlinking Battle.net and deleting the account are one act: Blizzard's terms
+ * ask for the player's data to go when they de-link, and every row is keyed
+ * to the account, so the account is deleted and every table cascades at once
+ * (well inside the one-day promise). POST only, from this site's own origin.
+ */
+export async function handleDeleteAccount(request: Request, deps: AuthRouteDeps = {}): Promise<Response> {
+  const env = deps.env ?? process.env;
+  const origin = siteOrigin(env, request.headers);
+  if (!origin) return json(503, { error: "not-configured" });
+  if (request.headers.get("origin") !== origin) return json(403, { error: "forbidden" });
+  const store = deps.store === undefined ? playerStore(env) : deps.store;
+  if (!store) return json(503, { error: "not-configured" });
+  const access = cookieValue(request.headers.get("cookie"), ACCESS_COOKIE);
+  const userId = access ? await store.userOf(access) : null;
+  if (userId === null) return json(401, { error: "signed-out" });
+  try {
+    await store.deleteAccount(userId);
+  } catch {
+    return json(502, { error: "unavailable" });
+  }
+  const gone = `Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure(origin) ? "; Secure" : ""}`;
+  return json(200, { deleted: true }, [`${ACCESS_COOKIE}=; ${gone}`, `${REFRESH_COOKIE}=; ${gone}`]);
+}
