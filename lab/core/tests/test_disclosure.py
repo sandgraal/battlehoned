@@ -102,8 +102,10 @@ def test_the_block_has_the_eight_rows() -> None:
         "gear_talents (",
         "binds_macros (",
         "reports (",
-        "prints the whole of what would go and asks first",
-        "The crew book is never sent",
+        "prints the whole of what would go and asks first, unless you add `--yes`",
+        "some cover the whole game account or this computer",
+        "`char pvp`, which sends the account's match tallies and fights with your opponents' names",
+        "The crew book's ratings and notes are never sent",
     ):
         assert said in sync_row, said
     # M22-11 (ADR-0040 (2)): the Blizzard profile fetch, what it sends, and

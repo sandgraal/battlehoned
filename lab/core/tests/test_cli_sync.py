@@ -991,6 +991,8 @@ def test_a_sync_with_reports_refuses_without_an_absolute_interpreter_constructed
 _NO_NETWORK = """
 import os, socket
 _log = os.environ["WOWLAB_TEST_NET_LOG"]
+with open(os.environ["WOWLAB_TEST_NET_LOADED"], "a", encoding="utf-8") as _f:
+    _f.write(str(os.getpid()) + "\\n")
 def _refuse(*args, **kwargs):
     with open(_log, "a", encoding="utf-8") as f:
         f.write(repr(args[:2]) + "\\n")
@@ -1015,6 +1017,8 @@ def test_no_report_a_sync_runs_asks_the_network(
     log = tmp_path / "net.log"
     monkeypatch.setenv("PYTHONPATH", str(hook))
     monkeypatch.setenv("WOWLAB_TEST_NET_LOG", str(log))
+    loaded = tmp_path / "net.loaded"
+    monkeypatch.setenv("WOWLAB_TEST_NET_LOADED", str(loaded))
     for name in ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_DATA_HOME"):
         monkeypatch.setenv(name, str(tmp_path / "emptyhome"))
     row = sync.CharacterScopes(
@@ -1030,6 +1034,8 @@ def test_no_report_a_sync_runs_asks_the_network(
 
     items, notes = cli._sync_reports(row, ME, root, run_and_keep)
     assert not log.exists() or log.read_text(encoding="utf-8") == ""
+    # The hook ran in every child: one line per process started.
+    assert len(loaded.read_text(encoding="utf-8").splitlines()) >= len(cli._REPORT_RUN)
     assert sorted(printed) == sorted(cli._REPORT_RUN), notes
     assert items
 
