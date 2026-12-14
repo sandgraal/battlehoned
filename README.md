@@ -2,7 +2,7 @@
 
 wowlab is a local toolchain for World of Warcraft that runs on your own computer: it reads your game folder (built for WoW Forever), explains what every file in it is, and snapshots it. It can also change the game's settings, keybinds, macros and addons for you, and every change it makes can be undone.
 
-It reads files, never the game itself. It does not run while you play, it does not touch game memory or the game's own program files, and it never presses a key for you. Your characters appear once the small lab-addon it ships has recorded them in game.
+It reads files, never the game itself. It never changes your files while the game is running, it does not touch game memory or the game's own program files, and it never presses a key for you. Your characters appear once the small lab-addon it ships has recorded them in game.
 
 ## What it will and will not do
 
@@ -53,9 +53,9 @@ wowlab ui            # opens the browser view on all your characters
 wowlab snap create   # a snapshot of your settings, addons and saved data
 ```
 
-`wowlab doctor` ends with what to do next. The first thing it will suggest is the lab-addon, which records your characters' level, gear, professions, action bars, keybinds and the players you meet: run `wowlab addon install lab` with the game closed, then log in and log out or `/reload` once. Run it again after a wowlab update.
+`wowlab doctor` ends with what to do next. The first thing it will suggest is the lab-addon, which records your characters' level, gear, professions, action bars, keybinds and the players you meet (once you turn the crew book on): run `wowlab addon install lab` with the game closed, then log in and log out or `/reload` once. Run it again after a wowlab update when a release's notes say so.
 
-`wowlab ui` opens a page in your browser that only this computer can reach, and keeps working until you stop it with Ctrl-C. If no browser opens, paste the link it prints. Its sections are Characters (with All characters, the character page, Crew, Look up, Practice and Economy), Backups, Addons, Keybinds, Live and Advanced, where you can run any wowlab command from the page. `wowlab ui` changes game files only when you confirm a plan it showed you. It is made for a single-user machine: **on a shared Linux machine**, other accounts can see its link in their process listing for a while (a newly started browser can keep it in its command line), and can open it until you stop `wowlab ui`.
+`wowlab ui` opens a page in your browser that only this computer can reach, and keeps working until you stop it with Ctrl-C. If no browser opens, paste the link it prints. Its sections are Characters (with All characters, the character page, Crew, Look up, Practice and Economy), Backups, Addons, Keybinds, Live and Advanced, where you can run most wowlab commands from the page. `wowlab ui` changes game files only when you confirm a plan it showed you. It is made for a single-user machine: **on a shared Linux machine**, other accounts can see its link in their process listing for a while (a newly started browser can keep it in its command line), and can open it until you stop `wowlab ui`.
 
 Every command has `--help`, and most have `--json`.
 
@@ -65,7 +65,7 @@ Every command has `--help`, and most have `--json`.
 |---|---|
 | macOS | **Supported.** CI runs the test suite on macOS, and [a first run on a real Mac install is recorded](docs/handoffs/M13-10-macos.md). |
 | Windows | **Paused.** CI no longer runs the test suite on Windows on its own, and nobody has run the first run on a real Windows install. |
-| Linux | **Untested.** CI runs the test suite on Linux, but there is no native Linux client (Wine or Proton) and nobody has run wowlab against one. |
+| Linux | **Untested.** CI runs the test suite on Linux, but there is no native Linux client (players run the Windows client under Wine or Proton), and nobody has run wowlab against one. |
 
 wowlab is built and tested on Forever on macOS; retail and Windows SavedVariables are untested.
 
@@ -77,8 +77,8 @@ The [wiki](https://github.com/sandgraal/wowlab/wiki) is the guide: a page for ev
 
 ### Your characters
 
-- **All characters**, the home of `wowlab ui`: a card for every character you have played on this computer, in every game version you have installed, with level, race and class, item level, professions and when you last played it, and below the cards a table you can sort and filter. `wowlab char list` is the same in a terminal.
-- **The character page**: a banner, the gear on a paperdoll around a 3D model of the character, what each item is worth for a battleground bracket, a timeline of progress and what changed between saves, professions, the action bar, the spellbook, talents and your own notes. In a terminal: `wowlab char show`, `wowlab char gear`, `wowlab char spells`, `wowlab talents char` and `wowlab char note`.
+- **All characters**, the home of `wowlab ui`: a card for every character you have played on this computer, in every game version you have installed, as of its last logout or `/reload`, with level, race and class, item level, professions and when you last played it. `wowlab char list` is the same in a terminal.
+- **The character page**: a banner, the gear on a paperdoll around a 3D model of the character, what each item is worth for a battleground bracket, a timeline of progress and what changed between saves, professions, the spellbook, talents and your own notes. In a terminal: `wowlab char show`, `wowlab char gear`, `wowlab char spells`, `wowlab talents char` and `wowlab char note`.
 - **Over time.** `wowlab char history` reads your snapshots back, one row per save: level, item level, spec, and the gear and currencies that changed.
 - **Twinks.** `wowlab char twink --bracket 29` compares each slot's item with the best one for a battleground level bracket, scored with stat weights you can edit.
 - **Sims.** `wowlab char simc` writes a SimulationCraft profile for simc-forever, and `wowlab char sim-export` the JSON WoWSims imports.
@@ -88,7 +88,7 @@ Race, class and profession names come from the game's own tables: press **Downlo
 
 ### Battlegrounds and practice
 
-- **Live**: the latest battleground or arena, as a match card: the result, your killing blows and deaths, and each opponent with class and your record against them. It refreshes by itself while `wowlab ui` runs; `wowlab live recap` prints the same.
+- **Live**: the latest battleground or arena, as a match card: the result, your killing blows and deaths, and each opponent with your record against them, and their class when the crew book has them. It refreshes by itself while the Live view is open; `wowlab live recap` prints the same.
 - **Matches.** `wowlab crew matches` lists the battlegrounds and arenas wowlab keeps: when, where, whether your side won, and who was on each side.
 - **Practice**: pick a stretch of a combat log, such as a session at a training dummy, and see your casts per spell, how busy you kept your global cooldown, your cooldowns and buffs, and where you sat idle; compare two attempts side by side. `wowlab log practice` in a terminal. Keep a session with `wowlab log practice-save`, set goals with `wowlab log practice-goal`, and follow them with `wowlab log practice-trends`.
 - Combat logging must be on in game (`/combatlog`) for a log to exist.
@@ -99,12 +99,12 @@ Race, class and profession names come from the game's own tables: press **Downlo
 - **A static scan.** `wowlab addons scan` reads every addon's code as text, without running it, and flags what is worth a look, with file and line.
 - **Crash reports.** `wowlab addons crashes` lists the reports the game left in its `Errors` folder.
 - **Updates from GitHub.** `wowlab addons updates` asks GitHub for the latest release of the addons you name; `wowlab addons install` and `wowlab addons update` install one, with a plan first and undo after. `wowlab addons pin` keeps one at its version. Your saved settings are never touched.
-- **On and off.** `wowlab addons enable` and `wowlab addons disable` turn an addon on or off for one character, and `wowlab sv remove-orphans` removes saved data no installed addon declares.
+- **On and off.** `wowlab addons enable` and `wowlab addons disable` turn an addon on or off for one character (not yet confirmed in game), and `wowlab sv remove-orphans` removes saved data no installed addon declares.
 
 ### Keybinds and macros
 
-- **The Keybinds page**: a drawn keyboard with each key coloured by what is on it, with Shift, Ctrl and Alt layers and the mouse buttons. Click a key to bind, unbind or swap; edit, create and remove macros beside it. Every edit becomes a plan you confirm, with the game closed.
-- **A keybind coach.** `wowlab binds coach` reads your combat log and shows the spells you cast often on awkward keys, spells you cast with no key, and keys you never use. On the Keybinds page each finding has a fix you can confirm.
+- **The Keybinds page**: a drawn keyboard with each key coloured by what is on it, with Shift, Ctrl and Alt layers and the mouse buttons. Click a key to bind, unbind or swap; edit, create and remove macros beside it. Every edit becomes a plan you confirm, with the game closed. A character's own bindings and macros written this way were seen kept after the next login; account-wide and server-synced ones are not yet confirmed. Removing a macro changes what a later macro's action-bar button does, because a button holds a macro by its place in the list.
+- **A keybind coach.** `wowlab binds coach` reads your combat log and shows the spells you cast often on awkward keys, spells you cast with no key, and keys whose spells you did not cast in that log. On the Keybinds page most findings have a fix you can confirm.
 - **Macros.** `wowlab macros check` finds common macro mistakes, and `wowlab macros fix` fixes the ones it can.
 - In a terminal: `wowlab binds list`, `wowlab char binds` and `wowlab char macros`.
 
@@ -121,17 +121,17 @@ The lab-addon can keep a book of the players you grouped with or fought, off unt
 - **Backups**: the snapshot of each game version, **Take a backup now**, what changed since the one before, and **Restore this backup…**. After a patch, the home page says the game updated since your last backup.
 - **In a terminal**: `wowlab snap create` before patch day or an addon update; `wowlab snap diff` for what changed between two snapshots; `wowlab snap restore` to put files back, with a plan first.
 - **Undo.** `wowlab undo` reverses wowlab's last change, whichever command made it.
-- **Profiles.** `wowlab profile save` keeps a named set of your UI settings files, and `wowlab profile apply` puts it back.
+- **Profiles.** `wowlab profile save` keeps a named set of your UI settings files, and `wowlab profile apply` puts it back for every character it was saved with, and deletes files created there since; `wowlab undo` reverses it.
 - **Elsewhere.** `wowlab snap export` writes a snapshot to one file, and `wowlab snap import` reads it on another computer.
 
 ### And more
 
 - `wowlab explain` says what any file in your install is, who writes it and whether wowlab may edit it; `wowlab tree` shows what a game version's folder holds.
-- `wowlab lookup` finds where an item drops, who sells it, and where an NPC or quest is, from the Questie addon's data.
-- `wowlab market history` reads your own auction-house price history from Auctionator.
+- `wowlab lookup` finds where an item drops, who sells it, and where an NPC or quest is, from the QuestieDB addon's data.
+- `wowlab market sync` copies the prices Auctionator saved into wowlab's own history, and `wowlab market history` shows the sudden moves.
 - `wowlab talents` reads the class talent trees and checks a talent plan against them.
 - `wowlab looks` lists every race's customization options, and keeps the looks you save.
-- `wowlab char advise` writes a packet about one character for the assistant you use, and `wowlab char proposal` checks the changes it suggests before you apply them with `wowlab binds coach --apply`.
+- `wowlab char advise` writes a packet about one character for the assistant you use, and `wowlab char proposal` checks the changes it suggests before you apply them with `wowlab binds coach --apply` or `wowlab macros fix --apply`.
 - `wowlab mcp` is a local MCP server for your own Claude Code. It talks only to Claude Code on this computer; Claude Code sends what it reads to its model provider.
 
 ## Documents
