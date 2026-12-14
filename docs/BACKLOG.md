@@ -5637,6 +5637,8 @@ Opened 2026-12-13 by owner decision in session ("build as much new stuff as you 
 
 **The endpoint:** `POST /api/sync` in `web/` checks the device token and the schema, and writes through RLS.
 
+*Amendment 2026-12-14 (conductor):* built without a web route. The CLI calls the Supabase RPCs `redeem_invite`, `sync_ingest` and `sync_reports` directly, with the publishable key only, and RLS plus the security-definer functions guard every write. Route tests are replaced by the migration and RLS tests.
+
 **Acceptance:**
 - **Tests:** CLI tests against a recorded endpoint, and web route tests (bad token, bad packet, a scope not opted in).
 - **Offline:** nothing is sent without login, scopes and confirmation, and the CLI still works offline.
@@ -5745,3 +5747,44 @@ Each panel says when its report was synced. Built on fixture reports produced by
 **Acceptance:**
 - **Tests:** no listening socket; nothing applied without local confirmation; an expired plan refused; another player's plan unreadable (RLS test); `wowlab undo` reverses an applied plan.
 - **Review:** reviewed also by `security-reviewer`.
+
+## [ ] M26-17 — The lab-addon saves the player's own scoreboard row and level per match
+**Size:** S · **Depends on:** M25-O1 · **Sources:** M26-06 domain review
+
+**The record:** when a battleground ends, the lab-addon saves the player's own scoreboard row (killing blows, deaths, damage, healing, honor) and `UnitLevel("player")` with the match, in a new schema version. The crew book already keeps every other row.
+
+**Using it:** `wowlab recap` prefers these figures for the final recap and the level, which settles the pet-damage and killing-blow questions against what the scoreboard showed.
+
+**Acceptance:**
+- **Tests:** the addon's stub-client tests; the reader for the new schema, graded on an owner capture with a provenance row; an older record still reads.
+- **Review:** reviewed also by `domain-reviewer`.
+
+## [ ] M26-18 — `addons updates` reads `X-Category` as a GitHub repository
+**Size:** XS · **Depends on:** — · **Sources:** M26-11, M26-14
+
+**The bug:** a TOC directive like `X-Category: Auction/Economy` (Auctionator) is taken as the GitHub repository `Auction/Economy`, which costs one wasted request and a 404 per check. Only directives that name a repository (`X-Github`, a github.com URL, and the like) should count.
+
+**Acceptance:** a test on Auctionator's TOC lines with no request made.
+
+## [ ] M26-19 — Commands to copy, for Windows shells
+**Size:** S · **Depends on:** M26-14 · **Sources:** M26-14 review; ADR-0050 Windows first
+
+**What:** the web pages' copied commands are POSIX-quoted only. Add PowerShell forms, chosen by a platform switch on the page, with the same refusal of unsafe characters.
+
+**When it can be dropped:** once **Apply on my PC** (M26-16) covers every action, this ticket may close unbuilt.
+
+**Acceptance:** quoting tests with hostile names.
+
+## [ ] M26-20 — The web CI job, ready to be required
+**Size:** XS · **Depends on:** M26-04
+
+**What:** `web.yml` runs only on `web/**`, so a required "Web: lint, typecheck, tests" would block every other PR. Add a path-filter job or a no-op job that reports success when `web/` is unchanged, as `ci.yml` does for docs-only PRs. Then the owner makes it a required check (ADR-0051).
+
+**Acceptance:** a workflow test.
+
+## [ ] M26-21 — One escape helper for the whole site
+**Size:** XS · **Depends on:** M26-12, M26-14
+
+**What:** the Addons page keeps its own `visible`/`hasUnsafe` in `lib/addons.ts`. Switch it to `lib/safetext.ts`, so every page escapes text and refuses Copy the same way.
+
+**Acceptance:** the existing hostile-text tests pass on both pages.
