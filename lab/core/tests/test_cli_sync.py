@@ -575,3 +575,32 @@ def test_show_shows_the_packet_again_and_asks_constructed(
     assert len(ingests(site)) == 2
     done = run("--show", stdin="n\n")
     assert "Nothing new" in done.stdout and len(ingests(site)) == 2
+
+
+def test_a_packet_holding_an_identifier_is_withheld_and_logged_constructed(
+    site: Site, matches: list[syncpacket.MatchSummary], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A killer's spell is free text the models take, so a reader's bug could
+    put an identifier there; the last check before sending finds it."""
+    login()
+    opt_in("--on", "matches")
+    good = constructed_match()
+    bad = syncpacket.MatchSummary.model_validate(
+        good.model_dump()
+        | {
+            "killers": [
+                {"name": "Constructedfoe", "spell": "someone@example.invalid", "at_seconds": 3.0}
+            ]
+        }
+    )
+    matches.append(bad)
+    done = run("--yes", "--json")
+    assert done.exit_code == 1
+    error = json.loads(done.stdout)
+    assert error["kind"] == "SyncIdentifierError"
+    assert "someone@example.invalid" not in done.output
+    assert ingests(site) == []
+    log = json.loads(run("log", "--json").stdout)
+    assert log["entries"][-1]["outcome"] == "withheld"
+    assert "someone@example.invalid" not in json.dumps(log)
+    assert "someone@example.invalid" not in sync.state_path().read_text()

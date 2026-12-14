@@ -177,3 +177,62 @@ def test_a_state_remembers_items_and_keeps_its_log_short_constructed() -> None:
     for _ in range(sync.MAX_LOG + 5):
         state = state.with_log(entry)
     assert len(state.log) == sync.MAX_LOG
+
+
+# ─── identifiers never go up (security review of M26-07) ─────────────────────
+
+# Constructed identifier shapes, one per detector; none is a real one.
+SHAPES = {
+    "email": "someone@example.invalid",
+    "battletag": "Someone#12345",
+    "guid": "Player-1234-0ABCDEF1",
+    "account": "BNetAccount-1-00000A",
+    "guild": "Guild-1-00000B",
+    "club": "ClubFinder-1-00000C",
+    "home": "/Users/someone/x",
+}
+
+
+@pytest.mark.parametrize("kind", sorted(SHAPES))
+def test_a_name_holding_an_identifier_is_refused_by_the_models_constructed(kind: str) -> None:
+    value = SHAPES[kind][:64]
+    for build in (
+        lambda: syncpacket.CharacterRef(name=value, realm="Realm", region="us"),
+        lambda: syncpacket.CharacterRef(name="Name", realm=value, region="us"),
+        lambda: syncpacket.Killer(name=value, at_seconds=1.0),
+        lambda: syncpacket.OpponentRecord(name=value, fights=1, wins=0, losses=1),
+    ):
+        with pytest.raises(ValueError) as raised:
+            build()
+        assert SHAPES[kind] not in str(raised.value).split("input_value")[0]
+
+
+@pytest.mark.parametrize("kind", sorted(SHAPES))
+def test_a_packet_holding_an_identifier_is_not_sent_constructed(kind: str) -> None:
+    sent: list[object] = []
+    packet = sync.packets_of([match(1)], {sync.character_key(ME): ["matches"]})[0]
+    # The models refuse these in every name, so this packet is made past them
+    # (model_construct), as a field the models do not check could carry one.
+    item = packet.items[0]
+    assert isinstance(item, syncpacket.MatchSummary)
+    bad_ref = syncpacket.CharacterRef.model_construct(name=SHAPES[kind], realm="R", region="eu")
+    bad = packet.model_copy(update={"items": [item.model_copy(update={"character": bad_ref})]})
+    with pytest.raises(sync.SyncIdentifierError) as raised:
+        sync.ingest(SITE, TOKEN, bad, send=lambda r: sent.append(r))  # type: ignore[arg-type,func-returns-value]
+    assert sent == []
+    assert SHAPES[kind] not in str(raised.value)
+
+
+def test_a_recap_id_that_is_not_a_uuid_is_refused_constructed() -> None:
+    packet = sync.packets_of([match(1)], {sync.character_key(ME): ["matches"]})[0]
+    mid = packet.items[0]
+    assert isinstance(mid, syncpacket.MatchSummary)
+    good = {"matches": 1, "characters": 0, "recaps": [{"match_id": mid.match_id}]}
+    for recap_id in ("../../etc", "<script>", "0" * 36, "x" * 64):
+        body = good | {"recaps": [{"match_id": mid.match_id, "recap_id": recap_id}]}
+        with pytest.raises(sync.SyncUnavailableError):
+            sync.ingest(SITE, TOKEN, packet, send=_answer(200, body))
+    ok = good | {
+        "recaps": [{"match_id": mid.match_id, "recap_id": "0f0e0d0c-0b0a-4908-8706-050403020100"}]
+    }
+    assert sync.ingest(SITE, TOKEN, packet, send=_answer(200, ok)).recaps[0].recap_id

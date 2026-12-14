@@ -120,7 +120,7 @@ class SyncLogReport(_Out):
     """`wowlab sync log --json`: whether this computer is logged in and to
     which host, whether sending is paused, and the newest entries of the
     sync log, oldest first (each `at`, `host`, `outcome` (`sent`, `refused`,
-    `failed`), `packets`, `matches`, `characters`, `bytes`, `scopes`,
+    `failed`, `withheld`), `packets`, `matches`, `characters`, `bytes`, `scopes`,
     `recaps` and `detail`). Reads wowlab's own files only; asks the site
     nothing."""
 
@@ -738,9 +738,18 @@ def _sync_send(
         at = datetime.now(UTC).isoformat(timespec="seconds")
         try:
             got = sync.ingest(site, token, packet)
-        except (sync.SyncAuthError, sync.SyncRejectedError, sync.SyncUnavailableError) as exc:
-            outcome: Literal["refused", "failed"] = (
-                "failed" if isinstance(exc, sync.SyncUnavailableError) else "refused"
+        except (
+            sync.SyncAuthError,
+            sync.SyncRejectedError,
+            sync.SyncUnavailableError,
+            sync.SyncIdentifierError,
+        ) as exc:
+            outcome: Literal["refused", "failed", "withheld"] = (
+                "failed"
+                if isinstance(exc, sync.SyncUnavailableError)
+                else "withheld"
+                if isinstance(exc, sync.SyncIdentifierError)
+                else "refused"
             )
             state = state.with_log(
                 sync.LogEntry(

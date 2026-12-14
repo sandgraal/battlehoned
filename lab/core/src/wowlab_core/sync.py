@@ -48,7 +48,7 @@ from typing import Any, Final, Literal, override
 import platformdirs
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from wowlab_core import __version__, httpsget, syncpacket
+from wowlab_core import __version__, httpsget, redact, syncpacket
 from wowlab_core.errors import WowlabError
 from wowlab_core.lookstore import LookLocationError, refuse_install
 from wowlab_core.snapshot import make_private_dirs
@@ -69,6 +69,7 @@ __all__ = [
     "Site",
     "SyncAuthError",
     "SyncError",
+    "SyncIdentifierError",
     "SyncNotConfiguredError",
     "SyncNotLoggedInError",
     "SyncRejectedError",
@@ -125,6 +126,12 @@ class SyncAuthError(SyncError):
 
 class SyncRejectedError(SyncError):
     """The site refused the packet; nothing of it was written there."""
+
+
+class SyncIdentifierError(SyncError):
+    """A packet held an identifier's shape (an email address, a BattleTag, a
+    GUID, a home folder's path); it was not sent, and the value is never
+    named."""
 
 
 class SyncUnavailableError(SyncError):
@@ -537,17 +544,21 @@ class RecapLink(_Model):
     """A match the site wrote, and the id of its recap there."""
 
     match_id: str = Field(pattern=r"^[0-9a-f]{64}$")
-    recap_id: str | None = Field(default=None, max_length=64)
+    recap_id: str | None = Field(
+        default=None,
+        pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+    )
 
 
 class LogEntry(_Model):
     """One sync: when, to which host, what came of it (`sent`, `refused`
-    by the site, or `failed` to reach it), and what went. Never a packet's
+    by the site, `failed` to reach it, or `withheld` by wowlab because it
+    held an identifier's shape), and what went. Never a packet's
     contents or the token."""
 
     at: str
     host: str
-    outcome: Literal["sent", "refused", "failed"]
+    outcome: Literal["sent", "refused", "failed", "withheld"]
     packets: int = 0
     matches: int = 0
     characters: int = 0
@@ -851,7 +862,13 @@ def ingest(
             f"this computer is logged in to {urllib.parse.urlsplit(token.url).hostname}, not "
             f"{site.host}; nothing was sent. Log in to this site with `wowlab sync login`"
         )
-    packet_obj = json.loads(packet_bytes(packet))
+    data = packet_bytes(packet)
+    kinds = redact.identifier_kinds(data)
+    if kinds:
+        raise SyncIdentifierError(
+            f"the packet holds {', '.join(kinds)}, which wowlab never sends; nothing was sent"
+        )
+    packet_obj = json.loads(data)
     try:
         answer = _call(
             site, "sync_ingest", {"device_token": token.secret(), "packet": packet_obj}, send

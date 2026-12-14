@@ -32,6 +32,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Any, Final, Literal
 
 from pydantic import (
+    AfterValidator,
     AwareDatetime,
     BaseModel,
     ConfigDict,
@@ -40,6 +41,8 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+
+from wowlab_core import redact
 
 __all__ = [
     "PRIVATE",
@@ -71,6 +74,19 @@ MAX_PLAYERS = 80
 MAX_GEAR = 19
 
 Name = Annotated[str, StringConstraints(min_length=1, max_length=64)]
+
+
+def _no_identifier(value: str) -> str:
+    """Refuse a name that holds an account-level identifier's shape (an
+    email address, a BattleTag, a GUID, a home folder's path; M26-07)."""
+    kinds = redact.identifier_kinds(value)
+    if kinds:
+        raise ValueError(f"a name may not hold {kinds[0]}")
+    return value
+
+
+# A player's or realm's name: `Name`, and no identifier's shape in it.
+PlayerName = Annotated[Name, AfterValidator(_no_identifier)]
 Label = Annotated[str, StringConstraints(min_length=1, max_length=128)]
 # A class file token as the client writes it (WARRIOR, DEATHKNIGHT), never
 # a localized class name.
@@ -133,8 +149,8 @@ class _Model(BaseModel):
 class CharacterRef(_Model):
     """Who the item is about: the player's own character."""
 
-    name: Name
-    realm: Name
+    name: PlayerName
+    realm: PlayerName
     region: Region
 
 
@@ -150,7 +166,7 @@ class PlayerFigures(_Model):
 class Killer(_Model):
     """One death of the player: who, with what, and when into the match."""
 
-    name: Name = Field(json_schema_extra=PRIVATE)
+    name: PlayerName = Field(json_schema_extra=PRIVATE)
     spell: Label | None = None
     spell_id: GameId | None = None
     at_seconds: float = Field(ge=0, le=86_400)
@@ -159,7 +175,7 @@ class Killer(_Model):
 class OpponentRecord(_Model):
     """The player's running record against one opponent in this match."""
 
-    name: Name = Field(json_schema_extra=PRIVATE)
+    name: PlayerName = Field(json_schema_extra=PRIVATE)
     class_name: ClassToken | None = None
     fights: Count
     wins: Count
