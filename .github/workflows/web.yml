@@ -1,0 +1,81 @@
+name: Web
+
+# The web app under web/ (ADR-0051, M26-04): its own job, run when web/ or
+# this file changes. Not a required check yet; ADR-0051 makes it one once it
+# is green.
+#
+# Nothing is cached (M13-42, tests/repo/test_workflows_use_no_cache.py): no
+# setup-node, no actions/cache. Node is downloaded at an exact release and
+# checked against the sha256 in that release's SHASUMS256.txt; the npm
+# packages come from web/package-lock.json with their integrity hashes; and
+# Playwright's Chromium headless shell is downloaded fresh on every run, at
+# the build web/package-lock.json's @playwright/test names.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/web.yml"
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: "Web: lint, typecheck, tests"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    env:
+      NODE_VERSION: 22.24.0
+      NODE_SHA256: d97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2
+      # The build and the smoke tests render from the constructed fixtures:
+      # no Supabase project is reachable from CI (ADR-0012).
+      NEXT_PUBLIC_SUPABASE_URL: ""
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ""
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Node
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -sSfL -o node.tar.xz \
+            "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz"
+          echo "${NODE_SHA256}  node.tar.xz" | sha256sum -c -
+          mkdir -p node
+          tar -xJf node.tar.xz -C node --strip-components=1
+          echo "$RUNNER_TEMP/node/bin" >> "$GITHUB_PATH"
+      - name: Node version
+        run: |
+          node --version
+          npm --version
+      - name: npm ci
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: ESLint
+        run: npm run lint
+      - name: Unit tests (Vitest)
+        run: npx vitest run
+      - name: Build
+        run: npm run build
+      - name: Install Chromium headless shell for Playwright
+        run: |
+          echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/ms-playwright" >> "$GITHUB_ENV"
+          PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/ms-playwright" npx playwright install --only-shell chromium
+      - name: Smoke tests (Playwright, against next start)
+        run: npx playwright test

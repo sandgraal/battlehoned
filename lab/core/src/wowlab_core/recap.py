@@ -533,8 +533,10 @@ def _owner(
     """Which of your characters the match counts, as spelled in `owners`."""
     spelled = {g.upper(): g for g in owners}
     for scan in reversed(scans):
-        if scan.state.logging is not None and scan.state.logging in spelled:
-            return spelled[scan.state.logging]
+        # `final_state` gives the GUID as `owners` spells it: compare it upper case.
+        logging = scan.state.logging.upper() if scan.state.logging is not None else None
+        if logging is not None and logging in spelled:
+            return spelled[logging]
     for seen in (tally.names, tally.damage, tally.healing):
         for up in seen:
             if up in spelled:

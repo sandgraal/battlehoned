@@ -452,6 +452,11 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
         ["addons", "scan", "--notes"],
         ["addons", "crashes"],
         ["addons", "crashes", "--notes"],
+        # M25-23: the errors and resource use the lab-addon kept.
+        ["addons", "errors"],
+        ["addons", "errors", "--notes"],
+        ["addons", "usage"],
+        ["addons", "usage", "--notes"],
         # M25-25: the pins, listed (none in the sandbox).
         ["addons", "pin"],
         ["log", "tail"],

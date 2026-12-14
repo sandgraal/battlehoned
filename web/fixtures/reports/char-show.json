@@ -1,0 +1,2942 @@
+{
+  "type": "report",
+  "kind": "char show",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "1aac9387ac0297cd",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "flavor_folder": "_forever_",
+    "account": "<ACCOUNT>",
+    "character": "1/Sandgraal-Rizzen",
+    "chosen_by": "--character",
+    "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
+    "mtime_ns": 1797228189540090051,
+    "account_file": "WTF/Account/<ACCOUNT>/SavedVariables/WowLab.lua",
+    "account_record": {
+      "schema": 4
+    },
+    "record": {
+      "schema": 4,
+      "probe": {
+        "loads": 25,
+        "lost": null
+      },
+      "client": {
+        "version": "1.60.1",
+        "build": "70888",
+        "interface": 16001
+      },
+      "skip": null,
+      "gear": {
+        "events_unregistered": [],
+        "first_slot": 1,
+        "last_slot": 19,
+        "slots": [
+          {
+            "slot": 4,
+            "link": "|cnIQ1:|Hitem:4344::::::::13:1490:::::::::|h[Brown Linen Shirt]|h|r",
+            "crafter_removed": true,
+            "item_level": 7,
+            "item_level_api": "C_Item.GetCurrentItemLevel"
+          },
+          {
+            "slot": 5,
+            "link": "|cnIQ2:|Hitem:2578::::::::13:1490:::::::::|h[Barbaric Linen Vest]|h|r",
+            "crafter_removed": true,
+            "item_level": 14,
+            "item_level_api": "C_Item.GetCurrentItemLevel"
+          },
+          {
+            "slot": 6,
+            "link": "|cnIQ2:|Hitem:14113::::::::13:1490:::1:12745::::::|h[Aboriginal Sash of the Sorcerer]|h|r",
+            "crafter_removed": false,
+            "item_level": 15,
+            "item_level_api": "C_Item.GetCurrentItemLevel"
+          },
+          {
+            "slot": 7,
+            "link": "|cnIQ2:|Hitem:4309::::::::13:1490:::::::::|h[Handstitched Linen Britches]|h|r",
+            "crafter_removed": true,
+            "item_level": 14,
+            "item_level_api": "C_Item.GetCurrentItemLevel"
+          },
+          {
+            "slot": 8,
+            "link": "|cnIQ2:|Hitem:6537::::::::13:1490::1:1:12720:1:28:5256:::::|h[Willow Boots of the Owl]|h|r",
+            "crafter_removed": false,
+            "item_level": 15,
+            "item_level_api": "C_Item.GetCurrentItemLevel"
+          },
+          {
+            "slot": 9,
+            "link": "|cnIQ2:|Hitem:6543::::::::13:1490::1:1:12720:1:28:5256:::::|h[Willow Bracers of the Owl]|h|r",
+            "crafter_removed": false,
+            "item_level": 15,
+            "item_level_api": "C_Item.GetCurrentItemLevel"
+          },
+          {
+            "slot": 10,
+            "link": "|cnIQ2:|Hitem:6541::::::::13:1490:::1:12745::::::|h[Willow Gloves of the Sorcerer]|h|r",
+            "crafter_removed": false,
+            "item_level": 16,
+            "item_level_api": "C_Item.GetCurrentItemLevel"
+          },
+          {
+            "slot": 15,
+            "link": "|cnIQ2:|Hitem:2580::::::::13:1490:::::::::|h[Reinforced Linen Cape]|h|r",
+            "crafter_removed": true,
+            "item_level": 12,
+            "item_level_api": "C_Item.GetCurrentItemLevel"
+          },
+          {
+            "slot": 16,
+            "link": "|cnIQ2:|Hitem:2632::::::::13:1490::1:1:12917:1:28:5256:::::|h[Curved Dagger of Magic]|h|r",
+            "crafter_removed": false,
+            "item_level": 14,
+            "item_level_api": "C_Item.GetCurrentItemLevel"
+          },
+          {
+            "slot": 17,
+            "link": "|cnIQ2:|Hitem:15970::::::::13:1490:::1:12720::::::|h[Native Branch of the Owl]|h|r",
+            "crafter_removed": false,
+            "item_level": 15,
+            "item_level_api": "C_Item.GetCurrentItemLevel"
+          },
+          {
+            "slot": 18,
+            "link": "|cnIQ2:|Hitem:11287::::::::13:1490:::::::::|h[Lesser Magic Wand]|h|r",
+            "crafter_removed": true,
+            "item_level": 15,
+            "item_level_api": "C_Item.GetCurrentItemLevel"
+          }
+        ],
+        "average": {
+          "overall": 8.1875,
+          "equipped": 8.1875,
+          "pvp": 8.1875
+        }
+      },
+      "spec": {
+        "events_unregistered": [],
+        "api": "C_SpecializationInfo",
+        "index": 1,
+        "id": 1490
+      },
+      "talents": {
+        "class": {
+          "events_unregistered": [],
+          "config": {
+            "id": 3676769,
+            "type": 4,
+            "trees": [
+              {
+                "id": 1116,
+                "nodes": [
+                  {
+                    "id": 105874,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 1,
+                    "is_visible": true,
+                    "entries": [
+                      130604
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130604,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105875,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 5,
+                    "is_visible": true,
+                    "entries": [
+                      130605
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130605,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105876,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 1,
+                    "is_visible": true,
+                    "entries": [
+                      130606
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130606,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105877,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 3,
+                    "is_visible": true,
+                    "entries": [
+                      130607
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130607,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105878,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 2,
+                    "is_visible": true,
+                    "entries": [
+                      130608
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130608,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105879,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 3,
+                    "is_visible": true,
+                    "entries": [
+                      130609
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130609,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105880,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 1,
+                    "is_visible": true,
+                    "entries": [
+                      130610
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130610,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105881,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 2,
+                    "is_visible": true,
+                    "entries": [
+                      130611
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130611,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105882,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 3,
+                    "is_visible": true,
+                    "entries": [
+                      130612
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130612,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105883,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 5,
+                    "is_visible": true,
+                    "entries": [
+                      130613
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130613,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105884,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 1,
+                    "is_visible": true,
+                    "entries": [
+                      130614
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130614,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105885,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 5,
+                    "is_visible": true,
+                    "entries": [
+                      130615
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130615,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105886,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 5,
+                    "is_visible": true,
+                    "entries": [
+                      130616
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130616,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105887,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 3,
+                    "is_visible": true,
+                    "entries": [
+                      130617
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130617,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105888,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 5,
+                    "is_visible": true,
+                    "entries": [
+                      130618
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130618,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105889,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 5,
+                    "is_visible": true,
+                    "entries": [
+                      130619
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130619,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105890,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 1,
+                    "is_visible": true,
+                    "entries": [
+                      130620
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130620,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105891,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 5,
+                    "is_visible": true,
+                    "entries": [
+                      130621
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130621,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105892,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 1,
+                    "is_visible": true,
+                    "entries": [
+                      130622
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130622,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105893,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 3,
+                    "is_visible": true,
+                    "entries": [
+                      130623
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130623,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105894,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 3,
+                    "is_visible": true,
+                    "entries": [
+                      130624
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130624,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105895,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 1,
+                    "is_visible": true,
+                    "entries": [
+                      130625
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130625,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105896,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 3,
+                    "is_visible": true,
+                    "entries": [
+                      130626
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130626,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105897,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 2,
+                    "is_visible": true,
+                    "entries": [
+                      130627
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130627,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105898,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 2,
+                    "is_visible": true,
+                    "entries": [
+                      130628
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130628,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105899,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 2,
+                    "is_visible": true,
+                    "entries": [
+                      130629
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130629,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105900,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 1,
+                    "is_visible": true,
+                    "entries": [
+                      130630
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130630,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105901,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 3,
+                    "is_visible": true,
+                    "entries": [
+                      130631
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130631,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105902,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 2,
+                    "is_visible": true,
+                    "entries": [
+                      130632
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130632,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105903,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 3,
+                    "is_visible": true,
+                    "entries": [
+                      130633
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130633,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105904,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 3,
+                    "is_visible": true,
+                    "entries": [
+                      130634
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130634,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105905,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 2,
+                    "is_visible": true,
+                    "entries": [
+                      130635
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130635,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105906,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 5,
+                    "is_visible": true,
+                    "entries": [
+                      130636
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130636,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105907,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 5,
+                    "is_visible": true,
+                    "entries": [
+                      130637
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130637,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105908,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 3,
+                    "is_visible": true,
+                    "entries": [
+                      130638
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130638,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105909,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 1,
+                    "is_visible": true,
+                    "entries": [
+                      130639
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130639,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105910,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 5,
+                    "is_visible": true,
+                    "entries": [
+                      130640
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130640,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105911,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 3,
+                    "is_visible": true,
+                    "entries": [
+                      130641
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130641,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105912,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 1,
+                    "is_visible": true,
+                    "entries": [
+                      130642
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130642,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105913,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 1,
+                    "is_visible": true,
+                    "entries": [
+                      130643
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130643,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105914,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 2,
+                    "is_visible": true,
+                    "entries": [
+                      130644
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130644,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105916,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 1,
+                    "is_visible": true,
+                    "entries": [
+                      130646
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130646,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105917,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 3,
+                    "is_visible": true,
+                    "entries": [
+                      130647
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130647,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105918,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 3,
+                    "is_visible": true,
+                    "entries": [
+                      130648
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130648,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105919,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 2,
+                    "is_visible": true,
+                    "entries": [
+                      130649
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130649,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105920,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 3,
+                    "is_visible": true,
+                    "entries": [
+                      130650
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130650,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105921,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 2,
+                    "is_visible": true,
+                    "entries": [
+                      130651
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130651,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105922,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 2,
+                    "is_visible": true,
+                    "entries": [
+                      130652
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130652,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105923,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 2,
+                    "is_visible": true,
+                    "entries": [
+                      130653
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130653,
+                    "active_entry_rank": 0
+                  },
+                  {
+                    "id": 105924,
+                    "ranks_purchased": 2,
+                    "active_rank": 2,
+                    "current_rank": 2,
+                    "max_ranks": 5,
+                    "is_visible": true,
+                    "entries": [
+                      130654
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130654,
+                    "active_entry_rank": 2
+                  },
+                  {
+                    "id": 105925,
+                    "ranks_purchased": 2,
+                    "active_rank": 2,
+                    "current_rank": 2,
+                    "max_ranks": 5,
+                    "is_visible": true,
+                    "entries": [
+                      130655
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 130655,
+                    "active_entry_rank": 2
+                  },
+                  {
+                    "id": 110876,
+                    "ranks_purchased": 0,
+                    "active_rank": 0,
+                    "current_rank": 0,
+                    "max_ranks": 5,
+                    "is_visible": true,
+                    "entries": [
+                      137874
+                    ],
+                    "sub_tree": null,
+                    "active_entry": 137874,
+                    "active_entry_rank": 0
+                  }
+                ],
+                "system_id": 10,
+                "currencies": [
+                  {
+                    "id": 3820,
+                    "quantity": 0,
+                    "max_quantity": 4,
+                    "spent": 4
+                  }
+                ]
+              }
+            ]
+          },
+          "export": "CIdBa0K/6fjlwoPQnhZ43PxtUAAAAAAAA4CuA",
+          "export_absent": null,
+          "last_selected_config": null,
+          "last_selected_config_absent": "the client returned no last-selected loadout for this spec"
+        },
+        "legacy": {
+          "events_unregistered": [],
+          "legacy_ui": true,
+          "player_level": 13,
+          "skipped_types": [
+            "Invalid",
+            "Combat",
+            "Profession"
+          ],
+          "configs": [
+            {
+              "id": 3676775,
+              "type": 3,
+              "trees": [
+                {
+                  "id": 1118,
+                  "nodes": [],
+                  "system_id": 45,
+                  "currencies": []
+                },
+                {
+                  "id": 1187,
+                  "nodes": [
+                    {
+                      "id": 110284,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 1,
+                      "is_visible": true,
+                      "entries": [
+                        136844
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136844,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 110286,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 2,
+                      "is_visible": true,
+                      "entries": [
+                        136843
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136843,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 110289,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 5,
+                      "is_visible": true,
+                      "entries": [
+                        136850
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136850,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 110290,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 5,
+                      "is_visible": true,
+                      "entries": [
+                        136841
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136841,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 110291,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 5,
+                      "is_visible": true,
+                      "entries": [
+                        136848
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136848,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 110292,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 3,
+                      "is_visible": true,
+                      "entries": [
+                        136842
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136842,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 110293,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 2,
+                      "is_visible": true,
+                      "entries": [
+                        136849
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136849,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 113506,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 1,
+                      "is_visible": true,
+                      "entries": [
+                        140812
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 140812,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 113508,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 1,
+                      "is_visible": true,
+                      "entries": [
+                        140814
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 140814,
+                      "active_entry_rank": 0
+                    }
+                  ],
+                  "system_id": 45,
+                  "currencies": [
+                    {
+                      "id": 4225,
+                      "quantity": 0,
+                      "max_quantity": 0,
+                      "spent": 0
+                    }
+                  ]
+                },
+                {
+                  "id": 1188,
+                  "nodes": [
+                    {
+                      "id": 110296,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 5,
+                      "is_visible": true,
+                      "entries": [
+                        136864
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136864,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 110298,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 5,
+                      "is_visible": true,
+                      "entries": [
+                        136852,
+                        137374,
+                        137373,
+                        137372,
+                        137371
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136852,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 110300,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 1,
+                      "is_visible": true,
+                      "entries": [
+                        136853
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136853,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 110301,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 5,
+                      "is_visible": true,
+                      "entries": [
+                        136855
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136855,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 110303,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 2,
+                      "is_visible": true,
+                      "entries": [
+                        136858
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136858,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 110304,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 3,
+                      "is_visible": true,
+                      "entries": [
+                        136856
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136856,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 110305,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 2,
+                      "is_visible": true,
+                      "entries": [
+                        136861
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136861,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 113510,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 1,
+                      "is_visible": true,
+                      "entries": [
+                        140816
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 140816,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 113511,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 1,
+                      "is_visible": true,
+                      "entries": [
+                        140817
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 140817,
+                      "active_entry_rank": 0
+                    }
+                  ],
+                  "system_id": 45,
+                  "currencies": [
+                    {
+                      "id": 4225,
+                      "quantity": 0,
+                      "max_quantity": 0,
+                      "spent": 0
+                    }
+                  ]
+                },
+                {
+                  "id": 1189,
+                  "nodes": [
+                    {
+                      "id": 110309,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 1,
+                      "is_visible": true,
+                      "entries": [
+                        136871
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136871,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 110313,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 3,
+                      "is_visible": true,
+                      "entries": [
+                        136867
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136867,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 110314,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 5,
+                      "is_visible": true,
+                      "entries": [
+                        136868
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136868,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 110315,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 2,
+                      "is_visible": true,
+                      "entries": [
+                        136866
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136866,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 110316,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 2,
+                      "is_visible": true,
+                      "entries": [
+                        136870
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136870,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 110318,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 5,
+                      "is_visible": true,
+                      "entries": [
+                        136865
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136865,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 110319,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 5,
+                      "is_visible": true,
+                      "entries": [
+                        136869
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 136869,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 113512,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 1,
+                      "is_visible": true,
+                      "entries": [
+                        140818
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 140818,
+                      "active_entry_rank": 0
+                    },
+                    {
+                      "id": 113513,
+                      "ranks_purchased": 0,
+                      "active_rank": 0,
+                      "current_rank": 0,
+                      "max_ranks": 1,
+                      "is_visible": true,
+                      "entries": [
+                        140819
+                      ],
+                      "sub_tree": null,
+                      "active_entry": 140819,
+                      "active_entry_rank": 0
+                    }
+                  ],
+                  "system_id": 45,
+                  "currencies": [
+                    {
+                      "id": 4225,
+                      "quantity": 0,
+                      "max_quantity": 0,
+                      "spent": 0
+                    }
+                  ]
+                }
+              ],
+              "found_by": [
+                "type:Generic"
+              ]
+            }
+          ],
+          "left_out_config": 3676769,
+          "left_out_config_absent": null
+        }
+      },
+      "customization": {
+        "events_unregistered": [],
+        "as_of": "last barber-shop visit with the addon enabled",
+        "recorded_at": "open",
+        "recorded_load": 6,
+        "carried": true,
+        "choices": [
+          {
+            "option": 58,
+            "choice_index": 6,
+            "choice": 918
+          },
+          {
+            "option": 59,
+            "choice_index": 4,
+            "choice": 923
+          },
+          {
+            "option": 60,
+            "choice_index": 2,
+            "choice": 941
+          },
+          {
+            "option": 61,
+            "choice_index": 1,
+            "choice": 956
+          },
+          {
+            "option": 563,
+            "choice_index": 1,
+            "choice": 6287
+          },
+          {
+            "option": 62,
+            "choice_index": 10,
+            "choice": 980
+          },
+          {
+            "option": 534,
+            "choice_index": 2,
+            "choice": 5330
+          }
+        ],
+        "race_id": 5,
+        "sex": 0,
+        "chr_model_id": null,
+        "chr_model_id_absent": null,
+        "events_received": {
+          "BARBER_SHOP_RESULT": 0,
+          "BARBER_SHOP_COST_UPDATE": 0,
+          "BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE": 0,
+          "BARBER_SHOP_APPEARANCE_APPLIED": 0,
+          "BARBER_SHOP_CLOSE": 0,
+          "BARBER_SHOP_OPEN": 0
+        }
+      },
+      "collections": {
+        "mounts": {
+          "events_unregistered": [],
+          "collected": [
+            3111,
+            3130
+          ],
+          "filtered": false
+        },
+        "toys": {
+          "events_unregistered": [],
+          "collected": [
+            280740
+          ],
+          "filtered": true,
+          "filter": {
+            "collected_shown": true,
+            "uncollected_shown": false,
+            "unusable_shown": true
+          }
+        },
+        "pets": {
+          "events_unregistered": [],
+          "species": [
+            {
+              "species": 5138,
+              "count": 1
+            },
+            {
+              "species": 5159,
+              "count": 1
+            },
+            {
+              "species": 5160,
+              "count": 1
+            },
+            {
+              "species": 5161,
+              "count": 1
+            }
+          ],
+          "filtered": true,
+          "default_filters": true
+        },
+        "appearances": {
+          "absent": "not gathered: asking the client for the appearance collection crashed the Forever client once (M11-03); the addon no longer asks",
+          "events_unregistered": null
+        }
+      },
+      "currencies": {
+        "events_unregistered": [],
+        "list": [],
+        "filtered": true,
+        "headers_collapsed": 0,
+        "filter": 1,
+        "rows": 0,
+        "headers": 0
+      },
+      "professions": {
+        "events_unregistered": [],
+        "list": [
+          {
+            "position": 1,
+            "skill_line": 197,
+            "rank": 21,
+            "max_rank": 75,
+            "modifier": 0
+          },
+          {
+            "position": 2,
+            "skill_line": 393,
+            "rank": 90,
+            "max_rank": 150,
+            "modifier": 0
+          },
+          {
+            "position": 3,
+            "skill_line": 129,
+            "rank": 37,
+            "max_rank": 75,
+            "modifier": 0
+          },
+          {
+            "position": 4,
+            "skill_line": 356,
+            "rank": 1,
+            "max_rank": 75,
+            "modifier": 0
+          },
+          {
+            "position": 5,
+            "skill_line": 185,
+            "rank": 17,
+            "max_rank": 75,
+            "modifier": 0
+          }
+        ]
+      },
+      "spellbook": {
+        "events_unregistered": [],
+        "item_types": {
+          "PetAction": 3,
+          "Spell": 1,
+          "Flyout": 4,
+          "FutureSpell": 2,
+          "None": 0
+        },
+        "skill_lines": [
+          {
+            "index": 1,
+            "offset": 0,
+            "count": 9,
+            "guild": false,
+            "hidden": false,
+            "spec_id": null,
+            "off_spec_id": null
+          },
+          {
+            "index": 2,
+            "offset": 9,
+            "count": 6,
+            "guild": false,
+            "hidden": false,
+            "spec_id": null,
+            "off_spec_id": null
+          },
+          {
+            "index": 3,
+            "offset": 15,
+            "count": 7,
+            "guild": false,
+            "hidden": false,
+            "spec_id": null,
+            "off_spec_id": null
+          },
+          {
+            "index": 4,
+            "offset": 22,
+            "count": 4,
+            "guild": false,
+            "hidden": false,
+            "spec_id": null,
+            "off_spec_id": null
+          }
+        ],
+        "list": [
+          {
+            "slot": 1,
+            "skill_line": 1,
+            "type": 1,
+            "action_id": 6603,
+            "spell_id": 6603,
+            "spell_name": "Attack",
+            "subtext": null,
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 2,
+            "skill_line": 1,
+            "type": 1,
+            "action_id": 20577,
+            "spell_id": 20577,
+            "spell_name": "Cannibalize",
+            "subtext": "Racial",
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 3,
+            "skill_line": 1,
+            "type": 1,
+            "action_id": 5019,
+            "spell_id": 5019,
+            "spell_name": "Shoot",
+            "subtext": null,
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 4,
+            "skill_line": 1,
+            "type": 1,
+            "action_id": 7744,
+            "spell_id": 7744,
+            "spell_name": "Will of the Forsaken",
+            "subtext": "Racial",
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 5,
+            "skill_line": 1,
+            "type": 1,
+            "action_id": 1293712,
+            "spell_id": 1293712,
+            "spell_name": "Armor Proficiency",
+            "subtext": null,
+            "passive": true,
+            "off_spec": false
+          },
+          {
+            "slot": 6,
+            "skill_line": 1,
+            "type": 1,
+            "action_id": 81,
+            "spell_id": 81,
+            "spell_name": "Dodge",
+            "subtext": "Passive",
+            "passive": true,
+            "off_spec": false
+          },
+          {
+            "slot": 7,
+            "skill_line": 1,
+            "type": 1,
+            "action_id": 1293657,
+            "spell_id": 1293657,
+            "spell_name": "Languages",
+            "subtext": null,
+            "passive": true,
+            "off_spec": false
+          },
+          {
+            "slot": 8,
+            "skill_line": 1,
+            "type": 1,
+            "action_id": 1260201,
+            "spell_id": 1260201,
+            "spell_name": "Touch of the Grave",
+            "subtext": "Racial Passive",
+            "passive": true,
+            "off_spec": false
+          },
+          {
+            "slot": 9,
+            "skill_line": 1,
+            "type": 1,
+            "action_id": 5227,
+            "spell_id": 5227,
+            "spell_name": "Underwater Breathing",
+            "subtext": "Racial Passive",
+            "passive": true,
+            "off_spec": false
+          },
+          {
+            "slot": 10,
+            "skill_line": 2,
+            "type": 1,
+            "action_id": 6201,
+            "spell_id": 6201,
+            "spell_name": "Create Healthstone",
+            "subtext": "Rank 1",
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 11,
+            "skill_line": 2,
+            "type": 1,
+            "action_id": 687,
+            "spell_id": 687,
+            "spell_name": "Demon Skin",
+            "subtext": "Rank 1",
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 12,
+            "skill_line": 2,
+            "type": 1,
+            "action_id": 696,
+            "spell_id": 696,
+            "spell_name": "Demon Skin",
+            "subtext": "Rank 2",
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 13,
+            "skill_line": 2,
+            "type": 4,
+            "action_id": 259,
+            "spell_id": null,
+            "spell_name": "Summon Demon",
+            "subtext": null,
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 14,
+            "skill_line": 2,
+            "type": 1,
+            "action_id": 688,
+            "spell_id": 688,
+            "spell_name": "Summon Imp",
+            "subtext": "Summon",
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 15,
+            "skill_line": 2,
+            "type": 1,
+            "action_id": 697,
+            "spell_id": 697,
+            "spell_name": "Summon Voidwalker",
+            "subtext": "Summon",
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 16,
+            "skill_line": 3,
+            "type": 1,
+            "action_id": 980,
+            "spell_id": 980,
+            "spell_name": "Bane of Agony",
+            "subtext": "Rank 1",
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 17,
+            "skill_line": 3,
+            "type": 1,
+            "action_id": 172,
+            "spell_id": 172,
+            "spell_name": "Corruption",
+            "subtext": "Rank 1",
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 18,
+            "skill_line": 3,
+            "type": 1,
+            "action_id": 702,
+            "spell_id": 702,
+            "spell_name": "Curse of Weakness",
+            "subtext": "Rank 1",
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 19,
+            "skill_line": 3,
+            "type": 1,
+            "action_id": 1108,
+            "spell_id": 1108,
+            "spell_name": "Curse of Weakness",
+            "subtext": "Rank 2",
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 20,
+            "skill_line": 3,
+            "type": 1,
+            "action_id": 1120,
+            "spell_id": 1120,
+            "spell_name": "Drain Soul",
+            "subtext": "Rank 1",
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 21,
+            "skill_line": 3,
+            "type": 1,
+            "action_id": 5782,
+            "spell_id": 5782,
+            "spell_name": "Fear",
+            "subtext": "Rank 1",
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 22,
+            "skill_line": 3,
+            "type": 1,
+            "action_id": 1454,
+            "spell_id": 1454,
+            "spell_name": "Life Tap",
+            "subtext": "Rank 1",
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 23,
+            "skill_line": 4,
+            "type": 1,
+            "action_id": 348,
+            "spell_id": 348,
+            "spell_name": "Immolate",
+            "subtext": "Rank 1",
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 24,
+            "skill_line": 4,
+            "type": 1,
+            "action_id": 707,
+            "spell_id": 707,
+            "spell_name": "Immolate",
+            "subtext": "Rank 2",
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 25,
+            "skill_line": 4,
+            "type": 1,
+            "action_id": 686,
+            "spell_id": 686,
+            "spell_name": "Shadow Bolt",
+            "subtext": "Rank 1",
+            "passive": false,
+            "off_spec": false
+          },
+          {
+            "slot": 26,
+            "skill_line": 4,
+            "type": 1,
+            "action_id": 695,
+            "spell_id": 695,
+            "spell_name": "Shadow Bolt",
+            "subtext": "Rank 2",
+            "passive": false,
+            "off_spec": false
+          }
+        ],
+        "probes": [
+          {
+            "api": "C_SpellBook.GetNumSpellBookSkillLines",
+            "present": true,
+            "calls": 1,
+            "errors": 0,
+            "answered": 1,
+            "secret": 0
+          },
+          {
+            "api": "C_SpellBook.GetSpellBookSkillLineInfo",
+            "present": true,
+            "calls": 4,
+            "errors": 0,
+            "answered": 4,
+            "secret": 0
+          },
+          {
+            "api": "C_SpellBook.GetSpellBookItemInfo",
+            "present": true,
+            "calls": 26,
+            "errors": 0,
+            "answered": 26,
+            "secret": 0
+          },
+          {
+            "api": "C_SpellBook.GetSpellBookItemName",
+            "present": true,
+            "calls": 26,
+            "errors": 0,
+            "answered": 26,
+            "secret": 0
+          },
+          {
+            "api": "issecretvalue",
+            "present": true,
+            "calls": 228,
+            "errors": 0,
+            "answered": 228,
+            "secret": 0
+          },
+          {
+            "api": "C_Secrets",
+            "present": true,
+            "calls": 0,
+            "errors": 0,
+            "answered": 0,
+            "secret": 0
+          },
+          {
+            "api": "canaccessvalue",
+            "present": true,
+            "calls": 0,
+            "errors": 0,
+            "answered": 0,
+            "secret": 0
+          }
+        ]
+      },
+      "actionbars": {
+        "events_unregistered": [],
+        "first_slot": 1,
+        "last_slot": 180,
+        "slots": [
+          {
+            "slot": 1,
+            "type": "spell",
+            "id": 172,
+            "sub_type": "spell"
+          },
+          {
+            "slot": 2,
+            "type": "spell",
+            "id": 980,
+            "sub_type": "spell"
+          },
+          {
+            "slot": 3,
+            "type": "spell",
+            "id": 707,
+            "sub_type": "spell"
+          },
+          {
+            "slot": 4,
+            "type": "spell",
+            "id": 1120,
+            "sub_type": "spell"
+          },
+          {
+            "slot": 5,
+            "type": "spell",
+            "id": 695,
+            "sub_type": "spell"
+          },
+          {
+            "slot": 6,
+            "type": "spell",
+            "id": 5019,
+            "sub_type": "spell"
+          },
+          {
+            "slot": 7,
+            "type": "spell",
+            "id": 1454,
+            "sub_type": "spell"
+          },
+          {
+            "slot": 8,
+            "type": "spell",
+            "id": 20577,
+            "sub_type": "spell"
+          },
+          {
+            "slot": 10,
+            "type": "item",
+            "id": 1251,
+            "sub_type": null
+          },
+          {
+            "slot": 11,
+            "type": "spell",
+            "id": 6201,
+            "sub_type": "spell"
+          },
+          {
+            "slot": 12,
+            "type": "item",
+            "id": 5512,
+            "sub_type": null
+          },
+          {
+            "slot": 49,
+            "type": "spell",
+            "id": 5019,
+            "sub_type": "spell"
+          },
+          {
+            "slot": 53,
+            "type": "summonmount",
+            "id": 3111,
+            "sub_type": null
+          },
+          {
+            "slot": 61,
+            "type": "spell",
+            "id": 7744,
+            "sub_type": "spell"
+          },
+          {
+            "slot": 62,
+            "type": "spell",
+            "id": 1108,
+            "sub_type": "spell"
+          },
+          {
+            "slot": 63,
+            "type": "spell",
+            "id": 5782,
+            "sub_type": "spell"
+          },
+          {
+            "slot": 66,
+            "type": "macro",
+            "id": 149,
+            "sub_type": null
+          },
+          {
+            "slot": 67,
+            "type": "macro",
+            "id": 147,
+            "sub_type": null
+          },
+          {
+            "slot": 68,
+            "type": "macro",
+            "id": 1,
+            "sub_type": null
+          },
+          {
+            "slot": 69,
+            "type": "spell",
+            "id": 696,
+            "sub_type": "spell"
+          },
+          {
+            "slot": 70,
+            "type": "summonpet",
+            "id": null,
+            "sub_type": null
+          },
+          {
+            "slot": 71,
+            "type": "spell",
+            "id": 697,
+            "sub_type": "spell"
+          },
+          {
+            "slot": 72,
+            "type": "spell",
+            "id": 688,
+            "sub_type": "spell"
+          }
+        ],
+        "probes": [
+          {
+            "api": "GetActionInfo",
+            "present": true,
+            "calls": 180,
+            "errors": 0,
+            "answered": 23,
+            "secret": 0
+          },
+          {
+            "api": "GetMacroInfo",
+            "present": true,
+            "calls": 3,
+            "errors": 0,
+            "answered": 3,
+            "secret": 0
+          },
+          {
+            "api": "issecretvalue",
+            "present": true,
+            "calls": 68,
+            "errors": 0,
+            "answered": 68,
+            "secret": 0
+          },
+          {
+            "api": "C_Secrets",
+            "present": true,
+            "calls": 0,
+            "errors": 0,
+            "answered": 0,
+            "secret": 0
+          },
+          {
+            "api": "canaccessvalue",
+            "present": true,
+            "calls": 0,
+            "errors": 0,
+            "answered": 0,
+            "secret": 0
+          }
+        ]
+      },
+      "bindings": {
+        "events_unregistered": [],
+        "binding_set": 2,
+        "account_bindings": null,
+        "character_bindings": null,
+        "commands": 302,
+        "commands_left_out": 0,
+        "keys_left_out": 0,
+        "list": [
+          {
+            "command": "MOVEFORWARD",
+            "keys": [
+              "W",
+              "UP"
+            ]
+          },
+          {
+            "command": "MOVEBACKWARD",
+            "keys": [
+              "S",
+              "DOWN"
+            ]
+          },
+          {
+            "command": "TURNLEFT",
+            "keys": [
+              "LEFT"
+            ]
+          },
+          {
+            "command": "TURNRIGHT",
+            "keys": [
+              "RIGHT"
+            ]
+          },
+          {
+            "command": "STRAFELEFT",
+            "keys": [
+              "A"
+            ]
+          },
+          {
+            "command": "STRAFERIGHT",
+            "keys": [
+              "D"
+            ]
+          },
+          {
+            "command": "JUMP",
+            "keys": [
+              "SPACE",
+              "NUMPAD0"
+            ]
+          },
+          {
+            "command": "SITORSTAND",
+            "keys": [
+              "X"
+            ]
+          },
+          {
+            "command": "TOGGLESHEATH",
+            "keys": [
+              "Z"
+            ]
+          },
+          {
+            "command": "TOGGLEAUTORUN",
+            "keys": [
+              "NUMLOCK",
+              "BUTTON4"
+            ]
+          },
+          {
+            "command": "PITCHUP",
+            "keys": [
+              "INSERT"
+            ]
+          },
+          {
+            "command": "PITCHDOWN",
+            "keys": [
+              "DELETE"
+            ]
+          },
+          {
+            "command": "TOGGLERUN",
+            "keys": [
+              "NUMPADDIVIDE"
+            ]
+          },
+          {
+            "command": "OPENCHAT",
+            "keys": [
+              "ENTER"
+            ]
+          },
+          {
+            "command": "OPENCHATSLASH",
+            "keys": [
+              "/"
+            ]
+          },
+          {
+            "command": "CHATPAGEUP",
+            "keys": [
+              "PAGEUP"
+            ]
+          },
+          {
+            "command": "CHATPAGEDOWN",
+            "keys": [
+              "PAGEDOWN"
+            ]
+          },
+          {
+            "command": "CHATBOTTOM",
+            "keys": [
+              "SHIFT-PAGEDOWN"
+            ]
+          },
+          {
+            "command": "REPLY",
+            "keys": [
+              "R"
+            ]
+          },
+          {
+            "command": "REPLY2",
+            "keys": [
+              "SHIFT-R"
+            ]
+          },
+          {
+            "command": "COMBATLOGPAGEUP",
+            "keys": [
+              "CTRL-PAGEUP"
+            ]
+          },
+          {
+            "command": "COMBATLOGPAGEDOWN",
+            "keys": [
+              "CTRL-PAGEDOWN"
+            ]
+          },
+          {
+            "command": "COMBATLOGBOTTOM",
+            "keys": [
+              "CTRL-SHIFT-PAGEDOWN"
+            ]
+          },
+          {
+            "command": "ACTIONBUTTON1",
+            "keys": [
+              "1"
+            ]
+          },
+          {
+            "command": "ACTIONBUTTON2",
+            "keys": [
+              "2"
+            ]
+          },
+          {
+            "command": "ACTIONBUTTON3",
+            "keys": [
+              "3"
+            ]
+          },
+          {
+            "command": "ACTIONBUTTON4",
+            "keys": [
+              "4"
+            ]
+          },
+          {
+            "command": "ACTIONBUTTON5",
+            "keys": [
+              "5"
+            ]
+          },
+          {
+            "command": "ACTIONBUTTON6",
+            "keys": [
+              "6"
+            ]
+          },
+          {
+            "command": "ACTIONBUTTON7",
+            "keys": [
+              "7"
+            ]
+          },
+          {
+            "command": "ACTIONBUTTON8",
+            "keys": [
+              "8"
+            ]
+          },
+          {
+            "command": "ACTIONBUTTON9",
+            "keys": [
+              "9"
+            ]
+          },
+          {
+            "command": "ACTIONBUTTON10",
+            "keys": [
+              "0"
+            ]
+          },
+          {
+            "command": "ACTIONBUTTON11",
+            "keys": [
+              "-"
+            ]
+          },
+          {
+            "command": "ACTIONBUTTON12",
+            "keys": [
+              "="
+            ]
+          },
+          {
+            "command": "SHAPESHIFTBUTTON1",
+            "keys": [
+              "CTRL-F1"
+            ]
+          },
+          {
+            "command": "SHAPESHIFTBUTTON2",
+            "keys": [
+              "CTRL-F2"
+            ]
+          },
+          {
+            "command": "SHAPESHIFTBUTTON3",
+            "keys": [
+              "CTRL-F3"
+            ]
+          },
+          {
+            "command": "SHAPESHIFTBUTTON4",
+            "keys": [
+              "CTRL-F4"
+            ]
+          },
+          {
+            "command": "SHAPESHIFTBUTTON5",
+            "keys": [
+              "CTRL-F5"
+            ]
+          },
+          {
+            "command": "SHAPESHIFTBUTTON6",
+            "keys": [
+              "CTRL-F6"
+            ]
+          },
+          {
+            "command": "SHAPESHIFTBUTTON7",
+            "keys": [
+              "CTRL-F7"
+            ]
+          },
+          {
+            "command": "SHAPESHIFTBUTTON8",
+            "keys": [
+              "CTRL-F8"
+            ]
+          },
+          {
+            "command": "SHAPESHIFTBUTTON9",
+            "keys": [
+              "CTRL-F9"
+            ]
+          },
+          {
+            "command": "SHAPESHIFTBUTTON10",
+            "keys": [
+              "CTRL-F10"
+            ]
+          },
+          {
+            "command": "BONUSACTIONBUTTON1",
+            "keys": [
+              "CTRL-1"
+            ]
+          },
+          {
+            "command": "BONUSACTIONBUTTON2",
+            "keys": [
+              "CTRL-2"
+            ]
+          },
+          {
+            "command": "BONUSACTIONBUTTON3",
+            "keys": [
+              "CTRL-3"
+            ]
+          },
+          {
+            "command": "BONUSACTIONBUTTON4",
+            "keys": [
+              "CTRL-4"
+            ]
+          },
+          {
+            "command": "BONUSACTIONBUTTON5",
+            "keys": [
+              "CTRL-5"
+            ]
+          },
+          {
+            "command": "BONUSACTIONBUTTON6",
+            "keys": [
+              "CTRL-6"
+            ]
+          },
+          {
+            "command": "BONUSACTIONBUTTON7",
+            "keys": [
+              "CTRL-7"
+            ]
+          },
+          {
+            "command": "BONUSACTIONBUTTON8",
+            "keys": [
+              "CTRL-8"
+            ]
+          },
+          {
+            "command": "BONUSACTIONBUTTON9",
+            "keys": [
+              "CTRL-9"
+            ]
+          },
+          {
+            "command": "BONUSACTIONBUTTON10",
+            "keys": [
+              "CTRL-0"
+            ]
+          },
+          {
+            "command": "ACTIONPAGE1",
+            "keys": [
+              "SHIFT-1"
+            ]
+          },
+          {
+            "command": "ACTIONPAGE2",
+            "keys": [
+              "SHIFT-2"
+            ]
+          },
+          {
+            "command": "ACTIONPAGE3",
+            "keys": [
+              "SHIFT-3"
+            ]
+          },
+          {
+            "command": "ACTIONPAGE4",
+            "keys": [
+              "SHIFT-4"
+            ]
+          },
+          {
+            "command": "ACTIONPAGE5",
+            "keys": [
+              "SHIFT-5"
+            ]
+          },
+          {
+            "command": "ACTIONPAGE6",
+            "keys": [
+              "SHIFT-6"
+            ]
+          },
+          {
+            "command": "PREVIOUSACTIONPAGE",
+            "keys": [
+              "SHIFT-UP",
+              "SHIFT-MOUSEWHEELUP"
+            ]
+          },
+          {
+            "command": "NEXTACTIONPAGE",
+            "keys": [
+              "SHIFT-DOWN",
+              "SHIFT-MOUSEWHEELDOWN"
+            ]
+          },
+          {
+            "command": "MULTIACTIONBAR1BUTTON1",
+            "keys": [
+              "Q"
+            ]
+          },
+          {
+            "command": "MULTIACTIONBAR1BUTTON2",
+            "keys": [
+              "BUTTON3"
+            ]
+          },
+          {
+            "command": "MULTIACTIONBAR1BUTTON3",
+            "keys": [
+              "E"
+            ]
+          },
+          {
+            "command": "TARGETNEARESTENEMY",
+            "keys": [
+              "TAB"
+            ]
+          },
+          {
+            "command": "TARGETPREVIOUSENEMY",
+            "keys": [
+              "SHIFT-TAB"
+            ]
+          },
+          {
+            "command": "TARGETNEARESTFRIEND",
+            "keys": [
+              "CTRL-TAB"
+            ]
+          },
+          {
+            "command": "TARGETPREVIOUSFRIEND",
+            "keys": [
+              "CTRL-SHIFT-TAB"
+            ]
+          },
+          {
+            "command": "TARGETSELF",
+            "keys": [
+              "F1"
+            ]
+          },
+          {
+            "command": "TARGETPARTYMEMBER1",
+            "keys": [
+              "F2"
+            ]
+          },
+          {
+            "command": "TARGETPARTYMEMBER2",
+            "keys": [
+              "F3"
+            ]
+          },
+          {
+            "command": "TARGETPARTYMEMBER3",
+            "keys": [
+              "F4"
+            ]
+          },
+          {
+            "command": "TARGETPARTYMEMBER4",
+            "keys": [
+              "F5"
+            ]
+          },
+          {
+            "command": "TARGETPET",
+            "keys": [
+              "SHIFT-F1"
+            ]
+          },
+          {
+            "command": "TARGETPARTYPET1",
+            "keys": [
+              "SHIFT-F2"
+            ]
+          },
+          {
+            "command": "TARGETPARTYPET2",
+            "keys": [
+              "SHIFT-F3"
+            ]
+          },
+          {
+            "command": "TARGETPARTYPET3",
+            "keys": [
+              "SHIFT-F4"
+            ]
+          },
+          {
+            "command": "TARGETPARTYPET4",
+            "keys": [
+              "SHIFT-F5"
+            ]
+          },
+          {
+            "command": "TARGETLASTHOSTILE",
+            "keys": [
+              "G"
+            ]
+          },
+          {
+            "command": "NAMEPLATES",
+            "keys": [
+              "V"
+            ]
+          },
+          {
+            "command": "FRIENDNAMEPLATES",
+            "keys": [
+              "SHIFT-V"
+            ]
+          },
+          {
+            "command": "ALLNAMEPLATES",
+            "keys": [
+              "CTRL-V"
+            ]
+          },
+          {
+            "command": "ASSISTTARGET",
+            "keys": [
+              "F"
+            ]
+          },
+          {
+            "command": "ATTACKTARGET",
+            "keys": [
+              "T"
+            ]
+          },
+          {
+            "command": "PETATTACK",
+            "keys": [
+              "SHIFT-T"
+            ]
+          },
+          {
+            "command": "TOGGLEGAMEMENU",
+            "keys": [
+              "ESCAPE"
+            ]
+          },
+          {
+            "command": "TOGGLEBACKPACK",
+            "keys": [
+              "B",
+              "F12"
+            ]
+          },
+          {
+            "command": "TOGGLEBAG1",
+            "keys": [
+              "F8"
+            ]
+          },
+          {
+            "command": "TOGGLEBAG2",
+            "keys": [
+              "F9"
+            ]
+          },
+          {
+            "command": "TOGGLEBAG3",
+            "keys": [
+              "F10"
+            ]
+          },
+          {
+            "command": "TOGGLEBAG4",
+            "keys": [
+              "F11"
+            ]
+          },
+          {
+            "command": "OPENALLBAGS",
+            "keys": [
+              "SHIFT-B"
+            ]
+          },
+          {
+            "command": "TOGGLECHARACTER0",
+            "keys": [
+              "C"
+            ]
+          },
+          {
+            "command": "TOGGLECHARACTER2",
+            "keys": [
+              "U"
+            ]
+          },
+          {
+            "command": "TOGGLECHARACTER4",
+            "keys": [
+              "H"
+            ]
+          },
+          {
+            "command": "TOGGLESPELLBOOK",
+            "keys": [
+              "P"
+            ]
+          },
+          {
+            "command": "TOGGLEPROFESSIONBOOK",
+            "keys": [
+              "K"
+            ]
+          },
+          {
+            "command": "TOGGLELEGACYSYSTEM",
+            "keys": [
+              "Y"
+            ]
+          },
+          {
+            "command": "TOGGLEPETBOOK",
+            "keys": [
+              "SHIFT-I"
+            ]
+          },
+          {
+            "command": "TOGGLETALENTS",
+            "keys": [
+              "N"
+            ]
+          },
+          {
+            "command": "TOGGLEQUESTLOG",
+            "keys": [
+              "L"
+            ]
+          },
+          {
+            "command": "TOGGLEWORLDMAP",
+            "keys": [
+              "M"
+            ]
+          },
+          {
+            "command": "TOGGLEBATTLEFIELDMINIMAP",
+            "keys": [
+              "SHIFT-M"
+            ]
+          },
+          {
+            "command": "TOGGLEWORLDSTATESCORES",
+            "keys": [
+              "SHIFT-SPACE"
+            ]
+          },
+          {
+            "command": "TOGGLEGUILDTAB",
+            "keys": [
+              "J"
+            ]
+          },
+          {
+            "command": "TOGGLESOCIAL",
+            "keys": [
+              "O"
+            ]
+          },
+          {
+            "command": "TOGGLECOLLECTIONS",
+            "keys": [
+              "SHIFT-P"
+            ]
+          },
+          {
+            "command": "TOGGLEMUSIC",
+            "keys": [
+              "CTRL-M"
+            ]
+          },
+          {
+            "command": "TOGGLESOUND",
+            "keys": [
+              "CTRL-S"
+            ]
+          },
+          {
+            "command": "MASTERVOLUMEUP",
+            "keys": [
+              "CTRL-="
+            ]
+          },
+          {
+            "command": "MASTERVOLUMEDOWN",
+            "keys": [
+              "CTRL--"
+            ]
+          },
+          {
+            "command": "TOGGLEUI",
+            "keys": [
+              "ALT-Z"
+            ]
+          },
+          {
+            "command": "TOGGLEFPS",
+            "keys": [
+              "CTRL-R"
+            ]
+          },
+          {
+            "command": "SCREENSHOT",
+            "keys": [
+              "PRINTSCREEN"
+            ]
+          },
+          {
+            "command": "ITEMCOMPARISONCYCLING",
+            "keys": [
+              "SHIFT-C"
+            ]
+          },
+          {
+            "command": "NEXTVIEW",
+            "keys": [
+              "END"
+            ]
+          },
+          {
+            "command": "PREVVIEW",
+            "keys": [
+              "HOME"
+            ]
+          },
+          {
+            "command": "CAMERAZOOMIN",
+            "keys": [
+              "MOUSEWHEELUP"
+            ]
+          },
+          {
+            "command": "CAMERAZOOMOUT",
+            "keys": [
+              "MOUSEWHEELDOWN"
+            ]
+          },
+          {
+            "command": "VEHICLEEXIT",
+            "keys": [
+              "NUMPAD5"
+            ]
+          },
+          {
+            "command": "ITEMTREE_OPEN",
+            "keys": [
+              "CTRL-F12"
+            ]
+          },
+          {
+            "command": "QUESTIE_TOGGLE_JOURNEY",
+            "keys": [
+              ";"
+            ]
+          },
+          {
+            "command": "TOGGLEGROUPFINDER",
+            "keys": [
+              "I"
+            ]
+          }
+        ],
+        "probes": [
+          {
+            "api": "GetCurrentBindingSet",
+            "present": true,
+            "calls": 1,
+            "errors": 0,
+            "answered": 1,
+            "secret": 0
+          },
+          {
+            "api": "GetNumBindings",
+            "present": true,
+            "calls": 1,
+            "errors": 0,
+            "answered": 1,
+            "secret": 0
+          },
+          {
+            "api": "GetBinding",
+            "present": true,
+            "calls": 302,
+            "errors": 0,
+            "answered": 302,
+            "secret": 0
+          },
+          {
+            "api": "GetBindingKey",
+            "present": true,
+            "calls": 302,
+            "errors": 0,
+            "answered": 125,
+            "secret": 0
+          },
+          {
+            "api": "issecretvalue",
+            "present": true,
+            "calls": 436,
+            "errors": 0,
+            "answered": 436,
+            "secret": 0
+          },
+          {
+            "api": "C_Secrets",
+            "present": true,
+            "calls": 0,
+            "errors": 0,
+            "answered": 0,
+            "secret": 0
+          },
+          {
+            "api": "canaccessvalue",
+            "present": true,
+            "calls": 0,
+            "errors": 0,
+            "answered": 0,
+            "secret": 0
+          }
+        ]
+      },
+      "identity": {
+        "events_unregistered": [],
+        "race_id": 5,
+        "race_id_absent": null,
+        "sex_raw": 2,
+        "sex_raw_absent": null,
+        "class_id": 9,
+        "class_id_absent": null,
+        "class_file": "WARLOCK",
+        "class_file_absent": null
+      }
+    },
+    "identity": {
+      "race_id": 5,
+      "race_id_absent": null,
+      "sex": 0,
+      "sex_absent": null,
+      "sex_raw": 2,
+      "sex_raw_absent": null,
+      "class_id": 9,
+      "class_id_absent": null,
+      "class_file": "WARLOCK",
+      "class_file_absent": null
+    },
+    "skip_known": [],
+    "skip_ignored": [],
+    "customization_loads_ago": 19,
+    "unknown_keys": [],
+    "notes": [
+      "WowLab.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
+      "The addon records no time; the time shown is the file's modification time."
+    ],
+    "installed_version": "1.60.1.70888",
+    "older_client": false,
+    "lab_addon": {
+      "status": "not_installed",
+      "installed": [],
+      "expected": 16001,
+      "version": null,
+      "detail": null
+    }
+  }
+}
