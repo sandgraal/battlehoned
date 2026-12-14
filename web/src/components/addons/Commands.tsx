@@ -1,3 +1,4 @@
+import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
 import type { CommandAction } from "@/lib/addons";
 
 import { CopyCommand } from "./CopyCommand";
@@ -9,6 +10,7 @@ export function CommandItem({ action, labelled = true }: { action: CommandAction
     <li className={styles.action}>
       {labelled ? <span className={styles.actionLabel}>{action.label}</span> : null}
       <CopyCommand command={action.command} label={action.label} refused={action.refused} />
+      {action.plan && !action.refused ? <ApplyOnMyPc plan={action.plan} /> : null}
       {action.note ? <span className={styles.actionNote}>{action.note}</span> : null}
     </li>
   );

@@ -11,6 +11,7 @@
  * (`num`, `str`, `arr`, `rec`) are the character page's.
  */
 
+import { profileOfLabel } from "./plans";
 import { arr, num, rec, str } from "./character";
 import { formatDate, formatNumber } from "./format";
 import type {
@@ -540,6 +541,12 @@ export function snapCommand(verb: "restore" | "show", id: string): string {
   return `wowlab snap ${verb} -- ${shellWord(id)}`;
 }
 
+/** The profile a snapshot is, and its `profile apply` command (M26-16). */
+function profileFields(label: string): { profile: string | null; profileApply: string | null } {
+  const profile = profileOfLabel(label);
+  return { profile, profileApply: profile === null ? null : `wowlab profile apply -- ${shellWord(profile)}` };
+}
+
 /** 177611 → "173 KB". */
 export function formatBytes(n: number | null): string {
   if (n === null || n < 0) return NOT_RECORDED;
@@ -564,6 +571,10 @@ export interface SnapshotView {
   showShown: string;
   /** The snapshot was taken while the game ran: it may hold the save from before. */
   clientRunning: boolean;
+  /** The saved profile this snapshot is (`profile:<name>`), or null (M26-16). */
+  profile: string | null;
+  /** `wowlab profile apply` for it, when it is a profile. */
+  profileApply: string | null;
 }
 
 export interface BackupsView {
@@ -608,6 +619,7 @@ export function backupsView(snap: SnapListReport, doctor: DoctorReport | null): 
         show: snapCommand("show", id),
         showShown: visible(snapCommand("show", id)),
         clientRunning: s.client_running === true,
+        ...profileFields(str(s.label) ?? ""),
       };
     })
     .filter((s) => s.id !== "")

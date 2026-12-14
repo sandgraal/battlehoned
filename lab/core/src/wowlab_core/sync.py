@@ -86,8 +86,10 @@ __all__ = [
     "item_key",
     "item_sha256",
     "load_site",
+    "mark_plan",
     "packet_bytes",
     "packets_of",
+    "pending_plans",
     "read_device",
     "read_site_file",
     "read_state",
@@ -880,6 +882,67 @@ class IngestResult(_Model):
     matches: int = Field(ge=0)
     characters: int = Field(ge=0)
     recaps: list[RecapLink] = Field(default_factory=list, max_length=syncpacket.MAX_ITEMS)
+
+
+def _token_for(site: Site, token: DeviceToken, what: str) -> None:
+    """Refuse to send `token` anywhere but the site it was issued for."""
+    if token.url != site.url:
+        raise SyncNotLoggedInError(
+            f"this computer is logged in to {urllib.parse.urlsplit(token.url).hostname}, not "
+            f"{site.host}; {what}. Log in to this site with `wowlab sync login`"
+        )
+
+
+_REVOKED = (
+    "the site refused this computer's device token (it was revoked, or the site was "
+    "reset); log in again with a new invite code: `wowlab sync login`"
+)
+
+
+def pending_plans(site: Site, token: DeviceToken, *, send: Send | None = None) -> list[object]:
+    """This account's pending plans (`plans_pending`, M26-16), as the site
+    sent them: one outgoing request with the device token, and each entry
+    still to be checked by `syncplan.parse_plan`. The site marks a plan past
+    its 24 hours expired and leaves it out."""
+    _token_for(site, token, "no plan was fetched")
+    try:
+        answer = _call(site, "plans_pending", {"device_token": token.secret()}, send)
+    except SyncAuthError:
+        raise SyncAuthError(_REVOKED) from None
+    if not isinstance(answer, list):
+        raise SyncUnavailableError("the site's list of plans was not one wowlab reads")
+    return answer
+
+
+def mark_plan(
+    site: Site,
+    token: DeviceToken,
+    plan_id: str,
+    outcome: Literal["applied", "declined"],
+    *,
+    send: Send | None = None,
+) -> None:
+    """Tell the site a plan was applied or declined on this computer
+    (`plan_mark`, M26-16). A plan that is not this account's, or no longer
+    pending, is `SyncRejectedError`."""
+    _token_for(site, token, "the plan was not marked")
+    checked = str(uuid.UUID(plan_id))
+    try:
+        answer = _call(
+            site,
+            "plan_mark",
+            {"device_token": token.secret(), "plan_id": checked, "outcome": outcome},
+            send,
+        )
+    except SyncAuthError:
+        raise SyncAuthError(_REVOKED) from None
+    except SyncRejectedError:
+        raise SyncRejectedError(
+            "the site did not take the mark: the plan is no longer pending there, or is not "
+            "this account's"
+        ) from None
+    if answer != outcome:
+        raise SyncUnavailableError("the site's answer to the mark was not one wowlab reads")
 
 
 def ingest(

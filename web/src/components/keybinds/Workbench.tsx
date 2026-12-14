@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 
+import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
 import { CopyButton } from "@/components/character/CopyButton";
 import { ReportPanel } from "@/components/character/ReportPanel";
 import {
@@ -41,6 +42,7 @@ import {
   type Scope,
 } from "@/lib/proposal";
 import type { KeySource } from "@/lib/characters";
+import { proposalPlan, type PlanSetup } from "@/lib/plans";
 import type { PageKind } from "@/lib/reports";
 import { visible, visibleLines } from "@/lib/safetext";
 
@@ -60,6 +62,8 @@ export interface WorkbenchProps {
   synced: Partial<Record<PageKind, string | null>>;
   unreadable: PageKind[];
   sheetHref: string;
+  /** Apply on my PC: on only with the player's own session (M26-16). */
+  planSetup: PlanSetup;
 }
 
 const words = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -76,7 +80,13 @@ export function Workbench(props: WorkbenchProps) {
         {props.keys ? <KeyMap rows={rows} notes={props.bindNotes} sheetHref={props.sheetHref} sources={props.sources} changes={changes} setChanges={setChanges} /> : null}
       </ReportPanel>
 
-      <ChangesPanel character={props.character} characterSpec={props.characterSpec} changes={changes} setChanges={setChanges} />
+      <ChangesPanel
+        character={props.character}
+        characterSpec={props.characterSpec}
+        planSetup={props.planSetup}
+        changes={changes}
+        setChanges={setChanges}
+      />
 
       <ReportPanel id="coach" title="What the coach found" kind="binds coach" synced={synced("binds coach")} unreadable={bad("binds coach")}>
         {props.coach ? <Coach view={props.coach} changes={changes} setChanges={setChanges} /> : null}
@@ -939,9 +949,10 @@ function Unused({ view, changes, setChanges }: { view: UnusedView } & Edit) {
 function ChangesPanel({
   character,
   characterSpec,
+  planSetup,
   changes,
   setChanges,
-}: { character: string | null; characterSpec: string | null } & Edit) {
+}: { character: string | null; characterSpec: string | null; planSetup: PlanSetup } & Edit) {
   const problems = proposalProblems(character, changes);
   const ready = changes.length > 0 && problems.length === 0 && character !== null;
   const text = ready && character ? proposalToml(proposalDocument(character, changes)) : "";
@@ -1023,14 +1034,7 @@ function ChangesPanel({
             <button type="button" className="button" data-testid="proposal-download" onClick={download}>
               Download {file}
             </button>
-            <span className="apply-later">
-              <button type="button" className="button button-ghost" disabled data-testid="apply-on-pc" aria-describedby="apply-on-pc-why">
-                Apply on my PC
-              </button>
-              <span id="apply-on-pc-why" className="small muted">
-                Coming with the companion app: it will apply this for you, after you confirm on your computer.
-              </span>
-            </span>
+            <ApplyOnMyPc key={text} setup={planSetup} plan={proposalPlan(characterSpec, character, changes)} />
           </div>
           {commands ? (
             <>

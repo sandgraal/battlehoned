@@ -4,6 +4,7 @@ install, flavor, account and character. The package docstring has the
 conventions (M16-111)."""
 
 import contextlib
+import contextvars
 import errno
 import functools
 import importlib
@@ -1607,14 +1608,28 @@ bytes it would write (§16.1, "applies the plan that was shown"; M13-74,
 M13-07)."""
 
 
+_CONFIRM_ANSWERS: contextvars.ContextVar[list[bool | None] | None] = contextvars.ContextVar(
+    "_CONFIRM_ANSWERS", default=None
+)
+"""While set, every question `_confirm` asks appends its answer: True for
+yes, False for no, None for no answer (end of input). `sync apply` reads it
+to tell a plan the player declined from one that failed (M26-16)."""
+
+
 def _confirm(question: str, yes: bool) -> None:
     if yes:
         return
+    answered: bool | None
     try:
         agreed = typer.confirm(question, default=False, err=True)
+        answered = agreed
     except typer.Abort:  # end of input: no answer is not a yes
         agreed = False
+        answered = None
         _note("")
+    answers = _CONFIRM_ANSWERS.get()
+    if answers is not None:
+        answers.append(answered)
     if not agreed:
         _note(CONFIRM_DECLINED)
         raise typer.Exit(EXIT_ERROR)

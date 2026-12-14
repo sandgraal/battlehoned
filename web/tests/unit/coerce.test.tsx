@@ -91,6 +91,7 @@ function keybinds(
       synced={{ "binds list": "2026-12-14T12:00:00Z", "binds coach": "2026-12-14T12:00:00Z", "macros list": "2026-12-14T12:00:00Z", "macros check": "2026-12-14T12:00:00Z" }}
       unreadable={[]}
       sheetHref="/c/x/keybinds/sheet"
+      planSetup={{ kind: "off" }}
     />
   );
 }

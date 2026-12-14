@@ -132,9 +132,9 @@ test("bind, unbind and swap build a proposal file to download", async ({ page },
   await expect(page.getByTestId("change")).toHaveCount(4);
   await expect(page.getByTestId("changes-float")).toContainText("4 changes");
 
-  // The site applies nothing: the button says what will.
-  await expect(page.getByTestId("apply-on-pc")).toBeDisabled();
-  await expect(page.locator("#apply-on-pc-why")).toHaveText(/^Coming with the companion app/);
+  // The site applies nothing. Apply on my PC queues a plan, and only for a
+  // signed-in player (M26-16); signed out, the file and the commands remain.
+  await expect(page.getByTestId("apply-on-pc")).toHaveCount(0);
   expect(await page.locator("main").innerText()).not.toMatch(/\bM\d+-\d+\b/);
   await expect(page.getByTestId("command-check")).toHaveText("wowlab char proposal --file Sandgraal-Rizzen-keybinds.toml --character 1/Sandgraal-Rizzen");
 

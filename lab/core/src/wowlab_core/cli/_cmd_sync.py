@@ -4,9 +4,13 @@
 `sync config` names the site, `sync login` trades a one-time invite code for
 this computer's device token and `sync logout` forgets it, `sync scopes`
 opts a character in or out of each scope, `sync log` lists what was sent,
-and `sync pause` and `sync resume` stop and restart sending. The calls are
-Supabase RPC (`redeem_invite`, `sync_ingest`) made by `wowlab_core.sync`
-over https with the site's publishable key; there is no web route between.
+and `sync pause` and `sync resume` stop and restart sending. `sync apply`
+(M26-16) fetches the plans queued on the site with Apply on my PC and applies
+each one only after the player's yes here, through the local apply paths and
+so through `guard`. The calls are Supabase RPC (`redeem_invite`,
+`sync_ingest`, `plans_pending`, `plan_mark`) made by `wowlab_core.sync` over
+https with the site's publishable key; there is no web route between, and
+nothing here listens on a socket.
 
 Nothing goes over the network without a login, a scope and the player's
 yes: the first send, and every `--show`, prints the whole packet and asks.
@@ -37,18 +41,26 @@ from wowlab_core import (
     combatlog,
     dressing,
     gear,
+    guard,
     install,
     labaddon,
     layout,
     region,
+    snapshot,
     sync,
     syncpacket,
+    syncplan,
     worldpvp,
 )
+from wowlab_core.cli._cmd_addons import _addons_set
+from wowlab_core.cli._cmd_binds import ProposalGiven, _apply_proposal
 from wowlab_core.cli._cmd_live import _live_book
 from wowlab_core.cli._cmd_log import _logs_dir
+from wowlab_core.cli._cmd_profile import profile_apply
 from wowlab_core.cli._cmd_recap import _recap_found
 from wowlab_core.cli._common import (
+    _CONFIRM_ANSWERS,
+    EXIT_REFUSED,
     EXIT_USAGE,
     AccountOpt,
     CharacterOpt,
@@ -56,12 +68,14 @@ from wowlab_core.cli._common import (
     FlavorOpt,
     JsonOpt,
     RootOpt,
+    _client_running,
     _confirm,
     _emit,
     _handled,
     _is_lab_file,
     _lab_char_file,
     _listed,
+    _note,
     _open,
     _Out,
     _say,
@@ -925,4 +939,177 @@ def _sync_send(
                 "notes": notes,
             }
         )
+    )
+
+
+# ─── applying the site's plans (M26-16) ──────────────────────────────────────
+
+_PlanOutcome = Literal["applied", "declined", "waiting"]
+
+_PLAN_RUNNING = (
+    "the game is running, so no plan was fetched or applied: plans are applied only with "
+    "the game closed. Close it and run `wowlab sync apply` again"
+)
+_PLAN_WAITING = (
+    "  Not applied, and left waiting on the site: it can be applied again until it expires."
+)
+
+
+def _local_time_of(when: datetime) -> str:
+    return when.astimezone().strftime("%Y-%m-%d %H:%M %Z").strip()
+
+
+def _run_plan(
+    plan: syncplan.Plan, *, account: str | None, root: Path | None, flavor: str | None
+) -> None:
+    """Hand the plan to the apply path its kind has: each one shows the whole
+    change, asks (default no) and writes through `guard`, with a snapshot
+    first and `wowlab undo`. `--yes` is never given."""
+    body = plan.body
+    if isinstance(body, syncplan.ProposalPlan):
+        _apply_proposal(
+            "sync apply",
+            ProposalGiven(syncplan.proposal_toml(body), None),
+            account=account,
+            character=body.character,
+            yes=False,
+            expect=None,
+            root=root,
+            flavor=flavor,
+            json_out=False,
+            notes_out=False,
+        )
+    elif isinstance(body, syncplan.AddonsPlan):
+        _addons_set(
+            body.state, body.addon, body.character, None, account, False, root, flavor, False
+        )
+    else:
+        profile_apply(
+            body.profile,
+            dry_run=False,
+            yes=False,
+            root=root,
+            into_flavor=None,
+            map_account=None,
+            json_out=False,
+        )
+
+
+def _journal_length(store: snapshot.SnapshotStore) -> int | None:
+    try:
+        return len(guard.history(store=store.path))
+    except guard.GuardError:
+        return None
+
+
+def _apply_plan(
+    plan: syncplan.Plan,
+    store: snapshot.SnapshotStore,
+    *,
+    account: str | None,
+    root: Path | None,
+    flavor: str | None,
+) -> _PlanOutcome:
+    """Apply one plan through its apply path and say what came of it:
+    `applied` when it wrote (or the files already said what it asks),
+    `declined` when the player said no, `waiting` when it failed or the
+    question had no answer (end of input)."""
+    answers: list[bool | None] = []
+    before = _journal_length(store)
+    reset = _CONFIRM_ANSWERS.set(answers)
+    failed = False
+    try:
+        _handled(_run_plan)(plan, account=account, root=root, flavor=flavor)
+    except typer.Exit:
+        failed = True
+    finally:
+        _CONFIRM_ANSWERS.reset(reset)
+    after = _journal_length(store)
+    if before is not None and after is not None and after > before:
+        return "applied"
+    if answers and answers[-1] is False:
+        return "declined"
+    if not failed and (not answers or answers[-1] is True):
+        return "applied"
+    return "waiting"
+
+
+def _mark(site: sync.Site, token: sync.DeviceToken, plan_id: str, outcome: _PlanOutcome) -> None:
+    if outcome == "waiting":
+        return
+    try:
+        sync.mark_plan(site, token, plan_id, outcome)
+    except sync.SyncError as exc:
+        _note("The site was not told the plan was {}: {}", outcome, str(exc))
+
+
+@sync_app.command("apply", short_help="Apply the plans queued on the site (asks for each).")
+@_handled
+def sync_apply(
+    account: AccountOpt = None,
+    root: RootOpt = None,
+    flavor: FlavorOpt = None,
+) -> None:
+    """Fetch the plans you queued on the site with Apply on my PC, and
+    apply each one only if you say yes here. Asks the site with one outgoing
+    request; nothing on this computer listens for the site.
+
+    Each plan shows its whole change first, as the local command for it
+    does (`binds coach --apply` for key bindings and macros, `addons
+    enable|disable`, `profile apply`), and asks; the answer is no unless you
+    type yes, and there is no --yes. It writes through the write gate: the
+    game must be closed (with it running, nothing is fetched), a snapshot is
+    taken first, and `wowlab undo` reverses it. A plan past its 24 hours, or
+    one wowlab cannot read, is refused. The site is then told each plan was
+    applied or declined; a plan that failed stays waiting there until it
+    expires."""
+    site = _site_or_raise()
+    token = sync.read_device()
+    if token is None:
+        raise sync.SyncNotLoggedInError(
+            "this computer is not logged in, so no plan was fetched; log in with "
+            "`wowlab sync login`"
+        )
+    inst, chosen, _ = _open(root, flavor)
+    if _client_running(inst, chosen) is True:
+        raise CliError(_PLAN_RUNNING, EXIT_REFUSED)
+    entries = sync.pending_plans(site, token)[: syncplan.MAX_PLANS]
+    if not entries:
+        _say(f"No plans are waiting on {site.host}.")
+        return
+    store = snapshot.SnapshotStore()
+    counts: dict[str, int] = {"applied": 0, "declined": 0, "waiting": 0, "refused": 0}
+    total = len(entries)
+    for number, entry in enumerate(entries, 1):
+        plan_id = syncplan.plan_id_of(entry)
+        _say("")
+        try:
+            plan = syncplan.parse_plan(entry)
+        except syncplan.PlanError as exc:
+            _say(f"Plan {number} of {total}: refused, because {exc}. Nothing of it was applied.")
+            counts["refused"] += 1
+            if plan_id is not None:
+                _mark(site, token, plan_id, "declined")
+            continue
+        _say(
+            f"Plan {number} of {total}, queued on {site.host} at "
+            f"{_local_time_of(plan.created_at)}: {syncplan.summary(plan)}."
+        )
+        if syncplan.expired(plan):
+            _say(
+                f"  Refused: it expired at {_local_time_of(plan.expires_at)}, so nothing of it "
+                "was applied. Queue it again on the site to apply it."
+            )
+            counts["refused"] += 1
+            continue
+        _say("  Nothing changes unless you say yes below.")
+        outcome = _apply_plan(plan, store, account=account, root=root, flavor=flavor)
+        counts[outcome] += 1
+        if outcome == "waiting":
+            _say(_PLAN_WAITING)
+        _mark(site, token, plan.id, outcome)
+    _say("")
+    _say(
+        f"Plans: {counts['applied']} applied, {counts['declined']} declined, "
+        f"{counts['waiting']} left waiting, {counts['refused']} refused."
     )

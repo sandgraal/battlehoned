@@ -10,6 +10,7 @@
  * run on the player's own computer.
  */
 
+import { addonsPlan, type Plan } from "./plans";
 import type {
   CheckedAddon,
   CrashFile,
@@ -178,6 +179,8 @@ export interface CommandAction extends LocalCommand {
   label: string;
   /** What to know before running it. */
   note?: string;
+  /** The same change as a plan for Apply on my PC (M26-16), when one can carry it. */
+  plan?: Plan | null;
 }
 
 /** `--name=value`, one word. */
@@ -604,6 +607,8 @@ function characterActions(addon: CheckedAddon, ctx: Context): CommandAction[] {
         label: `${on ? "Turn off" : "Turn on"} for ${visible(who)}`,
         ...localCommand("addons", on ? "disable" : "enable", ...options, "--", name),
         note: "Changes that character's AddOns.txt, as the character screen's AddOns list does. The game must be closed; wowlab undo puts the old file back.",
+        // A plan names no account: with several, the command (which does) is the way.
+        plan: ctx.severalAccounts ? null : addonsPlan(who, name, on ? "disabled" : "enabled"),
       },
     ];
   });

@@ -613,3 +613,11 @@ main.wrap {
 .live-reconnecting {
   color: var(--provisional);
 }
+
+/* Apply on my PC (M26-16): the button and what came of the press. */
+.apply-on-pc {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 36rem;
+}
