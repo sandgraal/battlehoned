@@ -658,6 +658,7 @@ _PART_NAMES = (
     "_cmd_mcp",
     "_cmd_state",
     "_cmd_ui",
+    "_cmd_recap",
 )
 # The modules to import before a root command or group is looked up (M15-22):
 # every module that registers that command, or a command of that group.
@@ -701,6 +702,7 @@ _COMMAND_MODULES: dict[str, tuple[str, ...]] = {
     "crew": ("_cmd_crew", "_cmd_crewsend"),
     "lookup": ("_cmd_lookup",),
     "live": ("_cmd_live",),
+    "recap": ("_cmd_recap",),
     "spy": ("_cmd_spy",),
     "blizzard": ("_cmd_blizzard",),
     "art": ("_cmd_art",),
