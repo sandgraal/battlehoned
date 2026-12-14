@@ -1152,6 +1152,10 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
   - The privacy rules of decision 7 are unchanged.
 - **New sync scope:** `reports`, for the private report sync (M26-11).
 
+**Amendment (2026-12-14, owner decision in session: "Pull plans, keep assets"; Accepted 2026-12-14; the status edit was made by the conductor on the owner's explicit instruction):**
+- **Decision 9 is widened: the companion pulls plans.** A signed-in player may press **Apply on my PC** on the site, which queues the plan (a bind layout, a macro edit, an addon set, a profile, a proposal file) in their own account. The companion and the CLI (`wowlab sync apply`) fetch pending plans with an outgoing request only. Each plan is shown on the player's machine and needs the player's confirmation there, with the client closed, before the local tool applies it through `guard`, with a snapshot first and undo (L2). Nothing on the player's machine listens for the site, and a plan never applies without that local confirmation. Plans expire after 24 hours and are private to their owner under RLS.
+- **Decision 12's asset rule is kept:** extracted game assets are never served from the site.
+
 ---
 
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`

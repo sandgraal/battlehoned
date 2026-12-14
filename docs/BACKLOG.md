@@ -5734,3 +5734,14 @@ Each panel says when its report was synced. Built on fixture reports produced by
 - snapshots and backups (`snap list`) as a read-only list.
 
 **Acceptance:** Playwright on fixtures.
+
+## [ ] M26-16 — Apply on my PC: the plan queue
+**Size:** M · **Depends on:** M26-07, M26-13 · **ADR:** 0050 (amendment of 2026-12-14, "Pull plans")
+
+**The site side:** an **Apply on my PC** button on every editing view (keybinds, macros, addons, profiles) queues the plan in a `plans` table. The table is private to the owner under RLS, and plans expire after 24 hours.
+
+**The companion and CLI side:** `wowlab sync apply` fetches pending plans with an outgoing request only. For each plan it shows the full change and asks for confirmation, refusing while the client runs. It applies through the existing proposal or apply paths, which go through `guard` with a snapshot and undo, then marks the plan applied or declined.
+
+**Acceptance:**
+- **Tests:** no listening socket; nothing applied without local confirmation; an expired plan refused; another player's plan unreadable (RLS test); `wowlab undo` reverses an applied plan.
+- **Review:** reviewed also by `security-reviewer`.
