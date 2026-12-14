@@ -13,6 +13,7 @@ import { REPORT_SCHEMA_VERSIONS } from "@/generated/reports";
 import {
   backupsView,
   driftLine,
+  foldName,
   formatBytes,
   marketView,
   metricShown,
@@ -142,6 +143,32 @@ describe("trendsView", () => {
     expect(sessionValue(n, "uptime", null)).toBeNull();
     expect(sessionValue("x", "dps", null)).toBeNull();
     expect(metricShown("share", 0.6049)).toBe("60%");
+  });
+
+  it("matches a goal's spell without regard to case, as practice-trends grades it", () => {
+    const n = {
+      spells: [{ name: "Shoot", value: 4 }],
+      cooldowns: [{ name: "Death Coil", value: 0.5 }],
+      debuffs: [{ name: "Corruption", value: 0.38 }],
+      buffs: [{ name: "Demon Armor", value: 0.54 }],
+    };
+    expect(sessionValue(n, "casts", "shoot")).toBe(4);
+    expect(sessionValue(n, "casts", "SHOOT")).toBe(4);
+    expect(sessionValue(n, "cooldown-use", "death coil")).toBe(0.5);
+    expect(sessionValue(n, "uptime", "corruption")).toBe(0.38);
+    expect(sessionValue(n, "uptime", "DEMON ARMOR")).toBe(0.54);
+    expect(foldName("Straße")).toBe(foldName("STRASSE"));
+    // Shown as typed, graded on the newest session's goal of either case.
+    const b = body("log practice-trends", trendsRow);
+    const goal = { metric: "casts" as const, spell: "shoot", target: 1, set_at: "2026-12-14T00:00:00Z" };
+    const goals = [goal];
+    const rows = b.rows.map((r) => ({
+      ...r,
+      grades: [{ goal: { ...goal, spell: "Shoot" }, direction: "at_least" as const, value: 4, met: true, source: null, words: "w" }],
+    }));
+    const v = trendsView({ ...b, goals, goal_words: ["Casts of shoot"], rows });
+    expect(v.charts[0]?.title).toContain(": shoot");
+    expect(v.goals[0]?.latest).toBe(true);
     expect(metricShown("rate", null)).toBe("not in this session");
   });
 });

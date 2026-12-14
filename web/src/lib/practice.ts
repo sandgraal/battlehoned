@@ -51,8 +51,23 @@ export function metricShown(kind: MetricKind, value: number | null): string {
   return String(Math.round(value * 10) / 10);
 }
 
+/**
+ * A spell name folded for comparison, as `practicestore` compares with
+ * Python's `casefold()` and the local page ignores case: upper then lower
+ * case, locale-independent, so "ß" matches "SS" and a final "ς" matches "σ".
+ * The name is still shown as typed.
+ */
+export function foldName(text: string): string {
+  return text.toLocaleUpperCase("und").toLocaleLowerCase("und");
+}
+
+function sameSpell(a: string | null, b: string | null): boolean {
+  return a === null || b === null ? a === b : foldName(a) === foldName(b);
+}
+
 function named(list: unknown, spell: string): number | null {
-  for (const n of recs(list)) if (n.name === spell) return num(n.value);
+  const key = foldName(spell);
+  for (const n of recs(list)) if (typeof n.name === "string" && foldName(n.name) === key) return num(n.value);
   return null;
 }
 
@@ -164,7 +179,7 @@ export function trendsView(report: PracticeTrendsReport): TrendsView {
     const metric = str(g.metric);
     if (!metric) continue;
     const spell = str(g.spell);
-    if (wanted.some((w) => w.metric === metric && w.spell === spell)) continue;
+    if (wanted.some((w) => w.metric === metric && sameSpell(w.spell, spell))) continue;
     wanted.push({ metric, spell, target: num(g.target) });
   }
   for (const metric of DEFAULT_METRICS) {
@@ -202,7 +217,7 @@ export function trendsView(report: PracticeTrendsReport): TrendsView {
   const goalViews: GoalView[] = goals.map((g, i) => {
     const grade = newestGrades.find((x) => {
       const gg = rec(x.goal);
-      return gg.metric === g.metric && (gg.spell ?? null) === (g.spell ?? null);
+      return gg.metric === g.metric && sameSpell(str(gg.spell), str(g.spell));
     });
     const met = grade ? grade.met : null;
     return {
