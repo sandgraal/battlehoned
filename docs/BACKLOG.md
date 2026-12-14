@@ -5924,3 +5924,61 @@ Each panel says when its report was synced. Built on fixture reports produced by
 **What:** record the full Item, ItemSparse, ItemXBonusTree, ItemBonusTreeNode and Faction tables for the current build from wago.tools, once, by hand. Give each a provenance row, and keep the files out of the web bundle. Then widen `gen_web_twink.py`'s sources to every class, race and weight set the local `char twink` supports, keyed by build (L5). Keep the table server-only and its size reasonable, or split it per bracket.
 
 **Acceptance:** `--check` passes; parity with `char twink` on a sample of classes; the page covers every class.
+
+## [ ] M26-32 — Measure and fix the slowest tests
+**Size:** M · **Depends on:** — · **Sources:** ADR-0052 decision 4
+
+**Why:** the full Python suite takes about 80 minutes in CI, and a handful of tests usually account for most of that.
+
+**What:**
+- Read one CI run's timings for "Lint, typecheck, tests" (add `--durations=50` to the CI pytest calls for this, and keep it if it is cheap).
+- Rank the slowest tests and fixtures, and the per-area totals.
+- For each heavy test, make it faster without weakening what it grades: a shared fixture, a smaller constructed input where the test is a boundary test (L8), or fewer redundant parametrize cases.
+  - If it cannot be made faster, mark it `serial` or flag it for M26-34's area filter.
+- Load-bearing graders (`luadata.py`, `guard.py`, `proposal.py`) are not edited here. List them for a `[TEST]` ticket instead (ADR-0013).
+
+**Acceptance:**
+- the report has a before/after table of the 20 slowest tests and the suite's wall time in CI;
+- no test is deleted or weakened without a line in the report saying why it still grades the same thing;
+- CI is green.
+
+## [ ] M26-33 — No Python suite for pull requests without a Python surface
+**Size:** S · **Depends on:** — · **Sources:** ADR-0052 decision 1, PR #902
+
+**Why:** a harness, docs or `web/` pull request waits about 80 minutes on Python tests that cannot see its change.
+
+**What:** in `.github/workflows/ci.yml`, beside `docs_only`, add an output for "no Python surface". ADR-0052 decision 1 defines it: no change under `lab/`, `scripts/`, `tests/`, `pyproject.toml`, `uv.lock`, the Makefile or `.github/`, and no doc a test reads.
+- When it is true, the "Lint, typecheck, tests" job runs only `make lint` and the narrow test set. It reports a genuine SUCCESS under the same name, never skipped.
+- The narrow test set is every test that reads a path outside the Python surface:
+  - `tests/repo`, `tests/harness`, `tests/scripts` and `tests/web`, with the Postgres service the migration test needs;
+  - any test elsewhere found by grep to read `web/`, `.claude/`, `AGENTS.md` or `CLAUDE.md`, for example `lab/core/tests/test_sync*.py`, `test_filemap.py` and `test_ui_parity.py`.
+
+  Keep the list in one place, and pin it with a test that fails when a test outside it starts reading those paths, like `tests/repo/test_doc_tests_filter.py`.
+- A failure of the filter runs the full suite (`!cancelled()`, as today).
+- A push to `main` always takes the full path.
+- Pin the paths and the push rule with a test under `tests/repo/`, like `test_push_runs_everything.py`.
+
+**Acceptance:**
+- the tests pin the filter and the narrow set;
+- a harness-only PR and a `web/`-only PR each show the narrow job green in minutes, and a `lab/` PR still runs everything (links to all three runs);
+- the shepherd's CI wait (`scripts/wait_checks.py`, from #902) exits 0 on the narrow run;
+- reviewed by `security-reviewer` (`.github/`).
+
+## [ ] M26-34 — Pull requests run the core plus the areas they touch
+**Size:** M · **Depends on:** M26-33, M26-32 · **Sources:** ADR-0052 decisions 2 and 3
+
+**Why:** frozen and dropped areas (ADR-0050) and 423 review probes run on every code pull request, though most pull requests cannot affect them.
+
+**What:**
+- Mark the tests of each frozen or dropped area, and the review probes, so that a pull request runs them only when a path they grade changes. Follow the `addon_probes` pattern in `ci.yml` and `conftest.py`.
+  - Frozen or dropped areas: the 3D viewer and asset pipeline, looks, art, market, sv merge, the talent planner, simc, and `wowlab ui`.
+  - Keep the area-to-paths map in one place, pinned by a test as `tests/repo/test_addon_mutation_marking.py` pins the addon list.
+- The core always runs: `guard`, `luadata`, `proposal`, the format parsers and round-trip tests, the L1 read sweeps, and the companion and sync code.
+- Pushes to `main` and `nightly.yml` keep the full suite, probes included.
+- A filter failure runs everything.
+
+**Acceptance:**
+- the map test passes;
+- a PR touching only one active area runs the core plus that area, with the wall time in the report against M26-32's figure;
+- a push to `main` runs everything (link the run);
+- reviewed by `security-reviewer`.
