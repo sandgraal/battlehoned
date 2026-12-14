@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { LookupResultView } from "@/components/readiness/Lookup";
 import { lookupView } from "@/lib/blizzard";
+import { lookupReadiness, parseBracket } from "@/lib/lookupReadiness";
 
 import equipment from "../../../../fixtures/blizzard/equipment.json";
 import media from "../../../../fixtures/blizzard/character-media.json";
@@ -21,7 +22,12 @@ const EXAMPLE_FETCHED_AT = "2026-12-14T12:00:00.000Z";
  * fixtures/blizzard/ through the same mapper as a live lookup, so a visitor
  * can see it before the site's API client exists. It asks Blizzard nothing.
  */
-export default function LookupExamplePage() {
+interface Props {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export default async function LookupExamplePage({ searchParams }: Props) {
+  const sp = await searchParams;
   const read = lookupView(
     { region: "us", first: "Sandgraal", second: "Rizzen" },
     { profile, equipment, media },
@@ -40,7 +46,12 @@ export default function LookupExamplePage() {
         documents, to show what a lookup looks like. Fields the API leaves out are shown as
         missing, as a real lookup shows them.
       </p>
-      <LookupResultView view={view} cached={false} />
+      <LookupResultView
+        view={view}
+        cached={false}
+        readiness={lookupReadiness(view, parseBracket(typeof sp.bracket === "string" ? sp.bracket : undefined))}
+        bracketHref={(b) => `/lookup/example?bracket=${b}`}
+      />
     </div>
   );
 }
