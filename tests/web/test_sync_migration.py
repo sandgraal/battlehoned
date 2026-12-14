@@ -877,3 +877,47 @@ def test_constructed_snapshot_is_rebuilt_from_typed_fields(
         f" where name = '{name}';"
     )
     assert "check" in error.lower()
+
+
+# ---------------------------------------------------------------------------
+# The live push's publication (M26-08)
+# ---------------------------------------------------------------------------
+
+REALTIME = next(m for m in MIGRATIONS if m.name.endswith("_realtime_matches.sql"))
+
+
+def test_matches_keeps_the_default_replica_identity(pg: Postgres) -> None:
+    # Realtime applies no RLS to a DELETE and sends every subscriber the old
+    # row's replica identity. With the default identity that is the primary
+    # key only; FULL would send the whole deleted row, private summary
+    # included, to every signed-in subscriber.
+    assert (
+        pg.value("select relreplident from pg_class where oid = 'public.matches'::regclass;") == "d"
+    )
+    # ...and no migration sets it (comments, which name it as a warning, aside).
+    for migration in MIGRATIONS:
+        code = "\n".join(
+            line.split("--", 1)[0] for line in migration.read_text(encoding="utf-8").splitlines()
+        )
+        assert "replica identity full" not in " ".join(code.lower().split()), migration.name
+
+
+def test_realtime_migration_publishes_matches_only(pg: Postgres) -> None:
+    # The plain Postgres here has no supabase_realtime publication, so the
+    # migration added nothing; with one (as on Supabase) it adds matches, once,
+    # and nothing else.
+    assert (
+        pg.value("select count(*) from pg_publication where pubname = 'supabase_realtime';") == "0"
+    )
+    sql = REALTIME.read_text(encoding="utf-8")
+    try:
+        pg.run("create publication supabase_realtime;")
+        pg.run(sql)
+        pg.run(sql)
+        tables = pg.value(
+            "select schemaname || '.' || tablename from pg_publication_tables"
+            " where pubname = 'supabase_realtime' order by 1;"
+        )
+        assert tables.splitlines() == ["public.matches"]
+    finally:
+        pg.run("drop publication if exists supabase_realtime;")
