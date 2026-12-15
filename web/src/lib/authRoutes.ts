@@ -183,6 +183,18 @@ export async function handleDeleteAccount(request: Request, deps: AuthRouteDeps 
   const access = cookieValue(request.headers.get("cookie"), ACCESS_COOKIE);
   const userId = access ? await own.store.userOf(access) : null;
   if (userId === null) return json(401, { error: "signed-out" });
+  // The pictures go first, through the Storage API, for the id of the
+  // verified session. When they cannot be removed the account is kept and the
+  // player is told to retry. The alternative, deleting anyway and leaving the
+  // files to the daily art_orphans() sweep, was not taken: this way nothing is
+  // half-done and the player retries now instead of waiting for the sweep. The
+  // cost: a lasting Storage outage blocks deletion until it recovers (M27-31;
+  // the owner may overrule).
+  try {
+    await own.store.removeArt(userId);
+  } catch {
+    return json(502, { error: "art-kept" });
+  }
   try {
     await own.store.deleteAccount(userId);
   } catch {
@@ -319,19 +331,37 @@ export async function handleRecent(request: Request, deps: PlayerRouteDeps<Recen
  * `vercel.json`. Vercel sends `Authorization: Bearer $CRON_SECRET`; with no
  * secret set, nothing is ever allowed.
  */
-export async function handlePurge(request: Request, deps: AuthRouteDeps = {}): Promise<Response> {
-  const env = deps.env ?? process.env;
+function cronAllowed(request: Request, env: Record<string, string | undefined>): boolean {
   const secret = env.CRON_SECRET?.trim() ?? "";
   const given = request.headers.get("authorization") ?? "";
   const want = Buffer.from(`Bearer ${secret}`);
   const got = Buffer.from(given);
-  if (secret.length < 16 || got.length !== want.length || !timingSafeEqual(got, want)) {
-    return json(401, { error: "unauthorized" });
-  }
+  return secret.length >= 16 && got.length === want.length && timingSafeEqual(got, want);
+}
+
+export async function handlePurge(request: Request, deps: AuthRouteDeps = {}): Promise<Response> {
+  const env = deps.env ?? process.env;
+  if (!cronAllowed(request, env)) return json(401, { error: "unauthorized" });
   const store = deps.store === undefined ? playerStore(env) : deps.store;
   if (!store) return json(503, { error: "not-configured" });
   try {
     return json(200, { purged: await store.purge() });
+  } catch {
+    return json(502, { error: "unavailable" });
+  }
+}
+
+/**
+ * The daily sweep of `player-art` files whose account is gone (M27-31): what
+ * `removeArt` missed. Same cron secret as the 30-day purge.
+ */
+export async function handlePurgeArt(request: Request, deps: AuthRouteDeps = {}): Promise<Response> {
+  const env = deps.env ?? process.env;
+  if (!cronAllowed(request, env)) return json(401, { error: "unauthorized" });
+  const store = deps.store === undefined ? playerStore(env) : deps.store;
+  if (!store) return json(503, { error: "not-configured" });
+  try {
+    return json(200, { removed: await store.sweepArt() });
   } catch {
     return json(502, { error: "unavailable" });
   }

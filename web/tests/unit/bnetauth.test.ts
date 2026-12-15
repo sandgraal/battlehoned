@@ -6,7 +6,7 @@ import empty from "../../fixtures/blizzard/user-wow-empty.json";
 import userWow from "../../fixtures/blizzard/user-wow.json";
 import userinfo from "../../fixtures/blizzard/userinfo.json";
 import token from "../../fixtures/blizzard/token.json";
-import { handleCallback, handleDeleteAccount, handlePurge, handleSignOut, handleStart, ACCESS_COOKIE } from "@/lib/authRoutes";
+import { handleCallback, handleDeleteAccount, handlePurge, handlePurgeArt, handleSignOut, handleStart, ACCESS_COOKIE } from "@/lib/authRoutes";
 import {
   accountEmail,
   pepper,
@@ -52,6 +52,8 @@ interface Calls {
   emails: string[];
   claimed: { userId: string; chars: ClaimedCharacter[] }[];
   deleted: string[];
+  art: string[];
+  sweeps: number;
   revoked: string[];
   purges: number;
 }
@@ -76,6 +78,14 @@ function store(calls: Calls): PlayerStore {
       calls.purges += 1;
       return Promise.resolve(3);
     },
+    removeArt(id) {
+      calls.art.push(id);
+      return Promise.resolve();
+    },
+    sweepArt() {
+      calls.sweeps += 1;
+      return Promise.resolve(2);
+    },
     deleteAccount(id) {
       calls.deleted.push(id);
       return Promise.resolve();
@@ -90,7 +100,7 @@ function store(calls: Calls): PlayerStore {
   };
 }
 
-const calls = (): Calls => ({ emails: [], claimed: [], deleted: [], revoked: [], purges: 0 });
+const calls = (): Calls => ({ emails: [], claimed: [], deleted: [], art: [], sweeps: 0, revoked: [], purges: 0 });
 
 function startThenCookie(): { state: string; cookie: string; location: URL } {
   const res = handleStart(new Request("https://site.example/api/auth/bnet/start"), {
@@ -396,12 +406,49 @@ describe("delete account (unlink)", () => {
     expect(res.headers.getSetCookie().join("\n")).toMatch(/wl_access=; .*Max-Age=0/);
   });
 
+  it("removes the art files first, for the session's own id, never one from the request", async () => {
+    const c = calls();
+    const order: string[] = [];
+    const st = store(c);
+    const res = await handleDeleteAccount(
+      new Request("https://site.example/api/account/delete?player=victim", {
+        method: "POST",
+        headers: { origin: "https://site.example", cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` },
+        body: JSON.stringify({ userId: "victim" }),
+      }),
+      {
+        env: ENV,
+        store: {
+          ...st,
+          removeArt: (id) => (order.push("art"), st.removeArt(id)),
+          deleteAccount: (id) => (order.push("account"), st.deleteAccount(id)),
+        },
+      },
+    );
+    expect(res.status).toBe(200);
+    expect(order).toEqual(["art", "account"]);
+    expect(c.art).toEqual(["user-1"]);
+  });
+
+  it("keeps the account and says so when the art files cannot be removed", async () => {
+    const c = calls();
+    const res = await handleDeleteAccount(req({ origin: "https://site.example", cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` }), {
+      env: ENV,
+      store: { ...store(c), removeArt: () => Promise.reject(new Error("art remove")) },
+    });
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: "art-kept" });
+    expect(c.deleted).toEqual([]);
+    expect(res.headers.getSetCookie()).toEqual([]);
+  });
+
   it("refuses a foreign origin, a missing origin and a signed-out caller", async () => {
     const c = calls();
     expect((await handleDeleteAccount(req({ origin: "https://evil.example", cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` }), { env: ENV, store: store(c) })).status).toBe(403);
     expect((await handleDeleteAccount(req({ cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` }), { env: ENV, store: store(c) })).status).toBe(403);
     expect((await handleDeleteAccount(req({ origin: "https://site.example", cookie: `${ACCESS_COOKIE}=nope` }), { env: ENV, store: store(c) })).status).toBe(401);
     expect(c.deleted).toEqual([]);
+    expect(c.art).toEqual([]);
   });
 });
 
@@ -487,5 +534,33 @@ describe("30-day purge route", () => {
     }
     expect((await handlePurge(get("Bearer "), { env: ENV, store: store(c) })).status).toBe(401);
     expect(c.purges).toBe(1);
+  });
+});
+
+describe("art sweep route", () => {
+  const get = (auth?: string) =>
+    new Request("https://site.example/api/cron/purge-art", { headers: auth ? { authorization: auth } : {} });
+  const env = { ...ENV, CRON_SECRET: "constructed-cron-secret-1" };
+
+  it("sweeps only for the cron secret", async () => {
+    const c = calls();
+    const ok = await handlePurgeArt(get("Bearer constructed-cron-secret-1"), { env, store: store(c) });
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ removed: 2 });
+    for (const bad of [undefined, "Bearer wrong"]) {
+      expect((await handlePurgeArt(get(bad), { env, store: store(c) })).status).toBe(401);
+    }
+    expect((await handlePurgeArt(get("Bearer "), { env: ENV, store: store(c) })).status).toBe(401);
+    expect(c.sweeps).toBe(1);
+  });
+
+  it("reports unavailable without leaking the cause", async () => {
+    const c = calls();
+    const res = await handlePurgeArt(get("Bearer constructed-cron-secret-1"), {
+      env,
+      store: { ...store(c), sweepArt: () => Promise.reject(new Error("SECRET-DETAIL")) },
+    });
+    expect(res.status).toBe(502);
+    expect(await res.text()).not.toContain("SECRET");
   });
 });

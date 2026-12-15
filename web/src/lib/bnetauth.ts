@@ -346,6 +346,10 @@ export interface PlayerStore {
   hasListing(accessToken: string): Promise<boolean>;
   /** Drop listings older than 30 days and un-claim what they marked (Blizzard's terms). */
   purge(): Promise<number>;
+  /** Remove the player's `player-art` files through the Storage API (M27-31); throws on a list or remove error, and leaves what the API will not remove to the daily sweep. */
+  removeArt(userId: string): Promise<void>;
+  /** Remove the files of accounts already gone (`art_orphans()`); how many. */
+  sweepArt(): Promise<number>;
   /** Delete the account; every table cascades from it. */
   deleteAccount(userId: string): Promise<void>;
   /** Revoke the session this access token belongs to. */
