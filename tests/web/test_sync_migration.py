@@ -336,7 +336,7 @@ def test_every_public_table_has_row_level_security(pg: Postgres) -> None:
         " where n.nspname = 'public' and c.relkind = 'r' order by relname;"
     ).splitlines()
     # plans (M26-16) has its own tests in test_plans_migration.py.
-    assert sorted(rows) == sorted(f"{table}:true" for table in (*TABLES, "plans"))
+    assert sorted(rows) == sorted(f"{table}:true" for table in (*TABLES, "plans", "sync_rates"))
 
 
 def test_token_and_code_are_stored_only_as_hashes(pg: Postgres, world: dict[str, Any]) -> None:
@@ -1930,3 +1930,93 @@ def test_the_bounds_migration_repeats_the_table_checks() -> None:
     init = next(m for m in MIGRATIONS if m.name.endswith("_init.sql")).read_text(encoding="utf-8")
     names = re.search(r"map_name text not null check \(map_name ~ ('.*')\),", init)
     assert names is not None and f"(item ->> 'map_name') ~ {names.group(1)}\n" in text
+
+
+# characters_public_text (M26-09, 20261214190000_battlenet_claims.sql), which the
+# hosted database has and this branch may not: the same pattern, copied.
+PUBLIC_TEXT = (
+    r"'^[^\x01-\x1f\x7f-\x9f\u2028\u2029\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]{1,64}$'"
+)
+# Each end of every range the pattern refuses (U+0000 cannot be in jsonb).
+REFUSED_POINTS = (
+    *(0x01, 0x1F, 0x7F, 0x9F, 0x2028, 0x2029, 0x200B, 0x200F),
+    *(0x202A, 0x202E, 0x2066, 0x2069, 0xFEFF),
+)
+
+
+def test_the_character_check_repeats_the_public_text_pattern() -> None:
+    text = BOUNDS_MIGRATION.read_text(encoding="utf-8")
+    for field in ("name", "realm"):
+        assert f"(v ->> '{field}') ~ {PUBLIC_TEXT}" in text
+    for migration in MIGRATIONS:
+        other = migration.read_text(encoding="utf-8")
+        if "add constraint characters_public_text" in other:
+            for field in ("name", "realm"):
+                assert f"{field} ~ {PUBLIC_TEXT}" in other
+
+
+@pytest.mark.parametrize("field", ["name", "realm"])
+def test_the_character_check_refuses_what_public_text_refuses(pg: Postgres, field: str) -> None:
+    def valid(value: str) -> str:
+        ref = {"name": "Constructed", "realm": "Constructed Realm", "region": "us"} | {field: value}
+        return pg.value(f"select public._valid_character_ref({_q(json.dumps(ref))}::jsonb);")
+
+    for point in REFUSED_POINTS:
+        assert valid(f"Constructed{chr(point)}x") == "f", hex(point)
+    assert valid("x" * 64) == "t"
+    assert valid("x" * 65) == "f"
+    assert valid("") == "f"
+    # Digits, spaces, punctuation and non-ASCII letters stay allowed.
+    assert valid("Area 52-é'") == "t"
+
+
+@pytest.mark.parametrize("field", ["name", "realm"])
+def test_an_unprintable_last_character_is_refused_before_any_write(
+    pg: Postgres, write_probe: Any, field: str
+) -> None:
+    _, token = _fresh_player(pg)
+    packet = _backlog("Constructedzerowidth")
+    ref = packet["items"][0]["character"] | {field: "Constructed\u200bx"}
+    packet["items"].append(_bad_match(packet, character=ref))
+    assert "character is malformed" in _send(pg, token, packet, ok=False)
+    assert write_probe() == 0
+
+
+@pytest.mark.parametrize("function", ["sync_ingest", "sync_reports"])
+def test_a_new_device_does_not_reset_the_players_rate(pg: Postgres, function: str) -> None:
+    player, token = _fresh_player(pg)
+    me = CharacterRef(name="Constructedchurn", realm="Constructed Realm", region="us")
+    if function == "sync_ingest":
+        packet = constructed_packet(
+            me, status="final", opponent="Constructedfoei", killer="Constructedki"
+        )
+    else:
+        packet = reports_packet(constructed_report(me))
+
+    def call(device_token: str) -> str:
+        return f"select public.{function}({_q(device_token)}, {_q(packet)}::jsonb);"
+
+    pg.run(call(token), role="anon")
+    assert pg.value(f"select calls from public.sync_rates where player_id = '{player}';") == "1"
+    pg.run(f"update public.sync_rates set calls = 239 where player_id = '{player}';")
+    pg.run(call(token), role="anon")  # the 240th
+    pg.run("delete from public.devices;", role="authenticated", uid=player)
+    fresh = _login(pg, player)
+    assert "this account syncs too often" in pg.fails(call(fresh), role="anon")
+    # Nor does deleting all the player's data, and the count is out of reach.
+    pg.run("delete from public.players;", role="authenticated", uid=player)
+    again = _login(pg, player)
+    assert "this account syncs too often" in pg.fails(call(again), role="anon")
+    for sql in (
+        "select calls from public.sync_rates;",
+        "delete from public.sync_rates;",
+        "update public.sync_rates set calls = 0;",
+    ):
+        assert "permission denied" in pg.fails(sql, role="authenticated", uid=player)
+    # The next window takes calls again.
+    pg.run(
+        "update public.sync_rates set window_start = now() - interval '11 minutes'"
+        f" where player_id = '{player}';"
+    )
+    pg.run(call(again), role="anon")
+    assert pg.value(f"select calls from public.sync_rates where player_id = '{player}';") == "1"

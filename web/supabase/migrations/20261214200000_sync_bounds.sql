@@ -31,12 +31,44 @@
 --    only rows older than 10 minutes.
 -- 5. redeem_invite gives a player at most 10 devices that are not revoked.
 --
--- Counts are checked per player, not per device: a player's devices share
--- the bounds, and each device has its own rate.
+-- 6. A second rate limit per player: 240 accepted calls in a 10-minute window,
+--    over all the player's devices, in sync_rates. It hangs off auth.users, not
+--    players or devices, and no player can read or write it, so deleting a
+--    device (or the player's data) and redeeming a new invite starts nothing
+--    afresh.
+--
+-- The bounds are per player too: a player's devices share them.
 
 alter table public.devices
   add column rate_window_start timestamptz,
   add column rate_calls integer not null default 0;
+
+create table public.sync_rates (
+  player_id uuid primary key references auth.users (id) on delete cascade,
+  window_start timestamptz not null,
+  calls integer not null
+);
+alter table public.sync_rates enable row level security;
+revoke all on table public.sync_rates from public, anon, authenticated;
+
+-- One accepted call of the player's, in the same fixed window as a device's.
+-- Called by the sync functions only, under the player's lock.
+create function public._count_player_call(player uuid)
+returns void
+language sql
+volatile
+set search_path = ''
+as $$
+  insert into public.sync_rates as r (player_id, window_start, calls)
+  values (player, now(), 1)
+  on conflict (player_id) do update set
+    window_start = case
+      when r.window_start > now() - interval '10 minutes' then r.window_start
+      else now() end,
+    calls = case when r.window_start > now() - interval '10 minutes' then r.calls + 1 else 1 end;
+$$;
+
+revoke all on function public._count_player_call(uuid) from public, anon, authenticated;
 
 create function public._count_device_call()
 returns trigger
@@ -64,6 +96,8 @@ create trigger sync_log_count_device_call
 
 -- Item checks, run before the first write. Each repeats the check constraints
 -- of the table the item goes to; a cast or _packet_time raises on its own.
+-- The name and realm rule is characters_public_text's (M26-09,
+-- 20261214190000_battlenet_claims.sql), which the hosted database has.
 create function public._valid_character_ref(v jsonb)
 returns boolean
 language sql
@@ -72,8 +106,8 @@ set search_path = ''
 as $$
   select coalesce(
     (v ->> 'region') in ('us', 'eu', 'kr', 'tw', 'cn')
-    and char_length(v ->> 'realm') between 1 and 64
-    and char_length(v ->> 'name') between 1 and 64,
+    and (v ->> 'name') ~ '^[^\x01-\x1f\x7f-\x9f\u2028\u2029\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]{1,64}$'
+    and (v ->> 'realm') ~ '^[^\x01-\x1f\x7f-\x9f\u2028\u2029\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]{1,64}$',
     false
   );
 $$;
@@ -229,6 +263,7 @@ declare
   added bigint;
   max_characters constant integer := 50;
   max_calls constant integer := 120;
+  max_player_calls constant integer := 240;
   max_matches constant integer := 5000;
   max_opponents constant integer := 100000;
 begin
@@ -257,6 +292,14 @@ begin
   -- first sync's backlog (200 items a packet, back to back) fits the burst.
   if dev.rate_window_start > now() - interval '10 minutes' and dev.rate_calls >= max_calls then
     raise exception 'this device syncs too often; try again in a few minutes'
+      using errcode = '54000';
+  end if;
+  if exists (
+    select 1 from public.sync_rates r
+    where r.player_id = dev.player_id
+      and r.window_start > now() - interval '10 minutes' and r.calls >= max_player_calls
+  ) then
+    raise exception 'this account syncs too often; try again in a few minutes'
       using errcode = '54000';
   end if;
 
@@ -496,6 +539,7 @@ begin
   end loop;
 
   update public.devices d set last_seen_at = now() where d.id = dev.id;
+  perform public._count_player_call(dev.player_id);
   insert into public.sync_log (player_id, device_id, schema_version, scopes, matches, characters, packet_bytes)
   values (dev.player_id, dev.id, 1, scopes, written_matches, written_characters, bytes);
 
@@ -541,6 +585,7 @@ declare
   added bigint;
   max_characters constant integer := 50;
   max_calls constant integer := 120;
+  max_player_calls constant integer := 240;
   max_report_bytes constant bigint := 33554432;
 begin
   if device_token is null or char_length(device_token) > 128 then
@@ -568,6 +613,14 @@ begin
   -- first sync's backlog (200 items a packet, back to back) fits the burst.
   if dev.rate_window_start > now() - interval '10 minutes' and dev.rate_calls >= max_calls then
     raise exception 'this device syncs too often; try again in a few minutes'
+      using errcode = '54000';
+  end if;
+  if exists (
+    select 1 from public.sync_rates r
+    where r.player_id = dev.player_id
+      and r.window_start > now() - interval '10 minutes' and r.calls >= max_player_calls
+  ) then
+    raise exception 'this account syncs too often; try again in a few minutes'
       using errcode = '54000';
   end if;
 
@@ -690,6 +743,7 @@ begin
   end loop;
 
   update public.devices d set last_seen_at = now() where d.id = dev.id;
+  perform public._count_player_call(dev.player_id);
   insert into public.sync_log (player_id, device_id, schema_version, scopes, reports, packet_bytes)
   values (dev.player_id, dev.id, 1, array['reports'], written, bytes);
 
