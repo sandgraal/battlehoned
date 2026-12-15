@@ -6,7 +6,7 @@ import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
 import { OptInNote, RequestState } from "@/components/requests/RequestState";
 import { useReadRequest } from "@/components/requests/useReadRequest";
 import type { Plan, PlanSetup } from "@/lib/plans";
-import { shareProblem, type ReadRequest } from "@/lib/requests";
+import { shareProblem, shareRequestProblem, type ReadRequest } from "@/lib/requests";
 
 /**
  * Paste a share string and your PC decodes it (`share show`), compare it
@@ -24,14 +24,14 @@ export function ShareStrings({ setup }: { setup: PlanSetup }) {
   const on = setup.kind === "on";
 
   function go(build: () => ReadRequest | null, needs: 1 | 2) {
-    const texts = needs === 2 ? [first, second] : [first];
-    for (const t of texts) {
-      const p = shareProblem(t);
-      if (p) { setProblem(needs === 2 && t === second && first !== second ? `The second string: ${p}` : p); return; }
+    const request = build();
+    const bad = shareRequestProblem(needs === 2 ? [first, second] : [first], request);
+    if (bad) {
+      setProblem(bad);
+      return;
     }
     if (!on) { setProblem("Sign in to have your computer decode it. Nothing was sent."); return; }
     setProblem(null);
-    const request = build();
     if (request) void ask(request);
   }
 

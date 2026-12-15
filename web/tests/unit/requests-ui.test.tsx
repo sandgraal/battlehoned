@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ItemResults } from "@/components/lookupitems/ItemResults";
 import { RequestState } from "@/components/requests/RequestState";
 import { GAMEDATA_CREDIT, itemSearchView } from "@/lib/gamedata";
-import { pollRequest, requestProblem } from "@/lib/requests";
+import { pollRequest, requestProblem, shareRequestProblem, type ReadRequest } from "@/lib/requests";
 import { handleQueueRequest } from "@/lib/requestRoutes";
 
 import itemSearch from "../../fixtures/blizzard/item-search.json";
@@ -81,6 +81,13 @@ describe("the arguments cap", () => {
     const s = "a".repeat(100_000);
     expect(requestProblem("share diff", { flavor: null, texts: [s, s], config: false })).toMatch(/too long/);
     expect(requestProblem("share show", { text: "a\n".repeat(65_536) })).toMatch(/too long/);
+  });
+
+  it("the share page says so, with its own words, for a pair too long together", () => {
+    const s = "a".repeat(100_000);
+    const request: ReadRequest = { command: "share diff", args: { flavor: null, texts: [s, s], config: false } };
+    expect(shareRequestProblem([s, s], request)).toMatch(/too long to send/);
+    expect(shareRequestProblem(["abcdefgh", "ijklmnop"], null)).toBeNull();
   });
 
   it("refuses an oversize body by its declared length, before reading it", async () => {

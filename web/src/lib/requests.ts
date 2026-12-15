@@ -370,3 +370,17 @@ export async function pollRequest(
     if (deps.now() - started > (deps.limitMs ?? POLL_LIMIT_MS)) return { end: "gave-up" };
   }
 }
+
+/**
+ * What the share page checks before it queues or says "sign in": each string
+ * on its own (`second` names which one when two are given), then the built
+ * request as a whole, so a pair that is too long together is refused with its
+ * own words. Null when the request may be queued.
+ */
+export function shareRequestProblem(texts: readonly string[], request: ReadRequest | null): string | null {
+  for (const [i, t] of texts.entries()) {
+    const p = shareProblem(t);
+    if (p) return texts.length === 2 && i === 1 && texts[0] !== t ? `The second string: ${p}` : p;
+  }
+  return request === null ? null : requestProblem(request.command, request.args);
+}
