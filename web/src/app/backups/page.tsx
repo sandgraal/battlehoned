@@ -29,8 +29,7 @@ export default async function BackupsPage() {
       <div className="page-head" data-testid="signed-out">
         <h1>Backups</h1>
         <p>
-          Your snapshots are private to you. <Link href="/me">Sign in</Link> to
-          see them.
+          Your snapshots are private to you. <Link href="/me">Sign in</Link> to see them.
         </p>
       </div>
     );
@@ -38,39 +37,31 @@ export default async function BackupsPage() {
   const unreadable = new Set(result.unreadable);
   const snap = result.reports["snap list"] ?? null;
   const doctor = result.reports.doctor ?? null;
-  const mapped = snap
-    ? attempt(() => backupsView(snap.body, doctor?.body ?? null))
-    : null;
+  const mapped = snap ? attempt(() => backupsView(snap.body, doctor?.body ?? null)) : null;
   if (mapped && !mapped.ok) unreadable.add("snap list");
   const view = mapped?.ok ? mapped.value : null;
 
   const extras = await getBackupExtras();
   const lastTx = doctor?.body.store.last_transaction ?? null;
   const last =
-    lastTx && lastTx.state === "committed"
-      ? { id: lastTx.id, label: visible(lastTx.label), state: "done" }
-      : null;
-  const commandOnly = ["snap rm", "snap export", "snap import"].map(
-    (command) => ({
-      command,
-      why:
-        findCommand(command.split(" "))?.command_line_only ??
-        "it reads a file from anywhere on your computer, which this site never touches",
-    }),
-  );
+    lastTx && lastTx.state === "committed" ? { id: lastTx.id, label: visible(lastTx.label), state: "done" } : null;
+  const commandOnly = ["snap rm", "snap export", "snap import"].map((command) => ({
+    command,
+    why:
+      findCommand(command.split(" "))?.command_line_only ??
+      "it reads a file from anywhere on your computer, which this site never touches",
+  }));
   return (
     <div className="practice-page" data-testid="backups-page">
       <header className="page-head">
         <p className="private-note" data-testid="private-note">
           <span aria-hidden="true">🔒</span> Only you see this page.
-          {isDemo()
-            ? " In this preview it shows snapshots wowlab took of a test install."
-            : null}
+          {isDemo() ? " In this preview it shows snapshots wowlab took of a test install." : null}
         </p>
         <h1>Backups</h1>
         <p className="muted">
-          The snapshots wowlab keeps on your computer. This page lists them;
-          restoring one happens on your computer.
+          The snapshots wowlab keeps on your computer. This page lists them; restoring one happens on your
+          computer.
         </p>
       </header>
       <PracticePanel
@@ -87,22 +78,14 @@ export default async function BackupsPage() {
         ) : null}
       </PracticePanel>
       {view?.store ? (
-        <section
-          className="panel"
-          aria-labelledby="store-title"
-          data-testid="panel-store"
-        >
+        <section className="panel" aria-labelledby="store-title" data-testid="panel-store">
           <h2 id="store-title">Changes and undo</h2>
           <Store store={view.store} />
         </section>
       ) : null}
       <PlanSetupProvider setup={await planSetup()}>
         <BackupActionsSection
-          snapshots={(view?.snapshots ?? []).map((x) => ({
-            id: x.id,
-            label: x.label,
-            when: whenShown(x.created),
-          }))}
+          snapshots={(view?.snapshots ?? []).map((x) => ({ id: x.id, label: x.label, when: whenShown(x.created) }))}
           last={last}
           verify={extras.verify}
           profiles={extras.profiles}
