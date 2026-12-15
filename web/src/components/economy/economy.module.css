@@ -1,0 +1,26 @@
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ask input {
+  max-width: 12rem;
+}
+
+.items {
+  padding-left: 18px;
+}
+
+.found {
+  margin-top: 16px;
+  min-width: 0;
+}
+
+.found svg {
+  display: block;
+  width: 100%;
+  max-width: 36rem;
+  height: auto;
+}
