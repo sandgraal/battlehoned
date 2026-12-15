@@ -224,6 +224,7 @@ EXCLUDED: dict[str, str] = {
     "sync pause": "writes wowlab's sync state in its user data directory",
     "sync resume": "writes wowlab's sync state in its user data directory",
     # M26-16: applies the site's plans through guard, after a yes at a terminal.
+    "companion": "a long-running loop; it sends through `wowlab sync` and writes wowlab's sync state only",
     "sync apply": "writes into the install, and asks the site for plans at a terminal only",
 }
 
