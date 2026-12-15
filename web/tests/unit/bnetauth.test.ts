@@ -67,6 +67,9 @@ function store(calls: Calls): PlayerStore {
       calls.claimed.push({ userId, chars });
       return Promise.resolve(chars.length);
     },
+    hasListing() {
+      return Promise.resolve(false);
+    },
     purge() {
       calls.purges += 1;
       return Promise.resolve(3);
@@ -252,6 +255,36 @@ describe("a failed claim", () => {
   it("keeps a non-ASCII letters-only name that the database accepts", () => {
     const l = readCharacters({ wow_accounts: [{ characters: [{ name: "Zoë", surname: "Ábc" }] }] }, "us");
     expect(l.characters).toEqual([{ region: "us", first: "Zoë", second: "Ábc" }]);
+  });
+});
+
+describe("a region that fails", () => {
+  async function signIn(euStatus: number, existing: boolean) {
+    const s = startThenCookie();
+    const c = calls();
+    const base = blizzard();
+    const res = await handleCallback(
+      new Request(`https://site.example/api/auth/bnet/callback?code=abc&state=${s.state}`, {
+        headers: { cookie: `wl_bnet_oauth=${s.cookie}` },
+      }),
+      {
+        env: ENV,
+        fetch: (url, init) => (url.startsWith("https://eu.") ? Promise.resolve(json(euStatus, {})) : base(url, init)),
+        store: { ...store(c), hasListing: () => Promise.resolve(existing) },
+      },
+    );
+    expect(res.headers.get("location")).toMatch(/^\/me\?signin=ok/);
+    return c.claimed.length;
+  }
+
+  it("never replaces an existing list with an incomplete one", async () => {
+    expect(await signIn(500, true)).toBe(0);
+    expect(await signIn(403, true)).toBe(0);
+  });
+
+  it("records what was read for a player with no list, and replaces when the region has no account", async () => {
+    expect(await signIn(500, false)).toBe(1);
+    expect(await signIn(404, true)).toBe(1);
   });
 });
 

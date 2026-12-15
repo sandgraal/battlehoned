@@ -16,6 +16,7 @@ import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
 
+import { playerClient } from "./account";
 import type { PlayerStore } from "./bnetauth";
 import { supabaseConfig } from "./data";
 
@@ -68,6 +69,11 @@ export function playerStore(env: Env = process.env): PlayerStore | null {
       });
       if (r.error) throw new Error("claim_characters");
       return typeof r.data === "number" ? r.data : 0;
+    },
+    async hasListing(accessToken) {
+      const r = await playerClient(config, accessToken).from("bnet_listed").select("id").limit(1);
+      if (r.error) throw new Error("bnet_listed");
+      return r.data.length > 0;
     },
     async purge() {
       const r = await admin.rpc("purge_stale_claims");

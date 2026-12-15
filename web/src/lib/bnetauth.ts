@@ -141,7 +141,12 @@ export function cookieValue(header: string | null, name: string): string | null 
 
 // ─── Blizzard calls ──────────────────────────────────────────────────────────
 
-class Unavailable extends Error {}
+class Unavailable extends Error {
+  /** The HTTP status Blizzard answered with, when it answered. */
+  constructor(readonly status?: number) {
+    super();
+  }
+}
 
 async function readJson(res: Response): Promise<unknown> {
   const len = Number(res.headers.get("content-length") ?? "0");
@@ -162,7 +167,7 @@ async function call(f: Fetch, url: string, init: RequestInit): Promise<unknown> 
   } catch {
     throw new Unavailable();
   }
-  if (!res.ok) throw new Unavailable();
+  if (!res.ok) throw new Unavailable(res.status);
   return readJson(res);
 }
 
@@ -227,6 +232,12 @@ export interface Listing {
   characters: ClaimedCharacter[];
 }
 
+/** A listing read from every region. */
+export interface RegionListing extends Listing {
+  /** False when a region failed, so this may not be the whole list. */
+  complete: boolean;
+}
+
 const NAME = /^\p{L}{1,24}$/u;
 
 function text(v: unknown): string | null {
@@ -264,21 +275,25 @@ export function readCharacters(answer: unknown, region: LookupRegion): Listing {
   return { listed: out.length > 0, characters: out };
 }
 
-/** The player's characters for each region Blizzard answers for; a failed region is skipped. */
-export async function fetchListing(token: string, f: Fetch): Promise<Listing> {
+/**
+ * The player's characters for each region Blizzard answers for. A 404 means no
+ * account in that region; any other failure makes the list incomplete.
+ */
+export async function fetchListing(token: string, f: Fetch): Promise<RegionListing> {
   const all: ClaimedCharacter[] = [];
+  let complete = true;
   for (const region of REGIONS) {
     const url = new URL(`https://${region}.api.blizzard.com/profile/user/wow`);
     url.searchParams.set("namespace", profileNamespace(region));
     try {
       const answer = await call(f, url.toString(), { method: "GET", headers: { Authorization: `Bearer ${token}` } });
       all.push(...readCharacters(answer, region).characters);
-    } catch {
-      // A region with no listing (or an error) is just not listed.
+    } catch (e) {
+      if (!(e instanceof Unavailable && e.status === 404)) complete = false;
     }
   }
   const characters = all.slice(0, MAX_CHARACTERS);
-  return { listed: characters.length > 0, characters };
+  return { listed: characters.length > 0, characters, complete };
 }
 
 // ─── the callback ────────────────────────────────────────────────────────────
@@ -289,6 +304,8 @@ export interface PlayerStore {
   signIn(email: string): Promise<{ session: SessionTokens; userId: string }>;
   /** Record Blizzard's list for this player (service role; the caller never supplies it). */
   claim(userId: string, chars: ClaimedCharacter[]): Promise<number>;
+  /** Whether this player already has a recorded list, read under their own session. */
+  hasListing(accessToken: string): Promise<boolean>;
   /** Drop listings older than 30 days and un-claim what they marked (Blizzard's terms). */
   purge(): Promise<number>;
   /** Delete the account; every table cascades from it. */
@@ -331,13 +348,16 @@ export async function completeSignIn(
     if (accountId === null) return { ok: false, failure: "no-account" };
     const listing = await fetchListing(token, f);
     const { session, userId } = await store.signIn(accountEmail(accountId, secret));
-    // An empty list claims nothing and changes nothing: a region that failed
-    // looks the same as a region with no characters, so it must not wipe a
-    // listing. A listing nobody refreshes is purged after 30 days.
+    // An empty list claims nothing and changes nothing. `claim` replaces the
+    // whole list, so an incomplete one (a region failed) is recorded only for a
+    // player who has none yet: it must not drop the failed region's claims. A
+    // listing nobody refreshes is purged after 30 days.
     let claimed = 0;
     if (listing.listed) {
       try {
-        claimed = await store.claim(userId, listing.characters);
+        if (listing.complete || !(await store.hasListing(session.accessToken))) {
+          claimed = await store.claim(userId, listing.characters);
+        }
       } catch {
         // Claiming is best effort: the player is signed in, and the next
         // sign-in claims again. A claim failure never costs them the session.
