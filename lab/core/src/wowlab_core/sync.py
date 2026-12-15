@@ -129,6 +129,11 @@ class SyncNotLoggedInError(SyncError):
     """This computer is not logged in: nothing was sent."""
 
 
+class SyncNotShownError(SyncError):
+    """The login's first packet has not been shown to the player (`wowlab
+    sync --show`); a caller that cannot show it must not send."""
+
+
 class SyncAuthError(SyncError):
     """The site refused the invite code, the device token or the key."""
 

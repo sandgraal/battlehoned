@@ -1264,6 +1264,7 @@ def _sync_send(
     flavor: str | None,
     json_out: bool,
     matches_only: bool = False,
+    require_shown: bool = False,
     on_report: Callable[[SyncReport], None] | None = None,
 ) -> None:
     """`wowlab sync`: build, show when due, ask, send, remember.
@@ -1272,6 +1273,14 @@ def _sync_send(
     instead of printing it, and `matches_only`, which narrows each
     character's scopes to match summaries for this call."""
     state = sync.read_state()
+    if require_shown and not state.shown and not dry_run:
+        # Checked against the very state this run sends by: a login that
+        # landed since the caller looked leaves `shown` False, and `due`
+        # (which a caller that cannot show the packet answers itself) never
+        # satisfies this.
+        raise sync.SyncNotShownError(
+            "the first packet of this login has not been shown; run `wowlab sync --show` first"
+        )
     site: sync.Site | None = None
     token: sync.DeviceToken | None = None
     notes: list[str] = []

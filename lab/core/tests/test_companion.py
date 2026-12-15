@@ -455,3 +455,76 @@ def test_a_token_change_while_a_pass_parses_sends_nothing_constructed(
     monkeypatch.setattr(cli, "_sync_matches", parsing)
     cli._cmd_companion._one_pass(None, None)
     assert ingests(site) == []
+
+
+# ─── PR review ───────────────────────────────────────────────────────────────
+
+
+def test_a_login_landing_between_the_check_and_the_send_sends_nothing_constructed(
+    site: Site, matches: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    login()
+    opt_in("--on", "matches")
+    sync.save_state(sync.read_state().model_copy(update={"shown": True}))
+    matches.append(constructed_match("final"))
+    real = cli._cmd_companion._sync_send
+
+    def late(**kw: Any) -> None:
+        # `wowlab sync login` completes after the companion's own check.
+        sync.save_state(sync.read_state().model_copy(update={"shown": False}))
+        real(**kw)
+
+    monkeypatch.setattr(cli._cmd_companion, "_sync_send", late)
+    result = cli._cmd_companion._one_pass(None, None)
+    assert result.stop
+    assert ingests(site) == []
+    assert sync.read_state().shown is False
+
+
+def test_a_client_that_closes_without_new_log_bytes_gets_its_final_constructed(
+    root: Path, site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    login()
+    opt_in("--on", "matches")
+    sync.save_state(sync.read_state().model_copy(update={"shown": True}))
+    lines = (POP / POP_NAME).read_bytes().splitlines(keepends=True)
+    logs = root / FOREVER / "Logs"
+    for old in logs.iterdir():
+        old.unlink()
+    (logs / POP_NAME).write_bytes(b"".join(lines[:54]))
+    running = {"on": True}
+    monkeypatch.setattr(cli._cmd_recap, "_client_running", lambda *a: running["on"])
+    monkeypatch.setattr(cli._cmd_companion, "_client_running", lambda *a: running["on"])
+    clock = Clock()
+    c = companion.Companion(
+        watched=lambda: cli._cmd_companion._watch(None, None),
+        sync_pass=lambda: cli._cmd_companion._one_pass(None, None),
+        paused=lambda: False,
+        set_paused=lambda p: None,
+        clock=clock,
+    )
+    c.tick()
+    clock.now += 100
+    c.tick()
+    assert [i["body"]["packet"]["items"][0]["status"] for i in ingests(site)] == ["provisional"]
+    running["on"] = False  # the game closes; the log gets no new byte
+    clock.now += 100
+    c.tick()  # the change is seen
+    clock.now += 100
+    c.tick()  # and quiet: the final pass
+    statuses = [i["body"]["packet"]["items"][0]["status"] for i in ingests(site)]
+    assert statuses == ["provisional", "final"]
+
+
+def test_a_saved_variables_write_alone_is_a_change_constructed(root: Path, site: Site) -> None:
+    login()
+    opt_in("--on", "matches")
+    before = cli._cmd_companion._watch(None, None)
+    lab = [
+        p
+        for p in (root / FOREVER / "WTF").rglob("*.lua")
+        if "lab" in p.name.lower() and "SavedVariables" in str(p)
+    ]
+    assert lab, "the capture has no lab-addon SavedVariables"
+    lab[0].write_bytes(lab[0].read_bytes() + b"\n")
+    assert cli._cmd_companion._watch(None, None) != before

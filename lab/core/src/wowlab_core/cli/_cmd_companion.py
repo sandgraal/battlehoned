@@ -28,7 +28,9 @@ from wowlab_core.cli._common import (
     CliError,
     FlavorOpt,
     RootOpt,
+    _client_running,
     _handled,
+    _is_lab_file,
     _note,
     _open,
     app,
@@ -57,16 +59,45 @@ def _folders(root: Path | None, flavor: str | None) -> list[Path]:
     return out
 
 
+_NOT_SHOWN = (
+    "Stopped: the first packet of this login has not been shown; run "
+    "`wowlab sync --show`, then start the companion again."
+)
+
+
+def _watch(root: Path | None, flavor: str | None) -> companion.Fingerprint:
+    """What a pass reads, as one fingerprint: the combat logs, whether the
+    client runs (recap finalizes a match when it closes), and the lab-addon's
+    SavedVariables of each watched character (the scoreboard and the level
+    are saved at logout or `/reload`, with no combat-log change)."""
+    extra: list[tuple[str, int, int]] = []
+    seen: set[str] = set()
+    for row in sync.read_state().characters:
+        if "matches" not in row.scopes or (flavor is not None and row.flavor != flavor):
+            continue
+        try:
+            inst, chosen, lay = _open(root, row.flavor)
+        except (WowlabError, OSError):
+            continue
+        if row.flavor not in seen:
+            seen.add(row.flavor)
+            running = _client_running(inst, chosen)
+            extra.append((f"client:{row.flavor}", {True: 1, False: 0, None: 2}[running], 0))
+        try:
+            for f in lay.saved_variables():
+                if f.account == row.account and _is_lab_file(f):
+                    extra.append((str(f.path), f.size, f.mtime_ns))
+        except (WowlabError, OSError):
+            continue
+    return tuple(sorted({*companion.fingerprint(_folders(root, flavor)), *extra}))
+
+
 def _one_pass(root: Path | None, flavor: str | None) -> companion.PassResult:
     reports: list[object] = []
     # The login may have been renewed while this runs: `sync login` makes the
     # next send show its whole packet, and only `wowlab sync` shows it.
     if not sync.read_state().shown:
-        return companion.PassResult(
-            message="Stopped: the first packet of this login has not been shown; run "
-            "`wowlab sync --show`, then start the companion again.",
-            stop=True,
-        )
+        return companion.PassResult(message=_NOT_SHOWN, stop=True)
     try:
         _sync_send(
             show=False,
@@ -76,8 +107,11 @@ def _one_pass(root: Path | None, flavor: str | None) -> companion.PassResult:
             flavor=flavor,
             json_out=True,
             matches_only=True,
+            require_shown=True,
             on_report=reports.append,
         )
+    except sync.SyncNotShownError:
+        return companion.PassResult(message=_NOT_SHOWN, stop=True)
     except (sync.SyncNotLoggedInError, sync.SyncAuthError) as exc:
         return companion.PassResult(message="Stopped: {}", values=(exc,), stop=True)
     except sync.SyncUnavailableError as exc:
@@ -121,7 +155,7 @@ def companion_run(
         sync.save_state(sync.read_state().model_copy(update={"paused": paused}))
 
     loop = companion.Companion(
-        watched=lambda: companion.fingerprint(_folders(root, flavor)),
+        watched=lambda: _watch(root, flavor),
         sync_pass=lambda: _one_pass(root, flavor),
         paused=lambda: sync.read_state().paused,
         set_paused=set_paused,
