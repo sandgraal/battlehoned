@@ -10,7 +10,7 @@ This page is for the owner. `docs/BACKLOG.md` is the agents' spec, with acceptan
 - **M:** about a day.
 - **L:** several days.
 
-*Last updated 2026-12-14, after #893 and #897, and the owner's acceptance of every recommendation in section 4. The exact state of work in flight at the end of 2026-12-14 is in [`docs/handoffs/M26-handoff-2026-12-14.md`](handoffs/M26-handoff-2026-12-14.md).*
+*Last updated 2026-12-15, to match `main` at `a6a4bfd7` (through #931), the milestone M27 amendments of ADR-0050 and the owner's acceptance of every recommendation in section 4. The exact state of work in flight at the end of 2026-12-14 is in [`docs/handoffs/M26-handoff-2026-12-14.md`](handoffs/M26-handoff-2026-12-14.md).*
 
 ---
 
@@ -23,21 +23,22 @@ This page is for the owner. `docs/BACKLOG.md` is the agents' spec, with acceptan
   - `wowlab recap` reads your combat log and lists your real battlegrounds;
   - `wowlab sync` can build and send match summaries;
   - the Python app and CLI do everything they did in v0.6.
-- **On the site, with demo data:** https://wowlab-peach.vercel.app shows these pages:
-  - My matches, with live updates;
-  - the recap share card;
-  - the character page;
-  - Addons;
-  - Keybinds and macros;
-  - Practice, Economy, State and Backups;
-  - bracket readiness;
-  - character lookup.
-- **Hosted database:** the Supabase project `bg-companion` has the init, final-update and realtime migrations applied.
+- **On the site, with demo data:** https://wowlab-peach.vercel.app is built to show these pages (section 3B has the full list):
+  - My matches, the recap share card, bracket readiness and character lookup;
+  - the roster, and the character page with its Today, Keybinds, Practice, State, Talents, Looks, Opponents and 3D views;
+  - Addons (with share strings and the sv merge form), Backups, Economy, Live, Sync and setup;
+  - Explorer, Look up items and spells, and the Commands page.
+- **Sign-in and the login code:** Battle.net sign-in (M26-09) and the login code button on `/me` (M26-35) are merged. A signed-in player's pages read their own rows.
+- **Apply on my PC and read requests:** the plan queue is merged, with plan kinds for wowlab's data folder and for the install. So are read requests, which the site asks and your PC answers once you turn them on locally.
+- **Sync:** report sync, a bound on stored matches and a rate limit are merged.
+- **Hosted database:** the Supabase project `bg-companion` had the init, final-update and realtime migrations applied. Whether the later migrations (plans, sign-in claims, report kinds, sync bounds, plan kinds, requests) are applied there is not recorded in the repository.
 
 **What does not work yet, and why:**
-- **Your real data on the site.** Sync needs a login code, a login code needs you signed in on the site, and sign-in needs **Battle.net sign-in (M26-09)**, which needs **your Blizzard client**. That is the single biggest blocker.
+- **Your real data on the site.** The sign-in code is merged, but it needs **your registered Blizzard client** to run for real: sync needs a login code, and a login code needs you signed in. That is still the single biggest blocker.
 - **Real character lookups.** They need `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET` set in Vercel.
-- **Apply on my PC.** It is built, but its buttons only show to a signed-in player, so they also wait on M26-09.
+- **Apply on my PC.** It is built, but its buttons only show to a signed-in player, so they also wait on your Blizzard client.
+- **The background companion** (M26-30), so every sync is still a command you run.
+- **Your own art, and the crew pages** (section 3B, planned).
 
 ---
 
@@ -45,7 +46,7 @@ This page is for the owner. `docs/BACKLOG.md` is the agents' spec, with acceptan
 
 In order of what each one unlocks.
 
-- [ ] **Register the Battle.net client and give the conductor the redirect details.** This unlocks M26-09, sign-in, and with it real sync, your matches on the site and Apply on my PC. Everything in section 3A waits on this.
+- [ ] **Register the Battle.net client and give the conductor the redirect details.** The sign-in code is merged and needs this to run live. It unlocks real sync, your matches on the site and Apply on my PC. Everything in section 3A waits on this.
 - [ ] **Set `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET` in Vercel.** This unlocks real character lookups, and M26-23, which records one real reply so the lookup is tested on real data.
 - [ ] **Pick the site's name, then do the renames:** the GitHub repo, the Supabase project and the Vercel project. The name may contain neither "WoW" nor "Warcraft" (Blizzard's API terms). A domain is optional.
 - [ ] **Read and approve the README draft** on branch `m25/51-readme`.
@@ -71,21 +72,34 @@ In order of what each one unlocks.
 | [x] | M26-06 | `wowlab recap`: finds each battleground in your combat log | M | merged #881 |
 | [x] | M26-07 | `wowlab sync`: opt in once, see what will be sent, then send it | M | merged #890 |
 | [x] | M26-08 | Recaps appear live on My matches, plus a share card | M | merged #884 |
-| [ ] | **M26-09** | **Battle.net sign-in**, claim your characters, de-link and delete | M | **waits on your Blizzard client** |
-| [ ] | M26-11 | Report sync: your gear, binds, addons and other reports, private to you on the site | M | PR #894, reviewed, in CI |
-| [ ] | M26-28 | A per-player bound on stored matches, and a rate limit that still allows a first sync's backlog | S | filed; after M26-11 |
+| [x] | M26-09 | Battle.net sign-in, claim your characters, de-link and delete | M | merged #913; running it for real needs your registered Blizzard client |
+| [x] | M26-35 | A login code button on `/me`, for `wowlab sync login` | S | merged #925 |
+| [x] | M26-11 | Report sync: your gear, binds, addons and other reports, private to you on the site | M | merged #894 |
+| [x] | M26-28 | A per-player bound on stored matches, and a rate limit that still allows a first sync's backlog | S | merged #911 |
 | [x] | M26-25 | A per-player cap of 50 characters on match sync | XS | merged #897, applied to Supabase |
-| [ ] | M26-29 | Windows CI green again, a prerequisite for the companion | M | started 2026-12-14 |
-| [ ] | M26-30 | **The background companion:** a tray app that tails the combat log and syncs after each match | L | after M26-29 |
+| [x] | M26-29 | Windows CI green again, a prerequisite for the companion | M | merged #914 |
+| [ ] | **M26-30** | **The background companion:** a tray app that tails the combat log and syncs after each match | L | not started; M26-29 is merged |
 | [ ] | M26-17 | The addon saves your own scoreboard row and level per match, so recaps show honor and level | S | waits on M25-O1 |
 
-**Why the companion matters:** today, sync is a command you run. The companion, a small tray app that is Windows first, tails the combat log and syncs after each match, so you never type `wowlab sync`. **It is the go/no-go piece:** a recap within about 60 s. The Windows CI run has been red since 2026-11-20, and the companion is Windows first, so M26-29 comes before it.
+**Why the companion matters:** today, sync is a command you run. The companion, a small tray app that is Windows first, tails the combat log and syncs after each match, so you never type `wowlab sync`. **It is the go/no-go piece:** a recap within about 60 s. The Windows CI run has been red since 2026-11-20, and the companion is Windows first, so M26-29 came before it.
 
-### B. The site does what the local app does (parity)
+### B. The site takes over the app (parity, milestone M27)
 
-**Why:** you asked for the web app to be on par with the Python app (ADR-0050 amendment of 2026-12-14). Each page here means one less reason to open `wowlab ui`, which is frozen at its last release.
+**Why:** you asked for the web app to be on par with the Python app (ADR-0050 amendment of 2026-12-14). Later that day you widened it to everything, 3D included ("Everything, 3D too"). No area of the app is dropped any more. `wowlab ui` stays frozen at its last release and gets fixes only. The site takes over each of its views, except what has to run on your computer.
 
-| | Ticket | Page | Size | State |
+**The rules that did not move (ADR-0050 and its amendments):**
+- The site never writes to your machine and never reads an install. A change becomes a plan (Apply on my PC) or a proposal file. Your PC fetches it with an outgoing request, shows it, asks you, and applies it through `guard` with the client closed, a snapshot first and undo.
+- Extracted game assets are never served from the site. It uses Blizzard's render URLs.
+- 3D works only on files you open in your own browser. They are never uploaded, stored or sent.
+- Art: the repository carries only your three self-added pictures (`web/public/art/`). Your own uploads would be private to you. No game-extracted or SteamGridDB art is stored or served.
+- Anything that runs a program (simc) stays on your PC. The site links to WoWSims.
+- Read requests: the site may ask your PC for an allowlisted read. They are off until you turn them on locally, they write nothing, and the answer is redacted and private to you.
+- The crew book may be synced under its own opt-in `crew` scope, ratings and notes included, private to you. No other player's name appears on a public page or card.
+- Parsers stay in Python. The site reads only the versioned summaries your PC sends.
+
+**Merged on `main`** (as of 2026-12-15, `a6a4bfd7`). A page without synced data says "not synced yet" and shows the local command.
+
+| | Ticket | What | Size | State |
 |---|---|---|---|---|
 | [x] | M26-04 | Scaffold, landing page, recap page, My matches, Privacy | L | merged #871 |
 | [x] | M26-12 | Character page: gear, talents, twink gaps | M | merged #873 |
@@ -94,11 +108,37 @@ In order of what each one unlocks.
 | [x] | M26-15 | Practice, Economy, State, Backups | M | merged #882 |
 | [x] | M26-10 | Bracket readiness, and character lookup | M | merged #885 |
 | [x] | M26-22 | Readiness for a looked-up character | M | merged #892 |
-| [ ] | M26-16 | **Apply on my PC:** press a button on the site; `wowlab sync apply` on your PC shows the change, asks you, and applies it through `guard` | M | PR #895, security-reviewed, in CI; buttons live after M26-09 (M26-27) |
+| [x] | M26-16 | **Apply on my PC:** the plan queue, and `wowlab sync apply` on your PC | M | merged #895 |
 | [x] | M26-19 | Copy commands in PowerShell form, with a switch | S | merged #893 |
-| [ ] | M26-27 | Apply on my PC buttons go live with sign-in | XS | waits on M26-09 |
-| [ ] | M26-26 | `char twink` works from cached tables, so the twink panel gets synced data | S | ready after M26-11 |
-| [ ] | M26-24 | `char show` syncs for characters wearing crafted gear (yours does) | S | ready after M26-11 |
+| [x] | M26-26 | `char twink` works from cached tables | S | merged #917 |
+| [x] | M26-24 | `char show` syncs for characters wearing crafted gear | S | merged #915 |
+| [x] | M27-02 | The shell: nav (Characters, Keybinds, Addons, Backups, Live, Advanced), the app's look, report loader, slots | M | merged #925 |
+| [x] | M27-03 | The remaining synced report kinds, and the CLI schema | L | merged #921 |
+| [x] | M27-04 | My characters: the roster home | M | merged #925 |
+| [x] | M27-07 | The opponent book (private) | M | merged #925 |
+| [x] | M27-08 | The 3D viewer, from files you open in your browser | M | merged #925 |
+| [x] | M27-09 | Character Today: note, links, kept characters, Blizzard compare | M | merged #925 |
+| [x] | M27-10 | Plan kinds that write only wowlab's data folder | L | merged #924 |
+| [x] | M27-11 to M27-16 | Live; Practice (segments, compare, keep, goals); Sims and the assistant; copy another character's keys; the Sync and setup page; Economy parity | S to M | merged #925 |
+| [x] | M27-17 | Talent planner | L | merged #930 |
+| [x] | M27-18 | Plan kinds that change the install | L | merged #926 |
+| [x] | M27-19 | Addons actions, and the sv merge form | M | merged #929 |
+| [x] | M27-20 | Backups actions | M | merged #929 |
+| [x] | M27-21 | Looks | M | merged #930 |
+| [x] | M27-22 | Commands page | M | merged #925 |
+| [x] | M27-23 | Read requests: the site asks, your PC answers | L | merged #927 |
+| [x] | M27-24, M27-25, M27-26 | Explorer and Gaps; look up items and spells; share strings | M + S + M | merged #931 |
+| [ ] | M26-27 | Apply on my PC buttons go live with sign-in | XS | its session wiring merged with M27-30; the ticket is not ticked yet |
+| [x] | M27-30 | Signed-in players see their own data; recent recaps are polled every 20 s (the poll amendment of 2026-12-15 is still Proposed) | M | merged #925 |
+
+**Still planned, not on `main`:**
+
+| | Ticket | What | Size | Note |
+|---|---|---|---|---|
+| [ ] | M27-05, M27-06, M27-31 | Your own art: the schema, the upload and pin pages, and deleting art files with the account | S + M + S | only the three pictures in the repository exist today |
+| [ ] | M27-27 | Crew sync: the opt-in `crew` scope and its plan kinds | L | after M25-65; security review |
+| [ ] | M27-28 | Crew pages (`/crew` is a placeholder today) | M | after M27-27 |
+| [ ] | M27-29 | Parity ledger and the M27 review | S | last |
 | [ ] | M26-23 | A real recorded Blizzard reply for the lookup tests | S | waits on your Blizzard keys |
 
 **Known limit:** lookup readiness covers only an Undead warlock at levels 19 and 29, because the repo holds only cut-down item tables. Covering every class needs a full recording of five game tables (about 6 MB). That is M26-31, filed for before the public announcement.
@@ -119,7 +159,7 @@ These are not ticketed. They come from ADR-0050's 90-day plan, `docs/handoffs/M2
 | [ ] | M25-O1 | Your in-game session | S | yours, partly done |
 | [ ] | M25-51 | README | S | draft ready, waits on your approval |
 | [ ] | M25-32 | M25 wave review | S | after O1 and the README |
-| [ ] | M25-62T, M25-62 | `guard` removes a folder that an addon update emptied (graders first) | S + S | load-bearing; safe to do any time |
+| [x] | M25-62T, M25-62 | `guard` removes a folder that an addon update emptied (graders first) | S + S | merged #916, #920 |
 | [ ] | M25-65 | Read the crew database read-only | S | small safety fix |
 | [ ] | M25-53, M25-67 | Addon records race and sex by name, spellbook tab names and rested XP | S + S | wait on M25-O1 |
 | [ ] | M25-55 | Crash reports linked to addons | S | only if you capture a crash that names addons |
@@ -138,8 +178,8 @@ These are not ticketed. They come from ADR-0050's 90-day plan, `docs/handoffs/M2
 
 1. **Decided 2026-12-14 ("Do as recommended"):** the old `wowlab ui` tickets.
    - **Closed, not built:**
-     - M25-57: map art comes from game assets, which ADR-0050 drops;
-     - M22-17: simc is dropped;
+     - M25-57: map art comes from game assets, and the site never stores or serves game-extracted art;
+     - M22-17: simc is dropped (a later amendment keeps simc on your PC and links the site to WoWSims);
      - M25-56 and M25-68: they belong to the frozen UI.
    - **Re-targeted to the site:**
      - M22-13 becomes the site's coach (section 3C);
@@ -176,8 +216,9 @@ From `docs/handoffs/M26-web-companion.md`.
 
 ## 6. Rough effort to a working loop
 
-- **Already built and in CI:** M26-11 and M26-16. They merge over the next few hours, with no more agent work expected. M26-19 and M26-25 have merged.
-- **Once your Blizzard client exists:** M26-09 and M26-27, about 1.5 agent-days. After that, the site shows your real matches.
-- **The companion:** Windows green, then the tray app, about 4 to 6 agent-days.
-- **Smaller ready tickets** that can run any time: M26-24, M26-26, M26-28, M25-62T/62 and M25-65, about 2 to 3 agent-days in parallel.
+- **Already merged:** sign-in and the login code, report sync, Apply on my PC, the sync bounds, Windows CI, and the M27 pages and sync kinds of section 3B.
+- **Once your Blizzard client exists:** the site can show your real matches. No further agent work is needed for that.
+- **The companion (M26-30):** about 4 to 6 agent-days. Its prerequisite, M26-29, is merged.
+- **Planned in M27:** art (M27-05, M27-06, M27-31), crew sync and pages (M27-27, M27-28), and the review (M27-29).
+- **Smaller ready tickets** that can run any time: M25-65, about 1 agent-day.
 - **Section 3C** (opponent book, addon listing, coach, counter): about 5 to 8 agent-days.
