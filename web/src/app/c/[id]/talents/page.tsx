@@ -67,6 +67,7 @@ export default async function TalentsPage({ params }: Props) {
           <EmptyReport
             words={["uv", "run", "wowlab", "talents", "char", "--fetch"]}
             label="Talent tree"
+            scope={character.report && !unreadable ? null : "reports"}
             unreadable={unreadable}
           />
         </>
