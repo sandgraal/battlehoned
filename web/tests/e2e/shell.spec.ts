@@ -8,7 +8,6 @@ const PAGES = ["/", "/me", "/privacy", "/lookup/example", "/addons", "/economy",
 const ID = "sandgraal-rizzen";
 const PLACEHOLDERS: [string, string][] = [
   ["/characters", "char list"],
-  [`/c/${ID}/opponents`, "char pvp"],
   [`/c/${ID}/model`, "char model"],
   [`/c/${ID}/talents`, "talents char"],
   [`/c/${ID}/looks`, "looks show"],
