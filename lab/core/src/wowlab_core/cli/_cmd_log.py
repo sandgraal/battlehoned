@@ -803,52 +803,55 @@ def log_practice(
             return
         _say(_NO_LOG)
         return
-    scan = practice.find_segments(
-        combatlog.read_log(path, events=practice.PRACTICE_EVENTS),
-        gap=gap,
-        since=since,
-        until=until,
-        player_targets=mine is None,
-    )
-    if mine is not None:
-        # The log's numbering stays: `--segment` picks among those listed.
-        scan = scan.model_copy(
-            update={"segments": tuple(g for g in scan.segments if g.guid.upper() == mine.upper())}
+
+    def scanned(
+        log: Path, since: int | None = None, until: int | None = None
+    ) -> practice.SegmentScan:
+        """`log`'s segments; with `--character`, that character's alone, each
+        with the number it has in the log."""
+        found = practice.find_segments(
+            combatlog.read_log(log, events=practice.PRACTICE_EVENTS),
+            gap=gap,
+            since=since,
+            until=until,
+            player_targets=mine is None,
         )
+        if mine is None:
+            return found
+        own = tuple(g for g in found.segments if g.guid.upper() == mine.upper())
+        return found.model_copy(update={"segments": own})
+
+    def numbered(found: practice.SegmentScan, number: int, log: Path) -> practice.PracticeSegment:
+        """The segment listed under `number`: its index, not its place."""
+        for listed in found.segments:
+            if listed.index == number:
+                return listed
+        if of_character is None:
+            what = _practice_counted(len(found.segments), "segment")
+        else:
+            theirs = ", ".join(str(g.index) for g in found.segments) or "none"
+            what = f"{of_character}'s segments there: {theirs}"
+        raise CliError(f"no segment {number} in {log.name} ({what})", EXIT_USAGE)
+
+    scan = scanned(path, since, until)
     summary: practice.PracticeSummary | None = None
     other: practice.PracticeSummary | None = None
     other_path: Path | None = None
     comparison: practice.PracticeComparison | None = None
     if segment is not None:
-        if segment > len(scan.segments):
-            raise CliError(
-                f"no segment {segment} in {path.name} ({_practice_counted(len(scan.segments), 'segment')})",
-                EXIT_USAGE,
-            )
+        chosen_segment = numbered(scan, segment, path)
         if with_segment is not None:
             other_path = next(p for p in logs if p.name == with_file) if with_file else path
             # `--with` is numbered as the log lists without a window.
-            other_scan = (
-                scan
-                if other_path == path and not windowed
-                else practice.find_segments(
-                    combatlog.read_log(other_path, events=practice.PRACTICE_EVENTS), gap=gap
-                )
-            )
-            if with_segment > len(other_scan.segments):
-                raise CliError(
-                    f"no segment {with_segment} in {other_path.name} "
-                    f"({_practice_counted(len(other_scan.segments), 'segment')})",
-                    EXIT_USAGE,
-                )
+            other_scan = scan if other_path == path and not windowed else scanned(other_path)
             other = practice.summarize(
                 combatlog.read_log(other_path, events=practice.PRACTICE_EVENTS),
-                other_scan.segments[with_segment - 1],
+                numbered(other_scan, with_segment, other_path),
                 timings,
             )
         summary = practice.summarize(
             combatlog.read_log(path, events=practice.PRACTICE_EVENTS),
-            scan.segments[segment - 1],
+            chosen_segment,
             timings,
         )
         if other is not None:

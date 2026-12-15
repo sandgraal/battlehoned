@@ -318,6 +318,50 @@ def test_log_practice_of_another_game_id_lists_no_segment_constructed(
     assert done["segments"] == [] and done["of_character"] == CHAR
 
 
+def _two_characters_log() -> bytes:
+    """Another character of yours and this one by turns, so this one's
+    segments are numbers 2 and 4; its second has two hits."""
+
+    def other(seconds: int) -> str:
+        return you_hit(FOE_A, seconds).replace(OWNER_GUID, "Player-9999-0000BEEF")
+
+    return log(
+        other(0),
+        you_hit(FOE_A, 20),
+        other(40),
+        you_hit(FOE_A, 60),
+        you_hit(FOE_A, 62),
+    )
+
+
+def test_segment_and_with_pick_by_the_number_listed_constructed(practice_root: Path) -> None:
+    logs = practice_root / CREW_FLAVOR / "Logs"
+    (logs / LOG_NAME).write_bytes(_two_characters_log())
+    earlier = "WoWCombatLog-010126_000000.txt"
+    (logs / earlier).write_bytes(_two_characters_log())
+
+    def run(*args: str) -> Any:
+        return _practice(practice_root, "--file", LOG_NAME, "--character", CHAR, *args)
+
+    def read(*args: str) -> Any:
+        done = run(*args)
+        assert done.exit_code == 0, (done.stdout, done.stderr, done.exception)
+        return json.loads(done.stdout)
+
+    listed = read()["segments"]
+    assert [s["index"] for s in listed] == [2, 4]
+    for number, row in zip((2, 4), listed, strict=True):
+        assert read("--segment", str(number))["summary"]["segment"] == row
+    for args in (("--with", "2"), ("--with", "2", "--with-file", earlier)):
+        both = read("--segment", "4", *args)
+        assert both["summary"]["segment"]["index"] == 4
+        assert both["other"]["segment"]["index"] == 2
+        assert both["other"]["segment"]["targets"] == []  # FOE_A is a player
+    for args in (("--segment", "1"), ("--segment", "3"), ("--segment", "2", "--with", "1")):
+        refused = run(*args)
+        assert refused.exit_code == 2 and "segments there: 2, 4" in refused.stderr
+
+
 def test_log_practice_of_a_record_with_no_game_id_is_refused_constructed(
     practice_root: Path,
 ) -> None:
