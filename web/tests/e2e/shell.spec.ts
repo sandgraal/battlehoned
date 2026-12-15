@@ -12,7 +12,6 @@ const PLACEHOLDERS: [string, string][] = [
   ["/explorer", "tree"],
   ["/lookup/items", "lookup --help"],
   ["/addons/share", "share show"],
-  ["/addons/merge", "sv merge"],
   ["/crew", "crew list"],
 ];
 

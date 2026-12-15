@@ -1,6 +1,11 @@
-import type { CrashesView, IssuesView, RuntimeView, UpdateView } from "@/lib/addons";
+import type {
+  CrashesView,
+  IssuesView,
+  RuntimeView,
+  UpdateView,
+} from "@/lib/addons";
 
-import { CommandItem, CommandList } from "./Commands";
+import { CommandItem, CommandList, withUnpin } from "./Commands";
 import styles from "./addons.module.css";
 
 /** Issues: what `addons check` and `sv list` found, each with what it means. */
@@ -25,7 +30,12 @@ export function IssuesBlock({ issues }: { issues: IssuesView }) {
       ) : null}
       {clear ? <p className="muted">Nothing else to fix.</p> : null}
       {issues.groups.map((g) => (
-        <section key={g.id} className={styles.issue} data-testid={`issue-${g.id}`} aria-label={g.heading}>
+        <section
+          key={g.id}
+          className={styles.issue}
+          data-testid={`issue-${g.id}`}
+          aria-label={g.heading}
+        >
           <h4 className={styles.issueHead}>
             {g.heading} <span className={styles.count}>{g.items.length}</span>
           </h4>
@@ -35,7 +45,8 @@ export function IssuesBlock({ issues }: { issues: IssuesView }) {
           <ul className={styles.issueList}>
             {g.items.map((item) => (
               <li key={`${item.name}\u0000${item.text}`}>
-                <strong className={styles.issueName}>{item.name}</strong> {item.text}
+                <strong className={styles.issueName}>{item.name}</strong>{" "}
+                {item.text}
                 {item.fix ? (
                   <details className={styles.fold} data-testid="issue-fix">
                     <summary>{item.fix.label}</summary>
@@ -58,10 +69,15 @@ export function IssuesBlock({ issues }: { issues: IssuesView }) {
 /** Update availability: what GitHub's releases said, shown and linked. */
 export function UpdatesBlock({ updates }: { updates: UpdateView[] | null }) {
   if (updates === null) {
-    return <p className="muted">No update check was synced for this game folder.</p>;
+    return (
+      <p className="muted">No update check was synced for this game folder.</p>
+    );
   }
-  if (!updates.length) return <p className="muted">No addon folder was asked about.</p>;
-  const sorted = [...updates].sort((a, b) => Number(b.available) - Number(a.available));
+  if (!updates.length)
+    return <p className="muted">No addon folder was asked about.</p>;
+  const sorted = [...updates].sort(
+    (a, b) => Number(b.available) - Number(a.available),
+  );
   return (
     <ul className={styles.updates} data-testid="updates">
       {sorted.map((u) => (
@@ -74,7 +90,11 @@ export function UpdatesBlock({ updates }: { updates: UpdateView[] | null }) {
           <div className={styles.updateTop}>
             <strong>{u.folders.join(", ")}</strong>
             <span className="mono small">{u.installed || "no version"}</span>
-            {u.available ? <span className={`${styles.chip} ${styles.chipUpdate}`}>Update available</span> : null}
+            {u.available ? (
+              <span className={`${styles.chip} ${styles.chipUpdate}`}>
+                Update available
+              </span>
+            ) : null}
           </div>
           <p className={styles.updateWords}>
             {u.words}
@@ -82,7 +102,11 @@ export function UpdatesBlock({ updates }: { updates: UpdateView[] | null }) {
               <>
                 {": latest "}
                 {u.latest.url ? (
-                  <a href={u.latest.url} rel="noopener noreferrer nofollow" target="_blank">
+                  <a
+                    href={u.latest.url}
+                    rel="noopener noreferrer nofollow"
+                    target="_blank"
+                  >
                     {u.latest.name}
                   </a>
                 ) : (
@@ -95,7 +119,12 @@ export function UpdatesBlock({ updates }: { updates: UpdateView[] | null }) {
               <>
                 {" · "}
                 {u.repoUrl ? (
-                  <a href={u.repoUrl} rel="noopener noreferrer nofollow" target="_blank" className="mono small">
+                  <a
+                    href={u.repoUrl}
+                    rel="noopener noreferrer nofollow"
+                    target="_blank"
+                    className="mono small"
+                  >
                     {u.repo}
                   </a>
                 ) : (
@@ -103,10 +132,12 @@ export function UpdatesBlock({ updates }: { updates: UpdateView[] | null }) {
                 )}
               </>
             ) : null}
-            {u.otherSource ? ` · an addon app records it from ${u.otherSource}` : ""}
+            {u.otherSource
+              ? ` · an addon app records it from ${u.otherSource}`
+              : ""}
             {u.prerelease ? ` · a newer pre-release: ${u.prerelease.name}` : ""}
           </p>
-          <CommandList actions={u.actions} />
+          <CommandList actions={withUnpin(u.actions)} />
         </li>
       ))}
     </ul>
@@ -124,7 +155,9 @@ export function RuntimeBlock({ runtime }: { runtime: RuntimeView }) {
             {runtime.errorsError}
           </p>
         ) : null}
-        {runtime.errorsSaid ? <p className="muted">{runtime.errorsSaid}</p> : null}
+        {runtime.errorsSaid ? (
+          <p className="muted">{runtime.errorsSaid}</p>
+        ) : null}
         <ul className={styles.errorGroups}>
           {runtime.groups.map((g) => (
             <li key={g.name} data-testid="error-group">
@@ -178,7 +211,11 @@ export function RuntimeBlock({ runtime }: { runtime: RuntimeView }) {
                   {u.cpu ? <span className="muted"> · CPU {u.cpu}</span> : null}
                 </span>
               </div>
-              <div className="bar" role="img" aria-label={`${u.memory} of memory`}>
+              <div
+                className="bar"
+                role="img"
+                aria-label={`${u.memory} of memory`}
+              >
                 <span style={{ width: `${Math.round(u.share * 100)}%` }} />
               </div>
             </li>
@@ -193,13 +230,19 @@ export function RuntimeBlock({ runtime }: { runtime: RuntimeView }) {
 export function CrashesBlock({ crashes }: { crashes: CrashesView }) {
   return (
     <div data-testid="crashes">
-      {crashes.said ? <p className={crashes.error ? styles.error : "muted small"}>{crashes.said}</p> : null}
+      {crashes.said ? (
+        <p className={crashes.error ? styles.error : "muted small"}>
+          {crashes.said}
+        </p>
+      ) : null}
       {crashes.items.length ? (
         <ul className={styles.crashes}>
           {crashes.items.map((c) => (
             <li key={c.file} data-testid="crash-item">
               <strong className="mono">{c.when}</strong> <span>{c.what}</span>
-              <span className={`mono small muted ${styles.crashFile}`}>{c.file}</span>
+              <span className={`mono small muted ${styles.crashFile}`}>
+                {c.file}
+              </span>
             </li>
           ))}
         </ul>

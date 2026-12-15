@@ -36,7 +36,8 @@ export function CopyCommand({
 
   function selectIt() {
     const node = text.current;
-    const selection = typeof window === "undefined" ? null : window.getSelection();
+    const selection =
+      typeof window === "undefined" ? null : window.getSelection();
     if (!node || !selection) return;
     const range = document.createRange();
     range.selectNodeContents(node);
@@ -62,10 +63,20 @@ export function CopyCommand({
     // A command holding an unsafe character is shown escaped, to read, and
     // never offered to copy: a terminal would act on the character.
     return (
-      <div className={styles.cmdRefusedBox} data-testid="local-command" data-refused="true" data-shell={ps ? "powershell" : "posix"}>
+      <div
+        className={styles.cmdRefusedBox}
+        data-testid="local-command"
+        data-refused="true"
+        data-shell={ps ? "powershell" : "posix"}
+      >
         <div className={`${styles.cmd} ${styles.cmdRefused}`}>
           <code className={styles.cmdText}>{command}</code>
-          <button type="button" className={styles.copy} disabled aria-label={`No copy: ${label}`}>
+          <button
+            type="button"
+            className={styles.copy}
+            disabled
+            aria-label={`No copy: ${label}`}
+          >
             No copy
           </button>
         </div>
@@ -74,7 +85,11 @@ export function CopyCommand({
     );
   }
   return (
-    <div className={styles.cmd} data-testid="local-command" data-shell={ps ? "powershell" : "posix"}>
+    <div
+      className={styles.cmd}
+      data-testid="local-command"
+      data-shell={ps ? "powershell" : "posix"}
+    >
       <code className={styles.cmdText}>
         <span className={styles.cmdPrompt} aria-hidden="true">
           {ps ? "PS> " : "$ "}

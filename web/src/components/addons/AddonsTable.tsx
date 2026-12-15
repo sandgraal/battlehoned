@@ -17,7 +17,11 @@ const CHIP_CLASS: Record<Chip["kind"], string | undefined> = {
 
 export function StatusChip({ chip }: { chip: Chip }) {
   return (
-    <span className={`${styles.chip} ${CHIP_CLASS[chip.kind] ?? ""}`} title={chip.title} data-chip={chip.kind}>
+    <span
+      className={`${styles.chip} ${CHIP_CLASS[chip.kind] ?? ""}`}
+      title={chip.title}
+      data-chip={chip.kind}
+    >
       {chip.text}
     </span>
   );
@@ -28,12 +32,16 @@ function Row({ row }: { row: AddonRow }) {
     <tr data-testid="addon-row" data-addon={row.name}>
       <th scope="row" data-label="Name" className={styles.nameCell}>
         <span className={styles.name}>{row.name}</span>
-        {row.title ? <small className={styles.subtitle}>{row.title}</small> : null}
+        {row.title ? (
+          <small className={styles.subtitle}>{row.title}</small>
+        ) : null}
       </th>
       <td data-label="Version" className="mono">
         {row.version ?? <span className="muted">—</span>}
       </td>
-      <td data-label="Source">{row.source || <span className="muted">Not recorded</span>}</td>
+      <td data-label="Source">
+        {row.source || <span className="muted">Not recorded</span>}
+      </td>
       <td data-label="Status" className={styles.statusCell}>
         <span className={styles.chips}>
           {row.chips.map((c) => (
@@ -49,14 +57,24 @@ function Row({ row }: { row: AddonRow }) {
                 <li key={i}>{line}</li>
               ))}
             </ul>
-            {row.scan.limits ? <p className={styles.flagsLimits}>{row.scan.limits}</p> : null}
+            {row.scan.limits ? (
+              <p className={styles.flagsLimits}>{row.scan.limits}</p>
+            ) : null}
           </details>
         ) : null}
       </td>
-      <td data-label="Size" className={`mono ${styles.right}`} title={row.sizeTitle || undefined}>
+      <td
+        data-label="Size"
+        className={`mono ${styles.right}`}
+        title={row.sizeTitle || undefined}
+      >
         {row.size}
       </td>
-      <td data-label="Last changed" className="mono" title={row.changedTitle || undefined}>
+      <td
+        data-label="Last changed"
+        className="mono"
+        title={row.changedTitle || undefined}
+      >
         {row.changed}
       </td>
       <td data-label="Actions" className={styles.actionsCell}>
