@@ -156,7 +156,7 @@ change: it adds nothing to `paths` or `created_dirs`. A rollback puts every
 removed folder back, outer before inner, after the files (a file it put
 back may have made the folder already) and before it removes the folders it
 created; a transaction never writes into a folder it removed or at its
-name, so the two
+name, and never makes a folder at the name of a file it changed, so the two
 never need another order. `undo()` of the record puts them back, outer first, before it puts
 the files back, and journals them as folders it created. Putting a folder
 back is a write like any other: a link, a junction or a file at the name,
@@ -2203,6 +2203,7 @@ class _Transaction:
         "_cleanup_finished",
         "_created",
         "_dry_run",
+        "_files_folded",
         "_flavor",
         "_given_locks",
         "_held_back",
@@ -2284,6 +2285,9 @@ class _Transaction:
         self._planned_dirs: list[str] = []
         # Folders `remove_dir` removed (in a dry run: would remove), in order.
         self._removed: list[str] = []
+        # Every file path this transaction has changed (or, in a dry run,
+        # plans to), case- and form-folded: no folder is made at one (M25-62).
+        self._files_folded: set[str] = set()
         self._plan: dict[str, PlanItem] = {}
         # What the last whole restore leaves alone (M16-11); never in the plan.
         self._left_alone: tuple[str, ...] = ()
@@ -2861,6 +2865,17 @@ class _Transaction:
                         f"{rel}: this transaction removed the folder {folder}; it does not "
                         "write into it or at its name again"
                     )
+        for depth in range(1, len(parts)):
+            # M25-62: nor is a folder made at the name of a file this
+            # transaction changed (deleted, say): its rollback puts the file
+            # back before it removes the folders it made, and its undo the
+            # same, so a folder at that name would block both.
+            folder = "/".join(parts[:depth])
+            if _fold(folder) in self._files_folded:
+                raise GuardError(
+                    f"{rel}: this transaction changed the file {folder}; it does not make a "
+                    "folder at its name"
+                )
         after = None if data is None else _sha(data)
         if self._dry_run:
             current = self._current(rel, parts)
@@ -2868,6 +2883,7 @@ class _Transaction:
                 raise GuardError(f"{rel} does not exist")
             self._note_plan(rel, None if current is None else _sha(current), after, data)
             self._overlay[rel] = data
+            self._files_folded.add(_fold(rel))
             return
         found = _look(self._place, parts, memo=self._listings)
         current = _read(found)
@@ -2888,6 +2904,7 @@ class _Transaction:
             raise GuardError(f"{rel} does not exist")
         if previous is None:
             self._order.append(rel)
+            self._files_folded.add(_fold(rel))
             self._before[rel] = (before, mode, 0 if current is None else len(current))
             self._journal[rel] = (before, after)
             self._last[rel] = (before,)
