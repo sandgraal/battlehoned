@@ -132,7 +132,12 @@ repository; set each in Vercel (and `.env` for local runs).
 
 1. Register a Battle.net API client with the redirect URI
    `<site origin>/api/auth/bnet/callback`; set `BLIZZARD_CLIENT_ID` and
-   `BLIZZARD_CLIENT_SECRET`.
+   `BLIZZARD_CLIENT_SECRET`. The site origin is `NEXT_PUBLIC_SITE_URL`
+   when set. Without it a Vercel preview uses the branch address
+   (`<project>-git-<branch>-<team>.vercel.app`), so register that redirect
+   URI too to sign in on a preview, and leave `NEXT_PUBLIC_SITE_URL` unset
+   for the Preview environment. A sign-in started on any other host is moved
+   to the site origin first.
 2. `SUPABASE_SERVICE_ROLE_KEY`: server only; the sign-in route uses it to
    create the player, open the session, record Blizzard's list and delete an
    account.
