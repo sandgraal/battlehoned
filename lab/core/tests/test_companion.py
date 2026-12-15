@@ -412,3 +412,46 @@ def test_a_pause_before_the_next_packet_stops_it_constructed(
     assert run("pause").exit_code == 0
     cli._cmd_companion._one_pass(None, None)
     assert ingests(site) == []
+
+
+# ─── review round 2 ──────────────────────────────────────────────────────────
+
+
+def test_a_relogin_while_a_pass_parses_sends_nothing_and_stays_unshown_constructed(
+    site: Site, matches: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    login()
+    opt_in("--on", "matches")
+    sync.save_state(sync.read_state().model_copy(update={"shown": True}))
+    matches.append(constructed_match("final"))
+    real = cli._sync_matches
+
+    def parsing(*a: Any, **k: Any) -> Any:
+        # `wowlab sync login` ran meanwhile: it sets `shown` back to False.
+        sync.save_state(sync.read_state().model_copy(update={"shown": False}))
+        return real(*a, **k)
+
+    monkeypatch.setattr(cli, "_sync_matches", parsing)
+    cli._cmd_companion._one_pass(None, None)
+    assert ingests(site) == []
+    assert sync.read_state().shown is False
+
+
+def test_a_token_change_while_a_pass_parses_sends_nothing_constructed(
+    site: Site, matches: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    login()
+    opt_in("--on", "matches")
+    sync.save_state(sync.read_state().model_copy(update={"shown": True}))
+    matches.append(constructed_match("final"))
+    real = cli._sync_matches
+
+    def parsing(*a: Any, **k: Any) -> Any:
+        other = "wld_" + "ef" * 32
+        site.tokens.add(other)
+        sync.save_device(sync.DeviceToken(other, sync.read_device().url, "2026-12-15T00:00:00Z"))
+        return real(*a, **k)
+
+    monkeypatch.setattr(cli, "_sync_matches", parsing)
+    cli._cmd_companion._one_pass(None, None)
+    assert ingests(site) == []

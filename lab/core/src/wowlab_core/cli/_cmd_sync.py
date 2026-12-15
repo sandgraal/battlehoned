@@ -1423,6 +1423,19 @@ def _sync_send(
         if now_state.paused:
             notes.append("Sending was paused while this ran; the rest was not sent.")
             break
+        if not now_state.shown and not due:
+            notes.append(
+                "This computer logged in again while this ran; the new login's first packet "
+                "must be shown first (`wowlab sync --show`), so nothing more was sent."
+            )
+            break
+        try:
+            now_token = sync.read_device()
+        except sync.SyncError:
+            now_token = None
+        if now_token is None or now_token.url != token.url or now_token.secret() != token.secret():
+            notes.append("The login changed while this ran; nothing more was sent.")
+            break
         if not _still_opted_in(now_state, packet, owner_of):
             notes.append(
                 "A character was opted out of a scope while this ran; its packet was not sent."
@@ -1461,25 +1474,22 @@ def _sync_send(
         results.append(got)
         # Merge into what is on disk now: only what was sent, its log entry
         # and `shown` change, so a pause or an opt-out made meanwhile stays.
-        state = (
-            sync.read_state()
-            .with_sent(packet.items, at, token.url)
-            .with_log(
-                sync.LogEntry(
-                    at=at,
-                    host=site.host,
-                    outcome="sent",
-                    packets=1,
-                    matches=got.matches,
-                    characters=got.characters,
-                    reports=got.reports,
-                    bytes=size,
-                    scopes=list(packet.scopes),
-                    recaps=got.recaps,
-                )
+        disk = sync.read_state()
+        state = disk.with_sent(packet.items, at, token.url).with_log(
+            sync.LogEntry(
+                at=at,
+                host=site.host,
+                outcome="sent",
+                packets=1,
+                matches=got.matches,
+                characters=got.characters,
+                reports=got.reports,
+                bytes=size,
+                scopes=list(packet.scopes),
+                recaps=got.recaps,
             )
         )
-        state = state.model_copy(update={"shown": True})
+        state = state.model_copy(update={"shown": disk.shown or due})
         sync.save_state(state)
     matches = sum(r.matches for r in results)
     chars = sum(r.characters for r in results)
