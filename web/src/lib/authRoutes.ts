@@ -1,6 +1,7 @@
 /**
  * The handlers behind `/api/auth/bnet/start`, `/api/auth/bnet/callback`,
- * `/api/auth/signout` and `/api/account/delete` (M26-09). The route files only call these, so the
+ * `/api/auth/signout`, `/api/account/delete` (M26-09) and
+ * `/api/account/login-code` (M26-35). The route files only call these, so the
  * unit tests hand them a request, an environment, a stand-in `fetch` and a
  * stand-in store.
  *
@@ -19,12 +20,15 @@ import {
   completeSignIn,
   cookieValue,
   credentials,
+  serverLog,
   startSignIn,
   stateCookieHeader,
   type AuthDeps,
   type Failure,
   type PlayerStore,
 } from "./bnetauth";
+import { createInvite, type Invite } from "./account";
+import { supabaseConfig, type SupabaseConfig } from "./data";
 import { siteOrigin } from "./origin";
 import { playerStore } from "./playerstore";
 import { clientKey, RateLimiter } from "./ratelimit";
@@ -126,12 +130,20 @@ function clearedSession(origin: string): string[] {
   return [`${ACCESS_COOKIE}=; ${gone}`, `${REFRESH_COOKIE}=; ${gone}`];
 }
 
-/** A POST from this site's own origin, with what both account actions need. */
-function ownPost(request: Request, deps: AuthRouteDeps): Response | { origin: string; store: PlayerStore } {
-  const env = deps.env ?? process.env;
+/** The site's origin when the POST names exactly it, else the refusal. */
+function fromOwnOrigin(request: Request, env: Record<string, string | undefined>): Response | { origin: string } {
   const origin = siteOrigin(env, request.headers);
   if (!origin) return json(503, { error: "not-configured" });
   if (request.headers.get("origin") !== origin) return json(403, { error: "forbidden" });
+  return { origin };
+}
+
+/** A POST from this site's own origin, with what the service-role actions need. */
+function ownPost(request: Request, deps: AuthRouteDeps): Response | { origin: string; store: PlayerStore } {
+  const env = deps.env ?? process.env;
+  const own = fromOwnOrigin(request, env);
+  if (own instanceof Response) return own;
+  const { origin } = own;
   const store = deps.store === undefined ? playerStore(env) : deps.store;
   if (!store) return json(503, { error: "not-configured" });
   return { origin, store };
@@ -172,6 +184,30 @@ export async function handleDeleteAccount(request: Request, deps: AuthRouteDeps 
     return json(502, { error: "unavailable" });
   }
   return json(200, { deleted: true }, clearedSession(own.origin));
+}
+
+export interface LoginCodeDeps extends AuthRouteDeps {
+  invite?: (config: SupabaseConfig, accessToken: string | undefined) => Promise<Invite>;
+}
+
+/**
+ * A one-time code for `wowlab sync login` (M26-35), asked for with the
+ * player's own session: the service-role key is never used. The code is in
+ * the answer's body only, never logged and never in a URL.
+ */
+export async function handleLoginCode(request: Request, deps: LoginCodeDeps = {}): Promise<Response> {
+  const env = deps.env ?? process.env;
+  const own = fromOwnOrigin(request, env);
+  if (own instanceof Response) return own;
+  const config = supabaseConfig(env);
+  if (!config) return json(503, { error: "not-configured" });
+  const access = cookieValue(request.headers.get("cookie"), ACCESS_COOKIE) ?? undefined;
+  const made = await (deps.invite ?? createInvite)(config, access);
+  if (made.kind === "code") return json(200, { code: made.code });
+  if (made.kind === "signed-out") return json(401, { error: "signed-out" });
+  if (made.kind === "too-many") return json(429, { error: "too-many" });
+  (deps.log ?? serverLog)(`login code: create_invite failed (status ${made.status ?? "?"}, code ${made.code ?? "?"})`);
+  return json(502, { error: "unavailable" });
 }
 
 /**

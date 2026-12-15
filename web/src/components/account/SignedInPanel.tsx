@@ -1,9 +1,20 @@
 import { AccountControls } from "@/components/account/AccountControls";
+import { LoginCode } from "@/components/account/LoginCode";
 import { SignOutButton } from "@/components/account/SignOutButton";
 import type { Account } from "@/lib/account";
+import type { CompanionSite } from "@/lib/companion";
 
 /** `/me` with a valid session. The player's own characters only. */
-export function SignedInPanel({ account, justSignedIn }: { account: Account; justSignedIn: boolean }) {
+export function SignedInPanel({
+  account,
+  justSignedIn,
+  site,
+}: {
+  account: Account;
+  justSignedIn: boolean;
+  /** Null when this deployment's settings are ones `wowlab` refuses. */
+  site: CompanionSite | null;
+}) {
   const { characters } = account;
   return (
     <>
@@ -31,6 +42,10 @@ export function SignedInPanel({ account, justSignedIn }: { account: Account; jus
             ))}
           </ul>
         )}
+      </section>
+      <section className="panel">
+        <h2>Connect your computer</h2>
+        <LoginCode site={site} />
       </section>
       <section className="panel">
         <h2>Unlink or delete</h2>
