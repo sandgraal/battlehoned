@@ -156,8 +156,8 @@ class Scrub:
             data, n = pattern.subn(PLACEHOLDER.encode(), data)
             self._count("client or user secret", n)
         data = self._spans(data)
-        data = _DIGIT_RUN.sub(self._run, data)
-        return _STEM.sub(self._stem, data)
+        data = _STEM.sub(self._stem, data)
+        return _DIGIT_RUN.sub(self._run, data)
 
     def _spans(self, data: bytes) -> bytes:
         edits: list[tuple[int, int, bytes]] = []

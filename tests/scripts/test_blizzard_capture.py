@@ -303,7 +303,7 @@ def test_constructed_an_id_the_scrub_misses_is_refused_not_written(tmp_path: Pat
     class Odd(Stand):
         def __call__(self, r: bnet.Request) -> bnet.Reply:
             if r.url.endswith("/userinfo"):
-                return bnet.Reply(200, b'{"id": 123456789, "member": {"id": 123456789}}')
+                return bnet.Reply(200, b'{"id": 123456789, "note": "\\u0031\\u0032\\u0033456789"}')
             return super().__call__(r)
 
     with pytest.raises(bc.CaptureError, match=r"userinfo\.json"):
