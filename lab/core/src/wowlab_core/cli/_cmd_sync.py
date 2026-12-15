@@ -1265,11 +1265,154 @@ def _run_plan(
             map_account=None,
             json_out=False,
         )
+    elif plan.kind in syncplan.INSTALL_KINDS:
+        _run_install_plan(body, account=account, root=root, flavor=flavor)
     else:
         _run_data_plan(body, account=account, root=root, flavor=flavor)
 
 
 _PLAN_DATA_QUESTION = "Apply this plan?"
+_PLAN_GITHUB_QUESTION = "Ask GitHub now?"
+_PLAN_GITHUB = (
+    "  This asks GitHub for the release from this computer, then shows every file it would "
+    "change and asks again."
+)
+
+
+def _installed_addons(root: Path | None, flavor: str | None, names: list[str]) -> None:
+    """Refuse a plan naming an addon folder the game folder does not have
+    (compared without case, as `addons pin` and `addons install` compare)."""
+    _, _, lay = _open(root, flavor)
+    have = {a.name.casefold() for a in lay.addons()}
+    for name in names:
+        if name.casefold() not in have:
+            raise CliError(
+                f"no addon folder named {name} under Interface/AddOns/; nothing was asked "
+                "or written",
+                EXIT_USAGE,
+            )
+
+
+def _ask_before_github() -> None:
+    """The yes before GitHub is asked; a yes is then forgotten, so what the
+    command itself asks (or finds nothing to ask) decides the outcome."""
+    _say(_PLAN_GITHUB)
+    _confirm(_PLAN_GITHUB_QUESTION, False)
+    answers = _CONFIRM_ANSWERS.get()
+    if answers is not None:
+        answers.clear()
+
+
+def _run_install_plan(
+    body: syncplan.PlanBody, *, account: str | None, root: Path | None, flavor: str | None
+) -> None:
+    """A plan that changes the install (M27-18), through its command: each
+    shows its whole change, asks (default no) and writes through the write
+    gate, with the game closed, a snapshot first and `wowlab undo`. `--yes`
+    is never given, nor an option that names a path or skips a check
+    (`--file`, `--repo`, `--into-root`, `--force-loader-check`). The addon
+    kinds name only a folder the game folder has; the two that ask GitHub
+    ask it only after a yes here. The commands are imported here, not at the
+    top, so `sync` keeps the command order."""
+    if isinstance(body, syncplan.AddonsPinPlan):
+        from wowlab_core.cli._cmd_addoninstall import addons_pin
+
+        _installed_addons(root, flavor, [body.addon])
+        _confirm(_PLAN_DATA_QUESTION, False)
+        addons_pin(body.addon, off=not body.pinned, root=root, flavor=flavor, json_out=False)
+    elif isinstance(body, syncplan.AddonsUpdatePlan):
+        from wowlab_core.cli._cmd_addoninstall import addons_update
+
+        _installed_addons(root, flavor, list(body.addons))
+        _ask_before_github()
+        addons_update(
+            list(body.addons) or None,
+            all_folders=body.all,
+            expect=None,
+            yes=False,
+            root=root,
+            flavor=flavor,
+            json_out=False,
+        )
+    elif isinstance(body, syncplan.AddonsInstallPlan):
+        from wowlab_core.cli._cmd_addoninstall import addons_install
+
+        _installed_addons(root, flavor, [body.addon])
+        _ask_before_github()
+        addons_install(
+            body.addon,
+            repo=None,
+            tag=body.tag,
+            asset=body.asset,
+            file=None,
+            expect=None,
+            yes=False,
+            root=root,
+            flavor=flavor,
+            json_out=False,
+        )
+    elif isinstance(body, syncplan.SvRemoveOrphansPlan):
+        from wowlab_core.cli._cmd_sv import sv_remove_orphans
+
+        sv_remove_orphans(
+            addon=body.addon,
+            expect=None,
+            account=account,
+            character=body.character,
+            yes=False,
+            root=root,
+            flavor=flavor,
+            json_out=False,
+        )
+    elif isinstance(body, syncplan.CvarSetPlan):
+        from wowlab_core.cli._cmd_cvar import cvar_set
+
+        cvar_set(
+            body.name, body.value, expect=None, yes=False, root=root, flavor=flavor, json_out=False
+        )
+    elif isinstance(body, syncplan.SnapRestorePlan):
+        from wowlab_core.cli._cmd_restore import snap_restore
+
+        snap_restore(
+            body.snapshot,
+            paths=None if body.paths is None else list(body.paths),
+            dry_run=False,
+            yes=False,
+            root=root,
+            into_flavor=None,
+            into_root=None,
+            map_account=None,
+            json_out=False,
+        )
+    elif isinstance(body, syncplan.UndoPlan):
+        from wowlab_core.cli._cmd_restore import undo
+
+        undo(yes=False, expect=body.expect, json_out=False)
+    elif isinstance(body, syncplan.AddonLabPlan):
+        from wowlab_core.addoninstall import LAB_ADDON
+        from wowlab_core.cli._cmd_addon import addon_install, addon_remove
+
+        run = addon_install if body.action == "install" else addon_remove
+        run(LAB_ADDON, dry_run=False, yes=False, root=root, flavor=flavor, json_out=False)
+    elif isinstance(body, syncplan.SvMergePlan):
+        from wowlab_core.cli._cmd_sv import sv_merge
+
+        sv_merge(
+            body.file,
+            into=body.character,
+            from_=body.source_character or body.source_snapshot,
+            base=body.base,
+            key=list(body.keys) or None,
+            replace=body.replace,
+            take=body.take,
+            force_loader_check=False,
+            expect=None,
+            account=account,
+            yes=False,
+            root=root,
+            flavor=flavor,
+            json_out=False,
+        )
 
 
 def _run_data_plan(
@@ -1426,7 +1569,7 @@ def _apply_plan(
     finally:
         _CONFIRM_RECHECK.reset(reset_recheck)
         _CONFIRM_ANSWERS.reset(reset)
-    if plan.kind in syncplan.DATA_KINDS:
+    if plan.kind in syncplan.DATA_KINDS or plan.kind == "addons_pin":
         # Only wowlab's own data folder changes, so no journal record says
         # it was written: the yes that went through, and no failure, does.
         if failed:
@@ -1519,6 +1662,13 @@ def sync_apply(
     practice-save`, `log practice-goal`, `talents save`, `looks save`,
     `profile save`, `snap create`, `market sync`, `share save`) and is
     asked about first, the same way.
+
+    The rest change the game folder through the command that does it here,
+    which shows the whole change and asks, the same way: `addons pin`,
+    `addons update`, `addons install` (of an addon folder you have; GitHub
+    is asked from this computer only after your yes), `sv remove-orphans`,
+    `cvar set`, `snap restore` (paths inside the game folder only),
+    `undo`, `addon install|remove lab` and `sv merge`.
 
     --account and --flavor choose where key binding, macro and addon plans
     are applied; a profile plan goes back to the game folder and accounts it
