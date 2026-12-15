@@ -98,6 +98,27 @@ grant usage on schema public to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant all on functions to anon, authenticated;
 alter default privileges in schema public grant all on sequences to anon, authenticated;
+-- Supabase Storage, reduced to the two tables the player-art migration
+-- touches (M27-05). On Supabase the Storage API, not Postgres, enforces a
+-- bucket's size and types, and holds the files themselves.
+create schema storage;
+create table storage.buckets (
+  id text primary key,
+  name text not null unique,
+  public boolean default false,
+  file_size_limit bigint,
+  allowed_mime_types text[]
+);
+create table storage.objects (
+  id uuid primary key default gen_random_uuid(),
+  bucket_id text references storage.buckets (id),
+  name text,
+  unique (bucket_id, name)
+);
+alter table storage.buckets enable row level security;
+alter table storage.objects enable row level security;
+grant usage on schema storage to anon, authenticated, service_role;
+grant all on storage.buckets, storage.objects to anon, authenticated, service_role;
 """
 
 PLAYER_A = "00000000-0000-4000-8000-00000000000a"
@@ -334,8 +355,9 @@ def test_every_public_table_has_row_level_security(pg: Postgres) -> None:
         "select relname || ':' || relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace"
         " where n.nspname = 'public' and c.relkind = 'r' order by relname;"
     ).splitlines()
-    # plans (M26-16) has its own tests in test_plans_migration.py.
-    assert sorted(rows) == sorted(f"{table}:true" for table in (*TABLES, "plans"))
+    # plans (M26-16) and art_pins (M27-05) have their own tests in
+    # test_plans_migration.py and test_player_art_migration.py.
+    assert sorted(rows) == sorted(f"{table}:true" for table in (*TABLES, "plans", "art_pins"))
 
 
 def test_token_and_code_are_stored_only_as_hashes(pg: Postgres, world: dict[str, Any]) -> None:
@@ -749,6 +771,7 @@ def test_definer_functions_pin_search_path(pg: Postgres) -> None:
         " order by proname;"
     ).splitlines()
     assert rows == [
+        'art_orphans:search_path=""',
         'create_invite:search_path=""',
         'plan_mark:search_path=""',
         'plans_pending:search_path=""',
