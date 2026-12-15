@@ -7,6 +7,7 @@ import { HistoryView } from "@/components/HistoryView";
 import { LiveMatches } from "@/components/LiveRecaps";
 import { readAccount } from "@/lib/account";
 import { ACCESS_COOKIE } from "@/lib/authRoutes";
+import { companionSite } from "@/lib/companion";
 import { dataSource, supabaseConfig } from "@/lib/data";
 import { liveRecapFromSummary, type LiveSetup } from "@/lib/live";
 
@@ -25,7 +26,9 @@ export default async function MePage({ searchParams }: Props) {
   const config = supabaseConfig(process.env);
   if (config) {
     const account = await readAccount(config, (await cookies()).get(ACCESS_COOKIE)?.value);
-    if (account) return <SignedInPanel account={account} justSignedIn={signin === "ok"} />;
+    if (account) {
+      return <SignedInPanel account={account} justSignedIn={signin === "ok"} site={companionSite(config)} />;
+    }
   }
   const source = dataSource();
   const result = await source.getHistory();
