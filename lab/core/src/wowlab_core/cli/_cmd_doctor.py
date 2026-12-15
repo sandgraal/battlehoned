@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 import typer
-from pydantic import Field
+from pydantic import Field, PrivateAttr
 
 import wowlab_core
 from wowlab_core import (
@@ -281,6 +281,10 @@ class LastTransaction(_Out):
     # (a1), (a2)), so this record is the change to undo. Empty when this
     # record is the newest.
     passed_over: list[str] = Field(default_factory=list)
+    # How many folders the change removed (M25-62): with no `paths`, undo
+    # still has those to put back, and records itself. Private, so the
+    # `doctor` report's shape (and its synced schema version) is unchanged.
+    _removed_dirs: int = PrivateAttr(0)
 
 
 class StoreReport(_Out):
@@ -1086,6 +1090,7 @@ def _store_report() -> StoreReport:
                 temps_removed=len(r.temps_removed),
                 passed_over=[k.id for k in guard._passed_over_after_target(records)],
             )
+            last._removed_dirs = len(r.removed_dirs)
     return StoreReport(
         path=str(store.path),
         exists=store.path.is_dir(),
@@ -1546,6 +1551,7 @@ def _doctor(
                 t.flavor_folder,
                 paths=t.paths,
                 created_dirs=t.created_dirs,
+                removed_dirs=t._removed_dirs,
                 stopped=t.passed_over,
             )
         )
@@ -1588,7 +1594,7 @@ def _offers_undo(t: LastTransaction) -> bool:
     if t.state == "open":
         return t.snapshot_taken
     if t.state == "rollback_incomplete":
-        return bool(t.paths or t.created_dirs)
+        return bool(t.paths or t.created_dirs or t._removed_dirs)
     return False
 
 
@@ -2086,6 +2092,7 @@ def _rollback_unfinished(
     paths: int = 1,
     created_dirs: int = 0,
     stopped: Sequence[str] = (),
+    removed_dirs: int = 0,
 ) -> str:
     """The `doctor` problem for a most recent journal record in
     `rollback_incomplete` (M16-71): the change failed and the write gate
@@ -2106,7 +2113,10 @@ def _rollback_unfinished(
     record has no paths and no folders): the problem says so, and that the
     next change clears it, and offers no command (the one exception to "the
     command stays last"). With folders but no paths, undo removes the empty
-    folders and records itself, so the command is offered, last. Names are kept as stored: the text output escapes
+    folders and records itself, so the command is offered, last. With
+    folders removed (`removed_dirs`, M25-62) but no paths, undo puts the
+    folders back and records itself, so the command is offered, last too.
+    Names are kept as stored: the text output escapes
     them as it prints (`_say`), `--json` is ASCII, and `--redact` sees them
     unescaped. A record that lists no file gets the sentence without names.
     With `stopped`, the record is the change undos that stopped before they
@@ -2117,6 +2127,21 @@ def _rollback_unfinished(
         groups.setdefault((p.now, p.exists), []).append(p.path)
     said = [_left_clause(key, groups[key]) for key in _LEFT_ORDER if key in groups]
     where = f"in {flavor_folder}, " if flavor_folder else ""
+    if paths == 0 and removed_dirs:
+        # No file journaled, but folders removed (M25-62) that the rollback
+        # could not all put back: undo puts them back and records itself.
+        lead = (
+            f"{subject} failed after it removed folders and before it changed "
+            f"any file (record {record_id}): "
+        )
+        named = (
+            where + "; ".join(said) if said else "wowlab could not put back every folder it removed"
+        )
+        return (
+            lead + named + ". undo puts back the folders it removed and records the undo, "
+            "and wowlab doctor stops reporting this change: "
+            f"wowlab undo --expect {record_id}"
+        )
     if paths == 0 and created_dirs:
         # No file journaled, but folders created (a write refused after its
         # folders were made): undo removes them if empty and records itself,
