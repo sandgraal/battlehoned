@@ -52,9 +52,9 @@ export interface PlayerDeps<C = StoreClient> {
   client?: (config: SupabaseConfig, token: string) => C;
 }
 
+/** The token stays in here: what a caller gets is a client that already asks as the player. */
 export interface PlayerSession<C> {
   db: C;
-  token: string;
   userId: string | null;
 }
 
@@ -74,7 +74,7 @@ export async function playerSession<C extends AuthClient = StoreClient>(
   const db = make(config, token);
   const who = await db.auth.getUser(token);
   if (who.error) return null;
-  return { db, token, userId: who.data?.user?.id ?? null };
+  return { db, userId: who.data?.user?.id ?? null };
 }
 
 const COLUMNS = "character_id, kind, schema_version, body, synced_at";
@@ -112,30 +112,22 @@ export async function playerRows(kinds: readonly string[], deps: PlayerDeps = {}
   return { kind: "ok", rows: rowsOf(await session.db.from("reports").select(COLUMNS).in("kind", kinds)) };
 }
 
-// ─── what the browser does with the player's session ─────────────────────────
+// ─── what a page tells the browser ───────────────────────────────────────────
 
-/**
- * Whether this page may queue plans (M26-16): "on" for a signed-in player,
- * whose button then inserts under their own session. The token is in that
- * page's data, which is why these pages are `private, no-store`.
- */
-export async function planSetup(deps: PlayerDeps<AuthClient> = {}): Promise<PlanSetup> {
+// Whether there is a session, and nothing of it: the access token stays in its
+// HttpOnly cookie. The browser asks this site, which reads the cookie.
+
+async function signedIn(deps: PlayerDeps<AuthClient>): Promise<boolean> {
   const config = supabaseConfig(deps.env ?? process.env);
-  const session = config ? await playerSession(config, deps) : null;
-  if (!config || !session) return { kind: "off" };
-  return { kind: "on", url: config.url, publishableKey: config.publishableKey, accessToken: session.token };
+  return config !== null && (await playerSession(config, deps)) !== null;
 }
 
-/** The live push on `/me` (M26-08), for a signed-in player's own matches. */
+/** Whether this page may queue plans (M26-16): a signed-in player's button posts to `/api/plans`. */
+export async function planSetup(deps: PlayerDeps<AuthClient> = {}): Promise<PlanSetup> {
+  return { kind: (await signedIn(deps)) ? "on" : "off" };
+}
+
+/** The live list on `/me` (M26-08): a signed-in player's page polls `/api/me/recent`. */
 export async function liveSetup(deps: PlayerDeps<AuthClient> = {}): Promise<LiveSetup> {
-  const config = supabaseConfig(deps.env ?? process.env);
-  const session = config ? await playerSession(config, deps) : null;
-  if (!config || !session?.userId) return { kind: "off", reason: "signed-out" };
-  return {
-    kind: "on",
-    url: config.url,
-    publishableKey: config.publishableKey,
-    playerId: session.userId,
-    accessToken: session.token,
-  };
+  return (await signedIn(deps)) ? { kind: "on" } : { kind: "off", reason: "signed-out" };
 }

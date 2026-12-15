@@ -34,7 +34,7 @@ export default async function MePage({ searchParams }: Props) {
         </>
       );
     }
-    // No session, so no matches are read and no live subscription is made.
+    // No session, so no matches are read and nothing is polled.
     return (
       <>
         <div className="page-head" data-testid="signed-out">
@@ -75,7 +75,7 @@ async function MyMatches() {
 
 /**
  * The history and the live list, which starts from the rendered recaps, so a
- * final pushed live replaces its provisional row in place.
+ * final a poll finds replaces its provisional row in place.
  */
 function Matches({ result, live, heading }: { result: HistoryResult; live: LiveSetup; heading?: "h2" }) {
   if (result.kind !== "ok") return null;

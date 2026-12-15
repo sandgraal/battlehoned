@@ -3,20 +3,16 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ClassToken, MatchResult, MatchSummary, PlayerStats, RecapStatus } from "./types";
 
 /**
- * The live push on `/me` (ADR-0050 decision 2, and its amendment of
- * 2026-12-13): the page subscribes with Supabase Realtime to the signed-in
- * player's own `matches` rows. A new recap appears as soon as it syncs,
- * marked provisional, and the final one replaces it in place when it lands
- * (the companion's `sync_ingest` upserts on `(player_id, match_id)`, so the
- * final arrives as an UPDATE of the same row).
+ * The live list on `/me` (ADR-0050 decision 2, and its amendment of
+ * 2026-12-13): while the page is visible it asks this site's `/api/me/recent`
+ * for the signed-in player's newest `matches` rows. A new recap appears within
+ * one poll of its sync, marked provisional, and the final one replaces it in
+ * place when it lands (the companion's `sync_ingest` upserts on
+ * `(player_id, match_id)`).
  *
- * The subscription uses the player's own session (the publishable key plus
- * the player's access token), never the service key. Realtime checks each
- * INSERT and UPDATE against row-level security for that session, so only the
- * player's own rows arrive. A DELETE is neither filtered nor checked against
- * RLS: every signed-in subscriber gets the deleted row's id (the default
- * replica identity, the primary key), and nothing else. In demo mode, or
- * signed out, no subscription is made.
+ * The route reads the session cookie and asks the database as the player, so
+ * row-level security returns only their rows, and the browser holds no token
+ * (M27-30). In demo mode, or signed out, nothing is asked.
  */
 
 /** The player's own character, as the server-rendered list names it. */
@@ -50,7 +46,7 @@ export interface LiveRecap {
   player: LivePlayer | null;
 }
 
-/** One Realtime postgres_changes event, reduced to what the handler reads. */
+/** One change to a row, reduced to what the handler reads. */
 export interface MatchChange {
   eventType: "INSERT" | "UPDATE" | "DELETE";
   new: unknown;
@@ -58,24 +54,13 @@ export interface MatchChange {
 }
 
 /** What the page says about the connection. */
-export type LiveState = "connecting" | "live" | "reconnecting";
+export type LiveState = "connecting" | "live" | "reconnecting" | "signed-out";
 
-/** Why there is no subscription. */
+/** Why nothing is asked. */
 export type LiveOffReason = "demo" | "signed-out";
 
-/**
- * What `/me` hands the live panel. `on` needs a signed-in player; sign-in is
- * M26-09's, which supplies the player id and the session's access token.
- *
- * For M26-09: realtime-js rejoins on its own after an error or a timeout, but
- * not after a CLOSED the server sends (an expired token closes the channel
- * that way). The panel then shows "Reconnecting…" and stays there, so the
- * token refresh must end the subscription and subscribe again with the new
- * token (a new `accessToken` here does that: the effect re-runs).
- */
-export type LiveSetup =
-  | { kind: "off"; reason: LiveOffReason }
-  | { kind: "on"; url: string; publishableKey: string; playerId: string; accessToken: string };
+/** What `/me` hands the live panel. It says whether to poll, and carries nothing of the session. */
+export type LiveSetup = { kind: "off"; reason: LiveOffReason } | { kind: "on" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUS: readonly RecapStatus[] = ["provisional", "final"];
@@ -100,8 +85,8 @@ function count(o: Obj, key: string): number | null {
 }
 
 /**
- * A `matches` row from a Realtime event, as a `LiveRecap`, or null when it
- * does not have the expected shape (fail closed: such an event is dropped,
+ * A `matches` row as a `LiveRecap`, or null when it does not have the
+ * expected shape (fail closed: such a row is dropped,
  * never guessed at). Built from an allowlist of the row's typed columns: the
  * private `summary` is never read.
  */
@@ -172,13 +157,12 @@ export function liveRecapFromSummary(m: MatchSummary, shareId: string = m.match_
  * The push handler: the live list after one event, newest first.
  *
  * - INSERT or UPDATE of a match already shown (same `match_id`, or the same
- *   row id), seeded from the page or pushed earlier, replaces it in place,
+ *   row id), seeded from the page or read earlier, replaces it in place,
  *   keeping the character name the list showed; a new one goes on top.
  * - A provisional event never replaces a final one: the final recap is the
  *   one a share link shows, and it does not go back.
- * - DELETE removes the row by id when it is one shown here. A DELETE event
- *   may be another player's (Realtime applies neither the filter nor RLS to
- *   deletes, and sends only the id), so an id not in the list changes nothing.
+ * - DELETE removes the row by id when it is one shown here; an id not in the
+ *   list changes nothing.
  * - An event whose row does not parse leaves the list as it was.
  */
 export function applyMatchChange(list: readonly LiveRecap[], change: MatchChange): LiveRecap[] {
@@ -198,25 +182,6 @@ export function applyMatchChange(list: readonly LiveRecap[], change: MatchChange
   return out;
 }
 
-/** The connection state after a channel status; null leaves it as it was. */
-export function stateForStatus(status: string): LiveState | null {
-  switch (status) {
-    case "SUBSCRIBED":
-      return "live";
-    case "TIMED_OUT":
-    case "CHANNEL_ERROR":
-    case "CLOSED":
-      return "reconnecting";
-    default:
-      return null;
-  }
-}
-
-export interface LiveHandlers {
-  onChange(change: MatchChange): void;
-  onState(state: LiveState): void;
-}
-
 /**
  * The columns the live list reads: the row's typed figures, the same
  * allowlist `liveRecapFromRow` reads. Never `summary`, which holds the
@@ -225,15 +190,15 @@ export interface LiveHandlers {
 export const LIVE_COLUMNS =
   "id,match_id,map_name,bracket,started_at,duration_seconds,result,status,damage,healing,killing_blows,deaths";
 
-/** How many of the player's newest recaps a reconcile reads. */
+/** How many of the player's newest recaps a poll reads. */
 export const RECONCILE_LIMIT = 50;
 
-/** How long a failed reconcile waits before it tries again. */
-export const RECONCILE_RETRY_MS = 5000;
+/** How long the page waits between polls. */
+export const POLL_MS = 20_000;
 
 /**
  * Reads the player's newest rows through RLS with the player's own session,
- * for the reconcile on each SUBSCRIBED. Throws on a database error.
+ * on the server, for `/api/me/recent`. Throws on a database error.
  */
 export function recentRowsFetcher(
   client: Pick<SupabaseClient, "from">,
@@ -253,7 +218,7 @@ export function recentRowsFetcher(
 }
 
 /**
- * Merges rows read by a reconcile into the list under the push handler's
+ * Merges the rows a poll read into the list under the push handler's
  * rules: a match already listed is replaced in place (a final never goes back
  * to provisional), a new one goes on top, and a row that does not parse is
  * dropped. Rows come newest first; they are applied oldest first so the
@@ -267,85 +232,76 @@ export function reconcileRows(list: readonly LiveRecap[], rows: readonly unknown
   return out;
 }
 
-/**
- * Subscribes to the player's own `matches` rows and returns the function that
- * ends the subscription. For INSERT and UPDATE the filter narrows the stream
- * to the player and RLS enforces it; for DELETE Realtime applies neither, and
- * every subscriber gets the deleted row's id only. A player id that is not a
- * UUID is never sent (it would be spliced into the filter), so nothing is
- * subscribed.
- *
- * Realtime sends only what changes while the channel is joined, so a recap
- * synced between the page's render and the first SUBSCRIBED, or one that
- * changed while the connection was lost, would never arrive. On every
- * SUBSCRIBED, first or after a reconnect, `fetchRecent` reads the player's
- * newest rows and each is handed to `onChange` as an UPDATE, so the push
- * handler's rules merge them. The state turns `live` only once that read has
- * finished; until then it stays `connecting` or `reconnecting`. A read that
- * fails is tried again after `RECONCILE_RETRY_MS`.
- */
-export function subscribeToMatches(
-  client: Pick<SupabaseClient, "channel" | "removeChannel">,
-  playerId: string,
-  handlers: LiveHandlers,
-  fetchRecent: () => Promise<unknown[]>,
-): () => void {
-  if (!UUID.test(playerId)) return () => undefined;
-  let stopped = false;
-  // Each SUBSCRIBED starts a new reconcile; a later one supersedes it.
-  let generation = 0;
-  let retry: ReturnType<typeof setTimeout> | undefined;
+/** The newest rows from this site, or null when the sign-in has expired. Throws on any other failure. */
+export async function readRecent(get: typeof fetch = fetch): Promise<unknown[] | null> {
+  const reply = await get("/api/me/recent", { cache: "no-store", credentials: "same-origin" });
+  if (reply.status === 401) return null;
+  const body: unknown = reply.ok ? await reply.json() : null;
+  if (!isObj(body) || !Array.isArray(body.rows)) throw new Error(`/api/me/recent: ${reply.status}`);
+  return body.rows as unknown[];
+}
 
-  const reconcile = (gen: number): void => {
-    fetchRecent().then(
+/** The part of `document` the poll watches. */
+export interface PageVisibility {
+  readonly visibilityState: string;
+  addEventListener(type: "visibilitychange", listener: () => void): void;
+  removeEventListener(type: "visibilitychange", listener: () => void): void;
+}
+
+export interface PollHandlers {
+  onRows(rows: unknown[]): void;
+  onState(state: LiveState): void;
+}
+
+/**
+ * Reads at once and then every `POLL_MS` while the page is visible, one read
+ * at a time; a hidden page asks nothing and reads again when it is shown.
+ * An expired sign-in ends it. Returns the function that stops it.
+ */
+export function pollRecent(
+  read: () => Promise<unknown[] | null>,
+  handlers: PollHandlers,
+  page: PageVisibility,
+): () => void {
+  let stopped = false;
+  let reading = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const stop = (): void => {
+    stopped = true;
+    clearTimeout(timer);
+    page.removeEventListener("visibilitychange", tick);
+  };
+  const again = (): void => {
+    reading = false;
+    if (!stopped) timer = setTimeout(tick, POLL_MS);
+  };
+  function tick(): void {
+    clearTimeout(timer);
+    if (stopped || reading || page.visibilityState !== "visible") return;
+    reading = true;
+    read().then(
       (rows) => {
-        if (stopped || gen !== generation) return;
-        for (const row of [...rows].reverse()) {
-          handlers.onChange({ eventType: "UPDATE", new: row, old: {} });
+        if (stopped) return;
+        if (rows === null) {
+          handlers.onState("signed-out");
+          stop();
+          return;
         }
+        handlers.onRows(rows);
         handlers.onState("live");
+        again();
       },
       () => {
-        if (stopped || gen !== generation) return;
+        if (stopped) return;
         handlers.onState("reconnecting");
-        retry = setTimeout(() => {
-          if (!stopped && gen === generation) reconcile(gen);
-        }, RECONCILE_RETRY_MS);
+        again();
       },
     );
-  };
+  }
 
   handlers.onState("connecting");
-  const channel = client
-    .channel(`matches:${playerId}`)
-    .on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "matches", filter: `player_id=eq.${playerId}` },
-      (payload) => {
-        if (stopped) return;
-        handlers.onChange({ eventType: payload.eventType, new: payload.new, old: payload.old });
-      },
-    )
-    .subscribe((channelStatus) => {
-      if (stopped) return;
-      const status: string = channelStatus;
-      if (status === "SUBSCRIBED") {
-        generation += 1;
-        clearTimeout(retry);
-        reconcile(generation);
-        return;
-      }
-      const state = stateForStatus(status);
-      if (state !== null) {
-        // A reconcile still running belongs to the connection just lost.
-        generation += 1;
-        clearTimeout(retry);
-        handlers.onState(state);
-      }
-    });
-  return () => {
-    stopped = true;
-    clearTimeout(retry);
-    void client.removeChannel(channel);
-  };
+  page.addEventListener("visibilitychange", tick);
+  tick();
+  return stop;
 }

@@ -38,7 +38,7 @@ function RateTable({ title, rows, id }: { title: string; rows: WinRate[]; id: st
 /**
  * The player's own history. Private: it names opponents, so it is rendered
  * only on `/me`, for the player whose matches these are. `live` is the
- * Recent matches panel, which the live push keeps current (M26-08).
+ * Recent matches panel, which polling keeps current (M26-08, M27-30).
  */
 export function HistoryView({
   history,

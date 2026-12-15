@@ -1,6 +1,5 @@
 "use client";
 
-import { createClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useEffect, useReducer, useState } from "react";
 
@@ -8,13 +7,12 @@ import { ResultTag } from "@/components/ResultTag";
 import { StatusBadge } from "@/components/StatusBadge";
 import { classColor, formatDate, formatDuration, formatNumber } from "@/lib/format";
 import {
-  applyMatchChange,
-  recentRowsFetcher,
-  subscribeToMatches,
+  pollRecent,
+  readRecent,
+  reconcileRows,
   type LiveRecap,
   type LiveSetup,
   type LiveState,
-  type MatchChange,
 } from "@/lib/live";
 import { visible } from "@/lib/safetext";
 
@@ -25,53 +23,34 @@ const OFF_TEXT = {
 } as const;
 
 const STATE_TEXT: Record<LiveState, string> = {
-  connecting: "Connecting for live updates…",
-  live: "Live: a new recap appears here as soon as it syncs.",
+  connecting: "Checking for new recaps…",
+  live: "Live: while this page is open, a new recap appears here within half a minute of syncing.",
   reconnecting: "Reconnecting…",
+  "signed-out": "Your sign-in expired. Reload this page and sign in again.",
 };
 
 interface ListState {
   recaps: LiveRecap[];
-  /** Whether a live event has changed the list since the page was rendered. */
+  /** Whether a poll has changed what counts since the page was rendered. */
   changed: boolean;
 }
 
-function reducer(state: ListState, change: MatchChange): ListState {
-  const recaps = applyMatchChange(state.recaps, change);
-  return { recaps, changed: state.changed || recaps !== state.recaps };
+/** What the win rates and records count by. */
+const counted = (recaps: LiveRecap[]): string => recaps.map((r) => `${r.match_id} ${r.status} ${r.result}`).join();
+
+function reducer(state: ListState, rows: unknown[]): ListState {
+  const recaps = reconcileRows(state.recaps, rows);
+  if (JSON.stringify(recaps) === JSON.stringify(state.recaps)) return state;
+  return { recaps, changed: state.changed || counted(recaps) !== counted(state.recaps) };
 }
 
-/** Subscribes while mounted; renders nothing itself. */
-function useLive(
-  setup: LiveSetup,
-  dispatch: (c: MatchChange) => void,
-  setState: (s: LiveState) => void,
-): void {
-  const on = setup.kind === "on" ? setup : null;
-  const url = on?.url;
-  const key = on?.publishableKey;
-  const playerId = on?.playerId;
-  const token = on?.accessToken;
+/** Polls while mounted and switched on. */
+function useLive(setup: LiveSetup, onRows: (rows: unknown[]) => void, setState: (s: LiveState) => void): void {
+  const on = setup.kind === "on";
   useEffect(() => {
-    if (url === undefined || key === undefined || playerId === undefined || token === undefined) {
-      return undefined;
-    }
-    // The player's own session through RLS: the publishable key and the
-    // player's access token. Never the service key.
-    const client = createClient(url, key, {
-      accessToken: () => Promise.resolve(token),
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    });
-    // On every SUBSCRIBED the player's newest rows are read again (through
-    // RLS, the allowlisted columns only) and merged, so nothing synced before
-    // the subscription or while it was down is missed.
-    return subscribeToMatches(
-      client,
-      playerId,
-      { onChange: dispatch, onState: setState },
-      recentRowsFetcher(client, playerId),
-    );
-  }, [url, key, playerId, token, dispatch, setState]);
+    if (!on) return undefined;
+    return pollRecent(() => readRecent(), { onRows, onState: setState }, document);
+  }, [on, onRows, setState]);
 }
 
 function MatchRow({ r }: { r: LiveRecap }) {
@@ -99,12 +78,12 @@ function MatchRow({ r }: { r: LiveRecap }) {
 }
 
 /**
- * Recent matches on `/me`, kept current by the live push (M26-08). The list
+ * Recent matches on `/me`, kept current by polling (M26-08, M27-30). The list
  * starts from the server-rendered recaps, so a final that arrives live
  * replaces its provisional row in place rather than adding a second one.
- * Off (demo mode, or nobody signed in) it says so and makes no connection.
+ * Off (demo mode, or nobody signed in) it says so and asks nothing.
  * The tiles and win rates above are the server's; they count a final on the
- * next reload, and the panel says so once a live event has changed the list.
+ * next reload, and the panel says so once a poll has changed the list.
  */
 export function LiveMatches({ setup, initial }: { setup: LiveSetup; initial: LiveRecap[] }) {
   const [list, dispatch] = useReducer(reducer, { recaps: initial, changed: false });

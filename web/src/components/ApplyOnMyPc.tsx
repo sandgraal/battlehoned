@@ -1,15 +1,14 @@
 "use client";
 
-import { createClient } from "@supabase/supabase-js";
 import { useState } from "react";
 
 import { usePlanSetup } from "@/components/PlanSetup";
-import { queuePlan, queueWords, type Plan, type PlansClient, type PlanSetup, type QueueResult } from "@/lib/plans";
+import { postPlan, queueWords, type Plan, type PlanSetup, type QueueResult } from "@/lib/plans";
 
 /**
  * **Apply on my PC** (M26-16): queues the plan in the signed-in player's own
- * account. Shown only with the player's session; the copied command stays
- * beside it. Nothing is changed until the player says yes on their computer.
+ * account, through `/api/plans`. Shown only to a signed-in player; the copied
+ * command stays beside it. Nothing is changed until the player says yes on their computer.
  */
 export function ApplyOnMyPc({
   setup,
@@ -28,18 +27,11 @@ export function ApplyOnMyPc({
   const [result, setResult] = useState<QueueResult | null>(null);
   const chosen = setup ?? fromPage;
   if (chosen.kind !== "on" || plan === null) return null;
-  const on = chosen;
 
   async function press(p: Plan) {
     setBusy(true);
     try {
-      // The player's own session through RLS: the publishable key and the
-      // player's access token. Never the service key.
-      const client = createClient(on.url, on.publishableKey, {
-        accessToken: () => Promise.resolve(on.accessToken),
-        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-      }) as unknown as PlansClient;
-      setResult(await queuePlan(client, p));
+      setResult(await postPlan(p));
     } catch {
       setResult({ kind: "failed" });
     } finally {

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { isValidElement, type ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +11,8 @@ import snap from "../../fixtures/practice/sandbox/snap-list.json";
 import state from "../../fixtures/practice/sandbox/state-plan.json";
 import gear from "../../fixtures/reports/char-gear.json";
 import twink from "../../fixtures/reports/char-twink.json";
+import type { LiveSetup } from "@/lib/live";
+import type { PlanSetup } from "@/lib/plans";
 
 // M27-30: every player page as a signed-out visitor, as its player, and as
 // another player asking for that character. The database is a stand-in that
@@ -27,6 +29,7 @@ const MATCH = "33333333-4444-5555-6666-777777777777";
 const NAME = gear.body.first_name;
 
 type Row = Record<string, unknown>;
+type Keys<T> = T extends unknown ? keyof T : never;
 
 const report = (owner: string, character: string, kind: string, body: unknown): Row => ({
   player_id: owner,
@@ -92,18 +95,25 @@ function ownerOf(token: string | null): string | null {
   return [ALICE, BOB].find((p) => p.token === token)?.id ?? null;
 }
 
-function query(rows: Row[], columns: string) {
-  const answer = () => ({
-    data: columns.includes("summary->opponents")
-      ? rows.map((r) => ({ ...r, summary: undefined, opponents: (r.summary as Row).opponents }))
-      : rows,
-    error: null,
-  });
+/** A table the stand-in answers with an error, for one test. */
+let broken: string | null = null;
+
+function query(rows: Row[], columns: string, table = "") {
+  const answer = () =>
+    table !== "" && table === broken
+      ? { data: null, error: { message: "boom" } }
+      : {
+          data: columns.includes("summary->opponents")
+            ? rows.map((r) => ({ ...r, summary: undefined, opponents: (r.summary as Row).opponents }))
+            : rows,
+          error: null,
+        };
   const q = {
-    eq: (column: string, value: unknown) => query(rows.filter((r) => r[column] === value), columns),
-    in: (column: string, values: unknown[]) => query(rows.filter((r) => values.includes(r[column])), columns),
+    eq: (column: string, value: unknown) => query(rows.filter((r) => r[column] === value), columns, table),
+    in: (column: string, values: unknown[]) => query(rows.filter((r) => values.includes(r[column])), columns, table),
     order: () => q,
-    range: (from: number, to: number) => query(rows.slice(from, to + 1), columns),
+    range: (from: number, to: number) => query(rows.slice(from, to + 1), columns, table),
+    limit: (n: number) => query(rows.slice(0, n), columns, table),
     then: (done: (v: ReturnType<typeof answer>) => unknown, failed?: (e: unknown) => unknown) =>
       Promise.resolve(answer()).then(done, failed),
   };
@@ -125,7 +135,7 @@ vi.mock("@supabase/supabase-js", () => ({
         },
       },
       from: (table: string) => ({
-        select: (columns: string) => query((TABLES[table] ?? []).filter((r) => r.player_id === me), columns),
+        select: (columns: string) => query((TABLES[table] ?? []).filter((r) => r.player_id === me), columns, table),
       }),
       rpc: () => Promise.resolve({ data: null, error: null }),
     };
@@ -156,6 +166,7 @@ const Addons = await import("@/app/addons/page");
 const Backups = await import("@/app/backups/page");
 const Economy = await import("@/app/economy/page");
 const Me = await import("@/app/me/page");
+const Recent = await import("@/app/api/me/recent/route");
 const { getAddons } = await import("@/lib/addons-data");
 const { getKeySources } = await import("@/lib/characters");
 const { dataSource } = await import("@/lib/data");
@@ -180,6 +191,8 @@ const CHARACTER_PAGES = [
 ] as const;
 
 const ME = { searchParams: Promise.resolve({}) };
+/** Every page takes these; `/economy` reads them from M27-16 on. */
+const anyPage = (page: { default: unknown }) => (page.default as (props: typeof ME) => Promise<ReactNode>)(ME);
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
@@ -187,6 +200,7 @@ beforeEach(() => {
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_constructed");
   cookie = undefined;
   made.length = 0;
+  broken = null;
 });
 
 afterEach(() => {
@@ -245,13 +259,13 @@ describe("the pages about the player", () => {
     ["/backups", Backups, "backups-page", "not-synced-snap-list"],
     ["/economy", Economy, "economy-page", "not-synced-market-history"],
   ] as const)("%s: signed out, own, and another player's", async (_path, page, testId, missing) => {
-    expect(await html(await page.default())).toContain('data-testid="signed-out"');
+    expect(await html(await anyPage(page))).toContain('data-testid="signed-out"');
     cookie = ALICE.token;
-    const hers = await html(await page.default());
+    const hers = await html(await anyPage(page));
     expect(hers).toContain(`data-testid="${testId}"`);
     expect(hers).not.toContain(missing);
     cookie = BOB.token;
-    expect(await html(await page.default())).toContain(missing);
+    expect(await html(await anyPage(page))).toContain(missing);
   });
 
   it("/me: signed out reads no match", async () => {
@@ -301,11 +315,110 @@ describe("the pages about the player", () => {
     expect(await html(await Addons.default())).toContain("Apply on my PC");
   });
 
-  it("turns Apply on my PC and the live push on for a session alone", async () => {
+  it("/me: the account stays when the matches cannot be read", async () => {
+    cookie = ALICE.token;
+    broken = "matches";
+    const out = await html(await Me.default(ME));
+    expect(out).toContain('data-testid="signed-in"');
+    expect(out).toContain('data-testid="matches-unavailable"');
+    expect(out).not.toContain('data-testid="history"');
+    expect(out).not.toContain("Secretfoe");
+  });
+
+  it("turns Apply on my PC and the live list on for a session alone", async () => {
     expect(await planSetup()).toEqual({ kind: "off" });
     expect(await liveSetup()).toEqual({ kind: "off", reason: "signed-out" });
     cookie = ALICE.token;
-    expect(await planSetup()).toMatchObject({ kind: "on", accessToken: ALICE.token });
-    expect(await liveSetup()).toMatchObject({ kind: "on", playerId: ALICE.id });
+    // Exactly this and nothing more: no token, key or id goes to the browser.
+    expect(await planSetup()).toEqual({ kind: "on" });
+    expect(await liveSetup()).toEqual({ kind: "on" });
+  });
+});
+
+// ─── the session cookie never reaches the browser ─────────────────────────
+
+/**
+ * Every string a server render hands on: each element's props, which is what a
+ * client component receives, with the server components under it called in
+ * turn. A client component cannot be called outside a render (its hooks
+ * throw); its props are already collected by then.
+ */
+async function handedOn(node: unknown, seen: string[] = []): Promise<string> {
+  if (typeof node === "string") seen.push(node);
+  else if (Array.isArray(node)) for (const child of node) await handedOn(child, seen);
+  else if (isValidElement(node)) {
+    const props = node.props as Record<string, unknown>;
+    await handedOn(props, seen);
+    if (typeof node.type === "function") {
+      let inner: unknown = null;
+      try {
+        inner = await (node.type as (p: unknown) => unknown)(props);
+      } catch {
+        // A client component.
+      }
+      await handedOn(inner, seen);
+    }
+  } else if (typeof node === "object" && node !== null) {
+    for (const value of Object.values(node)) await handedOn(value, seen);
+  }
+  return seen.join("\n");
+}
+
+// A token in either setup type fails to compile.
+export const NO_TOKEN_IN_SETUPS: "accessToken" extends Keys<PlanSetup> | Keys<LiveSetup> ? never : true = true;
+
+describe("the session cookie", () => {
+  it.each([
+    ["/addons", () => Addons.default(), "Apply on my PC"],
+    ["/backups", () => Backups.default(), "backups-page"],
+    ["/c/[id]/keybinds", () => Keybinds.default(params(HERS)), "keybinds-page"],
+    ["/me", () => Me.default(ME), "Secretfoe"],
+  ] as const)("is in nothing %s sends", async (_path, render, shows) => {
+    cookie = ALICE.token;
+    const page = await render();
+    const out = await html(page);
+    expect(out).toContain(shows);
+    expect(out).not.toContain(ALICE.token);
+    expect(await handedOn(await render())).not.toContain(ALICE.token);
+  });
+
+  it("would be found if a page passed it on", async () => {
+    const Client: (props: { setup: unknown }) => null = () => null;
+    const Server = () => Promise.resolve(<Client setup={{ token: ALICE.token }} />);
+    expect(await handedOn(<Server />)).toContain(ALICE.token);
+    // And the walk reaches the pages' nested server components.
+    cookie = ALICE.token;
+    expect(await handedOn(await Me.default(ME))).toContain("Secretfoe");
+  });
+});
+
+// ─── the two routes ───────────────────────────────────────────────────────
+
+describe("GET /api/me/recent", () => {
+  const ask = (who?: string) =>
+    Recent.GET(
+      new Request("https://site.example/api/me/recent", who ? { headers: { cookie: `wl_access=${who}` } } : {}),
+    );
+
+  it("gives the player their own rows, private and uncached, without the summary's names", async () => {
+    const reply = await ask(ALICE.token);
+    expect(reply.status).toBe(200);
+    expect(reply.headers.get("cache-control")).toBe("private, no-store");
+    const body = (await reply.json()) as { rows: Row[] };
+    expect(body.rows.map((r) => r.id)).toEqual([MATCH]);
+    const asked = await ask(BOB.token);
+    expect(await asked.json()).toEqual({ rows: [] });
+  });
+
+  it("refuses a visitor with no session, and says nothing of a failing database", async () => {
+    for (const who of [undefined, "expired.token.value"]) {
+      const reply = await ask(who);
+      expect(reply.status).toBe(401);
+      expect(reply.headers.get("cache-control")).toBe("private, no-store");
+    }
+    broken = "matches";
+    const reply = await ask(ALICE.token);
+    expect(reply.status).toBe(502);
+    expect(await reply.json()).toEqual({ error: "unavailable" });
   });
 });

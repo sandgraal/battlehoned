@@ -36,12 +36,7 @@ const { planSetup } = await import("@/lib/player");
 // tests/web/test_plans_migration.py that the database does.
 
 const DIR = fileURLToPath(new URL("../../fixtures/plans/", import.meta.url));
-const ON = {
-  kind: "on" as const,
-  url: "https://example.supabase.co",
-  publishableKey: "sb_publishable_test",
-  accessToken: "token",
-};
+const ON = { kind: "on" as const };
 
 const binds = readReport("binds list", bindsRow.body) as ReportBodies["binds list"];
 const folder = characterFolder(binds);
