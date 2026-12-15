@@ -5,7 +5,9 @@ one-time invite code from the site (`redeem_invite`), opts each character
 into scopes (`matches`, `gear_talents`, `binds_macros`, `reports`), and
 `wowlab sync` sends what is new in `syncpacket.SyncPacket`s: report items
 (M26-11) in packets of their own to the site's `sync_reports`, everything
-else to `sync_ingest`. All are Supabase RPC functions
+else to `sync_ingest`; plans (`plans_pending`, `plan_mark`, M26-16) and
+read requests (`requests_pending`, `request_answer`, M27-23) are fetched and
+answered the same way. All are Supabase RPC functions
 (`web/supabase/migrations/`),
 `security definer`, callable with the site's publishable key only; row-level
 security and those functions guard the database, so there is no web route
@@ -61,6 +63,7 @@ __all__ = [
     "MAX_LOG",
     "MAX_PACKET_BYTES",
     "MAX_REPLY_BYTES",
+    "MAX_REQUESTS",
     "SCOPES",
     "CharacterScopes",
     "DeviceToken",
@@ -78,6 +81,7 @@ __all__ = [
     "SyncSettingsError",
     "SyncState",
     "SyncUnavailableError",
+    "answer_request",
     "character_key",
     "check_code",
     "check_key",
@@ -92,6 +96,7 @@ __all__ = [
     "packet_bytes",
     "packets_of",
     "pending_plans",
+    "pending_requests",
     "read_device",
     "read_site_file",
     "read_state",
@@ -567,6 +572,7 @@ class LogEntry(_Model):
     matches: int = 0
     characters: int = 0
     reports: int = 0
+    requests: int = 0
     bytes: int = 0
     scopes: list[syncpacket.Scope] = Field(default_factory=list)
     recaps: list[RecapLink] = Field(default_factory=list)
@@ -583,6 +589,9 @@ class SyncState(_Model):
     version: Literal[2] = 2
     paused: bool = False
     shown: bool = False
+    requests: bool = False
+    """Whether the site's read requests are answered (M27-23): off until the
+    player runs `wowlab sync requests on` here."""
     characters: list[CharacterScopes] = Field(default_factory=list)
     sent: dict[str, dict[str, SentItem]] = Field(default_factory=dict)
     log: list[LogEntry] = Field(default_factory=list)
@@ -835,7 +844,7 @@ def _error_of(reply: httpsget.Reply) -> tuple[str | None, str | None]:
     """The PostgREST error code and message of a reply, each None when absent."""
     try:
         body = json.loads(reply.body.decode("utf-8"))
-    except (ValueError, UnicodeDecodeError):
+    except (ValueError, UnicodeDecodeError, RecursionError):
         return None, None
     if not isinstance(body, dict):
         return None, None
@@ -868,6 +877,9 @@ def _call(site: Site, function: str, args: Mapping[str, object], send: Send | No
             return json.loads(reply.body.decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
             raise SyncUnavailableError("the site's answer was not JSON") from None
+        except RecursionError:
+            # Nested deeper than the parser goes (M27-23 security review).
+            raise SyncUnavailableError("the site's answer was nested too deeply") from None
     code, message = _error_of(reply)
     said = f" ({message})" if message else ""
     if code in _AUTH_CODES or (code is None and reply.status in (401, 403)):
@@ -1036,3 +1048,82 @@ def ingest(
         raise SyncUnavailableError(
             "the site's answer to the packet was not one wowlab reads"
         ) from None
+
+
+# ─── read requests (M27-23) ──────────────────────────────────────────────────
+
+MAX_REQUESTS: Final = 5
+"""At most this many read requests are answered in one run (the site keeps
+at most five waiting per player)."""
+
+
+def pending_requests(site: Site, token: DeviceToken, *, send: Send | None = None) -> list[object]:
+    """This account's pending read requests (`requests_pending`, M27-23),
+    oldest first, as the site sent them: one outgoing request with the device
+    token, each entry still to be checked by `syncrequest.parse_request`. The
+    site marks a request past its 24 hours expired and leaves it out; it
+    returns only the requests of the device token's own player. At most
+    `MAX_REQUESTS` are read; the rest wait for the next run."""
+    _token_for(site, token, "no request was fetched")
+    try:
+        answer = _call(site, "requests_pending", {"device_token": token.secret()}, send)
+    except SyncAuthError:
+        raise SyncAuthError(_REVOKED) from None
+    page = answer.get("requests") if isinstance(answer, dict) else None
+    more = answer.get("more") if isinstance(answer, dict) else None
+    if not isinstance(page, list) or not isinstance(more, bool):
+        raise SyncUnavailableError("the site's list of read requests was not one wowlab reads")
+    return page[:MAX_REQUESTS]
+
+
+def answer_request(
+    site: Site,
+    token: DeviceToken,
+    request_id: str,
+    *,
+    result: Mapping[str, object] | None = None,
+    reason: str | None = None,
+    send: Send | None = None,
+) -> int:
+    """Send the answer to one read request (`request_answer`, M27-23): its
+    cleaned report (`result`), or why it was refused (`reason`, one of
+    `syncrequest.REASONS`); exactly one of them. A result holding an
+    identifier's shape is `SyncIdentifierError` and nothing is sent. A
+    request that is not this account's, or no longer pending, is
+    `SyncRejectedError`. Returns the bytes sent."""
+    _token_for(site, token, "the request was not answered")
+    if (result is None) == (reason is None):
+        raise ValueError("a request is answered with a result or a reason")
+    checked = str(uuid.UUID(request_id))
+    data = b"null"
+    if result is not None:
+        data = json.dumps(result, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        kinds = redact.identifier_kinds(data)
+        if kinds:
+            raise SyncIdentifierError(
+                f"the answer holds {', '.join(kinds)}, which wowlab never sends; nothing was sent"
+            )
+    outcome = "answered" if result is not None else "refused"
+    args = {
+        "device_token": token.secret(),
+        "request_id": checked,
+        "outcome": outcome,
+        "result": json.loads(data),
+        "reason": reason,
+    }
+    try:
+        answer = _call(site, "request_answer", args, send)
+    except SyncAuthError:
+        raise SyncAuthError(_REVOKED) from None
+    except SyncRejectedError:
+        raise SyncRejectedError(
+            "the site did not take the answer: the request is no longer pending there (it "
+            "expired, or was removed), or is not this account's"
+        ) from None
+    if answer == "expired":
+        raise SyncRejectedError(
+            "the site did not take the answer: the request expired before it arrived"
+        )
+    if answer != outcome:
+        raise SyncUnavailableError("the site's answer to the reply was not one wowlab reads")
+    return len(data)

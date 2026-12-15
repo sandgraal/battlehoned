@@ -94,7 +94,9 @@ __all__ = [
     "SyncPacket",
     "TeamScore",
     "body_bytes",
+    "body_problem",
     "character_ref",
+    "clean_body",
     "holds_path",
     "make_match_id",
     "make_report_item",
@@ -1164,6 +1166,58 @@ class ReportItem(_Model):
         return self
 
 
+def clean_body(
+    body: Any,
+    *,
+    install_root: str | os.PathLike[str],
+    accounts: Sequence[str] = (),
+    other_roots: Sequence[str | os.PathLike[str]] = (),
+) -> Any:
+    """`body` (parsed JSON) with no account-level identifier and no absolute
+    path left in any string, keys included: each U+0000 replaced with
+    U+FFFD (`jsonb` cannot store one), then ADR-0032's redactor
+    (`advice.redactor(install_root, accounts)`), then a `PathSanitizer` for
+    the install (its flavor folders as discovery finds them) with wowlab's
+    user data and config directories, every spelling of the home folder and
+    `other_roots` as the other roots. `make_report_item` and the read
+    requests (`syncrequest`) both clean with it."""
+    import platformdirs
+
+    from wowlab_core import advice, doctorredact, install
+
+    replace = advice.redactor(Path(install_root), accounts)
+    try:
+        flavors = [f.folder for f in install.discover(Path(install_root)).flavors]
+    except install.InstallError:
+        flavors = []
+    paths = PathSanitizer(
+        install_root,
+        flavor_folders=flavors,
+        others=[
+            platformdirs.user_data_path("wowlab"),
+            platformdirs.user_config_path("wowlab"),
+            *doctorredact.home_folders(),
+            *other_roots,
+        ],
+        replace=replace,
+    )
+    return paths.body(redact_body(_no_nul(body), replace))
+
+
+def body_problem(body: Any) -> str | None:
+    """What in `body` the site must never be sent, in words that never quote
+    it: a U+0000 or a number that is not finite, an absolute path, or an
+    account-level identifier; None when it holds none of them."""
+    unstorable = _unstorable(body)
+    if unstorable is not None:
+        return unstorable
+    if _first_absolute_path(body) is not None:
+        return "an absolute path"
+    if _first_identifier(body) is not None:
+        return "an account-level identifier"
+    return None
+
+
 def make_report_item(
     kind: str,
     character: CharacterRef,
@@ -1192,31 +1246,10 @@ def make_report_item(
     What `kind` never carries is taken out too (`ReportKind`): the `char
     kept` characters outside `opted_in` before the passes, which replace the
     account folder they are matched by, and the rest after them."""
-    import platformdirs
-
-    from wowlab_core import advice, doctorredact, install
-
-    replace = advice.redactor(Path(install_root), accounts)
-    try:
-        flavors = [f.folder for f in install.discover(Path(install_root)).flavors]
-    except install.InstallError:
-        flavors = []
-    paths = PathSanitizer(
-        install_root,
-        flavor_folders=flavors,
-        others=[
-            platformdirs.user_data_path("wowlab"),
-            platformdirs.user_config_path("wowlab"),
-            *doctorredact.home_folders(),
-        ],
-        replace=replace,
-    )
-    # A U+0000 (which jsonb cannot store) becomes U+FFFD first, as the
-    # client's own text may hold one; a number that is not finite is refused.
     held = dict(body)
     if kind == "char kept":
         held = _opted_kept(held, opted_in)
-    clean = paths.body(redact_body(_no_nul(held), replace))
+    clean = clean_body(held, install_root=install_root, accounts=accounts)
     if kind in REPORT_MODELS:
         clean = _trim(kind, clean)
     return ReportItem.model_validate(
