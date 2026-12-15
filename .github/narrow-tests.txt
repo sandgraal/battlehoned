@@ -23,6 +23,7 @@ lab/core/tests/test_cli_crew.py
 lab/core/tests/test_cli_crew_write.py
 lab/core/tests/review/test_cr_m26_07_matches_dropped_without_unit_name_in_newest_logs.py
 lab/core/tests/review/test_cr_m26_32_split_test_blind_to_jsonb.py
+lab/core/tests/review/test_m26_09_claim_list_comes_from_the_server.py
 lab/core/tests/review/test_m26_13_copy_keys_offers_unlisted_action_buttons.py
 lab/core/tests/review/test_m26_13_web_check_command_names_the_character.py
 lab/core/tests/test_cli_sync.py

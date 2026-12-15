@@ -20,7 +20,7 @@ export default async function EconomyPage() {
     return (
       <div className="page-head" data-testid="signed-out">
         <h1>Economy</h1>
-        <p>Your price history is private to you, and sign-in is not open yet.</p>
+        <p>Your price history is private to you, and this page does not show signed-in data yet.</p>
       </div>
     );
   }

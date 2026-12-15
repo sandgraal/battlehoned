@@ -22,7 +22,7 @@ export default async function BackupsPage() {
     return (
       <div className="page-head" data-testid="signed-out">
         <h1>Backups</h1>
-        <p>Your snapshots are private to you, and sign-in is not open yet.</p>
+        <p>Your snapshots are private to you, and this page does not show signed-in data yet.</p>
       </div>
     );
   }

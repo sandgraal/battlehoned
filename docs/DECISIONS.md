@@ -1174,6 +1174,8 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - **The crew book may be synced** (owner, the same night: "yes to both, sync the crew book and allow read requests"), ratings and notes included, under its own opt-in `crew` scope, private to the player. This amends decision 6's never-synced list and ADR-0036 for this channel. Decision 7 holds: no other player's name on any public page or card.
 - **Read requests are allowed** (the same words): the site may ask the player's computer for an allowlisted read, answered without a local confirmation. Off until the player turns it on locally; no write and no network call but the site's; results are private to the player. Decision 6 otherwise holds: no raw combat log line is ever sent, and every result is redacted of account-level identifiers first.
 
+**Amendment (2026-12-15, M27-30; Proposed, waiting on the owner):** decision 2's "pushed live to an open page (Supabase Realtime)" becomes a poll. A signed-in page asks the site's own `GET /api/me/recent` every 20 s while it is visible. Realtime in the browser needs the player's access token in page script, which the security review of M27-30 found would let any injected script mint a lasting device login. The recap targets of the 2026-12-13 amendment are still met.
+
 ---
 
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`

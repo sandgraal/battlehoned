@@ -8,7 +8,9 @@
  * 1. `NEXT_PUBLIC_SITE_URL`, when it is a valid http(s) URL;
  * 2. on Vercel (`VERCEL` set), the deployment's own host from Vercel's
  *    system variables: `VERCEL_PROJECT_PRODUCTION_URL` in production,
- *    `VERCEL_URL` in a preview, always over https;
+ *    `VERCEL_BRANCH_URL` (else `VERCEL_URL`) in a preview, always over https;
+ *    the branch address stays the same across pushes, so one Battle.net
+ *    redirect URI serves a branch;
  * 3. the request's `Host` header, only in development, or when it names this
  *    machine (`localhost`, `127.0.0.1`, as the smoke tests serve it).
  *    `X-Forwarded-Host` is never read, and the scheme is http only for this
@@ -42,7 +44,7 @@ export function vercelOrigin(env: Env): string | null {
   const production = env.VERCEL_ENV === "production";
   const candidates = production
     ? [env.VERCEL_PROJECT_PRODUCTION_URL, env.VERCEL_URL]
-    : [env.VERCEL_URL, env.VERCEL_PROJECT_PRODUCTION_URL];
+    : [env.VERCEL_BRANCH_URL, env.VERCEL_URL, env.VERCEL_PROJECT_PRODUCTION_URL];
   for (const raw of candidates) {
     const host = raw?.trim();
     if (host && HOST.test(host)) return `https://${host}`;
