@@ -646,6 +646,8 @@ The owner asked whether `Data/` could also be edited. The conductor recommended 
 
 **Amended by (2026-12-01 and 2026-12-06, ADR-0049 and its amendment; both accepted):** other players' names may also reach the player's own Claude Code through `wowlab mcp`: the crew book (`crew_list`, `crew_show`) only after `wowlab mcp allow crew` is run in a terminal, and the matches tool (team and foes) without that switch. Each call is logged without its content.
 
+**Amended by ADR-0050 (2026-12-14):** with the player's opt-in `crew` scope, the crew book, ratings and notes included, may be synced to the site, private to the player.
+
 ## ADR-0037 — Crash recovery is frozen at what M16-69 and M16-90 deliver
 
 **Status:** Accepted (2026-11-11; proposed 2026-11-11). This is an owner decision. The owner said in session "draft the crash-recovery freeze ADR, no outside users for now but in future yes", then chose "Accept it now". The conductor made the status edit on the owner's explicit instruction.
@@ -1170,7 +1172,7 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - **Schema:** the Supabase schema may change for this, each migration after code review and `security-reviewer`.
 - **Unchanged:** the site never writes to a player's machine and never reads an install; parsers stay in Python; synced pages are private to their player; decision 7's rules for public pages.
 - **The crew book may be synced** (owner, the same night: "yes to both, sync the crew book and allow read requests"), ratings and notes included, under its own opt-in `crew` scope, private to the player. This amends decision 6's never-synced list and ADR-0036 for this channel. Decision 7 holds: no other player's name on any public page or card.
-- **Read requests are allowed** (the same words): the site may ask the player's computer for an allowlisted read, answered without a local confirmation. Off until the player turns it on locally; no write and no network call but the site's; results are private to the player.
+- **Read requests are allowed** (the same words): the site may ask the player's computer for an allowlisted read, answered without a local confirmation. Off until the player turns it on locally; no write and no network call but the site's; results are private to the player. Decision 6 otherwise holds: no raw combat log line is ever sent, and every result is redacted of account-level identifiers first.
 
 ---
 

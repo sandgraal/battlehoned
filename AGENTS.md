@@ -29,9 +29,9 @@ Its rules:
 - The site keeps other players' names private to the uploader. It keeps
   Blizzard's API terms (30-day cache, deletion on de-link, no paid tiers).
   It has no analytics beyond one cookieless page counter.
-- `wowlab ui` is frozen at the M25 release. The site takes over everything it
-  and the CLI do (ADR-0050 amendments of 2026-12-14; milestone M27),
-  including the areas first dropped. 3D works only on files the player opens
+- `wowlab ui` is frozen at the M25 release. The site takes over what it and
+  the CLI do (ADR-0050 amendments of 2026-12-14; milestone M27), including
+  the areas first dropped, except what has to run on the player's computer. 3D works only on files the player opens
   in their own browser. No game-extracted or third-party art is published.
 - The core loop is match recap, history, readiness, opponents and coach. It
   no longer holds back other web features.

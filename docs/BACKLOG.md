@@ -6005,7 +6005,7 @@ Each panel says when its report was synced. Built on fixture reports produced by
 **Acceptance:** a claim test; reviewed also by `security-reviewer`.
 
 ## [ ] M26-38 — Sync a Forever character with no realm in its record
-**Size:** S · **Depends on:** M26-35 · **Sources:** M26-35 code review
+**Size:** S · **Depends on:** M26-35, M27-03 (same sync files) · **Sources:** M26-35 code review
 
 **What:** `wowlab sync` sends no snapshot until a combat log names the character, because the record holds no realm. Send it without one.
 
@@ -6034,11 +6034,11 @@ suite in CI.
 requests"):** M27-27, M27-28 and M27-23 are approved. Read requests stay off
 until the player turns them on.
 
-## [ ] M27-01 — ADR-0050 amendment: full parity, the dropped areas back, no hold
+## [ ] M27-01 — The roadmap says the site takes over the app
 **Size:** XS · **Depends on:** — · **Python:** no (docs only, fast CI)
-- **What:** append the amendment text below under ADR-0050 in `docs/DECISIONS.md`, Status Proposed until you accept it, and update `docs/ROADMAP.md` §3B.
-- **Owns:** `docs/DECISIONS.md`, `docs/ROADMAP.md`.
-- **Acceptance:** the amendment is dated 2026-12-14 and quotes your session decision; ADR-0050 decisions 7, 8 and 9 are not changed.
+- **What:** update `docs/ROADMAP.md` §3B for milestone M27. The ADR-0050 amendment itself landed with the milestone.
+- **Owns:** `docs/ROADMAP.md`.
+- **Acceptance:** §3B lists M27 and no longer says any area is dropped.
 
 ## [ ] M27-02 — The site's shell: nav, theme, report loader, slots, CSP, dependencies
 **Size:** M · **Depends on:** M26-09 and M26-35 merged · **Python:** no
@@ -6055,7 +6055,7 @@ until the player turns them on.
     - `LocalCommand`, a copy box that reuses ShellSwitch;
     - `PlanAction`, which wraps `ApplyOnMyPc` and falls back to `LocalCommand` when the plan kind is not live yet.
   - CSP additions: `blob:` for img and connect (3D), and the Supabase storage host for img.
-  - Dependencies: `three` and one small TOML parser, each with its line in the PR body (ADR-0051).
+  - Dependencies: `three`, `sharp` (for M27-06) and one small TOML parser, each with its line in the PR body (ADR-0051).
   - `plans.ts` becomes a registry keyed by kind. It reads `generated/plans.ts` once M27-10 provides it, and the three current kinds keep working until then.
   - Slot files with stub exports: `components/character/slots/{Art,Today,Model3d,Sims,Assistant,Bnet}.tsx` and `components/keybinds/slots/CopyFrom.tsx`.
   - Placeholder routes: `/characters`, `/c/[id]/opponents`, `/c/[id]/model`, `/c/[id]/talents`, `/c/[id]/looks`, `/live`, `/sync`, `/commands`, `/explorer`, `/lookup/items`, `/addons/share`, `/addons/merge`, `/crew`.
@@ -6092,7 +6092,7 @@ until the player turns them on.
   - `security-reviewer` reviews the new kinds' contents (opponent names appear only in `char pvp` and `live recap`, and no paths).
 
 ## [ ] M27-04 — My characters: the roster home
-**Size:** M · **Depends on:** M27-02 · **Python:** no
+**Size:** M · **Depends on:** M27-02, M27-03 · **Python:** no
 - **What:** `/characters` shows a card for each synced character. Each card has:
   - class, race and spec icons from Blizzard's render host;
   - level, item level and gains since the last sync;
@@ -6116,7 +6116,7 @@ until the player turns them on.
   - reviewed by `security-reviewer`.
 
 ## [ ] M27-06 — Your own art on the site
-**Size:** M · **Depends on:** M27-02, M27-05 · **Python:** no
+**Size:** M · **Depends on:** M27-02 (which adds `sharp`), M27-05 · **Python:** no
 - **What:**
   - Upload your own picture.
   - The server re-encodes it with `sharp` and strips EXIF and GPS data.
@@ -6134,7 +6134,7 @@ until the player turns them on.
 
 ## [ ] M27-07 — The opponent book (private)
 **Size:** M · **Depends on:** M27-02 · **Python:** no
-- **What:** `/c/[id]/opponents` lists each opponent with your record against them, by class and by battleground, and the last time you met. It comes from `char pvp` plus synced matches and `match_opponents`. Ratings and notes stay local (ADR-0036).
+- **What:** `/c/[id]/opponents` lists each opponent with your record against them, by class and by battleground, and the last time you met. It comes from `char pvp` plus synced matches and `match_opponents`. Ratings and notes reach this page through M27-27's `crew` scope, not through this ticket.
 - **Owns:** `app/c/[id]/opponents/**`, `components/opponents/**`, `lib/opponents.ts`.
 - **Acceptance:**
   - a test asserts no opponent name reaches any public route, the OG image or `/api`;
@@ -6209,7 +6209,7 @@ until the player turns them on.
 ## [ ] M27-15 — Sync and setup page
 **Size:** S · **Depends on:** M27-02, M26-35; `mcp log` with M27-03 · **Python:** no
 - **What:**
-  - `/sync` shows the sync log (the `sync_log` table), your devices with revoke (using M26-35's account pieces, imported but not edited), the `doctor` report, and the `mcp log`.
+  - `/sync` shows the sync log (the `sync_log` table), your devices (revoking one is M26-39), the `doctor` report, and the `mcp log`.
   - Scopes and pause are shown as local commands, because they are set on the PC.
 - **Owns:** `app/sync/**`, `components/sync/**`.
 - **Acceptance:** RLS-only reads; no device token is ever shown.
@@ -6274,16 +6274,18 @@ until the player turns them on.
 **Size:** L · **Depends on:** M27-18 (same sync files), M26-28 · **Python:** yes, full CI, security review required
 - **What:**
   - A `requests` table: owner-only under RLS, expires after 24 hours, a few pending at most per player.
-  - `wowlab sync` (and later the companion) pulls pending requests with an outgoing request only and runs an allowlisted read. The allowlist: `tree`, `explain`, `sv dump`, `cvar list`, `binds list`, `macros list`, `log tail --lines`, `lookup` (cached only), `share show`, `share diff`, `talents decode`, `snap show`, `snap diff`. Results are synced as private reports.
+  - `wowlab sync` (and later the companion) pulls pending requests with an outgoing request only and runs an allowlisted read. The allowlist: `tree`, `explain`, `sv dump`, `cvar list`, `binds list`, `macros list`, `lookup` (cached only), `share show`, `share diff`, `talents decode`, `snap show`, `snap diff`. Results are synced as private reports.
   - Off until the player runs `wowlab sync requests on`.
   - Arguments are checked against each command's patterns.
   - No request may write anything or make any network call except to the site.
+  - Every result is redacted before it is sent, as the lab-mcp tools redact (account folder, email, BattleTag, GUIDs, home folder). Raw combat log lines are never a result: `log tail` is not on the list (ADR-0050 decision 6).
 - **Owns:** a new `syncrequest.py`, the pull loop in `sync.py`/`_cmd_sync.py`, `20261215140000_requests.sql`, `tests/web/test_requests_migration.py`, `generated/requests.ts`.
 - **Acceptance:**
   - an off-by-default test;
   - an argument-injection test;
   - a no-network test;
   - a test that a path outside the install is refused;
+  - a test that no result carries an account-level identifier, for each allowlisted read;
   - `security-reviewer` signs off.
 
 ## [ ] M27-24 — Explorer and Gaps
@@ -6305,7 +6307,7 @@ until the player turns them on.
 - **Acceptance:** an over-long or non-printable string is refused before it is queued.
 
 ## [ ] M27-27 — Python: crew sync
-**Size:** L · **Depends on:** M26-29 and M25-65 merged (both edit `crewdb.py`), M27-23, your answer on ADR-0050 decision 6 · **Python:** yes, full CI, security review required
+**Size:** L · **Depends on:** M26-29 and M25-65 merged (both edit `crewdb.py`), M27-23 · **Python:** yes, full CI, security review required
 - **What:**
   - A new opt-in `crew` scope, separate from `reports`, with kinds `crew list`, `crew show`, `crew matches`, `crew prices`, `spy list`.
   - Plan kinds `crew_rate`, `crew_note`, `crew_forget`, `crew_send`, `crew_sync`.
