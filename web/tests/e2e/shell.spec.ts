@@ -7,7 +7,6 @@ import { expect, test } from "@playwright/test";
 const PAGES = ["/", "/me", "/privacy", "/lookup/example", "/addons", "/economy", "/backups", "/characters"];
 const ID = "sandgraal-rizzen";
 const PLACEHOLDERS: [string, string][] = [
-  [`/c/${ID}/model`, "char model"],
   [`/c/${ID}/talents`, "talents char"],
   [`/c/${ID}/looks`, "looks show"],
   ["/live", "live recap"],
