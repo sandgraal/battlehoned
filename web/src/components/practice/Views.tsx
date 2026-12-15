@@ -4,6 +4,7 @@ import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
 import { CopyButton } from "@/components/character/CopyButton";
 import { ShellCopyLine } from "@/components/shell/ShellCopy";
 import { ShellSwitch } from "@/components/shell/ShellSwitch";
+import { SyncSteps } from "@/components/ui/SyncSteps";
 import { formatDate, formatRate } from "@/lib/format";
 import { profilePlan } from "@/lib/plans";
 import type { BackupsView, MarketView, StateView, TrendsView } from "@/lib/practice";
@@ -24,10 +25,13 @@ export function PracticeNotSynced({ kind, unreadable }: { kind: PracticeKind; un
           in a shape this page does not know. It shows again after the next sync with a current companion.
         </p>
       ) : (
-        <p>
-          <strong>Not synced yet.</strong> This fills in when the companion sends your <code>wowlab {kind}</code>{" "}
-          report, after your next logout with the reports scope turned on.
-        </p>
+        <>
+          <p>
+            <strong>Not synced yet.</strong> This shows your <code>wowlab {kind}</code> report. It fills in after
+            the next send once the reports scope is on for your character.
+          </p>
+          <SyncSteps scope="reports" subject="The report" />
+        </>
       )}
     </div>
   );

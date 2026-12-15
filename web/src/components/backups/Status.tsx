@@ -1,5 +1,6 @@
 import type { ProfileListReport, VerifyReport } from "@/generated/reports";
 
+import { SyncSteps } from "@/components/ui/SyncSteps";
 import { whenShown } from "@/lib/practice";
 import { visible } from "@/lib/safetext";
 
@@ -19,9 +20,12 @@ export function VerifyStatus({
     >
       <h2 id="verify-title">Is the store intact?</h2>
       {verify === null ? (
-        <p className="muted">
-          No <code>wowlab snap verify</code> result was synced yet.
-        </p>
+        <>
+          <p className="muted">
+            No <code>wowlab snap verify</code> result was synced yet.
+          </p>
+          <SyncSteps scope="reports" subject="This result" />
+        </>
       ) : (
         <>
           {verify.corrupt_objects.length +
@@ -60,7 +64,10 @@ export function ProfileList({ list }: { list: ProfileListReport | null }) {
     >
       <h2 id="profiles-title">Saved profiles</h2>
       {list === null ? (
-        <p className="muted">No profile list was synced yet.</p>
+        <>
+          <p className="muted">No profile list was synced yet.</p>
+          <SyncSteps scope="reports" subject="This list" />
+        </>
       ) : list.profiles.length === 0 ? (
         <p className="muted">
           No profiles saved. <code>wowlab profile save</code> keeps one.

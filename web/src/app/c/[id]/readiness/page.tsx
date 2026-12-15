@@ -7,6 +7,7 @@ import { ReportPanel } from "@/components/character/ReportPanel";
 import { SignedOut } from "@/components/character/SignedOut";
 import { ReadinessSlots, ReadinessSummary } from "@/components/readiness/Readiness";
 import { attempt, banner } from "@/lib/character";
+import { characterSpec } from "@/lib/keybinds";
 import { getCharacter } from "@/lib/characters";
 import { formatDate } from "@/lib/format";
 import { readinessView } from "@/lib/readiness";
@@ -68,6 +69,7 @@ export default async function ReadinessPage({ params }: Props) {
         id="readiness"
         title="Your gear against the bracket's best"
         kind="char twink"
+        character={characterSpec(gear, twink?.body) ?? name?.folder ?? null}
         synced={twink && !unreadable ? twink.synced_at : null}
         unreadable={unreadable}
       >
