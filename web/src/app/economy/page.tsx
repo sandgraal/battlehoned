@@ -4,9 +4,11 @@ import Link from "next/link";
 import { readRef, reportItems } from "@/components/economy/history";
 import { ItemHistory } from "@/components/economy/ItemHistory";
 import { SyncPrices } from "@/components/economy/SyncPrices";
+import { PlanSetupProvider } from "@/components/PlanSetup";
 import { Market, PracticePanel } from "@/components/practice/Views";
 import { attempt } from "@/lib/character";
 import { isDemo } from "@/lib/characters";
+import { planSetup } from "@/lib/player";
 import { marketView } from "@/lib/practice";
 import { getPlayerPractice, readPracticeReport, type MarketHistoryReport } from "@/lib/practice-reports";
 import { getPlayerReports } from "@/lib/reportstore";
@@ -63,26 +65,28 @@ export default async function EconomyPage({
   const asked = readRef(await searchParams);
 
   return (
-    <div className="practice-page" data-testid="economy-page">
-      <header className="page-head">
-        <p className="private-note" data-testid="private-note">
-          <span aria-hidden="true">🔒</span> Only you see this page.
-          {isDemo() ? " In this preview the prices are constructed, read by wowlab from a made-up Auctionator file." : null}
-        </p>
-        <h1>Economy</h1>
-        <p className="muted">Prices Auctionator saw on your auction house, as wowlab kept them.</p>
-      </header>
-      <SyncPrices />
-      {report && view ? <ItemHistory items={reportItems(report, view)} asked={asked} /> : null}
-      <PracticePanel
-        id="prices"
-        title="Price history"
-        kind="market history"
-        synced={unreadable ? null : loaded.synced_at}
-        unreadable={unreadable}
-      >
-        {view ? <Market view={view} /> : null}
-      </PracticePanel>
-    </div>
+    <PlanSetupProvider setup={await planSetup()}>
+      <div className="practice-page" data-testid="economy-page">
+        <header className="page-head">
+          <p className="private-note" data-testid="private-note">
+            <span aria-hidden="true">🔒</span> Only you see this page.
+            {isDemo() ? " In this preview the prices are constructed, read by wowlab from a made-up Auctionator file." : null}
+          </p>
+          <h1>Economy</h1>
+          <p className="muted">Prices Auctionator saw on your auction house, as wowlab kept them.</p>
+        </header>
+        <SyncPrices />
+        {report && view ? <ItemHistory items={reportItems(report, view)} asked={asked} /> : null}
+        <PracticePanel
+          id="prices"
+          title="Price history"
+          kind="market history"
+          synced={unreadable ? null : loaded.synced_at}
+          unreadable={unreadable}
+        >
+          {view ? <Market view={view} /> : null}
+        </PracticePanel>
+      </div>
+    </PlanSetupProvider>
   );
 }

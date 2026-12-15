@@ -3,7 +3,8 @@ import { Panel } from "@/components/ui/Panel";
 import { PlanAction } from "@/components/ui/PlanAction";
 import type { ReportKind } from "@/generated/reports";
 import { formatDate } from "@/lib/format";
-import { planSetup, type PlanSetup } from "@/lib/plans";
+import type { PlanSetup } from "@/lib/plans";
+import { planSetup } from "@/lib/player";
 import { getCharacterReports, getPlayerReports, type LoadedReport } from "@/lib/reportstore";
 import {
   isKeptBody,
@@ -170,7 +171,7 @@ export async function TodaySlot({ characterId }: { characterId: string }) {
     <>
       <Panel id="note-links" title="Note and links" synced={gear.unreadable ? null : gear.synced_at}>
         {gear.report ? (
-          <NoteAndLinks view={noteView(gear.report)} setup={planSetup()} />
+          <NoteAndLinks view={noteView(gear.report)} setup={await planSetup()} />
         ) : (
           <EmptyReport
             words={["uv", "run", "wowlab", "char", "gear"]}
