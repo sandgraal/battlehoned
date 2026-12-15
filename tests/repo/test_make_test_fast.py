@@ -144,6 +144,9 @@ CI_PYTEST = {
         ["-q", "--durations=50", "-n", "auto", "--dist", "worksteal", "-m", PARALLEL],
         ["-q", "--durations=50", "-n", "auto", "--dist", "worksteal", "-m", WITHOUT_PROBES],
         ["-q", *GATE_SERIAL_TESTS],
+        # The narrow set of a PR with no Python surface (M26-33): the paths come
+        # from .github/narrow-tests.txt (tests/repo/test_narrow_ci.py).
+        ["-q", "-n", "auto", "--dist", "worksteal", "-m", PARALLEL, "${narrow[@]}"],
         ["-q", "tests/repo/test_bidi_controls.py"],
     ],
     "harness": [["-q", "tests/harness"]],
@@ -204,10 +207,12 @@ def test_ci_runs_the_probes_when_the_filter_says() -> None:
     without = steps["pytest (parallel, lab-addon mutation probes skipped)"]
     assert full["if"] == (
         "needs.changes.result != 'success' || (needs.changes.outputs.docs_only != 'true'"
+        " && needs.changes.outputs.no_python_surface != 'true'"
         " && needs.changes.outputs.addon_probes == 'true')"
     )
     assert without["if"] == (
         "needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'"
+        " && needs.changes.outputs.no_python_surface != 'true'"
         " && needs.changes.outputs.addon_probes != 'true'"
     )
 
@@ -221,7 +226,8 @@ def test_the_serial_tests_ci_keeps_are_the_write_gates() -> None:
         assert test in {node.name for node in tree.body if isinstance(node, ast.FunctionDef)}
     step = _quality_steps()["pytest (the write gate's serial tests)"]
     assert step["if"] == (
-        "needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true'"
+        "needs.changes.result != 'success' || (needs.changes.outputs.docs_only != 'true'"
+        " && needs.changes.outputs.no_python_surface != 'true')"
     )
 
 
