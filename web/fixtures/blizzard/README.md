@@ -67,3 +67,16 @@ seen in a real Forever answer. The fixture is constructed, not recorded
 `@live` check, run by hand: with `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET`
 set, open `/lookup/items?region=us&q=linen` on a dev server. A list of items
 confirms both; the "did not recognise" message means the namespace is wrong.
+
+## Recorded answers (M26-23, M26-36)
+
+`recorded/` is where `scripts/blizzard_capture.py` writes real, scrubbed
+answers from the owner's own run, with a generated `README.md` of provenance
+rows and a `manifest.json` (file, request, status, SHA-256). It does not exist
+until the owner has run the tool; the constructed files above stay beside it
+and keep grading the tests until then. When it exists,
+`tests/unit/blizzardRecorded.test.ts` and `lab/core/tests/test_bnet_recorded.py`
+replay it. Run (in the owner's own terminal, client exported, never in CI):
+
+    uv run python scripts/blizzard_capture.py --character Sandgraal-Rizzen \
+        --item-search linen --item-search "linen cloth" --user

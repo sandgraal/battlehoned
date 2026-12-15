@@ -226,6 +226,7 @@ EXCLUDED: dict[str, str] = {
     # M26-43: one-step setup (test_cli_sync_setup.py grades it).
     "sync setup": "asks for a login code, sends to the site and writes wowlab's data folder",
     # M26-16: applies the site's plans through guard, after a yes at a terminal.
+    "companion": "a long-running loop; it sends through `wowlab sync` and writes wowlab's sync state only",
     "sync apply": "writes into the install, and asks the site for plans at a terminal only",
 }
 

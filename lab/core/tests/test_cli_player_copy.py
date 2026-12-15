@@ -782,6 +782,7 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
 NOT_RUN = {
     # M26-43: test_cli_sync_setup.py runs it with typed answers and a constructed site.
     ("sync", "setup"): "asks for a login code and sends to the site",
+    ("companion",): "a long-running foreground loop that sends to the site (M26-30)",
     ("addon", "install"): "writes into the install",
     ("addon", "remove"): "writes into the install",
     ("profile", "apply"): "writes into the install",
