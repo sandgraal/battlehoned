@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { FlavorSelect } from "@/components/requests/FlavorSelect";
-import { flavorChoice } from "@/lib/flavors";
+import { flavorChoice } from "@/lib/flavorchoice";
 import { OptInNote, RequestState } from "@/components/requests/RequestState";
 import { useReadRequest } from "@/components/requests/useReadRequest";
 import { LOOKUP_KINDS, wordsProblem, type LookupKind } from "@/lib/requests";

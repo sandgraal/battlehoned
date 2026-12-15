@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ItemResults } from "@/components/lookupitems/ItemResults";
 import { FlavorSelect } from "@/components/requests/FlavorSelect";
 import { RequestState } from "@/components/requests/RequestState";
-import { flavorChoice, flavorFolders } from "@/lib/flavors";
+import { flavorChoice, flavorFolders } from "@/lib/flavorchoice";
 import { GAMEDATA_CREDIT, itemSearchView } from "@/lib/gamedata";
 import { pollRequest, requestProblem, shareRequestProblem, type ReadRequest } from "@/lib/requests";
 import { handleQueueRequest } from "@/lib/requestRoutes";

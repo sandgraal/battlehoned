@@ -5,7 +5,7 @@ import { useState } from "react";
 import { RequestState, OptInNote } from "@/components/requests/RequestState";
 import { useReadRequest } from "@/components/requests/useReadRequest";
 import { FlavorSelect } from "@/components/requests/FlavorSelect";
-import { flavorChoice } from "@/lib/flavors";
+import { flavorChoice } from "@/lib/flavorchoice";
 import { treeRows } from "@/lib/exploretree";
 import { gamePathProblem } from "@/lib/requests";
 

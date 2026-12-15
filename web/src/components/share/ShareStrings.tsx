@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
 import { FlavorSelect } from "@/components/requests/FlavorSelect";
-import { flavorChoice } from "@/lib/flavors";
+import { flavorChoice } from "@/lib/flavorchoice";
 import { OptInNote, RequestState } from "@/components/requests/RequestState";
 import { useReadRequest } from "@/components/requests/useReadRequest";
 import type { Plan, PlanSetup } from "@/lib/plans";
