@@ -62,9 +62,13 @@ def test_what_the_bidi_step_needs_runs_on_every_pr() -> None:
     for i, step in enumerate(steps):
         if i in (*setup, *install) or "actions/checkout" in str(step.get("uses", "")):
             continue
-        assert step.get("if") in (FULL, DOCS_ONLY, NO_SURFACE, NARROW, *PROBE_SPLIT), step
+        allowed = (FULL, DOCS_ONLY, NO_SURFACE, NARROW, PULL_REQUEST, *PROBE_SPLIT)
+        assert step.get("if") in allowed, step
 
 
+# M26-34: the step that lists a pull request's changed files; it runs no test
+# (tests/repo/test_pr_test_areas.py).
+PULL_REQUEST = "github.event_name == 'pull_request'"
 # The two parallel passes of M15-21 (tests/repo/test_make_test_fast.py pins
 # that exactly one of them runs on a PR that is not docs-only).
 PROBE_SPLIT = (

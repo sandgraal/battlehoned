@@ -139,10 +139,13 @@ def test_make_ci_runs_every_stage() -> None:
 # (exactly one of the two steps runs; test_ci_runs_the_probes_when_the_filter_says),
 # then the write gate's two serial tests alone; the last entry is the bidi scan alone, which
 # runs only on a docs-only PR, when the passes are skipped (M16-89).
+# A pull request's list of changed files, empty otherwise (M26-34,
+# tests/repo/test_pr_test_areas.py): what it may leave out is pinned there.
+AREAS = "${WOWLAB_CHANGED_LIST:+--changed-files=$WOWLAB_CHANGED_LIST}"
 CI_PYTEST = {
     "quality": [
-        ["-q", "--durations=50", "-n", "auto", "--dist", "worksteal", "-m", PARALLEL],
-        ["-q", "--durations=50", "-n", "auto", "--dist", "worksteal", "-m", WITHOUT_PROBES],
+        ["-q", "--durations=50", "-n", "auto", "--dist", "worksteal", "-m", PARALLEL, AREAS],
+        ["-q", "--durations=50", "-n", "auto", "--dist", "worksteal", "-m", WITHOUT_PROBES, AREAS],
         ["-q", *GATE_SERIAL_TESTS],
         # The narrow set of a PR with no Python surface (M26-33): the paths come
         # from .github/narrow-tests.txt (tests/repo/test_narrow_ci.py).

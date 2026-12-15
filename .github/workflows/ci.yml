@@ -166,6 +166,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The merge commit and its first parent, the base: the step below
+          # lists what the pull request changes.
+          fetch-depth: 2
+      # ADR-0052 decisions 2 and 3 (M26-34): a pull request leaves out the
+      # tests of the frozen areas and the review probes that nothing it changes
+      # can affect. The map of areas to paths is scripts/pr_test_areas.py; the
+      # root conftest.py applies it to the two parallel passes below. The list
+      # is written only for a pull request, and only when git gave it; without
+      # it, or when the map fails, everything runs. A push to main and
+      # nightly.yml never have it.
+      - name: List the changed files (pull requests only)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: |
+          git rev-parse --quiet --verify 'HEAD^2' > /dev/null
+          git diff --name-only --no-renames -z 'HEAD^1' HEAD > "$RUNNER_TEMP/changed-files"
+          echo "WOWLAB_CHANGED_LIST=$RUNNER_TEMP/changed-files" >> "$GITHUB_ENV"
       # uv and the install run on a docs-only PR too: its bidi step below
       # needs pytest (M16-89).
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -252,10 +269,16 @@ jobs:
       #   run on a small tree, stays nightly.
       - name: pytest (parallel)
         if: needs.changes.result != 'success' || (needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.no_python_surface != 'true' && needs.changes.outputs.addon_probes == 'true')
-        run: uv run --frozen pytest -q --durations=50 -n auto --dist worksteal -m "not live and not serial"
+        run: >-
+          uv run --frozen pytest -q --durations=50 -n auto --dist worksteal
+          -m "not live and not serial"
+          ${WOWLAB_CHANGED_LIST:+"--changed-files=$WOWLAB_CHANGED_LIST"}
       - name: pytest (parallel, lab-addon mutation probes skipped)
         if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.no_python_surface != 'true' && needs.changes.outputs.addon_probes != 'true'
-        run: uv run --frozen pytest -q --durations=50 -n auto --dist worksteal -m "not live and not serial and not addon_mutation"
+        run: >-
+          uv run --frozen pytest -q --durations=50 -n auto --dist worksteal
+          -m "not live and not serial and not addon_mutation"
+          ${WOWLAB_CHANGED_LIST:+"--changed-files=$WOWLAB_CHANGED_LIST"}
       - name: pytest (the write gate's serial tests)
         if: needs.changes.result != 'success' || (needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.no_python_surface != 'true')
         run: >-

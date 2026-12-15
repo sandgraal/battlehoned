@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import os
 import sys
+import warnings
 from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 
@@ -238,8 +239,47 @@ def pytest_configure(config: pytest.Config) -> None:
     )
 
 
+def pytest_addoption(parser: pytest.Parser) -> None:
+    # An option, not an environment variable: xdist hands it to its workers,
+    # and a test that starts its own pytest run does not inherit it.
+    parser.addoption(
+        "--changed-files",
+        help="NUL-separated list of the paths a pull request changes: leave out the frozen "
+        "areas and review probes they cannot affect (scripts/pr_test_areas.py, ADR-0052)",
+    )
+
+
+def areas_skipped(listing: str, root: Path | None = None) -> set[str]:
+    """The test files to leave out for the changed paths listed in the file
+    `listing`; empty, so that everything runs, when anything fails."""
+    import importlib.util
+
+    root = root or Path(__file__).resolve().parent
+    try:
+        changed = [p for p in Path(listing).read_text("utf-8").split("\0") if p]
+        spec = importlib.util.spec_from_file_location(
+            "pr_test_areas", root / "scripts" / "pr_test_areas.py"
+        )
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        skipped: set[str] = module.skipped(root, changed)
+    except Exception as error:  # a filter failure runs everything (ADR-0052)
+        warnings.warn(f"pr_test_areas failed, running everything: {error!r}", stacklevel=1)
+        return set()
+    # The lab-addon mutation probes have their own filter (`addon_mutation`).
+    return skipped - ADDON_MUTATION_FILES
+
+
 @pytest.hookimpl(tryfirst=True)  # before `-m` deselects by marker
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    listing = config.getoption("changed_files", default=None)
+    if listing:
+        skip = areas_skipped(listing)
+        dropped = [i for i in items if i.nodeid.split("::", 1)[0] in skip]
+        if dropped:
+            config.hook.pytest_deselected(items=dropped)
+            items[:] = [i for i in items if i.nodeid.split("::", 1)[0] not in skip]
     for item in items:
         if is_serial(item.nodeid):
             item.add_marker(SERIAL)
