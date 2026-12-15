@@ -397,3 +397,39 @@ def test_scan_log_with_the_book_off_brings_an_older_database_up_to_date_construc
     assert done.exit_code == 0, done.output
     _migrated(env)
     assert len(crewdb.world_encounters(FLAVOR, ACCOUNT)) == 1
+
+
+# ─── a writer brings an older database up to date (constructed) ──────────────
+
+WRITERS = {
+    "forget": ("crew", "forget", KEY_B, "--yes"),
+    "rate": ("crew", "rate", KEY_B, "bad", "--yes"),
+    "note": ("crew", "note", KEY_B, "owes me a kill", "--yes"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(WRITERS))
+def test_forget_rate_and_note_bring_an_older_database_up_to_date_constructed(
+    make: Any, name: str
+) -> None:
+    env = _old(make)
+    assert _version(env) == 10
+    done = env.run(*WRITERS[name])
+    assert done.exit_code == 0, done.output
+    assert "older version" not in done.output
+    _migrated(env)
+
+
+def test_a_database_emptied_in_place_reads_as_nothing_kept_constructed(make: Any) -> None:
+    """What `_wipe` leaves (a header, no tables, application_id and
+    user_version 0) is a forget of everyone, not an unsynced file."""
+    env: Env = make(_book())
+    assert env.sync().state == "synced"
+    conn = sqlite3.connect(env.db(), isolation_level=None)
+    try:
+        crewdb._wipe(conn, env.db())
+    finally:
+        conn.close()
+    assert env.db().stat().st_size > 0
+    assert crewdb.read(FLAVOR, ACCOUNT) == []
+    assert crewdb.holds(FLAVOR, ACCOUNT) == []

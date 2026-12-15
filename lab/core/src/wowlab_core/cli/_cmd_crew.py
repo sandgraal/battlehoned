@@ -3622,6 +3622,9 @@ def crew_forget(
     pin = _pin(expect, "forget")
     store = snapshot.SnapshotStore()
     edit = _Edit(_open_book(root, flavor, account), "forget")
+    # A writer brings an older database up to date (a copy kept first) before
+    # it reads it; readers open it read-only (M25-65).
+    crewdb.upgrade(edit.place.flavor_folder, edit.place.account)
     if edit.backup_error is not None:
         raise CliError(
             f"The game's backup of the crew book, {edit.backup_rel}, cannot be used: "
@@ -3855,6 +3858,7 @@ def _set(
     pin = _pin(expect, command)
     store = snapshot.SnapshotStore()
     edit = _Edit(_open_book(root, flavor, account), command)
+    crewdb.upgrade(edit.place.flavor_folder, edit.place.account)  # a writer upgrades (M25-65)
     readable = [p.key for p in edit.book.players]
     unread = [u.key for u in edit.book.unread]
     folder, acct = edit.place.flavor_folder, edit.place.account

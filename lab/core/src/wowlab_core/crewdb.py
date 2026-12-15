@@ -1477,6 +1477,11 @@ def _open_read(path: Path) -> sqlite3.Connection | None:
         conn.execute(_SQL_QUERY_ONLY)
         version = _check(conn, path)
         if version == 0:
+            if st.st_size:
+                # Emptied in place by `_wipe` (a forget of everyone that could
+                # not delete the file): a header, no tables. Nothing is kept.
+                conn.close()
+                return None
             raise _not_synced(path, "is empty")
         if version < SCHEMA:
             raise _not_synced(
@@ -1919,7 +1924,9 @@ def read(
     try:
         conn = _open_read(path)
     except sqlite3.OperationalError as exc:
-        raise CrewDbError(f"The crew database {path} cannot be read now ({exc}).") from exc
+        raise CrewDbError(
+            f"The crew database {path} cannot be read now ({exc}); try again in a moment."
+        ) from exc
     if conn is None:
         return []
     try:
@@ -2007,7 +2014,9 @@ def _read_with(
     try:
         conn = _open_read(path)
     except sqlite3.OperationalError as exc:
-        raise CrewDbError(f"The crew database {path} cannot be read now ({exc}).") from exc
+        raise CrewDbError(
+            f"The crew database {path} cannot be read now ({exc}); try again in a moment."
+        ) from exc
     if conn is None:
         return None
     try:
@@ -3944,7 +3953,9 @@ def marks(flavor_folder: str, account: str, key: str) -> tuple[str | None, str |
     try:
         conn = _open_read(path)
     except sqlite3.OperationalError as exc:
-        raise CrewDbError(f"The crew database {path} cannot be read now ({exc}).") from exc
+        raise CrewDbError(
+            f"The crew database {path} cannot be read now ({exc}); try again in a moment."
+        ) from exc
     if conn is None:
         return None
     try:
