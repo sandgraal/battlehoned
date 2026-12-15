@@ -88,14 +88,20 @@ as $$
   );
 $$;
 
--- One line of text, min_chars to max_chars, not only blanks.
+-- One line of text, min_chars to max_chars, not only blanks. A blank is
+-- what Python's str.strip takes out that _plan_text lets through: the space
+-- separators (Unicode category Zs: U+0020, U+00A0, U+1680, U+2000 to U+200A,
+-- U+202F, U+205F, U+3000), written out because what `\s` matches depends on
+-- the database's locale; tests/web/test_requests_migration.py holds the list
+-- equal to Python's.
 create function public._request_words(v jsonb, min_chars integer, max_chars integer)
 returns boolean
 language sql
 immutable
 set search_path = ''
 as $$
-  select public._plan_text(v, min_chars, max_chars, false) and (v #>> '{}') ~ '\S';
+  select public._plan_text(v, min_chars, max_chars, false)
+    and (v #>> '{}') ~ '[^\u0020\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]';
 $$;
 
 create function public._valid_request(command text, args jsonb)

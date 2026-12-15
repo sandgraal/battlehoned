@@ -609,7 +609,11 @@ def _answer_requests(
         for r in state.characters
         if "reports" in r.scopes
     ]
-    entries = sync.pending_requests(site, token)
+    try:
+        entries = sync.pending_requests(site, token)
+    except sync.SyncError as exc:
+        # The send before it stands: its report still comes out.
+        return [], [f"Read requests were not fetched: {exc}. They wait on the site."]
     if not entries:
         return [], []
     notes: list[str] = []
@@ -654,6 +658,12 @@ def _answer_requests(
             notes.append(f"A read request was not answered: {exc}.")
             answers.append(RequestAnswer(id=request_id, command=command, outcome="waiting"))
             continue
+        except sync.SyncError as exc:
+            # The site went away or refused the token: the rest wait for the
+            # next sync, and what was answered so far is logged below.
+            notes.append(f"Read requests stopped: {exc}. The rest wait on the site.")
+            answers.append(RequestAnswer(id=request_id, command=command, outcome="waiting"))
+            break
         sent_bytes += size
         if reason is None:
             answers.append(RequestAnswer(id=request_id, command=command, outcome="answered"))

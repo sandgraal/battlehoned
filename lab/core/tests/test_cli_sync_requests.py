@@ -568,3 +568,48 @@ def test_a_file_only_another_account_has_is_never_read(site: Site, ran: list[lis
     assert sent["outcome"] == "answered"
     assert sent["result"]["kind"] == "CliError" and "values" not in sent["result"]
     assert OTHER_ACCOUNT not in json.dumps(site.calls)
+
+
+def test_constructed_deeply_nested_site_answer_is_unavailable_not_a_crash(
+    site: Site, ran: list[list[str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A reply nested deeper than the JSON reader goes is the site's failure;
+    the sync's report still comes out, with a note."""
+    nested = b"[" * 200_000 + b"]" * 200_000
+
+    def deep(request: sync.RpcRequest) -> httpsget.Reply:
+        return httpsget.Reply(200, nested)
+
+    assert run("sync", "requests", "on").exit_code == 0
+    opt_in("reports")
+    monkeypatch.setattr(sync, "urllib_send", deep)
+    token = sync.read_device()
+    loaded = sync.load_site()
+    assert token is not None and loaded is not None
+    with pytest.raises(sync.SyncUnavailableError):
+        sync.pending_requests(loaded, token)
+    done = run("sync", "--json")
+    assert done.exit_code == 0, done.stdout
+    report = json.loads(done.stdout)
+    assert any("not fetched" in n for n in report["notes"])
+    assert ran == []
+
+
+def test_an_answer_failing_midway_leaves_the_sync_whole(
+    site: Site, ran: list[list[str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The answer call failing midway (the site down) stops the requests and
+    keeps the sync's report; the rest wait."""
+    opt_in("reports")
+    run("sync", "requests", "on")
+    site.requests = [make_request("binds list", {"flavor": None, "character": None})]
+
+    def down(*a: Any, **k: Any) -> int:
+        raise sync.SyncUnavailableError("could not reach the site: constructed")
+
+    monkeypatch.setattr(sync, "answer_request", down)
+    done = run("sync", "--json")
+    assert done.exit_code == 0, done.stdout
+    report = json.loads(done.stdout)
+    assert [r["outcome"] for r in report["requests"]] == ["waiting"]
+    assert any("Read requests stopped" in n for n in report["notes"])

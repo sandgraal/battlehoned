@@ -377,3 +377,12 @@ def test_a_result_that_is_no_report_is_failed() -> None:
     with pytest.raises(RequestError) as refused:
         syncrequest.clean_result(["x"], install_root=ROOT, accounts=[], other_accounts=set())
     assert refused.value.reason == "failed"
+
+
+def test_constructed_deeply_nested_arguments_are_refused_not_a_crash() -> None:
+    deep: Any = "x"
+    for _ in range(100_000):
+        deep = [deep]
+    with pytest.raises(RequestError) as refused:
+        syncrequest.parse_request(raw("snap show", {"id": deep}))
+    assert refused.value.reason == "invalid"

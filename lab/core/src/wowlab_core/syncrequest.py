@@ -435,7 +435,15 @@ def _stamp(raw: dict[str, Any], key: str) -> datetime:
 
 def parse_request(raw: object) -> Request:
     """One request from the site's answer, or `RequestError` saying why not
-    (its text is never quoted)."""
+    (its text is never quoted). A request nested deeper than wowlab walks is
+    refused as malformed, never a crash."""
+    try:
+        return _parse_request(raw)
+    except RecursionError:
+        raise RequestError("its arguments are nested too deeply") from None
+
+
+def _parse_request(raw: object) -> Request:
     request_id = request_id_of(raw)
     if request_id is None or not isinstance(raw, dict):
         raise RequestError("it has no request id wowlab reads")

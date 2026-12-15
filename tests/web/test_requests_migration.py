@@ -16,6 +16,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+import unicodedata
 import uuid
 from pathlib import Path
 from types import ModuleType
@@ -363,3 +364,36 @@ def test_the_helpers_are_not_granted_to_anon(pg: Postgres) -> None:
     ):
         granted = pg.value(f"select has_function_privilege('anon', '{fn}', 'execute');")
         assert granted == "f", fn
+
+
+# Every blank Python's str.strip takes out that a request's text may hold
+# (the control, line and paragraph separators are refused before it): the
+# space separators, by code point (constructed).
+_BLANKS = [c for c in range(0x110000) if chr(c).isspace() and unicodedata.category(chr(c)) == "Zs"]
+
+
+def test_the_blank_list_is_pythons() -> None:
+    assert [0x20, 0xA0, 0x1680, *range(0x2000, 0x200B), 0x202F, 0x205F, 0x3000] == _BLANKS
+    # Every other character str.isspace takes is refused by the text check.
+    others = [c for c in range(0x110000) if chr(c).isspace() and c not in _BLANKS]
+    assert all(unicodedata.category(chr(c)) in ("Cc", "Zl", "Zp") for c in others)
+
+
+@pytest.mark.parametrize("blank", _BLANKS, ids=[f"U+{c:04X}" for c in _BLANKS])
+def test_constructed_blank_text_is_refused_both_ways(
+    pg: Postgres, tokens: dict[str, str], blank: int
+) -> None:
+    args = {"flavor": None, "text": chr(blank) * 3, "kind": None, "limit": 5}
+    with pytest.raises(syncrequest.RequestError):
+        syncrequest.parse_request(_raw("lookup", args))
+    error = pg.fails(_insert("lookup", args), role="authenticated", uid=PLAYER)
+    assert "violates check constraint" in error
+    # One letter among the blanks is text, both ways.
+    worded = {**args, "text": chr(blank) + "x" + chr(blank)}
+    assert syncrequest.parse_request(_raw("lookup", worded)).command == "lookup"
+    _queue(pg, PLAYER, "lookup", worded)
+
+
+def _raw(command: str, args: Any) -> dict[str, Any]:
+    raw: dict[str, Any] = CASES.raw(command, args)
+    return raw
