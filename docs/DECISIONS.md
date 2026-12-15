@@ -1247,3 +1247,32 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - `pr-shepherd` and its CI wait need no change: the suite job still reports SUCCESS by name. The CI wait is `scripts/wait_checks.py`, added by #902.
 - Every change to `.github/` here is reviewed by `security-reviewer`.
 - Tickets: M26-32 (measure and fix the slowest tests), M26-33 (decision 1), M26-34 (decisions 2 and 3).
+
+---
+
+## ADR-0053 — The companion's tray icon is an optional extra, and start-at-login is a per-user opt-in entry
+
+**Status:** Proposed (2026-12-15)
+
+**Context:** ADR-0050 decision 10 names a background companion with a tray icon (Pause, Sync now, Open the site, Quit) and an opt-in start at login. M26-30 shipped the headless loop, `wowlab companion` (#934), with `Companion.controls()` ready for a front end; the tray, the login entry and the launcher shape were left unbuilt because each needs a decision the rules reserve for the owner:
+
+- ADR-0030 admits languages and toolchains one purpose at a time, and the runtime dependencies are limited to the list in `docs/LAB_PLAN.md` §6, so a GUI library is a new dependency.
+- `.claude/rules/lab.md` allows one FFI site, `ui/_winjob.py` (owner ruling under ADR-0029, 2026-10-16); any other needs a new owner decision. L7 (ADR-0023) forbids anything aimed at the game client.
+- ADR-0038 (PyInstaller, the double-click builds) is withdrawn (ADR-0031 amendment of 2026-11-30), so the old launcher shape is gone.
+
+The owner's answers on 2026-12-15: the tray must work on macOS and Windows together; the tray library is an optional extra, not a core dependency; start at login is off by default and turned on with one command; the conductor chooses the rest by best practice.
+
+**Decision:**
+
+1. **The tray is an optional extra.** `wowlab[tray]` (a dependency group in `lab/core/pyproject.toml`, pinned in `uv.lock`) installs `pystray` and `Pillow` (the icon image), with `pyobjc-framework-Cocoa` for `sys_platform == "darwin"`. The core's runtime dependency list does not change. The tray module imports the library lazily; without it `wowlab companion` runs headless as before, and `wowlab companion --tray` prints how to install the extra. `pystray` is LGPL-3.0 and `Pillow` is HPND: the licence fit with this repository is **[verify]** before acceptance.
+2. **The tray offers exactly the four controls `Companion.controls()` already has:** Pause or Resume, Sync now, Open the site, Quit. It opens no socket, makes no network call of its own, and starts the same loop a player can run by hand, so every consent gate holds (the first packet shown, the opted-in scopes, Pause).
+3. **Platforms:** macOS and Windows. Linux keeps the headless companion only. The libraries' own native calls are third-party code and not a wowlab FFI site; wowlab adds no `ctypes` of its own, and the exception list in `.claude/rules/lab.md` stays `ui/_winjob.py` alone.
+4. **Start at login is opt-in:** `wowlab companion login on|off|show`. On macOS it writes one per-user LaunchAgent property list in `~/Library/LaunchAgents`; on Windows it sets one value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` through the standard library's `winreg`. `login off` removes it. Neither entry is inside a game install, so L2 is untouched; both are listed in `test_write_sites` as deliberate sites outside the install, each with a test on a temporary home folder or a fake registry. Nothing is started by wowlab without the player running `login on`.
+5. **No launcher or packaging is added.** The player installs the way they already do (`uv tool install`); ADR-0038 stays withdrawn.
+
+**Consequences:**
+
+- Players who want it get one-click Pause from the menu bar or system tray; everyone else keeps a dependency-free core.
+- Two operating systems' tray backends have to keep working with a pinned optional library. CI cannot show a tray, so the tests mock the library and the real icon is an owner check on each platform (listed with the Windows timing check of M26-30).
+- On acceptance: ADR-0030 gains an "Amended by" line and its list gains "`pystray` and `Pillow`, optional, under ADR-0053"; `AGENTS.md` "Conventions" and `.claude/rules/lab.md` name them as they name ADR-0034 and ADR-0035; `docs/LAB_PLAN.md` §6 lists the optional extra; the M26-30 tray and login tickets are filed (by the conductor, from this ADR).
+- Until it is accepted, the tray and login entry are not built; the headless companion works as merged.
