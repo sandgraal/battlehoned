@@ -28,6 +28,7 @@ import {
   twinkView,
 } from "@/lib/character";
 import { getCharacter, isDemo } from "@/lib/characters";
+import { characterFolder } from "@/lib/keybinds";
 import type { PageKind } from "@/lib/reports";
 
 import "../character.css";
@@ -83,6 +84,8 @@ export default async function CharacterPage({ params }: Props) {
   const timelineV = view("char history", history, () => (history ? timelineView(history) : null));
 
   const gearOk = !unreadable.has("char gear");
+  // The folder the commands name: the gear report's, else any report of this character that says it.
+  const folder = (gearOk ? (b?.folder ?? null) : null) ?? characterFolder(talents, twink, spells, simc, history);
   const synced = (k: PageKind): string | null => (unreadable.has(k) ? null : (reports[k]?.synced_at ?? null));
   const bad = (k: PageKind): boolean => unreadable.has(k);
   const demo = isDemo();
@@ -104,7 +107,7 @@ export default async function CharacterPage({ params }: Props) {
       {gearOk && b && buttons ? (
         <CharacterBanner banner={b} buttons={buttons} synced={synced("char gear")} art={bannerArt(art, id)} />
       ) : (
-        <ReportPanel id="banner" title="Character" kind="char gear" synced={synced("char gear")} unreadable={bad("char gear")} />
+        <ReportPanel id="banner" title="Character" kind="char gear" character={folder} synced={synced("char gear")} unreadable={bad("char gear")} />
       )}
 
       <ArtSlot characterId={id} art={art} />
@@ -134,10 +137,10 @@ export default async function CharacterPage({ params }: Props) {
       </nav>
 
       <div className="char-grid">
-        <ReportPanel id="gear" title="Gear" kind="char gear" synced={synced("char gear")} unreadable={bad("char gear")} className="panel-gear">
+        <ReportPanel id="gear" title="Gear" kind="char gear" character={folder} synced={synced("char gear")} unreadable={bad("char gear")} className="panel-gear">
           {doll && b ? <Paperdoll doll={doll} banner={b} /> : null}
         </ReportPanel>
-        <ReportPanel id="today" title="Today" kind="char gear" synced={synced("char gear")} unreadable={bad("char gear")} className="panel-today">
+        <ReportPanel id="today" title="Today" kind="char gear" character={folder} synced={synced("char gear")} unreadable={bad("char gear")} className="panel-today">
           {today ? <Today view={today} /> : null}
         </ReportPanel>
       </div>
@@ -146,23 +149,23 @@ export default async function CharacterPage({ params }: Props) {
       <BnetSlot characterId={id} />
       <Model3dSlot characterId={id} />
 
-      <ReportPanel id="twink" title="Twink gaps" kind="char twink" synced={synced("char twink")} unreadable={bad("char twink")}>
+      <ReportPanel id="twink" title="Twink gaps" kind="char twink" character={folder} synced={synced("char twink")} unreadable={bad("char twink")}>
         {twinkV ? <TwinkGaps view={twinkV} /> : null}
       </ReportPanel>
 
-      <ReportPanel id="talents" title="Talents" kind="talents char" synced={synced("talents char")} unreadable={bad("talents char")}>
+      <ReportPanel id="talents" title="Talents" kind="talents char" character={folder} synced={synced("talents char")} unreadable={bad("talents char")}>
         {talentsV ? <Talents view={talentsV} /> : null}
       </ReportPanel>
 
-      <ReportPanel id="spells" title="Spells" kind="char spells" synced={synced("char spells")} unreadable={bad("char spells")}>
+      <ReportPanel id="spells" title="Spells" kind="char spells" character={folder} synced={synced("char spells")} unreadable={bad("char spells")}>
         {spells && spellsOk ? <Spells report={spells} /> : null}
       </ReportPanel>
 
       <div className="char-grid char-grid-even">
-        <ReportPanel id="timeline" title="Timeline" kind="char history" synced={synced("char history")} unreadable={bad("char history")}>
+        <ReportPanel id="timeline" title="Timeline" kind="char history" character={folder} synced={synced("char history")} unreadable={bad("char history")}>
           {timelineV ? <Timeline view={timelineV} /> : null}
         </ReportPanel>
-        <ReportPanel id="simc" title="SimulationCraft" kind="char simc" synced={synced("char simc")} unreadable={bad("char simc")}>
+        <ReportPanel id="simc" title="SimulationCraft" kind="char simc" character={folder} synced={synced("char simc")} unreadable={bad("char simc")}>
           {simcV ? <Simc view={simcV} /> : null}
         </ReportPanel>
       </div>

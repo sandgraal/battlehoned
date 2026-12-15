@@ -68,6 +68,7 @@ export default async function ReadinessPage({ params }: Props) {
         id="readiness"
         title="Your gear against the bracket's best"
         kind="char twink"
+        character={name?.folder ?? null}
         synced={twink && !unreadable ? twink.synced_at : null}
         unreadable={unreadable}
       >

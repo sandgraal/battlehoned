@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { formatDate } from "@/lib/format";
+import { SyncSteps } from "@/components/ui/SyncSteps";
 import { kindSlug, type PageKind } from "@/lib/reports";
 
 /** The command a kind is the `--json` report of: the kind is the command's words. */
@@ -19,7 +20,16 @@ export function SyncedLine({ synced, kind }: { synced: string | null; kind: Page
   );
 }
 
-export function NotSynced({ kind, unreadable }: { kind: PageKind; unreadable: boolean }) {
+export function NotSynced({
+  kind,
+  unreadable,
+  character = null,
+}: {
+  kind: PageKind;
+  unreadable: boolean;
+  /** The character folder the page knows; null: the commands say NAME. */
+  character?: string | null;
+}) {
   return (
     <div className="not-synced" data-testid={`not-synced-${kindSlug(kind)}`}>
       {unreadable ? (
@@ -29,11 +39,15 @@ export function NotSynced({ kind, unreadable }: { kind: PageKind; unreadable: bo
           again after the next sync with a current companion.
         </p>
       ) : (
-        <p>
-          <strong>Not synced yet.</strong> This panel fills in when the companion sends this
-          character&apos;s <code>{reportCommand(kind)}</code> report, after your next logout with
-          the reports scope turned on.
-        </p>
+        <>
+          <p>
+            <strong>Not synced yet.</strong> This panel shows this character&apos;s{" "}
+            <code>{reportCommand(kind)}</code> report. It fills in after the next send once the
+            reports scope is on for the character, and after a logout or /reload so the game saves
+            what it reads.
+          </p>
+          <SyncSteps scope="reports" character={character} subject="The report" />
+        </>
       )}
     </div>
   );
@@ -49,6 +63,7 @@ export function ReportPanel({
   kind,
   synced,
   unreadable = false,
+  character = null,
   className,
   actions,
   children,
@@ -58,6 +73,8 @@ export function ReportPanel({
   kind: PageKind;
   synced: string | null;
   unreadable?: boolean;
+  /** The character folder the page knows, for the commands. */
+  character?: string | null;
   className?: string;
   actions?: ReactNode;
   children?: ReactNode;
@@ -75,7 +92,7 @@ export function ReportPanel({
         {has && actions ? <div className="report-actions">{actions}</div> : null}
       </header>
       <SyncedLine synced={has ? synced : null} kind={kind} />
-      {has ? children : <NotSynced kind={kind} unreadable={unreadable} />}
+      {has ? children : <NotSynced kind={kind} unreadable={unreadable} character={character} />}
     </section>
   );
 }

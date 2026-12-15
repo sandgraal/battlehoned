@@ -79,7 +79,7 @@ export default async function CodexPage({ params }: Props) {
         <section className="codex-part">
           <h2>Gear</h2>
           {!gearOk || !doll ? (
-            <NotSynced kind="char gear" unreadable={unreadable.has("char gear")} />
+            <NotSynced kind="char gear" character={b?.folder ?? null} unreadable={unreadable.has("char gear")} />
           ) : (
             <>
               <p className="codex-sub">Equipped item level {doll.itemLevel}</p>
@@ -115,7 +115,7 @@ export default async function CodexPage({ params }: Props) {
         <section className="codex-part">
           <h2>Professions</h2>
           {!gearOk || !today ? (
-            <NotSynced kind="char gear" unreadable={unreadable.has("char gear")} />
+            <NotSynced kind="char gear" character={b?.folder ?? null} unreadable={unreadable.has("char gear")} />
           ) : today.professions.length === 0 ? (
             <p className="muted">{today.professionsAbsent ?? "None recorded."}</p>
           ) : (
@@ -138,7 +138,7 @@ export default async function CodexPage({ params }: Props) {
         <section className="codex-part">
           <h2>Talents</h2>
           {!tv ? (
-            <NotSynced kind="talents char" unreadable={unreadable.has("talents char")} />
+            <NotSynced kind="talents char" character={b?.folder ?? null} unreadable={unreadable.has("talents char")} />
           ) : (
             <>
               <p className="codex-sub">
@@ -164,7 +164,7 @@ export default async function CodexPage({ params }: Props) {
         <section className="codex-part">
           <h2>Journal</h2>
           {!tl ? (
-            <NotSynced kind="char history" unreadable={unreadable.has("char history")} />
+            <NotSynced kind="char history" character={b?.folder ?? null} unreadable={unreadable.has("char history")} />
           ) : (
             <ol className="codex-journal">
               {tl.entries.map((e) => (

@@ -1,0 +1,78 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { NotSynced } from "@/components/character/ReportPanel";
+import { OpponentBook } from "@/components/opponents/OpponentBook";
+import { PracticeNotSynced } from "@/components/practice/Views";
+import { EmptyReport } from "@/components/ui/EmptyReport";
+import { SyncSteps } from "@/components/ui/SyncSteps";
+import { characterArg, scopeWords, sendWords } from "@/lib/syncwords";
+
+/** The text of a rendered node, tags dropped. */
+function text(html: string): string {
+  return html.replace(/<[^>]*>/g, " ").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+}
+
+describe("syncwords", () => {
+  it("builds the scopes command for each scope, with the character or NAME", () => {
+    expect(scopeWords("reports", "Sandgraal-Rizzen")).toEqual([
+      "wowlab", "sync", "scopes", "--character", "Sandgraal-Rizzen", "--on", "reports",
+    ]);
+    expect(scopeWords("matches", null).slice(-4)).toEqual(["--character", "NAME", "--on", "matches"]);
+    expect(scopeWords("gear_talents", "  ").at(-1)).toBe("gear_talents");
+    expect(sendWords()).toEqual(["wowlab", "sync"]);
+    expect(characterArg(undefined)).toBe("NAME");
+  });
+});
+
+describe("SyncSteps", () => {
+  it("names the scope, gives both commands and says the first send asks", () => {
+    for (const [scope, phrase] of [
+      ["reports", "wowlab sync scopes --character NAME --on reports"],
+      ["matches", "wowlab sync scopes --character NAME --on matches"],
+      ["gear_talents", "wowlab sync scopes --character NAME --on gear_talents"],
+    ] as const) {
+      const html = renderToStaticMarkup(<SyncSteps scope={scope} />);
+      const t = text(html);
+      expect(t).toContain(`the ${scope} scope`);
+      expect(html).toContain(phrase);
+      expect(html).toContain(">wowlab sync<");
+      expect(t).toContain("asks for a yes");
+    }
+  });
+});
+
+describe("pages' empty states", () => {
+  it("character panel: reports scope, with the character's folder", () => {
+    const t = renderToStaticMarkup(<NotSynced kind="char gear" unreadable={false} character="Sandgraal-Rizzen" />);
+    expect(text(t)).toContain("Not synced yet.");
+    expect(t).toContain("--on reports");
+    expect(t).toContain("Sandgraal-Rizzen");
+    expect(t).not.toContain("NAME");
+  });
+
+  it("practice panel: reports scope", () => {
+    const t = renderToStaticMarkup(<PracticeNotSynced kind="doctor" unreadable={false} />);
+    expect(text(t)).toContain("Not synced yet.");
+    expect(t).toContain("--on reports");
+  });
+
+  it("opponents list: matches scope", () => {
+    const t = renderToStaticMarkup(
+      <OpponentBook
+        book={{ entries: [], byClass: [], byPlace: [], matches: 0 }}
+        pvp={null}
+        synced_at={null}
+        unreadable={false}
+        more={false}
+      />,
+    );
+    expect(t).toContain("--on matches");
+    expect(t).toContain("--on reports");
+  });
+
+  it("a read-only report that is not a synced one shows no steps; an unreadable one neither", () => {
+    expect(renderToStaticMarkup(<EmptyReport words={["wowlab", "x"]} label="x" scope={null} />)).not.toContain("--on");
+    expect(renderToStaticMarkup(<EmptyReport words={["wowlab", "x"]} label="x" unreadable />)).not.toContain("--on");
+  });
+});
