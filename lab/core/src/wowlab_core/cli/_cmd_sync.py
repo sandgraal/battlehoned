@@ -2301,7 +2301,8 @@ def sync_setup(
 ) -> None:
     """Log this computer in, choose the characters to sync and send the
     first batch, asking in plain words at each step. Asks for the login code
-    (hidden) unless this computer is already logged in to the site, lists
+    (hidden) unless this computer is already logged in to the site (a code
+    given on the command line is always used), lists
     your characters, asks once whether to send their gear, talents, reports
     and match summaries to your account, then shows a short summary of what
     would be sent (the whole packet is one answer away) and asks again
@@ -2310,12 +2311,17 @@ def sync_setup(
     your game folder.
     """
     site = _site_or_raise()
-    state = sync.read_state()
+    if flavor is not None:
+        # Rows are kept under the folder's own name, whatever case was typed.
+        inst, _ = _discover(root)
+        flavor = _select_flavor(inst, flavor).folder
     try:
         token = sync.read_device()
     except sync.SyncError:
         token = None
-    if token is not None and token.url == site.url:
+    # A code given is always used (a revoked device, another account). The
+    # kept token is replaced only once the site accepts it.
+    if code is None and token is not None and token.url == site.url:
         _say(f"This computer is already logged in to {site.host}.")
     else:
         if code is None:

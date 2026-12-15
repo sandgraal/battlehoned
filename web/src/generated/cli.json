@@ -8519,7 +8519,7 @@
       "command": "sync setup",
       "usage": "wowlab sync setup [OPTIONS] [[CODE]]",
       "help": [
-        "Log this computer in, choose the characters to sync and send the first batch, asking in plain words at each step. Asks for the login code (hidden) unless this computer is already logged in to the site, lists your characters, asks once whether to send their gear, talents, reports and match summaries to your account, then shows a short summary of what would be sent (the whole packet is one answer away) and asks again before anything leaves this computer. The crew book is never part of it. Run it again later to add new characters. Nothing is written into your game folder."
+        "Log this computer in, choose the characters to sync and send the first batch, asking in plain words at each step. Asks for the login code (hidden) unless this computer is already logged in to the site (a code given on the command line is always used), lists your characters, asks once whether to send their gear, talents, reports and match summaries to your account, then shows a short summary of what would be sent (the whole packet is one answer away) and asks again before anything leaves this computer. The crew book is never part of it. Run it again later to add new characters. Nothing is written into your game folder."
       ],
       "arguments": [
         {

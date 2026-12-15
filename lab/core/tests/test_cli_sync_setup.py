@@ -278,3 +278,38 @@ def test_setup_counts_only_the_characters_it_opted_in_constructed(
     assert done.exit_code == 0, done.output
     assert "Done: 0 characters opted in." in done.output
     assert sync.read_state().characters[0].scopes == ["matches"]
+
+
+def test_setup_uses_a_given_code_although_already_logged_in_constructed(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    configure()
+    assert run("login", CODE).exit_code == 0
+    sync.save_state(sync.read_state().model_copy(update={"shown": True}))
+    second = "wli_" + "ef" * 32  # constructed
+    site.codes.add(second)
+    monkeypatch.setattr(_cmd_sync, "_setup_first_send", lambda *a, **k: None)
+    done = run("setup", second, stdin="n\n")
+    assert done.exit_code == 0, done.output
+    assert [r["body"]["code"] for r in site.requests] == [CODE, second]
+    assert "already logged in" not in done.output
+    assert sync.read_state().shown is False
+
+
+def test_setup_with_a_refused_code_keeps_the_old_login_constructed(site: Site) -> None:
+    configure()
+    assert run("login", CODE).exit_code == 0
+    done = run("setup", "wli_" + "ef" * 32)  # constructed: the site refuses it
+    assert done.exit_code != 0
+    token = sync.read_device()
+    assert token is not None and token.secret() == TOKEN
+
+
+def test_setup_takes_the_flavor_in_any_case_constructed(
+    site: Site, reports: dict[str, Any]
+) -> None:
+    configure()
+    done = run("setup", CODE, "--flavor", FOREVER.upper(), stdin="y\nn\ny\n")
+    assert done.exit_code == 0, done.output
+    assert [r.flavor for r in sync.read_state().characters] == [FOREVER]
+    assert len(ingests(site)) == 1
