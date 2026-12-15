@@ -25,8 +25,8 @@
  * - **Blizzard's errors are never echoed**; each failure is one fixed word.
  * - **A field Blizzard does not return is missing, never guessed.** Whether
  *   `/profile/user/wow` lists Forever characters is unverified (M26-02,
- *   [verify]); an empty or unreadable list is `listed: false`, and the page
- *   then points the player at claiming through the companion.
+ *   [verify]); an empty or unreadable list is `listed: false`, and nothing is
+ *   claimed. There is no other way to claim a character.
  */
 
 import "server-only";

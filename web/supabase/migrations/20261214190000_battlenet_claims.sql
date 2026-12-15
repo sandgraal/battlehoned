@@ -47,9 +47,10 @@ alter table public.characters
 -- A letters-only name part, 1 to 24 characters, that does not depend on the
 -- database's ctype (the [[:alpha:]] class does): everything except ASCII
 -- control, space, digits, punctuation and symbols, the C1 controls, no-break
--- space and the format and separator characters. It accepts every string the
--- site's own check (\p{L}{1,24}, bnetauth.ts) lets through; claim_characters
--- skips an entry this refuses.
+-- space and the format and separator characters. The excluded range from
+-- U+007B to U+00BF also holds three letters, U+00AA, U+00B5 and U+00BA, which
+-- the site's own check (\p{L}{1,24}, bnetauth.ts) lets through and this
+-- refuses; claim_characters skips an entry this refuses.
 create function public._bnet_name_ok(v text)
 returns boolean
 language sql

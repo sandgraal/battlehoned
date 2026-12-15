@@ -136,7 +136,7 @@ export function supabaseSource(
     },
     getHistory() {
       // Sign-in (M26-09) sets the `wl_access` cookie, but this source does not
-      // read it yet: the page wiring is a later ticket. Nothing private is
+      // read it: history for a signed-in player is a later ticket. Nothing private is
       // read without a session.
       return Promise.resolve({ kind: "signed-out" });
     },

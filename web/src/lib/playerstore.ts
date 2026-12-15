@@ -1,9 +1,10 @@
 /**
  * The Supabase side of Battle.net sign-in (M26-09). The only place the
  * service-role key is used: creating the player's auth user, opening their
- * session, and deleting the account. Everything else, including claiming
- * characters, runs under the player's own session (`claim_characters` is
- * granted to `authenticated` and uses `auth.uid()`).
+ * session, recording Blizzard's character list (`claim_characters` is granted
+ * to `service_role` only and takes the player as `p_player`, so a player's
+ * session cannot call it), the 30-day purge, and deleting the account. What a
+ * page shows the player is read under their own session (`account.ts`).
  *
  * The key (`SUPABASE_SERVICE_ROLE_KEY`) is set in Vercel and `.env`, never
  * sent to the browser, and never logged. Not exercised by the unit tests,

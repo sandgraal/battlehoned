@@ -43,6 +43,17 @@ export const signInLimiter = new RateLimiter(10, 60_000);
 
 const secure = (origin: string): boolean => origin.startsWith("https://");
 
+/** Whether the request came to the origin's host; true when it names none. */
+function onOrigin(request: Request, origin: string): boolean {
+  const host = request.headers.get("host")?.trim();
+  if (!host) return true;
+  try {
+    return new URL(`${new URL(origin).protocol}//${host}`).host === new URL(origin).host;
+  } catch {
+    return false;
+  }
+}
+
 function redirect(to: string, cookies: string[]): Response {
   const h = new Headers({ Location: to, "Cache-Control": "no-store" });
   for (const c of cookies) h.append("Set-Cookie", c);
@@ -58,6 +69,13 @@ export function handleStart(request: Request, deps: AuthRouteDeps = {}): Respons
   const origin = siteOrigin(env, request.headers);
   const creds = credentials(env);
   if (!origin || !creds) return redirect("/me?signin=not-configured", []);
+  // The state cookie is host-only and `redirect_uri` is on the canonical
+  // origin, so a sign-in started on another host would always come back without
+  // its cookie. Start over there, once (the mark stops a loop behind a proxy
+  // that rewrites Host).
+  if (!onOrigin(request, origin) && !new URL(request.url).searchParams.has("canonical")) {
+    return redirect(`${origin}/api/auth/bnet/start?canonical=1`, []);
+  }
   const limit = (deps.limiter ?? signInLimiter).take(clientKey(request.headers), (deps.now?.() ?? new Date()).getTime());
   if (!limit.ok) {
     return new Response("Too many sign-in attempts.", {

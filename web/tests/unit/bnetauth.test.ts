@@ -119,6 +119,22 @@ describe("start", () => {
     expect(loc.searchParams.get("code_challenge")).toBe(createHash("sha256").update(verifier).digest("base64url"));
   });
 
+  it("moves a start on another host to the canonical origin first, once", () => {
+    const deps = { env: ENV, random: RANDOM, limiter: new RateLimiter(10, 60_000) };
+    const elsewhere = (url: string) => handleStart(new Request(url, { headers: { host: new URL(url).host } }), deps);
+    const moved = elsewhere("https://other.example/api/auth/bnet/start");
+    expect(moved.status).toBe(303);
+    expect(moved.headers.get("location")).toBe("https://site.example/api/auth/bnet/start?canonical=1");
+    expect(moved.headers.get("set-cookie")).toBeNull();
+    const there = elsewhere("https://site.example/api/auth/bnet/start?canonical=1");
+    expect(there.headers.get("location")).toContain("https://oauth.battle.net/authorize");
+    expect(there.headers.get("set-cookie")).toContain("wl_bnet_oauth=");
+    // A proxy that rewrites Host must not loop.
+    expect(elsewhere("https://other.example/api/auth/bnet/start?canonical=1").headers.get("location")).toContain(
+      "oauth.battle.net",
+    );
+  });
+
   it("says not-configured without a client, and rate-limits", () => {
     const none = handleStart(new Request("https://site.example/x"), { env: { NEXT_PUBLIC_SITE_URL: "https://site.example" } });
     expect(none.headers.get("location")).toBe("/me?signin=not-configured");
