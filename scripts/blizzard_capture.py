@@ -75,8 +75,12 @@ _TOKEN = re.compile(
     rb'"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|[{}\[\]:,]|true|false|null|\s+'
 )
 _STEM = re.compile(rb"(/character/[^/\"\\]+/)(\d+)(/)(\d+)(-(?:avatar|inset|main-raw|main)\.\w+)")
-_DIGIT_RUN = re.compile(rb"(?<![0-9])[0-9]{6,}(?![0-9])")
-MIN_ID_SEARCH = 6  # a shorter id is not searched for as bare digits (it would match everything)
+# An identity position inside a string: the character id a protected-character link names.
+_LINK_ID = re.compile(rb"(protected-character/[0-9]+-)([0-9]+)")
+# Account and character ids are 8 to 10 digits; item ids stop near 6 and realm ids near 4. A shorter
+# id is not searched for as bare digits or inside text (it would refuse items). A number of 8 digits
+# or more that equals a collected id anywhere is refused, never rewritten: the safe direction.
+MIN_ID_SEARCH = 8
 
 
 def _text(token: bytes) -> str | None:
@@ -157,7 +161,7 @@ class Scrub:
             self._count("client or user secret", n)
         data = self._spans(data)
         data = _STEM.sub(self._stem, data)
-        return _DIGIT_RUN.sub(self._run, data)
+        return _LINK_ID.sub(self._link, data)
 
     def _spans(self, data: bytes) -> bytes:
         edits: list[tuple[int, int, bytes]] = []
@@ -218,14 +222,12 @@ class Scrub:
             return json.dumps(new).encode() if quoted else new.encode()
         return None
 
-    def _run(self, m: re.Match[bytes]) -> bytes:
-        """A collected id inside a string (a `protected_character` link names
-        the character id): the same fake id, whole digit runs only."""
-        digits = m.group(0).decode()
-        if digits not in self.ids:
-            return m.group(0)
-        self._count("id inside a string")
-        return self.pseudo(digits).encode()
+    def _link(self, m: re.Match[bytes]) -> bytes:
+        """The character id a `protected_character` link names: the same fake
+        id as its `id` field. Only this position is rewritten inside text, so
+        an item, realm or spell id that happens to equal a collected id stays."""
+        self._count("id inside a link")
+        return m.group(1) + self.pseudo(m.group(2).decode()).encode()
 
     def _stem(self, m: re.Match[bytes]) -> bytes:
         self._count("render address stem")

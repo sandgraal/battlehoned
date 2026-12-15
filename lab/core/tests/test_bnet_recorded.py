@@ -17,9 +17,26 @@ import pytest
 from wowlab_core import bnet
 
 RECORDED = Path(__file__).resolve().parents[3] / "web" / "fixtures" / "blizzard" / "recorded"
-pytestmark = pytest.mark.skipif(
+needs_recording = pytest.mark.skipif(
     not (RECORDED / "manifest.json").exists(), reason="no recorded Blizzard answers committed yet"
 )
+
+
+def name_of(request: str) -> tuple[str, str]:
+    """The two names from a recorded profile address: the last path piece,
+    percent-decoded (`character_path` encodes a non-ASCII name), then split."""
+    path = urllib.parse.unquote(urllib.parse.urlsplit(request).path)
+    first, _, second = path.rsplit("/", 1)[1].partition("-")
+    return first, second
+
+
+def test_constructed_an_accented_name_is_read_back_from_its_address() -> None:
+    game = next(g for g in bnet.load_games() if g.label == "forever")
+    path = bnet.character_path(game, bnet.parse_name("Sandgraal-Rizzén"))
+    assert "%" in path
+    first, second = name_of("https://us.api.blizzard.com" + path + "?namespace=x")
+    assert (first, second) == ("sandgraal", "rizzén")
+    assert bnet.parse_name(f"{first}-{second}").second == "rizzén"
 
 
 def _entry(name: str) -> dict[str, object]:
@@ -45,10 +62,10 @@ def _send(request: bnet.Request) -> bnet.Reply:
     return bnet.Reply(int(str(_entry(name)["status"])), body)
 
 
+@needs_recording
 def test_the_recorded_forever_profile_reads() -> None:
     entry = _entry("profile.json")
-    path = urllib.parse.urlsplit(str(entry["request"])).path
-    first, _, second = path.rsplit("/", 1)[1].partition("-")
+    first, second = name_of(str(entry["request"]))
     game = next(g for g in bnet.load_games() if g.label == "forever")
     creds = bnet.Credentials("constructedclientid000000000001", "constructedSECRETvalue0000000099")
     profile, raw = bnet.fetch_profile(
@@ -60,6 +77,7 @@ def test_the_recorded_forever_profile_reads() -> None:
     assert "character" in raw
 
 
+@needs_recording
 def test_every_recorded_file_is_json_and_holds_no_secret_shape() -> None:
     for path in RECORDED.glob("*.json"):
         if path.name != "manifest.json":

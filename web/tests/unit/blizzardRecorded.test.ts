@@ -16,7 +16,7 @@ import { itemSearchView } from "@/lib/gamedata";
 const DIR = join(__dirname, "../../fixtures/blizzard/recorded");
 const HAVE = existsSync(join(DIR, "manifest.json"));
 type Entry = { file: string; status: number; request: string; kept?: boolean };
-const manifest: Entry[] = HAVE ? JSON.parse(readFileSync(join(DIR, "manifest.json"), "utf8")) : [];
+const manifest: Entry[] = HAVE ? (JSON.parse(readFileSync(join(DIR, "manifest.json"), "utf8")) as Entry[]) : [];
 const entry = (f: string) => manifest.find((e) => e.file === f);
 const read = (f: string): unknown => JSON.parse(readFileSync(join(DIR, f), "utf8"));
 

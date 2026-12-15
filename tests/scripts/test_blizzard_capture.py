@@ -380,3 +380,55 @@ def test_constructed_a_learned_value_inside_longer_text_is_refused() -> None:
     assert bc.refusals(b'{"sub": "REDACTED-1", "note": "user abcdef12345 here"}', scrub)
     scrub.learn(b'{"id": 123456789}')
     assert bc.refusals(b'{"note": "x123456789y"}', scrub)
+
+
+def test_constructed_an_item_id_equal_to_a_collected_id_is_left_alone() -> None:
+    raw = b'{"id":123456,"equipped_items":[{"item":{"id":123456},"level":123456}]}'
+    scrub = bc.Scrub([])
+    scrub.learn(raw)
+    tree = json.loads(scrub.apply(raw))
+    assert tree["id"] != 123456
+    assert tree["equipped_items"][0]["item"]["id"] == 123456
+    assert tree["equipped_items"][0]["level"] == 123456
+
+
+def test_constructed_a_short_account_id_equal_to_an_item_search_id_keeps_the_search(
+    tmp_path: Path,
+) -> None:
+    class Collide(Stand):
+        def __call__(self, r: bnet.Request) -> bnet.Reply:
+            if r.url.endswith("/userinfo"):
+                return reply(200, {"sub": "2589", "id": 2589})
+            return super().__call__(r)
+
+    bc.run(
+        args(tmp_path, "--user", "--item-search", "linen"),
+        ENV,
+        Collide(),
+        prompt=lambda _p: USER,
+        say=lambda _t: None,
+    )
+    found = json.loads((tmp_path / "item-search-linen.json").read_text())
+    assert found["results"][0]["data"]["id"] == 2589
+
+
+def test_constructed_a_long_account_id_equal_to_a_number_elsewhere_is_refused(
+    tmp_path: Path,
+) -> None:
+    class Collide(Stand):
+        def __call__(self, r: bnet.Request) -> bnet.Reply:
+            if r.url.endswith("/userinfo"):
+                return reply(200, {"sub": "123456789", "id": 123456789})
+            if "/data/wow/search/item" in r.url:
+                return reply(200, {"results": [{"data": {"id": 123456789}}]})
+            return super().__call__(r)
+
+    with pytest.raises(bc.CaptureError, match=r"item-search-linen\.json"):
+        bc.run(
+            args(tmp_path, "--user", "--item-search", "linen"),
+            ENV,
+            Collide(),
+            prompt=lambda _p: USER,
+            say=lambda _t: None,
+        )
+    assert not list(tmp_path.iterdir())
