@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+
+import { removePlayerArt, sweepArtOrphans, SWEEP_LIMIT, type ArtBucket } from "@/lib/artstorage";
+
+// A fake bucket: no Storage API, no network (ADR-0012).
+const ME = "11111111-1111-4111-8111-111111111111";
+const OTHER = "22222222-2222-4222-8222-222222222222";
+const u = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+function fake(paths: string[], opts: { stuck?: boolean } = {}) {
+  const held = new Set(paths);
+  const removed: string[][] = [];
+  const bucket: ArtBucket = {
+    list(folder) {
+      const first = [...held].filter((p) => p.startsWith(`${folder}/`)).map((p) => p.slice(folder.length + 1));
+      return Promise.resolve(first.slice(0, 100));
+    },
+    remove(ps) {
+      removed.push(ps);
+      if (opts.stuck) return Promise.resolve(0);
+      for (const p of ps) held.delete(p);
+      return Promise.resolve(ps.length);
+    },
+  };
+  return { bucket, held, removed };
+}
+
+describe("removePlayerArt", () => {
+  it("removes every object under the player's folder and nothing else", async () => {
+    const mine = Array.from({ length: 130 }, (_, i) => `${ME}/${u(i)}`);
+    const f = fake([...mine, `${OTHER}/${u(1)}`]);
+    expect(await removePlayerArt(f.bucket, ME)).toBe(130);
+    expect([...f.held]).toEqual([`${OTHER}/${u(1)}`]);
+    expect(f.removed.flat().every((p) => p.startsWith(`${ME}/`))).toBe(true);
+  });
+
+  it("is a no-op for a player with no pictures", async () => {
+    const f = fake([`${OTHER}/${u(1)}`]);
+    expect(await removePlayerArt(f.bucket, ME)).toBe(0);
+    expect(f.removed).toEqual([]);
+  });
+
+  it("refuses an id that is not a uuid before touching the bucket", async () => {
+    const f = fake([`${OTHER}/${u(1)}`]);
+    for (const bad of ["", "..", "a/b", `${ME}/`, "victim"]) {
+      await expect(removePlayerArt(f.bucket, bad)).rejects.toThrow("bad player id");
+    }
+    expect(f.removed).toEqual([]);
+  });
+
+  it("throws when the API removes nothing, so the caller keeps the account", async () => {
+    const f = fake([`${ME}/${u(1)}`], { stuck: true });
+    await expect(removePlayerArt(f.bucket, ME)).rejects.toThrow("nothing removed");
+  });
+
+  it("propagates a listing or removal failure", async () => {
+    const bucket: ArtBucket = { list: () => Promise.reject(new Error("art list")), remove: () => Promise.resolve(0) };
+    await expect(removePlayerArt(bucket, ME)).rejects.toThrow("art list");
+  });
+});
+
+describe("sweepArtOrphans", () => {
+  it("removes the named orphans in batches and ignores blanks", async () => {
+    const names = Array.from({ length: 230 }, (_, i) => `${OTHER}/${u(i)}`);
+    const f = fake(names);
+    expect(await sweepArtOrphans([...names, ""], f.bucket)).toBe(230);
+    expect(f.held.size).toBe(0);
+    expect(f.removed.map((b) => b.length)).toEqual([100, 100, 30]);
+  });
+
+  it("stops at the per-run ceiling", async () => {
+    const names = Array.from({ length: SWEEP_LIMIT + 5 }, (_, i) => `${OTHER}/${u(i)}`);
+    const f = fake(names);
+    expect(await sweepArtOrphans(names, f.bucket)).toBe(SWEEP_LIMIT);
+  });
+
+  it("does nothing for an empty list", async () => {
+    const f = fake([]);
+    expect(await sweepArtOrphans([], f.bucket)).toBe(0);
+    expect(f.removed).toEqual([]);
+  });
+});

@@ -3,7 +3,7 @@
  * service-role key is used: creating the player's auth user, opening their
  * session, recording Blizzard's character list (`claim_characters` is granted
  * to `service_role` only and takes the player as `p_player`, so a player's
- * session cannot call it), the 30-day purge, sign-out, and deleting the account. What a
+ * session cannot call it), the 30-day purge, sign-out, removing a player's art files, and deleting the account. What a
  * page shows the player is read under their own session (`account.ts`).
  *
  * The key (`SUPABASE_SERVICE_ROLE_KEY`) is set in Vercel and `.env`, never
@@ -17,6 +17,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 
 import { playerClient } from "./account";
+import { removePlayerArt, sweepArtOrphans, type ArtBucket } from "./artstorage";
 import { serverLog, StoreError, type Log, type PlayerStore } from "./bnetauth";
 import { supabaseConfig } from "./data";
 
@@ -39,6 +40,18 @@ export function playerStore(env: Env = process.env, log: Log = serverLog): Playe
     return null;
   }
   const admin = createClient(config.url, serviceKey, OPTS);
+  const bucket: ArtBucket = {
+    async list(folder) {
+      const r = await admin.storage.from("player-art").list(folder, { limit: 100, offset: 0 });
+      if (r.error) throw new Error("art list");
+      return r.data.map((o) => o.name);
+    },
+    async remove(paths) {
+      const r = await admin.storage.from("player-art").remove(paths);
+      if (r.error) throw new Error("art remove");
+      return r.data.length;
+    },
+  };
   const anon = createClient(config.url, config.publishableKey, OPTS);
   return {
     async signIn(email) {
@@ -87,6 +100,14 @@ export function playerStore(env: Env = process.env, log: Log = serverLog): Playe
       const r = await admin.rpc("purge_stale_claims");
       if (r.error) throw new Error("purge_stale_claims");
       return typeof r.data === "number" ? r.data : 0;
+    },
+    async removeArt(userId) {
+      await removePlayerArt(bucket, userId);
+    },
+    async sweepArt() {
+      const r = await admin.rpc("art_orphans");
+      if (r.error) throw new Error("art_orphans");
+      return sweepArtOrphans(Array.isArray(r.data) ? (r.data as string[]) : [], bucket);
     },
     async deleteAccount(userId) {
       const r = await admin.auth.admin.deleteUser(userId);
