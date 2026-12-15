@@ -25,10 +25,13 @@ export function AccountControls() {
         window.location.assign("/me");
         return;
       }
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
       setFailed(
         res.status === 401
           ? "Your sign-in expired, so nothing was removed. Reload this page and sign in again."
-          : "That did not work, so nothing was removed. Try again in a minute.",
+          : body?.error === "art-kept"
+            ? "We could not remove your pictures, so your account was kept. Some pictures may already be gone. Try again in a minute."
+            : "That did not work, and some of your data may already be gone. Try again in a minute.",
       );
     } catch {
       setFailed("That did not work. Check your connection and try again.");

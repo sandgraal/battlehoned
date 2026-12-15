@@ -48,9 +48,17 @@ describe("removePlayerArt", () => {
     expect(f.removed).toEqual([]);
   });
 
-  it("throws when the API removes nothing, so the caller keeps the account", async () => {
-    const f = fake([`${ME}/${u(1)}`], { stuck: true });
-    await expect(removePlayerArt(f.bucket, ME)).rejects.toThrow("nothing removed");
+  it("does not let an unremovable entry (a sub-folder, a case-different match) block the delete", async () => {
+    const f = fake([`${ME}/${u(1)}`, `${ME}/sub`], { stuck: true });
+    await expect(removePlayerArt(f.bucket, ME)).resolves.toBe(0);
+    // Each name is tried once, then left to the art_orphans() sweep.
+    expect(f.removed.flat().sort()).toEqual([`${ME}/${u(1)}`, `${ME}/sub`].sort());
+  });
+
+  it("removes only paths under the exact player prefix", async () => {
+    const f = fake([`${ME}/${u(1)}`, `${ME.toUpperCase()}/${u(2)}`]);
+    await removePlayerArt(f.bucket, ME);
+    expect(f.removed.flat().every((p) => p.startsWith(`${ME}/`))).toBe(true);
   });
 
   it("propagates a listing or removal failure", async () => {

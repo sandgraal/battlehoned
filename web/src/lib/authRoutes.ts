@@ -185,8 +185,11 @@ export async function handleDeleteAccount(request: Request, deps: AuthRouteDeps 
   if (userId === null) return json(401, { error: "signed-out" });
   // The pictures go first, through the Storage API, for the id of the
   // verified session. When they cannot be removed the account is kept and the
-  // player is told to retry: deleting it anyway would leave files that no
-  // longer have an owner able to ask for their removal (M27-31).
+  // player is told to retry. The alternative, deleting anyway and leaving the
+  // files to the daily art_orphans() sweep, was not taken: this way nothing is
+  // half-done and the player retries now instead of waiting for the sweep. The
+  // cost: a lasting Storage outage blocks deletion until it recovers (M27-31;
+  // the owner may overrule).
   try {
     await own.store.removeArt(userId);
   } catch {

@@ -147,7 +147,8 @@ repository; set each in Vercel (and `.env` for local runs).
    every account. Without it sign-in refuses to run.
 4. `CRON_SECRET`: at least 16 random characters. Vercel sends it to the daily
    `/api/cron/purge-claims` job (`web/vercel.json`) that enforces Blizzard's
-   30-day limit. Without it the route refuses every call.
+   30-day limit, and to `/api/cron/purge-art`, which removes player-art files
+   whose account is gone. Without it both routes refuse every call.
 5. In the Supabase project, disable public sign-up (Authentication, Sign In
    / Providers, "Allow new users to sign up" off). Players are created only
    by the site's server with the service-role key, and the sign-in refuses an

@@ -44,7 +44,8 @@ export function playerStore(env: Env = process.env, log: Log = serverLog): Playe
     async list(folder) {
       const r = await admin.storage.from("player-art").list(folder, { limit: 100, offset: 0 });
       if (r.error) throw new Error("art list");
-      return r.data.map((o) => o.name);
+      // A sub-folder or placeholder comes back with a null id and cannot be removed by name.
+      return r.data.filter((o) => o.id !== null).map((o) => o.name);
     },
     async remove(paths) {
       const r = await admin.storage.from("player-art").remove(paths);
