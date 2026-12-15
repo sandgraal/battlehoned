@@ -1072,12 +1072,13 @@ def test_a_sync_with_reports_refuses_without_an_absolute_interpreter_constructed
 
 # A constructed `sitecustomize`, put first on the children's import path:
 # every socket a child opens, and every name it looks up, is written to the
-# file `WOWLAB_TEST_NET_LOG` names and refused.
+# file `WOWLAB_TEST_NET_LOG` names and refused. Each child also leaves a file
+# of its own in the folder `WOWLAB_TEST_NET_LOADED` names: children run at
+# once, and on Windows their appends to one shared file overwrite each other.
 _NO_NETWORK = """
-import os, socket
+import os, socket, tempfile
 _log = os.environ["WOWLAB_TEST_NET_LOG"]
-with open(os.environ["WOWLAB_TEST_NET_LOADED"], "a", encoding="utf-8") as _f:
-    _f.write(str(os.getpid()) + "\\n")
+os.close(tempfile.mkstemp(dir=os.environ["WOWLAB_TEST_NET_LOADED"])[0])
 def _refuse(*args, **kwargs):
     with open(_log, "a", encoding="utf-8") as f:
         f.write(repr(args[:2]) + "\\n")
@@ -1104,6 +1105,7 @@ def test_no_report_a_sync_runs_asks_the_network(
     monkeypatch.setenv("PYTHONPATH", str(hook))
     monkeypatch.setenv("WOWLAB_TEST_NET_LOG", str(log))
     loaded = tmp_path / "net.loaded"
+    loaded.mkdir()
     monkeypatch.setenv("WOWLAB_TEST_NET_LOADED", str(loaded))
     _user_dirs.redirect_user_dirs(monkeypatch, tmp_path / "emptyhome", separate=False)
     row = sync.CharacterScopes(
@@ -1121,8 +1123,6 @@ def test_no_report_a_sync_runs_asks_the_network(
         _cache_twink_tables()
     items, notes = cli._sync_reports(row, ME, root, run_and_keep)
     assert not log.exists() or log.read_text(encoding="utf-8") == ""
-    # The hook ran in every child: one line per process started.
-    assert len(loaded.read_text(encoding="utf-8").splitlines()) >= len(cli._REPORT_RUN)
     if cached:
         assert sorted(printed) == sorted(cli._REPORT_RUN), notes
         assert "char twink" in [i.kind for i in items]
@@ -1131,6 +1131,8 @@ def test_no_report_a_sync_runs_asks_the_network(
         assert sorted(printed) == sorted(k for k in cli._REPORT_RUN if k != "char twink")
         assert any("char twink (its game tables are not cached" in n for n in notes)
         assert "char twink" not in [i.kind for i in items]
+    # The hook ran in every child: one file per process started.
+    assert len(list(loaded.iterdir())) >= len(cli._REPORT_RUN)
     assert items
 
 

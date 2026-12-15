@@ -152,6 +152,9 @@ def _refuse(folder: Path) -> None:
 def _read_bytes(path: Path) -> bytes | None:
     """The file's bytes, or None when there is none. Never follows a final
     link; a file that is not regular, or over the limit, is refused."""
+    # Windows has no O_NOFOLLOW: look at the name first.
+    if Path(path).is_symlink():
+        raise MarketStoreError(f"{path} is a link, not followed")
     try:
         fd = os.open(
             path,

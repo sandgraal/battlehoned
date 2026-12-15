@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import os
 import stat
 import struct
 import zipfile
@@ -311,7 +312,8 @@ def test_an_archive_is_kept_by_its_hash_outside_any_install(
     sha = addonarchive.keep_archive(data)
     assert addonarchive.archive_path(sha) == tmp_path / "data" / "addon-archives" / f"{sha}.zip"
     assert addonarchive.read_archive(sha) == data
-    assert stat.S_IMODE(addonarchive.archive_path(sha).stat().st_mode) == 0o600
+    if os.name == "posix":  # file modes are a POSIX matter
+        assert stat.S_IMODE(addonarchive.archive_path(sha).stat().st_mode) == 0o600
     addonarchive.archive_path(sha).write_bytes(b"other")
     with pytest.raises(addonarchive.ArchiveError, match="no longer holds"):
         addonarchive.read_archive(sha)

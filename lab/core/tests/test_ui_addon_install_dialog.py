@@ -33,6 +33,7 @@ from typing import Any
 
 import pytest
 import test_ui_character as char_tab
+from _shared_log import APPEND_LINE
 from test_ui_confirm import FLAVOR, SECOND, _commands, _install
 from test_ui_explorer import _node, _page_ids
 
@@ -47,14 +48,15 @@ TOC = Path("Interface") / "AddOns" / "WowLab" / "WowLab.toc"
 # The CLI as the server runs it, its user data directory in `tmp_path` and
 # each argv logged; the process table empty, or with `running`, one
 # constructed process the write gate takes for the game.
-_SHIM = """\
+_SHIM = (
+    APPEND_LINE
+    + """\
 import json, sys, pathlib
 data = pathlib.Path(sys.argv.pop(1))
 log = pathlib.Path(sys.argv.pop(1))
 mode = sys.argv.pop(1)
 running = mode == "running"
-with log.open("a", encoding="utf-8") as f:
-    f.write(json.dumps(sys.argv[1:]) + "\\n")
+append_line(log, json.dumps(sys.argv[1:]))
 import platformdirs, psutil
 platformdirs.user_data_path = lambda *a, **k: data
 class _Game:
@@ -71,6 +73,7 @@ psutil.process_iter = _processes
 from wowlab_core.cli import app
 app(prog_name="wowlab", args=sys.argv[1:])
 """
+)
 
 
 class Served:
