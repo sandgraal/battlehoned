@@ -102,7 +102,10 @@ export function checkGlb(bytes: ArrayBuffer, pngs: ReadonlyMap<string, unknown>)
     for (const entry of Array.isArray(list) ? (list as unknown[]) : []) {
       const uri = (entry as { uri?: unknown } | null)?.uri;
       if (typeof uri !== "string" || uri.startsWith("data:")) continue;
-      if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(uri)) {
+      // Only a plain relative name passes. The browser's URL parser reads a
+      // backslash as a slash, drops tabs and newlines and trims spaces, and a
+      // colon makes a scheme, so any of those can name another host.
+      if (uri.startsWith("/") || /[\\:\s\p{Cc}]/u.test(uri)) {
         return no("This model points at an address outside your files. It is not opened, and nothing is requested.");
       }
       if (!pngs.has(baseName(uri))) missing.push(baseName(uri));

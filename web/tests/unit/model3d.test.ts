@@ -54,7 +54,7 @@ describe("checkGlb", () => {
     expect(checkGlb(glb({ images }), pngs)).toEqual({ ok: true });
   });
 
-  it.each(["http://example.invalid/a.png", "//example.invalid/a.png", "file:///etc/passwd", "blob:nope"])(
+  it.each(["http://example.invalid/a.png", "//example.invalid/a.png", "file:///etc/passwd", "blob:nope", "/A%20b.body.png", "a\nb.png"])(
     "refuses %s",
     (uri) => {
       const result = checkGlb(glb({ images: [{ uri }] }), pngs);
