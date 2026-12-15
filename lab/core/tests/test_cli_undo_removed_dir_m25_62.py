@@ -23,6 +23,7 @@ from __future__ import annotations
 import types
 from pathlib import Path
 
+import pytest
 from test_cli import runner
 from test_cli_addons_install import (
     ADDONS,

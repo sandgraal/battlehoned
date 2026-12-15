@@ -699,7 +699,6 @@ def undo(
             flavor_path=last.flavor_path,
             plan=list(last.paths),
             created_dirs=list(last.created_dirs),
-            removed_dirs=list(last.removed_dirs),
             applied=applied,
             transaction=transaction,
             # From what the undo wrote (its own journal record), not every path

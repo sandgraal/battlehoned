@@ -63,6 +63,11 @@ ignore = [
 "**/tests/**" = ["T20"]
 # CI helper scripts report through stdout.
 "scripts/*.py" = ["T20"]
+# Graders activated by marker deletion keep their imports as written
+# (scripts/check_grader_diff.py), though `pytest` is no longer used (M25-62);
+# RUF100 so their own `# noqa: F401` comments are kept as written too.
+"lab/core/tests/test_cli_undo_removed_dir_m25_62.py" = ["F401", "RUF100"]
+"lab/core/tests/review/test_review_m25_25_a_removed_folder_is_left_behind_empty.py" = ["F401", "RUF100"]
 
 # Hooks run under the system interpreter (as old as 3.9) in every contributor
 # session, so pyupgrade must not modernise them past that.

@@ -155,7 +155,8 @@ the folders it plans to remove count as gone. A removal is not a file
 change: it adds nothing to `paths` or `created_dirs`. A rollback puts every
 removed folder back, outer before inner, after the files (a file it put
 back may have made the folder already) and before it removes the folders it
-created; a transaction never writes into a folder it removed, so the two
+created; a transaction never writes into a folder it removed or at its
+name, so the two
 never need another order. `undo()` of the record puts them back, outer first, before it puts
 the files back, and journals them as folders it created. Putting a folder
 back is a write like any other: a link, a junction or a file at the name,
@@ -2850,14 +2851,15 @@ class _Transaction:
         assert self._place is not None
         if self._removed:
             # M25-62: a folder this transaction removed is never made again
-            # by it, so its rollback and its undo have one order to follow.
+            # by it, and nothing is put at its name, so its rollback and its
+            # undo have one order to follow and a folder to put back.
             gone = {_fold(d) for d in self._removed}
-            for depth in range(1, len(parts)):
+            for depth in range(1, len(parts) + 1):
                 folder = "/".join(parts[:depth])
                 if _fold(folder) in gone:
                     raise GuardError(
                         f"{rel}: this transaction removed the folder {folder}; it does not "
-                        "write into it again"
+                        "write into it or at its name again"
                     )
         after = None if data is None else _sha(data)
         if self._dry_run:
