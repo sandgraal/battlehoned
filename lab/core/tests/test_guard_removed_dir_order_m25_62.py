@@ -517,3 +517,146 @@ def test_constructed_undo_of_an_undo_never_removes_a_folder_the_original_did_not
     assert bystander.is_dir()
     assert not os.path.lexists(flavor.path / FIRST)
     assert not os.path.lexists(flavor.path / SECOND)
+
+
+# ─── a dry run agrees with the real run (M25-62 at 8fdf5434) ─────────────────
+#
+# §6.10: "In a dry run, files the transaction plans to delete and folders it
+# plans to remove count as gone"; the folders its planned writes would make
+# count as there. Each case runs both ways with the same outcome; a dry run
+# changes nothing on disk and records nothing.
+
+RUNS = (
+    pytest.param(True, id="constructed-dry-run"),
+    pytest.param(False, id="constructed-real-run"),
+)
+
+
+def _refused_naming(exc: BaseException, guard: Any, rel: str) -> None:
+    assert isinstance(exc, guard.GuardError), f"{type(exc).__name__}: {exc}"
+    assert not isinstance(exc, guard.ClientRunningError), f"not a client refusal: {exc}"
+    assert rel in str(exc), f"the refusal names {rel!r}: {exc}"
+
+
+def _settle(
+    guard: Any,
+    world: Path,
+    store: SnapshotStore,
+    dry_run: bool,
+    label: str,
+    before_strict: dict[str, Any],
+    records: list[Any],
+) -> Any:
+    """In a dry run: nothing changed, nothing recorded. Otherwise: the record."""
+    if dry_run:
+        assert strict_state(world) == before_strict, "a dry run changes nothing"
+        assert list(guard.history(store=store.path)) == records, "and records nothing"
+        return None
+    record = record_for(guard, store, label)
+    assert record.state == "committed"
+    return record
+
+
+def _seed_history(guard: Any, flavor: Flavor, store: SnapshotStore) -> list[Any]:
+    with guard.transaction(flavor, label="setup", store=store.path) as tx:
+        tx.write(G.CONFIG, G.NEW_CONFIG)
+    return list(guard.history(store=store.path))
+
+
+@pytest.mark.parametrize("dry_run", RUNS)
+def test_constructed_a_folder_a_planned_write_makes_is_removed_once_emptied(
+    guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None, dry_run: bool
+) -> None:
+    """D absent: write D/f, delete D/f, remove_dir(D) succeeds."""
+    folder, file = "WTF/Planned", "WTF/Planned/f.txt"
+    records = _seed_history(guard, flavor, store)
+    before, before_strict = content(world), strict_state(world)
+
+    with guard.transaction(flavor, label="planned", store=store.path, dry_run=dry_run) as tx:
+        tx.write(file, PAYLOAD)
+        tx.delete(file)
+        tx.remove_dir(folder)
+        assert tx.removed_dirs == (folder,)
+
+    record = _settle(guard, world, store, dry_run, "planned", before_strict, records)
+    assert not os.path.lexists(flavor.path / folder)
+    if record is not None:
+        assert tuple(record.removed_dirs) == (folder,)
+        assert content(world) == before
+
+
+@pytest.mark.parametrize("dry_run", RUNS)
+def test_constructed_a_planned_subfolder_keeps_its_parent_until_it_is_removed(
+    guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None, dry_run: bool
+) -> None:
+    """A exists empty: write A/B/f, delete it; remove_dir(A) is refused (B is
+    there), then remove_dir(A/B) and remove_dir(A) succeed."""
+    outer, inner, file = "WTF/Outer", "WTF/Outer/Inner", "WTF/Outer/Inner/f.txt"
+    _empty(flavor, outer)
+    records = _seed_history(guard, flavor, store)
+    before_strict = strict_state(world)
+
+    with guard.transaction(flavor, label="nested", store=store.path, dry_run=dry_run) as tx:
+        tx.write(file, PAYLOAD)
+        tx.delete(file)
+        with pytest.raises(Exception) as caught:
+            tx.remove_dir(outer)
+        _refused_naming(caught.value, guard, outer)
+        assert tx.removed_dirs == ()
+        tx.remove_dir(inner)
+        tx.remove_dir(outer)
+        assert tx.removed_dirs == (inner, outer)
+
+    record = _settle(guard, world, store, dry_run, "nested", before_strict, records)
+    if dry_run:
+        assert (flavor.path / outer).is_dir(), "a dry run removes nothing"
+    else:
+        assert not os.path.lexists(flavor.path / outer)
+        assert tuple(record.removed_dirs) == (inner, outer)
+
+
+@pytest.mark.parametrize("dry_run", RUNS)
+def test_constructed_a_folder_a_planned_write_fills_is_refused_as_not_empty(
+    guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None, dry_run: bool
+) -> None:
+    """D absent: write D/f only; remove_dir(D) is refused, the file stays."""
+    folder, file = "WTF/Filled", "WTF/Filled/f.txt"
+    records = _seed_history(guard, flavor, store)
+    before_strict = strict_state(world)
+
+    with guard.transaction(flavor, label="filled", store=store.path, dry_run=dry_run) as tx:
+        tx.write(file, PAYLOAD)
+        with pytest.raises(Exception) as caught:
+            tx.remove_dir(folder)
+        _refused_naming(caught.value, guard, folder)
+        assert tx.removed_dirs == ()
+        assert any(item.path == file for item in tx.plan), "the write stays planned"
+
+    record = _settle(guard, world, store, dry_run, "filled", before_strict, records)
+    if record is not None:
+        assert (flavor.path / file).read_bytes() == PAYLOAD
+        assert tuple(record.removed_dirs) == ()
+
+
+@pytest.mark.parametrize("dry_run", RUNS)
+def test_constructed_an_absent_folder_nobody_wrote_under_is_refused(
+    guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None, dry_run: bool
+) -> None:
+    missing = "WTF/NeverThere"
+    _empty(flavor, GONE)  # positive control in the same transaction
+    records = _seed_history(guard, flavor, store)
+    before_strict = strict_state(world)
+
+    with guard.transaction(flavor, label="absent", store=store.path, dry_run=dry_run) as tx:
+        with pytest.raises(Exception) as caught:
+            tx.remove_dir(missing)
+        _refused_naming(caught.value, guard, missing)
+        assert tx.removed_dirs == ()
+        tx.remove_dir(GONE)
+        assert tx.removed_dirs == (GONE,)
+
+    record = _settle(guard, world, store, dry_run, "absent", before_strict, records)
+    assert not os.path.lexists(flavor.path / missing), "never created"
+    if record is not None:
+        assert tuple(record.removed_dirs) == (GONE,)
+        assert not os.path.lexists(flavor.path / GONE)
