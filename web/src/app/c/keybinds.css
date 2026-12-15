@@ -138,10 +138,10 @@
   justify-content: space-between;
   padding: 4px 5px;
   border-radius: 6px;
-  border: 1px solid #3a4152;
+  border: 1px solid var(--line-strong);
   border-bottom-width: 3px;
   border-left: 4px solid var(--kc);
-  background: #1b202b;
+  background: var(--panel-2);
   color: var(--text);
   font: 0.68rem/1.15 var(--sans);
   text-align: left;
@@ -150,7 +150,7 @@
 }
 
 .kb-key:hover {
-  background: #232a38;
+  background: var(--hover);
 }
 
 .kb-key.selected {
@@ -186,7 +186,7 @@
 
 .kb-cap {
   font: 700 0.78rem/1 var(--mono);
-  color: #f4ecd6;
+  color: var(--text);
 }
 
 .kb-what {
@@ -227,7 +227,7 @@
   padding: 12px 14px;
   border-radius: 8px;
   border: 1px solid var(--line-gold);
-  background: rgba(214, 178, 94, 0.06);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 
 .kb-detail-head {
@@ -277,7 +277,7 @@
 .macro-new-fields select,
 .macro-new-fields input,
 .macro-edit textarea {
-  background: #10141c;
+  background: var(--well);
   color: var(--text);
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -299,7 +299,7 @@
 .kb-swap-say {
   padding: 8px 10px;
   border-radius: 6px;
-  background: rgba(214, 178, 94, 0.12);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 .kb-others ul {
@@ -319,7 +319,7 @@
 .kb-chip {
   border: 1px solid var(--line);
   border-left: 4px solid var(--kc);
-  background: #1b202b;
+  background: var(--panel-2);
   color: var(--text);
   border-radius: 6px;
   padding: 4px 8px;
@@ -337,9 +337,9 @@
   z-index: 20;
   padding: 10px 16px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #8a6a22, #5c4512);
+  background: var(--accent-fill);
   border: 1px solid var(--gold);
-  color: #fff6dc;
+  color: var(--on-accent);
   font-weight: 600;
   text-decoration: none;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
@@ -428,7 +428,7 @@
   margin: 6px 0;
   padding: 8px;
   border-radius: 6px;
-  background: #10141c;
+  background: var(--well);
   font-size: 0.8rem;
   white-space: pre-wrap;
   word-break: break-word;
@@ -437,7 +437,7 @@
 .macro-findings {
   padding-left: 18px;
   margin: 4px 0;
-  color: #f0c39d;
+  color: var(--provisional);
 }
 
 .macro-actions {
@@ -480,8 +480,8 @@
 }
 
 .badge-account {
-  color: #c78bff;
-  border-color: rgba(199, 139, 255, 0.5);
+  color: var(--void);
+  border-color: color-mix(in srgb, var(--void) 50%, transparent);
 }
 
 .badge-character {
@@ -536,12 +536,6 @@
   gap: 12px;
   align-items: center;
   margin: 12px 0 8px;
-}
-
-.apply-later {
-  display: inline-flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
 .proposal-steps {

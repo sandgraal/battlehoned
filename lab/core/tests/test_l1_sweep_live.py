@@ -223,6 +223,8 @@ EXCLUDED: dict[str, str] = {
     "sync logout": "removes the device token from wowlab's data folder",
     "sync pause": "writes wowlab's sync state in its user data directory",
     "sync resume": "writes wowlab's sync state in its user data directory",
+    # M26-16: applies the site's plans through guard, after a yes at a terminal.
+    "sync apply": "writes into the install, and asks the site for plans at a terminal only",
 }
 
 
@@ -796,6 +798,9 @@ def run_install(inst: install.Install, sweep: Sweep) -> None:
     # M26-07: wowlab's own sync state, read only; asks the site nothing.
     sweep.cli("sync", "log", "--json")
     sweep.cli("sync", "scopes", "--json")
+    # M27-23: whether read requests are on, read only (`on` and `off` write
+    # wowlab's sync state, which this sweep holds unchanged too).
+    sweep.cli("sync", "requests", "--json")
     # `wowlab sync --dry-run` builds the packets from the opted-in characters
     # and prints them: it reads the install and wowlab's state, sends nothing
     # and writes nothing (the group's callback, so no leaf names it).
@@ -809,6 +814,9 @@ def run_install(inst: install.Install, sweep: Sweep) -> None:
     # M25-46: a loadout string (the macos-70058 capture's) read as data; no
     # --tree, so no table and nothing of the install.
     sweep.cli("talents", "decode", "--json", "--", _LOADOUT_STRING)
+    # M27-03: the saved plans and looks, from wowlab's data folder; no table.
+    sweep.cli("talents", "list", "--json")
+    sweep.cli("looks", "list", "--json")
     sweep.cli("filemap", "gaps", "--json")
     sweep.cli("tree", "--install", "--json")
     sweep.hide_rows(_report(sweep.cli("char", "list", "--json")), "characters", "label")
@@ -1634,11 +1642,14 @@ GROUP_LEAVES = {
         "blizzard status",
         "sync log",
         "sync scopes",
+        "sync requests",
         "art list",
         "art level",
         "share show",
         "share diff",
         "talents decode",
+        "talents list",
+        "looks list",
         "filemap gaps",
         "tree",
         "char list",

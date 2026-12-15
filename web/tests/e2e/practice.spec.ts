@@ -133,6 +133,8 @@ test("backups: every snapshot, newest first, with the command that restores it",
   await expect(snaps.nth(2)).toContainText("before the keybind layout");
   await expect(page.getByTestId("restore-2")).toHaveText("wowlab snap restore -- 20261214T070233.343067Z-d08d8161");
   await expect(page.getByTestId("store")).toContainText("0 changes");
+  // Apply on my PC queues a plan only for a signed-in player (M26-16).
+  await expect(page.locator('[data-testid^="apply-profile-"]')).toHaveCount(0);
   if (info.project.name === "desktop") {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.getByTestId("copy-restore-2").click();
@@ -229,6 +231,7 @@ test("the character page links to its practice and desired state", async ({ page
   await expect(page).toHaveURL(/\/c\/sandgraal-rizzen\/practice$/);
   await page.getByRole("link", { name: "Desired state" }).click();
   await expect(page).toHaveURL(/\/c\/sandgraal-rizzen\/state$/);
-  await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Economy" }).click();
+  await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Characters" }).click();
+  await page.getByRole("navigation", { name: "Characters pages" }).getByRole("link", { name: "Economy" }).click();
   await expect(page).toHaveURL(/\/economy$/);
 });

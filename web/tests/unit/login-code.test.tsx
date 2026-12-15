@@ -1,0 +1,166 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { LoginCode, LoginSteps } from "@/components/account/LoginCode";
+import { createInvite, type Invite } from "@/lib/account";
+import { ACCESS_COOKIE, handleLoginCode } from "@/lib/authRoutes";
+import { companionSite } from "@/lib/companion";
+
+// Constructed values and stand-ins: nothing reaches Supabase.
+
+const CODE = `wli_${"0a".repeat(32)}`;
+// Built, so no line looks like a real key to the secret scan.
+const KEY = `sb_publishable_${"c".repeat(12)}`;
+const CONFIG = { url: "https://abcdefgh.supabase.co", publishableKey: KEY };
+const ENV = {
+  NEXT_PUBLIC_SITE_URL: "https://site.example",
+  NEXT_PUBLIC_SUPABASE_URL: CONFIG.url,
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: KEY,
+};
+const MINE = { origin: "https://site.example", cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` };
+
+const post = (headers: Record<string, string>) =>
+  new Request("https://site.example/api/account/login-code", { method: "POST", headers });
+
+function rpc(answer: { data?: unknown; error?: { code: string } | null; status?: number }) {
+  const asked: { fn: string; token: string }[] = [];
+  const make = (_: unknown, token: string) =>
+    ({
+      rpc: (fn: string) => {
+        asked.push({ fn, token });
+        return Promise.resolve({ data: null, error: null, status: 200, ...answer });
+      },
+    }) as unknown as SupabaseClient;
+  return { asked, make };
+}
+
+describe("createInvite", () => {
+  it("calls create_invite as the player and returns the code", async () => {
+    const db = rpc({ data: CODE });
+    expect(await createInvite(CONFIG, "ACCESSTOKEN123", db.make)).toEqual({ kind: "code", code: CODE });
+    expect(db.asked).toEqual([{ fn: "create_invite", token: "ACCESSTOKEN123" }]);
+  });
+
+  it("tells the limit, an ended session and a failure apart", async () => {
+    const of = async (answer: Parameters<typeof rpc>[0]) =>
+      (await createInvite(CONFIG, "ACCESSTOKEN123", rpc(answer).make)).kind;
+    expect(await of({ error: { code: "54000" }, status: 413 })).toBe("too-many");
+    expect(await of({ error: { code: "28000" }, status: 403 })).toBe("signed-out");
+    expect(await of({ error: { code: "PGRST303" }, status: 401 })).toBe("signed-out");
+    expect(await of({ error: { code: "XX000" }, status: 500 })).toBe("failed");
+    expect(await of({ data: "something else" })).toBe("failed");
+  });
+
+  it("asks nothing without a token", async () => {
+    const db = rpc({ data: CODE });
+    expect(await createInvite(CONFIG, undefined, db.make)).toEqual({ kind: "signed-out" });
+    expect(db.asked).toEqual([]);
+  });
+});
+
+describe("POST /api/account/login-code", () => {
+  const giving = (made: Invite) => {
+    const tokens: (string | undefined)[] = [];
+    const logged: string[] = [];
+    const deps = {
+      env: ENV,
+      log: (line: string) => logged.push(line),
+      invite: (_: unknown, token: string | undefined) => {
+        tokens.push(token);
+        return Promise.resolve(made);
+      },
+    };
+    return { tokens, logged, deps };
+  };
+
+  it("answers the code in the body only, no-store, and logs nothing", async () => {
+    const g = giving({ kind: "code", code: CODE });
+    const res = await handleLoginCode(post(MINE), g.deps);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(await res.json()).toEqual({ code: CODE });
+    expect(g.tokens).toEqual(["ACCESSTOKEN123"]);
+    expect(g.logged).toEqual([]);
+  });
+
+  it("refuses any other origin, and none, before asking", async () => {
+    const g = giving({ kind: "code", code: CODE });
+    for (const origin of ["https://evil.example", "https://site.example.evil.example", undefined]) {
+      const headers: Record<string, string> = { cookie: MINE.cookie };
+      if (origin) headers.origin = origin;
+      expect((await handleLoginCode(post(headers), g.deps)).status).toBe(403);
+    }
+    expect(g.tokens).toEqual([]);
+  });
+
+  it("maps the limit, an ended session and a failure to fixed words", async () => {
+    for (const [made, status, error] of [
+      [{ kind: "too-many" }, 429, "too-many"],
+      [{ kind: "signed-out" }, 401, "signed-out"],
+      [{ kind: "failed", status: 500, code: "XX000" }, 502, "unavailable"],
+    ] as const) {
+      const res = await handleLoginCode(post(MINE), giving(made).deps);
+      expect(res.status).toBe(status);
+      expect(res.headers.get("cache-control")).toBe("no-store");
+      expect(await res.json()).toEqual({ error });
+    }
+  });
+
+  it("logs a failure's status and code, never free text", async () => {
+    const good = giving({ kind: "failed", status: 500, code: "XX000" });
+    await handleLoginCode(post(MINE), good.deps);
+    expect(good.logged).toEqual(["login code: step=create_invite status=500 code=XX000"]);
+    const odd = giving({ kind: "failed", code: `no such row ${CODE}\nforged` });
+    await handleLoginCode(post(MINE), odd.deps);
+    expect(odd.logged).toEqual(["login code: step=create_invite status=none"]);
+  });
+});
+
+describe("companionSite", () => {
+  it("takes the project address and a public key", () => {
+    expect(companionSite({ url: `${CONFIG.url}/`, publishableKey: KEY })).toEqual({ url: CONFIG.url, key: KEY });
+  });
+
+  it("never offers a secret key, or an address wowlab refuses", () => {
+    const service = `x${"y".repeat(12)}.${Buffer.from('{"role":"service_role"}').toString("base64url")}.${"z".repeat(12)}`;
+    for (const publishableKey of [`sb_secret_${"c".repeat(12)}`, service]) {
+      expect(companionSite({ url: CONFIG.url, publishableKey })).toBeNull();
+    }
+    for (const url of ["http://127.0.0.1:54321", "https://abcdefgh.supabase.co:8443", "https://a.example/path"]) {
+      expect(companionSite({ url, publishableKey: KEY })).toBeNull();
+    }
+  });
+});
+
+describe("the steps", () => {
+  const site = { url: CONFIG.url, key: KEY };
+
+  it("offers the button and no code until it is pressed", () => {
+    const html = renderToStaticMarkup(<LoginCode site={site} />);
+    expect(html).toContain("Make a login code");
+    expect(html).not.toContain("wli_");
+  });
+
+  it("writes the commands, and never puts the code in one", () => {
+    const html = renderToStaticMarkup(<LoginSteps site={site} code={CODE} />);
+    for (const command of [
+      "uv run wowlab addon install lab",
+      `uv run wowlab sync config &#x27;--url=${CONFIG.url}&#x27; --key=${KEY}`,
+      "uv run wowlab sync login<",
+      "uv run wowlab sync scopes --character=NAME --on=gear_talents --on=matches",
+    ]) {
+      expect(html).toContain(command);
+    }
+    expect(html).not.toContain("No copy");
+    expect(html).not.toContain("wli_");
+    // The combat-log step comes before the send.
+    expect(html.indexOf("connect-combatlog")).toBeGreaterThan(-1);
+    expect(html.indexOf("connect-combatlog")).toBeLessThan(html.indexOf("uv run wowlab sync login"));
+  });
+
+  it("says so when the deployment has nothing wowlab accepts", () => {
+    expect(renderToStaticMarkup(<LoginCode site={null} />)).toContain("connect-unavailable");
+  });
+});

@@ -84,3 +84,12 @@ describe("the mappers show report text through visible", () => {
     expect(copySafe(t.loadout ?? "")).toBe(false);
   });
 });
+
+describe("copySafe and lone surrogates (M27-19)", () => {
+  it("refuses an unpaired surrogate, takes a pair", async () => {
+    const { copySafe } = await import("@/lib/safetext");
+    expect(copySafe("a\ud800b")).toBe(false);
+    expect(copySafe("a\udc00")).toBe(false);
+    expect(copySafe("a😀b")).toBe(true);
+  });
+});

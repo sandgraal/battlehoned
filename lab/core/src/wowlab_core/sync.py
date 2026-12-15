@@ -2,9 +2,13 @@
 
 ADR-0050 decisions 6 and 9. The player logs this computer in once with a
 one-time invite code from the site (`redeem_invite`), opts each character
-into scopes (`matches`, `gear_talents`, `binds_macros`), and `wowlab sync`
-sends what is new in a `syncpacket.SyncPacket` to the site's `sync_ingest`.
-Both are Supabase RPC functions (`web/supabase/migrations/*_init.sql`),
+into scopes (`matches`, `gear_talents`, `binds_macros`, `reports`), and
+`wowlab sync` sends what is new in `syncpacket.SyncPacket`s: report items
+(M26-11) in packets of their own to the site's `sync_reports`, everything
+else to `sync_ingest`; plans (`plans_pending`, `plan_mark`, M26-16) and
+read requests (`requests_pending`, `request_answer`, M27-23) are fetched and
+answered the same way. All are Supabase RPC functions
+(`web/supabase/migrations/`),
 `security definer`, callable with the site's publishable key only; row-level
 security and those functions guard the database, so there is no web route
 in between.
@@ -59,6 +63,7 @@ __all__ = [
     "MAX_LOG",
     "MAX_PACKET_BYTES",
     "MAX_REPLY_BYTES",
+    "MAX_REQUESTS",
     "SCOPES",
     "CharacterScopes",
     "DeviceToken",
@@ -76,6 +81,7 @@ __all__ = [
     "SyncSettingsError",
     "SyncState",
     "SyncUnavailableError",
+    "answer_request",
     "character_key",
     "check_code",
     "check_key",
@@ -86,8 +92,11 @@ __all__ = [
     "item_key",
     "item_sha256",
     "load_site",
+    "mark_plan",
     "packet_bytes",
     "packets_of",
+    "pending_plans",
+    "pending_requests",
     "read_device",
     "read_site_file",
     "read_state",
@@ -142,7 +151,7 @@ class SyncUnavailableError(SyncError):
 
 ENV_URL: Final = "WOWLAB_SYNC_URL"
 ENV_KEY: Final = "WOWLAB_SYNC_KEY"
-SCOPES: Final[tuple[syncpacket.Scope, ...]] = ("matches", "gear_talents", "binds_macros")
+SCOPES: Final[tuple[syncpacket.Scope, ...]] = ("matches", "gear_talents", "binds_macros", "reports")
 
 _FOLDER = "sync"
 _SITE = "site.json"
@@ -527,7 +536,7 @@ class CharacterScopes(_Model):
     flavor: str = Field(max_length=256)
     account: str = Field(max_length=256)
     character: str = Field(max_length=512)
-    scopes: list[syncpacket.Scope] = Field(default_factory=list, max_length=3)
+    scopes: list[syncpacket.Scope] = Field(default_factory=list, max_length=4)
     set_at: str
 
 
@@ -562,6 +571,8 @@ class LogEntry(_Model):
     packets: int = 0
     matches: int = 0
     characters: int = 0
+    reports: int = 0
+    requests: int = 0
     bytes: int = 0
     scopes: list[syncpacket.Scope] = Field(default_factory=list)
     recaps: list[RecapLink] = Field(default_factory=list)
@@ -578,6 +589,9 @@ class SyncState(_Model):
     version: Literal[2] = 2
     paused: bool = False
     shown: bool = False
+    requests: bool = False
+    """Whether the site's read requests are answered (M27-23): off until the
+    player runs `wowlab sync requests on` here."""
     characters: list[CharacterScopes] = Field(default_factory=list)
     sent: dict[str, dict[str, SentItem]] = Field(default_factory=dict)
     log: list[LogEntry] = Field(default_factory=list)
@@ -689,14 +703,22 @@ def character_key(ref: syncpacket.CharacterRef) -> str:
 
 def item_key(item: syncpacket.SyncItem) -> str:
     """The key an item is remembered by: a match by its id, a character by
-    region, realm and name."""
+    region, realm and name, a report by its character and kind."""
     if isinstance(item, syncpacket.MatchSummary):
         return f"match:{item.match_id}"
+    if isinstance(item, syncpacket.ReportItem):
+        ref = item.character
+        return "report:" + json.dumps(
+            [ref.region, ref.realm, ref.name, item.kind], ensure_ascii=False
+        )
     return character_key(item.character)
 
 
 def item_sha256(item: syncpacket.SyncItem) -> str:
-    return hashlib.sha256(_canonical(item.model_dump(mode="json"))).hexdigest()
+    """The item's digest as sent. A report's leaves out `synced_at`, which
+    is the time of each run: an unchanged report is not sent again."""
+    exclude = {"synced_at"} if isinstance(item, syncpacket.ReportItem) else None
+    return hashlib.sha256(_canonical(item.model_dump(mode="json", exclude=exclude))).hexdigest()
 
 
 def packet_bytes(packet: syncpacket.SyncPacket) -> bytes:
@@ -709,6 +731,8 @@ def packet_bytes(packet: syncpacket.SyncPacket) -> bytes:
 def _scopes_needed(item: syncpacket.SyncItem) -> set[syncpacket.Scope]:
     if isinstance(item, syncpacket.MatchSummary):
         return {"matches"}
+    if isinstance(item, syncpacket.ReportItem):
+        return {"reports"}
     needed: set[syncpacket.Scope] = set()
     if item.gear is not None or item.talents is not None:
         needed.add("gear_talents")
@@ -729,7 +753,11 @@ def packets_of(
     `items[i]` belongs to (by default `character_key` of the item's own
     character). An item that needs a scope its owner was not opted into, or
     whose owner has no entry, raises `SyncError` and nothing is built. Each
-    packet declares only the scopes its items need."""
+    packet declares only the scopes its items need. Report items travel in
+    packets of their own, after the others (the site's `sync_reports` takes
+    the `reports` scope alone, and `sync_ingest` everything else); a packet
+    is also held to `MAX_PACKET_BYTES` as the site measures it (`jsonb`
+    text, `syncpacket.body_bytes`)."""
     if owners is not None and len(owners) != len(items):
         raise ValueError("owners names one key per item")
     for index, item in enumerate(items):
@@ -745,7 +773,6 @@ def packets_of(
                 "character is not opted into; nothing was sent"
             )
     out: list[syncpacket.SyncPacket] = []
-    batch: list[syncpacket.SyncItem] = []
 
     def build(batch: list[syncpacket.SyncItem]) -> syncpacket.SyncPacket:
         need: set[syncpacket.Scope] = set().union(*(_scopes_needed(i) for i in batch))
@@ -754,16 +781,23 @@ def packets_of(
             client_version=_client_version(), scopes=scopes, items=list(batch)
         )
 
-    for item in items:
-        trial = [*batch, item]
-        if batch and (
-            len(trial) > syncpacket.MAX_ITEMS or len(packet_bytes(build(trial))) > MAX_PACKET_BYTES
-        ):
+    def too_big(packet: syncpacket.SyncPacket) -> bool:
+        if len(packet_bytes(packet)) > MAX_PACKET_BYTES:
+            return True
+        return syncpacket.body_bytes(packet.model_dump(mode="json")) > MAX_PACKET_BYTES
+
+    reports = [i for i in items if isinstance(i, syncpacket.ReportItem)]
+    others = [i for i in items if not isinstance(i, syncpacket.ReportItem)]
+    for stream in (others, reports):
+        batch: list[syncpacket.SyncItem] = []
+        for item in stream:
+            trial = [*batch, item]
+            if batch and (len(trial) > syncpacket.MAX_ITEMS or too_big(build(trial))):
+                out.append(build(batch))
+                trial = [item]
+            batch = trial
+        if batch:
             out.append(build(batch))
-            trial = [item]
-        batch = trial
-    if batch:
-        out.append(build(batch))
     return out
 
 
@@ -810,7 +844,7 @@ def _error_of(reply: httpsget.Reply) -> tuple[str | None, str | None]:
     """The PostgREST error code and message of a reply, each None when absent."""
     try:
         body = json.loads(reply.body.decode("utf-8"))
-    except (ValueError, UnicodeDecodeError):
+    except (ValueError, UnicodeDecodeError, RecursionError):
         return None, None
     if not isinstance(body, dict):
         return None, None
@@ -843,6 +877,9 @@ def _call(site: Site, function: str, args: Mapping[str, object], send: Send | No
             return json.loads(reply.body.decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
             raise SyncUnavailableError("the site's answer was not JSON") from None
+        except RecursionError:
+            # Nested deeper than the parser goes (M27-23 security review).
+            raise SyncUnavailableError("the site's answer was nested too deeply") from None
     code, message = _error_of(reply)
     said = f" ({message})" if message else ""
     if code in _AUTH_CODES or (code is None and reply.status in (401, 403)):
@@ -875,11 +912,99 @@ def redeem(site: Site, code: str, *, send: Send | None = None) -> DeviceToken:
 
 
 class IngestResult(_Model):
-    """What `sync_ingest` wrote: matches, characters, and each match's recap."""
+    """What the site wrote for one packet: matches, characters and each
+    match's recap (`sync_ingest`), or reports (`sync_reports`)."""
 
-    matches: int = Field(ge=0)
-    characters: int = Field(ge=0)
+    matches: int = Field(default=0, ge=0)
+    characters: int = Field(default=0, ge=0)
+    reports: int = Field(default=0, ge=0)
     recaps: list[RecapLink] = Field(default_factory=list, max_length=syncpacket.MAX_ITEMS)
+
+
+def _token_for(site: Site, token: DeviceToken, what: str) -> None:
+    """Refuse to send `token` anywhere but the site it was issued for."""
+    if token.url != site.url:
+        raise SyncNotLoggedInError(
+            f"this computer is logged in to {urllib.parse.urlsplit(token.url).hostname}, not "
+            f"{site.host}; {what}. Log in to this site with `wowlab sync login`"
+        )
+
+
+_REVOKED = (
+    "the site refused this computer's device token (it was revoked, or the site was "
+    "reset); log in again with a new invite code: `wowlab sync login`"
+)
+
+
+_MAX_PLAN_PAGES = 20
+_MAX_PLANS = 20
+
+
+def pending_plans(site: Site, token: DeviceToken, *, send: Send | None = None) -> list[object]:
+    """This account's pending plans (`plans_pending`, M26-16), oldest first,
+    as the site sent them: outgoing requests with the device token, one per
+    page, each entry still to be checked by `syncplan.parse_plan`. The site
+    pages them so each reply stays under `MAX_REPLY_BYTES` (a page's bodies
+    add up to at most 192 KiB), and marks a plan past its 24 hours expired
+    and leaves it out. At most 20 pages and 20 plans are read."""
+    _token_for(site, token, "no plan was fetched")
+    plans: list[object] = []
+    after: str | None = None
+    for _ in range(_MAX_PLAN_PAGES):
+        args: dict[str, object] = {"device_token": token.secret()}
+        if after is not None:
+            args["after_id"] = after
+        try:
+            answer = _call(site, "plans_pending", args, send)
+        except SyncAuthError:
+            raise SyncAuthError(_REVOKED) from None
+        page = answer.get("plans") if isinstance(answer, dict) else None
+        more = answer.get("more") if isinstance(answer, dict) else None
+        if not isinstance(page, list) or not isinstance(more, bool):
+            raise SyncUnavailableError("the site's list of plans was not one wowlab reads")
+        plans.extend(page)
+        if not more or not page or len(plans) >= _MAX_PLANS:
+            break
+        last = page[-1]
+        last_id = last.get("id") if isinstance(last, dict) else None
+        try:
+            after = str(uuid.UUID(last_id)) if isinstance(last_id, str) else None
+        except ValueError:
+            after = None
+        if after is None:
+            break
+    return plans
+
+
+def mark_plan(
+    site: Site,
+    token: DeviceToken,
+    plan_id: str,
+    outcome: Literal["applied", "declined"],
+    *,
+    send: Send | None = None,
+) -> None:
+    """Tell the site a plan was applied or declined on this computer
+    (`plan_mark`, M26-16). A plan that is not this account's, or no longer
+    pending, is `SyncRejectedError`."""
+    _token_for(site, token, "the plan was not marked")
+    checked = str(uuid.UUID(plan_id))
+    try:
+        answer = _call(
+            site,
+            "plan_mark",
+            {"device_token": token.secret(), "plan_id": checked, "outcome": outcome},
+            send,
+        )
+    except SyncAuthError:
+        raise SyncAuthError(_REVOKED) from None
+    except SyncRejectedError:
+        raise SyncRejectedError(
+            "the site did not take the mark: the plan is no longer pending there, or is not "
+            "this account's"
+        ) from None
+    if answer != outcome:
+        raise SyncUnavailableError("the site's answer to the mark was not one wowlab reads")
 
 
 def ingest(
@@ -889,8 +1014,9 @@ def ingest(
     *,
     send: Send | None = None,
 ) -> IngestResult:
-    """Send one packet to `sync_ingest` with the device token. The token is
-    sent only to the site it was issued for."""
+    """Send one packet with the device token: a packet of reports to
+    `sync_reports`, any other to `sync_ingest`. The token is sent only to
+    the site it was issued for."""
     if token.url != site.url:
         raise SyncNotLoggedInError(
             f"this computer is logged in to {urllib.parse.urlsplit(token.url).hostname}, not "
@@ -903,19 +1029,101 @@ def ingest(
             f"the packet holds {', '.join(kinds)}, which wowlab never sends; nothing was sent"
         )
     packet_obj = json.loads(data)
+    function = "sync_reports" if packet.scopes == ["reports"] else "sync_ingest"
     try:
-        answer = _call(
-            site, "sync_ingest", {"device_token": token.secret(), "packet": packet_obj}, send
-        )
+        answer = _call(site, function, {"device_token": token.secret(), "packet": packet_obj}, send)
     except SyncAuthError:
         raise SyncAuthError(
             "the site refused this computer's device token (it was revoked, or the site was "
             "reset); nothing was written. Log in again with a new invite code: "
             "`wowlab sync login`"
         ) from None
+    # Each function's own counts must be there: the defaults are the other's.
+    required = ("reports",) if function == "sync_reports" else ("matches", "characters")
     try:
+        if not isinstance(answer, dict) or any(k not in answer for k in required):
+            raise ValueError("not the answer of this function")
         return IngestResult.model_validate(answer)
-    except ValidationError:
+    except (ValidationError, ValueError):
         raise SyncUnavailableError(
             "the site's answer to the packet was not one wowlab reads"
         ) from None
+
+
+# ─── read requests (M27-23) ──────────────────────────────────────────────────
+
+MAX_REQUESTS: Final = 5
+"""At most this many read requests are answered in one run (the site keeps
+at most five waiting per player)."""
+
+
+def pending_requests(site: Site, token: DeviceToken, *, send: Send | None = None) -> list[object]:
+    """This account's pending read requests (`requests_pending`, M27-23),
+    oldest first, as the site sent them: one outgoing request with the device
+    token, each entry still to be checked by `syncrequest.parse_request`. The
+    site marks a request past its 24 hours expired and leaves it out; it
+    returns only the requests of the device token's own player. At most
+    `MAX_REQUESTS` are read; the rest wait for the next run."""
+    _token_for(site, token, "no request was fetched")
+    try:
+        answer = _call(site, "requests_pending", {"device_token": token.secret()}, send)
+    except SyncAuthError:
+        raise SyncAuthError(_REVOKED) from None
+    page = answer.get("requests") if isinstance(answer, dict) else None
+    more = answer.get("more") if isinstance(answer, dict) else None
+    if not isinstance(page, list) or not isinstance(more, bool):
+        raise SyncUnavailableError("the site's list of read requests was not one wowlab reads")
+    return page[:MAX_REQUESTS]
+
+
+def answer_request(
+    site: Site,
+    token: DeviceToken,
+    request_id: str,
+    *,
+    result: Mapping[str, object] | None = None,
+    reason: str | None = None,
+    send: Send | None = None,
+) -> int:
+    """Send the answer to one read request (`request_answer`, M27-23): its
+    cleaned report (`result`), or why it was refused (`reason`, one of
+    `syncrequest.REASONS`); exactly one of them. A result holding an
+    identifier's shape is `SyncIdentifierError` and nothing is sent. A
+    request that is not this account's, or no longer pending, is
+    `SyncRejectedError`. Returns the bytes sent."""
+    _token_for(site, token, "the request was not answered")
+    if (result is None) == (reason is None):
+        raise ValueError("a request is answered with a result or a reason")
+    checked = str(uuid.UUID(request_id))
+    data = b"null"
+    if result is not None:
+        data = json.dumps(result, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        kinds = redact.identifier_kinds(data)
+        if kinds:
+            raise SyncIdentifierError(
+                f"the answer holds {', '.join(kinds)}, which wowlab never sends; nothing was sent"
+            )
+    outcome = "answered" if result is not None else "refused"
+    args = {
+        "device_token": token.secret(),
+        "request_id": checked,
+        "outcome": outcome,
+        "result": json.loads(data),
+        "reason": reason,
+    }
+    try:
+        answer = _call(site, "request_answer", args, send)
+    except SyncAuthError:
+        raise SyncAuthError(_REVOKED) from None
+    except SyncRejectedError:
+        raise SyncRejectedError(
+            "the site did not take the answer: the request is no longer pending there (it "
+            "expired, or was removed), or is not this account's"
+        ) from None
+    if answer == "expired":
+        raise SyncRejectedError(
+            "the site did not take the answer: the request expired before it arrived"
+        )
+    if answer != outcome:
+        raise SyncUnavailableError("the site's answer to the reply was not one wowlab reads")
+    return len(data)

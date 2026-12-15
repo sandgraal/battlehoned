@@ -11,6 +11,7 @@
  * (`num`, `str`, `arr`, `rec`) are the character page's.
  */
 
+import { profileOfLabel } from "./plans";
 import { arr, num, rec, str } from "./character";
 import { formatDate, formatNumber } from "./format";
 import type {
@@ -552,6 +553,12 @@ export function snapForms(verb: "restore" | "show", id: string): ShellForms {
   };
 }
 
+/** The profile a snapshot is, and its `profile apply` command (M26-16). */
+function profileFields(label: string): { profile: string | null; profileApply: string | null } {
+  const profile = profileOfLabel(label);
+  return { profile, profileApply: profile === null ? null : `wowlab profile apply -- ${shellWord(profile)}` };
+}
+
 /** 177611 → "173 KB". */
 export function formatBytes(n: number | null): string {
   if (n === null || n < 0) return NOT_RECORDED;
@@ -584,6 +591,10 @@ export interface SnapshotView {
   showForms: ShellForms;
   /** The snapshot was taken while the game ran: it may hold the save from before. */
   clientRunning: boolean;
+  /** The saved profile this snapshot is (`profile:<name>`), or null (M26-16). */
+  profile: string | null;
+  /** `wowlab profile apply` for it, when it is a profile. */
+  profileApply: string | null;
 }
 
 export interface BackupsView {
@@ -630,6 +641,7 @@ export function backupsView(snap: SnapListReport, doctor: DoctorReport | null): 
         restoreForms: snapForms("restore", id),
         showForms: snapForms("show", id),
         clientRunning: s.client_running === true,
+        ...profileFields(str(s.label) ?? ""),
       };
     })
     .filter((s) => s.id !== "")
@@ -662,4 +674,25 @@ export function backupsView(snap: SnapListReport, doctor: DoctorReport | null): 
 /** A date as the pages show it, or "not recorded". */
 export function whenShown(iso: string | null): string {
   return iso === null ? NOT_RECORDED : formatDate(iso);
+}
+
+/** The numbers a goal may be set on, and the goals kept, for the goal editor (M27-12). */
+export function goalChoices(report: PracticeTrendsReport): {
+  metrics: { metric: string; label: string; kind: MetricKind; spell: "needed" | "optional" | "none" }[];
+  goals: { metric: string; spell: string | null; words: string }[];
+} {
+  const metrics = recs(report.metrics).flatMap((m) => {
+    const metric = str(m.metric);
+    if (!metric) return [];
+    const spell: "needed" | "optional" | "none" = m.spell === "needed" || m.spell === "optional" ? m.spell : "none";
+    return [{ metric, label: visible(str(m.label) ?? metric), kind: asKind(m.kind), spell }];
+  });
+  const words = arr(report.goal_words);
+  // The metric and spell stay as written: the command and the plan name them.
+  const goals = recs(report.goals).flatMap((g, i) => {
+    const metric = str(g.metric);
+    if (!metric) return [];
+    return [{ metric, spell: str(g.spell), words: visible(str(words[i]) ?? metric) }];
+  });
+  return { metrics, goals };
 }

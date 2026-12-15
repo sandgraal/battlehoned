@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from _shared_log import APPEND_LINE
 from test_ui_confirm import (
     FLAVOR,
     GC,
@@ -439,18 +440,20 @@ def test_the_page_shows_the_confirmed_note_and_no_confirm(tmp_path: Path) -> Non
 
 # ─── the real CLI, on the captured install copied into tmp_path ──────────────
 
-_SHIM = """\
+_SHIM = (
+    APPEND_LINE
+    + """\
 import json, sys, pathlib
 data = pathlib.Path(sys.argv.pop(1))
 log = pathlib.Path(sys.argv.pop(1))
-with log.open("a", encoding="utf-8") as f:
-    f.write(json.dumps(sys.argv[1:]) + "\\n")
+append_line(log, json.dumps(sys.argv[1:]))
 import platformdirs, psutil
 platformdirs.user_data_path = lambda *a, **k: data
 psutil.process_iter = lambda *a, **k: iter(())
 from wowlab_core.cli import app
 app(prog_name="wowlab", args=sys.argv[1:])
 """
+)
 
 
 class Real:

@@ -646,6 +646,8 @@ The owner asked whether `Data/` could also be edited. The conductor recommended 
 
 **Amended by (2026-12-01 and 2026-12-06, ADR-0049 and its amendment; both accepted):** other players' names may also reach the player's own Claude Code through `wowlab mcp`: the crew book (`crew_list`, `crew_show`) only after `wowlab mcp allow crew` is run in a terminal, and the matches tool (team and foes) without that switch. Each call is logged without its content.
 
+**Amended by ADR-0050 (2026-12-14):** with the player's opt-in `crew` scope, the crew book, ratings and notes included, may be synced to the site, private to the player.
+
 ## ADR-0037 — Crash recovery is frozen at what M16-69 and M16-90 deliver
 
 **Status:** Accepted (2026-11-11; proposed 2026-11-11). This is an owner decision. The owner said in session "draft the crash-recovery freeze ADR, no outside users for now but in future yes", then chose "Accept it now". The conductor made the status edit on the owner's explicit instruction.
@@ -1162,6 +1164,18 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - Nothing is sent without the `reports` scope.
 - `wowlab`'s network disclosure says all of this before the player opts in.
 
+**Amendment (2026-12-14, owner decision in session: asked how much of the Python app the website should get, the owner chose "Everything, 3D too"; the question said that choice approves amending this ADR; Accepted 2026-12-14; the status edit was made by the conductor on the owner's explicit instruction):** decision 12 and the parity amendment are widened.
+- **The dropped areas come back to the site:** the 3D viewer, looks, art, market, the talent planner, simc, sv merge and names. The rule that no other web feature is built until the go/no-go test passes is lifted for web features. The test still decides the companion and the announcement.
+- **3D** works only on files the player opens in their own browser (the output of `wowlab char model`). They are never uploaded, stored or sent.
+- **Art:** the repository and the site may carry the owner's three self-added pictures (owner decision, the same session). A player's own uploads are private to them. No game-extracted art and no SteamGridDB art is ever stored or served by the site.
+- **simc** and any other tool that runs a program stay on the player's PC.
+- **Schema:** the Supabase schema may change for this, each migration after code review and `security-reviewer`.
+- **Unchanged:** the site never writes to a player's machine and never reads an install; parsers stay in Python; synced pages are private to their player; decision 7's rules for public pages.
+- **The crew book may be synced** (owner, the same night: "yes to both, sync the crew book and allow read requests"), ratings and notes included, under its own opt-in `crew` scope, private to the player. This amends decision 6's never-synced list and ADR-0036 for this channel. Decision 7 holds: no other player's name on any public page or card.
+- **Read requests are allowed** (the same words): the site may ask the player's computer for an allowlisted read, answered without a local confirmation. Off until the player turns it on locally; no write and no network call but the site's; results are private to the player. Decision 6 otherwise holds: no raw combat log line is ever sent, and every result is redacted of account-level identifiers first.
+
+**Amendment (2026-12-15, M27-30; Proposed, waiting on the owner):** decision 2's "pushed live to an open page (Supabase Realtime)" becomes a poll. A signed-in page asks the site's own `GET /api/me/recent` every 20 s while it is visible. Realtime in the browser needs the player's access token in page script, which the security review of M27-30 found would let any injected script mint a lasting device login. The recap targets of the 2026-12-13 amendment are still met.
+
 ---
 
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`
@@ -1189,3 +1203,41 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - `make ci` gains a `web` target, and `.claude/rules/` gains a `web.md` that loads for `web/**`.
 - The agents' worktrees need Node. `docs/SETUP.md` records the install, and `.worktreeinclude` stays without `node_modules`.
 - Tickets: M26-01 onward, filed after both ADRs are accepted.
+
+## ADR-0052 — Pull requests run the Python tests they can affect; the full suite runs on main and nightly
+
+**Status:** Accepted (2026-12-14; proposed the same day). Owner decision in session ("write up the ticket and ADR and I already approved them"). The conductor made the status edit on the owner's explicit instruction. Drafted by the conductor in session on 2026-12-14.
+
+**Context:**
+- Every pull request that is not docs-only runs the whole Python suite ("Lint, typecheck, tests"). That is about 1,050 test files (counted 2026-12-14), 423 of them review probes under `lab/core/tests/review/`. The last green run on `main` took about 80 minutes (18:43 to 20:05 UTC on 2026-12-14).
+- PR #902 changed only harness files and docs, and waited about 80 minutes on a suite that tests none of them.
+- ADR-0050 froze `wowlab ui` at the M25 release and dropped several areas (the 3D viewer and asset pipeline, looks, art, market, sv merge, the talent planner, simc). Their tests still run on every pull request.
+- Precedents in `ci.yml`: a docs-only pull request already runs a trivial, genuinely successful step in place of the suite. The lab-addon mutation probes already run on a pull request only when their paths change, and every night in `nightly.yml` (owner, 2026-11-18, M15-21).
+- `nightly.yml` already runs the full suite daily.
+
+**Decision:**
+1. **Pull requests with no Python surface do not run the whole Python suite.** A Python surface is anything under `lab/`, `scripts/`, `tests/` or `.github/`, `pyproject.toml`, `uv.lock`, the Makefile, or a doc a test reads (`doc_tests`).
+   - A pull request with no Python surface runs the job's narrow form instead. Such a pull request touches only:
+     - `.claude/`, `AGENTS.md`, `CLAUDE.md` and other harness files;
+     - `web/`;
+     - docs.
+   - The narrow form runs every Python test that reads one of those paths:
+     - `tests/repo`, `tests/harness`, `tests/scripts` and `tests/web` (whose migration and report-fixture tests read `web/`, with the Postgres service they need);
+     - any test elsewhere that reads them, such as `lab/core/tests/test_sync*.py`, which reads `web/`, and the tests that read `.claude/`, `AGENTS.md` or `CLAUDE.md`.
+
+     That list is found by grep, kept in one place, and pinned by a test that fails when a new test starts reading those paths. This follows `doc_tests` and `tests/repo/test_doc_tests_filter.py`.
+   - The narrow form still reports as "Lint, typecheck, tests", with a genuine SUCCESS, never skipped. The "Agent harness" required job is unchanged.
+2. **Pull requests run the core plus the areas they touch.**
+   - The core is always run: `guard`, `luadata`, `proposal`, the format parsers and their round-trip tests, the L1 read sweeps, the companion and sync code, and any test a ticket names.
+   - Tests of frozen or dropped areas, and the review probes, run on a pull request only when a path they grade changes. This follows the `addon_probes` pattern, with the map kept in one place and pinned by a test, as `tests/repo/test_addon_mutation_marking.py` pins the addon list.
+   - A failure of the path filter runs everything.
+3. **Pushes to `main` and the nightly run keep the full suite.** A break that a pull request's subset missed shows on `main` within its run, and the conductor files a fix ticket for it.
+4. **The slowest tests are measured and fixed.** One CI run's `--durations` report names them. Each is made faster without weakening what it grades, or marked `serial` or moved behind the area filter. The load-bearing graders (`luadata.py`, `guard.py`, `proposal.py`) change only through a `[TEST]` ticket (ADR-0013).
+
+**Consequences:**
+- A harness, docs or `web/` pull request merges in minutes, and a typical code pull request in well under the current 80 minutes.
+- `make test` and `make ci` are unchanged locally.
+- A ticket is still done when CI is green on its pull request. Its subset now counts as "green", so a break in an untouched area can reach `main`. Decision 3 bounds the risk to one run on `main` and one night.
+- `pr-shepherd` and its CI wait need no change: the suite job still reports SUCCESS by name. The CI wait is `scripts/wait_checks.py`, added by #902.
+- Every change to `.github/` here is reviewed by `security-reviewer`.
+- Tickets: M26-32 (measure and fix the slowest tests), M26-33 (decision 1), M26-34 (decisions 2 and 3).

@@ -161,7 +161,7 @@ function optNum(o: Obj, key: string, where: string): number | null {
 }
 
 /** A class name as the database holds it ("Warrior", "WARRIOR"), or null. */
-function classToken(v: string | null): ClassToken | null {
+export function classToken(v: string | null): ClassToken | null {
   if (v === null) return null;
   const token = v.trim().toUpperCase();
   return CLASSES.has(token) ? (token as ClassToken) : null;

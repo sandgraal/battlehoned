@@ -136,9 +136,9 @@ test("bind, unbind and swap build a proposal file to download", async ({ page },
   await expect(page.getByTestId("change")).toHaveCount(4);
   await expect(page.getByTestId("changes-float")).toContainText("4 changes");
 
-  // The site applies nothing: the button says what will.
-  await expect(page.getByTestId("apply-on-pc")).toBeDisabled();
-  await expect(page.locator("#apply-on-pc-why")).toHaveText(/^Coming with the companion app/);
+  // The site applies nothing. Apply on my PC queues a plan, and only for a
+  // signed-in player (M26-16); signed out, the file and the commands remain.
+  await expect(page.getByTestId("apply-on-pc")).toHaveCount(0);
   expect(await page.locator("main").innerText()).not.toMatch(/\bM\d+-\d+\b/);
   await expect(page.getByTestId("command-check")).toHaveText("wowlab char proposal --file Sandgraal-Rizzen-keybinds.toml --character 1/Sandgraal-Rizzen");
 
@@ -257,23 +257,6 @@ test("a character with no keybinds reports says each is not synced", async ({ pa
   expect(missing?.status()).toBe(404);
   const sheet = await page.goto("/c/no-such-character/keybinds/sheet");
   expect(sheet?.status()).toBe(404);
-});
-
-test("copy the keys of another character into the changes", async ({ page }) => {
-  await page.route("https://wow.zamimg.com/**", (route) => route.abort());
-  await page.goto(REAL);
-  await page.getByTestId("copy-from").selectOption("constructed-keybinds");
-  await page.getByTestId("copy-keys-go").click();
-  await expect(page.getByTestId("copy-said")).toContainText("Copied");
-  await expect(page.getByTestId("copy-said")).toContainText("left as it is here");
-  await expect(page.getByTestId("change")).toHaveCount(1);
-  await expect(page.getByTestId("change-list")).toContainText("Bind I to ITEMTREE_OPEN");
-  await expect(page.getByTestId("command-apply")).toHaveText(
-    "wowlab binds coach --apply Sandgraal-Rizzen-keybinds.toml --character 1/Sandgraal-Rizzen",
-  );
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("proposal-download").click()]);
-  const text = readFileSync(await download.path(), "utf8");
-  expect(text).toContain('[[change]]\nop = "bind"\nkey = "I"\ncommand = "ITEMTREE_OPEN"');
 });
 
 test("a key bound to a command that is not synced is never swapped or unbound", async ({ page }) => {

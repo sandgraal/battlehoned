@@ -1112,6 +1112,8 @@ def read_file(path: Path, limit: int = MAX_TEXT_CHARS) -> str:
             | getattr(os, "O_CLOEXEC", 0),
         )
     except OSError as exc:
+        if Path(path).is_dir():  # Windows refuses to open a folder: PermissionError
+            raise ShareError(f"{path} is not a regular file") from None
         raise ShareError(f"{path}: {exc.strerror or type(exc).__name__}") from None
     try:
         regular = stat.S_ISREG(os.fstat(fd).st_mode)

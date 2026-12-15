@@ -47,9 +47,6 @@ def test_positive_control_an_undone_add_leaves_no_folder(game: Path, github: Ser
     assert not (_flavor(game) / ADDONS / "QuestieDB").exists()
 
 
-@pytest.mark.xfail(
-    strict=True, reason="guard deletes files, not folders; folder removal is a follow-up ticket"
-)
 def test_a_folder_the_plan_removes_is_gone(game: Path, github: Server) -> None:
     _ok("addons", "install", "Questie", "--yes")
     without_db = {k: v for k, v in NEW.items() if not k.startswith("QuestieDB")}

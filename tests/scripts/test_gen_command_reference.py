@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import json
 import os
 import re
 import subprocess
@@ -421,3 +422,22 @@ def test_printed_page_and_diff_are_utf8_bytes_whatever_stdout_is(
     assert checked.returncode == 1, checked.stderr
     assert b"+Every command" in checked.stdout
     assert "…".encode() in checked.stdout
+
+
+# ─── the web app's cli.json (M27-03) ─────────────────────────────────────────
+
+
+def test_the_committed_web_copy_is_current(capsys: pytest.CaptureFixture[str]) -> None:
+    assert gen.main(["--web-check"]) == 0, capsys.readouterr().err
+
+
+def test_the_web_copy_lists_every_leaf_and_why_one_is_command_line_only() -> None:
+    body = json.loads(gen.render_web())
+    commands = {c["command"]: c for c in body["commands"]}
+    assert [f"wowlab {name}" for name in commands] == [
+        name for name, _ in gen.iter_leaves(gen.root_command())
+    ]
+    assert commands["talents list"]["json_models"] == ["TalentsSavedReport"]
+    assert commands["talents list"]["command_line_only"] is None
+    assert commands["ui"]["command_line_only"]
+    assert any("--json" in o["names"] for o in commands["looks list"]["options"])

@@ -27,6 +27,7 @@ not ours, and is admitted.
 from __future__ import annotations
 
 import ast
+import functools
 import gzip
 import importlib
 import inspect
@@ -203,7 +204,11 @@ def hits(text: str, install: Install | None = None) -> list[str]:
 # ─── the help screens ────────────────────────────────────────────────────────
 
 
+@functools.cache
 def _root() -> Any:
+    """The command tree, built once per process: it is only read, and building
+    it at every `_leaf` call was two fifths of this file's slowest test (M26-32).
+    Each command still runs through `runner.invoke`, which builds its own."""
     return typer.main.get_command(cli.app)
 
 
@@ -603,6 +608,7 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
         ["looks", "save", "plain", "--race", "human", "--sex", "0", "--build", TABLE_BUILD],
         ["looks", "save", "other", "--race", "dwarf", "--sex", "1", "--build", TABLE_BUILD],
         ["looks", "show", "--build", TABLE_BUILD],
+        ["looks", "list"],
         ["looks", "show", "plain", "--build", TABLE_BUILD],
         ["looks", "compare", "plain", "other", "--build", TABLE_BUILD],
         ["looks", "page", "--out", str(tmp_path / "looks.html"), "--build", TABLE_BUILD],
@@ -654,6 +660,7 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
             for i, c in enumerate(chars)
         ],
         ["talents", "show", "--build", TALENT_BUILD],
+        ["talents", "list"],
         ["talents", "show", "gated", "--build", TALENT_BUILD, "--notes"],
         ["talents", "compare", "typed", "gated", "--build", TALENT_BUILD, "--notes"],
         # M25-46: the 70058 capture's real export string, without and with
@@ -752,7 +759,14 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
         ["sync", "pause"],
         ["sync", "resume"],
         ["sync", "logout"],
+        # M26-16: no site is set here, so it fetches nothing.
+        ["sync", "apply"],
         ["sync", "login", "wli_" + "0" * 64],
+        # M27-23: read requests, shown, turned on and off again (the sandbox's
+        # own sync state only; nothing is fetched).
+        ["sync", "requests"],
+        ["sync", "requests", "on"],
+        ["sync", "requests", "off"],
         ["sync", "--dry-run"],
         ["snap", "diff", "{A}", "{B}"],
         # M16-04: the archive is written outside the install, then read back

@@ -1,0 +1,181 @@
+{
+  "type": "report",
+  "kind": "char binds",
+  "character": {
+    "name": "Constructed",
+    "realm": "Example",
+    "region": "us"
+  },
+  "schema_version": "0c05ca14600d74fb",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "flavor_folder": "_forever_",
+    "account": "<ACCOUNT>",
+    "character": "1/Constructed-Example",
+    "chosen_by": "--character",
+    "files": [
+      {
+        "scope": "account",
+        "path": "WTF/Account/<ACCOUNT>/bindings-cache.wtf",
+        "mtime_ns": 1797228189545133565,
+        "bind_lines": 0,
+        "unknown_lines": 0,
+        "note": "(account bindings; a character with character-specific key bindings on uses its own file instead [verify]. The server can replace this file at login when binding sync is on; see wowlab doctor)"
+      },
+      {
+        "scope": "character",
+        "path": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/bindings-cache.wtf",
+        "mtime_ns": 1797228189540464139,
+        "bind_lines": 8,
+        "unknown_lines": 0,
+        "note": "(the server can replace this file at login when binding sync is on; see wowlab doctor)"
+      }
+    ],
+    "record_file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
+    "record_mtime_ns": 1797228189540090051,
+    "record_schema": 4,
+    "record_error": null,
+    "bindings_in_use": null,
+    "keys": [
+      {
+        "key": "Q",
+        "command": "MULTIACTIONBAR1BUTTON3",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "casts Sacrifice (constructed)",
+        "sources": [
+          "character file"
+        ],
+        "agreement": "file only",
+        "disagrees": false,
+        "note": null,
+        "command_label": null,
+        "client_command": true
+      },
+      {
+        "key": "E",
+        "command": "MULTIACTIONBAR1BUTTON1",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "casts Sprint (constructed)",
+        "sources": [
+          "character file"
+        ],
+        "agreement": "file only",
+        "disagrees": false,
+        "note": null,
+        "command_label": null,
+        "client_command": true
+      },
+      {
+        "key": "I",
+        "command": "ITEMTREE_OPEN",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "runs ITEMTREE_OPEN",
+        "sources": [
+          "character file"
+        ],
+        "agreement": "file only",
+        "disagrees": false,
+        "note": null,
+        "command_label": null,
+        "client_command": false
+      },
+      {
+        "key": "F",
+        "command": "INTERACTTARGET",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "runs INTERACTTARGET",
+        "sources": [
+          "character file"
+        ],
+        "agreement": "file only",
+        "disagrees": false,
+        "note": null,
+        "command_label": null,
+        "client_command": true
+      },
+      {
+        "key": "G",
+        "command": "SPELL Fear",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "casts Fear",
+        "sources": [
+          "character file"
+        ],
+        "agreement": "file only",
+        "disagrees": false,
+        "note": null,
+        "command_label": null,
+        "client_command": true
+      },
+      {
+        "key": "T",
+        "command": "NONE",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "does nothing (cleared)",
+        "sources": [
+          "character file"
+        ],
+        "agreement": "file only",
+        "disagrees": false,
+        "note": null,
+        "command_label": null,
+        "client_command": true
+      },
+      {
+        "key": "W",
+        "command": "MOVEFORWARD",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "runs MOVEFORWARD",
+        "sources": [
+          "character file"
+        ],
+        "agreement": "file only",
+        "disagrees": false,
+        "note": null,
+        "command_label": null,
+        "client_command": true
+      },
+      {
+        "key": "NUMPADPLUS",
+        "command": "NONE",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "does nothing (cleared)",
+        "sources": [
+          "character file"
+        ],
+        "agreement": "file only",
+        "disagrees": false,
+        "note": null,
+        "command_label": null,
+        "client_command": null
+      }
+    ],
+    "unreached_slots": [],
+    "commands_left_out": 0,
+    "keys_left_out": 0,
+    "left_out_note": "Left out of the bindings record, counted with no list: 0 commands not named in plain upper case (a key bound straight to a spell, macro, item or click may be one), and 0 keys not printable ASCII.",
+    "cannot_place": null,
+    "cannot_compare": null,
+    "notes": [
+      "A key reaches an action slot through the default UI's action buttons: button n of the bar showing page p is slot (p - 1) x 12 + n [verify]. The main bar is read at page 1 only, the page shown with no form, stance or stealth active; the pages shown by paging, a form, stance or stealth, or a possess, override or vehicle bar [verify], the pet and stance bars and an addon's buttons are not followed.",
+      "The bindings files are what the client last wrote; the record is what GetBindingKey returned at the lab-addon's last save. Neither is taken as the truth: each row names the sources that have that key on that command, and says where they disagree.",
+      "WowLab.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress."
+    ]
+  }
+}

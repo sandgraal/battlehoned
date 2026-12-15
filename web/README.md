@@ -92,6 +92,28 @@ The best items come from `src/generated/twink-best.json`, which
 - **Server only.** The table is about 330 KB, so only server components read
   it; a page gets the rendered view.
 
+## The shell (M27-02)
+
+What a page ticket builds on, so it need not edit a shared file:
+
+- **Look.** `src/app/globals.css` holds `wowlab ui`'s tokens and type, with a
+  light theme of the site's own. Use the tokens, not literal colours. Fonts are
+  in `public/fonts/`, the owner's pictures in `public/art/` (no other art).
+- **Navigation.** `src/lib/nav.ts` already lists every planned route; the
+  header and its tabs come from it.
+- **Reports.** `src/lib/reportstore.ts`: `getCharacterReports(id, kinds)` and
+  `getPlayerReports(kinds)`, demo and Supabase. In demo mode a new
+  `fixtures/reports/<kind>.json` is picked up by itself.
+- **Pieces.** `src/components/ui/`: `Panel`, `EmptyReport`, `SyncedAt`,
+  `LocalCommand`, `PlanAction`, and `Placeholder` for a page not built yet.
+- **Slots.** `components/character/slots/` and `components/keybinds/slots/`
+  are stubs the character and Keybinds pages already draw, given `characterId`.
+- **Plans.** `src/generated/plans.ts` is a stand-in: M27-10's generator writes
+  it with the same two exports, `GENERATED_PLAN_KINDS` and
+  `GeneratedPlanBodies`, and `lib/plans.ts` takes the new kinds from there.
+- **Names.** `src/lib/gamenames.ts`: classes, races, talent trees and their
+  icons on Blizzard's render host.
+
 ## Rules this code keeps
 
 - **Opponent names are private to the uploader.** Public recaps go through

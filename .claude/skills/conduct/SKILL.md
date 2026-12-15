@@ -90,6 +90,11 @@ still defining"), not "might conflict".
   `scripts/lab_capture.py` (a fixture-only diff from the unchanged tool
   needs no security pass; since 2026-10-17). A ticket's own "Reviewed by"
   line still wins when it names a reviewer. Reviewers run concurrently.
+  A docs-only branch gets `code-reviewer` alone, on Sonnet (owner,
+  2026-12-14). Docs-only means every changed file is under `docs/` or is
+  `README.md`. It never covers `AGENTS.md`, `CLAUDE.md`, `.claude/` or
+  `.github/`: those keep their full routing, and `security-reviewer` still
+  takes `.github/`.
 - A report that lists a format-reference contradiction → you add the dated
   amendment to `docs/LAB_FORMATS.md` (or `docs/LAB_FILE_MAP.md`) and the
   breakage-log row; the agent does not.

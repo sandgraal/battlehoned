@@ -5,6 +5,8 @@ import { PRIVATE_PATHS, privateHeaders, securityHeaders } from "./src/lib/header
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // lib/reportstore reads this folder in demo mode, so it ships with the server.
+  outputFileTracingIncludes: { "/**": ["./fixtures/reports/*.json"] },
   headers() {
     const dev = process.env.NODE_ENV === "development";
     return Promise.resolve([

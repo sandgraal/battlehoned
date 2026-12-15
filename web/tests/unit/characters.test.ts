@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import damagedRow from "../../fixtures/character/damaged/char-gear.json";
 import gearRow from "../../fixtures/character/level-30/char-gear.json";
@@ -15,8 +15,6 @@ import {
   demoCharacterIds,
   getCharacter,
   isCharacterId,
-  readCharacterReports,
-  type ReportsClient,
 } from "@/lib/characters";
 import { isPageKind, PAGE_KINDS, readReport } from "@/lib/reports";
 
@@ -24,13 +22,6 @@ import { isPageKind, PAGE_KINDS, readReport } from "@/lib/reports";
 
 const UUID = "0b6f1c9e-2f43-4d8e-9a51-6b0f3c2d1e7a";
 const gearBody: unknown = gearRow.body;
-
-function fakeClient(result: { data: unknown[] | null; error: { message: string } | null }) {
-  const eq = vi.fn(() => Promise.resolve(result));
-  const select = vi.fn(() => ({ eq }));
-  const from = vi.fn(() => ({ select }));
-  return { client: { from } as unknown as ReportsClient, from, select, eq };
-}
 
 describe("the kinds", () => {
   it("are M26-11's, as the command is typed", () => {
@@ -118,38 +109,6 @@ describe("the demo characters", () => {
   });
 });
 
-describe("the Supabase read", () => {
-  it("reads the reports table for one character, with the player's session", async () => {
-    const { client, from, select, eq } = fakeClient({
-      data: [{ kind: "char gear", synced_at: "2026-12-01T02:00:00Z", schema_version: "1a85474e845bc5a7", body: gearBody }],
-      error: null,
-    });
-    const result = await readCharacterReports(client, UUID);
-    expect(from).toHaveBeenCalledWith("reports");
-    expect(select).toHaveBeenCalledWith("kind, schema_version, body, synced_at");
-    expect(eq).toHaveBeenCalledWith("character_id", UUID);
-    expect(result.kind).toBe("ok");
-  });
-
-  it("is not found when row-level security returns nothing", async () => {
-    const { client } = fakeClient({ data: [], error: null });
-    expect((await readCharacterReports(client, UUID)).kind).toBe("not-found");
-  });
-
-  it("never sends an id that is not a UUID", async () => {
-    const { client, from } = fakeClient({ data: [], error: null });
-    for (const bad of ["sandgraal-rizzen", "", "1; drop table reports"]) {
-      expect((await readCharacterReports(client, bad)).kind).toBe("not-found");
-    }
-    expect(from).not.toHaveBeenCalled();
-  });
-
-  it("throws on a database error rather than showing nothing", async () => {
-    const { client } = fakeClient({ data: null, error: { message: "boom" } });
-    await expect(readCharacterReports(client, UUID)).rejects.toThrow("reports: boom");
-  });
-});
-
 describe("getCharacter", () => {
   it("renders the demo only without Supabase", async () => {
     expect((await getCharacter("sandgraal-rizzen", {})).kind).toBe("ok");
@@ -160,8 +119,9 @@ describe("getCharacter", () => {
       NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_constructed",
     };
-    expect((await getCharacter("sandgraal-rizzen", env)).kind).toBe("signed-out");
-    expect((await getCharacter(UUID, env)).kind).toBe("signed-out");
+    const nobody = { accessToken: () => Promise.resolve(undefined) };
+    expect((await getCharacter("sandgraal-rizzen", env, nobody)).kind).toBe("signed-out");
+    expect((await getCharacter(UUID, env, nobody)).kind).toBe("signed-out");
   });
 
   it("refuses an id of the wrong shape", async () => {

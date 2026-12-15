@@ -36,7 +36,9 @@ def test_every_command_the_page_refuses_is_named() -> None:
         # M25-37: the desired-state file's path is never named from the page.
         "state import --out, state import --replace, state plan --file, "
         "mcp allow, "
-        "mcp deny and wowlab mcp itself are not offered, so casc cat and char model write only "
+        # M26-16: a plan queued on the site is confirmed in a terminal.
+        # M27-23: read requests are switched on in a terminal.
+        "mcp deny, sync apply, sync requests and wowlab mcp itself are not offered, so casc cat and char model write only "
         "to their default places, char sim-export and char simc write no file, "
         "a desired-state file is kept and planned only in wowlab's data folder and never "
         "written over, a proposal is dropped into the page rather than read from a file, "
@@ -46,7 +48,9 @@ def test_every_command_the_page_refuses_is_named() -> None:
         "key are added and removed in a terminal, every art pin is dropped at once only in a "
         "terminal, a picture of your own reaches art add only from Choose art's Use my image, "
         "which sends the picture itself and never a file's path, "
-        "what wowlab mcp may hand your Claude Code is set only in a terminal, and "
+        "what wowlab mcp may hand your Claude Code is set only in a terminal, "
+        "a plan from the site is confirmed only in a terminal, "
+        "answering the site's read requests is turned on only in a terminal, and "
         "wowlab mcp is started by Claude Code."
     )
     assert sentence in text

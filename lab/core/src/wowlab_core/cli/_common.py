@@ -4,6 +4,7 @@ install, flavor, account and character. The package docstring has the
 conventions (M16-111)."""
 
 import contextlib
+import contextvars
 import errno
 import functools
 import importlib
@@ -1607,14 +1608,46 @@ bytes it would write (§16.1, "applies the plan that was shown"; M13-74,
 M13-07)."""
 
 
+_CONFIRM_ANSWERS: contextvars.ContextVar[list[bool | None] | None] = contextvars.ContextVar(
+    "_CONFIRM_ANSWERS", default=None
+)
+"""While set, every question `_confirm` asks appends its answer: True for
+yes, False for no, None for no answer (end of input). `sync apply` reads it
+to tell a plan the player declined from one that failed (M26-16)."""
+
+
+_CONFIRM_RECHECK: contextvars.ContextVar[Callable[[], str | None] | None] = contextvars.ContextVar(
+    "_CONFIRM_RECHECK", default=None
+)
+"""While set, called after a yes and before `_confirm` returns, which in
+every write path is just before the write gate opens its transaction: a
+refusal in wowlab's own words, or None to go on. A refusal counts as no
+answer (None in `_CONFIRM_ANSWERS`) and exits `EXIT_REFUSED` with nothing
+written. `sync apply` sets it to refuse a plan that expired while the
+question waited (M26-16); no other caller sets it."""
+
+
 def _confirm(question: str, yes: bool) -> None:
     if yes:
         return
+    answered: bool | None
     try:
         agreed = typer.confirm(question, default=False, err=True)
+        answered = agreed
     except typer.Abort:  # end of input: no answer is not a yes
         agreed = False
+        answered = None
         _note("")
+    recheck = _CONFIRM_RECHECK.get()
+    refusal = recheck() if agreed and recheck is not None else None
+    if refusal is not None:
+        answered = None
+    answers = _CONFIRM_ANSWERS.get()
+    if answers is not None:
+        answers.append(answered)
+    if refusal is not None:
+        _note("{}", refusal)
+        raise typer.Exit(EXIT_REFUSED)
     if not agreed:
         _note(CONFIRM_DECLINED)
         raise typer.Exit(EXIT_ERROR)

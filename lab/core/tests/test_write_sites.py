@@ -76,6 +76,13 @@ _PLANS_DIR = (
     "directory's talents/ folder, which save() refuses before and after creating it when it "
     "or any folder above it holds .build.info or .flavor.info"
 )
+_ADDONUPDATES = "lab/core/src/wowlab_core/addonupdates.py"
+_UPDATES_FILE = (
+    "the last `addons updates` run, kept for `wowlab sync` (M27-03): only "
+    "<user data>/wowlab/addon-updates/<flavor folder>.json, one plain file name; keep_run() "
+    "refuses the folder before and after creating it when it or any folder above it holds "
+    ".build.info or .flavor.info"
+)
 _MARKETSTORE = "lab/core/src/wowlab_core/marketstore.py"
 _MARKET_FILE = (
     "the price history (M25-35): only market/prices.json in the user data directory (or the "
@@ -522,6 +529,29 @@ ALLOWED: dict[tuple[str, str], str] = {
     "O_DIRECTORY) to examine it for install markers, and writes nothing",
     (_SNAPARCHIVE, "target.unlink()"): _EXPORT_CLEANUP,
     (_UI, "import subprocess"): _UI_RUN,
+    ("lab/core/src/wowlab_core/cli/_cmd_sync.py", "import subprocess"): (
+        "`wowlab sync` with the reports scope (M26-11): starts only the same `wowlab` (this "
+        "interpreter by absolute path, `-P -m wowlab_core`) with an argv list and no shell, "
+        "one per kind of the fixed allowlist of read-only reports "
+        "(`syncpacket.REPORT_KINDS`, `--json`, every value joined to its option), its "
+        "input closed; the child writes only what those read commands write, never into "
+        "an install"
+    ),
+    ("lab/core/src/wowlab_core/cli/_cmd_sync.py", "import tempfile"): (
+        "`wowlab sync` answering a read request (M27-23): one new empty folder per request "
+        "under the system's temporary folder (`tempfile.TemporaryDirectory`), removed "
+        "after, the current folder of the read it runs (so `explain` never resolves a "
+        "path against wowlab's own working folder); never in an install"
+    ),
+    (
+        "lab/core/src/wowlab_core/cli/_cmd_sync.py",
+        '(run_folder / name).write_bytes(text.encode("ascii"))',
+    ): (
+        "`wowlab sync` answering a `share show` or `share diff` read request (M27-23): the "
+        "share string, as a file of that request's own new temporary folder (named "
+        "`share-N.txt` by wowlab, never by the request), read back by the command with "
+        "`--file`; never in an install"
+    ),
     (_WINJOB, "import ctypes"): _JOB,
     (_WINJOB, "from ctypes import wintypes"): _JOB,
     (_CLI_UI, "opened = bool(webbrowser.open(server.url))"): _BROWSER,
@@ -631,6 +661,13 @@ ALLOWED: dict[tuple[str, str], str] = {
     (_LOOKSTORE, "tmp.replace(final)"): _LOOKS_DIR + "; the temp file onto <name>.json",
     (_LOOKSTORE, "tmp.unlink(missing_ok=True)"): _LOOKS_DIR + "; its own temp file",
     (_LOOKSTORE, "final.hardlink_to(tmp)"): _LOOKS_DIR + "; publishes without replacing",
+    (_ADDONUPDATES, "from wowlab_core.snapshot import make_private_dirs"): _UPDATES_FILE
+    + "; imports the folder maker for that folder only",
+    (_ADDONUPDATES, "make_private_dirs(target.parent)"): _UPDATES_FILE,
+    (_ADDONUPDATES, 'with temporary.open("xb") as handle:'): _UPDATES_FILE
+    + "; a new temp name (x mode)",
+    (_ADDONUPDATES, "temporary.replace(target)"): _UPDATES_FILE + "; the temp file onto it",
+    (_ADDONUPDATES, "temporary.unlink(missing_ok=True)"): _UPDATES_FILE + "; its own temp file",
     (_TALENTSTORE, "from wowlab_core.snapshot import make_private_dirs"): _PLANS_DIR
     + "; imports the folder maker for PlanStore.root only",
     (_TALENTSTORE, "make_private_dirs(self._root)  # 0700 under the user data directory"): (

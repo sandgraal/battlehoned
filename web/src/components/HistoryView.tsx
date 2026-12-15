@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { className, classColor, formatRate } from "@/lib/format";
 import type { History, WinRate } from "@/lib/history";
+import { visible } from "@/lib/safetext";
 
 function RateTable({ title, rows, id }: { title: string; rows: WinRate[]; id: string }) {
   return (
@@ -37,14 +38,23 @@ function RateTable({ title, rows, id }: { title: string; rows: WinRate[]; id: st
 /**
  * The player's own history. Private: it names opponents, so it is rendered
  * only on `/me`, for the player whose matches these are. `live` is the
- * Recent matches panel, which the live push keeps current (M26-08).
+ * Recent matches panel, which polling keeps current (M26-08, M27-30).
  */
-export function HistoryView({ history, live }: { history: History; live: ReactNode }) {
+export function HistoryView({
+  history,
+  live,
+  heading: Heading = "h1",
+}: {
+  history: History;
+  live: ReactNode;
+  /** "h2" under the account panel of a signed-in player. */
+  heading?: "h1" | "h2";
+}) {
   const { overall } = history;
   return (
     <div className="history" data-testid="history">
       <header className="page-head">
-        <h1>My matches</h1>
+        <Heading>My matches</Heading>
         <p className="muted">
           Only you see this page. Opponent names here are never shown on a shared recap.
         </p>
@@ -99,8 +109,8 @@ export function HistoryView({ history, live }: { history: History; live: ReactNo
                 {history.opponents.map((o) => (
                   <tr key={`${o.name}-${o.realm}`}>
                     <td>
-                      <span className={classColor(o.class)}>{o.name}</span>
-                      <span className="muted small"> {className(o.class)}</span>
+                      <span className={o.class ? classColor(o.class) : undefined}>{visible(o.name)}</span>
+                      {o.class ? <span className="muted small"> {className(o.class)}</span> : null}
                     </td>
                     <td className="num">{o.matches}</td>
                     <td className="num">{o.kills}</td>

@@ -573,6 +573,95 @@
       "title": "PlayerFigures",
       "type": "object"
     },
+    "ReportItem": {
+      "additionalProperties": false,
+      "description": "One allowlisted command's `--json` report for one character (M26-11).\n\n`body` is the report as the command printed it, after redaction and\npath rewriting (`make_report_item`), and must validate against the\nkind's model. The whole item is private to its uploader (`reports` has\nno public view). Build one with `make_report_item`. An error names what\nis wrong and never shows the body (`hide_input_in_errors`, and the\nmodel's own errors reduced to their types).",
+      "properties": {
+        "type": {
+          "const": "report",
+          "default": "report",
+          "title": "Type",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "char show",
+            "char gear",
+            "char spells",
+            "char simc",
+            "char pvp",
+            "char history",
+            "char twink",
+            "char binds",
+            "char macros",
+            "talents char",
+            "binds list",
+            "binds coach",
+            "macros list",
+            "macros check",
+            "addons list",
+            "addons check",
+            "addons scan",
+            "addons crashes",
+            "addons errors",
+            "addons usage",
+            "addons updates",
+            "sv list",
+            "sv list --orphans",
+            "sv list --unreadable",
+            "log practice-trends",
+            "market history",
+            "state plan",
+            "snap list",
+            "doctor",
+            "char kept",
+            "char sim-export",
+            "char advise",
+            "live recap",
+            "mcp log",
+            "snap verify",
+            "profile list",
+            "filemap gaps",
+            "install show",
+            "log practice",
+            "talents list",
+            "looks list"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "character": {
+          "$ref": "#/$defs/CharacterRef"
+        },
+        "schema_version": {
+          "pattern": "^[0-9a-f]{16}$",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "synced_at": {
+          "format": "date-time",
+          "title": "Synced At",
+          "type": "string"
+        },
+        "body": {
+          "additionalProperties": true,
+          "title": "Body",
+          "type": "object",
+          "x-private": true,
+          "x-report-body": true
+        }
+      },
+      "required": [
+        "type",
+        "kind",
+        "character",
+        "schema_version",
+        "synced_at",
+        "body"
+      ],
+      "title": "ReportItem",
+      "type": "object"
+    },
     "TeamScore": {
       "additionalProperties": false,
       "description": "The final score where the scoreboard holds one.",
@@ -617,11 +706,12 @@
         "enum": [
           "matches",
           "gear_talents",
-          "binds_macros"
+          "binds_macros",
+          "reports"
         ],
         "type": "string"
       },
-      "maxItems": 3,
+      "maxItems": 4,
       "minItems": 1,
       "title": "Scopes",
       "type": "array"
@@ -631,7 +721,8 @@
         "discriminator": {
           "mapping": {
             "character": "#/$defs/CharacterSnapshot",
-            "match": "#/$defs/MatchSummary"
+            "match": "#/$defs/MatchSummary",
+            "report": "#/$defs/ReportItem"
           },
           "propertyName": "type"
         },
@@ -641,6 +732,9 @@
           },
           {
             "$ref": "#/$defs/CharacterSnapshot"
+          },
+          {
+            "$ref": "#/$defs/ReportItem"
           }
         ]
       },

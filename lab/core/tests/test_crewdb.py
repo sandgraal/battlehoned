@@ -1684,6 +1684,67 @@ def test_a_keyed_forget_racing_a_sync_leaves_no_copy_holding_the_key_constructed
     assert KEY_A not in env.rows()
 
 
+def _held_open_like_windows(monkeypatch: pytest.MonkeyPatch, db: Path) -> list[Path]:
+    """Windows refuses to delete a file any process holds open (WinError 32)
+    and POSIX does not (M26-29): while a forget runs, the database's own
+    deletion is refused as Windows refuses it with the racing sync's
+    connection open; once the sync lets go, deletion works again."""
+    real = crewdb._gone
+    refused: list[Path] = []
+
+    def gone(path: Path) -> None:
+        if path == db and inside:
+            refused.append(path)
+            raise PermissionError(32, "The process cannot access the file", str(path))
+        real(path)
+
+    inside = False
+    real_finish = crewdb.Forgetting.finish
+
+    def finish(self: crewdb.Forgetting) -> int:
+        nonlocal inside
+        inside = True
+        try:
+            return real_finish(self)
+        finally:
+            inside = False
+
+    monkeypatch.setattr(crewdb, "_gone", gone)
+    monkeypatch.setattr(crewdb.Forgetting, "finish", finish)
+    return refused
+
+
+def test_forget_all_racing_a_sync_on_windows_empties_the_held_file_constructed(
+    make: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = make(_three())
+    env.sync()
+    env.save(_three(met_a=5))
+    refused = _held_open_like_windows(monkeypatch, env.db())
+    ran = _forget_before_the_lock(monkeypatch, None)
+    outcome = env.sync()
+    assert refused and ran and outcome.state == "skipped", outcome.words
+    assert outcome.words.startswith("wowlab's crew database was deleted or replaced")
+    for f in _crew_files():
+        assert KEY_A.encode() not in f.read_bytes(), f
+    assert not os.path.lexists(env.db()) and crewdb.copies(FLAVOR, ACCOUNT) == []
+
+
+def test_a_forget_all_that_cannot_delete_leaves_an_empty_database_constructed(
+    make: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = make(_three())
+    env.sync()
+    _held_open_like_windows(monkeypatch, env.db())
+    crewdb.forget(FLAVOR, ACCOUNT, None)
+    assert os.path.lexists(env.db())  # still held open elsewhere: emptied, not deleted
+    assert KEY_A.encode() not in env.db().read_bytes()
+    assert crewdb.read(FLAVOR, ACCOUNT) == []
+    env.save(book({KEY_D: player(met=1)}))
+    assert env.sync().state == "synced"
+    assert set(env.rows()) == {KEY_D}
+
+
 def test_the_cli_says_a_plain_sentence_when_the_database_goes_mid_sync_constructed(
     make: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:

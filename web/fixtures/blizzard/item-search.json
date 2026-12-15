@@ -1,0 +1,30 @@
+{
+  "page": 1,
+  "pageSize": 20,
+  "maxPageSize": 100,
+  "pageCount": 1,
+  "resultCount": 2,
+  "results": [
+    {
+      "key": { "href": "https://us.api.blizzard.com/data/wow/item/2589?namespace=static-forever-us" },
+      "data": {
+        "id": 2589,
+        "name": { "en_US": "Linen Cloth" },
+        "quality": { "type": "COMMON", "name": { "en_US": "Common" } },
+        "level": 5,
+        "required_level": 0,
+        "item_class": { "id": 7, "name": { "en_US": "Trade Goods" } },
+        "inventory_type": { "type": "NON_EQUIP", "name": { "en_US": "Non-equippable" } }
+      }
+    },
+    {
+      "key": { "href": "https://us.api.blizzard.com/data/wow/item/6948?namespace=static-forever-us" },
+      "data": {
+        "id": 6948,
+        "name": { "en_US": "Hearthstone <b>bold</b>\u202e" },
+        "quality": { "type": "COMMON", "name": { "en_US": "Common" } },
+        "item_class": { "id": 15, "name": { "en_US": "Miscellaneous" } }
+      }
+    }
+  ]
+}

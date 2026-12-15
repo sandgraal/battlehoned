@@ -1,0 +1,63 @@
+/* My characters: a grid of cards in the site's panels. */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+  padding: 0;
+  margin: 0 0 1.5rem;
+  list-style: none;
+}
+
+.card {
+  min-width: 0;
+  margin: 0;
+  border-top: 3px solid var(--cls, var(--line-strong));
+  overflow-wrap: anywhere;
+}
+
+.name {
+  margin: 0;
+}
+
+.tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.tokens li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tokens img {
+  border-radius: var(--radius-sm);
+}
+
+.figures {
+  display: flex;
+  gap: 2rem;
+}
+
+.figures dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.figures dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+}
+
+.gains {
+  padding-left: 1.1rem;
+}
+
+.install summary {
+  cursor: pointer;
+}

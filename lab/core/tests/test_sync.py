@@ -278,3 +278,103 @@ def test_a_recap_id_that_is_not_a_uuid_is_refused_constructed() -> None:
         "recaps": [{"match_id": mid.match_id, "recap_id": "0f0e0d0c-0b0a-4908-8706-050403020100"}]
     }
     assert sync.ingest(SITE, TOKEN, packet, send=_answer(200, ok)).recaps[0].recap_id
+
+
+# ─── reports (M26-11) ────────────────────────────────────────────────────────
+
+# The committed report fixtures (`web/fixtures/reports/`, provenance row in
+# `web/fixtures/README.md`), each moved to this file's constructed character.
+REPORTS = Path(__file__).resolve().parents[3] / "web" / "fixtures" / "reports"
+
+
+def report(name: str) -> syncpacket.ReportItem:
+    data = json.loads((REPORTS / f"{name}.json").read_text(encoding="utf-8"))
+    return syncpacket.ReportItem.model_validate(data | {"character": ME.model_dump()})
+
+
+def test_a_report_only_batch_is_one_reports_packet() -> None:
+    """Codex on #894: a batch of reports alone built a packet with no scope."""
+    items: list[syncpacket.SyncItem] = [report("doctor"), report("snap-list")]
+    (packet,) = sync.packets_of(items, {sync.character_key(ME): ["reports"]})
+    assert packet.scopes == ["reports"]
+    assert [i.type for i in packet.items] == ["report", "report"]
+
+
+def test_a_mixed_batch_puts_reports_in_packets_of_their_own() -> None:
+    """The site's `sync_reports` takes the reports scope alone and
+    `sync_ingest` everything else: a mixed batch is two packets."""
+    items: list[syncpacket.SyncItem] = [report("doctor"), match(1), snapshot(), report("char-show")]
+    packets = sync.packets_of(items, {sync.character_key(ME): list(sync.SCOPES)})
+    assert [p.scopes for p in packets] == [["matches", "gear_talents"], ["reports"]]
+    assert [i.type for i in packets[0].items] == ["match", "character"]
+    assert [i.type for i in packets[1].items] == ["report", "report"]
+
+
+def test_a_report_needs_the_reports_scope() -> None:
+    with pytest.raises(sync.SyncError, match="reports"):
+        sync.packets_of([report("doctor")], {sync.character_key(ME): ["matches", "gear_talents"]})
+
+
+def test_reports_are_split_by_the_size_the_site_measures(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each packet stays under `MAX_PACKET_BYTES` both as sent and as the
+    site's `jsonb` text (`syncpacket.body_bytes`), which is the larger.
+
+    The bound is lowered to a tenth (M26-32): the split re-measures a growing
+    packet, so the real 900 KiB took 16 s. The report is the smaller
+    `char-spells` one, so several fit in a packet and the gap between the
+    bytes sent and the jsonb text (about 10%) decides where the split falls:
+    a `packets_of` blind to `body_bytes` fails here. The test reads the bound
+    back from the module."""
+    monkeypatch.setattr(sync, "MAX_PACKET_BYTES", 90 * 1024)
+    big = report("char-spells")
+    size = syncpacket.body_bytes(big.model_dump(mode="json"))
+    many = (sync.MAX_PACKET_BYTES // size) + 2
+    items: list[syncpacket.SyncItem] = [big] * many
+    packets = sync.packets_of(items, {sync.character_key(ME): ["reports"]})
+    assert len(packets) >= 2
+    assert sum(len(p.items) for p in packets) == many
+    for p in packets:
+        assert syncpacket.body_bytes(p.model_dump(mode="json")) <= sync.MAX_PACKET_BYTES
+        assert len(sync.packet_bytes(p)) <= sync.MAX_PACKET_BYTES
+
+
+def test_a_reports_packet_goes_to_sync_reports() -> None:
+    seen: list[sync.RpcRequest] = []
+
+    def send(request: sync.RpcRequest) -> httpsget.Reply:
+        seen.append(request)
+        return httpsget.Reply(200, b'{"reports": 1}')
+
+    (packet,) = sync.packets_of([report("doctor")], {sync.character_key(ME): ["reports"]})
+    got = sync.ingest(SITE, TOKEN, packet, send=send)
+    assert got.reports == 1 and got.matches == 0 and got.characters == 0
+    (request,) = seen
+    assert request.url == f"{SITE.url}/rest/v1/rpc/sync_reports"
+    (packet_m,) = sync.packets_of([match(1)], {sync.character_key(ME): ["matches"]})
+    sync.ingest(SITE, TOKEN, packet_m, send=_answer(200, {"matches": 1, "characters": 0}))
+
+
+def test_an_answer_of_the_other_function_is_refused() -> None:
+    (reports,) = sync.packets_of([report("doctor")], {sync.character_key(ME): ["reports"]})
+    with pytest.raises(sync.SyncUnavailableError):
+        sync.ingest(SITE, TOKEN, reports, send=_answer(200, {"matches": 0, "characters": 0}))
+    (matches,) = sync.packets_of([match(1)], {sync.character_key(ME): ["matches"]})
+    with pytest.raises(sync.SyncUnavailableError):
+        sync.ingest(SITE, TOKEN, matches, send=_answer(200, {"reports": 1}))
+
+
+def test_a_report_is_remembered_by_character_and_kind_not_its_time() -> None:
+    """A report is sent again only when its body changes; its key is not a
+    snapshot's, so the two never stand for each other."""
+    doctor = report("doctor")
+    later = doctor.model_copy(update={"synced_at": datetime(2027, 1, 1, tzinfo=UTC)})
+    assert sync.item_key(doctor) != sync.item_key(report("snap-list"))
+    assert sync.item_key(doctor) != sync.item_key(snapshot())
+    state = sync.SyncState().with_sent([doctor], "2026-12-14T00:00:00+00:00", SITE.url)
+    assert not state.is_new(later, SITE.url)
+    changed = syncpacket.ReportItem.model_validate(
+        doctor.model_dump() | {"body": doctor.body | {"found_by": "environment"}}
+    )
+    assert state.is_new(changed, SITE.url)

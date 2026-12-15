@@ -220,8 +220,9 @@ def test_the_records_the_stale_ones_and_the_folders_no_one_claims_constructed(
         if f["same_name_as"]
     ]
     assert forever["clear"][0] == (
-        "WowUp does not manage this game folder; its list is for ~/Games/World of Warcraft/"
-        f"{BETA} (6 addons), and {len(hinted)} folder{'' if len(hinted) == 1 else 's'} here "
+        "WowUp does not manage this game folder; its list is for "
+        # The home folder is written with the host's separators.
+        f"{Path('~') / 'Games' / 'World of Warcraft' / BETA} (6 addons), and {len(hinted)} folder{'' if len(hinted) == 1 else 's'} here "
         f"{'shares' if len(hinted) == 1 else 'share'} a name with one of them."
     )
 

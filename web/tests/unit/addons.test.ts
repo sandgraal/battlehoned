@@ -63,7 +63,9 @@ describe("the fixture reports", () => {
   it("are the demo source's, and a configured site reads nothing without a session", async () => {
     const demo = await getAddons("demo");
     expect(demo).toMatchObject({ kind: "ok", syncedAt: "2026-12-14T12:00:00Z" });
-    expect(await getAddons("supabase")).toEqual({ kind: "signed-out" });
+    const env = { NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "pk" };
+    const nobody = { env, accessToken: () => Promise.resolve(undefined) };
+    expect(await getAddons("supabase", nobody)).toEqual({ kind: "signed-out" });
   });
 });
 

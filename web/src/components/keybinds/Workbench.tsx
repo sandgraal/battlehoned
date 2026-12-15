@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
 import { CopyButton } from "@/components/character/CopyButton";
 import { ShellSwitch, useShell } from "@/components/shell/ShellSwitch";
 import { ReportPanel } from "@/components/character/ReportPanel";
@@ -28,7 +29,6 @@ import {
   commandUnknown,
   UNKNOWN_COMMAND_WORDS,
   changeWords,
-  copyKeys,
   effectiveCommand,
   keyChange,
   proposalDocument,
@@ -42,6 +42,7 @@ import {
   type Scope,
 } from "@/lib/proposal";
 import type { KeySource } from "@/lib/characters";
+import { proposalPlan, type PlanSetup } from "@/lib/plans";
 import type { PageKind } from "@/lib/reports";
 import { visible, visibleLines } from "@/lib/safetext";
 
@@ -50,8 +51,8 @@ export interface WorkbenchProps {
   character: string | null;
   /** The reports' `<realm folder>/<character folder>`, for the commands' `--character`. */
   characterSpec: string | null;
-  /** The player's other characters with a synced bindings file, to copy keys from. */
-  sources: KeySource[];
+  /** Not read since M27-14: copying another character's keys is `AddToChanges`, from the panel below. */
+  sources?: KeySource[];
   keys: KeyRow[] | null;
   bindNotes: string[];
   macros: MacroView[] | null;
@@ -61,23 +62,76 @@ export interface WorkbenchProps {
   synced: Partial<Record<PageKind, string | null>>;
   unreadable: PageKind[];
   sheetHref: string;
+  /** Apply on my PC: on only with the player's own session (M26-16). */
+  planSetup: PlanSetup;
 }
 
 const words = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** The page's event by which a panel outside the workbench adds to its changes (M27-14). */
+const ADD_EVENT = "wowlab:add-changes";
+
+/** A button that puts `changes` into "Your changes". */
+export function AddToChanges({ changes, label, testId }: { changes: Change[]; label: string; testId: string }) {
+  const [added, setAdded] = useState(false);
+  return (
+    <p className="small">
+      <button
+        type="button"
+        className="button button-small"
+        data-testid={testId}
+        onClick={() => {
+          window.dispatchEvent(new CustomEvent<Change[]>(ADD_EVENT, { detail: changes }));
+          setAdded(true);
+        }}
+      >
+        {label}
+      </button>{" "}
+      <span role="status" data-testid={`${testId}-said`}>
+        {added ? <a href="#changes">Added to your changes: review them</a> : null}
+      </span>
+    </p>
+  );
+}
+
+/** `withChange` for each; a new macro already in the list is not added twice. */
+function addChanges(changes: Change[], added: Change[]): Change[] {
+  return added.reduce((out, c) => {
+    const held =
+      c.op === "macro add" &&
+      out.some((o) => o.op === "macro add" && o.scope === c.scope && o.name === c.name && o.body === c.body);
+    return held ? out : withChange(out, c);
+  }, changes);
+}
 
 export function Workbench(props: WorkbenchProps) {
   const [changes, setChanges] = useState<Change[]>([]);
   const bad = (k: PageKind) => props.unreadable.includes(k);
   const synced = (k: PageKind) => (bad(k) ? null : (props.synced[k] ?? null));
   const rows = useMemo(() => new Map((props.keys ?? []).map((r) => [r.key, r])), [props.keys]);
+  useEffect(() => {
+    const add = (e: Event) => {
+      setChanges((now) => addChanges(now, (e as CustomEvent<Change[]>).detail));
+    };
+    window.addEventListener(ADD_EVENT, add);
+    return () => {
+      window.removeEventListener(ADD_EVENT, add);
+    };
+  }, []);
 
   return (
     <>
       <ReportPanel id="keys" title="Keys" kind="binds list" synced={synced("binds list")} unreadable={bad("binds list")}>
-        {props.keys ? <KeyMap rows={rows} notes={props.bindNotes} sheetHref={props.sheetHref} sources={props.sources} changes={changes} setChanges={setChanges} /> : null}
+        {props.keys ? <KeyMap rows={rows} notes={props.bindNotes} sheetHref={props.sheetHref} changes={changes} setChanges={setChanges} /> : null}
       </ReportPanel>
 
-      <ChangesPanel character={props.character} characterSpec={props.characterSpec} changes={changes} setChanges={setChanges} />
+      <ChangesPanel
+        character={props.character}
+        characterSpec={props.characterSpec}
+        planSetup={props.planSetup}
+        changes={changes}
+        setChanges={setChanges}
+      />
 
       <ReportPanel id="coach" title="What the coach found" kind="binds coach" synced={synced("binds coach")} unreadable={bad("binds coach")}>
         {props.coach ? <Coach view={props.coach} changes={changes} setChanges={setChanges} /> : null}
@@ -113,10 +167,9 @@ function KeyMap({
   rows,
   notes,
   sheetHref,
-  sources,
   changes,
   setChanges,
-}: { rows: Map<string, KeyRow>; notes: string[]; sheetHref: string; sources: KeySource[] } & Edit) {
+}: { rows: Map<string, KeyRow>; notes: string[]; sheetHref: string } & Edit) {
   const [layer, setLayer] = useState<LayerId>("none");
   const [selected, setSelected] = useState<string | null>(null);
   const [swapFrom, setSwapFrom] = useState<string | null>(null);
@@ -272,8 +325,6 @@ function KeyMap({
           </ul>
         </div>
       ) : null}
-
-      <CopyKeys rows={rows} sources={sources} changes={changes} setChanges={setChanges} />
 
       <p className="small muted">
         <a href={sheetHref} data-testid="sheet-link">
@@ -940,9 +991,10 @@ function Unused({ view, changes, setChanges }: { view: UnusedView } & Edit) {
 function ChangesPanel({
   character,
   characterSpec,
+  planSetup,
   changes,
   setChanges,
-}: { character: string | null; characterSpec: string | null } & Edit) {
+}: { character: string | null; characterSpec: string | null; planSetup: PlanSetup } & Edit) {
   const problems = proposalProblems(character, changes);
   const ready = changes.length > 0 && problems.length === 0 && character !== null;
   const text = ready && character ? proposalToml(proposalDocument(character, changes)) : "";
@@ -1026,14 +1078,7 @@ function ChangesPanel({
             <button type="button" className="button" data-testid="proposal-download" onClick={download}>
               Download {file}
             </button>
-            <span className="apply-later">
-              <button type="button" className="button button-ghost" disabled data-testid="apply-on-pc" aria-describedby="apply-on-pc-why">
-                Apply on my PC
-              </button>
-              <span id="apply-on-pc-why" className="small muted">
-                Coming with the companion app: it will apply this for you, after you confirm on your computer.
-              </span>
-            </span>
+            <ApplyOnMyPc key={text} setup={planSetup} plan={proposalPlan(characterSpec, character, changes)} />
           </div>
           {commands ? (
             <>
@@ -1066,68 +1111,5 @@ function ChangesPanel({
         </div>
       ) : null}
     </section>
-  );
-}
-
-// ─── copy the keys of another character ──────────────────────────────────────
-
-function CopyKeys({ rows, sources, changes, setChanges }: { rows: Map<string, KeyRow>; sources: KeySource[] } & Edit) {
-  const [from, setFrom] = useState(sources[0]?.id ?? "");
-  const [said, setSaid] = useState("");
-  if (!sources.length) return null;
-  const label = (s: KeySource) => `${visible(s.folder)} (${visible(s.id)})`;
-  return (
-    <div className="kb-copy" data-testid="copy-keys">
-      <h3>Copy the keys of another character</h3>
-      <p className="muted small">
-        Each key their bindings file names goes to the same command here, as changes you can check. Keys that run a spell,
-        item, macro or click bound straight to them are left alone. A copy can only use commands this character already
-        has on a key; their other keys are left as they are here until the companion syncs this character&apos;s full key
-        list.
-      </p>
-      <div className="kb-actions">
-        <label className="kb-bind">
-          <span>From</span>
-          <select
-            value={from}
-            data-testid="copy-from"
-            onChange={(e) => {
-              setFrom(e.target.value);
-            }}
-          >
-            {sources.map((s) => (
-              <option key={s.id} value={s.id}>
-                {label(s)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          className="button button-ghost button-small"
-          data-testid="copy-keys-go"
-          onClick={() => {
-            const source = sources.find((s) => s.id === from);
-            if (!source) return;
-            const r = copyKeys(changes, rows, source.bindings);
-            setChanges(r.changes);
-            const name = label(source);
-            let text = r.made
-              ? `Copied ${words(r.made, "key change")} from ${name} into Your changes.`
-              : `Nothing to copy: these keys are already ${name}'s.`;
-            if (r.left) text += ` ${words(r.left, "key")} of theirs left as it is here: this character has no key for its command.`;
-            if (r.kept) text += ` ${words(r.kept, "key")} here runs a spell, item, macro or click bound to it and was left alone.`;
-            setSaid(text);
-          }}
-        >
-          Copy their keys
-        </button>
-      </div>
-      {said ? (
-        <p className="small" role="status" data-testid="copy-said">
-          {said}
-        </p>
-      ) : null}
-    </div>
   );
 }

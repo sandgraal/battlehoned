@@ -538,6 +538,12 @@ def _is_player(flags: int | None) -> bool:
     )
 
 
+def _is_player_unit(flags: int | None) -> bool:
+    """Whether a unit's flags name a player, whoever's side; unknown flags
+    count as one."""
+    return flags is None or flags & combatlog.TYPE_MASK == combatlog.TYPE_PLAYER
+
+
 class PracticeSegment(_Model):
     """One run of your activity: its number in the log (from 1), whose it
     is (the GUID and the unit name as written), its first and last active
@@ -599,6 +605,7 @@ def find_segments(
     guids: Iterable[str] | None = None,
     since: int | None = None,
     until: int | None = None,
+    player_targets: bool = True,
 ) -> SegmentScan:
     """The segments of your activity in a log (`entries`: its lines in
     order, as `combatlog.read_log` yields them, with or without
@@ -613,7 +620,10 @@ def find_segments(
     battleground with its quiet stretches is one segment, unless a new log
     header or another of your characters splits it. Companions and your
     characters are still found on every line, so a pet summoned before the
-    window counts inside it."""
+    window counts inside it.
+
+    `player_targets`: False leaves other players out of each segment's
+    `targets` (by the target's flags); the damage still counts."""
     companions = Companions()
     fixed = guids is not None
     windowed = since is not None or until is not None
@@ -711,7 +721,11 @@ def find_segments(
         elif amount is not None:
             cur.damage += amount
             target_name = f[_TARGET_NAME]
-            if isinstance(target_name, Quoted) and len(cur.targets) < MAX_TARGET_NAMES:
+            if (
+                isinstance(target_name, Quoted)
+                and len(cur.targets) < MAX_TARGET_NAMES
+                and (player_targets or not _is_player_unit(_flags(f[_TARGET_NAME + 1])))
+            ):
                 cur.targets.setdefault(target_name.text, None)
     close()
     return SegmentScan(

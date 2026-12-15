@@ -387,6 +387,12 @@ _EXCLUDED_UI = "the UI itself"
 # required, so refusing only that parameter would leave a leaf no run reaches.
 _EXCLUDED_LEAVES: dict[tuple[str, ...], str] = {
     ("ui",): _EXCLUDED_UI,
+    # M26-16 (ADR-0050 amendment of 2026-12-14): a plan queued on the site is
+    # shown and confirmed in a terminal on this computer, never from a page.
+    ("sync", "apply"): "a plan from the site is confirmed in a terminal, not from a page",
+    # M27-23: whether this computer answers the site's read requests is set
+    # in a terminal only, as what wowlab mcp may hand over is.
+    ("sync", "requests"): "answering the site's read requests is turned on in a terminal only",
     ("snap", "export"): "it creates a file anywhere outside an install",
     # M19-09: the owner's ruling of 2026-11-19 (§20.8 decision 9) offers
     # `snap rm` on the command line only. It declares `--yes`, so this entry
