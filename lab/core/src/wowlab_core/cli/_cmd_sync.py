@@ -38,6 +38,7 @@ is not cached it is left out and the note says so. `live recap` runs with
 `--character-only`, so nothing of the crew book goes with it.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -1254,7 +1255,7 @@ def _run_plan(
         _addons_set(
             body.state, body.addon, body.character, None, account, False, root, flavor, False
         )
-    else:
+    elif isinstance(body, syncplan.ProfilePlan):
         profile_apply(
             body.profile,
             dry_run=False,
@@ -1264,6 +1265,126 @@ def _run_plan(
             map_account=None,
             json_out=False,
         )
+    else:
+        _run_data_plan(body, account=account, root=root, flavor=flavor)
+
+
+_PLAN_DATA_QUESTION = "Apply this plan?"
+
+
+def _run_data_plan(
+    body: syncplan.PlanBody, *, account: str | None, root: Path | None, flavor: str | None
+) -> None:
+    """A plan that writes only wowlab's own data folder (M27-10), through its
+    command. A command that shows its plan and asks (`char note`, `char
+    link`, `log practice-save`, `log practice-goal`) asks here as it does
+    there; for the others, which save without asking when run by hand,
+    `sync apply` shows the change and asks first. `--yes` is never given.
+    The commands are imported here, not at the top, so `sync` keeps the
+    command order (each import registers its commands)."""
+    if isinstance(body, syncplan.NotePlan):
+        from wowlab_core.cli._cmd_charnote import char_note_clear, char_note_set
+
+        if body.text is None:
+            char_note_clear(body.character, account=account, root=root, flavor=flavor)
+        else:
+            char_note_set(body.text, body.character, account=account, root=root, flavor=flavor)
+    elif isinstance(body, syncplan.LinkSetPlan | syncplan.LinkForgetPlan):
+        from wowlab_core.cli._cmd_charlink import char_link_forget, char_link_set
+
+        if isinstance(body, syncplan.LinkSetPlan):
+            char_link_set(body.address, body.character, account=account, root=root, flavor=flavor)
+        else:
+            char_link_forget(
+                body.character,
+                body.forget.site,
+                body.forget.kind,
+                account=account,
+                root=root,
+                flavor=flavor,
+            )
+    elif isinstance(body, syncplan.PracticeSavePlan):
+        from wowlab_core import practice
+        from wowlab_core.cli._cmd_practice import log_practice_save
+
+        log_practice_save(
+            body.segment,
+            file=body.file,
+            gap=practice.DEFAULT_GAP_SECONDS if body.gap is None else body.gap,
+            since=body.since,
+            until=body.until,
+            label=body.label,
+            root=root,
+            flavor=flavor,
+        )
+    elif isinstance(body, syncplan.PracticeGoalPlan):
+        from wowlab_core.cli._cmd_practice import practice_goal_remove, practice_goal_set
+
+        if body.target is None:
+            practice_goal_remove(body.metric, spell=body.spell)
+        else:
+            practice_goal_set(body.metric, body.target, spell=body.spell)
+    else:
+        _run_asked_plan(body, account=account, root=root, flavor=flavor)
+
+
+def _run_asked_plan(
+    body: syncplan.PlanBody, *, account: str | None, root: Path | None, flavor: str | None
+) -> None:
+    """The data-folder plans whose command does not ask: the change is shown
+    (`summary` already named it), with what it holds, then asked about here."""
+    if isinstance(body, syncplan.TalentsSavePlan):
+        for node in body.nodes:
+            entry = f", entry {node.entry}" if node.entry is not None else ""
+            _say(f"  node {node.node}: rank {node.rank}{entry}")
+    elif isinstance(body, syncplan.LooksSavePlan):
+        for option, choice in body.choices.items():
+            _say(f"  option {option}: choice {choice}")
+    elif isinstance(body, syncplan.ShareSavePlan):
+        digest = hashlib.sha256(body.text.encode("utf-8")).hexdigest()
+        _say(f"  It starts {body.text[:40]}, and its SHA-256 is {digest}.")
+    _confirm(_PLAN_DATA_QUESTION, False)
+    if isinstance(body, syncplan.TalentsSavePlan):
+        from wowlab_core.cli._cmd_talents import talents_save
+
+        talents_save(
+            body.name,
+            body.tree,
+            rank=[f"{n.node}={n.rank}" for n in body.nodes],
+            entry=[f"{n.node}={n.entry}" for n in body.nodes if n.entry is not None],
+            replace=body.replace,
+            root=root,
+            flavor=flavor,
+        )
+    elif isinstance(body, syncplan.LooksSavePlan):
+        from wowlab_core.cli._cmd_looks import looks_save
+
+        looks_save(
+            body.name,
+            str(body.race_id),
+            str(body.body_type),
+            choice=[f"{option}={choice}" for option, choice in body.choices.items()],
+            class_=None if body.class_id is None else str(body.class_id),
+            replace=body.replace,
+            root=root,
+            flavor=flavor,
+        )
+    elif isinstance(body, syncplan.ProfileSavePlan):
+        from wowlab_core.cli._cmd_profile import profile_save
+
+        profile_save(body.profile, preset=list(body.presets), root=root, flavor=flavor)
+    elif isinstance(body, syncplan.SnapCreatePlan):
+        from wowlab_core.cli._cmd_snap import snap_create
+
+        snap_create(body.message, screenshots=body.screenshots, root=root, flavor=flavor)
+    elif isinstance(body, syncplan.MarketSyncPlan):
+        from wowlab_core.cli._cmd_market import market_sync
+
+        market_sync(root=root, flavor=flavor, account=account)
+    elif isinstance(body, syncplan.ShareSavePlan):
+        from wowlab_core.cli._cmd_share import share_save
+
+        share_save(body.text)
 
 
 def _journal(store: snapshot.SnapshotStore) -> tuple[guard.HistoryRecord, ...] | None:
@@ -1305,6 +1426,12 @@ def _apply_plan(
     finally:
         _CONFIRM_RECHECK.reset(reset_recheck)
         _CONFIRM_ANSWERS.reset(reset)
+    if plan.kind in syncplan.DATA_KINDS:
+        # Only wowlab's own data folder changes, so no journal record says
+        # it was written: the yes that went through, and no failure, does.
+        if failed:
+            return "declined" if answers and answers[-1] is False else "waiting"
+        return "applied"
     after = _journal(store)
     if before is not None and after is not None:
         known = {r.id for r in before}
@@ -1383,6 +1510,15 @@ def sync_apply(
     refused. The site is then told each plan was applied or declined; a
     plan that failed, or whose write was rolled back, stays waiting there
     until it expires.
+
+    Other plans change only wowlab's own data folder, never the game
+    folder: a character's note or saved address, a practice session or
+    goal, a saved talent plan or look, a saved profile, a snapshot, your
+    price history from Auctionator, a saved share string. Each runs the
+    command that does it here (`char note`, `char link`, `log
+    practice-save`, `log practice-goal`, `talents save`, `looks save`,
+    `profile save`, `snap create`, `market sync`, `share save`) and is
+    asked about first, the same way.
 
     --account and --flavor choose where key binding, macro and addon plans
     are applied; a profile plan goes back to the game folder and accounts it
