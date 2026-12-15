@@ -22,7 +22,8 @@
 -- Each command's arguments (wowlab_core.syncrequest holds the same shapes):
 -- - tree:           {flavor, path: a game path or null, explain: boolean}
 -- - explain:        {flavor, path: a game path}
--- - sv dump:        {flavor, character, file: a name, never a path, path: text or null}
+-- - sv dump:        {flavor, character, file: a name, never a path and never
+--                   Spy's, path: text naming no crew variable, or null}
 -- - cvar list:      {flavor, scope: global | account | character, character}
 --                   (a character exactly with the character scope)
 -- - binds list:     {flavor, character}
@@ -88,14 +89,20 @@ as $$
   );
 $$;
 
--- One line of text, min_chars to max_chars, not only blanks.
+-- One line of text, min_chars to max_chars, not only blanks. A blank is
+-- what Python's str.strip takes out that _plan_text lets through: the space
+-- separators (Unicode category Zs: U+0020, U+00A0, U+1680, U+2000 to U+200A,
+-- U+202F, U+205F, U+3000), written out because what `\s` matches depends on
+-- the database's locale; tests/web/test_requests_migration.py holds the list
+-- equal to Python's.
 create function public._request_words(v jsonb, min_chars integer, max_chars integer)
 returns boolean
 language sql
 immutable
 set search_path = ''
 as $$
-  select public._plan_text(v, min_chars, max_chars, false) and (v #>> '{}') ~ '\S';
+  select public._plan_text(v, min_chars, max_chars, false)
+    and (v #>> '{}') ~ '[^\u0020\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]';
 $$;
 
 create function public._valid_request(command text, args jsonb)
@@ -126,7 +133,13 @@ begin
       and public._plan_text(args -> 'file', 1, 132, false)
       and (args ->> 'file') !~ '[/\\:]'
       and (args ->> 'file') !~ '^[-.]'
-      and (public._plan_null(args -> 'path') or public._request_words(args -> 'path', 1, 512));
+      -- Other players never leave in a read: not Spy's file, and no value
+      -- path naming the crew book, the tooltip records or Spy's tables
+      -- (wowlab_core.syncrequest.CREW_FILES and CREW_VARIABLES).
+      and lower(args ->> 'file') not in ('spy', 'spy.lua')
+      and (public._plan_null(args -> 'path')
+           or (public._request_words(args -> 'path', 1, 512)
+               and (args ->> 'path') !~* '(WowLabCrewDB|WowLabDeskDB|SpyDB|SpyPerCharDB)'));
   elsif command = 'cvar list' then
     return public._plan_keys(args, array['flavor', 'scope', 'character'])
       and public._request_flavor(args -> 'flavor')

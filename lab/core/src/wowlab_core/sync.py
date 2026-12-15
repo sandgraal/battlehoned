@@ -844,7 +844,7 @@ def _error_of(reply: httpsget.Reply) -> tuple[str | None, str | None]:
     """The PostgREST error code and message of a reply, each None when absent."""
     try:
         body = json.loads(reply.body.decode("utf-8"))
-    except (ValueError, UnicodeDecodeError):
+    except (ValueError, UnicodeDecodeError, RecursionError):
         return None, None
     if not isinstance(body, dict):
         return None, None
@@ -877,6 +877,9 @@ def _call(site: Site, function: str, args: Mapping[str, object], send: Send | No
             return json.loads(reply.body.decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
             raise SyncUnavailableError("the site's answer was not JSON") from None
+        except RecursionError:
+            # Nested deeper than the parser goes (M27-23 security review).
+            raise SyncUnavailableError("the site's answer was nested too deeply") from None
     code, message = _error_of(reply)
     said = f" ({message})" if message else ""
     if code in _AUTH_CODES or (code is None and reply.status in (401, 403)):

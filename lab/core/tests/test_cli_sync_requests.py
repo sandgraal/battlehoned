@@ -73,6 +73,29 @@ PLANTED = (
     "}\n"
 )
 
+# Constructed: other players, in the crew book, the tooltip records and Spy's
+# file of the opted-in account. No read may ever send them (ADR-0036).
+CREW_MATE = "Constructedcrewmate-Rizzen"
+CREW_NOTE = "constructed crew note"
+DESK_MATE = "Constructeddeskmate-Rizzen"
+SPY_FOE = "Constructedspyfoe-Rizzen"
+CREW_LUA = (
+    "WowLabDB = {\n"
+    '\t["schema"] = 4,\n'
+    "}\n"
+    "WowLabCrewDB = {\n"
+    '\t["schema"] = 4,\n'
+    '\t["players"] = {\n'
+    f'\t\t["{CREW_MATE}"] = {{ ["note"] = "{CREW_NOTE}", ["rating"] = 1 }},\n'
+    "\t},\n"
+    "}\n"
+    "WowLabDeskDB = {\n"
+    f'\t["players"] = {{ ["{DESK_MATE}"] = "2-1" }},\n'
+    "}\n"
+)
+SPY_LUA = f'SpyDB = {{\n\t["kosData"] = {{ ["{SPY_FOE}"] = true }},\n}}\n'
+CREW_VALUES = (CREW_MATE, CREW_NOTE, DESK_MATE, SPY_FOE)
+
 runner = CliRunner()
 
 
@@ -177,6 +200,9 @@ def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (accounts / ACCOUNT / "SavedVariables" / "ConstructedIds.lua").write_text(
         PLANTED, encoding="utf-8"
     )
+    saved = accounts / ACCOUNT / "SavedVariables"
+    (saved / "WowLab.lua").write_text(CREW_LUA, encoding="utf-8")
+    (saved / "Spy.lua").write_text(SPY_LUA, encoding="utf-8")
     # Constructed: another account, opted into nothing.
     other = accounts / OTHER_ACCOUNT
     shutil.copytree(accounts / ACCOUNT / CHARACTER, other / OTHER_CHARACTER)
@@ -310,6 +336,7 @@ READS: list[tuple[str, dict[str, Any]]] = [
     ("explain", {"flavor": None, "path": f"WTF/Account/{ACCOUNT}/SavedVariables/WowLab.lua"}),
     ("sv dump", {"flavor": None, "character": None, "file": "ConstructedIds", "path": None}),
     ("sv dump", {"flavor": None, "character": CHARACTER, "file": "GodMacro", "path": None}),
+    ("sv dump", {"flavor": None, "character": None, "file": "WowLab", "path": None}),
     ("cvar list", {"flavor": None, "scope": "global", "character": None}),
     ("cvar list", {"flavor": None, "scope": "account", "character": None}),
     ("binds list", {"flavor": None, "character": None}),
@@ -333,6 +360,8 @@ def snapshots(root: Path) -> None:
     assert run("snap", "create", "-m", "first", "--json").exit_code == 0
     record = root / FLAVOR / "WTF" / "Account" / ACCOUNT / "SavedVariables" / "ConstructedIds.lua"
     record.write_text(PLANTED.replace("true", "false"), encoding="utf-8")
+    crew = root / FLAVOR / "WTF" / "Account" / ACCOUNT / "SavedVariables" / "WowLab.lua"
+    crew.write_text(CREW_LUA.replace('["rating"] = 1', '["rating"] = 2'), encoding="utf-8")
     assert run("snap", "create", "-m", "second", "--json").exit_code == 0
 
 
@@ -366,6 +395,7 @@ def test_each_read_is_answered_with_no_account_identifier_no_write_and_no_networ
     text = json.dumps(sent["result"], ensure_ascii=False)
     assert redact.identifier_kinds(text) == []
     for leaked in (
+        *CREW_VALUES,
         ACCOUNT,
         OTHER_ACCOUNT,
         "Constructedother",
@@ -568,3 +598,86 @@ def test_a_file_only_another_account_has_is_never_read(site: Site, ran: list[lis
     assert sent["outcome"] == "answered"
     assert sent["result"]["kind"] == "CliError" and "values" not in sent["result"]
     assert OTHER_ACCOUNT not in json.dumps(site.calls)
+
+
+def test_constructed_deeply_nested_site_answer_is_unavailable_not_a_crash(
+    site: Site, ran: list[list[str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A reply nested deeper than the JSON reader goes is the site's failure;
+    the sync's report still comes out, with a note."""
+    nested = b"[" * 200_000 + b"]" * 200_000
+
+    def deep(request: sync.RpcRequest) -> httpsget.Reply:
+        return httpsget.Reply(200, nested)
+
+    assert run("sync", "requests", "on").exit_code == 0
+    opt_in("reports")
+    monkeypatch.setattr(sync, "urllib_send", deep)
+    token = sync.read_device()
+    loaded = sync.load_site()
+    assert token is not None and loaded is not None
+    with pytest.raises(sync.SyncUnavailableError):
+        sync.pending_requests(loaded, token)
+    done = run("sync", "--json")
+    assert done.exit_code == 0, done.stdout
+    report = json.loads(done.stdout)
+    assert any("not fetched" in n for n in report["notes"])
+    assert ran == []
+
+
+def test_an_answer_failing_midway_leaves_the_sync_whole(
+    site: Site, ran: list[list[str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The answer call failing midway (the site down) stops the requests and
+    keeps the sync's report; the rest wait."""
+    opt_in("reports")
+    run("sync", "requests", "on")
+    site.requests = [make_request("binds list", {"flavor": None, "character": None})]
+
+    def down(*a: Any, **k: Any) -> int:
+        raise sync.SyncUnavailableError("could not reach the site: constructed")
+
+    monkeypatch.setattr(sync, "answer_request", down)
+    done = run("sync", "--json")
+    assert done.exit_code == 0, done.stdout
+    report = json.loads(done.stdout)
+    assert [r["outcome"] for r in report["requests"]] == ["waiting"]
+    assert any("Read requests stopped" in n for n in report["notes"])
+
+
+def test_a_diff_of_the_two_snapshots_holds_no_crew_change(
+    site: Site, ran: list[list[str]], snapshots: None
+) -> None:
+    """The second snapshot changed a crew rating and a planted value: the
+    planted change is sent, the crew change is not."""
+    listed = json.loads(run("snap", "list", "--json").stdout)["snapshots"]
+    first, second = (s["id"] for s in listed)
+    opt_in("reports")
+    run("sync", "requests", "on")
+    sent = answer(site, "snap diff", {"a": first, "b": second})
+    assert sent["outcome"] == "answered", sent.get("reason")
+    text = json.dumps(sent["result"])
+    lua = [c["path"] for f in sent["result"]["changed"] for c in (f["lua"] or [])]
+    assert any(p.startswith("ConstructedIdsDB") for p in lua)
+    assert not any(p.startswith(("WowLabCrewDB", "WowLabDeskDB", "SpyDB")) for p in lua)
+    for value in CREW_VALUES:
+        assert value not in text
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        {"flavor": None, "character": None, "file": "WowLab.lua", "path": "WowLabCrewDB"},
+        {"flavor": None, "character": None, "file": "WowLab", "path": "WowLabDeskDB.players"},
+        {"flavor": None, "character": None, "file": "Spy", "path": None},
+    ],
+    ids=["constructed-crew-book", "constructed-desk", "constructed-spy-file"],
+)
+def test_a_read_of_other_players_is_refused_and_never_run(
+    site: Site, ran: list[list[str]], args: dict[str, Any]
+) -> None:
+    opt_in("reports")
+    run("sync", "requests", "on")
+    sent = answer(site, "sv dump", args)
+    assert (sent["outcome"], sent["reason"], sent["result"]) == ("refused", "invalid", None)
+    assert ran == []

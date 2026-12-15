@@ -347,3 +347,44 @@ def test_the_new_helpers_are_not_granted_to_anon(pg: Postgres) -> None:
     ):
         granted = pg.value(f"select has_function_privilege('anon', '{fn}', 'execute');")
         assert granted == "f", fn
+
+
+# Names whose case folding differs between Python and Postgres (constructed):
+# only A to Z are folded on both sides, so each pair is distinct to both, and
+# an ASCII pair is the same name to both.
+FOLD_PAIRS: list[tuple[str, list[str], bool]] = [
+    ("dotted-capital-i", [chr(0x130), "i" + chr(0x307)], True),
+    ("dotted-capital-i-and-i", [chr(0x130), "i"], True),
+    ("sharp-s", [chr(0xDF), "SS"], True),
+    ("kelvin-sign", [chr(0x212A), "k"], True),
+    ("ascii", ["Questie", "QUESTIE"], False),
+]
+
+
+@pytest.mark.parametrize(
+    ("names", "distinct"), [(n, d) for _, n, d in FOLD_PAIRS], ids=[i for i, _, _ in FOLD_PAIRS]
+)
+def test_constructed_case_pairs_are_judged_alike_by_wowlab(
+    names: list[str], distinct: bool
+) -> None:
+    body = {"addons": names, "all": False}
+    if distinct:
+        assert syncplan.parse_plan(_raw("addons_update", body)).kind == "addons_update"
+    else:
+        with pytest.raises(syncplan.PlanError):
+            syncplan.parse_plan(_raw("addons_update", body))
+
+
+@pytest.mark.parametrize(
+    ("names", "distinct"), [(n, d) for _, n, d in FOLD_PAIRS], ids=[i for i, _, _ in FOLD_PAIRS]
+)
+def test_constructed_case_pairs_are_judged_alike_by_the_database(
+    pg: Postgres, player: str, names: list[str], distinct: bool
+) -> None:
+    body = json.dumps({"addons": names, "all": False})
+    taken = pg.value(
+        f"select public._valid_plan('addons_update', {_q(body)}::jsonb);",
+        role="authenticated",
+        uid=player,
+    )
+    assert taken == ("t" if distinct else "f")

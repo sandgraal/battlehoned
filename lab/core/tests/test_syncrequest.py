@@ -81,6 +81,16 @@ BAD: list[tuple[str, str, dict[str, Any]]] = [
     ("sv-combat-log", "sv dump", {**SV, "file": "Logs/WoWCombatLog.txt"}),
     ("sv-newline", "sv dump", {**SV, "path": "a\nb"}),
     ("sv-account", "sv dump", {**SV, "account": "LABACCOUNTB"}),
+    # Other players never leave in a read (ADR-0036): the crew book, the
+    # tooltip records and Spy's tables, in any casing, and Spy's own file.
+    ("sv-crew-book", "sv dump", {**SV, "file": "WowLab.lua", "path": "WowLabCrewDB"}),
+    ("sv-crew-players", "sv dump", {**SV, "file": "WowLab", "path": "WowLabCrewDB.players"}),
+    ("sv-crew-case", "sv dump", {**SV, "file": "WowLab", "path": "wowlabcrewdb"}),
+    ("sv-crew-inside", "sv dump", {**SV, "file": "WowLab", "path": '_G["WowLabCrewDB"]'}),
+    ("sv-desk", "sv dump", {**SV, "file": "WowLab", "path": "WowLabDeskDB.players"}),
+    ("sv-spy-path", "sv dump", {**SV, "file": "Purist", "path": "SpyPerCharDB"}),
+    ("sv-spy-file", "sv dump", {**SV, "file": "Spy"}),
+    ("sv-spy-lua", "sv dump", {**SV, "file": "SPY.lua"}),
     ("char-plain", "binds list", {"flavor": None, "character": "Sandgraal"}),
     ("char-up", "binds list", {"flavor": None, "character": "../.."}),
     ("char-dot", "binds list", {"flavor": None, "character": "./x"}),
@@ -377,3 +387,82 @@ def test_a_result_that_is_no_report_is_failed() -> None:
     with pytest.raises(RequestError) as refused:
         syncrequest.clean_result(["x"], install_root=ROOT, accounts=[], other_accounts=set())
     assert refused.value.reason == "failed"
+
+
+def test_constructed_deeply_nested_arguments_are_refused_not_a_crash() -> None:
+    deep: Any = "x"
+    for _ in range(100_000):
+        deep = [deep]
+    with pytest.raises(RequestError) as refused:
+        syncrequest.parse_request(raw("snap show", {"id": deep}))
+    assert refused.value.reason == "invalid"
+
+
+# ─── other players ───────────────────────────────────────────────────────────
+
+CREW_ROWS = {
+    "file": "WTF/Account/LABACCOUNTA/SavedVariables/WowLab.lua",
+    "path": None,
+    "values": [
+        {"id": 0, "parent": None, "style": "variable", "name": "WowLabDB", "value": 1},
+        {"id": 1, "parent": None, "style": "variable", "name": "WowLabCrewDB", "value": 2},
+        {"id": 2, "parent": 1, "style": "name", "name": "players", "value": 3},
+        {"id": 3, "parent": 2, "style": "string", "name": None, "value": "Constructedmate"},
+        {"id": 4, "parent": None, "style": "variable", "name": "WowLabDeskDB", "value": 5},
+        {"id": 5, "parent": 4, "style": "name", "name": "note", "value": "constructed note"},
+        {"id": 6, "parent": 0, "style": "name", "name": "schema", "value": 4},
+    ],
+}
+
+
+def test_constructed_crew_rows_are_taken_out_of_a_dump() -> None:
+    clean = syncrequest.clean_result(
+        CREW_ROWS, install_root=ROOT, accounts=["LABACCOUNTA"], other_accounts=set()
+    )
+    assert [r["id"] for r in clean["values"]] == [0, 6]
+    assert "Constructedmate" not in str(clean) and "constructed note" not in str(clean)
+
+
+def test_constructed_crew_changes_are_taken_out_of_a_diff() -> None:
+    body = {
+        "changed": [
+            {
+                "path": "_forever_/WTF/Account/LABACCOUNTA/SavedVariables/WowLab.lua",
+                "lua": [
+                    {
+                        "path": "WowLabCrewDB.players.x.note",
+                        "before": "a",
+                        "after": "Constructedmate",
+                    },
+                    {"path": 'SpyDB.kosData["Constructedfoe"]', "before": None, "after": "1"},
+                    {"path": "WowLabDB.schema", "before": "3", "after": "4"},
+                ],
+            }
+        ],
+        "WowLabCrewDB": {"x": "Constructedmate"},
+    }
+    clean = syncrequest.clean_result(
+        body, install_root=ROOT, accounts=["LABACCOUNTA"], other_accounts=set()
+    )
+    assert [c["path"] for c in clean["changed"][0]["lua"]] == ["WowLabDB.schema"]
+    assert "Constructedmate" not in str(clean) and "Constructedfoe" not in str(clean)
+
+
+def test_constructed_crew_leftover_is_withheld() -> None:
+    """A crew value in a shape the strip does not know is refused whole."""
+    body = {"rows": [["WowLabCrewDB.players", "Constructedmate"]]}
+    with pytest.raises(RequestError) as refused:
+        syncrequest.clean_result(body, install_root=ROOT, accounts=[], other_accounts=set())
+    assert refused.value.reason == "withheld"
+
+
+def test_the_crew_variables_are_every_crew_table_the_lab_addon_saves() -> None:
+    toc = Path(__file__).resolve().parents[3] / "lab" / "addon" / "WowLab" / "WowLab.toc"
+    saved = [
+        name.strip()
+        for line in toc.read_text(encoding="utf-8").splitlines()
+        if line.startswith("## SavedVariables")
+        for name in line.split(":", 1)[1].split(",")
+    ]
+    assert set(saved) == {"WowLabDB", "WowLabCrewDB", "WowLabDeskDB", "WowLabCharDB"}
+    assert {"WowLabCrewDB", "WowLabDeskDB"} <= set(syncrequest.CREW_VARIABLES)

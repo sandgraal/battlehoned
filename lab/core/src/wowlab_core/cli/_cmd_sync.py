@@ -609,7 +609,11 @@ def _answer_requests(
         for r in state.characters
         if "reports" in r.scopes
     ]
-    entries = sync.pending_requests(site, token)
+    try:
+        entries = sync.pending_requests(site, token)
+    except sync.SyncError as exc:
+        # The send before it stands: its report still comes out.
+        return [], [f"Read requests were not fetched: {exc}. They wait on the site."]
     if not entries:
         return [], []
     notes: list[str] = []
@@ -654,6 +658,12 @@ def _answer_requests(
             notes.append(f"A read request was not answered: {exc}.")
             answers.append(RequestAnswer(id=request_id, command=command, outcome="waiting"))
             continue
+        except sync.SyncError as exc:
+            # The site went away or refused the token: the rest wait for the
+            # next sync, and what was answered so far is logged below.
+            notes.append(f"Read requests stopped: {exc}. The rest wait on the site.")
+            answers.append(RequestAnswer(id=request_id, command=command, outcome="waiting"))
+            break
         sent_bytes += size
         if reason is None:
             answers.append(RequestAnswer(id=request_id, command=command, outcome="answered"))
@@ -1550,9 +1560,14 @@ def _run_install_plan(
         from wowlab_core.cli._cmd_addoninstall import addons_update
 
         _installed_addons(root, flavor, list(body.addons))
+        # The plan holds no name twice once A to Z are folded; `addons
+        # update` folds every letter, so a folder is named once here.
+        named: dict[str, str] = {}
+        for name in body.addons:
+            named.setdefault(name.casefold(), name)
         _ask_before_github()
         addons_update(
-            list(body.addons) or None,
+            list(named.values()) or None,
             all_folders=body.all,
             expect=None,
             yes=False,

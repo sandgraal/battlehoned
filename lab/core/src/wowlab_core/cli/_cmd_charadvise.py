@@ -533,6 +533,8 @@ def _proposal_bytes(text: str | None, file: Path | None) -> bytes:
                 | getattr(os, "O_CLOEXEC", 0),
             )
         except OSError as exc:
+            if Path(file).is_dir():  # Windows refuses to open a folder: PermissionError
+                raise CliError(f"{file} is not a regular file") from None
             raise CliError(f"{file}: {exc.strerror or exc}") from None
         try:
             if not stat.S_ISREG(os.fstat(fd).st_mode):

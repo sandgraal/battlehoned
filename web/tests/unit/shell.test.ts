@@ -64,8 +64,11 @@ describe("names and icons", () => {
 });
 
 describe("plan kinds", () => {
-  it("has the three the database takes; another is not live", () => {
+  it("has the three the database takes, the data-folder kinds M27-10 added and the install kinds M27-18 added; another is not live", () => {
     for (const kind of ["proposal", "addons", "profile"]) expect(isLivePlanKind(kind)).toBe(true);
-    expect(isLivePlanKind("note")).toBe(false);
+    expect(isLivePlanKind("note")).toBe(true);
+    expect(isLivePlanKind("sv_merge")).toBe(true);
+    // A crew kind waits for M27-27.
+    expect(isLivePlanKind("crew_rate")).toBe(false);
   });
 });

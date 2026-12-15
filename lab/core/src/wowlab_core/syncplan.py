@@ -516,9 +516,18 @@ MAX_SV_KEY_CHARS: Final = 512
 """The longest `--key` string an `sv_merge` plan carries."""
 
 
+_ASCII_FOLD: Final = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+
+
+def _ascii_folded(text: str) -> str:
+    """`text` with A to Z lowered and nothing else changed: the migration's
+    `translate` does the same, where Python's `lower` and Postgres's differ
+    on other letters (U+0130)."""
+    return text.translate(_ASCII_FOLD)
+
+
 def _distinct_folded(names: list[str]) -> list[str]:
-    # `lower`, as the migration's check compares them.
-    if len({n.lower() for n in names}) != len(names):
+    if len({_ascii_folded(n) for n in names}) != len(names):
         raise ValueError("a name is given twice")
     return names
 
