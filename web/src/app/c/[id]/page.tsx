@@ -7,7 +7,7 @@ import { Paperdoll, TwinkGaps } from "@/components/character/Gear";
 import { Simc, Timeline, Today } from "@/components/character/Panels";
 import { ReportPanel } from "@/components/character/ReportPanel";
 import { SignedOut } from "@/components/character/SignedOut";
-import { ArtSlot } from "@/components/character/slots/Art";
+import { ArtSlot, bannerArt, loadArt } from "@/components/character/slots/Art";
 import { AssistantSlot } from "@/components/character/slots/Assistant";
 import { BnetSlot } from "@/components/character/slots/Bnet";
 import { Model3dSlot } from "@/components/character/slots/Model3d";
@@ -86,6 +86,7 @@ export default async function CharacterPage({ params }: Props) {
   const synced = (k: PageKind): string | null => (unreadable.has(k) ? null : (reports[k]?.synced_at ?? null));
   const bad = (k: PageKind): boolean => unreadable.has(k);
   const demo = isDemo();
+  const art = await loadArt();
 
   return (
     <div className="char-page" style={classStyle(gearOk ? (b?.classToken ?? null) : null)} data-testid="character-page">
@@ -101,12 +102,12 @@ export default async function CharacterPage({ params }: Props) {
       </p>
 
       {gearOk && b && buttons ? (
-        <CharacterBanner banner={b} buttons={buttons} synced={synced("char gear")} />
+        <CharacterBanner banner={b} buttons={buttons} synced={synced("char gear")} art={bannerArt(art, id)} />
       ) : (
         <ReportPanel id="banner" title="Character" kind="char gear" synced={synced("char gear")} unreadable={bad("char gear")} />
       )}
 
-      <ArtSlot characterId={id} />
+      <ArtSlot characterId={id} art={art} />
 
       <nav className="char-jump" aria-label="On this page">
         <a href="#gear">Gear</a>

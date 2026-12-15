@@ -14,12 +14,15 @@
 
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { createClient } from "@supabase/supabase-js";
 
 import { playerClient } from "./account";
 import { removePlayerArt, sweepArtOrphans, type ArtBucket } from "./artstorage";
 import { serverLog, StoreError, type Log, type PlayerStore } from "./bnetauth";
 import { supabaseConfig } from "./data";
+import type { ArtStore } from "./artroutes";
 
 type Env = Record<string, string | undefined>;
 
@@ -29,17 +32,50 @@ function ours(meta: unknown): boolean {
 
 const OPTS = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } } as const;
 
-export function playerStore(env: Env = process.env, log: Log = serverLog): PlayerStore | null {
+/** The service-role client, or null when the site is not set up for it. */
+function serviceClient(env: Env, log: Log, what: string) {
   const config = supabaseConfig(env);
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY?.trim() ?? "";
   if (!config || !serviceKey) return null;
   // The publishable key in the service key's place answers every admin call
   // with 401, after the player has already signed in at Battle.net.
   if (serviceKey.startsWith("sb_publishable_") || serviceKey === config.publishableKey) {
-    log("bnet sign-in: SUPABASE_SERVICE_ROLE_KEY holds the publishable key, not the service-role (secret) key");
+    log(`${what}: SUPABASE_SERVICE_ROLE_KEY holds the publishable key, not the service-role (secret) key`);
     return null;
   }
-  const admin = createClient(config.url, serviceKey, OPTS);
+  return { config, admin: createClient(config.url, serviceKey, OPTS) };
+}
+
+/**
+ * Writing a picture (M27-06): the one place a player-art object is created.
+ * A player has no insert policy on the bucket, so the site's server writes the
+ * already re-encoded bytes, into the folder of the id the verified session
+ * gave it. Not exercised by the unit tests (they use a stand-in `ArtStore`).
+ */
+export function artStore(env: Env = process.env, log: Log = serverLog): ArtStore | null {
+  const made = serviceClient(env, log, "player art");
+  if (!made) return null;
+  return {
+    async put(userId, bytes) {
+      const id = randomUUID();
+      const r = await made.admin.storage
+        .from("player-art")
+        .upload(`${userId}/${id}`, bytes, { contentType: "image/webp", upsert: false });
+      if (r.error) throw new Error("art put");
+      return id;
+    },
+    async remove(userId, id) {
+      // Exactly the object just written, by its full path.
+      const r = await made.admin.storage.from("player-art").remove([`${userId}/${id}`]);
+      if (r.error) throw new Error("art remove");
+    },
+  };
+}
+
+export function playerStore(env: Env = process.env, log: Log = serverLog): PlayerStore | null {
+  const made = serviceClient(env, log, "bnet sign-in");
+  if (!made) return null;
+  const { config, admin } = made;
   const bucket: ArtBucket = {
     async list(folder) {
       const r = await admin.storage.from("player-art").list(folder, { limit: 100, offset: 0 });
