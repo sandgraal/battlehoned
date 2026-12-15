@@ -2202,6 +2202,7 @@ class _Transaction:
         "_broken",
         "_cleanup_finished",
         "_created",
+        "_dry_dirs",
         "_dry_run",
         "_files_folded",
         "_flavor",
@@ -2288,6 +2289,9 @@ class _Transaction:
         # Every file path this transaction has changed (or, in a dry run,
         # plans to), case- and form-folded: no folder is made at one (M25-62).
         self._files_folded: set[str] = set()
+        # A dry run only: every folder its planned writes lie under, which a
+        # real run would find or make (M25-62: `remove_dir` sees them).
+        self._dry_dirs: set[str] = set()
         self._plan: dict[str, PlanItem] = {}
         # What the last whole restore leaves alone (M16-11); never in the plan.
         self._left_alone: tuple[str, ...] = ()
@@ -2884,6 +2888,10 @@ class _Transaction:
             self._note_plan(rel, None if current is None else _sha(current), after, data)
             self._overlay[rel] = data
             self._files_folded.add(_fold(rel))
+            if data is not None:
+                # The folders a real write would make (or finds): they stay
+                # after a later delete of the file, as on disk.
+                self._dry_dirs.update("/".join(parts[:depth]) for depth in range(1, len(parts)))
             return
         found = _look(self._place, parts, memo=self._listings)
         current = _read(found)
@@ -3007,25 +3015,34 @@ class _Transaction:
     def _plan_removal(self, rel: str, parts: Sequence[str], *, missing_ok: bool) -> None:
         """`_remove` in a dry run: the same refusals, with the files this
         transaction plans to delete and the folders it plans to remove
-        counted as gone, and the files it plans to write counted as there."""
+        counted as gone, and the files it plans to write, and the folders
+        those writes would make, counted as there (a folder a write made
+        stays after the file is deleted, as on disk)."""
         assert self._place is not None
         found = _look(self._place, parts, want_dir=True, memo=self._listings)
-        if found.st is None or rel in self._removed:
+        there = (found.st is not None or rel in self._dry_dirs) and rel not in self._removed
+        if not there:
             if missing_ok:
                 return
             raise GuardError(f"{rel}: there is no folder there to remove")
+        inside = rel + "/"
         held = [
             name
-            for name in _listed_names(found.path, rel)
+            for name in (_listed_names(found.path, rel) if found.st is not None else [])
             if not (
-                (f"{rel}/{name}" in self._overlay and self._overlay[f"{rel}/{name}"] is None)
-                or f"{rel}/{name}" in self._removed
+                (inside + name in self._overlay and self._overlay[inside + name] is None)
+                or inside + name in self._removed
             )
         ]
         held += sorted(
-            path.removeprefix(rel + "/")
+            path.removeprefix(inside)
             for path, data in self._overlay.items()
-            if data is not None and path.startswith(rel + "/")
+            if data is not None and path.startswith(inside)
+        )
+        held += sorted(
+            folder.removeprefix(inside)
+            for folder in self._dry_dirs
+            if folder.startswith(inside) and folder not in self._removed
         )
         if held:
             raise _not_empty(rel, held)
