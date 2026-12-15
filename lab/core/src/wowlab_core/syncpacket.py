@@ -51,7 +51,7 @@ import math
 import os
 import re
 import urllib.parse
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any, Final, Literal, get_args
@@ -188,6 +188,18 @@ ReportKind = Literal[
     "state plan",
     "snap list",
     "doctor",
+    "char kept",
+    "char sim-export",
+    "char advise",
+    "live recap",
+    "mcp log",
+    "snap verify",
+    "profile list",
+    "filemap gaps",
+    "install show",
+    "log practice",
+    "talents list",
+    "looks list",
 ]
 """The read commands whose `--json` report may be synced (M26-11), as the
 command is typed after `wowlab`. A closed list: anything else, every `crew`
@@ -199,11 +211,30 @@ the body's own `orphans` and `unreadable` flags must agree with the kind.
 `char pvp` reads wowlab's crew database, but no rating and no note goes up
 with it (ADR-0036; a test holds its model to that); the opponent names in its
 fights stay private to the uploader, as the whole report does.
-`addons updates` is accepted here and by the site, but `wowlab sync` does
-not send it yet: the command asks GitHub, which only the player's own run
-may do (ADR-0043), so a sync never runs it, and no run's report is kept
-for a sync to send. `char twink` is sent from the game tables already
-cached (`--cached-only`, M26-26); without them it is left out and said."""
+`addons updates` asks GitHub, which only the player's own run may do
+(ADR-0043), so a sync never runs it: it sends the report that run kept
+(`addonupdates.read_run`), dated when it ran. `char twink` is sent from the
+game tables already cached (`--cached-only`, M26-26); without them it is
+left out and said.
+
+Four kinds hold less than the command can print (M27-03), and `ReportItem`
+refuses a body that holds more:
+
+- `live recap` is the command's `--character-only` run: nothing of the crew
+  book or wowlab's crew database (ADR-0036);
+- `log practice` is its `--character` run: that character's segments, with
+  no other player among the units hit. `make_report_item` drops the oldest
+  segments until the body fits, and the body says how many
+  (`segments_cut`);
+- `mcp log` goes without any call's arguments, which can name other
+  players, and with an unknown tool's name replaced;
+- `install show` goes without `raw_build_info`, the file as base64, which
+  the redactor cannot read;
+- `char kept` holds only the characters opted into `reports`
+  (`make_report_item`'s `opted_in`; ADR-0050 decision 6), and none when it
+  is not given.
+
+`char advise`'s `file`, where the packet was written, is `<path>`."""
 
 REPORT_KINDS: Final[tuple[str, ...]] = get_args(ReportKind)
 
@@ -237,6 +268,18 @@ REPORT_MODELS: Final[Mapping[str, str]] = {
     "state plan": "wowlab_core.cli._cmd_state:StatePlanReport",
     "snap list": "wowlab_core.cli._cmd_snap:SnapListReport",
     "doctor": "wowlab_core.cli._cmd_doctor:DoctorReport",
+    "char kept": "wowlab_core.cli._cmd_char:CharKeptReport",
+    "char sim-export": "wowlab_core.cli._cmd_char:CharSimExportReport",
+    "char advise": "wowlab_core.cli._cmd_charadvise:CharAdviseReport",
+    "live recap": "wowlab_core.cli._cmd_live:LiveRecapReport",
+    "mcp log": "wowlab_core.cli._cmd_mcp:McpLogReport",
+    "snap verify": "wowlab_core.snapshot:VerifyReport",
+    "profile list": "wowlab_core.cli._cmd_profile:ProfileListReport",
+    "filemap gaps": "wowlab_core.gaps:GapReport",
+    "install show": "wowlab_core.install:Install",
+    "log practice": "wowlab_core.cli._cmd_log:PracticeReport",
+    "talents list": "wowlab_core.cli._cmd_talents:TalentsSavedReport",
+    "looks list": "wowlab_core.cli._cmd_looks:LooksSavedReport",
 }
 """Each kind's report model, as `module:Name`: the model the command's help
 names ("JSON: ..."). Imported only when a report is checked
@@ -490,6 +533,7 @@ class CharacterSnapshot(_Model):
 def _report_models() -> dict[str, type[BaseModel]]:
     # Imported here, not at the top: the CLI's modules are large, and only a
     # report needs them. Each must be the `REPORT_MODELS` entry (a test).
+    from wowlab_core import gaps, install, snapshot
     from wowlab_core.cli import (
         _cmd_addoncrashes,
         _cmd_addonruntime,
@@ -497,12 +541,18 @@ def _report_models() -> dict[str, type[BaseModel]]:
         _cmd_addonupdates,
         _cmd_binds,
         _cmd_char,
+        _cmd_charadvise,
         _cmd_charpvp,
         _cmd_charspells,
         _cmd_doctor,
+        _cmd_live,
+        _cmd_log,
+        _cmd_looks,
         _cmd_macros,
         _cmd_market,
+        _cmd_mcp,
         _cmd_practice,
+        _cmd_profile,
         _cmd_snap,
         _cmd_state,
         _cmd_sv,
@@ -539,6 +589,18 @@ def _report_models() -> dict[str, type[BaseModel]]:
         "state plan": _cmd_state.StatePlanReport,
         "snap list": _cmd_snap.SnapListReport,
         "doctor": _cmd_doctor.DoctorReport,
+        "char kept": _cmd_char.CharKeptReport,
+        "char sim-export": _cmd_char.CharSimExportReport,
+        "char advise": _cmd_charadvise.CharAdviseReport,
+        "live recap": _cmd_live.LiveRecapReport,
+        "mcp log": _cmd_mcp.McpLogReport,
+        "snap verify": snapshot.VerifyReport,
+        "profile list": _cmd_profile.ProfileListReport,
+        "filemap gaps": gaps.GapReport,
+        "install show": install.Install,
+        "log practice": _cmd_log.PracticeReport,
+        "talents list": _cmd_talents.TalentsSavedReport,
+        "looks list": _cmd_looks.LooksSavedReport,
     }
 
 
@@ -947,6 +1009,110 @@ def _first_absolute_path(
     return None
 
 
+# ─── what a kind may hold (M27-03) ────────────────────────────────────────────
+
+UNKNOWN_TOOL = "unknown"
+"""What an `mcp log` call of a tool wowlab does not have is named."""
+
+
+def _mcp_tools() -> frozenset[str]:
+    from wowlab_core import mcp
+
+    return frozenset({*(t.name for t in mcp.TOOLS), mcp.PROPOSAL_TOOL})
+
+
+def _trim_mcp_log(body: dict[str, Any]) -> dict[str, Any]:
+    """Each call without its arguments, its tool a known name."""
+    calls = body.get("calls")
+    if not isinstance(calls, list):
+        return body
+    known = _mcp_tools()
+    kept = [
+        {**c, "arguments": {}, "tool": c.get("tool") if c.get("tool") in known else UNKNOWN_TOOL}
+        for c in calls
+        if isinstance(c, dict)
+    ]
+    return {**body, "calls": kept}
+
+
+def _cut_practice(body: dict[str, Any]) -> dict[str, Any]:
+    """The oldest segments left out until the body fits `MAX_REPORT_BYTES`,
+    with how many (`segments_cut`) and a note saying so."""
+    segments = body.get("segments")
+    notes = body.get("notes")
+    size = body_bytes(body)
+    if size <= MAX_REPORT_BYTES or not isinstance(segments, list) or not isinstance(notes, list):
+        return body
+    # Room for the note and the count written below.
+    target = MAX_REPORT_BYTES - 256
+    cut = 0
+    while cut < len(segments) and size > target:
+        size -= body_bytes(segments[cut]) + 2
+        cut += 1
+    words = (
+        f"The oldest {cut} of {len(segments)} segments were left out, to fit the site's limit; "
+        "wowlab log practice on your computer lists them all."
+    )
+    return {**body, "segments": segments[cut:], "segments_cut": cut, "notes": [*notes, words]}
+
+
+def _opted_kept(body: dict[str, Any], opted_in: Collection[tuple[str, str, str]]) -> dict[str, Any]:
+    """`char kept`'s list with only the characters in `opted_in`, each
+    `(flavor, account, "<realm folder>/<character folder>")` as the sync
+    state names them, and no one character's gear or history."""
+    rows = body.get("kept")
+    kept = [
+        r
+        for r in (rows if isinstance(rows, list) else [])
+        if isinstance(r, dict)
+        and (r.get("flavor"), r.get("account"), f"{r.get('realm_folder')}/{r.get('label')}")
+        in opted_in
+    ]
+    return {**body, "kept": kept, "gear": None, "gear_absent": None, "history": None}
+
+
+def _trim(kind: str, body: dict[str, Any]) -> dict[str, Any]:
+    """`body` without what a report of `kind` never carries (`ReportKind`)."""
+    if kind == "mcp log":
+        return _trim_mcp_log(body)
+    if kind == "install show":
+        return {**body, "raw_build_info": ""}
+    if kind == "log practice":
+        return _cut_practice(body)
+    if kind == "char advise":
+        return {**body, "file": PATH}  # a place in wowlab's data folder
+    return body
+
+
+def _holds_too_much(kind: str, body: Mapping[str, Any]) -> str | None:
+    """What in a validated body of `kind` may not be synced, or None."""
+    if kind == "mcp log":
+        known = _mcp_tools() | {UNKNOWN_TOOL}
+        if any(c["arguments"] or c["tool"] not in known for c in body["calls"]):
+            return "a call's arguments or an unknown tool's name"
+    if kind == "install show" and body.get("raw_build_info"):
+        return "the .build.info file itself"
+    if kind == "log practice" and (
+        not body.get("of_character") or body.get("summary") or body.get("other")
+    ):
+        return "more than one character's segments"
+    if kind == "live recap":
+        match = body.get("match") or {}
+        session = body.get("session") or {}
+        met = [*match.get("opponents", []), *session.get("opponents", [])]
+        if (
+            body.get("crew_book") != "left_out"
+            or body.get("crew_words")
+            or match.get("book_foes")
+            or match.get("book_map")
+            or match.get("result_from") == "crew_book"
+            or session.get("matches")
+            or any(o.get("crew") is not None for o in met)
+        ):
+            return "something of the crew book"
+    return None
+
+
 class ReportItem(_Model):
     """One allowlisted command's `--json` report for one character (M26-11).
 
@@ -992,6 +1158,9 @@ class ReportItem(_Model):
             want = (self.kind == "sv list --orphans", self.kind == "sv list --unreadable")
             if (self.body.get("orphans"), self.body.get("unreadable")) != want:
                 raise ValueError(f"the body's orphans and unreadable flags are not {self.kind!r}'s")
+        held = _holds_too_much(self.kind, self.body)
+        if held is not None:
+            raise ValueError(f"a {self.kind!r} report may not hold {held}")
         return self
 
 
@@ -1003,6 +1172,7 @@ def make_report_item(
     install_root: str | os.PathLike[str],
     accounts: Sequence[str] = (),
     synced_at: datetime | None = None,
+    opted_in: Collection[tuple[str, str, str]] = (),
 ) -> ReportItem:
     """A `ReportItem` for `body`, `kind`'s parsed `--json` output of the
     install at `install_root`, with no account-level identifier and no path
@@ -1017,7 +1187,11 @@ def make_report_item(
     0. each U+0000 replaced with U+FFFD, which `jsonb` cannot store;
     2. a `PathSanitizer` for the install (its flavor folders as discovery
        finds them), with wowlab's user data and config directories and
-       every spelling of the home folder as the other roots."""
+       every spelling of the home folder as the other roots.
+
+    What `kind` never carries is taken out too (`ReportKind`): the `char
+    kept` characters outside `opted_in` before the passes, which replace the
+    account folder they are matched by, and the rest after them."""
     import platformdirs
 
     from wowlab_core import advice, doctorredact, install
@@ -1039,7 +1213,12 @@ def make_report_item(
     )
     # A U+0000 (which jsonb cannot store) becomes U+FFFD first, as the
     # client's own text may hold one; a number that is not finite is refused.
-    clean = paths.body(redact_body(_no_nul(dict(body)), replace))
+    held = dict(body)
+    if kind == "char kept":
+        held = _opted_kept(held, opted_in)
+    clean = paths.body(redact_body(_no_nul(held), replace))
+    if kind in REPORT_MODELS:
+        clean = _trim(kind, clean)
     return ReportItem.model_validate(
         {
             "kind": kind,

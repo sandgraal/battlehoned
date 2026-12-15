@@ -6116,7 +6116,7 @@ until the player turns them on.
   - reviewed by `security-reviewer`.
 
 ## [ ] M27-06 — Your own art on the site
-**Size:** M · **Depends on:** M27-02 (which adds `sharp`), M27-05 · **Python:** no
+**Size:** M · **Depends on:** M27-02 (which adds `sharp`), M27-05, M27-31 · **Python:** no
 - **What:**
   - Upload your own picture.
   - The server re-encodes it with `sharp` and strips EXIF and GPS data.
@@ -6181,9 +6181,9 @@ until the player turns them on.
 
 ## [ ] M27-11 — Live
 **Size:** S · **Depends on:** M27-02, M27-03 · **Python:** no
-- **What:** `/live` shows the latest match from `live recap` and synced matches (the existing realtime), plus what you cast in that match from `log practice`.
+- **What:** `/live` shows the latest match from `live recap` and synced matches (M27-30's poll, never a token in the browser), plus what you cast in that match from `log practice`.
 - **Owns:** `app/live/**`, `components/live/**`.
-- **Acceptance:** demo and mocked realtime; a provisional match is marked as provisional.
+- **Acceptance:** demo and mocked poll; a provisional match is marked as provisional.
 
 ## [ ] M27-12 — Practice: segments, compare, keep, goals
 **Size:** M · **Depends on:** M27-02, M27-03; the actions with M27-10 · **Python:** no
@@ -6333,6 +6333,18 @@ until the player turns them on.
 - **What:** `web/src/lib/parity.ts` maps every control in `docs/UI_PARITY.md` to a site route or a written reason. A Vitest parses `UI_PARITY.md` and fails on any row that is not mapped.
 - **Owns:** `lib/parity.ts`, `tests/unit/parity.test.ts`.
 - **Acceptance:** every row is mapped, and the leftovers match the list below.
+
+## [ ] M27-30 — Signed-in players see their own data on every page
+**Size:** M · **Depends on:** M26-09, M27-02 · **Python:** no
+- **What:** the character, addons, backups, economy and `/me` pages read the signed-in player's rows. No access token reaches the browser: plans are queued and recent recaps are polled through origin-checked or cookie-read server routes. The poll ships under ADR-0050's Proposed amendment of 2026-12-15; if the owner refuses it, signed-in live updates are turned off.
+- **Owns:** `web/src/lib/{player,myhistory}.ts`, the older report loaders, `app/api/{plans,me}/**`, `components/LiveRecaps.tsx`, `components/ApplyOnMyPc.tsx`, and the session wiring in the pages other tickets own (merged after them).
+- **Acceptance:** signed-out and other-player cases show nothing; a test shows the session cookie's value in no page; reviewed by `security-reviewer`.
+
+## [ ] M27-31 — A deleted account takes its art files with it
+**Size:** S · **Depends on:** M27-05, M26-09 · **Python:** no code, but its migration test runs the full suite
+- **What:** remove a player's `player-art` objects through the Storage API before the account is deleted, and a daily cron that removes what `art_orphans()` returns. M27-06 depends on this.
+- **Owns:** the delete and unlink paths in `web/src/lib/playerstore.ts`, `app/api/cron/purge-art/**`, `web/vercel.json`.
+- **Acceptance:** a test for each path; reviewed by `security-reviewer`. M27-05 does not tick its "removes the objects" line until this lands.
 
 ## What a website honestly cannot do
 

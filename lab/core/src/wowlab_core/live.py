@@ -647,6 +647,7 @@ class _Tally:
     last: int | None = None
     lines: int = 0
     logged: int = 0  # lines other than zone, map and header lines
+    present: bool = False  # a line names one of `owners`
 
     def see(
         self, entries: Iterable[Record | Unparsed | Skipped]
@@ -666,6 +667,9 @@ class _Tally:
         f = rec.fields
         if len(f) < 6:
             return
+        for guid in (f[0], f[4]):
+            if isinstance(guid, str) and guid.upper() in self.owners:
+                self.present = True
         for guid, name in ((f[0], f[1]), (f[4], f[5])):
             if (
                 isinstance(guid, str)
@@ -750,6 +754,7 @@ def match_recap(
     notes: list[str] | None = None,
     second_names: bool = False,
     maps: Mapping[int, int] | None = None,
+    require_owner: bool = False,
 ) -> MatchRecap | None:
     """The latest match in `logs` (oldest first, as `combatlog.find_logs`
     gives them; the newest `RECAP_LOGS` are read, within `max_bytes`) for
@@ -760,7 +765,9 @@ def match_recap(
     `second_names`: the flavor's characters have second names, so a
     player's key is `First-Second` (`worldpvp`). `maps`: the game's map
     table (`worldpvp.map_types`), so a stay is the open world as `crew
-    scan-log` judges it (M22-22); None decides by the difficulty."""
+    scan-log` judges it (M22-22); None decides by the difficulty.
+    `require_owner`: only a match whose lines name one of `owners`, so
+    another character's arena is passed over."""
     pvp = frozenset(pvp_maps)
     upper = frozenset(g.upper() for g in owners)
     chosen = list(logs)[-RECAP_LOGS:]
@@ -793,7 +800,16 @@ def match_recap(
             if looked > _MAX_STAYS:
                 return None
             newer = chosen[index + 1] if index < len(chosen) - 1 else None
-            recap = _recap(stay, owners, upper, pvp, book, newer=newer, second_names=second_names)
+            recap = _recap(
+                stay,
+                owners,
+                upper,
+                pvp,
+                book,
+                newer=newer,
+                second_names=second_names,
+                require_owner=require_owner,
+            )
             if recap is not None:
                 if worldpvp.unknown_map(stay.state, maps):
                     recap = recap.model_copy(update={"unknown_map": True})
@@ -810,6 +826,7 @@ def _recap(
     *,
     newer: Path | None,
     second_names: bool = False,
+    require_owner: bool = False,
 ) -> MatchRecap | None:
     tally = _Tally(upper)
     here = stay.state
@@ -826,6 +843,8 @@ def _recap(
             place=place,
         )
     except OSError:
+        return None
+    if require_owner and not tally.present:
         return None
     pvp_map = here.instance_id is not None and here.instance_id in maps
     if not (stay.arena or pvp_map or scan.fights):
