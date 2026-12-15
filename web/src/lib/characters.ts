@@ -152,6 +152,24 @@ export function demoCharacterIds(): string[] {
 /** The demo character the site's nav links to. */
 export const DEMO_CHARACTER = "sandgraal-rizzen";
 
+/** A demo character's report rows as `wowlab sync` sends them; null for no such character. */
+export function demoRows(id: string): unknown[] | null {
+  return demoList().find((c) => c.id === id)?.rows.map((key) => DEMO_ROWS[key]) ?? null;
+}
+
+/** The demo characters the header's picker offers: the two real saves, by level. */
+export function demoRoster(): { id: string; label: string }[] {
+  return [
+    { id: DEMO_CHARACTER, label: "30 · Sandgraal" },
+    { id: `${DEMO_CHARACTER}-13`, label: "13 · Sandgraal" },
+  ];
+}
+
+/** Whether `/c/<id>/…` can name a character: a demo one, or with a database a uuid. */
+export function isKnownRoute(id: string, env: Env = process.env): boolean {
+  return isDemo(env) ? demoCharacterIds().includes(id) : isCharacterUuid(id);
+}
+
 export function demoCharacter(id: string): CharacterResult {
   const found = demoList().find((c) => c.id === id);
   if (!found) return { kind: "not-found" };

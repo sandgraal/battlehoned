@@ -11,7 +11,7 @@ main.wrap:has(.codex) {
   --q-common: #f2f2f2;
   --q-uncommon: #1eff00;
   --q-rare: #2f8cff;
-  --q-epic: #b45cf2;
+  --q-epic: #bd6cf5;
   --q-legendary: #ff8000;
   --q-artifact: #e6cc80;
   --q-heirloom: #00ccff;
@@ -111,8 +111,8 @@ a.q-uncommon:hover, a.q-rare:hover, a.q-epic:hover, a.q-common:hover, a.q-poor:h
   margin: 0 0 14px;
   background:
     radial-gradient(900px 260px at 0% 0%, color-mix(in srgb, var(--cls) 26%, transparent), transparent 70%),
-    radial-gradient(600px 260px at 100% 100%, rgba(214, 178, 94, 0.08), transparent 70%),
-    linear-gradient(180deg, #1a1f2b, #121620);
+    radial-gradient(600px 260px at 100% 100%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--panel-2), var(--surface));
 }
 
 .char-hero::before {
@@ -191,7 +191,7 @@ a.q-uncommon:hover, a.q-rare:hover, a.q-epic:hover, a.q-common:hover, a.q-poor:h
 }
 
 .char-guild a {
-  color: #8fe48f;
+  color: var(--win);
   text-decoration: none;
 }
 
@@ -220,7 +220,7 @@ a.q-uncommon:hover, a.q-rare:hover, a.q-epic:hover, a.q-common:hover, a.q-poor:h
 .char-figures dd {
   margin: 0;
   font: 700 1.6rem/1.1 var(--serif);
-  color: #f4ecd6;
+  color: var(--text);
 }
 
 .char-hero-foot {
@@ -231,8 +231,8 @@ a.q-uncommon:hover, a.q-rare:hover, a.q-epic:hover, a.q-common:hover, a.q-poor:h
   justify-content: space-between;
   gap: 10px 16px;
   padding: 12px 24px 18px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
-  background: rgba(0, 0, 0, 0.18);
+  border-top: 1px solid var(--line);
+  background: var(--tint);
 }
 
 /* ─── site buttons ──────────────────────────────────────────────────── */
@@ -277,7 +277,7 @@ a.q-uncommon:hover, a.q-rare:hover, a.q-epic:hover, a.q-common:hover, a.q-poor:h
 .site-btn:hover {
   border-color: var(--site);
   background: color-mix(in srgb, var(--site) 14%, transparent);
-  color: #fff;
+  color: var(--text);
   transform: translateY(-1px);
 }
 
@@ -335,13 +335,13 @@ a.q-uncommon:hover, a.q-rare:hover, a.q-epic:hover, a.q-common:hover, a.q-poor:h
   height: 7px;
   border-radius: 50%;
   background: var(--win);
-  box-shadow: 0 0 6px rgba(95, 207, 128, 0.7);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--win) 70%, transparent);
 }
 
 .not-synced {
   margin-top: 12px;
   padding: 14px 16px;
-  border: 1px dashed #3a4256;
+  border: 1px dashed var(--line-strong);
   border-radius: 8px;
   background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.015) 0 10px, transparent 10px 20px);
   color: var(--muted);
@@ -363,14 +363,14 @@ a.q-uncommon:hover, a.q-rare:hover, a.q-epic:hover, a.q-common:hover, a.q-poor:h
 
 .char-jump {
   position: sticky;
-  top: 57px;
+  top: var(--header-h);
   z-index: 4;
   display: flex;
   gap: 6px;
   overflow-x: auto;
   margin: 0 0 14px;
   padding: 8px 0;
-  background: linear-gradient(180deg, rgba(13, 15, 20, 0.95), rgba(13, 15, 20, 0.8));
+  background: var(--scrim);
   backdrop-filter: blur(6px);
   scrollbar-width: none;
 }
@@ -391,7 +391,7 @@ a.q-uncommon:hover, a.q-rare:hover, a.q-epic:hover, a.q-common:hover, a.q-poor:h
 }
 
 .report-panel {
-  scroll-margin-top: 110px;
+  scroll-margin-top: calc(var(--header-h) + 53px);
 }
 
 .char-grid {
@@ -474,10 +474,10 @@ a.q-uncommon:hover, a.q-rare:hover, a.q-epic:hover, a.q-common:hover, a.q-poor:h
   align-items: center;
   justify-content: center;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
   background:
     radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--cls, var(--gold)) 16%, transparent), transparent 65%),
-    linear-gradient(180deg, #11141b, #0b0d12);
+    var(--well);
   min-height: 260px;
   padding: 16px 8px;
 }
@@ -490,12 +490,12 @@ a.q-uncommon:hover, a.q-rare:hover, a.q-epic:hover, a.q-common:hover, a.q-poor:h
   border-radius: 50%;
   border: 1px solid var(--line-gold);
   background: radial-gradient(circle, #241f14, #0e0c08);
-  box-shadow: 0 0 40px rgba(214, 178, 94, 0.12);
+  box-shadow: 0 0 40px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 .doll-sigil {
   font: 700 3.4rem/1 var(--serif);
-  color: var(--gold);
+  color: #f4c15d;
   opacity: 0.85;
 }
 
@@ -577,7 +577,7 @@ a.q-uncommon:hover, a.q-rare:hover, a.q-epic:hover, a.q-common:hover, a.q-poor:h
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #6f7686;
+  color: var(--faint);
 }
 
 .doll-item {
@@ -604,7 +604,7 @@ a.q-uncommon:hover, a.q-rare:hover, a.q-epic:hover, a.q-common:hover, a.q-poor:h
 .gap-chip {
   color: #0d0f14;
   background: linear-gradient(180deg, #ffd66e, #e8a23a);
-  box-shadow: 0 0 10px rgba(232, 162, 58, 0.35);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--provisional) 35%, transparent);
 }
 
 a.gap-chip:hover {
@@ -630,7 +630,7 @@ a.gap-chip:hover {
 
 .best-chip {
   color: var(--win);
-  border: 1px solid rgba(95, 207, 128, 0.5);
+  border: 1px solid color-mix(in srgb, var(--win) 50%, transparent);
 }
 
 @media (max-width: 640px) {
@@ -681,7 +681,7 @@ a.gap-chip:hover {
   padding: 12px 14px;
   border-radius: 8px;
   border: 1px solid var(--line-gold);
-  background: linear-gradient(180deg, rgba(214, 178, 94, 0.08), rgba(214, 178, 94, 0.02));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 8%, transparent), color-mix(in srgb, var(--accent) 2%, transparent));
 }
 
 .note-title {
@@ -697,7 +697,7 @@ a.gap-chip:hover {
   margin: 0;
   font-family: var(--serif);
   font-size: 1.02rem;
-  color: #f4ecd6;
+  color: var(--text);
 }
 
 .profs {
@@ -741,7 +741,7 @@ a.gap-chip:hover {
   height: 64px;
   border-radius: 12px;
   border: 1px solid var(--line-gold);
-  background: radial-gradient(circle, #2b2413, #14110a);
+  background: var(--well);
 }
 
 .twink-bracket-n {
@@ -767,11 +767,11 @@ a.gap-chip:hover {
 
 .twink-row {
   border-bottom: 1px solid var(--line);
-  scroll-margin-top: 110px;
+  scroll-margin-top: calc(var(--header-h) + 53px);
 }
 
 .twink-row:target {
-  background: rgba(232, 162, 58, 0.07);
+  background: color-mix(in srgb, var(--provisional) 7%, transparent);
 }
 
 .twink-row summary {
@@ -846,12 +846,12 @@ a.gap-chip:hover {
   align-items: start;
   padding: 8px 10px;
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.18);
+  background: var(--tint);
   border: 1px solid transparent;
 }
 
 .candidates li.is-worn {
-  border-color: rgba(95, 207, 128, 0.35);
+  border-color: color-mix(in srgb, var(--win) 35%, transparent);
 }
 
 .candidates p {
@@ -859,7 +859,7 @@ a.gap-chip:hover {
 }
 
 .cand-stats {
-  color: #b9e5b0;
+  color: var(--win);
 }
 
 .cand-score {
@@ -908,7 +908,7 @@ a.gap-chip:hover {
   padding: 12px;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: linear-gradient(180deg, #121620, #0c0f15);
+  background: var(--well);
 }
 
 .talent-tree figcaption {
@@ -917,7 +917,7 @@ a.gap-chip:hover {
   align-items: center;
   margin-bottom: 10px;
   font-family: var(--serif);
-  color: #f4ecd6;
+  color: var(--text);
 }
 
 .talent-tree-spent {
@@ -958,23 +958,23 @@ a.gap-chip:hover {
   width: 42px;
   height: 42px;
   border-radius: 8px;
-  border: 2px solid #343a47;
-  background: radial-gradient(circle at 50% 35%, #232836, #0c0e13);
+  border: 2px solid var(--line-strong);
+  background: var(--panel-2);
   font: 700 0.85rem/1 var(--serif);
-  color: #69707f;
+  color: var(--faint);
 }
 
 .talent-some .talent-mark {
-  border-color: #3ecf5c;
-  color: #d6f5d9;
+  border-color: var(--win);
+  color: var(--win);
   box-shadow: 0 0 10px rgba(62, 207, 92, 0.3);
 }
 
 .talent-max .talent-mark {
   border-color: var(--gold);
   color: var(--gold-2);
-  background: radial-gradient(circle at 50% 35%, #3a3016, #14110a);
-  box-shadow: 0 0 12px rgba(214, 178, 94, 0.4);
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel-2));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
 .talent-rank {
@@ -983,15 +983,15 @@ a.gap-chip:hover {
   right: 4px;
   padding: 0 4px;
   border-radius: 4px;
-  background: #0b0d12;
-  border: 1px solid #343a47;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
   font: 700 0.62rem/1.4 var(--sans);
   color: var(--muted);
 }
 
 .talent-some .talent-rank {
-  color: #8ee89c;
-  border-color: #2b7a3a;
+  color: var(--win);
+  border-color: var(--win);
 }
 
 .talent-max .talent-rank {
@@ -1013,7 +1013,7 @@ a.gap-chip:hover {
 }
 
 .talent-none .talent-name {
-  color: #5b6170;
+  color: var(--faint);
 }
 
 .talent-some .talent-name,
@@ -1043,7 +1043,7 @@ a.gap-chip:hover {
   padding: 8px 10px;
   border-radius: 6px;
   border: 1px solid var(--line);
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--well);
   color: var(--gold-2);
   font-size: 0.82rem;
 }
@@ -1060,7 +1060,7 @@ a.gap-chip:hover {
   border-radius: 999px;
   padding: 3px;
   margin-bottom: 8px;
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--tint);
 }
 
 .seg-btn {
@@ -1074,7 +1074,7 @@ a.gap-chip:hover {
 }
 
 .seg-btn[aria-pressed="true"] {
-  background: linear-gradient(180deg, #3a3018, #241e10);
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel-2));
   color: var(--gold-2);
   box-shadow: inset 0 0 0 1px var(--line-gold);
 }
@@ -1114,7 +1114,7 @@ a.gap-chip:hover {
 }
 
 .spell-nokey {
-  border-color: rgba(224, 98, 90, 0.35);
+  border-color: color-mix(in srgb, var(--loss) 35%, transparent);
 }
 
 .spell-passive {
@@ -1130,7 +1130,7 @@ a.gap-chip:hover {
 }
 
 .spell-name a {
-  color: #ffd98a;
+  color: var(--gold-2);
   text-decoration: none;
 }
 
@@ -1151,7 +1151,7 @@ a.gap-chip:hover {
 }
 
 .warn {
-  color: #f0a39d;
+  color: var(--loss);
 }
 
 .kbd {
@@ -1159,12 +1159,12 @@ a.gap-chip:hover {
   min-width: 22px;
   padding: 1px 6px;
   border-radius: 5px;
-  border: 1px solid #4a5163;
+  border: 1px solid var(--line-strong);
   border-bottom-width: 2px;
-  background: #1b202b;
+  background: var(--panel-2);
   font: 700 0.72rem/1.5 var(--mono);
   text-align: center;
-  color: #e8e4d8;
+  color: var(--text);
 }
 
 /* ─── the timeline ──────────────────────────────────────────────────── */
@@ -1187,7 +1187,7 @@ a.gap-chip:hover {
 
 .tl-v {
   font: 700 1.7rem/1.1 var(--serif);
-  color: #a6e3ff;
+  color: var(--link);
 }
 
 .tl-v-ilvl {
@@ -1213,9 +1213,9 @@ a.gap-chip:hover {
   stroke-linecap: round;
 }
 
-.tl-level { stroke: #6cc8f5; }
+.tl-level { stroke: var(--link); }
 .tl-ilvl { stroke: var(--gold); stroke-dasharray: 5 4; }
-.tl-level-dot { fill: #6cc8f5; }
+.tl-level-dot { fill: var(--link); }
 .tl-ilvl-dot { fill: var(--gold); }
 
 .tl-legend {
@@ -1235,7 +1235,7 @@ a.gap-chip:hover {
   border-radius: 2px;
 }
 
-.key-level::before { background: #6cc8f5; }
+.key-level::before { background: var(--link); }
 .key-ilvl::before { background: var(--gold); }
 
 .tl-list {
@@ -1300,11 +1300,11 @@ a.gap-chip:hover {
   height: 22px;
   border-radius: 6px;
   border: 1px solid var(--line);
-  background: #161a23;
+  background: var(--panel-2);
 }
 
-.tl-profession .tl-glyph { border-color: #6cc8f5; }
-.tl-talents .tl-glyph { border-color: #3ecf5c; }
+.tl-profession .tl-glyph { border-color: var(--link); }
+.tl-talents .tl-glyph { border-color: var(--win); }
 .tl-spec .tl-glyph { border-color: var(--gold); }
 
 /* ─── SimulationCraft ───────────────────────────────────────────────── */
@@ -1329,8 +1329,8 @@ a.gap-chip:hover {
   padding: 12px 14px;
   border-radius: 8px;
   border: 1px solid var(--line);
-  background: #0a0c10;
-  color: #cfd6e4;
+  background: var(--well);
+  color: var(--text);
   font: 0.8rem/1.5 var(--mono);
   white-space: pre;
 }
@@ -1483,7 +1483,8 @@ a.gap-chip:hover {
 .codex .q-epic { color: #6a1fa5; }
 .codex .q-legendary { color: #b35400; }
 .codex .q-poor { color: #6b6b6b; }
-.codex .muted { color: #7a6a4a; }
+.codex .muted { color: #6b5a3a; }
+.codex-book a { color: #5c4a2a; }
 
 .codex-list {
   margin: 0;
@@ -1602,5 +1603,24 @@ a.gap-chip:hover {
 /* The sticky site header and jump bar cover the top of the page: anything
    scrolled into view (a #anchor, a focused control) lands below them. */
 html:has(.char-page) {
-  scroll-padding-top: 124px;
+  scroll-padding-top: calc(var(--header-h) + 67px);
+}
+
+/* Light: the game's quality and class colours, darkened to stay readable. */
+@media (prefers-color-scheme: light) {
+  .char-page,
+  .codex {
+    --q-poor: #5f5f5f;
+    --q-common: #1a1f27;
+    --q-uncommon: #0f660a;
+    --q-rare: #0a4fb0;
+    --q-epic: #6a1fa5;
+    --q-legendary: #954700;
+    --q-artifact: #6f5700;
+    --q-heirloom: #006078;
+  }
+
+  .char-class {
+    color: color-mix(in srgb, var(--cls) 42%, #000);
+  }
 }

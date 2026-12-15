@@ -4,10 +4,12 @@ import type { ReactNode } from "react";
 
 import { DemoBanner } from "@/components/DemoBanner";
 import { SiteFooter } from "@/components/SiteFooter";
-import { DEMO_CHARACTER } from "@/lib/characters";
+import { SectionTabs, ShellProvider, SiteNav } from "@/components/SiteNav";
+import { demoRoster } from "@/lib/characters";
 import { dataSource } from "@/lib/data";
 import { SITE_NAME } from "@/lib/site";
 
+import "./fonts.css";
 import "./globals.css";
 
 // Quiet launch: no page is indexed or followed, whatever it sets for itself.
@@ -27,42 +29,46 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0d0f14",
-  colorScheme: "dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0d1015" },
+    { media: "(prefers-color-scheme: light)", color: "#fbfaf6" },
+  ],
+  colorScheme: "dark light",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   const demo = dataSource().mode === "demo";
+  const shell = demo ? { signedIn: false, characters: demoRoster() } : null;
   return (
     <html lang="en">
       <body>
-        <a className="skip" href="#main">
-          Skip to content
-        </a>
-        <header className="site-header">
-          <div className="wrap header-row">
-            <Link href="/" className="brand">
-              <span className="brand-mark" aria-hidden="true">
-                ⚔
-              </span>
-              {SITE_NAME}
-            </Link>
-            <nav aria-label="Site">
-              <Link href="/me">My matches</Link>
-              <Link href="/lookup">Lookup</Link>
-              {demo ? <Link href={`/c/${DEMO_CHARACTER}`}>Character</Link> : null}
-              <Link href="/addons">Addons</Link>
-              {demo ? <Link href="/economy">Economy</Link> : null}
-              {demo ? <Link href="/backups">Backups</Link> : null}
-              <Link href="/privacy">Privacy</Link>
-            </nav>
+        <ShellProvider demo={shell}>
+          <a className="skip" href="#main">
+            Skip to content
+          </a>
+          {/* The owner's own picture, behind the page (public/art/README.md). */}
+          <div className="art-ground" aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a fixed backdrop, one file as made */}
+            <img src="/art/dragon-keep.webp" alt="" decoding="async" fetchPriority="low" />
           </div>
-        </header>
-        {demo ? <DemoBanner /> : null}
-        <main id="main" className="wrap">
-          {children}
-        </main>
-        <SiteFooter />
+          <header className="site-header">
+            <div className="wrap header-row">
+              <Link href="/" className="brand">
+                <svg className="mark" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
+                  <path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" />
+                </svg>
+                {SITE_NAME}
+              </Link>
+              <SiteNav />
+            </div>
+          </header>
+          {demo ? <DemoBanner /> : null}
+          <main id="main" className="wrap">
+            <SectionTabs />
+            {children}
+          </main>
+          <SiteFooter />
+        </ShellProvider>
       </body>
     </html>
   );

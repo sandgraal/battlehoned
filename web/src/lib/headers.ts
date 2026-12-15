@@ -9,7 +9,9 @@
  *   allow 'unsafe-inline' (Next's inline bootstrap); everything else is this
  *   origin only, plus Supabase for the browser's own reads and Realtime, and
  *   Wowhead's icon host for item and spell icons (images only; M26-12), and
- *   Blizzard's render host for a looked-up character's portrait (M26-10).
+ *   Blizzard's render host for a looked-up character's portrait (M26-10);
+ *   `blob:` for a 3D model the player opens from their own files, and
+ *   Supabase storage for their own pictures (M27-02).
  *   Development adds 'unsafe-eval', which Next's dev server needs.
  */
 
@@ -18,9 +20,9 @@ export function contentSecurityPolicy(dev: boolean): string {
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: https://wow.zamimg.com https://render.worldofwarcraft.com",
+    "img-src 'self' data: blob: https://wow.zamimg.com https://render.worldofwarcraft.com https://*.supabase.co",
     "font-src 'self'",
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+    "connect-src 'self' blob: https://*.supabase.co wss://*.supabase.co",
     "frame-ancestors 'none'",
     "base-uri 'none'",
     "form-action 'self'",
@@ -45,10 +47,25 @@ export function securityHeaders(dev: boolean): { key: string; value: string }[] 
 }
 
 /**
- * The player's private pages. `/me` will carry the signed-in player's session
- * (M26-09), so a shared cache must never keep it: `private, no-store`.
+ * The pages that read, or will read, the signed-in player's session: a shared
+ * cache must never keep them (`private, no-store`).
  */
-export const PRIVATE_PATHS = ["/me", "/me/:path*"] as const;
+export const PRIVATE_PATHS = [
+  "/me",
+  "/me/:path*",
+  "/characters",
+  "/c/:path*",
+  "/addons",
+  "/addons/:path*",
+  "/backups",
+  "/economy",
+  "/live",
+  "/sync",
+  "/explorer",
+  "/crew",
+  "/lookup/items",
+  "/api/shell",
+] as const;
 
 export function privateHeaders(): { key: string; value: string }[] {
   return [{ key: "Cache-Control", value: "private, no-store" }];

@@ -48,7 +48,7 @@ test("the character page draws every panel from its synced report", async ({ pag
   const problems = watch(page);
   const res = await page.goto(FULL);
   expect(res?.status()).toBe(200);
-  expect(res?.headers()["content-security-policy"]).toContain("img-src 'self' data: https://wow.zamimg.com");
+  expect(res?.headers()["content-security-policy"]).toContain("img-src 'self' data: blob: https://wow.zamimg.com");
   expect(res?.headers()["x-robots-tag"]).toContain("noindex");
   await page.waitForLoadState("networkidle");
 

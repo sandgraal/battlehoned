@@ -1,7 +1,7 @@
 /* The addons page (M26-14). The site's tokens are in app/globals.css. */
 
 .section {
-  scroll-margin-top: 72px;
+  scroll-margin-top: calc(var(--header-h) + 15px);
 }
 
 .intro {
@@ -30,7 +30,7 @@
   font-size: 0.85rem;
   color: var(--gold-2);
   border: 1px solid var(--line-gold);
-  background: rgba(214, 178, 94, 0.08);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
   padding: 2px 9px;
   border-radius: 6px;
 }
@@ -41,7 +41,7 @@
   border: 1px solid var(--line-gold);
   border-left: 3px solid var(--gold);
   border-radius: 0 var(--radius) var(--radius) 0;
-  background: rgba(214, 178, 94, 0.06);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
   font-size: 0.92rem;
 }
 
@@ -138,50 +138,50 @@
 
 .chipOk {
   color: var(--win);
-  border-color: rgba(95, 207, 128, 0.5);
-  background: rgba(95, 207, 128, 0.08);
+  border-color: color-mix(in srgb, var(--win) 50%, transparent);
+  background: color-mix(in srgb, var(--win) 8%, transparent);
 }
 
 .chipError {
   color: var(--loss);
-  border-color: rgba(224, 98, 90, 0.6);
-  background: rgba(224, 98, 90, 0.1);
+  border-color: color-mix(in srgb, var(--loss) 60%, transparent);
+  background: color-mix(in srgb, var(--loss) 10%, transparent);
 }
 
 .chipNeeds {
-  color: #f08a7e;
-  border-color: rgba(224, 98, 90, 0.45);
-  background: rgba(224, 98, 90, 0.07);
+  color: var(--loss);
+  border-color: color-mix(in srgb, var(--loss) 45%, transparent);
+  background: color-mix(in srgb, var(--loss) 7%, transparent);
 }
 
 .chipLate {
   color: var(--provisional);
-  border-color: rgba(232, 162, 58, 0.55);
-  background: rgba(232, 162, 58, 0.09);
+  border-color: color-mix(in srgb, var(--provisional) 55%, transparent);
+  background: color-mix(in srgb, var(--provisional) 9%, transparent);
 }
 
 .chipUnchecked {
   color: var(--draw);
-  border-color: rgba(184, 184, 184, 0.4);
-  background: rgba(184, 184, 184, 0.06);
+  border-color: color-mix(in srgb, var(--draw) 40%, transparent);
+  background: color-mix(in srgb, var(--draw) 6%, transparent);
 }
 
 .chipFlagged {
-  color: #b9a8ff;
-  border-color: rgba(160, 140, 255, 0.45);
-  background: rgba(160, 140, 255, 0.08);
+  color: var(--void);
+  border-color: color-mix(in srgb, var(--void) 45%, transparent);
+  background: color-mix(in srgb, var(--void) 8%, transparent);
 }
 
 .chipClean {
-  color: #8fc9d8;
-  border-color: rgba(120, 190, 210, 0.4);
-  background: rgba(120, 190, 210, 0.06);
+  color: var(--astral);
+  border-color: color-mix(in srgb, var(--astral) 40%, transparent);
+  background: color-mix(in srgb, var(--astral) 6%, transparent);
 }
 
 .chipUpdate {
-  color: #0d0f14;
+  color: var(--on-accent);
   border-color: var(--gold);
-  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  background: var(--accent-fill);
 }
 
 .flags {
@@ -233,7 +233,7 @@
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.18);
+  background: var(--tint);
 }
 
 .toolbar[open] summary {
@@ -271,7 +271,7 @@
   gap: 0;
   border: 1px solid var(--line);
   border-radius: 7px;
-  background: #0a0c10;
+  background: var(--well);
   overflow: hidden;
   max-width: 100%;
 }
@@ -282,7 +282,7 @@
   padding: 7px 10px;
   font-family: var(--mono);
   font-size: 0.8rem;
-  color: #e9dfc2;
+  color: var(--text);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -311,7 +311,7 @@
 }
 
 .cmdRefused {
-  border-color: rgba(224, 98, 90, 0.6);
+  border-color: color-mix(in srgb, var(--loss) 60%, transparent);
 }
 
 .cmdRefusedBox {
@@ -326,7 +326,7 @@
 
 .copy:hover,
 .copy:focus-visible {
-  background: rgba(214, 178, 94, 0.15);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
 }
 
 .copySaid {
@@ -369,7 +369,7 @@
   border-radius: 8px;
   padding: 12px 14px;
   margin: 0 0 12px;
-  background: rgba(0, 0, 0, 0.16);
+  background: var(--tint);
 }
 
 .issueHead {
@@ -393,7 +393,7 @@
 .meaning {
   margin: 0 0 10px;
   font-size: 0.88rem;
-  color: #cfc9b8;
+  color: var(--muted);
 }
 
 .meaningTag {
@@ -439,7 +439,7 @@
 
 .updateAvailable {
   border-color: var(--line-gold) !important;
-  background: rgba(214, 178, 94, 0.06);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 
 .updateTop {
@@ -452,7 +452,7 @@
 .updateWords {
   margin: 4px 0 0;
   font-size: 0.88rem;
-  color: #cfc9b8;
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 
@@ -491,8 +491,8 @@
   gap: 2px;
   margin: 6px 0 0;
   padding: 8px 10px;
-  border-left: 2px solid rgba(224, 98, 90, 0.5);
-  background: rgba(0, 0, 0, 0.18);
+  border-left: 2px solid color-mix(in srgb, var(--loss) 50%, transparent);
+  background: var(--tint);
   border-radius: 0 6px 6px 0;
   overflow-wrap: anywhere;
 }
@@ -509,7 +509,7 @@
 .stack {
   margin: 6px 0 0;
   padding: 8px;
-  background: #0a0c10;
+  background: var(--well);
   border-radius: 6px;
   font: 0.75rem/1.45 var(--mono);
   white-space: pre-wrap;
@@ -562,7 +562,7 @@
     border-radius: 9px;
     margin: 0 0 10px;
     padding: 6px 10px;
-    background: rgba(0, 0, 0, 0.18);
+    background: var(--tint);
   }
 
   .table td,

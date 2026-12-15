@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { classStyle } from "@/components/character/Banner";
 import { SignedOut } from "@/components/character/SignedOut";
+import { CopyFromSlot } from "@/components/keybinds/slots/CopyFrom";
 import { Workbench } from "@/components/keybinds/Workbench";
 import { attempt, banner } from "@/lib/character";
 import { getCharacter, getKeySources, isDemo } from "@/lib/characters";
@@ -113,6 +114,7 @@ export default async function KeybindsPage({ params }: Props) {
         sheetHref={`/c/${id}/keybinds/sheet`}
         planSetup={planSetup()}
       />
+      <CopyFromSlot characterId={id} />
     </div>
   );
 }

@@ -20,7 +20,7 @@ const CLASS_HEX: Record<string, string> = {
 
 /** The class colour as a CSS custom property, or the site's gold. */
 export function classStyle(token: string | null): React.CSSProperties {
-  return { ["--cls" as string]: (token && CLASS_HEX[token]) ?? "#d6b25e" };
+  return { ["--cls" as string]: (token && CLASS_HEX[token]) ?? "#f4c15d" };
 }
 
 export function SiteButtons({ buttons }: { buttons: SiteButton[] }) {
