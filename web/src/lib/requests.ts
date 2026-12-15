@@ -255,7 +255,8 @@ export const OPT_IN_WORDS =
 export const WAITING_WORDS = "Waiting for your PC. Run wowlab sync on your computer to answer it.";
 
 export const REASON_WORDS: Record<RequestReason | "other", string> = {
-  not_opted_in: "Your PC has read requests turned off. Run wowlab sync requests on there, then ask again.",
+  not_opted_in:
+    "No character in that game version (or on that PC) is opted into reports. Opt one in there with wowlab sync scopes --character NAME --on reports, or pick another game version, then ask again.",
   invalid:
     "Your PC did not accept the request. If characters of more than one game version are opted in there, it needs to know which: pick the game version and ask again.",
   failed: "The command failed on your PC.",

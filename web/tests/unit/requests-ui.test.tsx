@@ -6,7 +6,7 @@ import { FlavorSelect } from "@/components/requests/FlavorSelect";
 import { RequestState } from "@/components/requests/RequestState";
 import { flavorChoice, flavorFolders } from "@/lib/flavorchoice";
 import { GAMEDATA_CREDIT, itemSearchView } from "@/lib/gamedata";
-import { pollRequest, requestProblem, shareRequestProblem, type ReadRequest } from "@/lib/requests";
+import { pollRequest, REASON_WORDS, requestProblem, shareRequestProblem, type ReadRequest } from "@/lib/requests";
 import { handleQueueRequest } from "@/lib/requestRoutes";
 
 import itemSearch from "../../fixtures/blizzard/item-search.json";
@@ -143,6 +143,17 @@ describe("the game version choice", () => {
     const html = renderToStaticMarkup(<FlavorSelect flavors={["_a_", "_b_"]} value="" onChange={none} />);
     expect(html).toContain("Let my PC choose");
     expect(html).toContain('value="_b_"');
+  });
+
+  it("says no character is opted in for not_opted_in, and never tells the player to turn read requests on", () => {
+    const html = renderToStaticMarkup(
+      <RequestState progress={{ phase: "done", view: { status: "refused", reason: "not_opted_in" } }} />,
+    );
+    expect(html).toContain("opted into reports");
+    expect(html).toContain("wowlab sync scopes --character NAME --on reports");
+    expect(html).not.toContain("requests on");
+    expect(html).not.toContain("turned off");
+    expect(REASON_WORDS.not_opted_in).not.toMatch(/read requests/i);
   });
 
   it("says a refused request needs a version, in plain words", () => {
