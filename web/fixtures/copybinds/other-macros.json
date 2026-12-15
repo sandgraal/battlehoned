@@ -1,0 +1,181 @@
+{
+  "type": "report",
+  "kind": "char macros",
+  "character": {
+    "name": "Constructed",
+    "realm": "Example",
+    "region": "us"
+  },
+  "schema_version": "2f3dfdacad738b9d",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "flavor_folder": "_forever_",
+    "account": "<ACCOUNT>",
+    "character": "1/Constructed-Example",
+    "chosen_by": "--character",
+    "files": [
+      {
+        "scope": "account",
+        "path": "WTF/Account/<ACCOUNT>/macros-cache.txt",
+        "mtime_ns": 1797228189545990116,
+        "macros": 0,
+        "unknown_lines": 0
+      },
+      {
+        "scope": "character",
+        "path": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "mtime_ns": 1797228189543764050,
+        "macros": 29,
+        "unknown_lines": 0
+      }
+    ],
+    "bindings_files": [
+      {
+        "scope": "account",
+        "path": "WTF/Account/<ACCOUNT>/bindings-cache.wtf",
+        "mtime_ns": 1797228189545133565,
+        "bind_lines": 0,
+        "unknown_lines": 0,
+        "note": "(account bindings; a character with character-specific key bindings on uses its own file instead [verify]. The server can replace this file at login when binding sync is on; see wowlab doctor)"
+      },
+      {
+        "scope": "character",
+        "path": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/bindings-cache.wtf",
+        "mtime_ns": 1797228189540464139,
+        "bind_lines": 8,
+        "unknown_lines": 0,
+        "note": "(the server can replace this file at login when binding sync is on; see wowlab doctor)"
+      }
+    ],
+    "record_file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
+    "record_mtime_ns": 1797228189540090051,
+    "record_schema": 4,
+    "record_error": null,
+    "macros": [
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 2,
+        "line": 5,
+        "id": "0100000000000002",
+        "name": " ",
+        "icon": "134400",
+        "body_lines": [
+          "#showtooltip Corruption",
+          "/cast [@mouseover,harm,nodead][harm,nodead] Corruption"
+        ],
+        "complete": true,
+        "bytes": 78,
+        "characters": 78,
+        "placement": {
+          "status": "none",
+          "candidate_index": 122,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 122, which the candidate numbering [verify] gives character macro 2; under another numbering it may be on one"
+        },
+        "findings": [],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 2,
+        "line": 5,
+        "id": "0100000000000002",
+        "name": "Fear focus",
+        "icon": "134400",
+        "body_lines": [
+          "#showtooltip Fear",
+          "/cast [@focus,harm,nodead][] Fear"
+        ],
+        "complete": true,
+        "bytes": 51,
+        "characters": 51,
+        "placement": {
+          "status": "none",
+          "candidate_index": 122,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 122, which the candidate numbering [verify] gives character macro 2; under another numbering it may be on one"
+        },
+        "findings": [],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "character",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 3,
+        "line": 5,
+        "id": "0100000000000003",
+        "name": "Cut off",
+        "icon": "134400",
+        "body_lines": [
+          "/cast Shadow Bolt"
+        ],
+        "complete": false,
+        "bytes": 17,
+        "characters": 17,
+        "placement": {
+          "status": "none",
+          "candidate_index": 122,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 122, which the candidate numbering [verify] gives character macro 2; under another numbering it may be on one"
+        },
+        "findings": [],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      },
+      {
+        "scope": "account",
+        "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
+        "position": 4,
+        "line": 5,
+        "id": "0100000000000004",
+        "name": "Shared",
+        "icon": "134400",
+        "body_lines": [
+          "/dance"
+        ],
+        "complete": true,
+        "bytes": 6,
+        "characters": 6,
+        "placement": {
+          "status": "none",
+          "candidate_index": 122,
+          "slots": [],
+          "keys": [],
+          "reason": "no macro slot with no subtype on the action bars (slots 1 to 180) holds index 122, which the candidate numbering [verify] gives character macro 2; under another numbering it may be on one"
+        },
+        "findings": [],
+        "cannot_judge": [],
+        "on_no_bar": false,
+        "shared_on_no_bar": false
+      }
+    ],
+    "cannot_judge": [
+      {
+        "rule": "not-on-action-bar",
+        "macro": null,
+        "name": null,
+        "line": null,
+        "reason": "the record has 3 macro slot(s) on 1/Sandgraal-Rizzen's action bars (slots 1 to 180), and how a slot's macro index maps to the ids in macros-cache.txt is [verify]; at least 26 of the 29 macros are on none of 1/Sandgraal-Rizzen's action bars"
+      }
+    ],
+    "keys_incomplete": null,
+    "notes": [
+      "An action slot holding a macro keeps an id only, never the macro's name or body. With no subtype the id is taken to be the macro index [verify], and which macro of macros-cache.txt an index names is not known [verify]. The candidate numbering gives account macros 1 to 120 and character macros from 121: the offset of 120 is Retail's, from memory [verify]; counting the records in each file's order is this tool's assumption [verify]. Every slot given here is a candidate only. If macros-cache.txt is older than the record, positions in it, and so every candidate here, may be off.",
+      "A key reaches an action slot through the default UI's action buttons: button n of the bar showing page p is slot (p - 1) x 12 + n [verify]. The main bar is read at page 1 only, the page shown with no form, stance or stealth active; the pages shown by paging, a form, stance or stealth, or a possess, override or vehicle bar [verify], the pet and stance bars and an addon's buttons are not followed.",
+      "The bindings files are what the client last wrote; the record is what GetBindingKey returned at the lab-addon's last save. Neither is taken as the truth: each row names the sources that have that key on that command, and says where they disagree.",
+      "Length: counted in characters and UTF-8 bytes of the body lines joined by LF, with no final line break; over 255 characters is a finding, over 255 bytes only is cannot judge; the client's limit is 255, and whether it counts characters or bytes is [verify].",
+      "macros-cache.txt is what the client last wrote; the server can replace it at login when macro sync is on. In a real capture (docs/LAB_FORMATS.md, 2026-10-16) a macro made in a finished session was missing from it (whether the client rewrites it at logout is [verify]), so a macro may be missing here, or still listed after you deleted it.",
+      "The spellbook and action bars are the lab-addon's record as of its last save (logout or /reload), not the session in progress. It reads the player's spellbook only, so an item, a pet, mount or toy spell after /cast reads as not in the spellbook."
+    ]
+  }
+}
