@@ -162,5 +162,5 @@ def companion_run(
         say=_note,
         open_site=lambda: _visit(f"https://{site.host}"),
     )
-    _note(f"Watching the combat logs; sending to {site.host}. Control-C stops it.")
+    _note("Watching the combat logs; sending to {}. Control-C stops it.", site.host)
     loop.run()
