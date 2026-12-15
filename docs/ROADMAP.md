@@ -179,7 +179,7 @@ These are not ticketed. They come from ADR-0050's 90-day plan, `docs/handoffs/M2
 1. **Decided 2026-12-14 ("Do as recommended"):** the old `wowlab ui` tickets.
    - **Closed, not built:**
      - M25-57: map art comes from game assets, which ADR-0050 drops;
-     - M22-17: simc is dropped;
+     - M22-17: simc is dropped (a later amendment keeps simc on your PC and links the site to WoWSims);
      - M25-56 and M25-68: they belong to the frozen UI.
    - **Re-targeted to the site:**
      - M22-13 becomes the site's coach (section 3C);
