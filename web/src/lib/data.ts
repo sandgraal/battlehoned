@@ -2,6 +2,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 import demoMatches from "../../fixtures/matches.json";
 import { buildHistory, type History } from "./history";
+import { readMyHistory, type HistoryClient } from "./myhistory";
+import type { PlayerDeps } from "./player";
 import { toPublicRecap } from "./privacy";
 import type { MatchSummary, PublicRecap } from "./types";
 import { parseMatchSummary, publicRecapFromRow } from "./validate";
@@ -24,16 +26,24 @@ import { parseMatchSummary, publicRecapFromRow } from "./validate";
 export type DataMode = "demo" | "supabase";
 
 export type HistoryResult =
-  | { kind: "ok"; history: History }
-  /** Supabase is configured but nobody is signed in (sign-in is M26-09). */
+  | {
+      kind: "ok";
+      history: History;
+      /** Each match's `/r/` id by match id; the demo's recap ids are its match ids. */
+      shareIds?: Record<string, string>;
+    }
+  /** Supabase is configured but nobody is signed in. */
   | { kind: "signed-out" };
 
 export interface DataSource {
   readonly mode: DataMode;
   /** The public view of one recap, or null when there is none. */
   getPublicRecap(id: string): Promise<PublicRecap | null>;
-  /** The signed-in player's own history. Private: it holds opponent names. */
-  getHistory(): Promise<HistoryResult>;
+  /**
+   * The signed-in player's own history. Private: it holds opponent names.
+   * With `characterId`, that character's matches alone (the demo's are one set).
+   */
+  getHistory(characterId?: string): Promise<HistoryResult>;
 }
 
 export interface SupabaseConfig {
@@ -115,6 +125,7 @@ export function supabaseSource(
   client: SupabaseClient<Database> = createClient<Database>(config.url, config.publishableKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   }),
+  player: PlayerDeps<HistoryClient> = {},
 ): DataSource {
   return {
     mode: "supabase",
@@ -134,11 +145,10 @@ export function supabaseSource(
       // is dropped here as well (ADR-0050 decision 7).
       return publicRecapFromRow(first);
     },
-    getHistory() {
-      // Sign-in (M26-09) sets the `wl_access` cookie, but this source does not
-      // read it: history for a signed-in player is a later ticket. Nothing private is
-      // read without a session.
-      return Promise.resolve({ kind: "signed-out" });
+    getHistory(characterId) {
+      // Read under the player's own session, never this source's anonymous
+      // client: nothing private is read without one.
+      return readMyHistory(config, characterId, player);
     },
   };
 }

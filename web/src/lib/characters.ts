@@ -7,9 +7,8 @@
  *   M26-11's; `fixtures/character/` holds this page's own (its README says
  *   how each was made).
  * - Supabase mode: the `reports` table (M26-11), read with the player's own
- *   session so row-level security returns only their rows. `/c/[id]` is
- *   private to its owner, and Battle.net sign-in (M26-09) does not exist yet,
- *   so without a session nothing is read and the page says so.
+ *   session (`player.ts`) so row-level security returns only their rows.
+ *   `/c/[id]` is private to its owner: without a session nothing is read.
  */
 
 import damagedGear from "../../fixtures/character/damaged/char-gear.json";
@@ -43,11 +42,12 @@ import m11Coach from "../../fixtures/reports/binds-coach.json";
 import m11Check from "../../fixtures/reports/macros-check.json";
 import m11Macros from "../../fixtures/reports/macros-list.json";
 import { supabaseConfig } from "./data";
+import { characterRows, isCharacterUuid, playerRows, type PlayerDeps } from "./player";
 import { isPageKind, PAGE_KINDS, readReport, type CharacterReports, type PageKind, type SyncedReport } from "./reports";
 
 export type CharacterResult =
   | { kind: "ok"; id: string; reports: CharacterReports; unreadable: PageKind[] }
-  /** Supabase is configured but nobody is signed in (sign-in is M26-09). */
+  /** Supabase is configured but nobody is signed in. */
   | { kind: "signed-out" }
   | { kind: "not-found" };
 
@@ -56,9 +56,7 @@ export function isCharacterId(id: string): boolean {
   return /^[a-z0-9][a-z0-9-]{0,63}$/i.test(id);
 }
 
-export function isCharacterUuid(id: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-}
+export { isCharacterUuid };
 
 /**
  * Rows of the `reports` table into the page's map: the newest row of each
@@ -179,36 +177,6 @@ export function demoCharacter(id: string): CharacterResult {
 
 // ─── supabase ───────────────────────────────────────────────────────────────
 
-/** The one query the page makes, typed structurally so a test can stand in. */
-export interface ReportsClient {
-  from(table: "reports"): {
-    select(columns: string): {
-      eq(
-        column: "character_id",
-        value: string,
-      ): PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>;
-    };
-  };
-}
-
-/**
- * The signed-in player's reports for one of their characters. The client
- * must carry the player's session: row-level security on `reports` returns
- * only the uploader's own rows, so another player's character reads as not
- * found. The service key is never used here.
- */
-export async function readCharacterReports(client: ReportsClient, id: string): Promise<CharacterResult> {
-  if (!isCharacterUuid(id)) return { kind: "not-found" };
-  const { data, error } = await client
-    .from("reports")
-    .select("kind, schema_version, body, synced_at")
-    .eq("character_id", id);
-  if (error) throw new Error(`reports: ${error.message}`);
-  const rows = data ?? [];
-  if (rows.length === 0) return { kind: "not-found" };
-  return { kind: "ok", id, ...collectReports(rows) };
-}
-
 type Env = Record<string, string | undefined>;
 
 /** Whether this process renders from the demo fixtures. */
@@ -216,14 +184,16 @@ export function isDemo(env: Env = process.env): boolean {
   return supabaseConfig(env) === null;
 }
 
-/** The character page's data for this process's environment. */
-export function getCharacter(id: string, env: Env = process.env): Promise<CharacterResult> {
-  if (!isCharacterId(id)) return Promise.resolve({ kind: "not-found" });
-  if (isDemo(env)) return Promise.resolve(demoCharacter(id));
-  // No player session exists until Battle.net sign-in (M26-09): nothing
-  // private is read without one. Sign-in passes its session's client to
-  // readCharacterReports.
-  return Promise.resolve({ kind: "signed-out" });
+/** The character page's data: the demo's, or the signed-in player's own reports. */
+export async function getCharacter(
+  id: string,
+  env: Env = process.env,
+  deps: PlayerDeps = {},
+): Promise<CharacterResult> {
+  if (!isCharacterId(id)) return { kind: "not-found" };
+  if (isDemo(env)) return demoCharacter(id);
+  const got = await characterRows(id, PAGE_KINDS, { ...deps, env });
+  return got.kind === "ok" ? { kind: "ok", id, ...collectReports(got.rows) } : got;
 }
 
 // ─── the player's other characters' keys (M26-13) ───────────────────────────
@@ -251,17 +221,29 @@ function keySource(id: string, result: CharacterResult): KeySource | null {
 
 /**
  * The player's other characters that have a synced `binds list`, for "Copy
- * the keys of another character". In the demo, the other demo characters.
- * Signed in, it reads the player's own rows under row-level security; until
- * sign-in exists (M26-09) there is no player, so none.
+ * the keys of another character". In the demo, the other demo characters;
+ * signed in, the player's own rows under row-level security.
  */
-export function getKeySources(id: string, env: Env = process.env): Promise<KeySource[]> {
-  if (!isDemo(env)) return Promise.resolve([]);
+export async function getKeySources(id: string, env: Env = process.env, deps: PlayerDeps = {}): Promise<KeySource[]> {
+  let results: [string, CharacterResult][];
+  if (isDemo(env)) {
+    results = demoCharacterIds().map((other) => [other, demoCharacter(other)]);
+  } else {
+    const got = await playerRows(["binds list"], { ...deps, env });
+    if (got.kind !== "ok") return [];
+    const byCharacter = new Map<string, unknown[]>();
+    for (const row of got.rows) {
+      const other = (row as Record<string, unknown> | null)?.character_id;
+      if (typeof other !== "string") continue;
+      byCharacter.set(other, [...(byCharacter.get(other) ?? []), row]);
+    }
+    results = [...byCharacter].map(([other, rows]) => [other, { kind: "ok", id: other, ...collectReports(rows) }]);
+  }
   const out: KeySource[] = [];
-  for (const other of demoCharacterIds()) {
+  for (const [other, result] of results) {
     if (other === id) continue;
-    const source = keySource(other, demoCharacter(other));
+    const source = keySource(other, result);
     if (source && source.bindings.length) out.push(source);
   }
-  return Promise.resolve(out);
+  return out;
 }

@@ -1,7 +1,8 @@
 /**
  * The handlers behind `/api/auth/bnet/start`, `/api/auth/bnet/callback`,
- * `/api/auth/signout`, `/api/account/delete` (M26-09) and
- * `/api/account/login-code` (M26-35). The route files only call these, so the
+ * `/api/auth/signout`, `/api/account/delete` (M26-09),
+ * `/api/account/login-code` (M26-35), and `/api/plans` and `/api/me/recent`
+ * (M27-30). The route files only call these, so the
  * unit tests hand them a request, an environment, a stand-in `fetch` and a
  * stand-in store.
  *
@@ -28,13 +29,16 @@ import {
   type Failure,
   type PlayerStore,
 } from "./bnetauth";
-import { createInvite, type Invite } from "./account";
+import { createInvite, playerClient, type Invite } from "./account";
 import { supabaseConfig, type SupabaseConfig } from "./data";
+import { LIVE_COLUMNS, recentRowsFetcher } from "./live";
 import { siteOrigin } from "./origin";
+import { readPlan, queuePlan, type PlansClient } from "./plans";
+import { ACCESS_COOKIE, playerSession, type AuthClient } from "./player";
 import { playerStore } from "./playerstore";
 import { clientKey, RateLimiter } from "./ratelimit";
 
-export const ACCESS_COOKIE = "wl_access";
+export { ACCESS_COOKIE };
 /**
  * No longer set: nothing reads a refresh token until a refresh route exists.
  * Sign-out and delete still clear it, so a cookie set earlier goes.
@@ -211,6 +215,103 @@ export async function handleLoginCode(request: Request, deps: LoginCodeDeps = {}
   const e = new StoreError("create_invite", made);
   (deps.log ?? serverLog)(`login code: step=${e.step} status=${e.status ?? "none"}${e.code ? ` code=${e.code}` : ""}`);
   return json(502, { error: "unavailable" });
+}
+
+// ─── the signed-in player's own requests (M27-30) ────────────────────────
+
+/** Thirty plans a minute per address; the database holds a player to 20 waiting. */
+export const planLimiter = new RateLimiter(30, 60_000);
+
+/** Above the database's 196,608 bytes of plan body. */
+const PLAN_MAX_CHARS = 256 * 1024;
+
+export interface PlayerRouteDeps<C> extends AuthRouteDeps {
+  /** A test's stand-in for the client that asks as the player. */
+  client?: (config: SupabaseConfig, token: string) => C;
+}
+
+/** This request's player, from its own cookie, asking with the publishable key only. */
+async function cookiePlayer<C extends AuthClient>(request: Request, config: SupabaseConfig, deps: PlayerRouteDeps<C>) {
+  const access = cookieValue(request.headers.get("cookie"), ACCESS_COOKIE) ?? undefined;
+  return playerSession<C>(config, {
+    accessToken: () => Promise.resolve(access),
+    client:
+      deps.client ??
+      ((c, t) => {
+        const made: unknown = playerClient(c, t);
+        return made as C;
+      }),
+  });
+}
+
+/**
+ * Apply on my PC (M26-16): queue the posted plan in the player's own row. A
+ * POST of JSON from this site's own origin, with the session cookie.
+ */
+export async function handleQueuePlan(
+  request: Request,
+  deps: PlayerRouteDeps<AuthClient & PlansClient> = {},
+): Promise<Response> {
+  const env = deps.env ?? process.env;
+  const own = fromOwnOrigin(request, env);
+  if (own instanceof Response) return own;
+  const config = supabaseConfig(env);
+  if (!config) return json(503, { error: "not-configured" });
+  if (!/^application\/json\s*(;|$)/i.test(request.headers.get("content-type") ?? "")) {
+    return json(415, { error: "not-json" });
+  }
+  const limit = (deps.limiter ?? planLimiter).take(clientKey(request.headers), (deps.now?.() ?? new Date()).getTime());
+  if (!limit.ok) return json(429, { error: "rate-limited" });
+  try {
+    const session = await cookiePlayer(request, config, deps);
+    if (!session) return json(401, { error: "signed-out" });
+    const text = await request.text();
+    if (text.length > PLAN_MAX_CHARS) return json(413, { error: "too-large" });
+    let posted: unknown;
+    try {
+      posted = JSON.parse(text);
+    } catch {
+      return json(400, { error: "bad-plan" });
+    }
+    const plan = readPlan(posted);
+    if (!plan) return json(400, { error: "bad-plan" });
+    const result = await queuePlan(session.db, plan);
+    const status = { queued: 200, "no-device": 409, "too-many": 429, "signed-out": 401, failed: 502 }[result.kind];
+    return json(status, result);
+  } catch {
+    return json(502, { error: "unavailable" });
+  }
+}
+
+/** `private, no-store`: the answer is one player's matches. */
+function privately(status: number, body: unknown): Response {
+  const answer = json(status, body);
+  answer.headers.set("Cache-Control", "private, no-store");
+  return answer;
+}
+
+type RecentClient = AuthClient & Parameters<typeof recentRowsFetcher>[0];
+
+/** A row cut to the columns the list reads, whatever the database sent. */
+function listed(row: unknown): Record<string, unknown> {
+  const from = (typeof row === "object" && row !== null ? row : {}) as Record<string, unknown>;
+  return Object.fromEntries(LIVE_COLUMNS.split(",").map((column) => [column, from[column]]));
+}
+
+/**
+ * The player's newest matches for the live list on `/me`, the allowlisted
+ * columns only (`LIVE_COLUMNS`: never the summary). Reads only.
+ */
+export async function handleRecent(request: Request, deps: PlayerRouteDeps<RecentClient> = {}): Promise<Response> {
+  const config = supabaseConfig(deps.env ?? process.env);
+  if (!config) return privately(503, { error: "not-configured" });
+  try {
+    const session = await cookiePlayer(request, config, deps);
+    if (!session?.userId) return privately(401, { error: "signed-out" });
+    return privately(200, { rows: (await recentRowsFetcher(session.db, session.userId)()).map(listed) });
+  } catch {
+    return privately(502, { error: "unavailable" });
+  }
 }
 
 /**

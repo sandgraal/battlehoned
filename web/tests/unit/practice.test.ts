@@ -76,8 +76,9 @@ describe("collectPracticeReports", () => {
 describe("where the rows come from", () => {
   it("reads nothing without a session when Supabase is configured", async () => {
     const env = { NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "pk" };
-    expect(await getCharacterPractice("sandgraal-rizzen", env)).toEqual({ kind: "signed-out" });
-    expect(await getPlayerPractice(env)).toEqual({ kind: "signed-out" });
+    const nobody = { accessToken: () => Promise.resolve(undefined) };
+    expect(await getCharacterPractice("sandgraal-rizzen", env, nobody)).toEqual({ kind: "signed-out" });
+    expect(await getPlayerPractice(env, nobody)).toEqual({ kind: "signed-out" });
   });
 
   it("refuses an id that is not one, and an unknown demo id", async () => {

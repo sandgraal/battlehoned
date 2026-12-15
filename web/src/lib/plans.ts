@@ -2,9 +2,10 @@
  * Apply on my PC: the plan queue (M26-16; ADR-0050 decision 9 and its
  * amendment of 2026-12-14, "Pull plans, keep assets").
  *
- * A signed-in player's button queues a plan in their own `plans` row: an
- * insert with the player's own session through row-level security, never the
- * service key. The companion or `wowlab sync apply` fetches it with an
+ * A signed-in player's button posts the plan to `/api/plans`, which checks it
+ * (`readPlan`) and queues it in their own `plans` row: an insert with the
+ * player's own session through row-level security, never the service key. The
+ * browser holds no token. The companion or `wowlab sync apply` fetches it with an
  * outgoing request, shows the whole change on the player's computer, and
  * applies it only after the player says yes there, with the game closed,
  * through wowlab's write gate (a snapshot first, and `wowlab undo`). The site
@@ -25,7 +26,7 @@
 
 import { GENERATED_PLAN_KINDS, type GeneratedPlanBodies } from "@/generated/plans";
 
-import { OP_FIELDS, proposalProblems, type Change } from "./proposal";
+import { MAX_CHANGES, OP_FIELDS, proposalProblems, type Change } from "./proposal";
 import { copySafe } from "./safetext";
 
 export type ProposalPlanChange = Record<string, string>;
@@ -102,21 +103,53 @@ export function profileOfLabel(label: string): string | null {
   return PROFILE_NAME.test(name) ? name : null;
 }
 
-// ─── queueing ────────────────────────────────────────────────────────────────
+// ─── checking what the browser posted ──────────────────────────────────────
 
-/** Whether this page may queue plans: only with the player's own session. */
-export type PlanSetup =
-  | { kind: "off" }
-  | { kind: "on"; url: string; publishableKey: string; accessToken: string };
+type Obj = Record<string, unknown>;
+
+const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** `v` holds exactly these fields, each a string. */
+function strings(v: unknown, fields: readonly string[]): v is Record<string, string> {
+  return isObj(v) && Object.keys(v).length === fields.length && fields.every((f) => typeof v[f] === "string");
+}
+
+function readProposal(body: Obj): Plan | null {
+  const { character, changes } = body;
+  if (Object.keys(body).length !== 2 || typeof character !== "string") return null;
+  if (!Array.isArray(changes) || changes.length > MAX_CHANGES) return null;
+  const shaped = changes.every((c) => {
+    if (!isObj(c) || typeof c.op !== "string" || !Object.hasOwn(OP_FIELDS, c.op)) return false;
+    return strings(c, ["op", ...OP_FIELDS[c.op as Change["op"]]]);
+  });
+  if (!shaped) return null;
+  return proposalPlan(character, character.slice(character.indexOf("/") + 1), changes as Change[]);
+}
 
 /**
- * The setup for this request. No player session exists until Battle.net
- * sign-in (M26-09), so the button stays hidden; sign-in passes the player's
- * access token here.
+ * A plan as `/api/plans` takes it, `{kind, body}`, or null. The first three
+ * kinds are rebuilt by the builders above; a later generated kind must be an
+ * object, and the database's `_valid_plan` holds its shape.
  */
-export function planSetup(): PlanSetup {
-  return { kind: "off" };
+export function readPlan(v: unknown): Plan | null {
+  if (!isObj(v) || Object.keys(v).length !== 2 || typeof v.kind !== "string" || !isObj(v.body)) return null;
+  const { kind, body } = v;
+  if (kind === "proposal") return readProposal(body);
+  if (kind === "addons") {
+    if (!strings(body, ["character", "addon", "state"])) return null;
+    const { character, addon, state } = body as Record<"character" | "addon" | "state", string>;
+    return state === "enabled" || state === "disabled" ? addonsPlan(character, addon, state) : null;
+  }
+  if (kind === "profile") {
+    return strings(body, ["profile"]) ? profilePlan((body as Record<"profile", string>).profile) : null;
+  }
+  return GENERATED_PLAN_KINDS.includes(kind) ? ({ kind, body } as unknown as Plan) : null;
 }
+
+// ─── queueing ────────────────────────────────────────────────────────────────
+
+/** Whether this page may queue plans: only for a signed-in player (`planSetup` in `player.ts`). */
+export type PlanSetup = { kind: "off" } | { kind: "on" };
 
 /** The one call the button makes, typed structurally so a test can stand in. */
 export interface PlansClient {
@@ -136,6 +169,7 @@ export type QueueResult =
   | { kind: "queued"; id: string; expiresAt: string }
   | { kind: "no-device" }
   | { kind: "too-many" }
+  | { kind: "signed-out" }
   | { kind: "failed" };
 
 /**
@@ -155,11 +189,31 @@ export async function queuePlan(client: PlansClient, plan: Plan): Promise<QueueR
   return { kind: "queued", id: data.id, expiresAt: data.expires_at };
 }
 
+/** The button's press: the plan posted to this site, whose route reads the session cookie. */
+export async function postPlan(plan: Plan, send: typeof fetch = fetch): Promise<QueueResult> {
+  const reply = await send("/api/plans", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind: plan.kind, body: plan.body }),
+    credentials: "same-origin",
+    cache: "no-store",
+  });
+  if (reply.status === 401) return { kind: "signed-out" };
+  const said: unknown = await reply.json().catch(() => null);
+  if (!isObj(said)) return { kind: "failed" };
+  if (said.kind === "queued" && typeof said.id === "string" && typeof said.expiresAt === "string") {
+    return { kind: "queued", id: said.id, expiresAt: said.expiresAt };
+  }
+  return said.kind === "no-device" || said.kind === "too-many" ? { kind: said.kind } : { kind: "failed" };
+}
+
 /** What the page says after a press. */
 export function queueWords(result: QueueResult): string {
   switch (result.kind) {
     case "queued":
       return `Queued. On your computer, with the game closed, run wowlab sync apply within ${PLAN_HOURS} hours: it shows the whole change and applies it only if you say yes there.`;
+    case "signed-out":
+      return "Your sign-in expired, so nothing was queued. Reload this page and sign in again.";
     case "no-device":
       return "Log your computer in first with wowlab sync login, then press again.";
     case "too-many":
