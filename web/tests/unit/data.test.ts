@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dataSource, isRecapId, supabaseConfig } from "@/lib/data";
+import { dataSource, isRecapId, supabaseConfig, supabaseSource } from "@/lib/data";
 
 describe("data source selection", () => {
   it("is demo when neither Supabase variable is set", () => {
@@ -41,7 +41,10 @@ describe("data source selection", () => {
       NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_constructed",
     };
-    expect(await dataSource(env).getHistory()).toEqual({ kind: "signed-out" });
+    const config = supabaseConfig(env);
+    if (!config) throw new Error("expected a config");
+    const nobody = { accessToken: () => Promise.resolve(undefined) };
+    expect(await supabaseSource(config, undefined, nobody).getHistory()).toEqual({ kind: "signed-out" });
   });
 
   it("accepts slugs and UUIDs as recap ids, nothing else", () => {

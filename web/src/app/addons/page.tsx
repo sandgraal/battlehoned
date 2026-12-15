@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { AddonsView } from "@/components/addons/AddonsView";
 import { PlanSetupProvider } from "@/components/PlanSetup";
 import { flavorView } from "@/lib/addons";
 import { getAddons } from "@/lib/addons-data";
 import { dataSource } from "@/lib/data";
-import { planSetup } from "@/lib/plans";
+import { planSetup } from "@/lib/player";
 
 export const dynamic = "force-dynamic";
 
@@ -18,14 +19,14 @@ export default async function AddonsPage() {
       <div className="page-head" data-testid="signed-out">
         <h1>Addons</h1>
         <p>
-          This page does not show signed-in data yet. Invited players will see the addons their computer reports here soon.
+          The addons your computer reports are private to you. <Link href="/me">Sign in</Link> to see them.
         </p>
       </div>
     );
   }
   const now = new Date();
   return (
-    <PlanSetupProvider setup={planSetup()}>
+    <PlanSetupProvider setup={await planSetup()}>
       <AddonsView flavors={result.flavors.map((f) => flavorView(f, now))} syncedAt={result.syncedAt} />
     </PlanSetupProvider>
   );

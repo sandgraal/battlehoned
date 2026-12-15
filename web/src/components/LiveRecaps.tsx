@@ -86,7 +86,7 @@ function MatchRow({ r }: { r: LiveRecap }) {
         <span className="match-meta muted">
           {r.player !== null ? (
             <>
-              <span className={classColor(r.player.class)}>{visible(r.player.name)}</span> ·{" "}
+              <span className={r.player.class ? classColor(r.player.class) : undefined}>{visible(r.player.name)}</span> ·{" "}
             </>
           ) : null}
           {r.bracket !== null ? `${visible(r.bracket)} · ` : ""}

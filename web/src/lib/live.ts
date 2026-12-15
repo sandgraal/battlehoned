@@ -22,7 +22,7 @@ import type { ClassToken, MatchResult, MatchSummary, PlayerStats, RecapStatus } 
 /** The player's own character, as the server-rendered list names it. */
 export interface LivePlayer {
   name: string;
-  class: ClassToken;
+  class: ClassToken | null;
 }
 
 /**

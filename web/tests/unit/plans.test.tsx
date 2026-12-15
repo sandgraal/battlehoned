@@ -11,7 +11,6 @@ import { characterFolder, characterSpec } from "@/lib/keybinds";
 import {
   addonsPlan,
   planCharacter,
-  planSetup,
   profileOfLabel,
   profilePlan,
   proposalPlan,
@@ -29,6 +28,7 @@ vi.mock("@supabase/supabase-js", () => ({ createClient }));
 
 const { ApplyOnMyPc } = await import("@/components/ApplyOnMyPc");
 const { PlanSetupProvider } = await import("@/components/PlanSetup");
+const { planSetup } = await import("@/lib/player");
 
 // Apply on my PC (M26-16). The plans the pages build from the demo fixtures
 // are committed under web/fixtures/plans/ (WEB_WRITE_PLANS=1 rewrites them);
@@ -164,8 +164,8 @@ describe("queueing", () => {
 describe("the button", () => {
   const plan = profilePlan("keys");
 
-  it("is hidden without the player's session, and makes no connection", () => {
-    expect(planSetup()).toEqual({ kind: "off" });
+  it("is hidden without the player's session, and makes no connection", async () => {
+    expect(await planSetup({ env: {} })).toEqual({ kind: "off" });
     expect(renderToStaticMarkup(<ApplyOnMyPc setup={{ kind: "off" }} plan={plan} />)).toBe("");
     expect(renderToStaticMarkup(<ApplyOnMyPc plan={plan} />)).toBe("");
     expect(createClient).not.toHaveBeenCalled();

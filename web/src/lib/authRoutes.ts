@@ -31,10 +31,11 @@ import {
 import { createInvite, type Invite } from "./account";
 import { supabaseConfig, type SupabaseConfig } from "./data";
 import { siteOrigin } from "./origin";
+import { ACCESS_COOKIE } from "./player";
 import { playerStore } from "./playerstore";
 import { clientKey, RateLimiter } from "./ratelimit";
 
-export const ACCESS_COOKIE = "wl_access";
+export { ACCESS_COOKIE };
 /**
  * No longer set: nothing reads a refresh token until a refresh route exists.
  * Sign-out and delete still clear it, so a cookie set earlier goes.

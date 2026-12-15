@@ -36,7 +36,7 @@ export default async function PracticePage({ params }: Props) {
   const trends = mapped?.ok ? mapped.value : null;
   const synced = unreadable.has("log practice-trends") ? null : (row?.synced_at ?? null);
 
-  const history = await dataSource().getHistory();
+  const history = await dataSource().getHistory(id);
   const season = history.kind === "ok" ? attempt(() => seasonView(history.history.matches)) : null;
   const name = await characterName(id);
 
@@ -71,7 +71,7 @@ export default async function PracticePage({ params }: Props) {
         ) : season ? (
           <p className="muted">The synced matches could not be read.</p>
         ) : (
-          <p className="muted">Your battlegrounds show here once this page shows signed-in data.</p>
+          <p className="muted">Sign in to see your battlegrounds.</p>
         )}
       </section>
 

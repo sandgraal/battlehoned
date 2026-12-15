@@ -21,8 +21,7 @@ export function SignedInPanel({
       <div className="page-head" data-testid="signed-in">
         <h1>My account</h1>
         <p role="status">
-          {justSignedIn ? "Signed in with Battle.net." : "You are signed in with Battle.net."} Match history is not
-          shown to a signed-in player yet.
+          {justSignedIn ? "Signed in with Battle.net." : "You are signed in with Battle.net."}
         </p>
         <SignOutButton />
       </div>

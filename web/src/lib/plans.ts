@@ -104,19 +104,10 @@ export function profileOfLabel(label: string): string | null {
 
 // ─── queueing ────────────────────────────────────────────────────────────────
 
-/** Whether this page may queue plans: only with the player's own session. */
+/** Whether this page may queue plans: only with the player's own session (`planSetup` in `player.ts`). */
 export type PlanSetup =
   | { kind: "off" }
   | { kind: "on"; url: string; publishableKey: string; accessToken: string };
-
-/**
- * The setup for this request. No player session exists until Battle.net
- * sign-in (M26-09), so the button stays hidden; sign-in passes the player's
- * access token here.
- */
-export function planSetup(): PlanSetup {
-  return { kind: "off" };
-}
 
 /** The one call the button makes, typed structurally so a test can stand in. */
 export interface PlansClient {
