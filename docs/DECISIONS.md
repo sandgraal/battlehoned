@@ -1252,7 +1252,7 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 
 ## ADR-0053 — The companion's tray icon is an optional extra, and start-at-login is a per-user opt-in entry
 
-**Status:** Proposed (2026-12-15)
+**Status:** Accepted (2026-12-15; owner decision, "accept ADR-0053", the status edit made by the conductor on the owner's explicit instruction)
 
 **Context:** ADR-0050 decision 9 makes the companion the uploader, a background program built from this package, and the ticket M26-30 describes its tray icon (Pause, Sync now, Open the site, Quit) and an opt-in start at login. Decision 9 also says it is double-clicked and built with PyInstaller (ADR-0038), Windows first and then macOS; that part is overtaken here. M26-30 shipped the headless loop, `wowlab companion` (#934), with `Companion.controls()` ready for a front end; the tray, the login entry and the launcher shape were left unbuilt because each needs a decision the rules reserve for the owner:
 
@@ -1275,4 +1275,5 @@ The owner's answers on 2026-12-15: the tray must work on macOS and Windows toget
 - Players who want it get one-click Pause from the menu bar or system tray; everyone else keeps a dependency-free core.
 - Two operating systems' tray backends have to keep working with a pinned optional library. CI cannot show a tray, so the tests mock the library and the real icon is an owner check on each platform (listed with the Windows timing check of M26-30).
 - On acceptance: ADR-0050 decision 9 gets a dated amendment (the launcher is `uv tool install` and an optional tray, not PyInstaller), the M26-30 ticket text "(a `wowlab companion` command, a PyInstaller-free launcher, or a new ADR)" is aligned, ADR-0030 gains an "Amended by" line and its list gains "`pystray` and `Pillow`, optional, under ADR-0053"; `AGENTS.md` "Conventions" and `.claude/rules/lab.md` name them as they name ADR-0034 and ADR-0035; `docs/LAB_PLAN.md` §6 lists the optional extra; the M26-30 tray and login tickets are filed (by the conductor, from this ADR).
-- Until it is accepted, the tray and login entry are not built; the headless companion works as merged.
+- The licence fit of `pystray` (LGPL-3.0) with this Apache-2.0 repository stays **[verify]**: the ticket that adds the extra checks it before the dependency lands, and reports to the owner if it does not fit.
+- The tray and login entry are built under tickets the conductor files from this ADR; the headless companion works as merged.
