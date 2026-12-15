@@ -218,3 +218,22 @@ def test_account_wide_reports_are_built_once_for_every_character_constructed(
 
     assert bodies(got[1][0]) == bodies(alone[0])
     assert all(i.character == refs[1] for i in got[1][0])
+
+
+def test_setup_keeps_a_pause_made_while_the_opt_in_question_waits_constructed(
+    site: Site, reports: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    configure()
+    asked = _cmd_sync._setup_ask
+
+    def pause_then_ask(question: str, *, default: bool) -> bool:
+        if question.startswith("Send these characters"):
+            sync.save_state(sync.read_state().model_copy(update={"paused": True}))
+        return asked(question, default=default)
+
+    monkeypatch.setattr(_cmd_sync, "_setup_ask", pause_then_ask)
+    done = run("setup", CODE, stdin="y\nn\ny\n")
+    assert done.exit_code == 0, done.output
+    assert sync.read_state().paused is True
+    assert ingests(site) == [] and report_calls(site) == []
+    assert "full text of your macros" in " ".join(done.output.split())

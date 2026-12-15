@@ -2106,10 +2106,26 @@ def sync_apply(
 
 # ─── one-step setup (M26-43) ─────────────────────────────────────────────────
 
-# What `sync setup` opts a character into: never `binds_macros` (not asked
-# for) and never the crew scope (notes about other players: an explicit,
-# separate opt-in).
+# What `sync setup` opts a character into. `binds_macros` (the counts alone)
+# is left out, but `reports` itself carries key bindings and macro text, and
+# the PvP history report carries opponent names from the crew database (no
+# rating or note): the consent words in `sync_setup` say so. The crew scope is
+# never set here: it is an explicit, separate opt-in.
 _SETUP_SCOPES: tuple[syncpacket.Scope, ...] = ("matches", "gear_talents", "reports")
+
+_SETUP_CONSENT = (
+    "This is what would be sent for these characters:",
+    "Match summaries: your figures, the result, who killed you and your record against each "
+    "opponent and class.",
+    "Gear and talents.",
+    "Reports about your characters and your game folder. They include your key bindings, the "
+    "full text of your macros, your addon list with its crash and error logs, your PvP history "
+    "with opponents' names (also from your crew records), advice about your character, practice "
+    "results, market prices, settings, profiles, backups, a health check, and which wowlab "
+    "tools your Claude Code used.",
+    "It is private to your account. Account names and folder paths are removed. Your crew "
+    "ratings and notes are not sent.",
+)
 
 
 class _SetupCharacter:
@@ -2338,19 +2354,20 @@ def sync_setup(
         _say("Characters found:")
         for c in fresh:
             _say(f"  {c.describe()}")
-        _say_prose(
-            "Gear and talents, reports (what wowlab's commands show about the character, with "
-            "account names and paths removed) and match summaries (your figures, the result, who "
-            "killed you and your record against each opponent) are private to your account: "
-            "nobody else sees them. Your crew book, ratings and notes are never sent."
-        )
+        for line in _SETUP_CONSENT:
+            _say_prose(line)
         if _setup_ask(
             f"Send these characters' gear, talents, reports and match summaries to your "
             f"account on {site.host}?",
             default=True,
         ):
             stamp = datetime.now(UTC).isoformat(timespec="seconds")
+            # The answer may have taken a while: a pause, an opt-out or a
+            # new login made meanwhile is kept, not overwritten.
+            state = sync.read_state()
             for c in fresh:
+                if state.scopes_for(c.flavor, c.account, c.key) is not None:
+                    continue
                 state = state.with_scopes(
                     sync.CharacterScopes(
                         flavor=c.flavor,
@@ -2364,7 +2381,7 @@ def sync_setup(
             _say(f"Done: {len(fresh)} character{'s' if len(fresh) != 1 else ''} opted in.")
         else:
             _say("Nothing was changed for those characters. Run this again to choose.")
-    if state.paused:
+    if sync.read_state().paused:
         _say("Sending is paused; nothing was sent. `wowlab sync resume` starts it again.")
         return
     _setup_first_send(site, token, root, flavor)
@@ -2458,12 +2475,16 @@ def _setup_first_send(
     """Build what is new for every opted-in character, summarise it, offer
     the whole packet, ask, send (the steps of `_sync_send`, built on the same
     public functions). Nothing is built twice."""
+    _setup_game_tables(root, flavor)
+    # Read after the question above, so what changed while it waited counts.
     state = sync.read_state()
+    if state.paused:
+        _say("Sending is paused; nothing was sent. `wowlab sync resume` starts it again.")
+        return
     rows = [r for r in state.characters if r.scopes and (flavor is None or r.flavor == flavor)]
     if not rows:
         _say("No character is opted into sync, so nothing was sent.")
         return
-    _setup_game_tables(root, flavor)
     _note("Reading your characters; this can take a few minutes.")
     items: list[syncpacket.SyncItem] = []
     owners: list[str] = []
@@ -2492,8 +2513,9 @@ def _setup_first_send(
         _say(f"  {line}")
     if _setup_ask("Show everything first?", default=False):
         _page(_packet_text(packets))
-    # The player has now seen what is to be sent (the summary) and could
-    # read all of it (one yes); the question below is the consent.
+    # A yes to the question below, which follows the summary and the offer of
+    # the whole packet, marks the first packet shown whether or not the full
+    # view was opened (ADR-0050 amendment of 2026-12-15).
     _confirm(f"Send this to {site.host}?", False)
     notes: list[str] = []
     owner_of = {sync.item_key(i): k for i, k in fresh}
