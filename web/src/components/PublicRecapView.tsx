@@ -20,6 +20,8 @@ function subtitle(recap: PublicRecap): string {
     .join(" ");
   return [
     who || null,
+    // A match sent without its level says so; it is never worked out from the character's.
+    player.level === null ? "level unknown" : null,
     player.faction,
     recap.bracket !== null ? `bracket ${recap.bracket}` : null,
     formatDuration(recap.duration_s),
