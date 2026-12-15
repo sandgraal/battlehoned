@@ -9,7 +9,6 @@ const ID = "sandgraal-rizzen";
 const PLACEHOLDERS: [string, string][] = [
   [`/c/${ID}/talents`, "talents char"],
   [`/c/${ID}/looks`, "looks show"],
-  ["/live", "live recap"],
   ["/explorer", "tree"],
   ["/lookup/items", "lookup --help"],
   ["/addons/share", "share show"],
