@@ -335,9 +335,10 @@ def test_every_public_table_has_row_level_security(pg: Postgres) -> None:
         "select relname || ':' || relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace"
         " where n.nspname = 'public' and c.relkind = 'r' order by relname;"
     ).splitlines()
-    # plans (M26-16) and bnet_listed (M26-09) are tested in their own migration
-    # test files. The sync rate table (M26-28) is closed to players.
-    others = ("plans", "bnet_listed", "sync_rates")
+    # plans (M26-16), bnet_listed (M26-09) and requests (M27-23) are tested in
+    # their own migration test files. The sync rate table (M26-28) is closed
+    # to players.
+    others = ("plans", "bnet_listed", "sync_rates", "requests")
     assert sorted(rows) == sorted(f"{table}:true" for table in (*TABLES, *others))
 
 
@@ -759,6 +760,8 @@ def test_definer_functions_pin_search_path(pg: Postgres) -> None:
         'public_recap:search_path=""',
         'purge_stale_claims:search_path=""',
         'redeem_invite:search_path=""',
+        'request_answer:search_path=""',
+        'requests_pending:search_path=""',
         'sync_ingest:search_path=""',
         'sync_reports:search_path=""',
     ]
