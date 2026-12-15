@@ -271,7 +271,10 @@ def test_the_generated_types_name_every_data_kind() -> None:
     text = PLANS_TS.read_text(encoding="utf-8")
     listed = re.search(r"GENERATED_PLAN_KINDS = \[(.*?)\] as const;", text, re.S)
     assert listed is not None
-    assert re.findall(r'"([^"]+)"', listed.group(1)) == list(syncplan.DATA_KINDS)
+    # The data kinds first; M27-18's install kinds follow them.
+    assert re.findall(r'"([^"]+)"', listed.group(1))[: len(syncplan.DATA_KINDS)] == list(
+        syncplan.DATA_KINDS
+    )
     for kind in syncplan.DATA_KINDS:
         assert re.search(rf"^  {kind}: \w", text, re.M), kind
 
@@ -338,7 +341,8 @@ def test_the_kind_check_lists_exactly_the_plan_kinds() -> None:
     text = MIGRATION.read_text(encoding="utf-8")
     block = re.search(r"add constraint plans_kind_check check \(kind in \((.*?)\)\);", text, re.S)
     assert block is not None
-    assert re.findall(r"'([^']*)'", block.group(1)) == list(syncplan.KINDS)
+    # This migration's list: the kinds before M27-18's install kinds.
+    assert re.findall(r"'([^']*)'", block.group(1)) == list(syncplan.KINDS[:13])
 
 
 def test_it_sorts_after_the_plans_migration() -> None:

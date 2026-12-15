@@ -40,6 +40,25 @@ each through its command (`DATA_KINDS`):
 - `market_sync`: `{}`, `market sync`;
 - `share_save`: `{text}`, `share save`.
 
+The last ones change the install (M27-18), each through its command and so
+through `guard`, with a snapshot first and `wowlab undo` (`INSTALL_KINDS`):
+
+- `addons_pin`: `{addon, pinned}`, `addons pin` (`--off` when `pinned` is
+  false; this one writes only wowlab's data folder);
+- `addons_update`: `{addons, all}`, `addons update` of the named folders, or
+  `--all`;
+- `addons_install`: `{addon, tag, asset}`, `addons install` of an installed
+  folder's release (never `--repo` or `--file`); the two addon kinds ask
+  GitHub only on this computer, after the player's yes here;
+- `sv_remove_orphans`: `{character, addon}`, `sv remove-orphans`;
+- `cvar_set`: `{name, value}`, `cvar set` (checkAddonVersion, 0 or 1);
+- `snap_restore`: `{snapshot, paths}`, `snap restore` of a full snapshot id,
+  whole or the paths named, relative to the game folder (never `--into-root`);
+- `undo`: `{expect}`, `wowlab undo`, of the journal record named when one is;
+- `addon_lab`: `{action}`, `addon install lab` or `addon remove lab`;
+- `sv_merge`: `{character, file, source_character, source_snapshot, base,
+  keys, replace, take}`, `sv merge` (never `--force-loader-check`).
+
 Everything in a plan is the site's text, so it is data: this module refuses
 a plan whose shape or text it does not take (a control, format or separator
 character anywhere but a line feed in a macro body), and the CLI prints what
@@ -68,22 +87,31 @@ from pydantic import (
     StrictStr,
     TypeAdapter,
     ValidationError,
+    model_validator,
 )
 
 from wowlab_core.errors import WowlabError
 
 __all__ = [
     "DATA_KINDS",
+    "INSTALL_KINDS",
     "KINDS",
     "LIFETIME",
     "MAX_BODY_BYTES",
     "MAX_CHANGES",
     "MAX_PLANS",
     "MAX_SHARE_CHARS",
+    "MAX_SV_KEYS",
+    "MAX_SV_KEY_CHARS",
     "SCHEMA_VERSION",
     "SKEW",
+    "AddonLabPlan",
+    "AddonsInstallPlan",
+    "AddonsPinPlan",
     "AddonsPlan",
+    "AddonsUpdatePlan",
     "BindChange",
+    "CvarSetPlan",
     "LinkForget",
     "LinkForgetPlan",
     "LinkSetPlan",
@@ -104,9 +132,13 @@ __all__ = [
     "ProposalPlan",
     "ShareSavePlan",
     "SnapCreatePlan",
+    "SnapRestorePlan",
+    "SvMergePlan",
+    "SvRemoveOrphansPlan",
     "TalentNode",
     "TalentsSavePlan",
     "UnbindChange",
+    "UndoPlan",
     "body_model",
     "character_folder",
     "expired",
@@ -471,6 +503,197 @@ class ShareSavePlan(_Model):
     text: ShareText
 
 
+# ─── kinds that change the install (M27-18) ──────────────────────────────────
+
+MAX_UPDATE_ADDONS: Final = 200
+"""The most addon folders one `addons_update` plan names."""
+MAX_RESTORE_PATHS: Final = 256
+"""The most paths one `snap_restore` plan names."""
+MAX_PATH_CHARS: Final = 512
+MAX_SV_KEYS: Final = 32
+"""The most `--key` strings one `sv_merge` plan carries."""
+MAX_SV_KEY_CHARS: Final = 512
+"""The longest `--key` string an `sv_merge` plan carries."""
+
+
+_ASCII_FOLD: Final = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+
+
+def _ascii_folded(text: str) -> str:
+    """`text` with A to Z lowered and nothing else changed: the migration's
+    `translate` does the same, where Python's `lower` and Postgres's differ
+    on other letters (U+0130)."""
+    return text.translate(_ASCII_FOLD)
+
+
+def _distinct_folded(names: list[str]) -> list[str]:
+    if len({_ascii_folded(n) for n in names}) != len(names):
+        raise ValueError("a name is given twice")
+    return names
+
+
+def _distinct(names: list[str]) -> list[str]:
+    if len(set(names)) != len(names):
+        raise ValueError("a name is given twice")
+    return names
+
+
+def _asset(text: str) -> str:
+    _clean(text)
+    if "/" in text or "\\" in text or text in (".", ".."):
+        raise ValueError("an asset is a file name")
+    return text
+
+
+def _sv_file(text: str) -> str:
+    """A SavedVariables file's bare name, `<name>.lua`: never a path, a
+    drive or a stream (`sv merge` would read a path as one)."""
+    _clean(text)
+    if any(ch in text for ch in "/\\:") or not text.lower().endswith(".lua") or len(text) < 5:
+        raise ValueError("a SavedVariables file is a file name ending .lua")
+    return text
+
+
+def _sv_addon(text: str) -> str:
+    _clean(text)
+    if any(ch in text for ch in "/\\:") or text in (".", ".."):
+        raise ValueError("an addon is the name before .lua")
+    return text
+
+
+def _game_path(text: str) -> str:
+    """A path relative to the game folder, `/`-separated, that stays inside
+    it: no leading `/`, no `\\`, no `:` (a drive or a stream), no empty, `.`
+    or `..` part. The write gate holds the allowlist; this holds the shape."""
+    _clean(text)
+    if text.startswith("/") or "\\" in text or ":" in text:
+        raise ValueError("a path is relative to the game folder")
+    if any(part in ("", ".", "..") for part in text.split("/")):
+        raise ValueError("a path stays inside the game folder")
+    return text
+
+
+SnapshotId = Annotated[StrictStr, Field(pattern=r"^[0-9]{8}T[0-9]{6}\.[0-9]{6}Z-[0-9a-f]{8}$")]
+"""A full snapshot id (`snapshot._ID_RE`): never a prefix, `latest` or `~N`."""
+JournalId = Annotated[StrictStr, Field(pattern=r"^[0-9]{8,12}-[0-9a-f]{8}$")]
+ReleaseTag = Annotated[StrictStr, Field(min_length=1, max_length=128), AfterValidator(_one_line)]
+AssetName = Annotated[StrictStr, Field(min_length=1, max_length=255), AfterValidator(_asset)]
+SvFileName = Annotated[StrictStr, Field(min_length=5, max_length=132), AfterValidator(_sv_file)]
+SvAddonName = Annotated[StrictStr, Field(min_length=1, max_length=128), AfterValidator(_sv_addon)]
+GamePath = Annotated[
+    StrictStr, Field(min_length=1, max_length=MAX_PATH_CHARS), AfterValidator(_game_path)
+]
+SvKey = Annotated[
+    StrictStr, Field(min_length=1, max_length=MAX_SV_KEY_CHARS), AfterValidator(_one_line)
+]
+
+
+class AddonsPinPlan(_Model):
+    """Pin an installed addon at its version, or unpin it (`addons pin`,
+    `--off` when `pinned` is false)."""
+
+    addon: AddonName
+    pinned: StrictBool
+
+
+class AddonsUpdatePlan(_Model):
+    """Update the named addon folders to their latest GitHub release, or
+    every one wowlab installed with `all` (`addons update`)."""
+
+    addons: Annotated[
+        list[AddonName],
+        Field(max_length=MAX_UPDATE_ADDONS),
+        AfterValidator(_distinct_folded),
+    ]
+    all: StrictBool
+
+    @model_validator(mode="after")
+    def _one_of(self) -> AddonsUpdatePlan:
+        if bool(self.addons) == self.all:
+            raise ValueError("name addon folders or give all, not both")
+        return self
+
+
+class AddonsInstallPlan(_Model):
+    """Install a release of an installed addon folder from its GitHub
+    repository (`addons install`): the latest, or `tag`'s; `asset` picks the
+    zip when the release has more than one."""
+
+    addon: AddonName
+    tag: ReleaseTag | None
+    asset: AssetName | None
+
+
+class SvRemoveOrphansPlan(_Model):
+    """Remove the saved data no installed addon declares (`sv
+    remove-orphans`), only one character's and only one addon's when named."""
+
+    character: Character | None
+    addon: SvAddonName | None
+
+
+class CvarSetPlan(_Model):
+    """Set the game's "Load out of date AddOns" box (`cvar set`)."""
+
+    name: Literal["checkAddonVersion"]
+    value: Literal["0", "1"]
+
+
+class SnapRestorePlan(_Model):
+    """Put back files from a snapshot (`snap restore`): all of it, or only
+    the paths named, relative to the game folder."""
+
+    snapshot: SnapshotId
+    paths: (
+        Annotated[
+            list[GamePath],
+            Field(min_length=1, max_length=MAX_RESTORE_PATHS),
+            AfterValidator(_distinct),
+        ]
+        | None
+    )
+
+
+class UndoPlan(_Model):
+    """Undo the last change wowlab made (`wowlab undo`), only when it is the
+    journal record `expect` names, when one is."""
+
+    expect: JournalId | None
+
+
+class AddonLabPlan(_Model):
+    """Install or remove the lab-addon (`addon install lab`, `addon remove lab`)."""
+
+    action: Literal["install", "remove"]
+
+
+class SvMergePlan(_Model):
+    """Merge one SavedVariables file into a character's (`sv merge`): from
+    another character, a snapshot (three-way with `base`), or within the
+    file by `keys` (`SRC=DST`)."""
+
+    character: Character
+    file: SvFileName
+    source_character: Character | None
+    source_snapshot: SnapshotId | None
+    base: SnapshotId | None
+    keys: Annotated[list[SvKey], Field(max_length=MAX_SV_KEYS)]
+    replace: StrictBool
+    take: Literal["ours", "theirs"] | None
+
+    @model_validator(mode="after")
+    def _sources(self) -> SvMergePlan:
+        if self.source_character is not None and self.source_snapshot is not None:
+            raise ValueError("one source: a character or a snapshot")
+        if self.base is not None and self.source_snapshot is None:
+            raise ValueError("a base goes with a source snapshot")
+        if self.replace and (not self.keys or self.base is not None):
+            raise ValueError("replace needs keys and no base")
+        if self.source_character is None and self.source_snapshot is None and not self.keys:
+            raise ValueError("a source or keys")
+        return self
+
+
 LinkPlan = LinkSetPlan | LinkForgetPlan
 
 PlanBody = (
@@ -488,6 +711,15 @@ PlanBody = (
     | SnapCreatePlan
     | MarketSyncPlan
     | ShareSavePlan
+    | AddonsPinPlan
+    | AddonsUpdatePlan
+    | AddonsInstallPlan
+    | SvRemoveOrphansPlan
+    | CvarSetPlan
+    | SnapRestorePlan
+    | UndoPlan
+    | AddonLabPlan
+    | SvMergePlan
 )
 
 _BODY_OF: Final[dict[str, Any]] = {
@@ -504,6 +736,15 @@ _BODY_OF: Final[dict[str, Any]] = {
     "snap_create": SnapCreatePlan,
     "market_sync": MarketSyncPlan,
     "share_save": ShareSavePlan,
+    "addons_pin": AddonsPinPlan,
+    "addons_update": AddonsUpdatePlan,
+    "addons_install": AddonsInstallPlan,
+    "sv_remove_orphans": SvRemoveOrphansPlan,
+    "cvar_set": CvarSetPlan,
+    "snap_restore": SnapRestorePlan,
+    "undo": UndoPlan,
+    "addon_lab": AddonLabPlan,
+    "sv_merge": SvMergePlan,
 }
 _ADAPTERS: Final[dict[str, TypeAdapter[Any]]] = {k: TypeAdapter(t) for k, t in _BODY_OF.items()}
 
@@ -521,11 +762,22 @@ PlanKind = Literal[
     "snap_create",
     "market_sync",
     "share_save",
+    "addons_pin",
+    "addons_update",
+    "addons_install",
+    "sv_remove_orphans",
+    "cvar_set",
+    "snap_restore",
+    "undo",
+    "addon_lab",
+    "sv_merge",
 ]
 KINDS: Final[tuple[str, ...]] = tuple(_BODY_OF)
-"""Every plan kind, in the migration's order."""
-DATA_KINDS: Final[tuple[str, ...]] = KINDS[3:]
+"""Every plan kind, in the migrations' order."""
+DATA_KINDS: Final[tuple[str, ...]] = KINDS[3:13]
 """The kinds that write only wowlab's own data folder, never the install."""
+INSTALL_KINDS: Final[tuple[str, ...]] = KINDS[13:]
+"""The kinds added to change the install, each through its command (M27-18)."""
 
 
 def body_model(kind: str) -> Any:
@@ -713,7 +965,52 @@ def summary(plan: Plan) -> str:
         return f"{verb} the addon {body.addon} for {body.character}"
     if isinstance(body, ProfilePlan):
         return f"put back the saved profile {body.profile}"
+    if plan.kind in INSTALL_KINDS:
+        return _install_summary(body)
     return _data_summary(body)
+
+
+def _install_summary(body: PlanBody) -> str:
+    """`summary` for the kinds that change the install (M27-18)."""
+    if isinstance(body, AddonsPinPlan):
+        if body.pinned:
+            return f"pin the addon {body.addon} at its installed version"
+        return f"unpin the addon {body.addon}"
+    if isinstance(body, AddonsUpdatePlan):
+        if body.all:
+            return "update every addon wowlab installed to its latest GitHub release"
+        return f"update {', '.join(body.addons)} to the latest GitHub release"
+    if isinstance(body, AddonsInstallPlan):
+        release = f"release {body.tag}" if body.tag is not None else "the latest release"
+        asset = f" ({body.asset})" if body.asset is not None else ""
+        return f"install {release}{asset} of the addon {body.addon} from GitHub"
+    if isinstance(body, SvRemoveOrphansPlan):
+        whose = f" of {body.character}" if body.character is not None else ""
+        which = f" of {body.addon}" if body.addon is not None else ""
+        return f"remove the saved data{which}{whose} that no installed addon declares"
+    if isinstance(body, CvarSetPlan):
+        box = "ticked" if body.value == "0" else "not ticked"
+        return f'set {body.name} to "{body.value}" ("Load out of date AddOns" {box})'
+    if isinstance(body, SnapRestorePlan):
+        what = "every file" if body.paths is None else _count(len(body.paths), "path")
+        return f"put back {what} from snapshot {body.snapshot}"
+    if isinstance(body, UndoPlan):
+        which = f" ({body.expect})" if body.expect is not None else ""
+        return f"undo the last change wowlab made to your game files{which}"
+    if isinstance(body, AddonLabPlan):
+        if body.action == "install":
+            return "install the lab-addon into the game"
+        return "remove the lab-addon's files from the game"
+    if isinstance(body, SvMergePlan):
+        if body.source_character is not None:
+            source = f"from {body.source_character}"
+        elif body.source_snapshot is not None:
+            source = f"from snapshot {body.source_snapshot}"
+        else:
+            source = "within the file"
+        keys = f", {_count(len(body.keys), 'key')}" if body.keys else ""
+        return f"merge {body.file} into {body.character} {source}{keys}"
+    raise TypeError(type(body).__name__)  # pragma: no cover - every kind is above
 
 
 def _count(n: int, word: str) -> str:
