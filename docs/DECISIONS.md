@@ -1182,6 +1182,10 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - **Blizzard API parsers keep constructed fixtures labelled `[verify]`** (lookup M26-10, sign-in M26-09, item search M27-25) until the owner has a recorded capture with an API client (tickets M26-23, M26-36). This is a known deviation from L8's real-capture rule for Blizzard API JSON, listed as an owner to-do, not a new exemption.
 - **The companion's tray icon and start-at-login (M26-30)** need a GUI library or a second FFI site (ADR-0030, `.claude/rules/lab.md`); the owner asked for a best-practice recommendation, which will arrive as a Proposed ADR.
 
+**Amendment (2026-12-15, owner decision; recorded by the conductor on the owner's explicit instruction): the setup summary counts as the first packet shown.** In `wowlab sync setup` (M26-43) the player sees one summary line per character and is offered the whole packet before being asked to send. A yes to sending marks the first packet as shown, whether or not the player opened the whole packet, so the companion may then send. This applies to `sync setup` only: `wowlab sync` still prints the whole packet on its first send. It does not cover the crew book, which `setup` never opts into. Asked "Should the short summary count as shown?", the owner answered "yes it counts". Setup names the site in the question it asks before sending.
+
+**Amendment (2026-12-15, owner decision): the site address will come from a pasted line.** For `sync setup`, the site will show one line holding its address, publishable key and login code, rather than the package building them in ("b" to the three options offered). This is not built yet: until it is, the address and key are set with `wowlab sync config`. Conductor's note for the ticket that builds it, not an owner decision: a pasted line can name any site, so setup should name the host and ask before it sends anything there, the login code included.
+
 ---
 
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`
