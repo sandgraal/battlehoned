@@ -8,8 +8,9 @@ queues a plan in their own account (`web/supabase/migrations/*_plans.sql`).
 yes on this computer, with the game closed, through the local tool's own
 apply path and so through `guard`, with a snapshot first and `wowlab undo`.
 
-A plan is a typed description of a change, never a file's bytes. Three
-kinds, each the input of one existing apply path:
+A plan is a typed description of a change, never a file's bytes. Each
+kind is the input of one existing apply path. Three change the install
+(M26-16):
 
 - `proposal`: key bindings and macros, `{character, changes}`, the changes of
   a `wowlab_core.proposal` document (`bind`, `unbind`, `macro set`, `macro
@@ -18,6 +19,26 @@ kinds, each the input of one existing apply path:
   state}`; applied as `addons enable|disable` does.
 - `profile`: a saved profile to put back, `{profile}`; applied as `profile
   apply` does.
+
+The rest write only wowlab's own data folder, never the install (M27-10),
+each through its command (`DATA_KINDS`):
+
+- `note`: `{character, text}`, `char note set`, or `char note clear` when
+  `text` is null;
+- `link`: `{character, address}`, `char link set`, or `{character, forget:
+  {site, kind}}`, `char link forget`;
+- `practice_save`: `{file, segment, gap, since, until, label}`, `log
+  practice-save` (a null `file` is the newest log, a null `gap` the default);
+- `practice_goal`: `{metric, spell, target}`, `log practice-goal set`, or
+  `remove` when `target` is null;
+- `talents_save`: `{name, tree, nodes, replace}`, `talents save`;
+- `looks_save`: `{name, race_id, body_type, class_id, choices, replace}`,
+  `looks save`;
+- `profile_save`: `{profile, presets}`, `profile save` of presets (never a
+  path);
+- `snap_create`: `{message, screenshots}`, `snap create`;
+- `market_sync`: `{}`, `market sync`;
+- `share_save`: `{text}`, `share save`.
 
 Everything in a plan is the site's text, so it is data: this module refuses
 a plan whose shape or text it does not take (a control, format or separator
@@ -29,17 +50,21 @@ network or an install.
 
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any, Final, Literal
+from typing import Annotated, Any, Final, Literal, get_args
 
 from pydantic import (
     AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
+    StrictBool,
+    StrictFloat,
+    StrictInt,
     StrictStr,
     TypeAdapter,
     ValidationError,
@@ -48,23 +73,41 @@ from pydantic import (
 from wowlab_core.errors import WowlabError
 
 __all__ = [
+    "DATA_KINDS",
+    "KINDS",
     "LIFETIME",
+    "MAX_BODY_BYTES",
     "MAX_CHANGES",
     "MAX_PLANS",
+    "MAX_SHARE_CHARS",
     "SCHEMA_VERSION",
     "SKEW",
     "AddonsPlan",
     "BindChange",
+    "LinkForget",
+    "LinkForgetPlan",
+    "LinkSetPlan",
+    "LooksSavePlan",
     "MacroAddChange",
     "MacroRemoveChange",
     "MacroSetChange",
+    "MarketSyncPlan",
+    "NotePlan",
     "Plan",
     "PlanBody",
     "PlanChange",
     "PlanError",
+    "PracticeGoalPlan",
+    "PracticeSavePlan",
     "ProfilePlan",
+    "ProfileSavePlan",
     "ProposalPlan",
+    "ShareSavePlan",
+    "SnapCreatePlan",
+    "TalentNode",
+    "TalentsSavePlan",
     "UnbindChange",
+    "body_model",
     "character_folder",
     "expired",
     "parse_plan",
@@ -216,20 +259,285 @@ class ProfilePlan(_Model):
     profile: ProfileName
 
 
-PlanBody = ProposalPlan | AddonsPlan | ProfilePlan
+# ─── kinds that write only wowlab's data folder (M27-10) ─────────────────────
 
-_BODY_OF: Final[dict[str, type[_Model]]] = {
+MAX_NOTE_CHARS: Final = 2000
+"""`notestore.MAX_NOTE_CHARS`; a test holds them equal."""
+MAX_ADDRESS_CHARS: Final = 2000
+MAX_GAP_SECONDS: Final = 600.0
+"""`log practice-save --gap`'s largest; a test holds them equal."""
+MAX_LABEL_CHARS: Final = 80
+"""`practicestore.MAX_LABEL`; a test holds them equal."""
+MAX_TALENT_NODES: Final = 1000
+MAX_LOOK_CHOICES: Final = 500
+MAX_PRESETS: Final = 16
+MAX_SNAP_MESSAGE: Final = 200
+MAX_BODY_BYTES: Final = 196608
+"""The migration's body cap, 192 KiB of the body's JSON as the database
+writes it."""
+MAX_SHARE_CHARS: Final = 131072
+"""The most characters a share string in a plan holds. Its JSON is held to
+`MAX_BODY_BYTES` too (`_share`): a quote, a backslash or a line feed is two
+bytes there, so a string of many of them is refused under this length."""
+_SHARE_BODY_BYTES = len('{"text": }')
+"""The bytes of the share body's JSON around the string's own JSON."""
+RESERVED_SNAP_PREFIXES: Final = ("profile:", "deleted-profile:")
+"""`profiles.RESERVED_LABEL_PREFIXES`; a test holds them equal."""
+
+# The blank characters `str.strip` takes out that `_clean` lets through.
+_BLANK = frozenset(" \n") | frozenset(
+    chr(c) for c in (0xA0, 0x1680, 0x202F, 0x205F, 0x3000, *range(0x2000, 0x200B))
+)
+
+
+def _note(text: str) -> str:
+    _lines(text)
+    if all(ch in _BLANK for ch in text):
+        raise ValueError("the note is empty")
+    return text
+
+
+def _file_name(text: str) -> str:
+    _clean(text)
+    if "/" in text or "\\" in text or text in (".", ".."):
+        raise ValueError("a log is a file name under Logs/")
+    return text
+
+
+def _snap_message(text: str) -> str:
+    _clean(text)
+    if text.startswith(RESERVED_SNAP_PREFIXES):
+        raise ValueError("this label belongs to saved profiles")
+    return text
+
+
+def _share(text: str) -> str:
+    if not re.fullmatch(r"[\x20-\x7e\n]+", text):
+        raise ValueError("a share string is printable ASCII")
+    # The database's JSON of `{"text": ...}`: ASCII, and the same escapes.
+    if _SHARE_BODY_BYTES + len(json.dumps(text)) > MAX_BODY_BYTES:
+        raise ValueError("the share string is too long for a plan")
+    return text
+
+
+Id = Annotated[StrictInt, Field(ge=0, le=999_999_999)]
+SaveName = Annotated[StrictStr, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")]
+NoteText = Annotated[
+    StrictStr, Field(min_length=1, max_length=MAX_NOTE_CHARS), AfterValidator(_note)
+]
+Address = Annotated[
+    StrictStr, Field(min_length=1, max_length=MAX_ADDRESS_CHARS), AfterValidator(_one_line)
+]
+LinkWord = Annotated[StrictStr, Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,31}$")]
+LogFile = Annotated[StrictStr, Field(min_length=1, max_length=255), AfterValidator(_file_name)]
+Label = Annotated[
+    StrictStr, Field(min_length=1, max_length=MAX_LABEL_CHARS), AfterValidator(_one_line)
+]
+Metric = Literal[
+    "gcd-busy", "idle", "pauses", "longest-pause", "dps", "casts", "uptime", "cooldown-use"
+]
+"""`practicestore.Metric`; a test holds them equal."""
+SpellName = Annotated[StrictStr, Field(min_length=1, max_length=128), AfterValidator(_one_line)]
+GoalTarget = Annotated[StrictStr, Field(pattern=r"^[0-9]{1,9}(\.[0-9]{1,6})?[%s]?$")]
+PresetName = Annotated[StrictStr, Field(pattern=r"^[a-z][a-z0-9_-]{0,31}$")]
+SnapMessage = Annotated[
+    StrictStr, Field(max_length=MAX_SNAP_MESSAGE), AfterValidator(_snap_message)
+]
+ShareText = Annotated[
+    StrictStr, Field(min_length=8, max_length=MAX_SHARE_CHARS), AfterValidator(_share)
+]
+ChoiceKey = Annotated[StrictStr, Field(pattern=r"^[0-9]{1,9}$")]
+
+
+class NotePlan(_Model):
+    """Keep a note for one character (`char note set`), or remove it with a
+    null `text` (`char note clear`)."""
+
+    character: Character
+    text: NoteText | None
+
+
+class LinkSetPlan(_Model):
+    """Keep an address for one character (`char link set`)."""
+
+    character: Character
+    address: Address
+
+
+class LinkForget(_Model):
+    """The site and kind of a saved address, as `char link forget` takes them."""
+
+    site: LinkWord
+    kind: LinkWord
+
+
+class LinkForgetPlan(_Model):
+    """Drop one saved address of one character (`char link forget`)."""
+
+    character: Character
+    forget: LinkForget
+
+
+class PracticeSavePlan(_Model):
+    """Keep one segment of a combat log as a practice session (`log
+    practice-save`): `file` is a file name under Logs/ (null: the newest),
+    `gap` the seconds that end a segment (null: the default)."""
+
+    file: LogFile | None
+    segment: Annotated[StrictInt, Field(ge=1, le=100_000)]
+    gap: Annotated[StrictFloat, Field(ge=1.0, le=MAX_GAP_SECONDS, allow_inf_nan=False)] | None
+    since: Annotated[StrictInt, Field(ge=0, le=2**40)] | None
+    until: Annotated[StrictInt, Field(ge=0, le=2**40)] | None
+    label: Label | None
+
+
+class PracticeGoalPlan(_Model):
+    """Set a goal on one practice number (`log practice-goal set`), or
+    remove it with a null `target` (`log practice-goal remove`)."""
+
+    metric: Metric
+    spell: SpellName | None
+    target: GoalTarget | None
+
+
+class TalentNode(_Model):
+    """One ranked node of a talent plan; `entry` is the choice node's pick."""
+
+    node: Id
+    rank: Annotated[StrictInt, Field(ge=0, le=999)]
+    entry: Id | None
+
+
+def _distinct_nodes(nodes: list[TalentNode]) -> list[TalentNode]:
+    if len({n.node for n in nodes}) != len(nodes):
+        raise ValueError("a node is named twice")
+    return nodes
+
+
+class TalentsSavePlan(_Model):
+    """A talent plan to check against the tables and save (`talents save`)."""
+
+    name: SaveName
+    tree: Id
+    nodes: Annotated[
+        list[TalentNode], Field(max_length=MAX_TALENT_NODES), AfterValidator(_distinct_nodes)
+    ]
+    replace: StrictBool
+
+
+class LooksSavePlan(_Model):
+    """A look to check against the tables and save (`looks save`):
+    `choices` maps an option id to a choice id."""
+
+    name: SaveName
+    race_id: Id
+    body_type: Annotated[StrictInt, Field(ge=0, le=1)]
+    class_id: Id | None
+    choices: Annotated[dict[ChoiceKey, Id], Field(max_length=MAX_LOOK_CHOICES)]
+    replace: StrictBool
+
+
+def _distinct_presets(names: list[str]) -> list[str]:
+    if len(set(names)) != len(names):
+        raise ValueError("a preset is named twice")
+    return names
+
+
+class ProfileSavePlan(_Model):
+    """Save a profile of these presets (`profile save --preset`)."""
+
+    profile: ProfileName
+    presets: Annotated[
+        list[PresetName],
+        Field(min_length=1, max_length=MAX_PRESETS),
+        AfterValidator(_distinct_presets),
+    ]
+
+
+class SnapCreatePlan(_Model):
+    """Take a snapshot into the store (`snap create`)."""
+
+    message: SnapMessage
+    screenshots: StrictBool
+
+
+class MarketSyncPlan(_Model):
+    """Copy Auctionator's prices into wowlab's price history (`market sync`)."""
+
+
+class ShareSavePlan(_Model):
+    """Keep a dated copy of a share string (`share save`)."""
+
+    text: ShareText
+
+
+LinkPlan = LinkSetPlan | LinkForgetPlan
+
+PlanBody = (
+    ProposalPlan
+    | AddonsPlan
+    | ProfilePlan
+    | NotePlan
+    | LinkSetPlan
+    | LinkForgetPlan
+    | PracticeSavePlan
+    | PracticeGoalPlan
+    | TalentsSavePlan
+    | LooksSavePlan
+    | ProfileSavePlan
+    | SnapCreatePlan
+    | MarketSyncPlan
+    | ShareSavePlan
+)
+
+_BODY_OF: Final[dict[str, Any]] = {
     "proposal": ProposalPlan,
     "addons": AddonsPlan,
     "profile": ProfilePlan,
+    "note": NotePlan,
+    "link": LinkPlan,
+    "practice_save": PracticeSavePlan,
+    "practice_goal": PracticeGoalPlan,
+    "talents_save": TalentsSavePlan,
+    "looks_save": LooksSavePlan,
+    "profile_save": ProfileSavePlan,
+    "snap_create": SnapCreatePlan,
+    "market_sync": MarketSyncPlan,
+    "share_save": ShareSavePlan,
 }
+_ADAPTERS: Final[dict[str, TypeAdapter[Any]]] = {k: TypeAdapter(t) for k, t in _BODY_OF.items()}
+
+PlanKind = Literal[
+    "proposal",
+    "addons",
+    "profile",
+    "note",
+    "link",
+    "practice_save",
+    "practice_goal",
+    "talents_save",
+    "looks_save",
+    "profile_save",
+    "snap_create",
+    "market_sync",
+    "share_save",
+]
+KINDS: Final[tuple[str, ...]] = tuple(_BODY_OF)
+"""Every plan kind, in the migration's order."""
+DATA_KINDS: Final[tuple[str, ...]] = KINDS[3:]
+"""The kinds that write only wowlab's own data folder, never the install."""
+
+
+def body_model(kind: str) -> Any:
+    """The body type of a kind: a model, or a union of two (`link`)."""
+    return _BODY_OF[kind]
 
 
 class Plan(_Model):
     """One pending plan, as `plans_pending` returns it, checked."""
 
     id: str
-    kind: Literal["proposal", "addons", "profile"]
+    kind: PlanKind
     created_at: datetime
     expires_at: datetime
     body: PlanBody
@@ -262,6 +570,43 @@ def _stamp(raw: dict[str, Any], key: str) -> datetime:
     return when.astimezone(UTC)
 
 
+def _field_names() -> frozenset[str]:
+    """Every field name of every body model, and the ops a proposal's change
+    is told apart by: the only words of a body that an error's location may
+    quote."""
+    names: set[str] = set()
+    todo: list[type[BaseModel]] = list(_MODELS)
+    while todo:
+        model = todo.pop()
+        for name, field in model.model_fields.items():
+            names.add(name)
+            if name == "op":
+                names.update(str(op) for op in get_args(field.annotation))
+            todo.extend(_models_in(field.annotation))
+    return frozenset(names)
+
+
+def _models_in(annotation: object) -> list[type[BaseModel]]:
+    if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+        return [annotation]
+    return [m for arg in get_args(annotation) for m in _models_in(arg)]
+
+
+_MODELS: Final = tuple(m for t in _BODY_OF.values() for m in _models_in(t))
+_FIELDS: Final = _field_names()
+_PLACEHOLDER: Final = "<key>"
+
+
+def _where(kind: str, loc: tuple[int | str, ...]) -> str:
+    """Where in the body an error is, without the shape a union tried, and
+    without the plan's own text: a key that is no field name (an unknown
+    key, a key of a map such as a look's choices) is shown as `<key>`."""
+    if kind == "link" and loc and loc[0] in ("LinkSetPlan", "LinkForgetPlan"):
+        loc = loc[1:]
+    parts = [str(p) if isinstance(p, int) or p in _FIELDS else _PLACEHOLDER for p in loc]
+    return ".".join(parts) or "body"
+
+
 def parse_plan(raw: object) -> Plan:
     """One plan from the site's answer, or `PlanError` saying why not (a
     malformed plan is refused whole; its text is never quoted)."""
@@ -291,9 +636,9 @@ def parse_plan(raw: object) -> Plan:
             waiting=True,
         )
     try:
-        body = _BODY_OF[kind].model_validate(raw.get("body"))
+        body = _ADAPTERS[kind].validate_python(raw.get("body"))
     except ValidationError as exc:
-        where = sorted({".".join(str(p) for p in e["loc"]) or "body" for e in exc.errors()})
+        where = sorted({_where(kind, e["loc"]) for e in exc.errors()})
         raise PlanError(
             f"its {kind} change is not one wowlab takes (at {', '.join(where[:5])})"
         ) from None
@@ -366,4 +711,54 @@ def summary(plan: Plan) -> str:
     if isinstance(body, AddonsPlan):
         verb = "turn on" if body.state == "enabled" else "turn off"
         return f"{verb} the addon {body.addon} for {body.character}"
-    return f"put back the saved profile {body.profile}"
+    if isinstance(body, ProfilePlan):
+        return f"put back the saved profile {body.profile}"
+    return _data_summary(body)
+
+
+def _count(n: int, word: str) -> str:
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def _data_summary(body: PlanBody) -> str:
+    """`summary` for the kinds that write only wowlab's data folder."""
+    if isinstance(body, NotePlan):
+        if body.text is None:
+            return f"remove the note kept for {body.character}"
+        return f"keep a note of {_count(len(body.text), 'character')} for {body.character}"
+    if isinstance(body, LinkSetPlan):
+        return f"keep an address for {body.character}: {body.address}"
+    if isinstance(body, LinkForgetPlan):
+        return f"drop the {body.forget.site} {body.forget.kind} address kept for {body.character}"
+    if isinstance(body, PracticeSavePlan):
+        log = body.file or "the newest combat log"
+        label = f" as {body.label}" if body.label else ""
+        return f"keep segment {body.segment} of {log} as a practice session{label}"
+    if isinstance(body, PracticeGoalPlan):
+        what = body.metric if body.spell is None else f"{body.metric} of {body.spell}"
+        if body.target is None:
+            return f"remove the practice goal on {what}"
+        return f"set the practice goal on {what} to {body.target}"
+    if isinstance(body, TalentsSavePlan):
+        how = ", replacing a saved plan of that name" if body.replace else ""
+        return (
+            f"save the talent plan {body.name} (tree {body.tree}, "
+            f"{_count(len(body.nodes), 'ranked node')}){how}"
+        )
+    if isinstance(body, LooksSavePlan):
+        how = ", replacing a saved look of that name" if body.replace else ""
+        return (
+            f"save the look {body.name} (race {body.race_id}, body type {body.body_type}, "
+            f"{_count(len(body.choices), 'choice')}){how}"
+        )
+    if isinstance(body, ProfileSavePlan):
+        return f"save the profile {body.profile} of {', '.join(body.presets)}"
+    if isinstance(body, SnapCreatePlan):
+        label = f" labelled {body.message}" if body.message else ""
+        shots = ", screenshots included" if body.screenshots else ""
+        return f"take a snapshot{label}{shots}"
+    if isinstance(body, MarketSyncPlan):
+        return "copy Auctionator's prices into your price history"
+    if isinstance(body, ShareSavePlan):
+        return f"keep a copy of a share string of {_count(len(body.text), 'character')}"
+    raise TypeError(type(body).__name__)  # pragma: no cover - every kind is above
