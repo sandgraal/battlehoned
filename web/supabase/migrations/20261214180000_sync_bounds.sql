@@ -1,9 +1,9 @@
 -- M26-28: per-player storage bounds and a per-device rate limit for sync.
 --
--- sync_ingest (as 20261214170000_ingest_character_cap.sql defines it) and
--- sync_reports (as 20261214130000_reports.sql defines it), each with the
--- same four additions; every other line, guard, the empty search_path and
--- the grants are unchanged:
+-- sync_ingest (as 20261214170000_ingest_character_cap.sql defines it),
+-- sync_reports (as 20261214130000_reports.sql defines it) and redeem_invite
+-- (as 20261213120000_init.sql defines it). The guards, the empty search_path
+-- and the grants are unchanged.
 --
 -- 1. A `for no key update` lock on the player's row, taken right after the device
 --    token is checked. It closes the race in the 50-character cap (two
@@ -19,11 +19,17 @@
 --    one ended. A first
 --    sync's backlog, packets of up to 200 items back to back, is the burst
 --    it must pass: 120 packets are 24,000 items.
--- 3. sync_ingest refuses (54000, nothing of the packet written) a packet
---    after which the player would hold more than 5,000 matches or 100,000
---    match_opponents rows. A match already stored is an upsert and adds none.
+--    Only accepted calls count: a refusal raises, and the raise would roll a
+--    count back with everything else. So 3 keeps a refusal cheap.
+-- 3. Both functions check every item, and every bound, before the first write:
+--    5,000 matches, 100,000 match_opponents rows and 50 characters for
+--    sync_ingest, 32 MiB of reports and 50 characters for sync_reports. The
+--    bounds are counted from what is stored and what the packet would add or
+--    replace, so a re-send of stored data adds nothing. The item checks
+--    repeat the tables' check constraints, which stay as the backstop.
 -- 4. Both functions keep a player's latest 1,000 sync_log rows, and prune
 --    only rows older than 10 minutes.
+-- 5. redeem_invite gives a player at most 10 devices that are not revoked.
 --
 -- Counts are checked per player, not per device: a player's devices share
 -- the bounds, and each device has its own rate.
@@ -56,6 +62,145 @@ create trigger sync_log_count_device_call
   after insert on public.sync_log
   for each row execute function public._count_device_call();
 
+-- Item checks, run before the first write. Each repeats the check constraints
+-- of the table the item goes to; a cast or _packet_time raises on its own.
+create function public._valid_character_ref(v jsonb)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce(
+    (v ->> 'region') in ('us', 'eu', 'kr', 'tw', 'cn')
+    and char_length(v ->> 'realm') between 1 and 64
+    and char_length(v ->> 'name') between 1 and 64,
+    false
+  );
+$$;
+
+create function public._valid_match_item(item jsonb)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select coalesce(
+    (item ->> 'match_id') ~ '^[0-9a-f]{64}$'
+    and (item ->> 'map_name') ~ '^[^\x01-\x1f\x21-\x26\x28-\x2c\x2e-\x40\x5b-\x60\x7b-\x7f\u0080-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]{1,64}$'
+    and (item ->> 'kind') in ('battleground', 'arena')
+    and coalesce((item ->> 'bracket') ~ '^[0-9]{1,2}(-[0-9]{1,2})?$', true)
+    and coalesce((item ->> 'level')::integer between 1 and 100, true)
+    and (item ->> 'duration_seconds')::integer between 0 and 86400
+    and (item ->> 'result') in ('win', 'loss', 'draw', 'unknown')
+    and (item ->> 'status') in ('provisional', 'final')
+    and (item -> 'player' ->> 'damage')::bigint >= 0
+    and (item -> 'player' ->> 'healing')::bigint >= 0
+    and (item -> 'player' ->> 'killing_blows')::integer >= 0
+    and (item -> 'player' ->> 'deaths')::integer >= 0
+    and octet_length(item::text) <= 262144,
+    false
+  )
+  and (
+    jsonb_typeof(item -> 'team_score') is distinct from 'object'
+    or coalesce(
+      (item -> 'team_score' ->> 'player_team')::integer >= 0
+      and (item -> 'team_score' ->> 'enemy_team')::integer >= 0,
+      false
+    )
+  )
+  and not exists (
+    select 1 from jsonb_array_elements(coalesce(item -> 'classes', '[]'::jsonb)) e
+    where not coalesce(
+      (e ->> 'class_name') ~ '^[A-Z]{2,16}$'
+      and (e ->> 'opponents')::integer >= 0
+      and (e ->> 'wins')::integer >= 0
+      and (e ->> 'losses')::integer >= 0,
+      false
+    )
+  )
+  and not exists (
+    select 1 from jsonb_array_elements(coalesce(item -> 'opponents', '[]'::jsonb)) o
+    where not coalesce(
+      char_length(o ->> 'name') between 1 and 64
+      and coalesce((o ->> 'class_name') ~ '^[A-Z]{2,16}$', true)
+      and (o ->> 'fights')::integer >= 0
+      and (o ->> 'wins')::integer >= 0
+      and (o ->> 'losses')::integer >= 0,
+      false
+    )
+  );
+$$;
+
+create function public._valid_report_item(item jsonb)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce(
+    (item ->> 'kind') in (
+    'char show', 'char gear', 'char spells', 'char simc', 'char pvp', 'char history',
+    'char twink', 'char binds', 'char macros',
+    'talents char',
+    'binds list', 'binds coach', 'macros list', 'macros check',
+    'addons list', 'addons check', 'addons scan', 'addons crashes',
+    'addons errors', 'addons usage', 'addons updates',
+    'sv list', 'sv list --orphans', 'sv list --unreadable',
+    'log practice-trends',
+    'market history',
+    'state plan',
+    'snap list',
+    'doctor'
+    )
+    and (item ->> 'schema_version') ~ '^[0-9a-f]{16}$'
+    and octet_length((item -> 'body')::text) <= 524288,
+    false
+  );
+$$;
+
+-- characters.snapshot, rebuilt from typed fields only; its check holds the shape.
+create function public._build_snapshot(item jsonb)
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'type', 'character',
+    'character', jsonb_build_object(
+      'name', item -> 'character' ->> 'name', 'realm', item -> 'character' ->> 'realm',
+      'region', item -> 'character' ->> 'region'
+    ),
+    'taken_at', item ->> 'taken_at',
+    'level', (item ->> 'level')::integer,
+    'class_name', item ->> 'class_name',
+    'gear', case when jsonb_typeof(item -> 'gear') = 'array' then (
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'slot', e ->> 'slot',
+        'item_id', (e ->> 'item_id')::integer,
+        'enchant_id', (e ->> 'enchant_id')::integer,
+        'gem_ids', (
+          select coalesce(jsonb_agg((g #>> '{}')::integer order by gord), '[]'::jsonb)
+          from jsonb_array_elements(coalesce(e -> 'gem_ids', '[]'::jsonb))
+            with ordinality as gx (g, gord)
+        )
+      ) order by ord), '[]'::jsonb)
+      from jsonb_array_elements(item -> 'gear') with ordinality as x (e, ord)
+    ) end,
+    'talents', item -> 'talents',
+    'binds', case when jsonb_typeof(item -> 'binds') = 'object' then jsonb_build_object(
+      'binds', (item -> 'binds' ->> 'binds')::integer,
+      'account_macros', (item -> 'binds' ->> 'account_macros')::integer,
+      'character_macros', (item -> 'binds' ->> 'character_macros')::integer
+    ) end
+  );
+$$;
+
+revoke all on function public._valid_character_ref(jsonb) from public, anon, authenticated;
+revoke all on function public._valid_match_item(jsonb) from public, anon, authenticated;
+revoke all on function public._valid_report_item(jsonb) from public, anon, authenticated;
+revoke all on function public._build_snapshot(jsonb) from public, anon, authenticated;
+
 create or replace function public.sync_ingest(device_token text, packet jsonb)
 returns jsonb
 language plpgsql
@@ -75,6 +220,13 @@ declare
   written_characters integer := 0;
   recaps jsonb := '[]'::jsonb;
   bytes integer;
+  items jsonb[];
+  idx integer;
+  mid text;
+  planned jsonb := '{}'::jsonb;  -- match_id -> what the packet would leave
+  entry jsonb;
+  current_item jsonb;
+  added bigint;
   max_characters constant integer := 50;
   max_calls constant integer := 120;
   max_matches constant integer := 5000;
@@ -120,6 +272,7 @@ begin
     raise exception 'unsupported schema_version' using errcode = '22023';
   end if;
   if jsonb_typeof(packet -> 'scopes') is distinct from 'array'
+     or jsonb_array_length(packet -> 'scopes') > 3
      or jsonb_typeof(packet -> 'items') is distinct from 'array'
      or jsonb_array_length(packet -> 'items') > 200 then
     raise exception 'packet needs scopes and at most 200 items' using errcode = '22023';
@@ -131,27 +284,17 @@ begin
     raise exception 'unknown scope' using errcode = '22023';
   end if;
 
-  for item in select value from jsonb_array_elements(packet -> 'items') loop
+  -- Every item, then every bound, before the first write (M26-28): a refusal
+  -- rolls back and is never counted against the rate, so it must cost little.
+  items := array(select e.value from jsonb_array_elements(packet -> 'items') e);
+  for idx in 1 .. cardinality(items) loop
+    item := items[idx];
     if jsonb_typeof(item) <> 'object' or jsonb_typeof(item -> 'character') <> 'object' then
       raise exception 'item is not an object with a character' using errcode = '22023';
     end if;
-    ch := item -> 'character';
-
-    if not exists (
-      select 1 from public.characters c
-      where c.player_id = dev.player_id
-        and c.region = ch ->> 'region' and c.realm = ch ->> 'realm' and c.name = ch ->> 'name'
-    ) and (
-      select count(*) from public.characters c where c.player_id = dev.player_id
-    ) >= max_characters then
-      raise exception 'a player keeps at most % characters', max_characters
-        using errcode = '54000';
+    if not public._valid_character_ref(item -> 'character') then
+      raise exception 'character is malformed' using errcode = '22023';
     end if;
-
-    insert into public.characters as c (player_id, region, realm, name)
-    values (dev.player_id, ch ->> 'region', ch ->> 'realm', ch ->> 'name')
-    on conflict (player_id, region, realm, name) do update set updated_at = now()
-    returning c.id into char_id;
 
     if item ->> 'type' = 'match' then
       if not 'matches' = any (scopes) then
@@ -167,7 +310,120 @@ begin
          or coalesce(jsonb_typeof(item -> 'team_score'), 'null') not in ('object', 'null') then
         raise exception 'match is malformed' using errcode = '22023';
       end if;
+      if not public._valid_match_item(item) then
+        raise exception 'match is malformed' using errcode = '22023';
+      end if;
+      perform public._packet_time(item ->> 'started_at');
 
+      -- What the upsert below would do to this match_id.
+      mid := item ->> 'match_id';
+      entry := planned -> mid;
+      if entry is null then
+        select jsonb_build_object(
+          'stored', true, 'status', m.status,
+          'old', (select count(*) from public.match_opponents o where o.match_id = m.id)
+        ) into entry
+        from public.matches m where m.player_id = dev.player_id and m.match_id = mid;
+        entry := coalesce(entry, jsonb_build_object('stored', false, 'old', 0));
+      end if;
+      current_item := null;
+      if entry ->> 'status' = 'final' and item ->> 'status' = 'final' then
+        if entry ? 'at' then
+          current_item := items[(entry ->> 'at')::integer];
+        else
+          select m.summary into current_item
+          from public.matches m where m.player_id = dev.player_id and m.match_id = mid;
+        end if;
+      end if;
+      if entry ->> 'status' is null
+         or entry ->> 'status' = 'provisional'
+         or (item ->> 'status' = 'final' and current_item is distinct from item) then
+        entry := entry || jsonb_build_object(
+          'at', idx, 'status', item ->> 'status',
+          'new', coalesce(jsonb_array_length(item -> 'opponents'), 0)
+        );
+      end if;
+      planned := planned || jsonb_build_object(mid, entry);
+
+    elsif item ->> 'type' = 'character' then
+      if (item ? 'gear' and item -> 'gear' <> 'null'::jsonb
+          or item ? 'talents' and item -> 'talents' <> 'null'::jsonb)
+         and not 'gear_talents' = any (scopes) then
+        raise exception 'scope gear_talents not granted' using errcode = '42501';
+      end if;
+      if item ? 'binds' and item -> 'binds' <> 'null'::jsonb
+         and not 'binds_macros' = any (scopes) then
+        raise exception 'scope binds_macros not granted' using errcode = '42501';
+      end if;
+      if octet_length(item::text) > 65536 then
+        raise exception 'character snapshot is too large' using errcode = '54000';
+      end if;
+      if coalesce(jsonb_typeof(item -> 'gear'), 'null') not in ('array', 'null')
+         or coalesce(jsonb_typeof(item -> 'talents'), 'null') not in ('string', 'null')
+         or coalesce(jsonb_typeof(item -> 'binds'), 'null') not in ('object', 'null')
+         or exists (
+           select 1 from jsonb_array_elements(
+             case when jsonb_typeof(item -> 'gear') = 'array' then item -> 'gear' else '[]' end
+           ) e
+           where jsonb_typeof(e) <> 'object'
+             or coalesce(jsonb_typeof(e -> 'gem_ids'), 'array') <> 'array'
+         ) then
+        raise exception 'character snapshot is malformed' using errcode = '22023';
+      end if;
+      snap := public._build_snapshot(item);
+      if not public._valid_snapshot(snap) then
+        raise exception 'character snapshot is malformed' using errcode = '22023';
+      end if;
+      perform public._packet_time(item ->> 'taken_at');
+
+    else
+      raise exception 'unknown item type' using errcode = '22023';
+    end if;
+  end loop;
+
+  select count(*) into added from (
+    select distinct
+      e -> 'character' ->> 'region' as region,
+      e -> 'character' ->> 'realm' as realm,
+      e -> 'character' ->> 'name' as name
+    from unnest(items) e
+  ) k
+  where not exists (
+    select 1 from public.characters c
+    where c.player_id = dev.player_id
+      and c.region = k.region and c.realm = k.realm and c.name = k.name
+  );
+  if added > 0 and (
+    select count(*) from public.characters c where c.player_id = dev.player_id
+  ) + added > max_characters then
+    raise exception 'a player keeps at most % characters', max_characters
+      using errcode = '54000';
+  end if;
+  select count(*) into added
+  from jsonb_each(planned) p where not (p.value ->> 'stored')::boolean;
+  if added > 0 and (
+    select count(*) from public.matches m where m.player_id = dev.player_id
+  ) + added > max_matches then
+    raise exception 'a player keeps at most % matches', max_matches using errcode = '54000';
+  end if;
+  select coalesce(sum((p.value ->> 'new')::integer - (p.value ->> 'old')::integer), 0) into added
+  from jsonb_each(planned) p where p.value ? 'at';
+  if added > 0 and (
+    select count(*) from public.match_opponents o where o.player_id = dev.player_id
+  ) + added > max_opponents then
+    raise exception 'a player keeps at most % match opponents', max_opponents
+      using errcode = '54000';
+  end if;
+
+  foreach item in array items loop
+    ch := item -> 'character';
+
+    insert into public.characters as c (player_id, region, realm, name)
+    values (dev.player_id, ch ->> 'region', ch ->> 'realm', ch ->> 'name')
+    on conflict (player_id, region, realm, name) do update set updated_at = now()
+    returning c.id into char_id;
+
+    if item ->> 'type' = 'match' then
       recap_id := null;
       insert into public.matches as m (
         player_id, character_id, match_id, map_name, kind, bracket, level,
@@ -225,63 +481,8 @@ begin
         jsonb_build_object('match_id', item ->> 'match_id', 'recap_id', recap_id)
       );
 
-    elsif item ->> 'type' = 'character' then
-      if (item ? 'gear' and item -> 'gear' <> 'null'::jsonb
-          or item ? 'talents' and item -> 'talents' <> 'null'::jsonb)
-         and not 'gear_talents' = any (scopes) then
-        raise exception 'scope gear_talents not granted' using errcode = '42501';
-      end if;
-      if item ? 'binds' and item -> 'binds' <> 'null'::jsonb
-         and not 'binds_macros' = any (scopes) then
-        raise exception 'scope binds_macros not granted' using errcode = '42501';
-      end if;
-      if octet_length(item::text) > 65536 then
-        raise exception 'character snapshot is too large' using errcode = '54000';
-      end if;
-      if coalesce(jsonb_typeof(item -> 'gear'), 'null') not in ('array', 'null')
-         or coalesce(jsonb_typeof(item -> 'talents'), 'null') not in ('string', 'null')
-         or coalesce(jsonb_typeof(item -> 'binds'), 'null') not in ('object', 'null')
-         or exists (
-           select 1 from jsonb_array_elements(
-             case when jsonb_typeof(item -> 'gear') = 'array' then item -> 'gear' else '[]' end
-           ) e
-           where jsonb_typeof(e) <> 'object'
-             or coalesce(jsonb_typeof(e -> 'gem_ids'), 'array') <> 'array'
-         ) then
-        raise exception 'character snapshot is malformed' using errcode = '22023';
-      end if;
-      -- Rebuilt from typed fields only; characters.snapshot's check holds the shape.
-      snap := jsonb_build_object(
-        'type', 'character',
-        'character', jsonb_build_object(
-          'name', ch ->> 'name', 'realm', ch ->> 'realm', 'region', ch ->> 'region'
-        ),
-        'taken_at', item ->> 'taken_at',
-        'level', (item ->> 'level')::integer,
-        'class_name', item ->> 'class_name',
-        'gear', case when jsonb_typeof(item -> 'gear') = 'array' then (
-          select coalesce(jsonb_agg(jsonb_build_object(
-            'slot', e ->> 'slot',
-            'item_id', (e ->> 'item_id')::integer,
-            'enchant_id', (e ->> 'enchant_id')::integer,
-            'gem_ids', (
-              select coalesce(jsonb_agg((g #>> '{}')::integer order by gord), '[]'::jsonb)
-              from jsonb_array_elements(coalesce(e -> 'gem_ids', '[]'::jsonb))
-                with ordinality as gx (g, gord)
-            )
-          ) order by ord), '[]'::jsonb)
-          from jsonb_array_elements(item -> 'gear') with ordinality as x (e, ord)
-        ) end,
-        'talents', item -> 'talents',
-        'binds', case when jsonb_typeof(item -> 'binds') = 'object' then jsonb_build_object(
-          'binds', (item -> 'binds' ->> 'binds')::integer,
-          'account_macros', (item -> 'binds' ->> 'account_macros')::integer,
-          'character_macros', (item -> 'binds' ->> 'character_macros')::integer
-        ) end
-      );
-      if not public._valid_snapshot(snap) then
-        raise exception 'character snapshot is malformed' using errcode = '22023';
-      end if;
+    else
+      snap := public._build_snapshot(item);
       update public.characters c set
         level = (item ->> 'level')::integer,
         class_name = item ->> 'class_name',
@@ -291,22 +492,8 @@ begin
       where c.id = char_id
         and (c.snapshot_at is null or c.snapshot_at <= public._packet_time(item ->> 'taken_at'));
       written_characters := written_characters + 1;
-
-    else
-      raise exception 'unknown item type' using errcode = '22023';
     end if;
   end loop;
-
-  -- Checked once the packet is in: past a bound, the raise undoes it all.
-  if (select count(*) from public.matches m where m.player_id = dev.player_id) > max_matches then
-    raise exception 'a player keeps at most % matches', max_matches using errcode = '54000';
-  end if;
-  if (
-    select count(*) from public.match_opponents o where o.player_id = dev.player_id
-  ) > max_opponents then
-    raise exception 'a player keeps at most % match opponents', max_opponents
-      using errcode = '54000';
-  end if;
 
   update public.devices d set last_seen_at = now() where d.id = dev.id;
   insert into public.sync_log (player_id, device_id, schema_version, scopes, matches, characters, packet_bytes)
@@ -346,6 +533,12 @@ declare
   report_id uuid;
   written integer := 0;
   bytes integer;
+  items jsonb[];
+  idx integer;
+  key text;
+  planned jsonb := '{}'::jsonb;  -- (character, kind) -> what the packet would leave
+  entry jsonb;
+  added bigint;
   max_characters constant integer := 50;
   max_calls constant integer := 120;
   max_report_bytes constant bigint := 33554432;
@@ -397,7 +590,10 @@ begin
     raise exception 'packet needs at most 200 items' using errcode = '22023';
   end if;
 
-  for item in select value from jsonb_array_elements(packet -> 'items') loop
+  -- Every item, then every bound, before the first write, as in sync_ingest.
+  items := array(select e.value from jsonb_array_elements(packet -> 'items') e);
+  for idx in 1 .. cardinality(items) loop
+    item := items[idx];
     if jsonb_typeof(item) <> 'object' or jsonb_typeof(item -> 'character') <> 'object' then
       raise exception 'item is not an object with a character' using errcode = '22023';
     end if;
@@ -411,17 +607,64 @@ begin
       raise exception 'report is malformed' using errcode = '22023';
     end if;
     ch := item -> 'character';
-
-    if not exists (
-      select 1 from public.characters c
-      where c.player_id = dev.player_id
-        and c.region = ch ->> 'region' and c.realm = ch ->> 'realm' and c.name = ch ->> 'name'
-    ) and (
-      select count(*) from public.characters c where c.player_id = dev.player_id
-    ) >= max_characters then
-      raise exception 'a player keeps at most % characters', max_characters
-        using errcode = '54000';
+    if not public._valid_character_ref(ch) then
+      raise exception 'character is malformed' using errcode = '22023';
     end if;
+    if not public._valid_report_item(item) then
+      raise exception 'report is malformed' using errcode = '22023';
+    end if;
+    perform public._packet_time(item ->> 'synced_at');
+
+    -- What the upsert below would do to this character's report of this kind.
+    key := jsonb_build_array(ch ->> 'region', ch ->> 'realm', ch ->> 'name', item ->> 'kind')::text;
+    entry := planned -> key;
+    if entry is null then
+      select jsonb_build_object('at', r.synced_at, 'old', octet_length(r.body::text)) into entry
+      from public.reports r
+      join public.characters c on c.id = r.character_id
+      where r.player_id = dev.player_id and r.kind = item ->> 'kind'
+        and c.region = ch ->> 'region' and c.realm = ch ->> 'realm' and c.name = ch ->> 'name';
+      entry := coalesce(entry, jsonb_build_object('old', 0));
+    end if;
+    if entry ->> 'at' is null
+       or (entry ->> 'at')::timestamptz <= public._packet_time(item ->> 'synced_at') then
+      entry := entry || jsonb_build_object(
+        'at', public._packet_time(item ->> 'synced_at'),
+        'new', octet_length((item -> 'body')::text)
+      );
+    end if;
+    planned := planned || jsonb_build_object(key, entry);
+  end loop;
+
+  select count(*) into added from (
+    select distinct
+      e -> 'character' ->> 'region' as region,
+      e -> 'character' ->> 'realm' as realm,
+      e -> 'character' ->> 'name' as name
+    from unnest(items) e
+  ) k
+  where not exists (
+    select 1 from public.characters c
+    where c.player_id = dev.player_id
+      and c.region = k.region and c.realm = k.realm and c.name = k.name
+  );
+  if added > 0 and (
+    select count(*) from public.characters c where c.player_id = dev.player_id
+  ) + added > max_characters then
+    raise exception 'a player keeps at most % characters', max_characters
+      using errcode = '54000';
+  end if;
+  select coalesce(sum((p.value ->> 'new')::bigint - (p.value ->> 'old')::bigint), 0) into added
+  from jsonb_each(planned) p where p.value ? 'new';
+  if added > 0 and (
+    select coalesce(sum(octet_length(r.body::text)), 0) from public.reports r
+    where r.player_id = dev.player_id
+  ) + added > max_report_bytes then
+    raise exception 'a player''s reports hold at most 32 MiB' using errcode = '54000';
+  end if;
+
+  foreach item in array items loop
+    ch := item -> 'character';
 
     insert into public.characters as c (player_id, region, realm, name)
     values (dev.player_id, ch ->> 'region', ch ->> 'realm', ch ->> 'name')
@@ -446,14 +689,6 @@ begin
     end if;
   end loop;
 
-  -- Checked once the packet is in: past the cap, the raise undoes it all.
-  if (
-    select coalesce(sum(octet_length(r.body::text)), 0) from public.reports r
-    where r.player_id = dev.player_id
-  ) > max_report_bytes then
-    raise exception 'a player''s reports hold at most 32 MiB' using errcode = '54000';
-  end if;
-
   update public.devices d set last_seen_at = now() where d.id = dev.id;
   insert into public.sync_log (player_id, device_id, schema_version, scopes, reports, packet_bytes)
   values (dev.player_id, dev.id, 1, array['reports'], written, bytes);
@@ -474,3 +709,46 @@ $$;
 
 revoke all on function public.sync_reports(text, jsonb) from public;
 grant execute on function public.sync_reports(text, jsonb) to anon, authenticated;
+
+create or replace function public.redeem_invite(code text)
+returns text
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  invite public.invites%rowtype;
+  token text;
+  device uuid;
+  max_devices constant integer := 10;
+begin
+  if code is null or char_length(code) > 128 then
+    raise exception 'invalid invite' using errcode = '28000';
+  end if;
+  select * into invite from public.invites i
+  where i.code_hash = public._secret_hash(code)
+  for update;
+  if not found or invite.used_at is not null or invite.expires_at <= now() then
+    raise exception 'invalid invite' using errcode = '28000';
+  end if;
+  -- The player's lock, so two invites redeemed at once cannot both pass.
+  perform 1 from public.players p where p.id = invite.player_id for no key update;
+  if (
+    select count(*) from public.devices d
+    where d.player_id = invite.player_id and d.revoked_at is null
+  ) >= max_devices then
+    raise exception 'a player keeps at most % devices; remove one first', max_devices
+      using errcode = '54000';
+  end if;
+  token := public._new_secret('wld_');
+  insert into public.devices (player_id, token_hash)
+  values (invite.player_id, public._secret_hash(token))
+  returning id into device;
+  update public.invites set used_at = now(), device_id = device where id = invite.id;
+  return token;
+end;
+$$;
+
+revoke all on function public.redeem_invite(text) from public;
+grant execute on function public.redeem_invite(text) to anon, authenticated;

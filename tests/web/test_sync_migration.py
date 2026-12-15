@@ -1671,3 +1671,262 @@ def test_the_character_cap_race_is_closed(pg: Postgres, function: str) -> None:
     holder.wait(timeout=60)
     assert caller.returncode != 0 and "at most 50 characters" in err
     assert _g_rows(pg, player, "characters") == 50
+
+
+@pytest.fixture
+def write_probe(pg: Postgres) -> Iterator[Any]:
+    """Counts rows that reach an insert or update, rolled back or not: a test
+    trigger takes a number from a sequence, which no rollback gives back."""
+    tables = ("characters", "matches", "match_opponents", "reports")
+    pg.run(
+        "create sequence public.write_probe_seq;"
+        " create function public.write_probe() returns trigger language plpgsql"
+        " security definer as $$ begin perform nextval('public.write_probe_seq');"
+        " return new; end; $$;"
+        + "".join(
+            f" create trigger write_probe before insert or update on public.{t}"
+            " for each row execute function public.write_probe();"
+            for t in tables
+        )
+    )
+
+    def written() -> int:
+        return int(
+            pg.value(
+                "select case when is_called then last_value else 0 end from public.write_probe_seq;"
+            )
+        )
+
+    try:
+        yield written
+    finally:
+        pg.run("drop function public.write_probe() cascade; drop sequence public.write_probe_seq;")
+
+
+def _backlog(name: str, count: int = 198) -> dict[str, Any]:
+    """A constructed packet of `count` new matches and one snapshot; by default
+    one item short of the 200 a packet may hold."""
+    me = CharacterRef(name=name, realm="Constructed Realm", region="us")
+    packet = json.loads(
+        constructed_packet(me, status="final", opponent="Constructedfoeh", killer="Constructedkh")
+    )
+    match, snapshot = packet["items"]
+    packet["items"] = [match | {"match_id": f"{n:064x}"} for n in range(count)] + [snapshot]
+    return packet  # type: ignore[no-any-return]
+
+
+def _bad_match(packet: dict[str, Any], **over: Any) -> dict[str, Any]:
+    return packet["items"][0] | {"match_id": "d" * 64} | over  # type: ignore[no-any-return]
+
+
+@pytest.mark.parametrize(
+    "over",
+    [
+        {"match_id": "xyz"},
+        {"map_name": "Bad<map>"},
+        {"kind": "duel"},
+        {"bracket": "all"},
+        {"level": 101},
+        {"started_at": "now"},
+        {"duration_seconds": -1},
+        {"result": "won"},
+        {"status": "done"},
+        {"player": None},
+        {"player": {"damage": -1, "healing": 0, "killing_blows": 0, "deaths": 0}},
+        {"player": {"damage": "x", "healing": 0, "killing_blows": 0, "deaths": 0}},
+        {"classes": [{"class_name": "rogue", "opponents": 1, "wins": 0, "losses": 0}]},
+        {"team_score": {"player_team": 1}},
+        {"opponents": [{"name": "", "fights": 1, "wins": 0, "losses": 0}]},
+        {"opponents": [{"name": "Constructedfoe", "fights": -1, "wins": 0, "losses": 0}]},
+        {"character": {"name": "Constructedx", "realm": "Constructed Realm", "region": "xx"}},
+        {"type": "nothing"},
+    ],
+    ids=lambda over: json.dumps(over)[:40],
+)
+def test_a_malformed_last_match_is_refused_before_any_write(
+    pg: Postgres, write_probe: Any, over: dict[str, Any]
+) -> None:
+    _, token = _fresh_player(pg)
+    packet = _backlog("Constructedfirstcheck")
+    packet["items"].append(_bad_match(packet, **over))
+    # Refused for the item itself, not for the envelope around it.
+    assert "at most 200 items" not in _send(pg, token, packet, ok=False)
+    assert write_probe() == 0
+    # Positive control: without the bad item the probe counts the writes.
+    packet["items"].pop()
+    _send(pg, token, packet, ok=True)
+    assert write_probe() > 198
+
+
+@pytest.mark.parametrize(
+    "over",
+    [
+        {"level": 101},
+        {"class_name": "x"},
+        {"taken_at": "now"},
+        {"gear": [{"slot": "nose", "item_id": 1}]},
+    ],
+    ids=lambda over: json.dumps(over)[:40],
+)
+def test_a_malformed_last_snapshot_is_refused_before_any_write(
+    pg: Postgres, write_probe: Any, over: dict[str, Any]
+) -> None:
+    _, token = _fresh_player(pg)
+    packet = _backlog("Constructedsnapcheck", count=5)
+    packet["items"][-1] |= over
+    _send(pg, token, packet, ok=False)
+    assert write_probe() == 0
+
+
+def test_the_character_cap_is_checked_before_any_write(pg: Postgres, write_probe: Any) -> None:
+    player, token = _fresh_player(pg)
+    pg.run(
+        "insert into public.characters (player_id, region, realm, name)"
+        f" select '{player}', 'us', 'Constructed Realm', 'Constructedfull' || n"
+        " from generate_series(1, 49) n;"
+    )
+    before = write_probe()
+    packet = _backlog("Constructedfiftieth", count=5)
+    extra = {"name": "Constructedfiftyfirsth", "realm": "Constructed Realm", "region": "us"}
+    packet["items"].append(_bad_match(packet, character=extra))
+    assert "at most 50 characters" in _send(pg, token, packet, ok=False)
+    assert write_probe() == before
+
+
+def test_the_match_and_opponent_bounds_are_checked_before_any_write(
+    pg: Postgres, write_probe: Any
+) -> None:
+    player, token = _fresh_player(pg)
+    packet = _backlog("Constructedfullhist", count=1)
+    packet["items"][0]["status"] = "provisional"
+    _send(pg, token, packet, ok=True)
+    char = pg.value(f"select id from public.characters where player_id = '{player}';")
+    match = pg.value(f"select id from public.matches where player_id = '{player}';")
+    pg.run(
+        "insert into public.matches (player_id, character_id, match_id, map_name, kind, status,"
+        " started_at, duration_seconds, result, damage, healing, killing_blows, deaths, classes,"
+        " summary)"
+        f" select '{player}', '{char}', md5('full' || n) || md5('full-' || n), 'Constructed Map',"
+        " 'arena', 'final', now(), 60, 'win', 1, 1, 0, 0, '[]'::jsonb, '{}'::jsonb"
+        " from generate_series(1, 4998) n;"
+        " insert into public.match_opponents (match_id, player_id, name, class_name, fights, wins,"
+        f" losses) select '{match}', '{player}', 'Constructedfiller' || n, 'MAGE', 1, 1, 0"
+        " from generate_series(1, 99999) n;"
+    )
+    # 4,999 matches and 100,000 opponents: a second new match is one too many.
+    before = write_probe()
+    two = _backlog("Constructedfullhist", count=3)
+    assert "at most 5000 matches" in _send(pg, token, two, ok=False)
+    assert write_probe() == before
+    # The provisional's final drops its 100,000 rows, so a new match's 80 fit.
+    more = json.loads(json.dumps(packet))
+    more["items"][0] |= {"match_id": f"{0:064x}", "status": "final", "opponents": []}
+    more["items"].append(
+        more["items"][0]
+        | {
+            "match_id": "e" * 64,
+            "opponents": [{"name": "Constructedone", "fights": 1, "wins": 0, "losses": 0}] * 80,
+        }
+    )
+    assert _ingest(pg, token, json.dumps(more))["matches"] == 2
+    assert write_probe() > before
+
+
+def test_the_opponent_bound_counts_a_replaced_match_before_any_write(
+    pg: Postgres, write_probe: Any
+) -> None:
+    player, token = _fresh_player(pg)
+    packet = _backlog("Constructedreplace", count=1)
+    packet["items"][0]["status"] = "provisional"
+    _send(pg, token, packet, ok=True)
+    match = pg.value(f"select id from public.matches where player_id = '{player}';")
+    other = _backlog("Constructedreplace", count=2)
+    other["items"][1]["status"] = "provisional"
+    other["items"].pop(0)
+    _send(pg, token, other, ok=True)
+    pg.run(
+        "insert into public.match_opponents (match_id, player_id, name, class_name, fights, wins,"
+        f" losses) select '{match}', '{player}', 'Constructedfiller' || n, 'MAGE', 1, 1, 0"
+        " from generate_series(1, 99998) n;"
+    )
+    # 100,000 stored; the second match (1 opponent) turning final with 2 is one too many.
+    other["items"][0] |= {
+        "status": "final",
+        "opponents": [{"name": "Constructedtwo", "fights": 1, "wins": 0, "losses": 0}] * 2,
+    }
+    before = write_probe()
+    assert "at most 100000 match opponents" in _send(pg, token, other, ok=False)
+    assert write_probe() == before
+    other["items"][0]["opponents"] = other["items"][0]["opponents"][:1]
+    assert _ingest(pg, token, json.dumps(other))["matches"] == 1
+
+
+def test_a_malformed_or_overfull_reports_packet_writes_nothing(
+    pg: Postgres, write_probe: Any
+) -> None:
+    player, token = _fresh_player(pg)
+    packet = _raw_report("Constructedrepcheck")
+    good = packet["items"][0]
+    for over in (
+        {"kind": "crew list"},
+        {"schema_version": "x"},
+        {"synced_at": "now"},
+        {"body": {"x": "y" * 524300}},
+    ):
+        packet["items"] = [good, good | {"kind": "doctor"} | over]
+        _send_reports(pg, token, packet, ok=False)
+        assert write_probe() == 0, over
+    packet["items"] = [good]
+    _send_reports(pg, token, packet, ok=True)
+    # Rows of other characters, made in the database, to 1,000 bytes under 32 MiB.
+    stored = int(
+        pg.value(
+            f"select sum(octet_length(body::text)) from public.reports where player_id = '{player}';"
+        )
+    )
+    full, last = divmod(33_554_432 - 1000 - stored, 520_000)
+    for n, size in enumerate([520_000] * full + [last]):
+        pg.run(
+            "with c as (insert into public.characters (player_id, region, realm, name) values"
+            f" ('{player}', 'us', 'Constructed Realm', 'Constructedfill{n}') returning id)"
+            " insert into public.reports (player_id, character_id, kind, schema_version, body,"
+            f" synced_at) select '{player}', id, 'doctor', '0123456789abcdef',"
+            f""" jsonb_build_object('x', repeat('y', {size - len('{"x": ""}')})), now() from c;"""
+        )
+    before = write_probe()
+    packet["items"] = [good, good | {"kind": "doctor", "body": {"x": "y" * 500_000}}]
+    assert "at most 32 MiB" in _send_reports(pg, token, packet, ok=False)
+    assert write_probe() == before
+    # A re-send of the stored report adds nothing and is taken.
+    packet["items"] = [good]
+    _send_reports(pg, token, packet, ok=True)
+
+
+def test_a_player_keeps_at_most_10_active_devices(pg: Postgres) -> None:
+    player, _ = _fresh_player(pg)
+    for _ in range(9):
+        _login(pg, player)
+    code = pg.value("select public.create_invite();", role="authenticated", uid=player)
+    redeem = f"select public.redeem_invite({_q(code)});"
+    assert "at most 10 devices" in pg.fails(redeem, role="anon")
+    assert _g_rows(pg, player, "devices") == 10
+    # A revoked device frees its place, and the refused invite is still good.
+    pg.run(f"update public.devices set revoked_at = now() where id = '{_device_id(pg, player)}';")
+    assert pg.value(redeem, role="anon").startswith("wld_")
+    assert "at most 10 devices" in pg.fails(
+        "select public.redeem_invite("
+        + _q(pg.value("select public.create_invite();", role="authenticated", uid=player))
+        + ");",
+        role="anon",
+    )
+
+
+def test_the_bounds_migration_repeats_the_table_checks() -> None:
+    text = BOUNDS_MIGRATION.read_text(encoding="utf-8")
+    report_check = text[text.index("function public._valid_report_item(") :]
+    block = re.search(r"\(item ->> 'kind'\) in \((.*?)\)\n    and", report_check, re.S)
+    assert block is not None
+    assert re.findall(r"'([^']*)'", block.group(1)) == list(syncpacket.REPORT_KINDS)
+    init = next(m for m in MIGRATIONS if m.name.endswith("_init.sql")).read_text(encoding="utf-8")
+    names = re.search(r"map_name text not null check \(map_name ~ ('.*')\),", init)
+    assert names is not None and f"(item ->> 'map_name') ~ {names.group(1)}\n" in text
