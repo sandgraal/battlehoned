@@ -141,8 +141,8 @@ def test_make_ci_runs_every_stage() -> None:
 # runs only on a docs-only PR, when the passes are skipped (M16-89).
 CI_PYTEST = {
     "quality": [
-        ["-q", "-n", "auto", "--dist", "worksteal", "-m", PARALLEL],
-        ["-q", "-n", "auto", "--dist", "worksteal", "-m", WITHOUT_PROBES],
+        ["-q", "--durations=50", "-n", "auto", "--dist", "worksteal", "-m", PARALLEL],
+        ["-q", "--durations=50", "-n", "auto", "--dist", "worksteal", "-m", WITHOUT_PROBES],
         ["-q", *GATE_SERIAL_TESTS],
         # The narrow set of a PR with no Python surface (M26-33): the paths come
         # from .github/narrow-tests.txt (tests/repo/test_narrow_ci.py).

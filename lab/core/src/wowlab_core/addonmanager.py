@@ -13,7 +13,9 @@ replaced or deleted, with its SHA-256 before and after. A
 file that already holds the archive's bytes is left alone. Inside an
 updated folder, a file the archive no longer holds is deleted. A folder an
 earlier install from the same repository put in and the new archive no
-longer holds is removed (its files deleted). An installed folder or file
+longer holds is removed: its files deleted, then the emptied folder and its
+subfolders removed through the gate (`remove_dir`, M25-62), so `wowlab undo`
+puts back the folders and the files. An installed folder or file
 spelled in another case than the archive's keeps the spelling on disk, so a
 case-insensitive disk never gets two names for one file. A link, or
 anything that is not a regular file or a folder, inside a folder the plan
@@ -596,6 +598,8 @@ class _Tx(Protocol):
 
     def delete(self, rel_path: str) -> None: ...
 
+    def remove_dir(self, rel_path: str) -> None: ...
+
 
 def _respell(rel: str, dirs: Mapping[str, str], files: Mapping[str, str]) -> str:
     """`rel` (folder-relative) in the spelling the disk has for it, or for
@@ -804,6 +808,11 @@ def _walk(
                         changed_locally=rel in local,
                     )
                 )
+            # Then the folder itself, emptied: its subfolders deepest first,
+            # through the gate (M25-62), so no empty addon folder is left.
+            for rel in _subfolders(folder_dir):
+                _remove_dir(tx, f"{ADDONS_DIR}/{spelled}/{rel}")
+            _remove_dir(tx, f"{ADDONS_DIR}/{spelled}")
             folder_changes.append(
                 FolderChange(
                     folder=spelled,
@@ -888,6 +897,40 @@ def _delete(tx: _Tx, path: str) -> None:
         tx.delete(path)
     except guard.PathNotAllowedError as exc:
         raise AddonManagerError(f"{path} cannot be deleted through the gate ({exc})") from None
+
+
+def _remove_dir(tx: _Tx, path: str) -> None:
+    """Remove an emptied folder through the gate; a refusal (the folder
+    holds something the plan did not list, or a link) changes nothing."""
+    try:
+        tx.remove_dir(path)
+    except guard.ClientRunningError:
+        raise
+    except guard.GuardError as exc:
+        raise AddonManagerError(
+            f"{path} cannot be removed through the gate ({exc}); nothing was changed"
+        ) from None
+
+
+def _subfolders(folder: Path) -> list[str]:
+    """Every folder under `folder`, folder-relative, deepest first (then by
+    name): the order they can be removed in once emptied. Follows no link
+    (`_list_folder` has refused any already)."""
+    found: list[str] = []
+    pending = [folder]
+    while pending:
+        here = pending.pop()
+        try:
+            entries = sorted(longpath.entries(here), key=lambda e: e.name)
+        except OSError as exc:
+            raise AddonManagerError(f"cannot list {here}: {exc}; nothing was changed") from None
+        for entry in entries:
+            path = here / entry.name
+            st = longpath.lstat(path)
+            if stat.S_ISDIR(st.st_mode) and not _is_link(path, st):
+                found.append(path.relative_to(folder).as_posix())
+                pending.append(path)
+    return sorted(found, key=lambda rel: (-rel.count("/"), rel))
 
 
 def plan(

@@ -26,6 +26,10 @@ describe("site origin", () => {
     expect(vercelOrigin({ ...base, VERCEL_ENV: "production" })).toBe("https://site.example.test");
     expect(vercelOrigin({ ...base, VERCEL_ENV: "preview" })).toBe("https://site-abc123.vercel.app");
     expect(vercelOrigin({ VERCEL_URL: "site-abc123.vercel.app" })).toBeNull();
+    // A preview's branch address outlives the push; production ignores it.
+    const branch = { ...base, VERCEL_BRANCH_URL: "site-git-x.vercel.app" };
+    expect(vercelOrigin({ ...branch, VERCEL_ENV: "preview" })).toBe("https://site-git-x.vercel.app");
+    expect(vercelOrigin({ ...branch, VERCEL_ENV: "production" })).toBe("https://site.example.test");
   });
 
   it("in production never takes the host from the request", () => {
