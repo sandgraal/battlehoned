@@ -126,7 +126,7 @@ export function Workbench(props: WorkbenchProps) {
       </ReportPanel>
 
       <ChangesPanel
-        character={props.characterSpec ?? props.character}
+        character={props.character}
         characterSpec={props.characterSpec}
         planSetup={props.planSetup}
         changes={changes}
