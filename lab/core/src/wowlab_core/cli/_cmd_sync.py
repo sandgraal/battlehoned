@@ -747,6 +747,7 @@ _UNIT_NAME_LINES = 200_000
 _SLOTS: tuple[syncpacket.GearSlot, ...] = get_args(syncpacket.GearSlot)
 _TALENTS = re.compile(syncpacket.TALENTS_PATTERN)
 _CLASS_TOKEN = re.compile(r"[A-Z]{2,16}")
+_GUID_SERVER = re.compile(r"Player-([0-9]+)-")
 
 
 # Each summary with the game id of the character recap counted (None when
@@ -938,21 +939,37 @@ def _sync_identity_realm(record: labaddon.CharDB) -> str | None:
     return ident.realm if isinstance(ident.realm, str) and ident.realm else None
 
 
+def _server_digits(guid: str | None) -> str | None:
+    """The digits after `Player-` in a GUID: probably the server's id
+    [verify]."""
+    match = _GUID_SERVER.match(guid or "")
+    return match.group(1) if match else None
+
+
 def _sibling_realm(
     lay: layout.Layout,
     files: Sequence[layout.SavedVariablesFile],
     target: layout.SavedVariablesFile,
+    guid: str | None,
     second_names: bool,
-) -> tuple[str | None, str | None]:
-    """The realm of a character whose record holds none and no log names
-    (M26-38): the realm of the other characters under the same realm folder of
-    the same account, when they all agree. A sibling's realm is found as a
-    character's own is: its record's, else the combat log's unit name for its
-    record's own GUID (the launch client's record holds no realm). All characters under one realm folder
-    are on one realm (`docs/GLOSSARY.md`, Second name (Forever)). Returns
-    (realm, where it was taken from) or (None, why not); (None, None) when no
-    sibling has one. Nothing else is guessed from (L6). The region is not in a
-    record: it comes from the flavor's Config.wtf as for every character."""
+) -> tuple[str | None, str | None, str | None]:
+    """A realm for a character whose record holds none and no log names
+    (M26-38), from the other characters under the same realm folder of the
+    same account. Returns (realm, sibling folder, None), or (None, None,
+    why); all None when no sibling has one.
+
+    That one folder is one realm is assumed, [verify]: the digits folder is
+    probably the realm's numeric id (`docs/GLOSSARY.md`, Second name
+    (Forever)); on Forever the log's value is the ruleset. A sibling whose
+    GUID's server digits differ from `guid`'s is ignored [verify].
+
+    A sibling's realm is its combat log unit name's (for its record's own
+    GUID), else its record's. A record may hold another kind of string than
+    the log (a realm name against Forever's ruleset) and the log's is what a
+    logged character is filed under, so when any sibling has a log value only
+    log values are used. Those used must all agree. Nothing else is guessed
+    from (L6). The region is not taken: it comes from Config.wtf or the crew
+    book as for every character."""
     siblings: dict[str, list[layout.SavedVariablesFile]] = {}
     for f in files:
         if (
@@ -962,34 +979,40 @@ def _sibling_realm(
             and f.character_folder != target.character_folder
         ):
             siblings.setdefault(f.character_folder, []).append(f)
-    found: dict[str, str] = {}  # sibling folder -> its realm
-    unnamed: dict[str, str] = {}  # sibling folder -> its GUID, for the logs
+    server = _server_digits(guid)
+    held: dict[str, tuple[str | None, str | None]] = {}  # folder -> (GUID, record's realm)
     for folder in sorted(siblings):
         try:
-            held = _listed(labaddon.read_char, lay, _chosen_lab_file(siblings[folder]).path)
+            record = _listed(labaddon.read_char, lay, _chosen_lab_file(siblings[folder]).path)
         except (WowlabError, OSError):
             continue
-        realm = _sync_identity_realm(held)
-        guid = _identity_guid(held)
-        if realm is not None:
-            found[folder] = realm
-        elif guid:
-            unnamed[folder] = guid
-    named = _own_unit_names(lay, set(unnamed.values()), second_names)
-    for folder, guid in unnamed.items():
-        unit = named.get(guid)
+        other = _identity_guid(record)
+        digits = _server_digits(other)
+        if server is not None and digits is not None and digits != server:
+            continue
+        held[folder] = (other, _sync_identity_realm(record))
+    named = _own_unit_names(lay, {g for g, _ in held.values() if g}, second_names)
+    logged: dict[str, str] = {}
+    recorded: dict[str, str] = {}
+    for folder, (other, own) in held.items():
+        unit = named.get(other) if other else None
         realm = worldpvp.unit_parts(unit, second_names=second_names).realm if unit else None
         if realm:
-            found[folder] = realm
+            logged[folder] = realm
+        elif own is not None:
+            recorded[folder] = own
+    found = logged or recorded
     if not found:
-        return None, None
+        return None, None, None
     if len(set(found.values())) > 1:
-        return None, (
-            f"the records under realm folder {target.realm_folder} name different realms, "
-            "so none was taken"
+        return (
+            None,
+            None,
+            f"the records or combat logs of the characters in WTF folder {target.realm_folder} "
+            "name different realms, so none was taken",
         )
     first = min(found)
-    return found[first], f"{target.realm_folder}/{first}"
+    return found[first], first, None
 
 
 # The report kinds a sync runs: a sync makes no request but the site's.
@@ -1223,9 +1246,11 @@ def _sync_items(
     root: Path | None,
     cache: _MatchCache | None = None,
     run_report: _RunReport | None = None,
+    remarks: list[str] | None = None,
 ) -> tuple[list[syncpacket.SyncItem], list[str]]:
     """What one opted-in character holds within its scopes, and why anything
-    was left out. Each item names its character with its own ref."""
+    was left out. Each item names its character with its own ref. What the
+    player should know about what is sent goes to `remarks`."""
     try:
         inst, chosen, lay = _open(root, row.flavor)
         acct = _select_account(lay, row.account)
@@ -1268,34 +1293,40 @@ def _sync_items(
             held = _live_book(lay, acct.folder).book
         except (WowlabError, OSError):
             held = None
+        own_guid = _identity_guid(record)
+        own_unit = _own_unit_name(lay, own_guid, second)
         made = syncpacket.character_ref(
             name=own_name,
             realm=_sync_identity_realm(record),
-            unit_name=_own_unit_name(lay, _identity_guid(record), second),
+            unit_name=own_unit,
             second_names=second,
             region=where,
             book_region=held.region if held is not None else None,
         )
-        realm_note: str | None = None
         if isinstance(made, str) and "realm is not known" in made:
             # M26-38: an older record holds no realm; take it from the
             # siblings under the same realm folder when they agree.
-            sib, source = _sibling_realm(lay, files, target, second)
+            sib, source, refused = _sibling_realm(lay, files, target, own_guid, second)
             if sib is not None:
                 retry = syncpacket.character_ref(
                     name=own_name,
                     realm=sib,
-                    unit_name=_own_unit_name(lay, _identity_guid(record), second),
+                    unit_name=own_unit,
                     second_names=second,
                     region=where,
                     book_region=held.region if held is not None else None,
                 )
                 if not isinstance(retry, str):
-                    made, realm_note = retry, f"{row.character}: realm taken from {source}"
-            elif source is not None:
-                made = f"{made} ({source})"
-        if realm_note is not None:
-            notes.append(realm_note)
+                    made = retry
+                    if remarks is not None:
+                        remarks.append(
+                            f"{row.character}: no realm in its record or the combat logs read; "
+                            f'using "{sib}", taken from {source} in the same WTF folder '
+                            f"({target.realm_folder}). wowlab assumes that folder is one realm; "
+                            "this is not confirmed."
+                        )
+            elif refused is not None:
+                made = f"{made} ({refused})"
         if isinstance(made, str):
             if scopes & {"gear_talents", "binds_macros"}:
                 notes.append(f"{row.character}: its snapshot was not sent: {made}")
@@ -1465,7 +1496,7 @@ def _sync_send(
     skipped: list[str] = []
     cache: _MatchCache = {}
     for row in rows:
-        found, why = _sync_items(row, root, cache)
+        found, why = _sync_items(row, root, cache, remarks=notes)
         skipped += [w for w in why if w not in skipped]
         key = json.dumps([row.flavor, row.account, row.character], ensure_ascii=False)
         allowed[key] = list(row.scopes)

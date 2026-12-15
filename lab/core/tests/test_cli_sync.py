@@ -728,20 +728,80 @@ def test_without_a_log_naming_the_character_nothing_of_it_is_sent_constructed(
     assert any("realm is not known" in s for s in report["skipped"])
 
 
-def _sibling_with_realm(root: Path, folder: str, realm: str | None) -> None:
-    """Constructed: the capture's record copied under `folder` in the same
-    realm folder, its realm line set (None leaves the capture's: no realm)."""
-    account = root / FOREVER / "WTF" / "Account" / "LABACCOUNTA" / "1"
-    other = account / folder
-    shutil.copytree(account / "Sandgraal-Rizzen", other)
+def _sibling_with_realm(
+    root: Path,
+    folder: str,
+    realm: str | None,
+    *,
+    guid: str | None = None,
+    account: str = "LABACCOUNTA",
+    realm_folder: str = "1",
+) -> None:
+    """Constructed: the capture's record copied to `folder`, its realm line set
+    (None leaves the capture's: no realm) and its GUID changed if given."""
+    accounts = root / FOREVER / "WTF" / "Account"
+    other = accounts / account / realm_folder / folder
+    shutil.copytree(accounts / "LABACCOUNTA" / "1" / "Sandgraal-Rizzen", other)
+    lua = other / "SavedVariables" / "WowLab.lua"
+    if guid is not None:
+        lua.write_bytes(lua.read_bytes().replace(GUID.encode(), guid.encode()))
     if realm is None:
         return
-    lua = other / "SavedVariables" / "WowLab.lua"
     text = lua.read_text(encoding="utf-8")
     lines = text.splitlines(keepends=True)
     at = next(i for i, ln in enumerate(lines) if ln.lstrip().startswith('["realm_absent"]'))
     lines[at : at + 1] = [f'["realm"] = "{realm}",\n', '["realm_from"] = "realm_name",\n']
     lua.write_text("".join(lines), encoding="utf-8")
+
+
+def _assert_told(report: dict[str, Any], sibling: str, realm: str = "Roleplay PvP") -> None:
+    said = (
+        f'using "{realm}", taken from {sibling} in the same WTF folder (1). wowlab assumes '
+        "that folder is one realm; this is not confirmed."
+    )
+    assert any(said in n for n in report["notes"])
+    assert not any(said in n for n in report["skipped"])
+
+
+@pytest.mark.parametrize(
+    ("guid", "account", "realm_folder"),
+    [
+        ("Player-8888-00000003", "LABACCOUNTA", "1"),
+        (None, "LABACCOUNTA", "2"),
+        (None, "LABACCOUNTB", "1"),
+    ],
+    ids=["other-server-digits", "other-realm-folder", "other-account"],
+)
+def test_a_character_that_is_no_sibling_gives_no_realm_constructed(
+    site: Site, root: Path, guid: str | None, account: str, realm_folder: str
+) -> None:
+    shutil.rmtree(root / FOREVER / "Logs")
+    _sibling_with_realm(
+        root,
+        "Sandgraal-Other",
+        "Roleplay PvP",
+        guid=guid,
+        account=account,
+        realm_folder=realm_folder,
+    )
+    done = run(
+        "scopes", "--account", "LABACCOUNTA", "--character", CHARACTER, "--on", "gear_talents"
+    )
+    assert done.exit_code == 0, done.output
+    report = json.loads(run("--dry-run", "--json").stdout)
+    assert report["packets"] is None
+    assert any("realm is not known" in s for s in report["skipped"])
+
+
+def test_a_siblings_log_realm_is_preferred_to_a_records_constructed(site: Site, root: Path) -> None:
+    """A record's realm may be another kind of string than the log's ruleset:
+    where a sibling has a log value, record values are not used."""
+    other = _second_character(root)
+    _sibling_with_realm(root, "Sandgraal-Third", "Some Realm", guid="Player-9999-00000003")
+    done = run("scopes", "--character", other, "--on", "gear_talents")
+    assert done.exit_code == 0, done.output
+    report = json.loads(run("--dry-run", "--json").stdout)
+    _assert_told(report, "Sandgraal-Rizzen")
 
 
 def test_a_record_with_no_realm_takes_its_siblings_constructed(site: Site, root: Path) -> None:
@@ -755,7 +815,9 @@ def test_a_record_with_no_realm_takes_its_siblings_constructed(site: Site, root:
     report = json.loads(run("--dry-run", "--json").stdout)
     (packet,) = report["packets"]
     assert {i["character"]["realm"] for i in packet["items"]} == {"Roleplay PvP"}
-    assert any("realm taken from 1/Sandgraal-Other" in n for n in report["skipped"])
+    _assert_told(report, "Sandgraal-Other")
+    text = run("--dry-run").stdout
+    assert "wowlab assumes that folder is one realm" in " ".join(text.split())
 
 
 def test_siblings_that_disagree_give_no_realm_constructed(site: Site, root: Path) -> None:
@@ -786,7 +848,7 @@ def test_a_siblings_realm_can_come_from_the_log_constructed(site: Site, root: Pa
     report = json.loads(run("--dry-run", "--json").stdout)
     (packet,) = report["packets"]
     assert {i["character"]["realm"] for i in packet["items"]} == {"Roleplay PvP"}
-    assert any("realm taken from 1/Sandgraal-Rizzen" in n for n in report["skipped"])
+    _assert_told(report, "Sandgraal-Rizzen")
 
 
 def test_the_matches_are_recaps_own_constructed(site: Site) -> None:
