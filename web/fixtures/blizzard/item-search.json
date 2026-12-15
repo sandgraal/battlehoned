@@ -21,7 +21,7 @@
       "key": { "href": "https://us.api.blizzard.com/data/wow/item/6948?namespace=static-forever-us" },
       "data": {
         "id": 6948,
-        "name": { "en_US": "Hearthstone <b>bold</b>‮" },
+        "name": { "en_US": "Hearthstone <b>bold</b>\u202e" },
         "quality": { "type": "COMMON", "name": { "en_US": "Common" } },
         "item_class": { "id": 15, "name": { "en_US": "Miscellaneous" } }
       }
