@@ -18,7 +18,7 @@ interface Props {
 
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
 
-/** Item search by name through Blizzard's Game Data API, and spells through your PC (M27-25). */
+/** Item search by name through Blizzard's Game Data API, and items, NPCs, quests and objects through your PC (M27-25). */
 export default async function ItemsPage({ searchParams }: Props) {
   const sp = await searchParams;
   const input = { region: one(sp.region), text: one(sp.q) };
@@ -35,7 +35,7 @@ export default async function ItemsPage({ searchParams }: Props) {
 
   return (
     <div data-testid="items-page">
-      <h1>Items and spells</h1>
+      <h1>Items</h1>
       <p className="muted">Look an item up by name. The site asks Blizzard&apos;s Game Data API; no account is needed.</p>
       <form method="get" action="/lookup/items" data-testid="items-form">
         <label htmlFor="items-region">Region</label>
@@ -59,12 +59,12 @@ export default async function ItemsPage({ searchParams }: Props) {
       ) : null}
       {result ? <ItemResults result={result} /> : null}
 
-      <h2>Spells and other kinds</h2>
+      <h2>Search your PC&apos;s game data</h2>
       {signedIn ? (
         <PcSearch />
       ) : (
         <p data-testid="pc-search-signed-out">
-          Spells, NPCs, quests and objects are searched in the game data on your own computer, so this needs your account.{" "}
+          Items, NPCs, quests and objects are searched in the game data on your own computer, so this needs your account.{" "}
           <Link href="/me">Sign in</Link>, or run <code>wowlab lookup</code> there.
         </p>
       )}

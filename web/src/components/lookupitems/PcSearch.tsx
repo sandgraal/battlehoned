@@ -4,18 +4,15 @@ import { useState } from "react";
 
 import { OptInNote, RequestState } from "@/components/requests/RequestState";
 import { useReadRequest } from "@/components/requests/useReadRequest";
-import { wordsProblem } from "@/lib/requests";
+import { LOOKUP_KINDS, wordsProblem, type LookupKind } from "@/lib/requests";
 
-const KINDS = [
-  ["", "Anything"],
-  ["item", "Items"],
-  ["npc", "NPCs"],
-  ["quest", "Quests"],
-  ["object", "Objects"],
-] as const;
+const LABELS: Record<LookupKind, string> = { item: "Items", npc: "NPCs", quest: "Quests", object: "Objects" };
+
+/** What the page offers: anything, then each kind `lookup` searches. */
+export const KINDS: readonly (readonly [string, string])[] = [["", "Anything"], ...LOOKUP_KINDS.map((k) => [k, LABELS[k]] as const)];
 
 /**
- * Spells and the other kinds, searched in the game data your own computer has
+ * Items, NPCs, quests and objects, searched in the game data your own computer has
  * already cached (a `lookup` read request; nothing is downloaded there).
  */
 export function PcSearch() {
@@ -35,11 +32,11 @@ export function PcSearch() {
         if (bad) return;
         void ask({
           command: "lookup",
-          args: { flavor: null, text: words.trim(), kind: kind === "" ? null : (kind as "item"), limit: 25 },
+          args: { flavor: null, text: words.trim(), kind: kind === "" ? null : (kind as LookupKind), limit: 25 },
         });
       }}
     >
-      <label htmlFor="pc-search-text">Name (a spell, an NPC, a quest…)</label>
+      <label htmlFor="pc-search-text">Name (an item, an NPC, a quest or an object)</label>
       <input id="pc-search-text" data-testid="pc-search-text" value={words} maxLength={100} onChange={(e) => { setWords(e.target.value); }} />{" "}
       <label htmlFor="pc-search-kind">Kind</label>
       <select id="pc-search-kind" value={kind} onChange={(e) => { setKind(e.target.value); }}>

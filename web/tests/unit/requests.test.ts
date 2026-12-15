@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import itemSearch from "../../fixtures/blizzard/item-search.json";
@@ -8,7 +10,8 @@ import { treeRows } from "@/lib/exploretree";
 import { ItemCache, parseItemSearch, searchItems, searchUrl, staticNamespace } from "@/lib/gamedata";
 import { handleQueueRequest, handleReadRequest } from "@/lib/requestRoutes";
 import { RateLimiter } from "@/lib/ratelimit";
-import { readRequestBody, requestProblem, resultLines, shareProblem, viewOf } from "@/lib/requests";
+import { KINDS } from "@/components/lookupitems/PcSearch";
+import { LOOKUP_KINDS, readRequestBody, requestProblem, resultLines, shareProblem, viewOf } from "@/lib/requests";
 
 // Read requests from the site (M27-24 to M27-26). Stand-in clients and
 // constructed Blizzard answers: nothing reaches Supabase or Blizzard (ADR-0012).
@@ -198,7 +201,7 @@ describe("item search (Game Data API)", () => {
     expect(url.searchParams.get("name.en_GB")).toBe("Linen & Cloth");
   });
 
-  it("maps the recorded-shape answer, shows missing fields as missing, and caches", async () => {
+  it("maps the constructed answer, shows missing fields as missing, and caches", async () => {
     resetToken();
     const { asked, fetchFn } = stand();
     const cache = new ItemCache();
@@ -224,5 +227,17 @@ describe("item search (Game Data API)", () => {
     if (!p.ok) throw new Error("input");
     expect(await searchItems(p.query, { env: {} })).toEqual({ status: "not-configured" });
     expect(() => new ItemCache(31 * 24 * 3600_000)).toThrow(/30 days/);
+  });
+});
+
+describe("the kinds the lookup page offers", () => {
+  it("are the four the migration's _valid_request accepts, and no spell", () => {
+    const sql = readFileSync(new URL("../../supabase/migrations/20261215140000_requests.sql", import.meta.url), "utf-8");
+    const branch = sql.slice(sql.indexOf("elsif command = 'lookup' then"));
+    const accepted = /\(args ->> 'kind'\) in \(([^)]*)\)/.exec(branch)?.[1]?.match(/'([a-z]+)'/g)?.map((k) => k.slice(1, -1));
+    expect(accepted).toEqual(["item", "npc", "quest", "object"]);
+    expect([...LOOKUP_KINDS]).toEqual(accepted);
+    expect(KINDS.map(([v]) => v).filter((v) => v !== "")).toEqual(accepted);
+    expect(KINDS.map(([, l]) => l.toLowerCase()).join(" ")).not.toContain("spell");
   });
 });

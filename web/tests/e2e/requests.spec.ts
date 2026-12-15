@@ -60,7 +60,7 @@ test.describe("share strings", () => {
   });
 });
 
-test.describe("items and spells", () => {
+test.describe("items", () => {
   test("a search with no Blizzard client says so, in the site's words", async ({ page }) => {
     await page.goto("/lookup/items?region=us&q=linen");
     await expect(page.getByTestId("items-not-configured")).toContainText("not configured");
@@ -74,7 +74,7 @@ test.describe("items and spells", () => {
     await expect(page.getByTestId("items-invalid")).toContainText("2 to 60");
   });
 
-  test("spells need an account", async ({ page }) => {
+  test("searching your PC needs an account", async ({ page }) => {
     await page.goto("/lookup/items");
     await expect(page.getByTestId("pc-search-signed-out")).toContainText("Sign in");
     await expect(page.getByTestId("placeholder")).toHaveCount(0);

@@ -77,6 +77,10 @@ export function wordsProblem(text: unknown): string | null {
   return null;
 }
 
+/** The kinds `lookup` searches: items, NPCs, quests and objects (the migration's check). No spells. */
+export const LOOKUP_KINDS = ["item", "npc", "quest", "object"] as const;
+export type LookupKind = (typeof LOOKUP_KINDS)[number];
+
 const FLAVOR = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/;
 
 function flavorOk(v: unknown): boolean {
@@ -100,7 +104,7 @@ const CHECKS: Partial<Record<RequestCommand, (a: Record<string, unknown>) => str
   lookup: (a) =>
     !keysAre(a, ["flavor", "text", "kind", "limit"]) ||
     !flavorOk(a.flavor) ||
-    !(a.kind === null || (typeof a.kind === "string" && ["item", "npc", "quest", "object"].includes(a.kind))) ||
+    !(a.kind === null || (typeof a.kind === "string" && (LOOKUP_KINDS as readonly string[]).includes(a.kind))) ||
     !(typeof a.limit === "number" && Number.isInteger(a.limit) && a.limit >= 1 && a.limit <= 50)
       ? "bad arguments"
       : wordsProblem(a.text),
