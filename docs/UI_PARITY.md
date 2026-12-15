@@ -94,7 +94,7 @@ it), *refused* (with the reason), or *not offered*.
 | `char gear` | `--character`, `--account`, `--root`, `--flavor`, `--json` (always given), `--notes` | Characters > Character > Gear; Characters > Character > Open my talents: download the talent tables |
 | `char sim-export` | `--character`, `--account`, `--out` (refused: from the UI the export is shown to copy, not written), `--link`, `--root`, `--flavor`, `--json` (always given), `--notes` | Characters > Character > Copy for WoWSims, Open in WoWSims |
 | `char simc` | `--character`, `--account`, `--out` (refused: from the UI the profile is shown to copy, not written), `--root`, `--flavor`, `--json` (always given), `--notes` | Characters > Character > SimulationCraft profile: the profile to copy |
-| `char twink` | `--character`, `--account`, `--root`, `--flavor`, `--bracket`, `--weights`, `--top`, `--json` (always given), `--notes` | Characters > Character > Twink |
+| `char twink` | `--character`, `--account`, `--root`, `--flavor`, `--bracket`, `--weights`, `--top`, `--cached-only`, `--json` (always given), `--notes` | Characters > Character > Twink |
 | `char binds` | `--character`, `--account`, `--root`, `--flavor`, `--json` (always given), `--notes` | Keybinds > Keys: the keyboard map and every key's line; Keybinds > Copy the keys of another character |
 | `char macros` | `--character`, `--account`, `--root`, `--flavor`, `--json` (always given), `--notes` | Keybinds > Macros |
 | `char history` | `--character`, `--account`, `--root`, `--flavor`, `--json` (always given), `--notes` | Characters > All characters > Gains on each card; Characters > Character > History; Characters > Character > Open the codex (a printable book of the character) |

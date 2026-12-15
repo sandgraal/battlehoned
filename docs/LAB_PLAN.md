@@ -2328,6 +2328,13 @@ yet, and a fixture produced by the thing under test proves nothing).
   PyPI. Resuming Windows means the test suite only. `macos.yml`, the Lab
   suite on macOS, is not an app build and is unchanged.
 
+  *Amended 2026-12-14 (ADR-0052 decision 1, M26-33):* a pull request with no
+  Python surface (only `.claude/`, `web/`, Markdown under `docs/`, AGENTS.md
+  or CLAUDE.md changed, and no doc a test reads) runs "Lint, typecheck,
+  tests" in a narrow form: the lint and the tests listed in
+  `.github/narrow-tests.txt`. It still reports SUCCESS under that name.
+  A push to `main` always runs the full suite.
+
   *Amended 2026-11-18 (owner decisions, M15-21; the measurements are in
   `docs/handoffs/test-time-2026-11.md`):* what runs when.
   - A pull request and a push to `main` run `ci.yml`. Its "Lint,
