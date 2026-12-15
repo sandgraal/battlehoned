@@ -28,6 +28,7 @@ the Core.lua plumbing listed in `PLUMBING_STORES`.
 
 from __future__ import annotations
 
+import functools
 import importlib.util
 import re
 import tempfile
@@ -506,7 +507,9 @@ def _crew_pins(tokens: list[Token]) -> _CrewPins:
     others; CREW_PINS_4 (M22-12) for one that declares `= 4` and none of the
     others; CREW_PINS_2 for every other."""
     n = len(CREW_SCHEMA_DECL_1.split(" "))
-    rendered = {_render(tokens[k : k + n]) for k in range(len(tokens) - n + 1)}
+    # Every declaration starts `local`, so only those windows can be one (M26-32:
+    # rendering every window of the file, at every call, was a fifth of a scan).
+    rendered = {_render(tokens[k : k + n]) for k, t in enumerate(tokens) if t.text == "local"}
     if CREW_SCHEMA_DECL_1 in rendered and CREW_SCHEMA_DECL not in rendered:
         return CREW_PINS_1
     if CREW_SCHEMA_DECL_3 in rendered and not rendered & {CREW_SCHEMA_DECL_1, CREW_SCHEMA_DECL}:
@@ -581,6 +584,14 @@ def _short_string(src: str, pos: int) -> tuple[str, int]:
 
 
 def tokenize(src: str) -> list[Token]:
+    """The tokens of `src`, a new list each call (callers may edit theirs)."""
+    return list(_lexed(src))
+
+
+@functools.lru_cache(maxsize=256)
+def _lexed(src: str) -> tuple[Token, ...]:
+    """The lexer, kept by source text: a scan of the addon lexes the same
+    unchanged files again for every constructed edit (M26-32)."""
     tokens: list[Token] = []
     pos = 0
     line = 1
@@ -627,7 +638,7 @@ def tokenize(src: str) -> list[Token]:
                     break
             else:
                 raise ValueError(f"unexpected character {ch!r} on line {line}")
-    return tokens
+    return tuple(tokens)
 
 
 def _tokens(path: Path) -> list[Token]:
@@ -7135,7 +7146,8 @@ def _core_file_events(flow: _Flow | None) -> set[str]:
     return {
         t[k + 4].text
         for k in range(len(t) - 4)
-        if _render(t[k : k + 4]) == "ns . On ("
+        if t[k].text == "ns"  # M26-32: skip rendering windows that cannot match
+        and _render(t[k : k + 4]) == "ns . On ("
         and t[k + 4].kind == "string"
         and flow.function_at(k) is None
     }
