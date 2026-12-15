@@ -184,6 +184,28 @@ def test_each_new_kind_goes_into_a_packet(home: Path, kind: str) -> None:
     assert packet.model_dump(mode="json")["items"][0]["kind"] == kind
 
 
+def test_char_kept_holds_opted_in_characters_only_constructed(home: Path) -> None:
+    body = body_of("char kept")
+    (row,) = body["kept"]
+    row["account"] = "CONSTRUCTEDACCT"
+    other = {**row, "label": "Constructedother-Rizzen", "first_name": "Constructedother"}
+    body["kept"] = [row, other]
+    root = home / "Games" / "World of Warcraft"
+
+    def sent(*opted: tuple[str, str, str]) -> dict[str, Any]:
+        made = syncpacket.make_report_item(
+            "char kept", ME, body, install_root=root, accounts=[row["account"]], opted_in=opted
+        )
+        return made.body
+
+    mine = (row["flavor"], row["account"], f"{row['realm_folder']}/{row['label']}")
+    held = sent(mine)
+    assert [r["label"] for r in held["kept"]] == [row["label"]]
+    assert "Constructedother" not in json.dumps(held)
+    assert sent()["kept"] == []  # no opt-in given: nobody
+    assert sent((mine[0], "ANOTHERACCT", mine[2]))["kept"] == []
+
+
 # ─── live recap --character-only ─────────────────────────────────────────────
 
 
@@ -277,9 +299,23 @@ def test_log_practice_of_a_character_lists_its_segments_only(practice_root: Path
     every = json.loads(_practice(practice_root).stdout)
     mine = json.loads(_practice(practice_root, "--character", CHAR).stdout)
     assert mine["of_character"] == CHAR
-    assert mine["segments"] and len(mine["segments"]) <= len(every["segments"])
-    assert {s["index"] for s in mine["segments"]} <= {s["index"] for s in every["segments"]}
+    # The capture's one segment is this record's character's: the same
+    # segment, whole, the creature it hit kept among the targets.
+    theirs = [s for s in every["segments"] if s["guid"] == RECORD_GUID.decode()]
+    assert mine["segments"] == theirs
+    (segment,) = mine["segments"]
+    assert (segment["index"], segment["casts"], segment["damage"]) == (1, 6, 180)
+    assert segment["targets"] == ["Vampiric Duskbat"]
     assert every["of_character"] is None
+
+
+def test_log_practice_of_another_game_id_lists_no_segment_constructed(
+    practice_root: Path,
+) -> None:
+    record = practice_root / CREW_FLAVOR / "WTF" / "Account" / "LABACCOUNTA" / CHAR / SV
+    record.write_bytes(record.read_bytes().replace(RECORD_GUID, b"Player-9999-0000BEEF"))
+    done = json.loads(_practice(practice_root, "--character", CHAR).stdout)
+    assert done["segments"] == [] and done["of_character"] == CHAR
 
 
 def test_log_practice_of_a_record_with_no_game_id_is_refused_constructed(

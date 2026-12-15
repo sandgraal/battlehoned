@@ -375,7 +375,15 @@ def _one(kind: str, me: Any, env: dict[str, str], base: Path, root: Path, out_di
     if done.returncode != 0:
         raise SystemExit(f"{kind} exited {done.returncode}: {done.stderr[-2000:]}")
     body = json.loads(done.stdout)
-    item = syncpacket.make_report_item(kind, me, body, install_root=root, synced_at=SYNCED_AT)
+    # `char kept` goes only for opted-in characters: the constructed one is.
+    item = syncpacket.make_report_item(
+        kind,
+        me,
+        body,
+        install_root=root,
+        synced_at=SYNCED_AT,
+        opted_in={(FLAVOR, ACCOUNT, f"1/{KEPT}")},
+    )
     text = json.dumps(item.model_dump(mode="json"), indent=2, ensure_ascii=False) + "\n"
     for leak in (ACCOUNT, str(base), str(ROOT)):
         if leak in text:

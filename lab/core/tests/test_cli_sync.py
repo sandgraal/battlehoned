@@ -927,6 +927,41 @@ def test_each_report_is_run_for_the_opted_in_character(root: Path, reports: dict
         assert runs[kind] == [*kind.split(), "--json"]
 
 
+def test_a_character_not_opted_in_never_reaches_the_kept_report_constructed(
+    root: Path, site: Site, reports: dict[str, Any]
+) -> None:
+    body = json.loads((REPORTS / "char-kept.json").read_text(encoding="utf-8"))["body"]
+    (row,) = body["kept"]
+    row.update(flavor=FOREVER, account="LABACCOUNTA")
+    gone = {**row, "label": "Constructedgone-Rizzen", "first_name": "Constructedgone"}
+    body["kept"] = [row, gone]
+    reports["over"]["char kept"] = (0, json.dumps(body))
+    login()
+    opt_in("--on", "reports")
+    # `row` was opted in before its folder went; `gone` never was.
+    state = sync.read_state()
+    earlier = sync.CharacterScopes(
+        flavor=FOREVER,
+        account="LABACCOUNTA",
+        character=f"{row['realm_folder']}/{row['label']}",
+        scopes=["reports"],
+        set_at="2026-12-01T00:00:00+00:00",
+    )
+    sync.save_state(state.with_scopes(earlier))
+    done = run("--yes", "--json")
+    assert done.exit_code == 0, done.output
+    sent = [
+        i
+        for call in report_calls(site)
+        for i in call["body"]["packet"]["items"]
+        if i["kind"] == "char kept"
+    ]
+    assert sent
+    for item in sent:
+        assert [r["label"] for r in item["body"]["kept"]] == [row["label"]]
+        assert "Constructedgone" not in json.dumps(item)
+
+
 def test_the_last_addons_updates_run_is_sent_dated_when_it_ran_constructed(
     root: Path, site: Site, reports: dict[str, Any]
 ) -> None:

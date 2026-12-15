@@ -51,7 +51,7 @@ import math
 import os
 import re
 import urllib.parse
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any, Final, Literal, get_args
@@ -229,7 +229,10 @@ refuses a body that holds more:
 - `mcp log` goes without any call's arguments, which can name other
   players, and with an unknown tool's name replaced;
 - `install show` goes without `raw_build_info`, the file as base64, which
-  the redactor cannot read.
+  the redactor cannot read;
+- `char kept` holds only the characters opted into `reports`
+  (`make_report_item`'s `opted_in`; ADR-0050 decision 6), and none when it
+  is not given.
 
 `char advise`'s `file`, where the packet was written, is `<path>`."""
 
@@ -1053,6 +1056,21 @@ def _cut_practice(body: dict[str, Any]) -> dict[str, Any]:
     return {**body, "segments": segments[cut:], "segments_cut": cut, "notes": [*notes, words]}
 
 
+def _opted_kept(body: dict[str, Any], opted_in: Collection[tuple[str, str, str]]) -> dict[str, Any]:
+    """`char kept`'s list with only the characters in `opted_in`, each
+    `(flavor, account, "<realm folder>/<character folder>")` as the sync
+    state names them, and no one character's gear or history."""
+    rows = body.get("kept")
+    kept = [
+        r
+        for r in (rows if isinstance(rows, list) else [])
+        if isinstance(r, dict)
+        and (r.get("flavor"), r.get("account"), f"{r.get('realm_folder')}/{r.get('label')}")
+        in opted_in
+    ]
+    return {**body, "kept": kept, "gear": None, "gear_absent": None, "history": None}
+
+
 def _trim(kind: str, body: dict[str, Any]) -> dict[str, Any]:
     """`body` without what a report of `kind` never carries (`ReportKind`)."""
     if kind == "mcp log":
@@ -1154,6 +1172,7 @@ def make_report_item(
     install_root: str | os.PathLike[str],
     accounts: Sequence[str] = (),
     synced_at: datetime | None = None,
+    opted_in: Collection[tuple[str, str, str]] = (),
 ) -> ReportItem:
     """A `ReportItem` for `body`, `kind`'s parsed `--json` output of the
     install at `install_root`, with no account-level identifier and no path
@@ -1170,7 +1189,9 @@ def make_report_item(
        finds them), with wowlab's user data and config directories and
        every spelling of the home folder as the other roots.
 
-    Before them, what `kind` never carries is taken out (`ReportKind`)."""
+    What `kind` never carries is taken out too (`ReportKind`): the `char
+    kept` characters outside `opted_in` before the passes, which replace the
+    account folder they are matched by, and the rest after them."""
     import platformdirs
 
     from wowlab_core import advice, doctorredact, install
@@ -1192,7 +1213,10 @@ def make_report_item(
     )
     # A U+0000 (which jsonb cannot store) becomes U+FFFD first, as the
     # client's own text may hold one; a number that is not finite is refused.
-    clean = paths.body(redact_body(_no_nul(dict(body)), replace))
+    held = dict(body)
+    if kind == "char kept":
+        held = _opted_kept(held, opted_in)
+    clean = paths.body(redact_body(_no_nul(held), replace))
     if kind in REPORT_MODELS:
         clean = _trim(kind, clean)
     return ReportItem.model_validate(

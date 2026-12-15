@@ -864,6 +864,13 @@ def _sync_reports(
     jobs = [(kind, _report_argv(kind, row, ref.name, install_root)) for kind in _REPORT_RUN]
     with ThreadPoolExecutor(max_workers=_REPORT_WORKERS) as pool:
         outputs = list(pool.map(lambda job: run(job[1]), jobs))
+    # `char kept` lists an account's characters: only those opted into
+    # reports go (ADR-0050 decision 6).
+    opted_in = {
+        (r.flavor, r.account, r.character)
+        for r in sync.read_state().characters
+        if "reports" in r.scopes
+    }
     items: list[syncpacket.SyncItem] = []
     left: list[str] = []
     for (kind, _), (code, out) in zip(jobs, outputs, strict=True):
@@ -889,7 +896,12 @@ def _sync_reports(
         try:
             items.append(
                 syncpacket.make_report_item(
-                    kind, ref, body, install_root=install_root, accounts=[row.account]
+                    kind,
+                    ref,
+                    body,
+                    install_root=install_root,
+                    accounts=[row.account],
+                    opted_in=opted_in,
                 )
             )
         except (ValidationError, ValueError):
