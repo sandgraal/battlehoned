@@ -12,9 +12,10 @@ as everywhere.
 import os
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 import pydantic
+import typer
 
 from wowlab_core import (
     charhistory,
@@ -97,8 +98,9 @@ class LiveRecapReport(_Out):
     when the crew database could not be read. `crew_book`: the account's
     crew book as read (`on`, `off` or `not_turned_on`, the book's own
     state), not there (`missing`), or not readable (`unreadable`); the
-    session's matches are counted only from a book that is on. `result_words`: the text output's line on the
-    match's result (its result and source, or why there is none), null
+    session's matches are counted only from a book that is on; `left_out`
+    with `--character-only`, which reads none of it. `result_words`: the text
+    output's line on the match's result (its result and source, or why there is none), null
     with no match."""
 
     flavor_folder: str
@@ -125,7 +127,9 @@ class LiveRecapReport(_Out):
     world_set_aside: int = 0
     world_set_aside_maps: list[int] = pydantic.Field(default_factory=list)
     crew_words: str | None = None
-    crew_book: Literal["on", "off", "not_turned_on", "missing", "unreadable"] = "missing"
+    crew_book: Literal["on", "off", "not_turned_on", "missing", "unreadable", "left_out"] = (
+        "missing"
+    )
     result_words: str | None = None
 
 
@@ -247,16 +251,28 @@ def _live_when(seconds: int | None) -> str:
     return _local_time(seconds * 1_000_000_000) if seconds is not None else "an unknown time"
 
 
-def _live_result_line(m: live.MatchRecap, book: _LiveBook) -> str:
+def _live_result_line(m: live.MatchRecap, book: _LiveBook, *, only: bool = False) -> str:
     """The text output's line on the match's result."""
     if m.result is not None:
         source = "the combat log" if m.result_from == "log" else "the crew book"
         return f"  Result: {m.result} (from {source})."
-    return _live_result_words(m, book)
+    return _live_result_words(m, book, only=only)
 
 
-def _live_result_words(m: live.MatchRecap, book: _LiveBook) -> str:
+_ONLY_NOTE = (
+    "Only this character: a match its own game id is in, its own save, and nothing from the "
+    "crew book."
+)
+_ONLY_NO_GUID = (
+    "This character's record holds no game id, so its matches cannot be told apart; log in "
+    "and out on it with a current lab-addon."
+)
+
+
+def _live_result_words(m: live.MatchRecap, book: _LiveBook, *, only: bool = False) -> str:
     """Where the result is when neither the log nor the book gave it."""
+    if only:
+        return "  Result: not in the combat log."
     if not book.on:
         return (
             "  Result: not in the combat log, and the crew book is not on (turn it on in game "
@@ -278,7 +294,7 @@ def _live_result_words(m: live.MatchRecap, book: _LiveBook) -> str:
     return "  Result: not in the combat log; the crew book saves it at your next /reload or logout."
 
 
-def _live_match_lines(m: live.MatchRecap, book: _LiveBook) -> list[str]:
+def _live_match_lines(m: live.MatchRecap, book: _LiveBook, *, only: bool = False) -> list[str]:
     where = m.zone or "a place the log did not name"
     ended = {
         "left": "over: you left it",
@@ -297,7 +313,7 @@ def _live_match_lines(m: live.MatchRecap, book: _LiveBook) -> list[str]:
     else:  # the log was off: only when it left is known
         span = f"from {_live_when(m.start)}, over by {_live_when(m.end_at_latest)} at the latest"
     lines = [f"{kind}: {where}, {span}, {ended}."]
-    lines.append(_live_result_line(m, book))
+    lines.append(_live_result_line(m, book, only=only))
     if m.killing_blows is None or m.deaths is None:
         lines.append(
             "  Your killing blows and deaths: not known. The combat log holds nothing of this "
@@ -399,6 +415,14 @@ def live_recap(
     account: AccountOpt = None,
     root: RootOpt = None,
     flavor: FlavorOpt = None,
+    character_only: Annotated[
+        bool,
+        typer.Option(
+            "--character-only",
+            help="Only this character: the latest match its game id is in, and nothing from "
+            "the crew book or wowlab's crew database. What wowlab sync sends.",
+        ),
+    ] = False,
     json_out: JsonOpt = False,
     notes_out: NotesOpt = False,
 ) -> None:
@@ -423,7 +447,10 @@ def live_recap(
     owners, _without = _owner_guids(lay, acct.folder)
     folder = _logs_dir(lay)
     logs = combatlog.find_logs(folder)[-_LIVE_MAX_LOGS:] if folder is not None else []
-    book = _live_book(lay, acct.folder)
+    held = _live_book(lay, acct.folder)
+    # `--character-only` puts nothing of the crew book in the report
+    # (ADR-0036); only the map ids it was kept on help tell a match apart.
+    book = _LiveBook([]) if character_only else held
     # Forever: a player in the log is keyed `First-Second`, as the book keys them.
     second = layout.has_second_names(lay)
     matches, book_note = book.matches, book.note
@@ -431,16 +458,37 @@ def live_recap(
         pvp_maps = crewdb.world_maps(chosen.folder, acct.folder)
     except crewdb.CrewDbError:
         pvp_maps = set()  # the book's own maps still count
-    pvp_maps |= {m.map_id for m in matches if m.map_id is not None}
+    pvp_maps |= {m.map_id for m in held.matches if m.map_id is not None}
     # M22-22: the open world as `crew scan-log` tells it, by the game's map
     # table for this flavor's version when it is cached.
     table = _map_table(chosen.version)
     map_words = _map_table_line(table, chosen.folder)
     aside: list[worldpvp.WorldEncounter] = []  # set aside: maps the table does not hold
 
+    files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
+    session: live.SessionRecap | None = None
+    session_words: str | None = None
+    target: layout.SavedVariablesFile | None = None
+    how: Literal["--character", "latest"] | None = None
+    try:
+        target, how, _tie = _lab_char_file(acct, files, character)
+    except CliError as exc:
+        if character is not None:
+            raise
+        session_words = str(exc)
+    if character_only:
+        from wowlab_core.cli._cmd_charpvp import _pvp_guid_of  # keeps the command order
+
+        mine = None
+        if target is not None:
+            mine = _pvp_guid_of(_listed(labaddon.read_char, lay, target.path))[0]
+        owners = {g: realm for g, realm in owners.items() if g == mine}
+
     match: live.MatchRecap | None = None
     match_words: str | None
-    if not owners:
+    if character_only and not owners:
+        match_words = _ONLY_NO_GUID
+    elif not owners:
         match_words = (
             "wowlab does not know which characters are yours yet: log in once with the "
             "lab-addon on, then /reload."
@@ -457,6 +505,7 @@ def live_recap(
             notes=unread,
             second_names=second,
             maps=table.usable(),
+            require_owner=character_only,
         )
         if match is not None:
             match_words = None
@@ -465,17 +514,6 @@ def live_recap(
         else:
             match_words = "The combat logs show no match."
 
-    files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
-    session: live.SessionRecap | None = None
-    session_words: str | None = None
-    target: layout.SavedVariablesFile | None = None
-    how: Literal["--character", "latest"] | None = None
-    try:
-        target, how, _tie = _lab_char_file(acct, files, character)
-    except CliError as exc:
-        if character is not None:
-            raise
-        session_words = str(exc)
     if target is not None:
         session, session_words = _live_session(
             lay,
@@ -496,12 +534,18 @@ def live_recap(
 
     # M25-10: each opponent joined to the crew book, read only when there is one.
     crew_words: str | None = None
-    if (match is not None and match.opponents) or (session is not None and session.opponents):
+    if not character_only and (
+        (match is not None and match.opponents) or (session is not None and session.opponents)
+    ):
         crew, crew_words = _live_crew(chosen.folder, acct.folder, book.book, second)
         match, session = live.join_crew(match, session, crew)
 
     lines: list[str] = []
-    lines += _live_match_lines(match, book) if match is not None else [match_words or ""]
+    lines += (
+        _live_match_lines(match, book, only=character_only)
+        if match is not None
+        else [match_words or ""]
+    )
     lines.append("")
     if session is not None:
         lines += _live_session_lines(session)
@@ -512,6 +556,7 @@ def live_recap(
     aside_ids = list(dict.fromkeys(e.instance_id for e in aside if e.instance_id is not None))
     if aside:
         lines.append(_set_aside_words(len(aside), aside_ids))
+    notes = [_ONLY_NOTE, *_LIVE_NOTES] if character_only else _LIVE_NOTES
     report = LiveRecapReport(
         flavor_folder=chosen.folder,
         account=acct.folder,
@@ -524,19 +569,23 @@ def live_recap(
         session=session,
         session_words=session_words,
         lines=lines,
-        notes=_LIVE_NOTES,
+        notes=notes,
         map_table=table.state,
         map_version=table.version,
         map_words=map_words,
         world_set_aside=len(aside),
         world_set_aside_maps=aside_ids[: worldpvp.MAX_UNKNOWN_MAPS],
         crew_words=crew_words,
-        crew_book=book.book.state
+        crew_book="left_out"
+        if character_only
+        else book.book.state
         if book.book is not None
         else "unreadable"
         if book_note
         else "missing",
-        result_words=_live_result_line(match, book).strip() if match is not None else None,
+        result_words=_live_result_line(match, book, only=character_only).strip()
+        if match is not None
+        else None,
     )
     if json_out:
         _emit(report)
@@ -545,7 +594,7 @@ def live_recap(
         _say(f"Character: {report.character} in account {acct.folder}")
     for line in lines:
         _say(line)
-    _say_notes(_LIVE_NOTES, notes_out)
+    _say_notes(notes, notes_out)
 
 
 def _live_session(

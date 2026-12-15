@@ -2537,6 +2537,12 @@ if TYPE_CHECKING:
         install_show as install_show,
     )
     from wowlab_core.cli._cmd_live import (
+        _ONLY_NO_GUID as _ONLY_NO_GUID,
+    )
+    from wowlab_core.cli._cmd_live import (
+        _ONLY_NOTE as _ONLY_NOTE,
+    )
+    from wowlab_core.cli._cmd_live import (
         LiveRecapReport as LiveRecapReport,
     )
     from wowlab_core.cli._cmd_live import (
@@ -2819,6 +2825,9 @@ if TYPE_CHECKING:
         LooksRacesReport as LooksRacesReport,
     )
     from wowlab_core.cli._cmd_looks import (
+        LooksSavedReport as LooksSavedReport,
+    )
+    from wowlab_core.cli._cmd_looks import (
         LookSummary as LookSummary,
     )
     from wowlab_core.cli._cmd_looks import (
@@ -2925,6 +2934,9 @@ if TYPE_CHECKING:
     )
     from wowlab_core.cli._cmd_looks import (
         looks_import_char as looks_import_char,
+    )
+    from wowlab_core.cli._cmd_looks import (
+        looks_list as looks_list,
     )
     from wowlab_core.cli._cmd_looks import (
         looks_options as looks_options,
@@ -3879,6 +3891,18 @@ if TYPE_CHECKING:
     )
     from wowlab_core.cli._cmd_sv import (
         sv_remove_orphans as sv_remove_orphans,
+    )
+    from wowlab_core.cli._cmd_sync import (
+        _REPORT_NO_ARGUMENTS as _REPORT_NO_ARGUMENTS,
+    )
+    from wowlab_core.cli._cmd_sync import (
+        _kept_updates as _kept_updates,
+    )
+    from wowlab_core.cli._cmd_talents import (
+        TalentsSavedReport as TalentsSavedReport,
+    )
+    from wowlab_core.cli._cmd_talents import (
+        talents_list as talents_list,
     )
     from wowlab_core.cli._cmd_ui import (
         _BROWSER_WAIT_S as _BROWSER_WAIT_S,

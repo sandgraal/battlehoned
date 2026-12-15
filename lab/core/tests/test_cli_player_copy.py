@@ -608,6 +608,7 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
         ["looks", "save", "plain", "--race", "human", "--sex", "0", "--build", TABLE_BUILD],
         ["looks", "save", "other", "--race", "dwarf", "--sex", "1", "--build", TABLE_BUILD],
         ["looks", "show", "--build", TABLE_BUILD],
+        ["looks", "list"],
         ["looks", "show", "plain", "--build", TABLE_BUILD],
         ["looks", "compare", "plain", "other", "--build", TABLE_BUILD],
         ["looks", "page", "--out", str(tmp_path / "looks.html"), "--build", TABLE_BUILD],
@@ -659,6 +660,7 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
             for i, c in enumerate(chars)
         ],
         ["talents", "show", "--build", TALENT_BUILD],
+        ["talents", "list"],
         ["talents", "show", "gated", "--build", TALENT_BUILD, "--notes"],
         ["talents", "compare", "typed", "gated", "--build", TALENT_BUILD, "--notes"],
         # M25-46: the 70058 capture's real export string, without and with
