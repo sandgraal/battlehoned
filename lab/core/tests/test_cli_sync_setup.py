@@ -1,0 +1,218 @@
+# ruff: noqa: F811
+"""`wowlab sync setup` (M26-43): one guided command, with the constructed
+site and the capture-based install of `test_cli_sync` (constructed site
+answers; the child report runs are replaced by the committed report
+fixtures). Answers are typed through the runner's input."""
+
+from __future__ import annotations
+
+import contextlib
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from test_cli_sync import (  # noqa: F401  (autouse fixtures)
+    CODE,
+    FOREVER,
+    TOKEN,
+    Site,
+    configure,
+    ingests,
+    matches,
+    report_calls,
+    reports,
+    root,
+    run,
+    site,
+    user_data,
+)
+
+from wowlab_core import cli, sync, syncpacket, twink
+from wowlab_core.cli import _cmd_doctor, _cmd_sync
+
+
+def test_setup_without_a_site_says_how_to_name_one_constructed(site: Site) -> None:
+    done = run("setup")
+    assert done.exit_code != 0
+    assert site.requests == []
+
+
+def test_setup_logs_in_opts_in_summarises_and_sends_constructed(
+    site: Site, reports: dict[str, Any]
+) -> None:
+    configure()
+    # code, opt in yes, show everything no, send yes
+    done = run("setup", stdin=f"{CODE}\ny\nn\ny\n")
+    assert done.exit_code == 0, done.output
+    assert "Sandgraal-Rizzen" in done.output
+    assert "Ready to send" in done.output
+    assert "reports" in done.output and "gear (" in done.output
+    # the whole packet is not dumped unless asked for
+    assert '"schema_version"' not in done.output
+    assert CODE not in done.output
+    state = sync.read_state()
+    (row,) = state.characters
+    assert row.scopes == ["matches", "gear_talents", "reports"]
+    assert state.shown is True
+    assert len(ingests(site)) == 1 and len(report_calls(site)) == 1
+    sent = ingests(site)[0]["body"]
+    assert sent["device_token"] == TOKEN
+    assert "Sent to" in done.output and "under Me" in done.output
+
+
+def test_setup_show_everything_prints_the_whole_packet_constructed(
+    site: Site, reports: dict[str, Any]
+) -> None:
+    configure()
+    done = run("setup", CODE, stdin="y\ny\ny\n")
+    assert done.exit_code == 0, done.output
+    assert '"schema_version"' in done.output
+    assert '"gear"' in done.output
+
+
+def test_setup_declining_the_send_sends_nothing_constructed(
+    site: Site, reports: dict[str, Any]
+) -> None:
+    configure()
+    done = run("setup", CODE, stdin="y\nn\nn\n")
+    assert done.exit_code == 1
+    assert ingests(site) == [] and report_calls(site) == []
+    assert sync.read_state().shown is False
+
+
+def test_setup_declining_the_opt_in_changes_nothing_constructed(site: Site) -> None:
+    configure()
+    done = run("setup", CODE, stdin="n\n")
+    assert done.exit_code == 0, done.output
+    assert sync.read_state().characters == []
+    assert ingests(site) == []
+
+
+def test_setup_again_does_not_offer_the_same_character_constructed(
+    site: Site, reports: dict[str, Any]
+) -> None:
+    configure()
+    assert run("setup", CODE, stdin="y\nn\ny\n").exit_code == 0
+    again = run("setup", stdin="")
+    assert again.exit_code == 0, again.output
+    assert "already logged in" in again.output
+    assert "No new character" in again.output
+    assert "Nothing new to send" in again.output
+
+
+def test_setup_never_opts_in_the_binds_scope_constructed(
+    site: Site, reports: dict[str, Any]
+) -> None:
+    configure()
+    run("setup", CODE, stdin="y\nn\ny\n")
+    assert "binds_macros" not in json.dumps(sync.read_state().model_dump(mode="json")["characters"])
+
+
+def test_setup_no_answer_is_no_constructed(site: Site) -> None:
+    configure()
+    done = run("setup", CODE, stdin="")
+    assert done.exit_code == 0
+    assert sync.read_state().characters == []
+
+
+@pytest.fixture(autouse=True)
+def tables_cached(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Most tests are not about the game tables: say none is missing."""
+    if "tables" not in request.node.name:
+        monkeypatch.setattr(_cmd_sync, "_setup_missing", lambda *a, **k: {})
+
+
+class FakeData:
+    """A constructed stand-in for the game-data client: no request is made
+    (ADR-0012); it records each table asked for."""
+
+    def __init__(self, tmp: Path) -> None:
+        self.cache_dir = tmp
+        self.asked: list[tuple[str, str]] = []
+
+    def table_path(self, name: str, version: str) -> Path:
+        return self.cache_dir / f"{name}-{version}"
+
+    def table(self, name: str, version: str) -> Path:
+        self.asked.append((name, version))
+        return self.table_path(name, version)
+
+
+@pytest.fixture
+def fake_data(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeData:
+    data = FakeData(tmp_path)
+
+    @contextlib.contextmanager
+    def opened() -> Any:
+        yield data
+
+    monkeypatch.setattr(_cmd_doctor, "_open_gamedata", opened)
+    return data
+
+
+def test_setup_offers_the_missing_game_tables_and_downloads_them_constructed(
+    site: Site, reports: dict[str, Any], fake_data: FakeData
+) -> None:
+    configure()
+    done = run("setup", CODE, stdin="y\ny\nn\ny\n")
+    assert done.exit_code == 0, done.output
+    assert "Download it now?" in done.output
+    assert "wago.tools" in done.output
+    assert {name for name, _ in fake_data.asked} == set(twink.TABLES)
+    assert len(ingests(site)) == 1
+
+
+def test_setup_declining_the_game_tables_downloads_nothing_and_says_what_stays_empty_constructed(
+    site: Site, reports: dict[str, Any], fake_data: FakeData
+) -> None:
+    configure()
+    done = run("setup", CODE, stdin="y\nn\nn\ny\n")
+    assert done.exit_code == 0, done.output
+    assert fake_data.asked == []
+    assert "wowlab char twink" in " ".join(done.output.split())
+    assert "twink gaps stay empty" in " ".join(done.output.split())
+    assert len(ingests(site)) == 1
+
+
+def test_account_wide_reports_are_built_once_for_every_character_constructed(
+    site: Site, reports: dict[str, Any]
+) -> None:
+    flavor, account = FOREVER, "ACCOUNT"
+    rows = [
+        sync.CharacterScopes(
+            flavor=flavor,
+            account=account,
+            character=f"1/{name}",
+            scopes=["reports"],
+            set_at="2026-12-15T00:00:00+00:00",
+        )
+        for name in ("Sandgraal-Rizzen", "Other-Rizzen")
+    ]
+    refs = [
+        syncpacket.CharacterRef(name=r.character.split("/")[1], realm="Roleplay PvP", region="us")
+        for r in rows
+    ]
+    cache: dict[Any, Any] = {}
+    root = Path("/constructed/install")
+    got = [
+        _cmd_sync._sync_reports(r, ref, root, cli._run_report, cache)
+        for r, ref in zip(rows, refs, strict=True)
+    ]
+    alone = _cmd_sync._sync_reports(rows[1], refs[1], root, cli._run_report, None)
+    argvs = [tuple(a) for a in reports["argv"]]
+    wide = [a for a in argvs if not any(x.startswith("--character") for x in a)]
+    assert len(set(wide)) > 3
+    # each account-wide command ran once for two characters (and once more
+    # for the run with no cache): per-character commands ran per character
+    counts = {a: argvs.count(a) for a in set(wide)}
+    assert set(counts.values()) == {2}
+    per = [a for a in argvs if any(x.startswith("--character") for x in a)]
+    assert len(per) == len(set(per)) * 2 or len(per) > len(set(per))
+
+    # what is sent is what a run without the cache sends, for that character
+    def bodies(items: list[Any]) -> dict[str, Any]:
+        return {i.kind: i.body for i in items}
+
+    assert bodies(got[1][0]) == bodies(alone[0])
+    assert all(i.character == refs[1] for i in got[1][0])

@@ -112,6 +112,7 @@ EXCLUDED: Mapping[tuple[str, ...], str] = {
     ("sync", "apply"): "a plan from the site is confirmed in a terminal, not from a page",
     # M27-23: answering the site's read requests is switched on in a terminal.
     ("sync", "requests"): "answering the site's read requests is turned on in a terminal only",
+    ("sync", "setup"): "setting up syncing asks for a login code in a terminal only",
 }
 """Leaves excluded for a reason other than `--yes`. A new entry needs its
 reason written here and in the server, and nothing else."""
