@@ -93,8 +93,11 @@ export function ModelViewer() {
             data-testid="model-choice"
             value={chosen.key}
             onChange={(event) => {
+              const next = found.find((m) => m.key === event.target.value) ?? null;
+              // The effect only runs for another model, so "loading" would never end.
+              if (next === chosen) return;
               setState({ kind: "loading" });
-              setChosen(found.find((m) => m.key === event.target.value) ?? null);
+              setChosen(next);
             }}
           >
             {found.map((m) => (

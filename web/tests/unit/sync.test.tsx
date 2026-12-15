@@ -149,7 +149,7 @@ describe("reports and words", () => {
       unreadable_lines: 0,
       calls: [
         { time: "2026-12-14T11:00:00+00:00", tool: "install_show", arguments: {}, returned_bytes: 1200, outcome: "ok" },
-        { time: "2026-12-14T11:01:00+00:00", tool: "a‮b", arguments: { x: 1 }, returned_bytes: 3, outcome: "refused" },
+        { time: "2026-12-14T11:01:00+00:00", tool: "a\u202eb", arguments: { x: 1 }, returned_bytes: 3, outcome: "refused" },
       ],
     };
     expect(mcpFits(body)).toBe(true);
