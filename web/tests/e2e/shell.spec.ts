@@ -13,7 +13,6 @@ const PLACEHOLDERS: [string, string][] = [
   [`/c/${ID}/talents`, "talents char"],
   [`/c/${ID}/looks`, "looks show"],
   ["/live", "live recap"],
-  ["/sync", "sync log"],
   ["/commands", "--help"],
   ["/explorer", "tree"],
   ["/lookup/items", "lookup --help"],
