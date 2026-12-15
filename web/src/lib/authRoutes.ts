@@ -31,7 +31,7 @@ import {
 } from "./bnetauth";
 import { createInvite, playerClient, type Invite } from "./account";
 import { supabaseConfig, type SupabaseConfig } from "./data";
-import { recentRowsFetcher } from "./live";
+import { LIVE_COLUMNS, recentRowsFetcher } from "./live";
 import { siteOrigin } from "./origin";
 import { readPlan, queuePlan, type PlansClient } from "./plans";
 import { ACCESS_COOKIE, playerSession, type AuthClient } from "./player";
@@ -292,6 +292,12 @@ function privately(status: number, body: unknown): Response {
 
 type RecentClient = AuthClient & Parameters<typeof recentRowsFetcher>[0];
 
+/** A row cut to the columns the list reads, whatever the database sent. */
+function listed(row: unknown): Record<string, unknown> {
+  const from = (typeof row === "object" && row !== null ? row : {}) as Record<string, unknown>;
+  return Object.fromEntries(LIVE_COLUMNS.split(",").map((column) => [column, from[column]]));
+}
+
 /**
  * The player's newest matches for the live list on `/me`, the allowlisted
  * columns only (`LIVE_COLUMNS`: never the summary). Reads only.
@@ -302,7 +308,7 @@ export async function handleRecent(request: Request, deps: PlayerRouteDeps<Recen
   try {
     const session = await cookiePlayer(request, config, deps);
     if (!session?.userId) return privately(401, { error: "signed-out" });
-    return privately(200, { rows: await recentRowsFetcher(session.db, session.userId)() });
+    return privately(200, { rows: (await recentRowsFetcher(session.db, session.userId)()).map(listed) });
   } catch {
     return privately(502, { error: "unavailable" });
   }

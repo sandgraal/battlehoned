@@ -367,7 +367,12 @@ async function handedOn(node: unknown, seen: string[] = []): Promise<string> {
 // A token in either setup type fails to compile.
 export const NO_TOKEN_IN_SETUPS: "accessToken" extends Keys<PlanSetup> | Keys<LiveSetup> ? never : true = true;
 
-describe("the session cookie", () => {
+// The walk calls every component, which takes a few seconds on a loaded machine.
+describe("the session cookie", { timeout: 30_000 }, () => {
+  // React logs each client component called outside a render.
+  beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => undefined));
+  afterEach(() => void vi.restoreAllMocks());
+
   it.each([
     ["/addons", () => Addons.default(), "Apply on my PC"],
     ["/backups", () => Backups.default(), "backups-page"],
@@ -404,7 +409,11 @@ describe("GET /api/me/recent", () => {
     const reply = await ask(ALICE.token);
     expect(reply.status).toBe(200);
     expect(reply.headers.get("cache-control")).toBe("private, no-store");
-    const body = (await reply.json()) as { rows: Row[] };
+    const text = await reply.text();
+    // The stand-in ignores the column list, so this is the route's own cut.
+    expect(text).not.toContain("Secretfoe");
+    expect(text).not.toContain("player_id");
+    const body = JSON.parse(text) as { rows: Row[] };
     expect(body.rows.map((r) => r.id)).toEqual([MATCH]);
     const asked = await ask(BOB.token);
     expect(await asked.json()).toEqual({ rows: [] });
