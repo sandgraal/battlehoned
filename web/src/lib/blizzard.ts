@@ -35,13 +35,13 @@ import { visible } from "./safetext";
 export const REGIONS = ["us", "eu", "kr", "tw"] as const;
 export type LookupRegion = (typeof REGIONS)[number];
 
-const API_HOST: Record<LookupRegion, string> = {
+export const API_HOST: Record<LookupRegion, string> = {
   us: "us.api.blizzard.com",
   eu: "eu.api.blizzard.com",
   kr: "kr.api.blizzard.com",
   tw: "tw.api.blizzard.com",
 };
-const LOCALE: Record<LookupRegion, string> = { us: "en_US", eu: "en_GB", kr: "ko_KR", tw: "zh_TW" };
+export const LOCALE: Record<LookupRegion, string> = { us: "en_US", eu: "en_GB", kr: "ko_KR", tw: "zh_TW" };
 export const TOKEN_URL = "https://oauth.battle.net/token";
 /** Blizzard's render host: the only host a portrait address may name (ADR-0050 decision 12). */
 export const RENDER_HOST = "render.worldofwarcraft.com";
@@ -179,18 +179,18 @@ export interface Answers {
   media: unknown;
 }
 
-function rec(v: unknown): Record<string, unknown> {
+export function rec(v: unknown): Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 }
 
 /** A non-empty string, or an object's `name` string, shown through `visible`, capped; else null. */
-function text(v: unknown): string | null {
+export function text(v: unknown): string | null {
   const s = typeof v === "string" ? v : typeof rec(v).name === "string" ? (rec(v).name as string) : null;
   return s ? visible(s.slice(0, 200)) : null;
 }
 
 /** A whole number, or an object's whole `value`; else null. */
-function whole(v: unknown): number | null {
+export function whole(v: unknown): number | null {
   const n = typeof v === "number" ? v : rec(v).value;
   return typeof n === "number" && Number.isSafeInteger(n) ? n : null;
 }
@@ -333,7 +333,7 @@ export interface LookupDeps {
   cache?: LookupCache;
 }
 
-class Upstream extends Error {
+export class Upstream extends Error {
   constructor(readonly outcome: "not-found" | "busy" | "unavailable") {
     super(outcome);
   }
@@ -344,7 +344,7 @@ class Upstream extends Error {
  * `REPLY_MAX_BYTES`, whatever its Content-Length says (or with none).
  * Anything too large, unreadable or not JSON is `unavailable`.
  */
-async function readJson(res: Response): Promise<unknown> {
+export async function readJson(res: Response): Promise<unknown> {
   const declared = Number(res.headers.get("content-length") ?? "0");
   if (declared > REPLY_MAX_BYTES) {
     await res.body?.cancel().catch(() => undefined);
@@ -386,7 +386,7 @@ async function readJson(res: Response): Promise<unknown> {
 }
 
 /** Drop an answer's body unread, so its connection is closed. Never throws. */
-async function discard(res: Response): Promise<void> {
+export async function discard(res: Response): Promise<void> {
   try {
     await res.body?.cancel();
   } catch {
@@ -394,13 +394,13 @@ async function discard(res: Response): Promise<void> {
   }
 }
 
-function outcomeOf(status: number): Upstream {
+export function outcomeOf(status: number): Upstream {
   if (status === 404) return new Upstream("not-found");
   if (status === 401 || status === 403 || status === 429) return new Upstream("busy");
   return new Upstream("unavailable");
 }
 
-async function ask(fetchFn: Fetch, url: string, init: RequestInit): Promise<Response> {
+export async function ask(fetchFn: Fetch, url: string, init: RequestInit): Promise<Response> {
   try {
     return await fetchFn(url, {
       ...init,
@@ -425,7 +425,7 @@ export function resetToken(): void {
   token = null;
 }
 
-async function getToken(fetchFn: Fetch, creds: Credentials, now: number): Promise<string> {
+export async function getToken(fetchFn: Fetch, creds: Credentials, now: number): Promise<string> {
   if (token && token.clientId === creds.clientId && token.expires > now) return token.value;
   const basic = Buffer.from(`${creds.clientId}:${creds.secret}`, "utf-8").toString("base64");
   const res = await ask(fetchFn, TOKEN_URL, {

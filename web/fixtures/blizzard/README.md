@@ -50,3 +50,11 @@ documented OAuth `userinfo` (`sub`, `id`, `battletag`) and Profile API
 lists Forever characters at all is [verify]** (M26-02); `user-wow-empty.json`
 is the case where it does not, and then nothing is claimed. The third character in `user-wow.json` has a
 digit in its name and must be skipped.
+
+## item-search.json (M27-25)
+
+Constructed, not recorded: the Game Data API's item search answer
+(`/data/wow/search/item`, `static-forever-us`) as Blizzard documents it. Item
+ids and names are the common ones; the second row has no level fields and a
+name holding markup and a right-to-left override, so the page is graded on
+showing a missing field as missing and a name as text.

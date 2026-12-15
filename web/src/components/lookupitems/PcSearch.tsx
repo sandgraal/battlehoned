@@ -1,0 +1,64 @@
+"use client";
+
+import { useState } from "react";
+
+import { OptInNote, RequestState } from "@/components/requests/RequestState";
+import { useReadRequest } from "@/components/requests/useReadRequest";
+import { wordsProblem } from "@/lib/requests";
+
+const KINDS = [
+  ["", "Anything"],
+  ["item", "Items"],
+  ["npc", "NPCs"],
+  ["quest", "Quests"],
+  ["object", "Objects"],
+] as const;
+
+/**
+ * Spells and the other kinds, searched in the game data your own computer has
+ * already cached (a `lookup` read request; nothing is downloaded there).
+ */
+export function PcSearch() {
+  const { progress, ask } = useReadRequest();
+  const [words, setWords] = useState("");
+  const [kind, setKind] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const busy = progress.phase === "sending" || progress.phase === "waiting";
+
+  return (
+    <form
+      data-testid="pc-search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const bad = wordsProblem(words);
+        setProblem(bad);
+        if (bad) return;
+        void ask({
+          command: "lookup",
+          args: { flavor: null, text: words.trim(), kind: kind === "" ? null : (kind as "item"), limit: 25 },
+        });
+      }}
+    >
+      <label htmlFor="pc-search-text">Name (a spell, an NPC, a quest…)</label>
+      <input id="pc-search-text" data-testid="pc-search-text" value={words} maxLength={100} onChange={(e) => { setWords(e.target.value); }} />{" "}
+      <label htmlFor="pc-search-kind">Kind</label>
+      <select id="pc-search-kind" value={kind} onChange={(e) => { setKind(e.target.value); }}>
+        {KINDS.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
+      </select>{" "}
+      <button type="submit" className="button" data-testid="pc-search-go" disabled={busy}>
+        Ask my PC
+      </button>
+      {problem ? (
+        <p role="alert" data-testid="pc-search-problem">
+          {problem}
+        </p>
+      ) : null}
+      <OptInNote />
+      <RequestState progress={progress} />
+    </form>
+  );
+}

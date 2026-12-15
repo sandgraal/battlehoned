@@ -1,0 +1,305 @@
+/**
+ * Read requests, the site's side (M27-24, M27-25, M27-26; the player's PC's
+ * side is M27-23, `wowlab_core.syncrequest`).
+ *
+ * A signed-in player's page posts one allowlisted read command and its
+ * arguments to `/api/requests`, which queues it in their own `requests` row
+ * with their own session (never the service key; the browser holds no
+ * token). `wowlab sync` fetches it with an outgoing request, runs it on the
+ * player's PC, and sends back the report cleaned of account-level
+ * identifiers: only if the player turned `wowlab sync requests on` there.
+ * Until then a request waits, and after 24 hours it expires.
+ *
+ * Rules this module keeps:
+ *
+ * - **The checks are the migration's.** `requestProblem` refuses what
+ *   `_valid_request` would refuse (a share string that is too long or not
+ *   printable ASCII, a path with `..`), so a bad input never leaves the page.
+ * - **The site never decodes anything.** A share string or a talent string
+ *   goes to the PC unread; the answer is the PC's report.
+ * - **A result is text.** `resultLines` turns the report into plain lines
+ *   through `visible`; nothing in a result is ever markup, a link or a
+ *   command to copy.
+ */
+
+import { REQUEST_COMMANDS, REQUEST_REASONS, type RequestArgs, type RequestCommand, type RequestReason } from "@/generated/requests";
+
+import { copySafe, visible } from "./safetext";
+
+export { REQUEST_COMMANDS };
+export type { RequestArgs, RequestCommand, RequestReason };
+
+/** A queued request waits this long for the player's computer (the migration's expiry). */
+export const REQUEST_HOURS = 24;
+
+/** The database's share string bounds. */
+export const SHARE_MIN = 8;
+export const SHARE_MAX = 131072;
+
+export type RequestStatus = "pending" | "answered" | "refused" | "expired";
+
+export interface ReadRequest<C extends RequestCommand = RequestCommand> {
+  command: C;
+  args: RequestArgs[C];
+}
+
+// ─── checking input ──────────────────────────────────────────────────────────
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Why a share string cannot be queued, in the page's words, or null when it can. */
+export function shareProblem(text: unknown): string | null {
+  if (typeof text !== "string") return "Paste a share string.";
+  if (text.length < SHARE_MIN) return `A share string is at least ${SHARE_MIN} characters.`;
+  if (text.length > SHARE_MAX) return `That string is over ${SHARE_MAX.toLocaleString("en-US")} characters, too long to send.`;
+  if (!/^[\x20-\x7e\n]+$/.test(text)) {
+    return "A share string is printable ASCII text. This one has characters that are not (a tab, a carriage return, a control or non-ASCII character), so nothing was sent.";
+  }
+  return null;
+}
+
+/** A game path as the database takes it: relative, no `..`, no backslash or colon. */
+export function gamePathProblem(path: unknown): string | null {
+  if (typeof path !== "string" || path.length < 1 || path.length > 512) return "A path is 1 to 512 characters.";
+  if (!copySafe(path)) return "A path holds no control characters.";
+  if (/[\\:]/.test(path) || path.startsWith("/")) return "Give a path relative to the game version folder, with / between parts.";
+  if (path.split("/").some((p) => p === "" || p === "." || p === "..")) {
+    return "A path has no empty, . or .. parts.";
+  }
+  return null;
+}
+
+/** Search words as `lookup` takes them: 1 to 100 characters on one line. */
+export function wordsProblem(text: unknown): string | null {
+  if (typeof text !== "string" || !/\S/.test(text)) return "Type a name to search for.";
+  if (text.length > 100) return "A search is at most 100 characters.";
+  if (!copySafe(text)) return "A search holds no control characters.";
+  return null;
+}
+
+const FLAVOR = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/;
+
+function flavorOk(v: unknown): boolean {
+  return v === null || (typeof v === "string" && FLAVOR.test(v));
+}
+
+function keysAre(v: Record<string, unknown>, keys: readonly string[]): boolean {
+  const have = Object.keys(v);
+  return have.length === keys.length && keys.every((k) => Object.hasOwn(v, k));
+}
+
+/** The commands the pages queue, and the checks for each. The PC checks the rest again. */
+const CHECKS: Partial<Record<RequestCommand, (a: Record<string, unknown>) => string | null>> = {
+  tree: (a) =>
+    !keysAre(a, ["flavor", "path", "explain"]) || !flavorOk(a.flavor) || typeof a.explain !== "boolean"
+      ? "bad arguments"
+      : a.path === null
+        ? null
+        : gamePathProblem(a.path),
+  explain: (a) => (!keysAre(a, ["flavor", "path"]) || !flavorOk(a.flavor) ? "bad arguments" : gamePathProblem(a.path)),
+  lookup: (a) =>
+    !keysAre(a, ["flavor", "text", "kind", "limit"]) ||
+    !flavorOk(a.flavor) ||
+    !(a.kind === null || (typeof a.kind === "string" && ["item", "npc", "quest", "object"].includes(a.kind))) ||
+    !(typeof a.limit === "number" && Number.isInteger(a.limit) && a.limit >= 1 && a.limit <= 50)
+      ? "bad arguments"
+      : wordsProblem(a.text),
+  "share show": (a) => (!keysAre(a, ["text"]) ? "bad arguments" : shareProblem(a.text)),
+  "share diff": (a) => {
+    if (!keysAre(a, ["flavor", "texts", "config"]) || !flavorOk(a.flavor) || typeof a.config !== "boolean") {
+      return "bad arguments";
+    }
+    if (!Array.isArray(a.texts) || a.texts.length !== (a.config ? 1 : 2)) return "bad arguments";
+    for (const t of a.texts) {
+      const p = shareProblem(t);
+      if (p) return p;
+    }
+    return null;
+  },
+};
+
+/** The commands this site queues (the rest of the allowlist waits for their pages). */
+export const QUEUED_COMMANDS = Object.keys(CHECKS) as RequestCommand[];
+
+/** Why this request is not queued, or null. Shapes only; the database holds the same line. */
+export function requestProblem(command: unknown, args: unknown): string | null {
+  if (typeof command !== "string" || !(QUEUED_COMMANDS as string[]).includes(command)) return "unknown command";
+  if (!isObj(args)) return "bad arguments";
+  const check = CHECKS[command as RequestCommand];
+  return check ? check(args) : "unknown command";
+}
+
+/** A body posted to `/api/requests`, or null. */
+export function readRequestBody(v: unknown): ReadRequest | null {
+  if (!isObj(v) || !keysAre(v, ["command", "args"])) return null;
+  return requestProblem(v.command, v.args) === null ? (v as unknown as ReadRequest) : null;
+}
+
+// ─── queueing and reading ────────────────────────────────────────────────────
+
+/** The two calls, typed structurally so a test can stand in. */
+export interface RequestsClient {
+  from(table: "requests"): {
+    insert(row: { command: string; args: unknown }): {
+      select(columns: "id, expires_at"): {
+        single(): PromiseLike<{
+          data: { id: string; expires_at: string } | null;
+          error: { code?: string; message: string } | null;
+        }>;
+      };
+    };
+    select(columns: string): {
+      eq(column: "id", value: string): {
+        maybeSingle(): PromiseLike<{ data: unknown; error: { message: string } | null }>;
+      };
+    };
+  };
+}
+
+export type QueueRequestResult =
+  | { kind: "queued"; id: string; expiresAt: string }
+  | { kind: "no-device" }
+  | { kind: "too-many" }
+  | { kind: "signed-out" }
+  | { kind: "failed" };
+
+/** Queue a request: an insert of its command and arguments only; the database sets the rest. */
+export async function queueRequest(client: RequestsClient, request: ReadRequest): Promise<QueueRequestResult> {
+  const { data, error } = await client
+    .from("requests")
+    .insert({ command: request.command, args: request.args })
+    .select("id, expires_at")
+    .single();
+  if (error) {
+    if (error.code === "23503") return { kind: "no-device" };
+    if (error.code === "54000") return { kind: "too-many" };
+    return { kind: "failed" };
+  }
+  if (!data || typeof data.id !== "string") return { kind: "failed" };
+  return { kind: "queued", id: data.id, expiresAt: data.expires_at };
+}
+
+/** What a poll returns: the status, and the report or the reason when there is one. */
+export type RequestView =
+  | { status: "pending"; expiresAt: string }
+  | { status: "answered"; result: Record<string, unknown>; answeredAt: string | null }
+  | { status: "refused"; reason: RequestReason | "other" }
+  | { status: "expired" }
+  | { status: "missing" };
+
+export const COLUMNS = "status, result, reason, expires_at, answered_at";
+
+/** One request row as the page shows it: unknown values become the fixed words, never passed on. */
+export function viewOf(row: unknown): RequestView {
+  if (!isObj(row)) return { status: "missing" };
+  switch (row.status) {
+    case "pending":
+      // A pending request past its expiry reads as expired until the PC's next call marks it.
+      if (typeof row.expires_at === "string" && Date.parse(row.expires_at) <= Date.now()) return { status: "expired" };
+      return { status: "pending", expiresAt: typeof row.expires_at === "string" ? row.expires_at : "" };
+    case "answered":
+      return isObj(row.result)
+        ? { status: "answered", result: row.result, answeredAt: typeof row.answered_at === "string" ? row.answered_at : null }
+        : { status: "missing" };
+    case "refused":
+      return {
+        status: "refused",
+        reason: (REQUEST_REASONS as readonly unknown[]).includes(row.reason) ? (row.reason as RequestReason) : "other",
+      };
+    case "expired":
+      return { status: "expired" };
+    default:
+      return { status: "missing" };
+  }
+}
+
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isRequestId(id: unknown): id is string {
+  return typeof id === "string" && ID.test(id);
+}
+
+/** One of the player's own requests; row-level security makes anyone else's `missing`. */
+export async function readRequest(client: RequestsClient, id: string): Promise<RequestView | "failed"> {
+  if (!isRequestId(id)) return { status: "missing" };
+  const { data, error } = await client.from("requests").select(COLUMNS).eq("id", id).maybeSingle();
+  if (error) return "failed";
+  return data === null ? { status: "missing" } : viewOf(data);
+}
+
+// ─── what the pages say ──────────────────────────────────────────────────────
+
+/** Said wherever a request waits: read requests are off until the player turns them on. */
+export const OPT_IN_WORDS =
+  "Your PC answers only if you turned read requests on there: run wowlab sync requests on once. It answers the next time wowlab sync runs, and a request expires after 24 hours.";
+
+export const WAITING_WORDS = "Waiting for your PC. Run wowlab sync on your computer to answer it.";
+
+export const REASON_WORDS: Record<RequestReason | "other", string> = {
+  not_opted_in: "Your PC has read requests turned off. Run wowlab sync requests on there, then ask again.",
+  invalid: "Your PC did not accept the request.",
+  failed: "The command failed on your PC.",
+  too_large: "The answer was too large to send back.",
+  withheld: "Your PC held the answer back because it still named an account-level identifier or a path.",
+  other_account: "The answer named another account's folder, so your PC did not send it.",
+  other: "Your PC refused the request.",
+};
+
+export function queueWords(result: QueueRequestResult): string {
+  switch (result.kind) {
+    case "queued":
+      return WAITING_WORDS;
+    case "signed-out":
+      return "Your sign-in expired, so nothing was queued. Reload this page and sign in again.";
+    case "no-device":
+      return "Log your computer in first with wowlab sync login, then ask again.";
+    case "too-many":
+      return "You have 5 requests waiting, or have asked 30 times this hour. Wait for your PC to answer or for them to expire.";
+    default:
+      return "The request could not be queued. Nothing was sent; try again, or run the command on your computer.";
+  }
+}
+
+// ─── showing a result as text ────────────────────────────────────────────────
+
+/** How much of a result a page shows. */
+export const MAX_LINES = 400;
+export const MAX_LINE_CHARS = 300;
+const MAX_DEPTH = 6;
+
+/**
+ * A report as plain lines: `key: value` for each leaf, nested keys joined by
+ * a dot, list items by `[n]`. Every string goes through `visible`, so a
+ * control or formatting character shows as a code. Bounded in lines, depth
+ * and line length; the last line says how much was left out.
+ */
+export function resultLines(result: Record<string, unknown>): string[] {
+  const out: string[] = [];
+  let left = 0;
+  const put = (key: string, value: string) => {
+    if (out.length >= MAX_LINES) {
+      left += 1;
+      return;
+    }
+    const line = `${visible(key)}: ${visible(value)}`;
+    out.push(line.length > MAX_LINE_CHARS ? `${line.slice(0, MAX_LINE_CHARS)}…` : line);
+  };
+  const walk = (key: string, v: unknown, depth: number) => {
+    if (v === null || v === undefined) { put(key, "none"); return; }
+    if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") { put(key, String(v)); return; }
+    if (depth >= MAX_DEPTH) { put(key, "(nested too deeply to show)"); return; }
+    if (Array.isArray(v)) {
+      if (v.length === 0) { put(key, "(empty)"); return; }
+      v.forEach((item, i) => { walk(`${key}[${i}]`, item, depth + 1); });
+      return;
+    }
+    if (isObj(v)) {
+      const keys = Object.keys(v);
+      if (keys.length === 0) { put(key, "(empty)"); return; }
+      for (const k of keys) walk(key ? `${key}.${k}` : k, v[k], depth + 1);
+    }
+  };
+  walk("", result, 0);
+  if (left > 0) out.push(`… ${left} more line${left === 1 ? "" : "s"} not shown`);
+  return out;
+}
