@@ -378,3 +378,25 @@ def test_a_report_is_remembered_by_character_and_kind_not_its_time() -> None:
         doctor.model_dump() | {"body": doctor.body | {"found_by": "environment"}}
     )
     assert state.is_new(changed, SITE.url)
+
+
+def test_a_level_once_sent_is_not_followed_by_none_constructed() -> None:
+    """M26-42: the same match read again from an older log has no level; a
+    final one already sent with its level is not sent again that way, but a
+    provisional one still gets its final."""
+
+    def of(status: str, level: int | None) -> syncpacket.MatchSummary:
+        return syncpacket.MatchSummary.model_validate(
+            match(1).model_dump() | {"status": status, "level": level}
+        )
+
+    at = "2026-12-15T00:00:00+00:00"
+    sent = sync.SyncState().with_sent([of("final", 29)], at, SITE.url)
+    assert not sent.is_new(of("final", None), SITE.url)
+    half = sync.SyncState().with_sent([of("provisional", 29)], at, SITE.url)
+    assert half.is_new(of("final", None), SITE.url)
+    after = half.with_sent([of("final", None)], at, SITE.url)
+    assert not after.is_new(of("final", None), SITE.url)
+    never = sync.SyncState().with_sent([of("final", None)], at, SITE.url)
+    assert not never.is_new(of("final", None), SITE.url)
+    assert never.is_new(of("final", 29), SITE.url)
