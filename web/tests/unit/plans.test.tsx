@@ -11,7 +11,6 @@ import { characterFolder, characterSpec } from "@/lib/keybinds";
 import {
   addonsPlan,
   planCharacter,
-  planSetup,
   profileOfLabel,
   profilePlan,
   proposalPlan,
@@ -29,6 +28,7 @@ vi.mock("@supabase/supabase-js", () => ({ createClient }));
 
 const { ApplyOnMyPc } = await import("@/components/ApplyOnMyPc");
 const { PlanSetupProvider } = await import("@/components/PlanSetup");
+const { planSetup } = await import("@/lib/player");
 
 // Apply on my PC (M26-16). The plans the pages build from the demo fixtures
 // are committed under web/fixtures/plans/ (WEB_WRITE_PLANS=1 rewrites them);
@@ -36,12 +36,7 @@ const { PlanSetupProvider } = await import("@/components/PlanSetup");
 // tests/web/test_plans_migration.py that the database does.
 
 const DIR = fileURLToPath(new URL("../../fixtures/plans/", import.meta.url));
-const ON = {
-  kind: "on" as const,
-  url: "https://example.supabase.co",
-  publishableKey: "sb_publishable_test",
-  accessToken: "token",
-};
+const ON = { kind: "on" as const };
 
 const binds = readReport("binds list", bindsRow.body) as ReportBodies["binds list"];
 const folder = characterFolder(binds);
@@ -164,8 +159,8 @@ describe("queueing", () => {
 describe("the button", () => {
   const plan = profilePlan("keys");
 
-  it("is hidden without the player's session, and makes no connection", () => {
-    expect(planSetup()).toEqual({ kind: "off" });
+  it("is hidden without the player's session, and makes no connection", async () => {
+    expect(await planSetup({ env: {} })).toEqual({ kind: "off" });
     expect(renderToStaticMarkup(<ApplyOnMyPc setup={{ kind: "off" }} plan={plan} />)).toBe("");
     expect(renderToStaticMarkup(<ApplyOnMyPc plan={plan} />)).toBe("");
     expect(createClient).not.toHaveBeenCalled();

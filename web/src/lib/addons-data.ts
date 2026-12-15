@@ -7,8 +7,7 @@
  *   `web/fixtures/addons/` for a second game folder, `_classic_beta_`
  *   (`web/fixtures/addons/README.md`).
  * - supabase: M26-11's private `reports` table, read with the player's own
- *   session. Until sign-in (M26-09) there is no session, so nothing private
- *   is read and the page says so.
+ *   session (`player.ts`); without one nothing is read and the page says so.
  */
 
 import betaCheck from "../../fixtures/addons/addons-beta-check.json";
@@ -34,6 +33,7 @@ import unreadable from "../../fixtures/reports/sv-list--unreadable.json";
 import type { FlavorReports, ReportKey, ReportKind } from "./addons-types";
 import { REPORT_KEYS } from "./addons-types";
 import type { DataMode } from "./data";
+import { playerRows, type PlayerDeps } from "./player";
 
 export type AddonsResult =
   | { kind: "ok"; flavors: FlavorReports[]; syncedAt: string | null }
@@ -158,15 +158,27 @@ export const DEMO_REPORTS: SyncedReport[] = [
  */
 export const DEMO_SYNCED_AT = "2026-12-14T00:08:00Z";
 
-export function getAddons(mode: DataMode): Promise<AddonsResult> {
+/** Database rows as reports, oldest first, so the newest of a kind and game folder is kept. */
+function fromRows(rows: unknown[]): SyncedReport[] {
+  return rows
+    .flatMap((row) =>
+      isObj(row) && typeof row.kind === "string" && typeof row.synced_at === "string" && !Number.isNaN(Date.parse(row.synced_at))
+        ? [{ kind: row.kind, body: row.body, syncedAt: row.synced_at }]
+        : [],
+    )
+    .sort((a, b) => Date.parse(a.syncedAt) - Date.parse(b.syncedAt));
+}
+
+export async function getAddons(mode: DataMode, deps: PlayerDeps = {}): Promise<AddonsResult> {
   if (mode === "demo") {
-    return Promise.resolve({
+    return {
       kind: "ok",
       flavors: groupReports(DEMO_REPORTS),
       syncedAt: newestSync(DEMO_REPORTS, DEMO_SYNCED_AT),
-    });
+    };
   }
-  // No session exists until Battle.net sign-in (M26-09), and the reports
-  // table is M26-11's: nothing private is read without both.
-  return Promise.resolve({ kind: "signed-out" });
+  const got = await playerRows([...KEYS.keys()], deps);
+  if (got.kind !== "ok") return got;
+  const reports = fromRows(got.rows);
+  return { kind: "ok", flavors: groupReports(reports), syncedAt: newestSync(reports, null) };
 }

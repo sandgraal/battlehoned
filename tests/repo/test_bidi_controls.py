@@ -59,6 +59,11 @@ The five linked sites' icons of ADR-0045 (`SITE_ICONS`, M25-05) are left out
 the same way, by exact path: binary PNG and ICO files, held to their SHA-256
 by lab/core/tests/test_ui_site_icons.py, which also fails on any other file
 in their folder. Their provenance table and NOTICE beside them are scanned.
+
+The web app's binary files (`WEB_BINARIES`, M27-02) are left out the same way,
+by exact path: the owner's two pictures and the site's copies of the eight
+fonts, held to their bytes by web/tests/unit/assets.test.ts, which also fails
+on any other file in their two folders.
 """
 
 from __future__ import annotations
@@ -125,6 +130,12 @@ SITE_ICONS = frozenset(
         "wowforeverbuilds.png",
     )
 )
+# The web app's binary files (M27-02): the owner's two pictures and the
+# same eight fonts as above, each held to its bytes by
+# web/tests/unit/assets.test.ts. Only these exact paths.
+WEB_BINARIES = frozenset(
+    "web/public/art/" + name for name in ("dragon-keep.webp", "warlock-voidwalker.webp")
+) | frozenset("web/public/fonts/" + Path(name).name for name in PINNED_FONTS)
 # The git index mode of a symlink, whose blob is the link's target text.
 SYMLINK = b"120000"
 # The mode of a gitlink (a submodule commit), which has no blob.
@@ -262,9 +273,11 @@ def _on_disk(root: Path, name: str, dirs: dict[Path, bool]) -> Path | None:
 
 def _scanned(name: str) -> bool:
     """Is the file scanned (everything but a capture under the fixtures and
-    the eight pinned font files, the five project images and the five site
-    icons)?"""
+    the eight pinned font files, the five project images, the five site
+    icons and the web app's binary files)?"""
     if name in PINNED_FONTS or name in PROJECT_IMAGES or name in SITE_ICONS:
+        return False
+    if name in WEB_BINARIES:
         return False
     return not name.startswith(FIXTURES) or Path(name).suffix.lower() not in CAPTURE_SUFFIXES
 
@@ -367,6 +380,12 @@ def test_bidi_check_constructed_controls(tmp_path: Path) -> None:
     assert _scanned(icons + "icons.toml")
     assert _scanned(icons + "NOTICE")
     assert _scanned(icons + "planted.png")
+    assert len(WEB_BINARIES) == 10
+    assert not _scanned("web/public/art/dragon-keep.webp")
+    assert not _scanned("web/public/fonts/inter-latin.woff2")
+    assert _scanned("web/public/fonts/OFL-Inter.txt")
+    assert _scanned("web/public/art/planted.webp")
+    assert _scanned("web/public/fonts/planted.woff2")
     assert _misplaced(FIXTURES + "notes.md")
     assert _misplaced(FIXTURES + "wago/test_x.py")
     assert not _misplaced(FIXTURE_INDEX)

@@ -1,0 +1,92 @@
+{
+  "type": "report",
+  "kind": "char pvp",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "00501619a44e1021",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "flavor_folder": "_forever_",
+    "account": "<ACCOUNT>",
+    "character": "1/Sandgraal-Rizzen",
+    "chosen_by": "--character",
+    "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
+    "database": "read",
+    "database_words": null,
+    "matches_scope": "account",
+    "matches": [
+      {
+        "kind": "bg",
+        "played": 6,
+        "won": 3,
+        "lost": 3,
+        "no_winner": 0
+      }
+    ],
+    "character_absent": null,
+    "world_encounters": 4,
+    "world_kills": 2,
+    "world_deaths": 2,
+    "battleground_kills": 23,
+    "battleground_deaths": 13,
+    "fights": [
+      {
+        "at": 1797199800,
+        "end": 1797199890,
+        "zone": "Ashenvale",
+        "died": true,
+        "foes": [
+          "Grimfang-DemoRealm",
+          "Sallowby-DemoRealm"
+        ],
+        "your_kills": [
+          "Grimfang-DemoRealm"
+        ],
+        "killed_you": [
+          "Sallowby-DemoRealm"
+        ],
+        "words": "In Ashenvale: you killed Grimfang-DemoRealm; Sallowby-DemoRealm killed you"
+      },
+      {
+        "at": 1797098700,
+        "end": 1797098790,
+        "zone": "Stranglethorn Vale",
+        "died": false,
+        "foes": [
+          "Vexmoor-DemoRealm"
+        ],
+        "your_kills": [
+          "Vexmoor-DemoRealm"
+        ],
+        "killed_you": [],
+        "words": "In Stranglethorn Vale: you killed Vexmoor-DemoRealm"
+      },
+      {
+        "at": 1796938200,
+        "end": 1796938290,
+        "zone": "Hillsbrad Foothills",
+        "died": true,
+        "foes": [
+          "Duskmantle-DemoRealm"
+        ],
+        "your_kills": [],
+        "killed_you": [
+          "Duskmantle-DemoRealm"
+        ],
+        "words": "In Hillsbrad Foothills: Duskmantle-DemoRealm killed you"
+      }
+    ],
+    "fights_total": 3,
+    "first_kill": {
+      "at": 1797098700,
+      "zone": "Stranglethorn Vale",
+      "foe": "Vexmoor-DemoRealm"
+    },
+    "words": "PvP record of 1/Sandgraal-Rizzen.",
+    "lines": [],
+    "notes": []
+  }
+}

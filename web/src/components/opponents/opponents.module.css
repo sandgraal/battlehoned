@@ -1,0 +1,20 @@
+/* The opponent book (M27-07). Builds on globals.css. */
+
+.scroll {
+  overflow-x: auto;
+}
+
+.name {
+  overflow-wrap: anywhere;
+  min-width: 9rem;
+}
+
+.places {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
