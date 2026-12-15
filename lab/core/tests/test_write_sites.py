@@ -76,6 +76,13 @@ _PLANS_DIR = (
     "directory's talents/ folder, which save() refuses before and after creating it when it "
     "or any folder above it holds .build.info or .flavor.info"
 )
+_ADDONUPDATES = "lab/core/src/wowlab_core/addonupdates.py"
+_UPDATES_FILE = (
+    "the last `addons updates` run, kept for `wowlab sync` (M27-03): only "
+    "<user data>/wowlab/addon-updates/<flavor folder>.json, one plain file name; keep_run() "
+    "refuses the folder before and after creating it when it or any folder above it holds "
+    ".build.info or .flavor.info"
+)
 _MARKETSTORE = "lab/core/src/wowlab_core/marketstore.py"
 _MARKET_FILE = (
     "the price history (M25-35): only market/prices.json in the user data directory (or the "
@@ -639,6 +646,13 @@ ALLOWED: dict[tuple[str, str], str] = {
     (_LOOKSTORE, "tmp.replace(final)"): _LOOKS_DIR + "; the temp file onto <name>.json",
     (_LOOKSTORE, "tmp.unlink(missing_ok=True)"): _LOOKS_DIR + "; its own temp file",
     (_LOOKSTORE, "final.hardlink_to(tmp)"): _LOOKS_DIR + "; publishes without replacing",
+    (_ADDONUPDATES, "from wowlab_core.snapshot import make_private_dirs"): _UPDATES_FILE
+    + "; imports the folder maker for that folder only",
+    (_ADDONUPDATES, "make_private_dirs(target.parent)"): _UPDATES_FILE,
+    (_ADDONUPDATES, 'with temporary.open("xb") as handle:'): _UPDATES_FILE
+    + "; a new temp name (x mode)",
+    (_ADDONUPDATES, "temporary.replace(target)"): _UPDATES_FILE + "; the temp file onto it",
+    (_ADDONUPDATES, "temporary.unlink(missing_ok=True)"): _UPDATES_FILE + "; its own temp file",
     (_TALENTSTORE, "from wowlab_core.snapshot import make_private_dirs"): _PLANS_DIR
     + "; imports the folder maker for PlanStore.root only",
     (_TALENTSTORE, "make_private_dirs(self._root)  # 0700 under the user data directory"): (

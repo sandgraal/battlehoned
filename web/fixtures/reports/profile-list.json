@@ -1,0 +1,31 @@
+{
+  "type": "report",
+  "kind": "profile list",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "956ca8305e5a0e7b",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "profiles": [
+      {
+        "name": "constructed",
+        "snapshot_id": "20261215T024616.406331Z-71d7a679",
+        "created_at": "2026-12-15T02:46:16.406331Z",
+        "presets": [
+          "ui"
+        ],
+        "install_root": "<install>",
+        "flavor_folder": "_forever_",
+        "flavor_version": "1.60.1.70888",
+        "client_running": false,
+        "subtrees": 7,
+        "files": 7,
+        "bytes": 12781
+      }
+    ],
+    "damaged": []
+  }
+}

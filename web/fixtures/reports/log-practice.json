@@ -1,0 +1,64 @@
+{
+  "type": "report",
+  "kind": "log practice",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "fe782618b082d400",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "file": "Logs/WoWCombatLog-040126_021630.txt",
+    "logs": [
+      "WoWCombatLog-040126_021630.txt"
+    ],
+    "gap": 10.0,
+    "segments": [
+      {
+        "index": 1,
+        "guid": "<GUID>",
+        "name": "Labchard-LabrealmbPartbPartcPartd-",
+        "first_line": 4,
+        "last_line": 74,
+        "start": "4/1/2026 02:16:35.890-4",
+        "end": "4/1/2026 02:17:01.968-4",
+        "seconds": 26.078,
+        "casts": 6,
+        "damage": 180,
+        "targets": [
+          "Vampiric Duskbat"
+        ]
+      }
+    ],
+    "segments_left_out": 0,
+    "summary": null,
+    "since": null,
+    "until": null,
+    "of_character": "1/Sandgraal-Rizzen",
+    "segments_cut": 0,
+    "other_file": null,
+    "other": null,
+    "comparison": null,
+    "builds_words": null,
+    "goals": [],
+    "timings": "missing",
+    "timing_build": "1.60.1.71139",
+    "fetch": [
+      "db2",
+      "fetch",
+      "SpellCooldowns",
+      "--build",
+      "1.60.1.71139"
+    ],
+    "notes": [
+      "the client adds to this file in batches, and only while combat logging is on: the latest events may not be on disk yet, and if logging is off, this file ends where logging was turned off or the client closed",
+      "Only what the client wrote while combat logging was on, and only what it showed you. Damage counts your own hits and your pets' and summons' as the log recorded them; what other players' hits the log recorded on the same targets is left out.",
+      "A segment is a run of your casts and of your and your pets' hits with no pause longer than 10 s; a new log header, or another of your characters, starts a new one.",
+      "Without the game's spell table every cast, auto-repeat shots included, is taken as a 1.5 s global cooldown, and cooldown use is not shown.",
+      "wowlab counts only the global cooldown of a channelled spell; it reads no channel's end.",
+      "Buffs are the ones on you, from their applied, refreshed and removed lines; one refreshed or removed with no applied line before it was on you when logging began.",
+      "Idle time is time off the global cooldown and not casting; a stretch counts in whole global cooldowns of 1.5 s, as wowlab reads no haste. A cast that failed while being cast counts as busy from its start to its failure. A channelled spell counts for its global cooldown only, so the rest of the channel shows as idle. Only a wand or auto-repeat shot's logged cast counts; the time between shots shows as idle. A spell with no row in the spell table counts as taking no time; an idle stretch says when the cast before it has no row, and how many such casts fell inside it. Each stretch names what the log shows in it: casts that failed and why, debuffs put on you, and your death."
+    ]
+  }
+}

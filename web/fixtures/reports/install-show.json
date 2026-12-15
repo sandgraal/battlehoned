@@ -1,0 +1,77 @@
+{
+  "type": "report",
+  "kind": "install show",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "fb438c06c431380e",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "root": "<install>",
+    "flavors": [
+      {
+        "folder": "_forever_",
+        "product": "wowf",
+        "version": "1.60.1.70888",
+        "build": 70888,
+        "build_key": "0597e74b01a3f779d849ffe9b3270196",
+        "matching_rows": 1,
+        "path": "_forever_"
+      }
+    ],
+    "products": [
+      {
+        "product": "wowf",
+        "version": "1.60.1.70888",
+        "build_key": "0597e74b01a3f779d849ffe9b3270196",
+        "branch": "us",
+        "active": "1",
+        "tags": "OSX x86_64 US? acct-ZZZ? geoip-ZZ? enUS speech?:OSX x86_64 US? acct-ZZZ? geoip-ZZ? enUS text?",
+        "extra": [
+          [
+            "CDN Key",
+            "8ecf609471cb2ea16667be9cc2b7a555"
+          ],
+          [
+            "Install Key",
+            ""
+          ],
+          [
+            "IM Size",
+            ""
+          ],
+          [
+            "CDN Path",
+            "tpr/wow"
+          ],
+          [
+            "CDN Hosts",
+            "level3.blizzard.com us.cdn.blizzard.com"
+          ],
+          [
+            "CDN Servers",
+            "http://level3.blizzard.com/?maxhosts=8 http://us.cdn.blizzard.com/?maxhosts=4&fallback=1 https://level3.ssl.blizzard.com/?maxhosts=4&fallback=1 https://us.cdn.blizzard.com/?maxhosts=4&fallback=1"
+          ],
+          [
+            "Armadillo",
+            ""
+          ],
+          [
+            "Last Activated",
+            ""
+          ],
+          [
+            "KeyRing",
+            ""
+          ]
+        ],
+        "overflow": []
+      }
+    ],
+    "other_dirs": [],
+    "raw_build_info": "",
+    "decode_errors": false
+  }
+}
