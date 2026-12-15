@@ -27,6 +27,7 @@ not ours, and is admitted.
 from __future__ import annotations
 
 import ast
+import functools
 import gzip
 import importlib
 import inspect
@@ -203,7 +204,11 @@ def hits(text: str, install: Install | None = None) -> list[str]:
 # ─── the help screens ────────────────────────────────────────────────────────
 
 
+@functools.cache
 def _root() -> Any:
+    """The command tree, built once per process: it is only read, and building
+    it at every `_leaf` call was two fifths of this file's slowest test (M26-32).
+    Each command still runs through `runner.invoke`, which builds its own."""
     return typer.main.get_command(cli.app)
 
 
