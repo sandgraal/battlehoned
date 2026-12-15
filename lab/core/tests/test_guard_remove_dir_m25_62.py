@@ -192,7 +192,6 @@ INSIDE_THE_ALLOWLIST = (
 )
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 @pytest.mark.parametrize(
     "rel", [pytest.param(rel, id=f"constructed-{name}") for name, rel in INSIDE_THE_ALLOWLIST]
 )
@@ -222,7 +221,6 @@ def test_constructed_an_empty_folder_inside_the_allowlist_is_removed_and_journal
     assert raw["removed_dirs"] == [rel], sorted(raw)
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 def test_constructed_the_journal_carries_removed_dirs_only_when_a_folder_was_removed(
     guard: Any, flavor: Flavor, store: SnapshotStore, idle: None
 ) -> None:
@@ -241,7 +239,6 @@ def test_constructed_the_journal_carries_removed_dirs_only_when_a_folder_was_rem
     assert _raw(store, removal.id)["removed_dirs"] == [CONTROL]
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 def test_constructed_the_removal_is_journaled_before_the_folder_goes(
     guard: Any, flavor: Flavor, store: SnapshotStore, idle: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -271,7 +268,6 @@ def test_constructed_the_removal_is_journaled_before_the_folder_goes(
     assert seen[0] == ["open"], f"the open record names {CONTROL} before the rmdir: {seen}"
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 def test_constructed_a_folder_emptied_in_the_same_transaction_is_removed_and_undo_brings_all_back(
     guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None
 ) -> None:
@@ -304,7 +300,6 @@ def test_constructed_a_folder_emptied_in_the_same_transaction_is_removed_and_und
     assert content(world) == emptied, "undo of the undo removes them again"
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 @pytest.mark.parametrize(
     "rel", [pytest.param(rel, id=f"constructed-{name}") for name, rel in INSIDE_THE_ALLOWLIST]
 )
@@ -334,7 +329,6 @@ def test_constructed_undo_puts_a_removed_empty_folder_back(
     assert not os.path.lexists(path), "a second undo removes it again"
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 def test_constructed_a_rollback_puts_every_removed_folder_back(
     guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None
 ) -> None:
@@ -360,7 +354,6 @@ def test_constructed_a_rollback_puts_every_removed_folder_back(
     assert record.rolled_back is True
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 def test_constructed_a_dry_run_removes_nothing_and_records_nothing(
     guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None
 ) -> None:
@@ -381,7 +374,6 @@ def test_constructed_a_dry_run_removes_nothing_and_records_nothing(
     assert not (flavor.path / CONTROL).exists(), "positive control: the real run removes it"
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 def test_constructed_a_dry_run_plans_the_m25_25_sequence_and_reports_the_removals(
     guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None
 ) -> None:
@@ -408,7 +400,6 @@ def test_constructed_a_dry_run_plans_the_m25_25_sequence_and_reports_the_removal
     assert guard.history(store=store.path) == records, "and records nothing"
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 @pytest.mark.parametrize(
     "dry_run",
     [
@@ -508,7 +499,6 @@ def _assert_nothing_put_back(hazard: str, flavor: Flavor, world: Path) -> None:
     assert (outside / "target.txt").read_bytes() == G.OUTSIDE_TARGET
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 @pytest.mark.parametrize("hazard", [pytest.param(h, id=f"constructed-{h}") for h in HAZARDS])
 def test_constructed_a_rollback_never_puts_a_folder_back_through_a_link_or_over_a_planted_name(
     guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None, hazard: str
@@ -534,7 +524,6 @@ def test_constructed_a_rollback_never_puts_a_folder_back_through_a_link_or_over_
     assert record.rolled_back is False
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 @pytest.mark.parametrize("hazard", [pytest.param(h, id=f"constructed-{h}") for h in HAZARDS])
 def test_constructed_undo_never_puts_a_folder_back_through_a_link_or_over_a_planted_name(
     guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None, hazard: str
@@ -552,7 +541,6 @@ def test_constructed_undo_never_puts_a_folder_back_through_a_link_or_over_a_plan
     _assert_nothing_put_back(hazard, flavor, world)
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 def test_constructed_redoing_a_removal_refuses_a_folder_the_game_wrote_into(
     guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None
 ) -> None:
@@ -574,7 +562,6 @@ def test_constructed_redoing_a_removal_refuses_a_folder_the_game_wrote_into(
     assert (flavor.path / QUESTIE_DB_INNER).is_dir()
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 @pytest.mark.parametrize(
     "hazard",
     [
@@ -606,7 +593,6 @@ def test_constructed_redoing_a_removal_never_removes_through_a_replaced_parent(
 # ─── the client check ────────────────────────────────────────────────────────
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 def test_constructed_removal_and_its_undo_are_refused_while_the_client_runs(
     guard: Any,
     world: Path,
@@ -678,7 +664,6 @@ NOT_EMPTY = (
 )
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 @pytest.mark.parametrize(
     ("rel", "inside"),
     [pytest.param(rel, inside, id=f"constructed-{name}") for name, rel, inside in NOT_EMPTY],
@@ -710,7 +695,6 @@ def test_constructed_a_folder_that_is_not_empty_is_refused_and_nothing_is_delete
     )
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 def test_constructed_a_folder_holding_a_link_is_refused_and_the_link_stays(
     guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None
 ) -> None:
@@ -726,7 +710,6 @@ def test_constructed_a_folder_holding_a_link_is_refused_and_the_link_stays(
     assert (world / "outside" / "target.txt").read_bytes() == G.OUTSIDE_TARGET
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 def test_constructed_a_file_is_not_a_folder_and_is_not_removed(
     guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None
 ) -> None:
@@ -737,7 +720,6 @@ def test_constructed_a_file_is_not_a_folder_and_is_not_removed(
     assert (flavor.path / G.TOC).read_bytes() == G.ALLOWLISTED_FILES[G.TOC]
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 def test_constructed_a_folder_that_is_not_there_is_refused_and_undo_never_creates_it(
     guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None
 ) -> None:
@@ -756,7 +738,6 @@ def test_constructed_a_folder_that_is_not_there_is_refused_and_undo_never_create
     assert content(world) == before, "and nothing else"
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 def test_constructed_a_removal_the_system_refuses_after_journaling_rolls_the_transaction_back(
     guard: Any,
     world: Path,
@@ -883,7 +864,6 @@ def _expand(text: str, world: Path, flavor: Flavor) -> str:
     )
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 @pytest.mark.parametrize(
     ("rel", "made"),
     [pytest.param(rel, made, id=f"constructed-{name}") for name, rel, made in OUTSIDE],
@@ -930,7 +910,6 @@ EMPTIED_ROOTS = (
 )
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 @pytest.mark.parametrize(
     ("root", "cleared", "control"),
     [
@@ -994,7 +973,6 @@ VARIANTS = (
 )
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 @pytest.mark.parametrize(
     ("on_disk", "given", "needs"),
     [pytest.param(d, g, n, id=f"constructed-{name}") for name, d, g, n in VARIANTS],
@@ -1043,7 +1021,6 @@ LINKS = (
 )
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 @pytest.mark.parametrize("case", [pytest.param(c, id=f"constructed-{c}") for c in LINKS])
 def test_constructed_a_link_is_never_removed_or_followed(
     guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None, case: str
@@ -1079,7 +1056,6 @@ def test_constructed_a_link_is_never_removed_or_followed(
     assert (outside / "target.txt").read_bytes() == G.OUTSIDE_TARGET
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 @pytest.mark.skipif(sys.platform != "win32", reason="windows-only: NTFS junctions")
 def test_constructed_windows_junction_to_an_empty_folder_is_refused(
     guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None
@@ -1171,7 +1147,6 @@ def _assert_damaged(guard: Any, store: SnapshotStore, world: Path) -> None:
     assert not os.path.lexists(world / "outside" / "planted")
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 @pytest.mark.parametrize(
     "value", [pytest.param(v, id=f"constructed-{name}") for name, v in DAMAGED_REMOVED_DIRS]
 )
@@ -1188,7 +1163,6 @@ def test_constructed_a_record_with_a_bad_removed_dirs_is_damaged(
     _assert_damaged(guard, store, world)
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 def test_constructed_a_record_that_removed_a_folder_without_a_snapshot_is_damaged(
     guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None
 ) -> None:
@@ -1204,7 +1178,6 @@ def test_constructed_a_record_that_removed_a_folder_without_a_snapshot_is_damage
 # ─── the surface ─────────────────────────────────────────────────────────────
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 def test_constructed_remove_dir_is_the_one_new_method_and_has_no_switch(
     guard: Any, flavor: Flavor, store: SnapshotStore, idle: None
 ) -> None:
