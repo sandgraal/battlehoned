@@ -26,7 +26,7 @@ import re
 import shutil
 import stat
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, get_args
@@ -57,6 +57,9 @@ runner = CliRunner()
 
 class Site:
     """A constructed stand-in for the site's two RPC functions."""
+
+    on_crew: Callable[[], None] | None = None
+    """Constructed: what happens on the player's computer while a crew packet is out."""
 
     def __init__(self) -> None:
         self.requests: list[dict[str, Any]] = []
@@ -113,6 +116,13 @@ class Site:
                 return self._error(401, "42501", "a reports packet has the reports scope alone")
             packet = syncpacket.SyncPacket.model_validate(body["packet"])
             return httpsget.Reply(200, json.dumps({"reports": len(packet.items)}).encode())
+        if function == "sync_crew":
+            if body.get("device_token") not in self.tokens:
+                return self._error(403, "28000", "invalid device token")
+            packet = syncpacket.SyncPacket.model_validate(body["packet"])
+            if self.on_crew is not None:
+                self.on_crew()
+            return httpsget.Reply(200, json.dumps({"crew": len(packet.items)}).encode())
         return self._error(404, "PGRST202", "Could not find the function")
 
 
@@ -1200,3 +1210,42 @@ def test_too_large_and_timed_out_reports_are_named(reports: dict[str, Any]) -> N
     report = json.loads(run("--dry-run", "--json").stdout)
     (note,) = [s for s in report["skipped"] if "reports were not sent" in s]
     assert "doctor (too large)" in note and "snap list (did not finish in time)" in note
+
+
+def test_crew_turned_off_between_two_crew_packets_sends_nothing_more_constructed(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from wowlab_core import crewsync, sync
+
+    login()
+    opt_in("--on", "crew")
+    ref = syncpacket.CharacterRef(region="us", realm="Constructedrealm", name="Constructeda")
+    page = crewsync.CrewListBody(
+        page=1,
+        pages=1,
+        total=0,
+        cut=0,
+        players=[],
+        keep=[crewsync.CrewRef(kind="crew list", subject="1")],
+    ).model_dump(mode="json")
+    matches = crewsync.CrewMatchesBody(total=0, cut=0, matches=[]).model_dump(mode="json")
+    items = [
+        syncpacket.make_crew_item(kind, subject, ref, body, install_root="/constructed/install")
+        for kind, subject, body in (("crew list", "1", page), ("crew matches", "", matches))
+    ]
+    monkeypatch.setattr(cli, "_sync_items", lambda *a, **k: (list(items), []))
+    monkeypatch.setattr(syncpacket, "MAX_ITEMS", 1)  # one item a packet
+
+    def turn_off() -> None:
+        state = sync.read_state()
+        (row,) = state.characters
+        sync.save_state(state.with_scopes(row.model_copy(update={"scopes": ["matches"]})))
+
+    site.on_crew = turn_off
+    done = run("--yes")
+    assert done.exit_code == 0, done.output
+    assert [r["url"].rsplit("/", 1)[-1] for r in site.requests].count("sync_crew") == 1
+    state = sync.read_state()
+    (row,) = state.characters
+    assert row.scopes == ["matches"]  # the opt-out stays on disk
+    assert len(state.crew_sent_of(ref)) == 1

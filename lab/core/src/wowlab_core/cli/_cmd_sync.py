@@ -1323,6 +1323,27 @@ def _packet_lines(packets: list[syncpacket.SyncPacket]) -> None:
             _say(line)
 
 
+def _crew_rows(rows: list[sync.CharacterScopes]) -> set[tuple[str, str, str]]:
+    """The characters of `rows` opted into the `crew` scope."""
+    return {(r.flavor, r.account, r.character) for r in rows if "crew" in r.scopes}
+
+
+def _still_opted_in(
+    state: sync.SyncState, packet: syncpacket.SyncPacket, owner_of: dict[str, str]
+) -> bool:
+    """Whether every item of `packet` still has its character opted into the
+    scopes it needs, in `state` as it is on disk now."""
+    held = {
+        json.dumps([r.flavor, r.account, r.character], ensure_ascii=False): set(r.scopes)
+        for r in state.characters
+    }
+    for item in packet.items:
+        owner = owner_of.get(sync.item_key(item))
+        if owner is None or not sync.scopes_needed(item) <= held.get(owner, set()):
+            return False
+    return True
+
+
 def _sync_send(
     *,
     show: bool,
@@ -1331,19 +1352,43 @@ def _sync_send(
     root: Path | None,
     flavor: str | None,
     json_out: bool,
+    matches_only: bool = False,
+    require_shown: bool = False,
+    on_report: Callable[[SyncReport], None] | None = None,
 ) -> None:
-    """`wowlab sync`: build, show when due, ask, send, remember."""
+    """`wowlab sync`: build, show when due, ask, send, remember.
+
+    The companion (M26-30) calls it with `on_report`, which takes the report
+    instead of printing it, and `matches_only`, which narrows each
+    character's scopes to match summaries for this call."""
     state = sync.read_state()
+    if require_shown and not state.shown and not dry_run:
+        # Checked against the very state this run sends by: a login that
+        # landed since the caller looked leaves `shown` False, and `due`
+        # (which a caller that cannot show the packet answers itself) never
+        # satisfies this.
+        raise sync.SyncNotShownError(
+            "the first packet of this login has not been shown; run `wowlab sync --show` first"
+        )
     site: sync.Site | None = None
     token: sync.DeviceToken | None = None
     notes: list[str] = []
 
     def finish(report: SyncReport) -> None:
-        if not dry_run and site is not None and token is not None and sync.read_state().requests:
+        if (
+            not dry_run
+            and not matches_only
+            and site is not None
+            and token is not None
+            and sync.read_state().requests
+        ):
             answers, more = _answer_requests(site, token, root)
             report = report.model_copy(
                 update={"requests": answers, "notes": [*report.notes, *more]}
             )
+        if on_report is not None:
+            on_report(report)
+            return
         if json_out:
             _emit(report)
             return
@@ -1394,6 +1439,8 @@ def _sync_send(
     # everything as new.
     dest = token.url if token is not None else None
     rows = [r for r in state.characters if r.scopes and (flavor is None or r.flavor == flavor)]
+    if matches_only:
+        rows = [r.model_copy(update={"scopes": ["matches"]}) for r in rows if "matches" in r.scopes]
     if not rows:
         finish(
             SyncReport.model_validate(
@@ -1466,7 +1513,33 @@ def _sync_send(
             _packet_lines(packets)
         _confirm(f"Send this to {site.host}?", yes)
     results: list[sync.IngestResult] = []
+    owner_of = {sync.item_key(i): k for i, k in fresh}
     for packet in packets:
+        # The player may have paused, or opted a character out, since this
+        # run read the state (the companion runs for hours): look again.
+        now_state = sync.read_state()
+        if now_state.paused:
+            notes.append("Sending was paused while this ran; the rest was not sent.")
+            break
+        if not now_state.shown and not due:
+            notes.append(
+                "This computer logged in again, or the crew scope was turned on, while this "
+                "ran; the next packet must be shown first (`wowlab sync --show`), so nothing "
+                "more was sent."
+            )
+            break
+        try:
+            now_token = sync.read_device()
+        except sync.SyncError:
+            now_token = None
+        if now_token is None or now_token.url != token.url or now_token.secret() != token.secret():
+            notes.append("The login changed while this ran; nothing more was sent.")
+            break
+        if not _still_opted_in(now_state, packet, owner_of):
+            notes.append(
+                "A character was opted out of a scope while this ran; its packet was not sent."
+            )
+            continue
         size = len(sync.packet_bytes(packet))
         at = datetime.now(UTC).isoformat(timespec="seconds")
         try:
@@ -1484,7 +1557,7 @@ def _sync_send(
                 if isinstance(exc, sync.SyncIdentifierError)
                 else "refused"
             )
-            state = state.with_log(
+            state = sync.read_state().with_log(
                 sync.LogEntry(
                     at=at,
                     host=site.host,
@@ -1498,6 +1571,10 @@ def _sync_send(
             sync.save_state(state)
             raise
         results.append(got)
+        # Merge into what is on disk now: only what was sent, its log entry
+        # and `shown` change, so a pause or an opt-out made meanwhile stays.
+        disk = sync.read_state()
+        merged = disk
         for item in packet.items:
             # A page 1 of the crew list deletes the character's other crew rows
             # on the site: what this computer sent before is sent again.
@@ -1506,8 +1583,8 @@ def _sync_send(
                 and item.kind == "crew list"
                 and item.subject == "1"
             ):
-                state = state.without_crew_of(item.character, token.url)
-        state = state.with_sent(packet.items, at, token.url).with_log(
+                merged = merged.without_crew_of(item.character, token.url)
+        state = merged.with_sent(packet.items, at, token.url).with_log(
             sync.LogEntry(
                 at=at,
                 host=site.host,
@@ -1522,7 +1599,10 @@ def _sync_send(
                 recaps=got.recaps,
             )
         )
-        state = state.model_copy(update={"shown": True})
+        # A crew book this run did not show (turned on while it ran, or left
+        # out by --flavor) is still to be shown.
+        unseen = _crew_rows(disk.characters) - _crew_rows(rows)
+        state = state.model_copy(update={"shown": disk.shown or (due and not unseen)})
         sync.save_state(state)
     matches = sum(r.matches for r in results)
     chars = sum(r.characters for r in results)

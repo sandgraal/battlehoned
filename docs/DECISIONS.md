@@ -1174,7 +1174,13 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - **The crew book may be synced** (owner, the same night: "yes to both, sync the crew book and allow read requests"), ratings and notes included, under its own opt-in `crew` scope, private to the player. This amends decision 6's never-synced list and ADR-0036 for this channel. Decision 7 holds: no other player's name on any public page or card.
 - **Read requests are allowed** (the same words): the site may ask the player's computer for an allowlisted read, answered without a local confirmation. Off until the player turns it on locally; no write and no network call but the site's; results are private to the player. Decision 6 otherwise holds: no raw combat log line is ever sent, and every result is redacted of account-level identifiers first.
 
-**Amendment (2026-12-15, M27-30; Proposed, waiting on the owner):** decision 2's "pushed live to an open page (Supabase Realtime)" becomes a poll. A signed-in page asks the site's own `GET /api/me/recent` every 20 s while it is visible. Realtime in the browser needs the player's access token in page script, which the security review of M27-30 found would let any injected script mint a lasting device login. The recap targets of the 2026-12-13 amendment are still met.
+**Amendment (2026-12-15, M27-30; Accepted; owner decision in session the same day ("i accept"), the status edit made by the conductor on the owner's explicit instruction):** decision 2's "pushed live to an open page (Supabase Realtime)" becomes a poll. A signed-in page asks the site's own `GET /api/me/recent` every 20 s while it is visible. Realtime in the browser needs the player's access token in page script, which the security review of M27-30 found would let any injected script mint a lasting device login. The recap targets of the 2026-12-13 amendment are still met.
+
+**Amendment (2026-12-15, owner answers in session after the overnight run):**
+- **Sync bounds confirmed (M26-28):** 5,000 matches, 100,000 opponent rows, 50 characters and 32 MiB of reports per player; 120 accepted calls per device and 240 per player in any 10 minutes; at most 10 devices that are not revoked ("confirm").
+- **Account delete refuses when the art files cannot be removed (M27-31):** the delete and unlink routes remove the player's `player-art/<id>/` files first; if that fails they answer 502 `art-kept` and keep the account, so a lasting Storage outage blocks deletion until it recovers. The alternative (delete anyway and let the daily `art_orphans()` sweep remove the files) was not taken ("i accept").
+- **Blizzard API parsers keep constructed fixtures labelled `[verify]`** (lookup M26-10, sign-in M26-09, item search M27-25) until the owner has a recorded capture with an API client (tickets M26-23, M26-36). This is a known deviation from L8's real-capture rule for Blizzard API JSON, listed as an owner to-do, not a new exemption.
+- **The companion's tray icon and start-at-login (M26-30)** need a GUI library or a second FFI site (ADR-0030, `.claude/rules/lab.md`); the owner asked for a best-practice recommendation, which will arrive as a Proposed ADR.
 
 ---
 
@@ -1241,3 +1247,33 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - `pr-shepherd` and its CI wait need no change: the suite job still reports SUCCESS by name. The CI wait is `scripts/wait_checks.py`, added by #902.
 - Every change to `.github/` here is reviewed by `security-reviewer`.
 - Tickets: M26-32 (measure and fix the slowest tests), M26-33 (decision 1), M26-34 (decisions 2 and 3).
+
+---
+
+## ADR-0053 — The companion's tray icon is an optional extra, and start-at-login is a per-user opt-in entry
+
+**Status:** Accepted (2026-12-15; owner decision, "accept ADR-0053", the status edit made by the conductor on the owner's explicit instruction)
+
+**Context:** ADR-0050 decision 9 makes the companion the uploader, a background program built from this package, and the ticket M26-30 describes its tray icon (Pause, Sync now, Open the site, Quit) and an opt-in start at login. Decision 9 also says it is double-clicked and built with PyInstaller (ADR-0038), Windows first and then macOS; that part is overtaken here. M26-30 shipped the headless loop, `wowlab companion` (#934), with `Companion.controls()` ready for a front end; the tray, the login entry and the launcher shape were left unbuilt because each needs a decision the rules reserve for the owner:
+
+- ADR-0030 admits languages and toolchains one purpose at a time, and the runtime dependencies are limited to the list in `docs/LAB_PLAN.md` §6, so a GUI library is a new dependency.
+- `.claude/rules/lab.md` allows one FFI site, `ui/_winjob.py` (owner ruling under ADR-0029, 2026-10-16); any other needs a new owner decision. L7 (ADR-0023) forbids anything aimed at the game client.
+- ADR-0038 (PyInstaller, the double-click builds) is withdrawn (ADR-0031 amendment of 2026-11-30), so the old launcher shape is gone.
+
+The owner's answers on 2026-12-15: the tray must work on macOS and Windows together; the tray library is an optional extra, not a core dependency; start at login is off by default and turned on with one command; the conductor chooses the rest by best practice.
+
+**Decision:**
+
+1. **The tray is an optional extra.** `wowlab[tray]`, an entry under `[project.optional-dependencies]` in `lab/core/pyproject.toml` (not a `[dependency-groups]` table, which `uv tool install wowlab[tray]` cannot install), installs `pystray` and `Pillow` (the icon image), plus whatever `pystray` itself declares for macOS (a pyobjc framework; the ticket reads its metadata and pins what it needs), as PEP 508 markers on `sys_platform`. Like every runtime dependency in that file, each is bounded at its next major version (M16-43), because players resolve without `uv.lock`; `uv.lock` pins the tested versions. The core's runtime dependency list does not change. The tray module imports the library lazily; without it `wowlab companion` runs headless as before, and `wowlab companion --tray` prints how to install the extra. `pystray` is LGPL-3.0 and `Pillow` is HPND: this repository is Apache-2.0, so the licence fit of an optional, separately installed LGPL package is **[verify]** before acceptance, and the owner should see it as open.
+2. **The tray offers exactly the four controls `Companion.controls()` already has:** Pause or Resume, Sync now, Open the site, Quit. It opens no socket, makes no network call of its own, and starts the same loop a player can run by hand, so every consent gate holds (the first packet shown, the opted-in scopes, Pause).
+3. **Platforms:** macOS and Windows. Linux keeps the headless companion only. The libraries' own native calls are third-party code and not a wowlab FFI site; wowlab adds no `ctypes` of its own, and the exception list in `.claude/rules/lab.md` stays `ui/_winjob.py` alone.
+4. **Start at login is opt-in:** `wowlab companion login on|off|show`. On macOS it writes one per-user LaunchAgent property list in `~/Library/LaunchAgents`; on Windows it sets one value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` through the standard library's `winreg`. `login off` removes it. The entry runs `wowlab companion --tray`, resolved to the installed tool's path. Neither entry is inside a game install, so L2 is untouched; the plist write is a file write and is listed in `test_write_sites` as a deliberate site outside the install, and the registry write gets its own explicit test (a fake registry), because that scanner looks for file writes. Each has a test on a temporary home folder. Nothing is started by wowlab without the player running `login on`.
+5. **No launcher or packaging is added.** The player installs the way they already do (`uv tool install`); ADR-0038 stays withdrawn.
+
+**Consequences:**
+
+- Players who want it get one-click Pause from the menu bar or system tray; everyone else keeps a dependency-free core.
+- Two operating systems' tray backends have to keep working with a pinned optional library. CI cannot show a tray, so the tests mock the library and the real icon is an owner check on each platform (listed with the Windows timing check of M26-30).
+- On acceptance: ADR-0050 decision 9 gets a dated amendment (the launcher is `uv tool install` and an optional tray, not PyInstaller), the M26-30 ticket text "(a `wowlab companion` command, a PyInstaller-free launcher, or a new ADR)" is aligned, ADR-0030 gains an "Amended by" line and its list gains "`pystray` and `Pillow`, optional, under ADR-0053"; `AGENTS.md` "Conventions" and `.claude/rules/lab.md` name them as they name ADR-0034 and ADR-0035; `docs/LAB_PLAN.md` §6 lists the optional extra; the M26-30 tray and login tickets are filed (by the conductor, from this ADR).
+- The licence fit of `pystray` (LGPL-3.0) with this Apache-2.0 repository stays **[verify]**: the ticket that adds the extra checks it before the dependency lands, and reports to the owner if it does not fit.
+- The tray and login entry are built under tickets the conductor files from this ADR; the headless companion works as merged.
