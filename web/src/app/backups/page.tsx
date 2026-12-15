@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { PlanSetupProvider } from "@/components/PlanSetup";
 import { Backups, PracticePanel, Store } from "@/components/practice/Views";
 import { attempt } from "@/lib/character";
 import { isDemo } from "@/lib/characters";
-import { planSetup } from "@/lib/plans";
+import { planSetup } from "@/lib/player";
 import { backupsView } from "@/lib/practice";
 import { getPlayerPractice } from "@/lib/practice-reports";
 
@@ -22,7 +23,9 @@ export default async function BackupsPage() {
     return (
       <div className="page-head" data-testid="signed-out">
         <h1>Backups</h1>
-        <p>Your snapshots are private to you, and sign-in is not open yet.</p>
+        <p>
+          Your snapshots are private to you. <Link href="/me">Sign in</Link> to see them.
+        </p>
       </div>
     );
   }
@@ -54,7 +57,7 @@ export default async function BackupsPage() {
         unreadable={unreadable.has("snap list")}
       >
         {view ? (
-          <PlanSetupProvider setup={planSetup()}>
+          <PlanSetupProvider setup={await planSetup()}>
             <Backups view={view} />
           </PlanSetupProvider>
         ) : null}

@@ -37,7 +37,7 @@ import pytest
 from test_bnet import no_network  # noqa: F401  (autouse: every socket refused)
 from typer.testing import CliRunner
 
-from wowlab_core import cli, httpsget, install, sync, syncpacket
+from wowlab_core import addonupdates, cli, httpsget, install, sync, syncpacket
 
 # The real function, kept before a fixture replaces it in this process: the
 # child processes of the no-network test resolve their data folder with it.
@@ -885,8 +885,9 @@ def test_reports_need_the_reports_scope(site: Site, reports: dict[str, Any]) -> 
 def test_each_report_is_run_for_the_opted_in_character(root: Path, reports: dict[str, Any]) -> None:
     """Each command gets the opted-in row's flavor, account and character
     (the practice trends the game name), the install's root and `--json`;
-    `addons updates`, which asks GitHub, is never run, and `char twink` runs
-    with `--cached-only`, which downloads no game table."""
+    `addons updates`, which asks GitHub, is never run, `char twink` runs
+    with `--cached-only`, which downloads no game table, and `live recap`
+    with `--character-only`, which reads nothing of the crew book."""
     opt_in("--on", "reports")
     done = run("--dry-run", "--json")
     assert done.exit_code == 0, done.output
@@ -904,11 +905,77 @@ def test_each_report_is_run_for_the_opted_in_character(root: Path, reports: dict
         assert argv[-1] == "--json"
         # Every value is joined to its option: none can be read as one.
         assert all(a.startswith("--") for a in argv[len(kind.split()) :])
-        if kind not in ("snap list", "log practice-trends", "market history"):
+        if kind not in (
+            "snap list",
+            "log practice-trends",
+            "market history",
+            "snap verify",
+            "profile list",
+            "mcp log",
+            "talents list",
+            "looks list",
+        ):
             assert value(argv, "--root") == str(root)
     assert value(runs["char show"], "--character") == CHARACTER
     assert value(runs["char show"], "--flavor") == FOREVER
     assert value(runs["log practice-trends"], "--character") == ME.name
+    assert "--character-only" in runs["live recap"]
+    assert value(runs["live recap"], "--character") == CHARACTER
+    assert value(runs["log practice"], "--character") == CHARACTER
+    assert value(runs["char kept"], "--account") and not value(runs["char kept"], "--flavor")
+    for kind in ("snap verify", "profile list", "mcp log", "talents list", "looks list"):
+        assert runs[kind] == [*kind.split(), "--json"]
+
+
+def test_a_character_not_opted_in_never_reaches_the_kept_report_constructed(
+    root: Path, site: Site, reports: dict[str, Any]
+) -> None:
+    body = json.loads((REPORTS / "char-kept.json").read_text(encoding="utf-8"))["body"]
+    (row,) = body["kept"]
+    row.update(flavor=FOREVER, account="LABACCOUNTA")
+    gone = {**row, "label": "Constructedgone-Rizzen", "first_name": "Constructedgone"}
+    body["kept"] = [row, gone]
+    reports["over"]["char kept"] = (0, json.dumps(body))
+    login()
+    opt_in("--on", "reports")
+    # `row` was opted in before its folder went; `gone` never was.
+    state = sync.read_state()
+    earlier = sync.CharacterScopes(
+        flavor=FOREVER,
+        account="LABACCOUNTA",
+        character=f"{row['realm_folder']}/{row['label']}",
+        scopes=["reports"],
+        set_at="2026-12-01T00:00:00+00:00",
+    )
+    sync.save_state(state.with_scopes(earlier))
+    done = run("--yes", "--json")
+    assert done.exit_code == 0, done.output
+    sent = [
+        i
+        for call in report_calls(site)
+        for i in call["body"]["packet"]["items"]
+        if i["kind"] == "char kept"
+    ]
+    assert sent
+    for item in sent:
+        assert [r["label"] for r in item["body"]["kept"]] == [row["label"]]
+        assert "Constructedgone" not in json.dumps(item)
+
+
+def test_the_last_addons_updates_run_is_sent_dated_when_it_ran_constructed(
+    root: Path, site: Site, reports: dict[str, Any]
+) -> None:
+    body = json.loads((REPORTS / "addons-updates.json").read_text(encoding="utf-8"))["body"]
+    when = datetime(2026, 12, 1, 8, 30, tzinfo=UTC)
+    addonupdates.keep_run(FOREVER, root, body, when)
+    login()
+    opt_in("--on", "reports")
+    done = run("--yes", "--json")
+    assert done.exit_code == 0, done.output
+    (sent,) = report_calls(site)
+    (updates,) = [i for i in sent["body"]["packet"]["items"] if i["kind"] == "addons updates"]
+    assert datetime.fromisoformat(updates["synced_at"]) == when
+    assert all(_kind_of(a) != "addons updates" for a in reports["argv"])
 
 
 def test_a_report_is_redacted_and_stripped_of_paths_constructed(
@@ -1005,12 +1072,13 @@ def test_a_sync_with_reports_refuses_without_an_absolute_interpreter_constructed
 
 # A constructed `sitecustomize`, put first on the children's import path:
 # every socket a child opens, and every name it looks up, is written to the
-# file `WOWLAB_TEST_NET_LOG` names and refused.
+# file `WOWLAB_TEST_NET_LOG` names and refused. Each child also leaves a file
+# of its own in the folder `WOWLAB_TEST_NET_LOADED` names: children run at
+# once, and on Windows their appends to one shared file overwrite each other.
 _NO_NETWORK = """
-import os, socket
+import os, socket, tempfile
 _log = os.environ["WOWLAB_TEST_NET_LOG"]
-with open(os.environ["WOWLAB_TEST_NET_LOADED"], "a", encoding="utf-8") as _f:
-    _f.write(str(os.getpid()) + "\\n")
+os.close(tempfile.mkstemp(dir=os.environ["WOWLAB_TEST_NET_LOADED"])[0])
 def _refuse(*args, **kwargs):
     with open(_log, "a", encoding="utf-8") as f:
         f.write(repr(args[:2]) + "\\n")
@@ -1037,6 +1105,7 @@ def test_no_report_a_sync_runs_asks_the_network(
     monkeypatch.setenv("PYTHONPATH", str(hook))
     monkeypatch.setenv("WOWLAB_TEST_NET_LOG", str(log))
     loaded = tmp_path / "net.loaded"
+    loaded.mkdir()
     monkeypatch.setenv("WOWLAB_TEST_NET_LOADED", str(loaded))
     _user_dirs.redirect_user_dirs(monkeypatch, tmp_path / "emptyhome", separate=False)
     row = sync.CharacterScopes(
@@ -1054,8 +1123,6 @@ def test_no_report_a_sync_runs_asks_the_network(
         _cache_twink_tables()
     items, notes = cli._sync_reports(row, ME, root, run_and_keep)
     assert not log.exists() or log.read_text(encoding="utf-8") == ""
-    # The hook ran in every child: one line per process started.
-    assert len(loaded.read_text(encoding="utf-8").splitlines()) >= len(cli._REPORT_RUN)
     if cached:
         assert sorted(printed) == sorted(cli._REPORT_RUN), notes
         assert "char twink" in [i.kind for i in items]
@@ -1064,6 +1131,8 @@ def test_no_report_a_sync_runs_asks_the_network(
         assert sorted(printed) == sorted(k for k in cli._REPORT_RUN if k != "char twink")
         assert any("char twink (its game tables are not cached" in n for n in notes)
         assert "char twink" not in [i.kind for i in items]
+    # The hook ran in every child: one file per process started.
+    assert len(list(loaded.iterdir())) >= len(cli._REPORT_RUN)
     assert items
 
 

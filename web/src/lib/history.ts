@@ -15,7 +15,7 @@ export interface WinRate {
 export interface OpponentTally {
   name: string;
   realm: string;
-  class: ClassToken;
+  class: ClassToken | null;
   matches: number;
   kills: number;
   deaths: number;

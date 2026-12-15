@@ -32,6 +32,18 @@ export const REPORT_KINDS = [
   "state plan",
   "snap list",
   "doctor",
+  "char kept",
+  "char sim-export",
+  "char advise",
+  "live recap",
+  "mcp log",
+  "snap verify",
+  "profile list",
+  "filemap gaps",
+  "install show",
+  "log practice",
+  "talents list",
+  "looks list",
 ] as const;
 
 export type ReportKind = (typeof REPORT_KINDS)[number];
@@ -67,6 +79,18 @@ export const REPORT_SCHEMA_VERSIONS = {
   "state plan": "45190d8ca9676194",
   "snap list": "45a75eb058298d95",
   "doctor": "2275d44ab93d755b",
+  "char kept": "15810551632dd640",
+  "char sim-export": "f9030bb0136b9a8e",
+  "char advise": "04f532656234cb18",
+  "live recap": "43a4f38741a2bc0f",
+  "mcp log": "dbc0dce23465787f",
+  "snap verify": "39b06f507425817e",
+  "profile list": "956ca8305e5a0e7b",
+  "filemap gaps": "1e89821d1867822d",
+  "install show": "fb438c06c431380e",
+  "log practice": "fe782618b082d400",
+  "talents list": "80d0f1239d757eb9",
+  "looks list": "d5fce854e5de8723",
 } as const;
 
 export type AbsentConfig = unknown;
@@ -256,6 +280,13 @@ export interface AddonsUsageReport {
   notes: string[];
 }
 
+/** One part of the packet, and why it is missing when it is. */
+export interface AdviceSection {
+  name: string;
+  included: boolean;
+  why: string | null;
+}
+
 /** Whether calls were checked against the client's API documentation. */
 export interface ApiCheck {
   state: "read" | "not_read";
@@ -354,6 +385,50 @@ export interface BoundNeverCast {
 }
 
 /**
+ * One buff's uptime share in both segments, by name (0 where it was not
+ * up; ranks added, at most 1). `on_before_log`: on either side it was on
+ * you when logging began, so its uptime counts from the segment's start.
+ */
+export interface BuffCompared {
+  spell_ids: number[];
+  spell_name: string;
+  uptime: Compared;
+  on_before_log: boolean;
+}
+
+/**
+ * One buff on you: the seconds it was up in the segment and the share
+ * of the segment, and whether it was on you before the log began.
+ */
+export interface BuffUptime {
+  spell_id: number;
+  spell_name: string;
+  seconds: number;
+  share: number;
+  on_before_log: boolean;
+}
+
+/**
+ * One product row of `.build.info`.
+ *
+ * A known column the header does not have is `None`; an empty cell is `""`.
+ * Every other column is in `extra` as `(name, value)` pairs in header
+ * order, the name without its `!TYPE:size` suffix (L4). A row shorter than
+ * the header is padded with empty cells; cells past the header's end are
+ * kept in `overflow`.
+ */
+export interface BuildInfoRow {
+  product: string | null;
+  version: string | null;
+  build_key: string | null;
+  branch: string | null;
+  active: string | null;
+  tags: string | null;
+  extra: [string, string][];
+  overflow: string[];
+}
+
+/**
  * `doctor`'s one problem for a failure wowlab cannot work out (ADR-0037):
  * the snapshots are kept, and the newest whole one is offered for a
  * restore the player inspects first.
@@ -393,6 +468,22 @@ export interface CastWithoutBind {
   detail: string;
   fix: Fix | null;
   no_fix: string | null;
+}
+
+/**
+ * `wowlab char advise --json`: the packet written (`text`, the file's
+ * exact content), where (`file`), and which parts it holds.
+ */
+export interface CharAdviseReport {
+  flavor_folder: string;
+  character: string;
+  proposal_character: string;
+  file: string;
+  bytes: number;
+  sha256: string;
+  sections: AdviceSection[];
+  text: string;
+  notes: string[];
 }
 
 /** One `bindings-cache.wtf` `char binds` looked for. */
@@ -574,6 +665,87 @@ export interface CharItemIcon {
 export interface CharItemLink {
   slot: number;
   link: Link | NoLink;
+}
+
+/**
+ * `wowlab char kept --json` (M18-06): the characters kept only in a
+ * backup, as `char list --summary --json` lists them in `kept_in_backups`.
+ * With --character, `kept` holds that one character, and `gear` and
+ * `history` are read from the store: `gear` as `char gear` reports it
+ * from the newest copy (None with `gear_absent` saying why), `history`
+ * as `char history` reports it from every snapshot (no live file: the
+ * install no longer holds one). Reads the store only; restores nothing.
+ */
+export interface CharKeptReport {
+  kept: CharKeptRow[];
+  gear: CharGearReport | null;
+  gear_absent: string | null;
+  history: CharHistoryReport | null;
+  notes: string[];
+}
+
+/**
+ * A character kept only in a backup (M18-06): its lab record is no
+ * longer in the install (its flavor folder or character folder is gone),
+ * but a snapshot of this install in wowlab's store holds it. The values
+ * are those of a `CharSummaryRow` read from the newest copy the store
+ * holds (`state` is `recorded`, or `not_read` with `error`), `flavor` and
+ * the folders as the snapshot names them, and `mtime_ns` that copy's save
+ * time. `version` is the client version the names were read for: the
+ * snapshot's own (`snapshot_version`) when its name tables are cached,
+ * else an installed flavor's whose tables are, else the snapshot's.
+ * `snapshot_id` and `created_at` name the newest snapshot holding that
+ * copy; `snapshots_holding` counts the snapshots that hold any copy.
+ * `folder_present` is True for a character whose folder is still in the
+ * install but holds no lab record (M18-11: `records_in_backups`, and
+ * `char kept --character` on such a folder), named as the folder is;
+ * False when the folder is gone. Nothing is restored: `wowlab char kept`
+ * reads it again.
+ */
+export interface CharKeptRow {
+  flavor: string | null;
+  version: string | null;
+  account: string;
+  realm_folder: string;
+  label: string;
+  shape: "realm_name" | "numeric_folder";
+  first_name: string;
+  second_name: string | null;
+  folder_name: string;
+  game_name: string;
+  region: "us" | "eu" | "kr" | "tw" | "cn" | null;
+  region_absent: string | null;
+  links: CharProfileLinks;
+  file: string;
+  mtime_ns: number | null;
+  state: "recorded" | "no_lab_record" | "not_read";
+  error: string | null;
+  advice: string | null;
+  fix_command: string | null;
+  record_schema: number | null;
+  client_build: string | null;
+  older_client: boolean | null;
+  level: number | null;
+  level_absent: string | null;
+  class_id: number | null;
+  class_file: string | null;
+  class_name: string | null;
+  class_absent: string | null;
+  race_id: number | null;
+  race_name: string | null;
+  race_absent: string | null;
+  spec_id: number | null;
+  spec_name: string | null;
+  spec_absent: string | null;
+  item_level: number | number | null;
+  item_level_absent: string | null;
+  professions: CharSummaryProfession[] | null;
+  professions_absent: string | null;
+  snapshot_id: string;
+  created_at: string;
+  snapshot_version: string | null;
+  snapshots_holding: number;
+  folder_present: boolean;
 }
 
 /**
@@ -765,6 +937,26 @@ export interface CharShowReport {
 }
 
 /**
+ * `wowlab char sim-export --json` (M21-08): one character as the JSON
+ * WoWSims' individual sim imports (`simexport.SimExport`: `text` to paste,
+ * the same object as `export`, and `left_out`, what the record holds that
+ * the export does not carry, each with why), `path`, the file `--out`
+ * wrote, or None, and `link`, the same export as WoWSims' share link
+ * (M22-17).
+ */
+export interface CharSimExportReport {
+  character: string;
+  file: string;
+  mtime_ns: number;
+  flavor_folder: string;
+  sim: SimExport;
+  path: string | null;
+  notes: string[];
+  link: SimLink;
+  hotfix_cache: OverlayReport | null;
+}
+
+/**
  * `wowlab char simc --json` (M25-36): one character as a
  * SimulationCraft profile for simc-forever (`simcprofile.SimcProfile`:
  * `text` to paste or save, `left_out`, what the record holds that the
@@ -882,6 +1074,23 @@ export interface CharSpellsReport {
   no_key_caveat: string | null;
   click_caveat: string | null;
   notes: string[];
+}
+
+/**
+ * One profession as the record holds it: its skill line, the name of
+ * that line in the `SkillLine` table cached for the installed version
+ * (None when none is cached or it has no such row), and the skill and its
+ * current cap. `icon` is the line's icon address on Wowhead's icon CDN,
+ * from `SkillLine.SpellIconFileID` and `ManifestInterfaceData` cached for
+ * that version (`pictures.skill_line_icons`, M25-07); None when either
+ * table is not cached or the line has no icon.
+ */
+export interface CharSummaryProfession {
+  skill_line: number | null;
+  name: string | null;
+  rank: number | null;
+  max_rank: number | null;
+  icon: string | null;
 }
 
 /**
@@ -1087,10 +1296,72 @@ export interface Comment {
   kind: "comment";
 }
 
+/**
+ * One number in two segments: the one compared against (`base`), the
+ * other (`attempt`), `change` (attempt minus base; None when either is not
+ * known), and `marked`, when the change is large enough to look at (see
+ * `MARK_SHARE` and its neighbours) or the number is known on one side
+ * only.
+ */
+export interface Compared {
+  kind: "share" | "rate" | "seconds" | "count";
+  base: number | null;
+  attempt: number | null;
+  change: number | null;
+  marked: boolean;
+}
+
 /** A bracketed load condition on a file line, kept as text, never evaluated. */
 export interface Condition {
   text: string;
   position: "before" | "after";
+}
+
+/**
+ * One spell with a cooldown in both segments, by name: its casts on
+ * each side, its use (casts out of at most possible), and, when either
+ * side cast it, its drift and its time ready and unused as a share of
+ * each segment (both None when neither side cast it: a cooldown never
+ * used says nothing about lateness). Of several ranks in one segment, the
+ * most cast one is compared.
+ */
+export interface CooldownCompared {
+  spell_ids: number[];
+  spell_name: string;
+  cooldown_ms: number;
+  base_casts: number | null;
+  attempt_casts: number | null;
+  use: Compared;
+  drift: Compared | null;
+  ready_unused: Compared | null;
+}
+
+/**
+ * One spell with a cooldown: casts out of the most the segment allowed
+ * (its length over the cooldown, plus one), and its drift (M25-14).
+ * `ready_from`: the seconds into the segment the cooldown was ready, 0
+ * unless your last cast of it earlier in the log was less than its
+ * cooldown before the segment began (then it may be past the end);
+ * otherwise it is taken as ready when the segment began. `first_use`, the
+ * seconds from the segment's start to the first cast (None with none);
+ * `drift`, the mean seconds a cast came after the cooldown was ready again
+ * (None under two casts); `ready_unused`, the seconds in all it was ready
+ * and not used, from `ready_from`, the stretch after the last cast's
+ * cooldown ran out to the segment's end included, and
+ * `ready_unused_share`, that over the segment's length.
+ */
+export interface CooldownUse {
+  spell_id: number;
+  spell_name: string;
+  cooldown_ms: number;
+  casts: number;
+  possible: number;
+  share: number;
+  first_use: number | null;
+  drift: number | null;
+  ready_unused: number;
+  ready_unused_share: number;
+  ready_from: number;
 }
 
 /** The cost of each key, the modifiers' costs and the two thresholds. */
@@ -1280,6 +1551,35 @@ export interface CurrencyChange {
 export type Customization = unknown;
 
 export type CustomizationV2 = unknown;
+
+/**
+ * The damage one player and their companions did (`damage_done`, and a
+ * summary's `damage`): the total, per source, and what other units did to
+ * the same targets, never added (trap 4).
+ */
+export interface DamageDone {
+  total: number;
+  lines: number;
+  by_source: DamageSource[];
+  targets: number;
+  others_on_targets: number;
+  others_lines: number;
+}
+
+/** One unit's damage in a total: you, or a companion of yours. */
+export interface DamageSource {
+  guid: string;
+  name: string | null;
+  you: boolean;
+  amount: number;
+  share: number;
+}
+
+/** A file in the looks directory that is not a saved look. */
+export interface DamagedLook {
+  file: string;
+  error: string;
+}
 
 /** A file in the talents directory that is not a saved plan. */
 export interface DamagedPlan {
@@ -1514,6 +1814,17 @@ export interface FixChange {
   command: string | null;
 }
 
+/** One flavor folder of an install, joined to its `.build.info` row. */
+export interface Flavor {
+  folder: string;
+  product: string;
+  version: string | null;
+  build: number | null;
+  build_key: string | null;
+  matching_rows: number;
+  path: string;
+}
+
 /** What a first snapshot of one flavor would hold, before it is taken. */
 export interface FlavorScan {
   folder: string;
@@ -1562,6 +1873,78 @@ export interface GameDataReport {
   status: "published" | "not_published" | "no_version" | "not_checked" | "error";
   version: string | null;
   detail: string | null;
+}
+
+/** A folder that could not be listed, or an entry not `lstat`ed. */
+export interface GapError {
+  path: string;
+  error: string;
+}
+
+/** The places with the same parent row, name and kind. */
+export interface GapGroup {
+  base: "root" | "flavor";
+  parent_entry_id: string | null;
+  name: string;
+  kind: "file" | "folder" | "link" | "other";
+  entry_id: string | null;
+  note: string | null;
+  places: number;
+  files: number;
+  bytes: number;
+  folders: number;
+  links: number;
+  other: number;
+  gaps: GapPlace[];
+}
+
+/** One thin spot: a path and what lies below it. */
+export interface GapPlace {
+  flavor_folder: string | null;
+  parent: string;
+  path: string;
+  files: number;
+  bytes: number;
+  folders: number;
+  links: number;
+  other: number;
+  examples: string[];
+}
+
+/** `wowlab filemap gaps --json`. */
+export interface GapReport {
+  install_root: string;
+  flavor_folders: string[];
+  groups: GapGroup[];
+  files: number;
+  bytes: number;
+  catch_all: GapGroup[];
+  catch_all_files: number;
+  catch_all_bytes: number;
+  not_entered: NotEntered[];
+  links: string[];
+  errors: GapError[];
+  entries: number;
+  truncated: boolean;
+}
+
+/**
+ * How much of the segment you were casting or on the global cooldown
+ * (`busy_seconds`, `share`), the casts that started it, those with no
+ * global cooldown (`off_gcd`), those whose spell has no row in the table
+ * (`no_gcd_data`), the pauses longer than `PAUSE_SECONDS` and the longest,
+ * and whether every cast was assumed to start a 1.5 s global cooldown
+ * (`assumed`: the build's table is not cached).
+ */
+export interface GcdUse {
+  busy_seconds: number;
+  share: number;
+  on_gcd: number;
+  off_gcd: number;
+  no_gcd_data: number;
+  pauses: number;
+  longest_pause: number;
+  assumed: boolean;
 }
 
 export type Gear = unknown;
@@ -1785,6 +2168,55 @@ export type Identity = unknown;
 export type IdentityV5 = unknown;
 
 /**
+ * A stretch of a segment off the global cooldown and not casting, long
+ * enough for at least one global cooldown (`IDLE_GCD_SECONDS`): from
+ * `start` to `end` seconds into the segment, how many whole global
+ * cooldowns fit in it (`gcds`), and the spells cast just before and just
+ * after it (None at the segment's start or end). What the log shows inside
+ * it, so the player can tell lost time from time they could not act:
+ * `failed`, the reasons of casts that failed in it ("Can't do that while
+ * stunned"; the first `MAX_IDLE_NOTES`, `failed_count` all of them);
+ * `debuffs`, debuffs put on you in it (likewise, `debuffs_count`); `died`,
+ * you died in it; `casts_inside`, casts of yours in it that took no time
+ * as read (no row in the table, or no global cooldown); `after_no_row`,
+ * the cast just before it has no row in the table, so how long it really
+ * kept you busy (a wand or auto-repeat shot) is not known; a channelled
+ * spell is counted for its global cooldown only.
+ */
+export interface IdleStretch {
+  start: number;
+  end: number;
+  seconds: number;
+  gcds: number;
+  after: string | null;
+  before: string | null;
+  failed: string[];
+  failed_count: number;
+  debuffs: string[];
+  debuffs_count: number;
+  died: boolean;
+  casts_inside: number;
+  after_no_row: boolean;
+}
+
+/**
+ * An install root, every flavor found under it, and its `.build.info`.
+ *
+ * JSON carries `raw_build_info` as URL-safe base64 (RFC 4648 §5, as pydantic
+ * writes it) and reads it back the same way,
+ * so `model_validate_json(model_dump_json())` is the identity.
+ */
+export interface Install {
+  root: string;
+  flavors: Flavor[];
+  products: BuildInfoRow[];
+  other_dirs: string[];
+  raw_build_info: string;
+  decode_errors: boolean;
+  not_taken?: NotTaken[];
+}
+
+/**
  * One `wow_installations` entry of WowUp's `preferences.json`, or one
  * game instance of CurseForge's records.
  */
@@ -1881,12 +2313,6 @@ export interface LastTransaction {
   passed_over: string[];
 }
 
-/** One thing the record holds that the profile does not carry, and why. */
-export interface LeftOut {
-  what: string;
-  why: string;
-}
-
 export interface LeftPath {
   path: string;
   now: "wowlab_change" | "before_change" | "changed_since" | "unknown" | "not_written";
@@ -1925,10 +2351,83 @@ export interface LinkModifier {
   raw: [string, string];
 }
 
+/**
+ * `wowlab live recap --json`: the latest match the newest combat logs
+ * show (`match`, null when they show none; `match_words` says why) and
+ * what changed since the save before the newest of one character's
+ * lab-addon record (`session`, null when there is none; `session_words`
+ * says why), for one game account. `characters` counts your characters
+ * the combat log can name (their game id is in the lab-addon's file);
+ * `logs` how many combat logs were looked at. `lines` are the lines the
+ * text output prints. `map_table`, `map_version` and `map_words`: the
+ * game's map table the open-world rule read, as `crew scan-log` reads it
+ * (M22-22). Each opponent of `match` and of `session` carries `crew`
+ * (M25-10): what the crew book and wowlab's crew database hold of them,
+ * null for one not in them; `crew_words` says why none could be joined
+ * when the crew database could not be read. `crew_book`: the account's
+ * crew book as read (`on`, `off` or `not_turned_on`, the book's own
+ * state), not there (`missing`), or not readable (`unreadable`); the
+ * session's matches are counted only from a book that is on; `left_out`
+ * with `--character-only`, which reads none of it. `result_words`: the text
+ * output's line on the match's result (its result and source, or why there is none), null
+ * with no match.
+ */
+export interface LiveRecapReport {
+  flavor_folder: string;
+  account: string;
+  character: string | null;
+  chosen_by: "--character" | "latest" | null;
+  characters: number;
+  logs: number;
+  match: MatchRecap | null;
+  match_words: string | null;
+  session: SessionRecap | null;
+  session_words: string | null;
+  lines: string[];
+  notes: string[];
+  map_table: "read" | "missing" | "unreadable" | "no_version";
+  map_version: string | null;
+  map_words: string | null;
+  world_set_aside: number;
+  world_set_aside_maps: number[];
+  crew_words: string | null;
+  crew_book: "on" | "off" | "not_turned_on" | "missing" | "unreadable" | "left_out";
+  result_words: string | null;
+}
+
 /** Where discovery looked when no install was named. */
 export interface Locations {
   searched: string[];
   could_not_check: UncheckedLocation[];
+}
+
+/**
+ * One `tools/call`: when, which tool, its arguments, the size in bytes
+ * of the text returned, and whether it was answered (`ok`), answered with
+ * an error from the report or the validator (`error`), or refused before
+ * anything ran (`refused`: an unknown tool, a bad argument, the crew
+ * switch off). Never the text returned.
+ */
+export interface LogEntry {
+  time: string;
+  tool: string;
+  arguments: Record<string, unknown>;
+  returned_bytes: number;
+  outcome: "ok" | "error" | "refused";
+}
+
+/**
+ * A named mapping of option to choice, for one race and body type.
+ *
+ * ``class_id`` is optional: without it a class-restricted choice is noted,
+ * not refused, because nothing decides it.
+ */
+export interface Look {
+  name: string;
+  race_id: number;
+  body_type: number;
+  class_id: number | null;
+  choices: Record<string, number>;
 }
 
 /**
@@ -1943,6 +2442,17 @@ export interface LookLink {
   label: string;
   url: string;
   left_out: string[];
+}
+
+/**
+ * `wowlab looks list --json`: every saved look as its file holds it,
+ * with its choices (option id to choice id), by name, and each file that is
+ * not one (`damaged`; the command then exits 1). Nothing is checked and no
+ * game table is read: `looks show` does that.
+ */
+export interface LooksSavedReport {
+  looks: SavedLook[];
+  damaged: DamagedLook[];
 }
 
 export interface MacroItem {
@@ -2107,6 +2617,85 @@ export interface MarketPoint {
   move: string | null;
 }
 
+/**
+ * One player who fought you in the match, by `worldpvp`'s fight rule:
+ * the crew key and the name and realm it was made of, the unit name as
+ * the log wrote it, the damage lines between you, and whether you killed
+ * them or they killed you (in any of the match's encounters). `crew`:
+ * what the crew book holds of them (M25-10, `join_crew`), None for one
+ * not in it.
+ */
+export interface MatchOpponent {
+  key: string;
+  name: string;
+  realm: string;
+  unit_name: string | null;
+  hits: number;
+  killed_by_you: boolean;
+  killed_you: boolean;
+  crew: OpponentCrew | null;
+}
+
+/**
+ * The latest match the combat logs show.
+ *
+ * `log`: the log's file name. `zone`, `instance_id`, `difficulty`: from
+ * the zone line that began it. `start`: seconds since the epoch of that
+ * line; `end`: of its last line in the log (the zone line itself when the
+ * log was off); `end_at_latest`: of the line that ended it (the next zone
+ * line, or the newer log's first line, which may be a day later), so the
+ * match was over by then at the latest. `over`: the log left
+ * the place, or showed the arena's end line; `ended_by` says which
+ * (`left`, `match_end`, `new_log`, or None while the log shows no end).
+ * `arena`: an arena start line was read. `opponents`: who fought you, most
+ * hits first. `killing_blows`, `deaths`: yours, from the log; None when
+ * the stay holds no line but zone and header lines (`logged` is 0: the log
+ * was off). `log_gaps`: how many times the log was switched on again
+ * inside the stay. `result` (`won`, `lost` or None) and `result_from`
+ * (`log`, `crew_book`, or None). `book_foes`: the crew book's scoreboard
+ * of that match, when it was found. `fights`: damage lines between you
+ * and a player there; `lines`: lines read. `unknown_map`: the place is on
+ * a map the game's map table does not hold (M22-22), so it is not known to
+ * be a match: a place the table does not know, shown as such.
+ */
+export interface MatchRecap {
+  log: string;
+  zone: string | null;
+  instance_id: number | null;
+  difficulty: number | null;
+  start: number | null;
+  end: number | null;
+  end_at_latest: number | null;
+  over: boolean;
+  ended_by: "left" | "match_end" | "new_log" | null;
+  arena: boolean;
+  opponents: MatchOpponent[];
+  killing_blows: number | null;
+  deaths: number | null;
+  logged: number;
+  log_gaps: number;
+  result: "won" | "lost" | null;
+  result_from: "log" | "crew_book" | null;
+  book_map: string | null;
+  book_foes: string[];
+  fights: number;
+  lines: number;
+  unknown_map: boolean;
+}
+
+/**
+ * `wowlab mcp log --json`: the call log's file, every call it keeps
+ * (oldest first, or the newest `--last`), and how many lines could not be
+ * read. Each call has its time (UTC), tool, arguments, the size in bytes
+ * of what was returned, and its outcome; never the content returned.
+ */
+export interface McpLogReport {
+  path: string;
+  calls: LogEntry[];
+  total: number;
+  unreadable_lines: number;
+}
+
 export type Metric = "gcd-busy" | "idle" | "pauses" | "longest-pause" | "dps" | "casts" | "uptime" | "cooldown-use";
 
 /**
@@ -2171,6 +2760,14 @@ export interface Named {
   value: number;
 }
 
+/** An item the character holds more of than at the earlier save. */
+export interface NewItem {
+  item_id: number;
+  name: string | null;
+  before: number;
+  after: number;
+}
+
 /**
  * One item of `doctor`'s "Next steps" (M16-37). The text output says
  * each item from these fields, so the two never disagree.
@@ -2193,6 +2790,14 @@ export interface NoLink {
   site_name: string;
   label: string;
   why: string;
+}
+
+/** A folder a describing row covers whole: labelled by it, not looked inside. */
+export interface NotEntered {
+  base: "root" | "flavor";
+  flavor_folder: string | null;
+  path: string;
+  entry_id: string;
 }
 
 export interface NotScanned {
@@ -2233,6 +2838,24 @@ export interface OnUnfollowedPage {
   casts: number;
   slots: number[];
   detail: string;
+}
+
+/**
+ * What the crew book and wowlab's crew database hold of one opponent
+ * (M25-10): the class token as the client gives it (`class_token`, e.g.
+ * `WARRIOR`) and the race, None when not recorded; the matches against
+ * you (`faced`) and of those the ones your side won (`faced_won`); and
+ * whether the database's record makes them your nemesis (`nemesis`) or
+ * their team a rival team (`rival`), both false for a player only the
+ * saved book holds yet (no record is added up before a sync).
+ */
+export interface OpponentCrew {
+  class_token: string | null;
+  race: string | null;
+  faced: number;
+  faced_won: number;
+  nemesis: boolean;
+  rival: boolean;
 }
 
 export interface OtherInstallation {
@@ -2304,6 +2927,58 @@ export interface Placement {
 }
 
 /**
+ * A name, a tree, the build it was made against, and per node a rank
+ * and the chosen entry. ``points_held`` is what the character held in the
+ * tree's pool at its last save and ``level`` its level, when known. ``imported`` marks a
+ * plan read from a character's record, whose ids the tables may lack.
+ */
+export interface Plan {
+  name: string;
+  tree: number;
+  build: string;
+  nodes: PlanNode[];
+  points_held: number | null;
+  level: number | null;
+  imported: boolean;
+}
+
+/**
+ * One node of a plan: its rank and, for a choice node, the chosen
+ * entry (``None`` lets a single-entry node use its one entry).
+ */
+export interface PlanNode {
+  node: number;
+  rank: number;
+  entry: number | null;
+}
+
+/**
+ * Two segments side by side (`compare`): the length, damage a second,
+ * global-cooldown busy share, pauses over `PAUSE_SECONDS` a minute, the
+ * longest pause, the share of the segment idle for a global cooldown or
+ * more, the casts of spells with no row in the spell table on each side
+ * (`no_gcd_data`, never marked: their time is counted as none, so idle
+ * time is overstated on a side with many), and per spell, cooldown and
+ * buff, each `Compared`; `marked` counts the marked numbers. A spell or
+ * buff in one segment only is listed with 0 on the other side; a cooldown
+ * known in one only with None there. Counts are compared as rates and
+ * shares, so segments of different lengths compare.
+ */
+export interface PracticeComparison {
+  seconds: Compared;
+  dps: Compared;
+  gcd_busy: Compared;
+  pauses_per_minute: Compared;
+  longest_pause: Compared;
+  idle_share: Compared;
+  no_gcd_data: Compared;
+  spells: SpellCompared[];
+  cooldowns: CooldownCompared[];
+  buffs: BuffCompared[];
+  marked: number;
+}
+
+/**
  * A segment's numbers, as rates and shares (`numbers_of`): its length
  * (context only), damage a second, the share busy casting or on the
  * global cooldown, the share idle for a global cooldown or more (None
@@ -2327,6 +3002,82 @@ export interface PracticeNumbers {
   buffs: Named[];
   debuffs: Named[];
   assumed: boolean;
+}
+
+/**
+ * `wowlab log practice --json`: the segments of one combat log, and
+ * with `--segment` the summary of one of them, its timeline included.
+ * `since` and `until` are the window given (`--since`, `--until`), null
+ * when none. With `--with`, `other_file` and `other` are the segment it is
+ * compared against (of `--with-file`, or of the same log), and
+ * `comparison` the two side by side (`summary` is the attempt, `other`
+ * the base); all three are null without it.
+ */
+export interface PracticeReport {
+  file: string | null;
+  logs: string[];
+  gap: number;
+  segments: PracticeSegment[];
+  segments_left_out: number;
+  summary: PracticeSummary | null;
+  since: number | null;
+  until: number | null;
+  of_character: string | null;
+  segments_cut: number;
+  other_file: string | null;
+  other: PracticeSummary | null;
+  comparison: PracticeComparison | null;
+  builds_words: string | null;
+  goals: GoalGrade[];
+  timings: "table" | "missing";
+  timing_build: string | null;
+  fetch: string[] | null;
+  notes: string[];
+}
+
+/**
+ * One run of your activity: its number in the log (from 1), whose it
+ * is (the GUID and the unit name as written), its first and last active
+ * lines (1-based line numbers) and times (as written), its length in
+ * seconds, your casts, your and your companions' damage, and the names of
+ * up to `MAX_TARGET_NAMES` units it hit, in order of first hit.
+ */
+export interface PracticeSegment {
+  index: number;
+  guid: string;
+  name: string | null;
+  first_line: number;
+  last_line: number;
+  start: string;
+  end: string;
+  seconds: number;
+  casts: number;
+  damage: number;
+  targets: string[];
+}
+
+/**
+ * One segment, summarized (`summarize`), with its timeline (M25-14),
+ * and the game version the log's header before it names (`log_patch`,
+ * the patch only, as the client writes it).
+ */
+export interface PracticeSummary {
+  segment: PracticeSegment;
+  seconds: number;
+  casts: number;
+  spells: SpellUse[];
+  gcd: GcdUse;
+  cooldowns: CooldownUse[];
+  buffs: BuffUptime[];
+  damage: DamageDone;
+  dps: number;
+  timings: "table" | "assumed";
+  spells_left_out: number;
+  casts_left_out: number;
+  no_time: number;
+  timeline: Timeline | null;
+  log_patch: string | null;
+  debuffs: BuffUptime[];
 }
 
 /** One kept session, graded against every goal (in the goals' order). */
@@ -2379,6 +3130,26 @@ export interface ProfessionChange {
 }
 
 export type Professions = unknown;
+
+/** `wowlab profile list --json`. The command exits 1 when `damaged` is not empty. */
+export interface ProfileListReport {
+  profiles: ProfileSummary[];
+  damaged: InvalidManifest[];
+}
+
+export interface ProfileSummary {
+  name: string;
+  snapshot_id: string;
+  created_at: string;
+  presets: string[];
+  install_root: string;
+  flavor_folder: string | null;
+  flavor_version: string | null;
+  client_running: boolean | null;
+  subtrees: number;
+  files: number;
+  bytes: number;
+}
 
 /**
  * One notable fight of this character: an open-world encounter with a
@@ -2501,6 +3272,44 @@ export interface RunningWowlab {
 }
 
 /**
+ * One saved look. ``saved_build`` is the full version string whose tables
+ * checked it when it was saved; a later check may use another build.
+ *
+ * ``origin`` (M11-23, additive, format stays 1): ``typed`` for a look given
+ * on the command line (``looks save``), ``imported`` for one read from a
+ * character's lab-addon record (``looks import-char``). A file without it
+ * predates import and was typed. It decides how an id the build lacks is
+ * worded: a typed id is something to check, an imported one may be a
+ * hotfix.
+ *
+ * ``recorded_client_build`` (M11-23, additive, optional): for an imported
+ * look, the full version of the client that recorded the barber-shop
+ * record, from the record's client block; it words an id the checking
+ * build lacks as possibly newer than those tables.
+ */
+export interface SavedLook {
+  format: 1;
+  saved_build: string;
+  origin: "typed" | "imported";
+  recorded_client_build: string | null;
+  look: Look;
+}
+
+/**
+ * One saved talent plan. ``saved_build`` is the full version string whose
+ * tables checked it when it was saved (also ``plan.build``); a later check
+ * may use another build. ``recorded_client_build``: for a plan imported from
+ * a character's lab-addon record, the full version of the client that wrote
+ * the record, when the record says.
+ */
+export interface SavedPlan {
+  format: 1;
+  saved_build: string;
+  recorded_client_build: string | null;
+  plan: Plan;
+}
+
+/**
  * One kept segment: its number in the store (`id`, from 1, never
  * reused while the store lasts), when it was kept (UTC, ISO 8601), the
  * player's label, whose it is (the unit name as the log writes it), the
@@ -2535,6 +3344,98 @@ export interface SavedVariablesFile {
   entry_id: string | null;
 }
 
+/** A crew book match since the earlier save. */
+export interface SessionMatch {
+  at: number;
+  map: string | null;
+  kind: "bg" | "arena" | "shuffle";
+  won: boolean | null;
+  foes: string[];
+}
+
+/**
+ * A player met since the earlier save: in how many of the book's
+ * matches they were on the other team, in how many open-world encounters
+ * they fought you, whether you killed them or they killed you there, and
+ * what the crew book holds of them (`crew`, M25-10).
+ */
+export interface SessionOpponent {
+  key: string;
+  matches: number;
+  encounters: number;
+  killed_by_you: boolean;
+  killed_you: boolean;
+  crew: OpponentCrew | null;
+}
+
+/**
+ * What changed since the earlier save of the character's record.
+ *
+ * `saved_at_ns`: the save shown (the newest); `since_ns`: the earlier save
+ * it is compared with, None when wowlab has none (`not_compared` says
+ * why); `since_snapshot`: the snapshot holding it. Level before and after;
+ * the gear and currency changes `charhistory` reads. `new_items` from
+ * Syndicator (`items_note` says why there are none to show, when so).
+ * `matches`: the crew book's since then; `opponents`: who you met, from
+ * those matches and the open world (`world_note` says what was not read).
+ */
+export interface SessionRecap {
+  saved_at_ns: number;
+  since_ns: number | null;
+  since_snapshot: string | null;
+  not_compared: string | null;
+  level_before: number | null;
+  level_after: number | null;
+  gear_changes: GearChange[];
+  gear_not_compared: string | null;
+  currency_changes: CurrencyChange[];
+  currencies_not_compared: string | null;
+  new_items: NewItem[];
+  items_note: string | null;
+  matches: SessionMatch[];
+  opponents: SessionOpponent[];
+  world_note: string | null;
+}
+
+/**
+ * The export: `text` is the JSON to paste (one line), `export` the same
+ * object; what the record holds that the export leaves out, and where the
+ * format was read.
+ */
+export interface SimExport {
+  text: string;
+  export: Record<string, unknown>;
+  left_out: wowlab_core__simexport__LeftOut[];
+  talents_table_build: string | null;
+  record_build: string | null;
+  source_repository: string;
+  source_commit: string;
+  note: string;
+}
+
+/**
+ * WoWSims' share link for a character, or why there is none (`url`
+ * None, `why` the reason). `carries` is what the link sets on the sim's
+ * page (`gear`, `talents`); `page` is the sim's page (`warlock/dps`),
+ * `page_name` its name as the sim gives it, `picked` how it was chosen
+ * and the class's other pages; `left_out` what the export holds, or lacks,
+ * that the link does not set, and `note` the one paragraph the CLI,
+ * `--json` and the page show.
+ */
+export interface SimLink {
+  url: string | null;
+  why: string | null;
+  site: string;
+  site_name: string;
+  label: string;
+  carries: string[];
+  page: string | null;
+  page_name: string | null;
+  picked: string | null;
+  left_out: wowlab_core__simexport__LeftOut[];
+  note: string;
+}
+
 /**
  * The profile: `text` to paste or save (no final line break), what the
  * record holds that it leaves out, the name written, the record's build,
@@ -2544,7 +3445,7 @@ export interface SimcProfile {
   text: string;
   name: string;
   talents_from: "loadout_string" | "record" | null;
-  left_out: LeftOut[];
+  left_out: wowlab_core__simcprofile__LeftOut[];
   record_build: string | null;
   data_build: string;
   source_repository: string;
@@ -2571,6 +3472,35 @@ export interface SnapshotSummary {
 }
 
 export type Spec = unknown;
+
+/**
+ * One spell's casts in both segments, by name, and its casts a minute
+ * compared: segments of different lengths compare by the rate. Ranks of a
+ * spell (one name, several spell ids, `spell_ids`) count as one.
+ */
+export interface SpellCompared {
+  spell_ids: number[];
+  spell_name: string;
+  base_casts: number;
+  attempt_casts: number;
+  per_minute: Compared;
+}
+
+/**
+ * Your casts of one spell in the segment: how many, per minute, the
+ * median time between two of them (None under two casts), its global
+ * cooldown in milliseconds (None when not known), and, for a spell with a
+ * cooldown longer than its global cooldown, the cooldown and its use.
+ */
+export interface SpellUse {
+  spell_id: number;
+  spell_name: string;
+  casts: number;
+  per_minute: number;
+  median_gap: number | null;
+  gcd_ms: number | null;
+  cooldown_ms: number | null;
+}
 
 export type Spellbook = unknown;
 
@@ -2843,6 +3773,17 @@ export interface TalentsLink {
   download_build: string | null;
 }
 
+/**
+ * `wowlab talents list --json`: every saved plan as its file holds it,
+ * by name, and each file that is not one (`damaged`; the command then exits
+ * 1). Nothing is checked and no game table is read: `talents show` does
+ * that.
+ */
+export interface TalentsSavedReport {
+  plans: SavedPlan[];
+  damaged: DamagedPlan[];
+}
+
 /** `wowlab talents tree ID --json`. */
 export interface TalentsTreeReport {
   build: string;
@@ -2855,6 +3796,58 @@ export interface TalentsTreeReport {
   edges: Edge[];
   gates: TalentTreeGate[];
   notes: string[];
+}
+
+/**
+ * A segment as a strip (M25-14): its true length in seconds (`seconds`,
+ * which may be 0), each cast kept, and each idle stretch of a global
+ * cooldown or more; `idle_gcds` sums their `gcds`, `idle_seconds` their
+ * length, and `short_idle_seconds` is the idle time in stretches shorter
+ * than one global cooldown, left off the strip. `fails`: your casts that
+ * failed; one that was being cast counts as busy from its start to its
+ * failure.
+ */
+export interface Timeline {
+  seconds: number;
+  casts: TimelineCast[];
+  fails: TimelineFail[];
+  idle: IdleStretch[];
+  idle_gcds: number;
+  idle_seconds: number;
+  short_idle_seconds: number;
+}
+
+/**
+ * One cast on a segment's timeline (M25-14), in seconds from the
+ * segment's start: when it succeeded (`at`), and the stretch it kept you
+ * busy, casting and then on the global cooldown (`start` to `end`, cut to
+ * the segment; equal for a cast with no global cooldown). `no_row`: the
+ * spell has no row in the spell table, so the time it took (an auto-repeat
+ * shot, a wand) is not known and counted as none; a channelled spell is
+ * counted for its global cooldown only.
+ */
+export interface TimelineCast {
+  spell_id: number;
+  spell_name: string;
+  at: number;
+  start: number;
+  end: number;
+  no_row: boolean;
+}
+
+/**
+ * A cast of yours the log shows failing (`SPELL_CAST_FAILED`), in
+ * seconds from the segment's start: `at` the failure line, `start` the
+ * cast's start when it was being cast (busy from then to `at`), else
+ * equal to `at`, and the reason as the client wrote it ("Interrupted",
+ * "Can't do that while stunned", "Out of range").
+ */
+export interface TimelineFail {
+  spell_id: number;
+  spell_name: string;
+  at: number;
+  start: number;
+  reason: string | null;
 }
 
 export interface TocCheck {
@@ -3111,6 +4104,18 @@ export interface wowlab_core__macrocheck__CannotJudge {
   reason: string;
 }
 
+/** One thing the record holds that the profile does not carry, and why. */
+export interface wowlab_core__simcprofile__LeftOut {
+  what: string;
+  why: string;
+}
+
+/** One thing the record holds that the export does not carry, and why. */
+export interface wowlab_core__simexport__LeftOut {
+  what: string;
+  why: string;
+}
+
 /** Each kind's report body: what the command prints with --json. */
 export interface ReportBodies {
   "char show": CharShowReport;
@@ -3142,6 +4147,18 @@ export interface ReportBodies {
   "state plan": StatePlanReport;
   "snap list": SnapListReport;
   "doctor": DoctorReport;
+  "char kept": CharKeptReport;
+  "char sim-export": CharSimExportReport;
+  "char advise": CharAdviseReport;
+  "live recap": LiveRecapReport;
+  "mcp log": McpLogReport;
+  "snap verify": VerifyReport;
+  "profile list": ProfileListReport;
+  "filemap gaps": GapReport;
+  "install show": Install;
+  "log practice": PracticeReport;
+  "talents list": TalentsSavedReport;
+  "looks list": LooksSavedReport;
 }
 
 export type ReportBody = ReportBodies[ReportKind];

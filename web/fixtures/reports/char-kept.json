@@ -1,0 +1,124 @@
+{
+  "type": "report",
+  "kind": "char kept",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "15810551632dd640",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "kept": [
+      {
+        "flavor": "_forever_",
+        "version": "1.60.1.70888",
+        "account": "<ACCOUNT>",
+        "realm_folder": "1",
+        "label": "Constructedkept-Rizzen",
+        "shape": "numeric_folder",
+        "first_name": "Constructedkept",
+        "second_name": "Rizzen",
+        "folder_name": "Constructedkept-Rizzen",
+        "game_name": "Constructedkept Rizzen",
+        "region": "us",
+        "region_absent": null,
+        "links": {
+          "profiles": [
+            {
+              "link": "armory_character",
+              "site": "blizzard",
+              "site_name": "Armory",
+              "label": "Armory",
+              "url": "https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/constructedkept-rizzen"
+            },
+            {
+              "link": "journey",
+              "site": "journey",
+              "site_name": "Journey Companion",
+              "label": "Journey Companion",
+              "url": "https://wofwforever.com/en/tools/one-shot-manager/?region=us&name=Constructedkept&surname=Rizzen"
+            }
+          ],
+          "guild": null,
+          "guild_absent": "this record does not hold the guild; log in and out on this character with a current lab-addon (wowlab addon install lab updates it)",
+          "guild_link": null
+        },
+        "file": "WTF/Account/<ACCOUNT>/1/Constructedkept-Rizzen/SavedVariables/WowLab.lua",
+        "mtime_ns": 1797301958487837207,
+        "state": "recorded",
+        "error": null,
+        "advice": null,
+        "fix_command": null,
+        "record_schema": 4,
+        "client_build": "1.60.1.70888",
+        "older_client": null,
+        "level": 13,
+        "level_absent": null,
+        "class_id": 9,
+        "class_file": "WARLOCK",
+        "class_name": null,
+        "class_absent": null,
+        "race_id": 5,
+        "race_name": null,
+        "race_absent": null,
+        "spec_id": 1490,
+        "spec_name": null,
+        "spec_absent": null,
+        "item_level": 8.1875,
+        "item_level_absent": null,
+        "professions": [
+          {
+            "skill_line": 197,
+            "name": null,
+            "rank": 21,
+            "max_rank": 75,
+            "icon": null
+          },
+          {
+            "skill_line": 393,
+            "name": null,
+            "rank": 90,
+            "max_rank": 150,
+            "icon": null
+          },
+          {
+            "skill_line": 129,
+            "name": null,
+            "rank": 37,
+            "max_rank": 75,
+            "icon": null
+          },
+          {
+            "skill_line": 356,
+            "name": null,
+            "rank": 1,
+            "max_rank": 75,
+            "icon": null
+          },
+          {
+            "skill_line": 185,
+            "name": null,
+            "rank": 17,
+            "max_rank": 75,
+            "icon": null
+          }
+        ],
+        "professions_absent": null,
+        "snapshot_id": "20261215T033149.833660Z-9313ea94",
+        "created_at": "2026-12-15T03:31:49.833660Z",
+        "snapshot_version": "1.60.1.70888",
+        "snapshots_holding": 1,
+        "folder_present": false
+      }
+    ],
+    "gear": null,
+    "gear_absent": null,
+    "history": null,
+    "notes": [
+      "A character is kept only in a backup when a snapshot wowlab took of this game folder holds its WowLab.lua and its character folder is no longer in the game folder: a closed beta's folder deleted, or a character folder removed. The newest save the snapshots hold is shown.",
+      "Nothing is restored. wowlab snap restore puts a snapshot's files back, after its own plan and confirmation.",
+      "Names of classes, races, specs and professions come from game tables already downloaded for the backup's game version, or, when those are not downloaded, for an installed one (the same patch first): the ids are usually the same between versions, and a line says when another version's names are used."
+    ]
+  }
+}

@@ -125,6 +125,45 @@ token it held, so each credential is also revoked at its source.
 6. The Claude GitHub App: uninstall it, or remove this repository from it,
    at GitHub, Settings, Applications, Installed GitHub Apps.
 
+## Web sign-in (owner, M26-09)
+
+Battle.net sign-in needs these before the first real account. None is in the
+repository; set each in Vercel (and `.env` for local runs).
+
+1. Register a Battle.net API client with the redirect URI
+   `<site origin>/api/auth/bnet/callback`; set `BLIZZARD_CLIENT_ID` and
+   `BLIZZARD_CLIENT_SECRET`. The site origin is `NEXT_PUBLIC_SITE_URL`
+   when set. Without it a Vercel preview uses the branch address
+   (`<project>-git-<branch>-<team>.vercel.app`), so register that redirect
+   URI too to sign in on a preview, and leave `NEXT_PUBLIC_SITE_URL` unset
+   for the Preview environment. A sign-in started on any other host is moved
+   to the site origin first.
+2. `SUPABASE_SERVICE_ROLE_KEY`: the secret (`sb_secret_…`) or `service_role`
+   key, never the publishable one, which the site refuses. Server only; the sign-in route uses it to
+   create the player, open the session, record Blizzard's list and delete an
+   account.
+3. `BNET_ID_PEPPER`: at least 16 random characters, server only. It keys the
+   hash that identifies a player. Set it once: changing it later strands
+   every account. Without it sign-in refuses to run.
+4. `CRON_SECRET`: at least 16 random characters. Vercel sends it to the daily
+   `/api/cron/purge-claims` job (`web/vercel.json`) that enforces Blizzard's
+   30-day limit. Without it the route refuses every call.
+5. In the Supabase project, disable public sign-up (Authentication, Sign In
+   / Providers, "Allow new users to sign up" off). Players are created only
+   by the site's server with the service-role key, and the sign-in refuses an
+   existing account it did not create. Whether the e-mail provider itself
+   must stay enabled is **not verified**: the sign-in uses
+   `auth.admin.generateLink` (magiclink) and `verifyOtp`, which may need it.
+   Leave the provider as it is until the manual live check below says
+   otherwise; do not rely on switching it off.
+
+Manual live check (once the Battle.net client is registered; never in CI):
+with sign-up disabled and the e-mail provider as it is, run one sign-in and
+confirm a session cookie is set; then try with the provider off and write
+down which setting made `generateLink` or `verifyOtp` fail. Also check that
+`/profile/user/wow` lists Forever characters, that the claim marks the row the
+companion synced, and that `POST /api/account/delete` removes the player.
+
 ## Claude Code
 
 `CLAUDE.md` imports `AGENTS.md`. Personal overrides go in

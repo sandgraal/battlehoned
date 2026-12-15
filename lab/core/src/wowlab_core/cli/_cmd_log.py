@@ -13,6 +13,7 @@ from pydantic import Field, RootModel
 from wowlab_core import (
     combatlog,
     gamedata,
+    labaddon,
     layout,
     longpath,
     practice,
@@ -21,6 +22,7 @@ from wowlab_core import (
 from wowlab_core.cli._common import (
     EXIT_OK,
     EXIT_USAGE,
+    AccountOpt,
     CliError,
     FlavorOpt,
     JsonOpt,
@@ -28,7 +30,10 @@ from wowlab_core.cli._common import (
     RootOpt,
     _emit,
     _handled,
+    _is_lab_file,
     _json_text,
+    _lab_char_file,
+    _listed,
     _map_strings,
     _note,
     _open,
@@ -37,6 +42,7 @@ from wowlab_core.cli._common import (
     _say,
     _say_err,
     _say_notes,
+    _select_account,
     log_app,
 )
 
@@ -324,6 +330,12 @@ class PracticeReport(_Out):
     summary: practice.PracticeSummary | None = None
     since: int | None = None
     until: int | None = None
+    # `--character`: whose segments alone are listed ("<realm folder>/
+    # <character folder>"), with no other player among the units hit.
+    of_character: str | None = None
+    # The oldest segments `wowlab sync` left out to fit the site's size
+    # limit; 0 from the command itself.
+    segments_cut: int = 0
     other_file: str | None = None
     other: practice.PracticeSummary | None = None
     comparison: practice.PracticeComparison | None = None
@@ -706,6 +718,16 @@ def log_practice(
             "recap --json gives a match's end).",
         ),
     ] = None,
+    character: Annotated[
+        str | None,
+        typer.Option(
+            "--character",
+            help="Only this character's segments, by the game id in its lab-addon record, "
+            "with other players left out of the units hit. Takes <Character> or <Realm "
+            "folder>/<Character>.",
+        ),
+    ] = None,
+    account: AccountOpt = None,
     root: RootOpt = None,
     flavor: FlavorOpt = None,
     json_out: JsonOpt = False,
@@ -738,6 +760,21 @@ def log_practice(
             listed = ", ".join(names) or "none"
             raise CliError(f"no combat log {given!r} under Logs/ (logs: {listed})", EXIT_USAGE)
     windowed = since is not None or until is not None
+    mine: str | None = None
+    of_character: str | None = None
+    if character is not None:
+        from wowlab_core.cli._cmd_charpvp import _pvp_guid_of  # keeps the command order
+
+        acct = _select_account(lay, account)
+        files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
+        target, _how, _tie = _lab_char_file(acct, files, character)
+        mine, _ = _pvp_guid_of(_listed(labaddon.read_char, lay, target.path))
+        if mine is None:
+            raise CliError(
+                f"{target.path}: this record does not hold the character's game id, so its "
+                "segments cannot be told apart; log in and out on it with a current lab-addon"
+            )
+        of_character = f"{target.realm_folder}/{target.character_folder}"
     version = chosen.version
     timings = _practice_timings(version)
     fetch = (
@@ -759,52 +796,62 @@ def log_practice(
             notes=[_NO_LOG],
             since=since,
             until=until,
+            of_character=of_character,
         )
         if json_out:
             _emit(empty)
             return
         _say(_NO_LOG)
         return
-    scan = practice.find_segments(
-        combatlog.read_log(path, events=practice.PRACTICE_EVENTS),
-        gap=gap,
-        since=since,
-        until=until,
-    )
+
+    def scanned(
+        log: Path, since: int | None = None, until: int | None = None
+    ) -> practice.SegmentScan:
+        """`log`'s segments; with `--character`, that character's alone, each
+        with the number it has in the log."""
+        found = practice.find_segments(
+            combatlog.read_log(log, events=practice.PRACTICE_EVENTS),
+            gap=gap,
+            since=since,
+            until=until,
+            player_targets=mine is None,
+        )
+        if mine is None:
+            return found
+        own = tuple(g for g in found.segments if g.guid.upper() == mine.upper())
+        return found.model_copy(update={"segments": own})
+
+    def numbered(found: practice.SegmentScan, number: int, log: Path) -> practice.PracticeSegment:
+        """The segment listed under `number`: its index, not its place."""
+        for listed in found.segments:
+            if listed.index == number:
+                return listed
+        if of_character is None:
+            what = _practice_counted(len(found.segments), "segment")
+        else:
+            theirs = ", ".join(str(g.index) for g in found.segments) or "none"
+            what = f"{of_character}'s segments there: {theirs}"
+        raise CliError(f"no segment {number} in {log.name} ({what})", EXIT_USAGE)
+
+    scan = scanned(path, since, until)
     summary: practice.PracticeSummary | None = None
     other: practice.PracticeSummary | None = None
     other_path: Path | None = None
     comparison: practice.PracticeComparison | None = None
     if segment is not None:
-        if segment > len(scan.segments):
-            raise CliError(
-                f"no segment {segment} in {path.name} ({_practice_counted(len(scan.segments), 'segment')})",
-                EXIT_USAGE,
-            )
+        chosen_segment = numbered(scan, segment, path)
         if with_segment is not None:
             other_path = next(p for p in logs if p.name == with_file) if with_file else path
             # `--with` is numbered as the log lists without a window.
-            other_scan = (
-                scan
-                if other_path == path and not windowed
-                else practice.find_segments(
-                    combatlog.read_log(other_path, events=practice.PRACTICE_EVENTS), gap=gap
-                )
-            )
-            if with_segment > len(other_scan.segments):
-                raise CliError(
-                    f"no segment {with_segment} in {other_path.name} "
-                    f"({_practice_counted(len(other_scan.segments), 'segment')})",
-                    EXIT_USAGE,
-                )
+            other_scan = scan if other_path == path and not windowed else scanned(other_path)
             other = practice.summarize(
                 combatlog.read_log(other_path, events=practice.PRACTICE_EVENTS),
-                other_scan.segments[with_segment - 1],
+                numbered(other_scan, with_segment, other_path),
                 timings,
             )
         summary = practice.summarize(
             combatlog.read_log(path, events=practice.PRACTICE_EVENTS),
-            scan.segments[segment - 1],
+            chosen_segment,
             timings,
         )
         if other is not None:
@@ -822,6 +869,7 @@ def log_practice(
         segments=list(scan.segments),
         segments_left_out=scan.segments_left_out,
         summary=summary,
+        of_character=of_character,
         timings=have,
         timing_build=version,
         fetch=fetch,

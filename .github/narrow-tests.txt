@@ -19,11 +19,19 @@ tests/harness
 tests/scripts
 tests/web
 # Outside those folders (found by that scan):
+lab/core/tests/test_cli_crew.py
+lab/core/tests/test_cli_crew_write.py
 lab/core/tests/review/test_cr_m26_07_matches_dropped_without_unit_name_in_newest_logs.py
+lab/core/tests/review/test_cr_m26_32_split_test_blind_to_jsonb.py
+lab/core/tests/review/test_m26_09_claim_list_comes_from_the_server.py
 lab/core/tests/review/test_m26_13_copy_keys_offers_unlisted_action_buttons.py
 lab/core/tests/review/test_m26_13_web_check_command_names_the_character.py
+lab/core/tests/review/test_m27_10_sql_python_agree.py
+lab/core/tests/review/test_review_m26_28_rate_read_before_lock.py
+lab/core/tests/review/test_review_m26_28_rate_window_lifted_by_prune_or_delete.py
 lab/core/tests/test_cli_sync.py
 lab/core/tests/test_sync.py
+lab/core/tests/test_sync_kinds_m27.py
 lab/core/tests/test_syncpacket_reports.py
 lab/core/tests/test_syncplan.py
 lab/core/tests/test_web_proposal_m26_13.py

@@ -1,0 +1,36 @@
+"use client";
+
+import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
+import { isLivePlanKind, type Plan, type PlanSetup } from "@/lib/plans";
+
+import { LocalCommand } from "./LocalCommand";
+
+/**
+ * One change the player can make: **Apply on my PC** when the site can queue
+ * this kind of plan and the player is signed in, and always the command that
+ * does it on their computer. A kind that is not live yet shows the command
+ * alone.
+ */
+export function PlanAction({
+  kind,
+  body,
+  words,
+  label,
+  setup,
+}: {
+  kind: string;
+  /** The plan's body as `syncplan` types it, or null when it cannot be carried. */
+  body: object | null;
+  /** The local command, as words. */
+  words: readonly string[];
+  label: string;
+  setup?: PlanSetup;
+}) {
+  const plan = body !== null && isLivePlanKind(kind) ? ({ kind, body } as Plan) : null;
+  return (
+    <div className="plan-action" data-testid="plan-action">
+      <ApplyOnMyPc setup={setup} plan={plan} label={label} />
+      <LocalCommand words={words} label={label} />
+    </div>
+  );
+}

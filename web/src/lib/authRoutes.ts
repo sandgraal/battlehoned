@@ -1,0 +1,338 @@
+/**
+ * The handlers behind `/api/auth/bnet/start`, `/api/auth/bnet/callback`,
+ * `/api/auth/signout`, `/api/account/delete` (M26-09),
+ * `/api/account/login-code` (M26-35), and `/api/plans` and `/api/me/recent`
+ * (M27-30). The route files only call these, so the
+ * unit tests hand them a request, an environment, a stand-in `fetch` and a
+ * stand-in store.
+ *
+ * Every answer is `no-store`. Failures redirect to `/me?signin=<word>` with
+ * a fixed word; Blizzard's text never appears. Session cookies are HttpOnly,
+ * SameSite=Lax, and Secure on https.
+ */
+
+import "server-only";
+
+import { timingSafeEqual } from "node:crypto";
+
+import {
+  STATE_COOKIE,
+  clearStateCookieHeader,
+  completeSignIn,
+  cookieValue,
+  credentials,
+  serverLog,
+  StoreError,
+  startSignIn,
+  stateCookieHeader,
+  type AuthDeps,
+  type Failure,
+  type PlayerStore,
+} from "./bnetauth";
+import { createInvite, playerClient, type Invite } from "./account";
+import { supabaseConfig, type SupabaseConfig } from "./data";
+import { LIVE_COLUMNS, recentRowsFetcher } from "./live";
+import { siteOrigin } from "./origin";
+import { readPlan, queuePlan, type PlansClient } from "./plans";
+import { ACCESS_COOKIE, playerSession, type AuthClient } from "./player";
+import { playerStore } from "./playerstore";
+import { clientKey, RateLimiter } from "./ratelimit";
+
+export { ACCESS_COOKIE };
+/**
+ * No longer set: nothing reads a refresh token until a refresh route exists.
+ * Sign-out and delete still clear it, so a cookie set earlier goes.
+ */
+export const REFRESH_COOKIE = "wl_refresh";
+
+export interface AuthRouteDeps extends AuthDeps {
+  store?: PlayerStore | null;
+  limiter?: RateLimiter;
+}
+
+/** Ten sign-in starts a minute per address. */
+export const signInLimiter = new RateLimiter(10, 60_000);
+
+const secure = (origin: string): boolean => origin.startsWith("https://");
+
+/** Whether the request came to the origin's host; true when it names none. */
+function onOrigin(request: Request, origin: string): boolean {
+  const host = request.headers.get("host")?.trim();
+  if (!host) return true;
+  try {
+    return new URL(`${new URL(origin).protocol}//${host}`).host === new URL(origin).host;
+  } catch {
+    return false;
+  }
+}
+
+function redirect(to: string, cookies: string[]): Response {
+  const h = new Headers({ Location: to, "Cache-Control": "no-store" });
+  for (const c of cookies) h.append("Set-Cookie", c);
+  return new Response(null, { status: 303, headers: h });
+}
+
+function fail(failure: Failure, origin: string): Response {
+  return redirect(`/me?signin=${failure}`, [clearStateCookieHeader(secure(origin))]);
+}
+
+export function handleStart(request: Request, deps: AuthRouteDeps = {}): Response {
+  const env = deps.env ?? process.env;
+  const origin = siteOrigin(env, request.headers);
+  const creds = credentials(env);
+  if (!origin || !creds) return redirect("/me?signin=not-configured", []);
+  // The state cookie is host-only and `redirect_uri` is on the canonical
+  // origin, so a sign-in started on another host would always come back without
+  // its cookie. Start over there, once (the mark stops a loop behind a proxy
+  // that rewrites Host).
+  if (!onOrigin(request, origin) && !new URL(request.url).searchParams.has("canonical")) {
+    return redirect(`${origin}/api/auth/bnet/start?canonical=1`, []);
+  }
+  const limit = (deps.limiter ?? signInLimiter).take(clientKey(request.headers), (deps.now?.() ?? new Date()).getTime());
+  if (!limit.ok) {
+    return new Response("Too many sign-in attempts.", {
+      status: 429,
+      headers: { "Retry-After": String(limit.retryAfter), "Cache-Control": "no-store" },
+    });
+  }
+  const started = startSignIn(origin, creds, deps.random);
+  return redirect(started.location, [stateCookieHeader(started.cookie, secure(origin))]);
+}
+
+export async function handleCallback(request: Request, deps: AuthRouteDeps = {}): Promise<Response> {
+  const env = deps.env ?? process.env;
+  const origin = siteOrigin(env, request.headers);
+  if (!origin) return redirect("/me?signin=not-configured", []);
+  const store = deps.store === undefined ? playerStore(env) : deps.store;
+  if (!store) return fail("not-configured", origin);
+  const q = new URL(request.url).searchParams;
+  const result = await completeSignIn(
+    { code: q.get("code"), state: q.get("state"), error: q.get("error") },
+    cookieValue(request.headers.get("cookie"), STATE_COOKIE),
+    origin,
+    store,
+    { ...deps, env },
+  );
+  if (!result.ok) return fail(result.failure, origin);
+  const s = secure(origin);
+  const flags = `Path=/; HttpOnly; SameSite=Lax${s ? "; Secure" : ""}`;
+  const where = result.listed ? `/me?signin=ok&claimed=${result.claimed}` : "/me?signin=ok&claimed=none";
+  return redirect(where, [
+    clearStateCookieHeader(s),
+    `${ACCESS_COOKIE}=${result.session.accessToken}; Max-Age=${Math.max(60, Math.min(result.session.expiresIn, 86400))}; ${flags}`,
+  ]);
+}
+
+function json(status: number, body: unknown, cookies: string[] = []): Response {
+  const h = new Headers({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  for (const c of cookies) h.append("Set-Cookie", c);
+  return new Response(JSON.stringify(body), { status, headers: h });
+}
+
+/** The session cookies, expired. */
+function clearedSession(origin: string): string[] {
+  const gone = `Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure(origin) ? "; Secure" : ""}`;
+  return [`${ACCESS_COOKIE}=; ${gone}`, `${REFRESH_COOKIE}=; ${gone}`];
+}
+
+/** The site's origin when the POST names exactly it, else the refusal. */
+function fromOwnOrigin(request: Request, env: Record<string, string | undefined>): Response | { origin: string } {
+  const origin = siteOrigin(env, request.headers);
+  if (!origin) return json(503, { error: "not-configured" });
+  if (request.headers.get("origin") !== origin) return json(403, { error: "forbidden" });
+  return { origin };
+}
+
+/** A POST from this site's own origin, with what the service-role actions need. */
+function ownPost(request: Request, deps: AuthRouteDeps): Response | { origin: string; store: PlayerStore } {
+  const env = deps.env ?? process.env;
+  const own = fromOwnOrigin(request, env);
+  if (own instanceof Response) return own;
+  const { origin } = own;
+  const store = deps.store === undefined ? playerStore(env) : deps.store;
+  if (!store) return json(503, { error: "not-configured" });
+  return { origin, store };
+}
+
+/**
+ * Revoke this session and clear its cookies. With no valid session there is
+ * nothing to revoke, and the cookies are cleared all the same. When the
+ * revocation fails the cookies stay, so the player can try again.
+ */
+export async function handleSignOut(request: Request, deps: AuthRouteDeps = {}): Promise<Response> {
+  const own = ownPost(request, deps);
+  if (own instanceof Response) return own;
+  const access = cookieValue(request.headers.get("cookie"), ACCESS_COOKIE);
+  try {
+    if (access && (await own.store.userOf(access)) !== null) await own.store.signOut(access);
+  } catch {
+    return json(502, { error: "unavailable" });
+  }
+  return json(200, { signedOut: true }, clearedSession(own.origin));
+}
+
+/**
+ * Unlinking Battle.net and deleting the account are one act: Blizzard's terms
+ * ask for the player's data to go when they de-link, and every row is keyed
+ * to the account, so the account is deleted and every table cascades at once
+ * (well inside the one-day promise). POST only, from this site's own origin.
+ */
+export async function handleDeleteAccount(request: Request, deps: AuthRouteDeps = {}): Promise<Response> {
+  const own = ownPost(request, deps);
+  if (own instanceof Response) return own;
+  const access = cookieValue(request.headers.get("cookie"), ACCESS_COOKIE);
+  const userId = access ? await own.store.userOf(access) : null;
+  if (userId === null) return json(401, { error: "signed-out" });
+  try {
+    await own.store.deleteAccount(userId);
+  } catch {
+    return json(502, { error: "unavailable" });
+  }
+  return json(200, { deleted: true }, clearedSession(own.origin));
+}
+
+export interface LoginCodeDeps extends AuthRouteDeps {
+  invite?: (config: SupabaseConfig, accessToken: string | undefined) => Promise<Invite>;
+}
+
+/**
+ * A one-time code for `wowlab sync login` (M26-35), asked for with the
+ * player's own session: the service-role key is never used. The code is in
+ * the answer's body only, never logged and never in a URL.
+ */
+export async function handleLoginCode(request: Request, deps: LoginCodeDeps = {}): Promise<Response> {
+  const env = deps.env ?? process.env;
+  const own = fromOwnOrigin(request, env);
+  if (own instanceof Response) return own;
+  const config = supabaseConfig(env);
+  if (!config) return json(503, { error: "not-configured" });
+  const access = cookieValue(request.headers.get("cookie"), ACCESS_COOKIE) ?? undefined;
+  const made = await (deps.invite ?? createInvite)(config, access);
+  if (made.kind === "code") return json(200, { code: made.code });
+  if (made.kind === "signed-out") return json(401, { error: "signed-out" });
+  if (made.kind === "too-many") return json(429, { error: "too-many" });
+  // StoreError keeps only a numeric status and a short word as the code.
+  const e = new StoreError("create_invite", made);
+  (deps.log ?? serverLog)(`login code: step=${e.step} status=${e.status ?? "none"}${e.code ? ` code=${e.code}` : ""}`);
+  return json(502, { error: "unavailable" });
+}
+
+// ─── the signed-in player's own requests (M27-30) ────────────────────────
+
+/** Thirty plans a minute per address; the database holds a player to 20 waiting. */
+export const planLimiter = new RateLimiter(30, 60_000);
+
+/** Above the database's 196,608 bytes of plan body. */
+const PLAN_MAX_CHARS = 256 * 1024;
+
+export interface PlayerRouteDeps<C> extends AuthRouteDeps {
+  /** A test's stand-in for the client that asks as the player. */
+  client?: (config: SupabaseConfig, token: string) => C;
+}
+
+/** This request's player, from its own cookie, asking with the publishable key only. */
+async function cookiePlayer<C extends AuthClient>(request: Request, config: SupabaseConfig, deps: PlayerRouteDeps<C>) {
+  const access = cookieValue(request.headers.get("cookie"), ACCESS_COOKIE) ?? undefined;
+  return playerSession<C>(config, {
+    accessToken: () => Promise.resolve(access),
+    client:
+      deps.client ??
+      ((c, t) => {
+        const made: unknown = playerClient(c, t);
+        return made as C;
+      }),
+  });
+}
+
+/**
+ * Apply on my PC (M26-16): queue the posted plan in the player's own row. A
+ * POST of JSON from this site's own origin, with the session cookie.
+ */
+export async function handleQueuePlan(
+  request: Request,
+  deps: PlayerRouteDeps<AuthClient & PlansClient> = {},
+): Promise<Response> {
+  const env = deps.env ?? process.env;
+  const own = fromOwnOrigin(request, env);
+  if (own instanceof Response) return own;
+  const config = supabaseConfig(env);
+  if (!config) return json(503, { error: "not-configured" });
+  if (!/^application\/json\s*(;|$)/i.test(request.headers.get("content-type") ?? "")) {
+    return json(415, { error: "not-json" });
+  }
+  const limit = (deps.limiter ?? planLimiter).take(clientKey(request.headers), (deps.now?.() ?? new Date()).getTime());
+  if (!limit.ok) return json(429, { error: "rate-limited" });
+  try {
+    const session = await cookiePlayer(request, config, deps);
+    if (!session) return json(401, { error: "signed-out" });
+    const text = await request.text();
+    if (text.length > PLAN_MAX_CHARS) return json(413, { error: "too-large" });
+    let posted: unknown;
+    try {
+      posted = JSON.parse(text);
+    } catch {
+      return json(400, { error: "bad-plan" });
+    }
+    const plan = readPlan(posted);
+    if (!plan) return json(400, { error: "bad-plan" });
+    const result = await queuePlan(session.db, plan);
+    const status = { queued: 200, "no-device": 409, "too-many": 429, "signed-out": 401, failed: 502 }[result.kind];
+    return json(status, result);
+  } catch {
+    return json(502, { error: "unavailable" });
+  }
+}
+
+/** `private, no-store`: the answer is one player's matches. */
+function privately(status: number, body: unknown): Response {
+  const answer = json(status, body);
+  answer.headers.set("Cache-Control", "private, no-store");
+  return answer;
+}
+
+type RecentClient = AuthClient & Parameters<typeof recentRowsFetcher>[0];
+
+/** A row cut to the columns the list reads, whatever the database sent. */
+function listed(row: unknown): Record<string, unknown> {
+  const from = (typeof row === "object" && row !== null ? row : {}) as Record<string, unknown>;
+  return Object.fromEntries(LIVE_COLUMNS.split(",").map((column) => [column, from[column]]));
+}
+
+/**
+ * The player's newest matches for the live list on `/me`, the allowlisted
+ * columns only (`LIVE_COLUMNS`: never the summary). Reads only.
+ */
+export async function handleRecent(request: Request, deps: PlayerRouteDeps<RecentClient> = {}): Promise<Response> {
+  const config = supabaseConfig(deps.env ?? process.env);
+  if (!config) return privately(503, { error: "not-configured" });
+  try {
+    const session = await cookiePlayer(request, config, deps);
+    if (!session?.userId) return privately(401, { error: "signed-out" });
+    return privately(200, { rows: (await recentRowsFetcher(session.db, session.userId)()).map(listed) });
+  } catch {
+    return privately(502, { error: "unavailable" });
+  }
+}
+
+/**
+ * The daily 30-day purge (Blizzard's terms), called by the Vercel cron in
+ * `vercel.json`. Vercel sends `Authorization: Bearer $CRON_SECRET`; with no
+ * secret set, nothing is ever allowed.
+ */
+export async function handlePurge(request: Request, deps: AuthRouteDeps = {}): Promise<Response> {
+  const env = deps.env ?? process.env;
+  const secret = env.CRON_SECRET?.trim() ?? "";
+  const given = request.headers.get("authorization") ?? "";
+  const want = Buffer.from(`Bearer ${secret}`);
+  const got = Buffer.from(given);
+  if (secret.length < 16 || got.length !== want.length || !timingSafeEqual(got, want)) {
+    return json(401, { error: "unauthorized" });
+  }
+  const store = deps.store === undefined ? playerStore(env) : deps.store;
+  if (!store) return json(503, { error: "not-configured" });
+  try {
+    return json(200, { purged: await store.purge() });
+  } catch {
+    return json(502, { error: "unavailable" });
+  }
+}

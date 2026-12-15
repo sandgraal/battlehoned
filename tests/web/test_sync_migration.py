@@ -65,6 +65,7 @@ from wowlab_core.syncpacket import (
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATIONS = sorted((ROOT / "web" / "supabase" / "migrations").glob("*.sql"))
 REPORTS_MIGRATION = next(m for m in MIGRATIONS if m.name.endswith("_reports.sql"))
+BOUNDS_MIGRATION = next(m for m in MIGRATIONS if m.name.endswith("_sync_bounds.sql"))
 REPORT_FIXTURE = ROOT / "web" / "fixtures" / "reports" / "snap-list.json"
 # Pinned by digest; the CI step "Pull the Postgres image for the migration
 # test" in .github/workflows/ci.yml pulls exactly this (test below).
@@ -355,9 +356,11 @@ def test_every_public_table_has_row_level_security(pg: Postgres) -> None:
         "select relname || ':' || relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace"
         " where n.nspname = 'public' and c.relkind = 'r' order by relname;"
     ).splitlines()
-    # plans (M26-16) and art_pins (M27-05) have their own tests in
-    # test_plans_migration.py and test_player_art_migration.py.
-    assert sorted(rows) == sorted(f"{table}:true" for table in (*TABLES, "plans", "art_pins"))
+    # plans (M26-16), bnet_listed (M26-09) and art_pins (M27-05) are tested in
+    # their own migration test files. The sync rate table (M26-28) is closed
+    # to players.
+    others = ("plans", "bnet_listed", "sync_rates", "art_pins")
+    assert sorted(rows) == sorted(f"{table}:true" for table in (*TABLES, *others))
 
 
 def test_token_and_code_are_stored_only_as_hashes(pg: Postgres, world: dict[str, Any]) -> None:
@@ -772,10 +775,12 @@ def test_definer_functions_pin_search_path(pg: Postgres) -> None:
     ).splitlines()
     assert rows == [
         'art_orphans:search_path=""',
+        'claim_characters:search_path=""',
         'create_invite:search_path=""',
         'plan_mark:search_path=""',
         'plans_pending:search_path=""',
         'public_recap:search_path=""',
+        'purge_stale_claims:search_path=""',
         'redeem_invite:search_path=""',
         'sync_ingest:search_path=""',
         'sync_reports:search_path=""',
@@ -991,12 +996,15 @@ def test_postgres_refuses_a_nul_so_the_client_must_not_send_one(pg: Postgres) ->
     assert "0000" in error
 
 
-def test_the_migration_allows_exactly_the_report_kinds() -> None:
+def test_the_reports_migration_holds_the_first_report_kinds() -> None:
+    # M27-03 widens the list in a later migration; `test_report_kinds_m27.py`
+    # holds that one to `syncpacket.REPORT_KINDS`.
     text = REPORTS_MIGRATION.read_text(encoding="utf-8")
     block = re.search(r"kind text not null check \(kind in \((.*?)\)\)", text, re.S)
     assert block is not None
     kinds = re.findall(r"'([^']*)'", block.group(1))
-    assert kinds == list(syncpacket.REPORT_KINDS)
+    assert kinds == list(syncpacket.REPORT_KINDS[: len(kinds)])
+    assert kinds[-1] == "doctor"
     assert not any(kind.startswith("crew") for kind in kinds)
     cap = re.search(r"octet_length\(body::text\) <= (\d+)", text)
     assert cap is not None and int(cap.group(1)) == syncpacket.MAX_REPORT_BYTES
@@ -1448,9 +1456,12 @@ def test_the_cap_migration_adds_only_the_cap() -> None:
     final = next(p for p in MIGRATIONS if p.name.endswith("_final_updates.sql"))
     cap = next(p for p in MIGRATIONS if p.name.endswith("_ingest_character_cap.sql"))
     assert MIGRATIONS.index(cap) > MIGRATIONS.index(final)
-    # The latest definition of sync_ingest wins; nothing after the cap redefines it.
+    # The latest definition of sync_ingest wins; only the bounds migration (M26-28)
+    # redefines it after the cap.
     later = MIGRATIONS[MIGRATIONS.index(cap) + 1 :]
-    assert not any("function public.sync_ingest(" in p.read_text(encoding="utf-8") for p in later)
+    assert [
+        p.name for p in later if "function public.sync_ingest(" in p.read_text(encoding="utf-8")
+    ] == [BOUNDS_MIGRATION.name]
     start_text = "create or replace function public.sync_ingest("
     old = final.read_text(encoding="utf-8")
     new = cap.read_text(encoding="utf-8")
@@ -1480,3 +1491,562 @@ def test_the_cap_migration_adds_only_the_cap() -> None:
     )
     assert new[new.index(start_text) :] == want
     assert f"constant integer := {MAX_CHARACTERS};" in want
+
+
+# ---------------------------------------------------------------------------
+# Per-player bounds, per-device rate and the character-cap race
+# Migration: the sync bounds one (M26-28).
+# ---------------------------------------------------------------------------
+
+
+def _bounds_player(pg: Postgres) -> tuple[str, str]:
+    return _fresh_player(pg)
+
+
+def _device_id(pg: Postgres, player: str) -> str:
+    return pg.value(
+        f"select id from public.devices where player_id = '{player}' order by created_at desc limit 1;"
+    )
+
+
+def test_constructed_matches_are_bounded_per_player(pg: Postgres) -> None:
+    player, token = _bounds_player(pg)
+    char = pg.value(
+        "insert into public.characters (player_id, region, realm, name)"
+        f" values ('{player}', 'us', 'Constructed Realm', 'Constructedbound') returning id;"
+    ).splitlines()[0]
+    # 4,999 stored matches, made in the database.
+    pg.run(
+        "insert into public.matches (player_id, character_id, match_id, map_name, kind, status,"
+        " started_at, duration_seconds, result, damage, healing, killing_blows, deaths, classes, summary)"
+        f" select '{player}', '{char}', md5('bound' || n) || md5('bound-' || n), 'Constructed Map', 'arena',"
+        " 'final', now(), 60, 'win', 1, 1, 0, 0, '[]'::jsonb, '{}'::jsonb"
+        " from generate_series(1, 4999) n;"
+    )
+    me = CharacterRef(name="Constructedbound", realm="Constructed Realm", region="us")
+
+    one = constructed_packet(me, status="final", opponent="Constructedfoeb", killer="Constructedkb")
+    assert _ingest(pg, token, one)["matches"] == 1  # the 5,000th
+    two = json.loads(one)
+    two["items"][0]["match_id"] = "b" * 64
+    refused = pg.fails(
+        f"select public.sync_ingest({_q(token)}, {_q(json.dumps(two))}::jsonb);", role="anon"
+    )
+    assert "at most 5000 matches" in refused
+    count = pg.value(f"select count(*) from public.matches where player_id = '{player}';")
+    assert count == "5000"
+    # Re-sending a stored match stays an upsert at the bound.
+    assert _ingest(pg, token, one)["matches"] == 0
+
+
+def test_constructed_opponents_are_bounded_per_player(pg: Postgres) -> None:
+    player, token = _bounds_player(pg)
+    me = CharacterRef(name="Constructedopps", realm="Constructed Realm", region="us")
+    one = constructed_packet(me, status="final", opponent="Constructedfoec", killer="Constructedkc")
+    assert _ingest(pg, token, one)["matches"] == 1
+    match = pg.value(f"select id from public.matches where player_id = '{player}' limit 1;")
+    pg.run(
+        "insert into public.match_opponents (match_id, player_id, name, class_name, fights, wins, losses)"
+        f" select '{match}', '{player}', 'Constructedfiller' || n, 'MAGE', 1, 1, 0"
+        " from generate_series(1, 99999) n;"
+    )
+    again = json.loads(one)
+    again["items"][0]["match_id"] = "c" * 64
+    refused = pg.fails(
+        f"select public.sync_ingest({_q(token)}, {_q(json.dumps(again))}::jsonb);", role="anon"
+    )
+    assert "at most 100000 match opponents" in refused
+
+
+def test_the_sync_log_keeps_the_latest_1000_rows(pg: Postgres) -> None:
+    player, token = _bounds_player(pg)
+    device = _device_id(pg, player)
+    pg.run(
+        "insert into public.sync_log (player_id, device_id, received_at, schema_version, scopes,"
+        " packet_bytes)"
+        f" select '{player}', '{device}', now() - interval '1 day', 1, array['matches'], 10"
+        " from generate_series(1, 1100);"
+    )
+    # The trigger counted those rows against the device's rate; start it afresh.
+    pg.run(f"update public.devices set rate_calls = 0 where id = '{device}';")
+    me = CharacterRef(name="Constructedlog", realm="Constructed Realm", region="us")
+    _ingest(
+        pg,
+        token,
+        constructed_packet(me, status="final", opponent="Constructedfoed", killer="Constructedkd"),
+    )
+    assert pg.value(f"select count(*) from public.sync_log where player_id = '{player}';") == "1000"
+
+
+def test_a_first_sync_backlog_passes_and_the_next_call_is_rate_limited(pg: Postgres) -> None:
+    """Constructed: 120 accepted calls back to back (a backlog of 24,000 items
+    at 200 a packet) pass; the 121st inside 10 minutes is refused, for sync_ingest
+    and sync_reports alike; another device of the same player is not."""
+    player, token = _bounds_player(pg)
+    device = _device_id(pg, player)
+    pg.run(
+        "insert into public.sync_log (player_id, device_id, schema_version, scopes, packet_bytes)"
+        f" select '{player}', '{device}', 1, array['matches'], 10 from generate_series(1, 119);"
+    )
+    me = CharacterRef(name="Constructedrate", realm="Constructed Realm", region="us")
+    packet = constructed_packet(
+        me, status="final", opponent="Constructedfoee", killer="Constructedke"
+    )
+    assert _ingest(pg, token, packet)["matches"] == 1  # the 120th
+    refused = pg.fails(f"select public.sync_ingest({_q(token)}, {_q(packet)}::jsonb);", role="anon")
+    assert "syncs too often" in refused
+    report = reports_packet(constructed_report(me))
+    assert "syncs too often" in pg.fails(
+        f"select public.sync_reports({_q(token)}, {_q(report)}::jsonb);", role="anon"
+    )
+    # Older than the window: taken again.
+    pg.run(
+        f"update public.devices set rate_window_start = now() - interval '11 minutes'"
+        f" where id = '{device}';"
+    )
+    assert _ingest(pg, token, packet)["matches"] == 0
+    # A second device of the player has its own rate.
+    other = _login(pg, player)
+    assert _ingest(pg, other, packet)["matches"] == 0
+
+
+def _g_rows(pg: Postgres, player: str, table: str) -> int:
+    return int(pg.value(f"select count(*) from public.{table} where player_id = '{player}';"))
+
+
+@pytest.mark.parametrize("function", ["sync_ingest", "sync_reports"])
+def test_the_character_cap_race_is_closed(pg: Postgres, function: str) -> None:
+    """A call holds the player's row lock (as a concurrent call would) while a
+    second packet, naming a new character, arrives at 49. The second waits for
+    the lock, then counts 50 and is refused. Without the lock it counts 49 and
+    creates a 51st."""
+    player, token = _fresh_player(pg)
+    pg.run(
+        "insert into public.characters (player_id, region, realm, name)"
+        f" select '{player}', 'us', 'Constructed Realm', 'Constructedrace' || n"
+        " from generate_series(1, 49) n;"
+    )
+    holder = subprocess.Popen(
+        [
+            "docker",
+            "exec",
+            "-i",
+            pg.name,
+            "psql",
+            "-X",
+            "-q",
+            "-At",
+            "-U",
+            "postgres",
+            "-d",
+            "postgres",
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    assert holder.stdin is not None and holder.stdout is not None
+    holder.stdin.write(
+        f"begin;\nselect 'locked' from public.players where id = '{player}' for update;\n"
+    )
+    holder.stdin.flush()
+    assert holder.stdout.readline().strip() == "locked"
+    me = CharacterRef(name="Constructedracenew", realm="Constructed Realm", region="us")
+    if function == "sync_ingest":
+        packet = constructed_packet(
+            me, status="final", opponent="Constructedfoeg", killer="Constructedkg"
+        )
+    else:
+        packet = reports_packet(constructed_report(me))
+    caller = subprocess.Popen(
+        [
+            "docker",
+            "exec",
+            "-i",
+            pg.name,
+            "psql",
+            "-X",
+            "-q",
+            "-At",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-U",
+            "postgres",
+            "-d",
+            "postgres",
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    assert caller.stdin is not None
+    caller.stdin.write(
+        f"set role anon;\nselect public.{function}({_q(token)}, {_q(packet)}::jsonb);\n"
+    )
+    caller.stdin.flush()
+    time.sleep(2)
+    assert caller.poll() is None, "the call did not wait for the player's lock"
+    # The lock holder makes the 50th character and commits.
+    holder.stdin.write(
+        "insert into public.characters (player_id, region, realm, name)"
+        f" values ('{player}', 'us', 'Constructed Realm', 'Constructedrace50');\ncommit;\n"
+    )
+    holder.stdin.close()
+    caller.stdin.close()
+    caller.wait(timeout=60)
+    assert caller.stderr is not None
+    err = caller.stderr.read()
+    holder.wait(timeout=60)
+    assert caller.returncode != 0 and "at most 50 characters" in err
+    assert _g_rows(pg, player, "characters") == 50
+
+
+@pytest.fixture
+def write_probe(pg: Postgres) -> Iterator[Any]:
+    """Counts rows that reach an insert or update, rolled back or not: a test
+    trigger takes a number from a sequence, which no rollback gives back."""
+    tables = ("characters", "matches", "match_opponents", "reports")
+    pg.run(
+        "create sequence public.write_probe_seq;"
+        " create function public.write_probe() returns trigger language plpgsql"
+        " security definer as $$ begin perform nextval('public.write_probe_seq');"
+        " return new; end; $$;"
+        + "".join(
+            f" create trigger write_probe before insert or update on public.{t}"
+            " for each row execute function public.write_probe();"
+            for t in tables
+        )
+    )
+
+    def written() -> int:
+        return int(
+            pg.value(
+                "select case when is_called then last_value else 0 end from public.write_probe_seq;"
+            )
+        )
+
+    try:
+        yield written
+    finally:
+        pg.run("drop function public.write_probe() cascade; drop sequence public.write_probe_seq;")
+
+
+def _backlog(name: str, count: int = 198) -> dict[str, Any]:
+    """A constructed packet of `count` new matches and one snapshot; by default
+    one item short of the 200 a packet may hold."""
+    me = CharacterRef(name=name, realm="Constructed Realm", region="us")
+    packet = json.loads(
+        constructed_packet(me, status="final", opponent="Constructedfoeh", killer="Constructedkh")
+    )
+    match, snapshot = packet["items"]
+    packet["items"] = [match | {"match_id": f"{n:064x}"} for n in range(count)] + [snapshot]
+    return packet  # type: ignore[no-any-return]
+
+
+def _bad_match(packet: dict[str, Any], **over: Any) -> dict[str, Any]:
+    return packet["items"][0] | {"match_id": "d" * 64} | over  # type: ignore[no-any-return]
+
+
+@pytest.mark.parametrize(
+    "over",
+    [
+        {"match_id": "xyz"},
+        {"map_name": "Bad<map>"},
+        {"kind": "duel"},
+        {"bracket": "all"},
+        {"level": 101},
+        {"started_at": "now"},
+        {"duration_seconds": -1},
+        {"result": "won"},
+        {"status": "done"},
+        {"player": None},
+        {"player": {"damage": -1, "healing": 0, "killing_blows": 0, "deaths": 0}},
+        {"player": {"damage": "x", "healing": 0, "killing_blows": 0, "deaths": 0}},
+        {"classes": [{"class_name": "rogue", "opponents": 1, "wins": 0, "losses": 0}]},
+        {"team_score": {"player_team": 1}},
+        {"opponents": [{"name": "", "fights": 1, "wins": 0, "losses": 0}]},
+        {"opponents": [{"name": "Constructedfoe", "fights": -1, "wins": 0, "losses": 0}]},
+        {"character": {"name": "Constructedx", "realm": "Constructed Realm", "region": "xx"}},
+        {"type": "nothing"},
+    ],
+    ids=lambda over: json.dumps(over)[:40],
+)
+def test_a_malformed_last_match_is_refused_before_any_write(
+    pg: Postgres, write_probe: Any, over: dict[str, Any]
+) -> None:
+    _, token = _fresh_player(pg)
+    packet = _backlog("Constructedfirstcheck")
+    packet["items"].append(_bad_match(packet, **over))
+    # Refused for the item itself, not for the envelope around it.
+    assert "at most 200 items" not in _send(pg, token, packet, ok=False)
+    assert write_probe() == 0
+    # Positive control: without the bad item the probe counts the writes.
+    packet["items"].pop()
+    _send(pg, token, packet, ok=True)
+    assert write_probe() > 198
+
+
+@pytest.mark.parametrize(
+    "over",
+    [
+        {"level": 101},
+        {"class_name": "x"},
+        {"taken_at": "now"},
+        {"gear": [{"slot": "nose", "item_id": 1}]},
+    ],
+    ids=lambda over: json.dumps(over)[:40],
+)
+def test_a_malformed_last_snapshot_is_refused_before_any_write(
+    pg: Postgres, write_probe: Any, over: dict[str, Any]
+) -> None:
+    _, token = _fresh_player(pg)
+    packet = _backlog("Constructedsnapcheck", count=5)
+    packet["items"][-1] |= over
+    _send(pg, token, packet, ok=False)
+    assert write_probe() == 0
+
+
+def test_the_character_cap_is_checked_before_any_write(pg: Postgres, write_probe: Any) -> None:
+    player, token = _fresh_player(pg)
+    pg.run(
+        "insert into public.characters (player_id, region, realm, name)"
+        f" select '{player}', 'us', 'Constructed Realm', 'Constructedfull' || n"
+        " from generate_series(1, 49) n;"
+    )
+    before = write_probe()
+    packet = _backlog("Constructedfiftieth", count=5)
+    extra = {"name": "Constructedfiftyfirsth", "realm": "Constructed Realm", "region": "us"}
+    packet["items"].append(_bad_match(packet, character=extra))
+    assert "at most 50 characters" in _send(pg, token, packet, ok=False)
+    assert write_probe() == before
+
+
+def test_the_match_and_opponent_bounds_are_checked_before_any_write(
+    pg: Postgres, write_probe: Any
+) -> None:
+    player, token = _fresh_player(pg)
+    packet = _backlog("Constructedfullhist", count=1)
+    packet["items"][0]["status"] = "provisional"
+    _send(pg, token, packet, ok=True)
+    char = pg.value(f"select id from public.characters where player_id = '{player}';")
+    match = pg.value(f"select id from public.matches where player_id = '{player}';")
+    pg.run(
+        "insert into public.matches (player_id, character_id, match_id, map_name, kind, status,"
+        " started_at, duration_seconds, result, damage, healing, killing_blows, deaths, classes,"
+        " summary)"
+        f" select '{player}', '{char}', md5('full' || n) || md5('full-' || n), 'Constructed Map',"
+        " 'arena', 'final', now(), 60, 'win', 1, 1, 0, 0, '[]'::jsonb, '{}'::jsonb"
+        " from generate_series(1, 4998) n;"
+        " insert into public.match_opponents (match_id, player_id, name, class_name, fights, wins,"
+        f" losses) select '{match}', '{player}', 'Constructedfiller' || n, 'MAGE', 1, 1, 0"
+        " from generate_series(1, 99999) n;"
+    )
+    # 4,999 matches and 100,000 opponents: a second new match is one too many.
+    before = write_probe()
+    two = _backlog("Constructedfullhist", count=3)
+    assert "at most 5000 matches" in _send(pg, token, two, ok=False)
+    assert write_probe() == before
+    # The provisional's final drops its 100,000 rows, so a new match's 80 fit.
+    more = json.loads(json.dumps(packet))
+    more["items"][0] |= {"match_id": f"{0:064x}", "status": "final", "opponents": []}
+    more["items"].append(
+        more["items"][0]
+        | {
+            "match_id": "e" * 64,
+            "opponents": [{"name": "Constructedone", "fights": 1, "wins": 0, "losses": 0}] * 80,
+        }
+    )
+    assert _ingest(pg, token, json.dumps(more))["matches"] == 2
+    assert write_probe() > before
+
+
+def test_the_opponent_bound_counts_a_replaced_match_before_any_write(
+    pg: Postgres, write_probe: Any
+) -> None:
+    player, token = _fresh_player(pg)
+    packet = _backlog("Constructedreplace", count=1)
+    packet["items"][0]["status"] = "provisional"
+    _send(pg, token, packet, ok=True)
+    match = pg.value(f"select id from public.matches where player_id = '{player}';")
+    other = _backlog("Constructedreplace", count=2)
+    other["items"][1]["status"] = "provisional"
+    other["items"].pop(0)
+    _send(pg, token, other, ok=True)
+    pg.run(
+        "insert into public.match_opponents (match_id, player_id, name, class_name, fights, wins,"
+        f" losses) select '{match}', '{player}', 'Constructedfiller' || n, 'MAGE', 1, 1, 0"
+        " from generate_series(1, 99998) n;"
+    )
+    # 100,000 stored; the second match (1 opponent) turning final with 2 is one too many.
+    other["items"][0] |= {
+        "status": "final",
+        "opponents": [{"name": "Constructedtwo", "fights": 1, "wins": 0, "losses": 0}] * 2,
+    }
+    before = write_probe()
+    assert "at most 100000 match opponents" in _send(pg, token, other, ok=False)
+    assert write_probe() == before
+    other["items"][0]["opponents"] = other["items"][0]["opponents"][:1]
+    assert _ingest(pg, token, json.dumps(other))["matches"] == 1
+
+
+def test_a_malformed_or_overfull_reports_packet_writes_nothing(
+    pg: Postgres, write_probe: Any
+) -> None:
+    player, token = _fresh_player(pg)
+    packet = _raw_report("Constructedrepcheck")
+    good = packet["items"][0]
+    for over in (
+        {"kind": "crew list"},
+        {"schema_version": "x"},
+        {"synced_at": "now"},
+        {"body": {"x": "y" * 524300}},
+    ):
+        packet["items"] = [good, good | {"kind": "doctor"} | over]
+        _send_reports(pg, token, packet, ok=False)
+        assert write_probe() == 0, over
+    packet["items"] = [good]
+    _send_reports(pg, token, packet, ok=True)
+    # Rows of other characters, made in the database, to 1,000 bytes under 32 MiB.
+    stored = int(
+        pg.value(
+            f"select sum(octet_length(body::text)) from public.reports where player_id = '{player}';"
+        )
+    )
+    full, last = divmod(33_554_432 - 1000 - stored, 520_000)
+    for n, size in enumerate([520_000] * full + [last]):
+        pg.run(
+            "with c as (insert into public.characters (player_id, region, realm, name) values"
+            f" ('{player}', 'us', 'Constructed Realm', 'Constructedfill{n}') returning id)"
+            " insert into public.reports (player_id, character_id, kind, schema_version, body,"
+            f" synced_at) select '{player}', id, 'doctor', '0123456789abcdef',"
+            f""" jsonb_build_object('x', repeat('y', {size - len('{"x": ""}')})), now() from c;"""
+        )
+    before = write_probe()
+    packet["items"] = [good, good | {"kind": "doctor", "body": {"x": "y" * 500_000}}]
+    assert "at most 32 MiB" in _send_reports(pg, token, packet, ok=False)
+    assert write_probe() == before
+    # A re-send of the stored report adds nothing and is taken.
+    packet["items"] = [good]
+    _send_reports(pg, token, packet, ok=True)
+
+
+def test_a_player_keeps_at_most_10_active_devices(pg: Postgres) -> None:
+    player, _ = _fresh_player(pg)
+    for _ in range(9):
+        _login(pg, player)
+    code = pg.value("select public.create_invite();", role="authenticated", uid=player)
+    redeem = f"select public.redeem_invite({_q(code)});"
+    assert "at most 10 devices" in pg.fails(redeem, role="anon")
+    assert _g_rows(pg, player, "devices") == 10
+    # A revoked device frees its place, and the refused invite is still good.
+    pg.run(f"update public.devices set revoked_at = now() where id = '{_device_id(pg, player)}';")
+    assert pg.value(redeem, role="anon").startswith("wld_")
+    assert "at most 10 devices" in pg.fails(
+        "select public.redeem_invite("
+        + _q(pg.value("select public.create_invite();", role="authenticated", uid=player))
+        + ");",
+        role="anon",
+    )
+
+
+def test_the_bounds_migration_repeats_the_table_checks() -> None:
+    text = BOUNDS_MIGRATION.read_text(encoding="utf-8")
+    report_check = text[text.index("function public._valid_report_item(") :]
+    block = re.search(r"\(item ->> 'kind'\) in \((.*?)\)\n    and", report_check, re.S)
+    assert block is not None
+    assert re.findall(r"'([^']*)'", block.group(1)) == list(syncpacket.REPORT_KINDS)
+    init = next(m for m in MIGRATIONS if m.name.endswith("_init.sql")).read_text(encoding="utf-8")
+    names = re.search(r"map_name text not null check \(map_name ~ ('.*')\),", init)
+    assert names is not None and f"(item ->> 'map_name') ~ {names.group(1)}\n" in text
+
+
+# characters_public_text (M26-09, *_battlenet_claims.sql): the same pattern, copied.
+PUBLIC_TEXT = (
+    r"'^[^\x01-\x1f\x7f-\x9f\u2028\u2029\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]{1,64}$'"
+)
+# Each end of every range the pattern refuses (U+0000 cannot be in jsonb).
+REFUSED_POINTS = (
+    *(0x01, 0x1F, 0x7F, 0x9F, 0x2028, 0x2029, 0x200B, 0x200F),
+    *(0x202A, 0x202E, 0x2066, 0x2069, 0xFEFF),
+)
+
+
+def test_the_character_check_repeats_the_public_text_pattern() -> None:
+    text = BOUNDS_MIGRATION.read_text(encoding="utf-8")
+    for field in ("name", "realm"):
+        assert f"(v ->> '{field}') ~ {PUBLIC_TEXT}" in text
+    claims = next(m for m in MIGRATIONS if m.name.endswith("_battlenet_claims.sql"))
+    other = claims.read_text(encoding="utf-8")
+    assert "add constraint characters_public_text" in other
+    for field in ("name", "realm"):
+        assert f"{field} ~ {PUBLIC_TEXT}" in other
+
+
+@pytest.mark.parametrize("field", ["name", "realm"])
+def test_the_character_check_refuses_what_public_text_refuses(pg: Postgres, field: str) -> None:
+    def valid(value: str) -> str:
+        ref = {"name": "Constructed", "realm": "Constructed Realm", "region": "us"} | {field: value}
+        return pg.value(f"select public._valid_character_ref({_q(json.dumps(ref))}::jsonb);")
+
+    for point in REFUSED_POINTS:
+        assert valid(f"Constructed{chr(point)}x") == "f", hex(point)
+    assert valid("x" * 64) == "t"
+    assert valid("x" * 65) == "f"
+    assert valid("") == "f"
+    # Digits, spaces, punctuation and non-ASCII letters stay allowed.
+    assert valid("Area 52-é'") == "t"
+
+
+@pytest.mark.parametrize("field", ["name", "realm"])
+def test_an_unprintable_last_character_is_refused_before_any_write(
+    pg: Postgres, write_probe: Any, field: str
+) -> None:
+    _, token = _fresh_player(pg)
+    packet = _backlog("Constructedzerowidth")
+    ref = packet["items"][0]["character"] | {field: "Constructed\u200bx"}
+    packet["items"].append(_bad_match(packet, character=ref))
+    assert "character is malformed" in _send(pg, token, packet, ok=False)
+    assert write_probe() == 0
+
+
+@pytest.mark.parametrize("function", ["sync_ingest", "sync_reports"])
+def test_a_new_device_does_not_reset_the_players_rate(pg: Postgres, function: str) -> None:
+    player, token = _fresh_player(pg)
+    me = CharacterRef(name="Constructedchurn", realm="Constructed Realm", region="us")
+    if function == "sync_ingest":
+        packet = constructed_packet(
+            me, status="final", opponent="Constructedfoei", killer="Constructedki"
+        )
+    else:
+        packet = reports_packet(constructed_report(me))
+
+    def call(device_token: str) -> str:
+        return f"select public.{function}({_q(device_token)}, {_q(packet)}::jsonb);"
+
+    pg.run(call(token), role="anon")
+    assert pg.value(f"select calls from public.sync_rates where player_id = '{player}';") == "1"
+    pg.run(f"update public.sync_rates set calls = 239 where player_id = '{player}';")
+    pg.run(call(token), role="anon")  # the 240th
+    pg.run("delete from public.devices;", role="authenticated", uid=player)
+    fresh = _login(pg, player)
+    assert "this account syncs too often" in pg.fails(call(fresh), role="anon")
+    # Nor does deleting all the player's data, and the count is out of reach.
+    pg.run("delete from public.players;", role="authenticated", uid=player)
+    again = _login(pg, player)
+    assert "this account syncs too often" in pg.fails(call(again), role="anon")
+    for sql in (
+        "select calls from public.sync_rates;",
+        "delete from public.sync_rates;",
+        "update public.sync_rates set calls = 0;",
+    ):
+        assert "permission denied" in pg.fails(sql, role="authenticated", uid=player)
+        assert "permission denied" in pg.fails(sql, role="anon")
+    # The next window takes calls again.
+    pg.run(
+        "update public.sync_rates set window_start = now() - interval '11 minutes'"
+        f" where player_id = '{player}';"
+    )
+    pg.run(call(again), role="anon")
+    assert pg.value(f"select calls from public.sync_rates where player_id = '{player}';") == "1"

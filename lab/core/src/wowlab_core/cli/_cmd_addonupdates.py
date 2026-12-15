@@ -8,6 +8,7 @@ hidden, and `wowlab ui` refuses it, as it refuses `art key set`.
 
 import os
 from collections.abc import Mapping
+from datetime import UTC, datetime
 from typing import Annotated
 
 import typer
@@ -23,6 +24,7 @@ from wowlab_core.cli._common import (
     _emit,
     _handled,
     _home_words,
+    _note,
     _open,
     _Out,
     _plural,
@@ -31,6 +33,7 @@ from wowlab_core.cli._common import (
     _say_prose,
     addons_app,
 )
+from wowlab_core.errors import WowlabError
 
 # ─── addons updates ──────────────────────────────────────────────────────────
 
@@ -150,7 +153,9 @@ def addons_updates(
     version each folder's TOC gives. Running this command is the only time
     wowlab asks: never at start, on a timer or in the background. One
     request per repository, one at a time, at most 30 in a run. Nothing is
-    downloaded or installed, and nothing in the game folder changes.
+    downloaded or installed, and nothing in the game folder changes. The
+    report of the last run is kept in wowlab's data folder, for `wowlab
+    sync` to send when the reports scope is on; a sync never runs this.
 
     \f
     JSON: AddonsUpdatesReport."""
@@ -189,6 +194,13 @@ def addons_updates(
         notes=_UPDATES_NOTES,
     )
     del key
+    if flavor_folder is not None:
+        try:
+            addonupdates.keep_run(
+                flavor_folder, lay.install_root, report.model_dump(mode="json"), datetime.now(UTC)
+            )
+        except (OSError, ValueError, WowlabError) as exc:
+            _note("wowlab: this run was not kept for sync: {}", str(exc))
     if json_out:
         _emit(report)
         return

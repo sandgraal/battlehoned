@@ -115,7 +115,9 @@ def _proposal(tmp_path: Path, *changes: dict[str, str], character: str = CHARACT
         parts.append("\n[[change]]\n")
         parts.extend(f"{k} = {_q(v)}\n" for k, v in change.items())
     path = tmp_path / "proposal.toml"
-    path.write_text("".join(parts), encoding="utf-8")
+    # Newlines as written: Windows would write CRLF, which `read_text` then
+    # folds back to LF, so the file's hash and its text's would differ.
+    path.write_text("".join(parts), encoding="utf-8", newline="\n")
     return path
 
 
