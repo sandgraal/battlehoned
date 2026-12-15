@@ -75,7 +75,9 @@ export function ArtManager({
     try {
       const r = await post(url, JSON.stringify(body), "application/json");
       if (!r.ok) {
-        setProblem(wordsFor(r.data.error));
+        // A pin or removal may have half-happened (the old pin deleted first): show what is there now.
+        setProblem(`${wordsFor(r.data.error)} Your earlier pin may have been removed; the list shows what is saved.`);
+        router.refresh();
         return false;
       }
       router.refresh();
@@ -120,6 +122,11 @@ export function ArtManager({
       <p className="muted small" data-testid="art-note">
         Only you see these. The site re-encodes each picture and removes its camera and location data. PNG, JPEG or WebP,
         up to 3 MiB.
+      </p>
+      <p className="muted small" data-testid="art-shows">
+        Today the site shows one thing: the Background picture pinned to this character, as the banner of this page (the
+        class colour shows without one). The other slots and the Alliance and Horde pins are saved for the app and the
+        companion, and for the site later.
       </p>
 
       <label className="art-upload">

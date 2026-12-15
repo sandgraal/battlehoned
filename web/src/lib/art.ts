@@ -20,6 +20,10 @@ export const MAX_SIDE = 2560;
 /** A decoded picture larger than this many pixels is refused (a decompression bomb). */
 export const MAX_PIXELS = 40_000_000;
 
+// One upload at a time may use one thread and no shared cache.
+sharp.concurrency(1);
+sharp.cache(false);
+
 export type Kind = "png" | "jpeg" | "webp";
 
 /** What the first bytes say the file is, or null. */
@@ -49,17 +53,18 @@ export async function reencode(input: Uint8Array): Promise<Encoded | null> {
   const kind = sniff(input);
   if (kind === null) return null;
   try {
+    // Decode and resize once, to raw pixels; only the WebP encode repeats.
+    // `rotate()` applies the EXIF orientation before the tags are dropped; a
+    // new file carries no metadata unless `withMetadata` asks for it.
+    const px = await sharp(input, { limitInputPixels: MAX_PIXELS, failOn: "error", animated: false })
+      .rotate()
+      .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const raw = { width: px.info.width, height: px.info.height, channels: px.info.channels };
     for (const quality of [88, 75, 60, 45]) {
-      // `rotate()` applies the EXIF orientation before the tags are dropped; a
-      // new file carries no metadata unless `withMetadata` asks for it.
-      const out = await sharp(input, { limitInputPixels: MAX_PIXELS, failOn: "error", animated: false })
-        .rotate()
-        .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
-        .webp({ quality })
-        .toBuffer({ resolveWithObject: true });
-      if (out.data.length <= MAX_BYTES) {
-        return { bytes: out.data, width: out.info.width, height: out.info.height };
-      }
+      const data = await sharp(px.data, { raw }).webp({ quality }).toBuffer();
+      if (data.length <= MAX_BYTES) return { bytes: data, width: raw.width, height: raw.height };
     }
     return null;
   } catch {

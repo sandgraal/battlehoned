@@ -1,6 +1,7 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
+import { MAX_BYTES } from "@/components/art/model";
 import { MAX_SIDE, kindOfType, reencode, sniff } from "@/lib/art";
 
 function must<T>(v: T | null | undefined): T {
@@ -58,6 +59,15 @@ describe("reencode", () => {
       .toBuffer();
     const out = await reencode(big);
     expect(must(out).width).toBe(MAX_SIDE);
+  });
+
+  it("refuses a picture just over the pixel cap, though its file is tiny", async () => {
+    // 6400 x 6400 = 40.96 MP, over the 40 MP cap; a flat image compresses to a few KB.
+    const flat = await sharp({ create: { width: 6400, height: 6400, channels: 3, background: "#000" } })
+      .png({ compressionLevel: 9 })
+      .toBuffer();
+    expect(flat.length).toBeLessThan(MAX_BYTES);
+    expect(await reencode(flat)).toBeNull();
   });
 
   it("refuses text, a truncated image, and a picture that only claims a type", async () => {

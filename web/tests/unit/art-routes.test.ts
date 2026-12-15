@@ -63,15 +63,21 @@ function fake(opts: { stored?: number; pinError?: { code?: string } | null; remo
   return { client, calls, objects };
 }
 
-function store() {
+function store(onPut: () => void = () => undefined) {
   const put: { user: string; bytes: Buffer }[] = [];
+  const removed: string[] = [];
   const s: ArtStore = {
     put(user, bytes) {
       put.push({ user, bytes });
+      onPut();
       return Promise.resolve(u(99));
     },
+    remove(user, id) {
+      removed.push(`${user}/${id}`);
+      return Promise.resolve();
+    },
   };
-  return { s, put };
+  return { s, put, removed };
 }
 
 async function png(): Promise<Buffer> {
@@ -198,6 +204,19 @@ describe("upload", () => {
     expect(st.put).toEqual([]);
   });
 
+  it("takes back an upload that parallel uploads pushed over the cap", async () => {
+    const db = fake({ stored: MAX_PICTURES - 1 });
+    // Another upload lands between the check and this one's write.
+    const st = store(() => {
+      db.objects.add(u(98));
+      db.objects.add(u(99));
+    });
+    const res = await handleUpload(upload(await png()), { env: ENV, client: db.client, store: st.s, ...fresh() });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "too-many" });
+    expect(st.removed).toEqual([`${ME}/${u(99)}`]);
+  });
+
   it("needs this site's origin, a session and a configured store", async () => {
     const d = { env: ENV, client: fake().client, store: store().s, ...fresh() };
     expect((await handleUpload(upload(await png(), { origin: "https://evil.example" }), d)).status).toBe(403);
@@ -220,7 +239,13 @@ describe("upload", () => {
 function json(path: string, body: unknown, headers: Record<string, string> = {}): Request {
   return new Request(`${ORIGIN}${path}`, {
     method: "POST",
-    headers: { origin: ORIGIN, "content-type": "application/json", cookie: `wl_access=${TOKEN}`, ...headers },
+    headers: {
+      origin: ORIGIN,
+      "content-type": "application/json",
+      "content-length": String(Buffer.byteLength(JSON.stringify(body))),
+      cookie: `wl_access=${TOKEN}`,
+      ...headers,
+    },
     body: JSON.stringify(body),
   });
 }
@@ -291,6 +316,36 @@ describe("pin, unpin, remove", () => {
     expect(
       (await handleRemove(json("/api/art/remove", { picture: u(1) }), { env: ENV, client: failing.client, ...fresh() })).status,
     ).toBe(502);
+  });
+
+  it("answers 411 for a JSON body with no length, and never reads a larger one", async () => {
+    const d = { env: ENV, client: fake().client, ...fresh() };
+    const chunked = new Request(`${ORIGIN}/api/art/remove`, {
+      method: "POST",
+      headers: { origin: ORIGIN, "content-type": "application/json", cookie: `wl_access=${TOKEN}` },
+      body: new ReadableStream({
+        start(c) {
+          c.enqueue(Buffer.from('{"picture":"x"}'));
+          c.close();
+        },
+      }),
+      // @ts-expect-error duplex is required for a streamed body
+      duplex: "half",
+    });
+    expect((await handleRemove(chunked, d)).status).toBe(411);
+    const big = json("/api/art/pin", { x: "y".repeat(5000) });
+    expect((await handlePin(big, d)).status).toBe(400);
+    const liar = json("/api/art/pin", { x: "y".repeat(5000) }, { "content-length": "10" });
+    expect((await handlePin(liar, d)).status).toBe(400);
+  });
+
+  it("a failed insert after the old pin was deleted is an unavailable answer, not a pinned one", async () => {
+    const db = fake({ pinError: { code: "XX000" } });
+    const res = await handlePin(json("/api/art/pin", { picture: u(1), slot: "logo", level: "full", faction: "horde" }), {
+      env: ENV, client: db.client, ...fresh(),
+    });
+    expect(res.status).toBe(502);
+    expect(db.calls.deleted).toBe(1);
   });
 
   it("every route needs the site's origin, a JSON body and a session", async () => {

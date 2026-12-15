@@ -6,18 +6,19 @@ import { artView, bannerPicture, type ArtClient } from "@/lib/art";
 import { isDemo } from "@/lib/characters";
 import { supabaseConfig } from "@/lib/data";
 import { playerSession } from "@/lib/player";
+import type { Picture, Pin } from "@/components/art/model";
+
+/** What the page knows of the player's pictures: nothing (signed out), the demo, or their own. */
+export type LoadedArt = { kind: "none" } | { kind: "demo" } | { kind: "ok"; pictures: Picture[]; pins: Pin[] };
 
 /**
- * The player's own picture for the banner and the panel that manages their
- * pictures (M27-06). Only the owner's character page renders it: a signed-in
- * player's pictures come as short-lived signed URLs under their own session.
- * Nothing here is used by a share card or `/r/`. In the demo (no database)
- * the panel is shown empty; a signed-out visitor sees nothing.
+ * The owner's pictures, read under their own session (M27-06). A failed read
+ * is `none`: the banner then keeps the class colour.
  */
-export async function ArtSlot({ characterId }: { characterId: string }): Promise<ReactNode> {
-  if (isDemo()) return <ArtManager characterId={characterId} pictures={[]} pins={[]} />;
+export async function loadArt(): Promise<LoadedArt> {
+  if (isDemo()) return { kind: "demo" };
   const config = supabaseConfig(process.env);
-  if (!config) return null;
+  if (!config) return { kind: "none" };
   try {
     const who = await playerSession<ArtClient>(config, {
       client: (c, t) => {
@@ -25,21 +26,22 @@ export async function ArtSlot({ characterId }: { characterId: string }): Promise
         return made as ArtClient;
       },
     });
-    if (!who?.userId) return null;
-    const view = await artView(who.db, who.userId);
-    const banner = bannerPicture(view, characterId);
-    return (
-      <>
-        {banner ? (
-          <div className="art-banner" data-testid="art-banner">
-            {/* eslint-disable-next-line @next/next/no-img-element -- a signed storage URL */}
-            <img src={banner.url} alt="" />
-          </div>
-        ) : null}
-        <ArtManager characterId={characterId} pictures={view.pictures} pins={view.pins} />
-      </>
-    );
+    if (!who?.userId) return { kind: "none" };
+    return { kind: "ok", ...(await artView(who.db, who.userId)) };
   } catch {
-    return null;
+    return { kind: "none" };
   }
+}
+
+/** The address of the picture pinned as this character's `background` (level not off), or null. */
+export function bannerArt(art: LoadedArt, characterId: string): string | null {
+  return art.kind === "ok" ? (bannerPicture(art, characterId)?.url ?? null) : null;
+}
+
+/** The panel that manages the player's pictures; only the owner's page renders it. Nothing in a share card or `/r/` uses it. */
+export function ArtSlot({ characterId, art }: { characterId: string; art: LoadedArt }): ReactNode {
+  if (art.kind === "none") return null;
+  const pictures = art.kind === "ok" ? art.pictures : [];
+  const pins = art.kind === "ok" ? art.pins : [];
+  return <ArtManager characterId={characterId} pictures={pictures} pins={pins} />;
 }

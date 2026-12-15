@@ -23,6 +23,8 @@ test("the panel says what happens to a picture, and starts empty", async ({ page
   await page.goto(PAGE);
   await expect(page.getByTestId("art-manager")).toBeVisible();
   await expect(page.getByTestId("art-note")).toContainText("removes its camera and location data");
+  await expect(page.getByTestId("art-shows")).toContainText("the Background picture pinned to this character");
+  await expect(page.getByTestId("art-banner")).toHaveCount(0);
   await expect(page.getByTestId("art-empty")).toBeVisible();
 });
 
@@ -101,4 +103,5 @@ test("a refused pin shows a fixed sentence", async ({ page }) => {
   await page.getByTestId("art-file").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PIXEL });
   await page.getByTestId("art-pin").click();
   await expect(page.getByTestId("art-problem")).toContainText("Sign in");
+  await expect(page.getByTestId("art-problem")).toContainText("earlier pin may have been removed");
 });

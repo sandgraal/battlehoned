@@ -39,6 +39,8 @@ import { clientKey, RateLimiter } from "./ratelimit";
 /** Writes one re-encoded picture into the player's folder (service role) and returns its id. */
 export interface ArtStore {
   put(userId: string, bytes: Buffer): Promise<string>;
+  /** Remove the one object `<userId>/<id>` just written. */
+  remove(userId: string, id: string): Promise<void>;
 }
 
 /** Ten uploads a minute per address, and thirty an hour per player. */
@@ -169,6 +171,11 @@ export async function handleUpload(request: Request, deps: ArtRouteDeps = {}): P
     const encoded = await (deps.encode ?? reencode)(bytes);
     if (!encoded) return refuse("not-image");
     const id = await store.put(ready.userId, encoded.bytes);
+    // Parallel uploads can each pass the check above: count again, and take back this one if over.
+    if ((await pictureIds(ready.db, ready.userId)).length > MAX_PICTURES) {
+      await store.remove(ready.userId, id);
+      return refuse("too-many");
+    }
     const picture: Picture | null = await signedPicture(ready.db, ready.userId, id);
     return reply(200, { picture: picture ?? { id, url: "" }, width: encoded.width, height: encoded.height });
   } catch {
@@ -176,13 +183,15 @@ export async function handleUpload(request: Request, deps: ArtRouteDeps = {}): P
   }
 }
 
-async function jsonBody(request: Request): Promise<Record<string, unknown> | null> {
+async function jsonBody(request: Request): Promise<Record<string, unknown> | null | "length"> {
   if (!/^application\/json\s*(;|$)/i.test(request.headers.get("content-type") ?? "")) return null;
-  if (Number(request.headers.get("content-length") ?? "0") > 4096) return null;
+  const declared = request.headers.get("content-length");
+  if (declared === null || !/^\d{1,12}$/.test(declared)) return "length";
+  if (Number(declared) > 4096) return null;
   try {
-    const text = await request.text();
-    if (text.length > 4096) return null;
-    const v: unknown = JSON.parse(text);
+    const bytes = await readCapped(request, 4096);
+    if (bytes === null) return null;
+    const v: unknown = JSON.parse(Buffer.from(bytes).toString("utf8"));
     return typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
   } catch {
     return null;
@@ -213,7 +222,9 @@ function forTarget<Q extends { eq(c: string, v: string): Q; is(c: string, v: nul
 export async function handlePin(request: Request, deps: ArtRouteDeps = {}): Promise<Response> {
   const ready = await ownPost(request, deps, pinLimiter);
   if (ready instanceof Response) return ready;
-  const body = await jsonBody(request);
+  const got = await jsonBody(request);
+  if (got === "length") return refuse("length-required");
+  const body = got;
   const target = body ? targetOf(body) : null;
   if (!body || !target || !isSlot(body.slot) || !isLevel(body.level)) return refuse("bad-request");
   if (typeof body.picture !== "string" || !UUID.test(body.picture)) return refuse("bad-request");
@@ -241,7 +252,9 @@ export async function handlePin(request: Request, deps: ArtRouteDeps = {}): Prom
 export async function handleUnpin(request: Request, deps: ArtRouteDeps = {}): Promise<Response> {
   const ready = await ownPost(request, deps, pinLimiter);
   if (ready instanceof Response) return ready;
-  const body = await jsonBody(request);
+  const got = await jsonBody(request);
+  if (got === "length") return refuse("length-required");
+  const body = got;
   const target = body ? targetOf(body) : null;
   if (!body || !target || !isSlot(body.slot)) return refuse("bad-request");
   try {
@@ -256,7 +269,9 @@ export async function handleUnpin(request: Request, deps: ArtRouteDeps = {}): Pr
 export async function handleRemove(request: Request, deps: ArtRouteDeps = {}): Promise<Response> {
   const ready = await ownPost(request, deps, pinLimiter);
   if (ready instanceof Response) return ready;
-  const body = await jsonBody(request);
+  const got = await jsonBody(request);
+  if (got === "length") return refuse("length-required");
+  const body = got;
   if (!body || typeof body.picture !== "string" || !UUID.test(body.picture)) return refuse("bad-request");
   const path = `${ready.userId}/${body.picture}`;
   try {

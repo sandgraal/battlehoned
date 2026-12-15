@@ -64,6 +64,11 @@ export function artStore(env: Env = process.env, log: Log = serverLog): ArtStore
       if (r.error) throw new Error("art put");
       return id;
     },
+    async remove(userId, id) {
+      // Exactly the object just written, by its full path.
+      const r = await made.admin.storage.from("player-art").remove([`${userId}/${id}`]);
+      if (r.error) throw new Error("art remove");
+    },
   };
 }
 

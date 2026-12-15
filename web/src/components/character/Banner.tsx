@@ -62,13 +62,23 @@ export function CharacterBanner({
   banner,
   buttons,
   synced,
+  art = null,
 }: {
   banner: BannerData;
   buttons: SiteButton[];
   synced: string | null;
+  /** The player's own pinned `background` picture (a signed URL); the class colour when null. */
+  art?: string | null;
 }) {
   return (
     <section className="char-hero" style={classStyle(banner.classToken)} aria-label="The character" data-testid="char-banner">
+      {art ? (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a signed storage URL */}
+          <img className="char-hero-photo" src={art} alt="" data-testid="art-banner" />
+          <div className="char-hero-shade" aria-hidden="true" />
+        </>
+      ) : null}
       <div className="char-hero-art" aria-hidden="true">
         <span className="char-hero-sigil">{banner.className?.[0] ?? "?"}</span>
       </div>
