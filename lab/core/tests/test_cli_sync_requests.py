@@ -182,6 +182,7 @@ def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     shutil.copytree(accounts / ACCOUNT / CHARACTER, other / OTHER_CHARACTER)
     shutil.copytree(accounts / ACCOUNT / "SavedVariables", other / "SavedVariables")
     shutil.copy2(accounts / ACCOUNT / "bindings-cache.wtf", other / "bindings-cache.wtf")
+    (other / "SavedVariables" / "OnlyOther.lua").write_text("OnlyOtherDB = {}\n", encoding="utf-8")
     monkeypatch.setenv(install.ENV_ROOT, str(root))
     monkeypatch.delenv(install.ENV_FLAVOR, raising=False)
     monkeypatch.chdir(tmp_path)
@@ -552,3 +553,18 @@ def test_a_report_over_the_cap_is_refused_as_too_large(site: Site, ran: list[lis
         {"flavor": None, "character": CHARACTER, "file": "WowLab.lua", "path": None},
     )
     assert (sent["outcome"], sent["reason"], sent["result"]) == ("refused", "too_large", None)
+
+
+def test_a_file_only_another_account_has_is_never_read(site: Site, ran: list[list[str]]) -> None:
+    """Constructed: a SavedVariables name only the other account has. The
+    read is held to the opted-in account (`--account`), so it finds nothing
+    and says so; nothing of the other account is sent."""
+    opt_in("reports")
+    run("sync", "requests", "on")
+    sent = answer(
+        site, "sv dump", {"flavor": None, "character": None, "file": "OnlyOther", "path": None}
+    )
+    assert f"--account={ACCOUNT}" in ran[0]
+    assert sent["outcome"] == "answered"
+    assert sent["result"]["kind"] == "CliError" and "values" not in sent["result"]
+    assert OTHER_ACCOUNT not in json.dumps(site.calls)

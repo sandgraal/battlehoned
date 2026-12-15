@@ -334,9 +334,12 @@ def test_every_public_table_has_row_level_security(pg: Postgres) -> None:
         "select relname || ':' || relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace"
         " where n.nspname = 'public' and c.relkind = 'r' order by relname;"
     ).splitlines()
-    # plans (M26-16) and bnet_listed (M26-09) have their own tests in
-    # test_plans_migration.py and test_claims_migration.py.
-    assert sorted(rows) == sorted(f"{table}:true" for table in (*TABLES, "plans", "bnet_listed"))
+    # plans (M26-16), bnet_listed (M26-09) and requests (M27-23) have their
+    # own tests in test_plans_migration.py, test_claims_migration.py and
+    # test_requests_migration.py.
+    assert sorted(rows) == sorted(
+        f"{table}:true" for table in (*TABLES, "plans", "bnet_listed", "requests")
+    )
 
 
 def test_token_and_code_are_stored_only_as_hashes(pg: Postgres, world: dict[str, Any]) -> None:
@@ -757,6 +760,8 @@ def test_definer_functions_pin_search_path(pg: Postgres) -> None:
         'public_recap:search_path=""',
         'purge_stale_claims:search_path=""',
         'redeem_invite:search_path=""',
+        'request_answer:search_path=""',
+        'requests_pending:search_path=""',
         'sync_ingest:search_path=""',
         'sync_reports:search_path=""',
     ]

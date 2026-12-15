@@ -515,9 +515,7 @@ _REQUESTS_OFF = "Read requests are off: the site's requests wait, unanswered, un
 def sync_requests(
     switch: Annotated[
         str | None,
-        typer.Argument(
-            metavar="[on|off]", help="on answers them at each sync; off (the default) does not."
-        ),
+        typer.Argument(help="on answers them at each sync; off (the default) does not."),
     ] = None,
     json_out: JsonOpt = False,
 ) -> None:
@@ -993,13 +991,13 @@ def _stop(process: subprocess.Popen[bytes]) -> None:
 
 
 def _run_report(
-    argv: list[str], *, cwd: Path | None = None, timeout: float = _REPORT_TIMEOUT_S
+    argv: list[str], *, cwd: Path | None = None, timeout: float | None = None
 ) -> tuple[int, str]:
     """Run `wowlab <argv>` in a child process (in `cwd` when given): no
     shell, stdin closed, stderr discarded. Its exit code and standard
     output, read up to `_REPORT_OUTPUT_CAP` bytes; a child that prints more
-    (`_REPORT_TOO_LARGE`) or does not finish in `timeout` seconds
-    (`_REPORT_TIMED_OUT`) is killed, its session with it, and reaped."""
+    (`_REPORT_TOO_LARGE`) or does not finish in `timeout` seconds (by
+    default `_REPORT_TIMEOUT_S`; `_REPORT_TIMED_OUT`) is killed, its session with it, and reaped."""
     command = [*_wowlab_argv(), *argv]
     try:
         process = subprocess.Popen(
@@ -1030,7 +1028,7 @@ def _run_report(
     reader.start()
     timed_out = False
     try:
-        process.wait(timeout=timeout)
+        process.wait(timeout=_REPORT_TIMEOUT_S if timeout is None else timeout)
     except subprocess.TimeoutExpired:
         timed_out = True
         _stop(process)
