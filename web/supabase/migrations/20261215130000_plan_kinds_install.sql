@@ -87,8 +87,12 @@ begin
       return false;
     end if;
   end loop;
+  -- Folded: A to Z lowered and nothing else, as syncplan._ascii_folded does
+  -- (lower() and Python's str.lower differ on other letters, U+0130).
   return (
-    select count(distinct case when folded then lower(e #>> '{}') else e #>> '{}' end)
+    select count(distinct case
+      when folded then translate(e #>> '{}', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')
+      else e #>> '{}' end)
     from jsonb_array_elements(v) e
   ) = jsonb_array_length(v);
 end;

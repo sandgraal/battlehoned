@@ -815,7 +815,12 @@ def _location_folder(installation: Installation) -> str:
     client WowUp names, or the folder CurseForge names."""
     if installation.location_is_folder:
         return installation.location.rstrip("\\/") or installation.location
-    return str(Path(installation.location).parent)
+    # Cut the text at its last separator, either kind: the name may be another
+    # system's path (a Mac's `/Volumes/...` seen from Windows), which `Path`
+    # would rewrite with the host's separator.
+    where = installation.location
+    cut = max(where.rfind("/"), where.rfind("\\"))
+    return where[:cut] if cut > 0 else str(Path(where).parent)
 
 
 def _later(first: str | None, second: str | None) -> bool:
