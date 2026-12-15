@@ -6,6 +6,7 @@ import { ItemResults } from "@/components/lookupitems/ItemResults";
 import { PcSearch } from "@/components/lookupitems/PcSearch";
 import { lookupCredentials } from "@/lib/blizzard";
 import { parseItemSearch, searchItems, type ItemResult } from "@/lib/gamedata";
+import { getFlavors } from "@/lib/flavors";
 import { planSetup } from "@/lib/player";
 import { clientKey, lookupLimiter } from "@/lib/ratelimit";
 
@@ -32,6 +33,7 @@ export default async function ItemsPage({ searchParams }: Props) {
     result = { status: "not-configured" };
   }
   const signedIn = (await planSetup()).kind === "on";
+  const flavors = signedIn ? await getFlavors() : [];
 
   return (
     <div data-testid="items-page">
@@ -61,7 +63,7 @@ export default async function ItemsPage({ searchParams }: Props) {
 
       <h2>Search your PC&apos;s game data</h2>
       {signedIn ? (
-        <PcSearch />
+        <PcSearch flavors={flavors} />
       ) : (
         <p data-testid="pc-search-signed-out">
           Items, NPCs, quests and objects are searched in the game data on your own computer, so this needs your account.{" "}

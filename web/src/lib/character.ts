@@ -556,7 +556,8 @@ export function talentsView(report: TalentsCharReport | null, gear?: CharGearRep
         row: Math.max(1, Math.min(30, Math.round(num(n.row) ?? 1))),
         col: xs.indexOf(num(n.pos_x) ?? 0) + 1,
         spellId: num(entry.spell_id),
-        requires: arr(n.before).map((b) => visible(nameOf.get(num(b)) ?? String(num(b) ?? "?"))),
+        // `after` holds the nodes an edge leads from: the prerequisites (`before` is what this node opens).
+        requires: arr(n.after).map((b) => visible(nameOf.get(num(b)) ?? String(num(b) ?? "?"))),
       };
     });
     const summed = cells.reduce((n, c) => n + (c.rank ?? 0), 0);

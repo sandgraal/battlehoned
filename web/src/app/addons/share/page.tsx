@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ShareStrings } from "@/components/share/ShareStrings";
+import { getFlavors } from "@/lib/flavors";
 import { planSetup } from "@/lib/player";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +11,7 @@ export const metadata: Metadata = { title: "Share strings" };
 /** What a pasted share string holds, decoded on your own computer (M27-26). */
 export default async function ShareStringsPage() {
   const setup = await planSetup();
+  const flavors = setup.kind === "on" ? await getFlavors() : [];
   return (
     <div data-testid="share-page">
       <p className="private-note">
@@ -26,7 +28,7 @@ export default async function ShareStringsPage() {
           <code>wowlab share show</code> there. A string is still checked here first.
         </p>
       ) : null}
-      <ShareStrings setup={setup} />
+      <ShareStrings setup={setup} flavors={flavors} />
     </div>
   );
 }

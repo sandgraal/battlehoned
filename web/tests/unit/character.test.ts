@@ -220,6 +220,13 @@ describe("talents", () => {
     expect(view.link).toMatch(/^https:\/\/wowforeverbuilds\.com\//);
   });
 
+  it("names a node's prerequisite as the node its edge leads from", () => {
+    // The fixture's edge runs Amplify Curse to Curse of Exhaustion.
+    const cells = view.trees[0]?.cells ?? [];
+    expect(cells.find((c) => c.name === "Curse of Exhaustion")?.requires).toEqual(["Amplify Curse"]);
+    expect(cells.find((c) => c.name === "Amplify Curse")?.requires).toEqual([]);
+  });
+
   it("keeps the planner link with no talents report", () => {
     const none = talentsView(null, gear);
     expect(none.trees).toEqual([]);

@@ -3,6 +3,8 @@
 import { useState } from "react";
 
 import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
+import { FlavorSelect } from "@/components/requests/FlavorSelect";
+import { flavorChoice } from "@/lib/flavors";
 import { OptInNote, RequestState } from "@/components/requests/RequestState";
 import { useReadRequest } from "@/components/requests/useReadRequest";
 import type { Plan, PlanSetup } from "@/lib/plans";
@@ -15,10 +17,11 @@ import { shareProblem, shareRequestProblem, type ReadRequest } from "@/lib/reque
  * length and the characters, and sends it on unread. A string that is too long or not
  * printable is refused here, before anything is queued.
  */
-export function ShareStrings({ setup }: { setup: PlanSetup }) {
+export function ShareStrings({ setup, flavors = [] }: { setup: PlanSetup; flavors?: readonly string[] }) {
   const { progress, ask, retry } = useReadRequest();
   const [first, setFirst] = useState("");
   const [second, setSecond] = useState("");
+  const [flavor, setFlavor] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const busy = progress.phase === "sending" || progress.phase === "waiting";
   const on = setup.kind === "on";
@@ -84,10 +87,11 @@ export function ShareStrings({ setup }: { setup: PlanSetup }) {
           className="button button-ghost"
           data-testid="share-diff-config"
           disabled={busy}
-          onClick={() => { go(() => ({ command: "share diff", args: { flavor: null, texts: [first], config: true } }), 1); }}
+          onClick={() => { go(() => ({ command: "share diff", args: { flavor: flavorChoice(flavors, flavor), texts: [first], config: true } }), 1); }}
         >
           Compare with my settings
         </button>{" "}
+        <FlavorSelect flavors={flavors} value={flavor} onChange={setFlavor} id="share-flavor" />{" "}
         <ApplyOnMyPc setup={setup} plan={keep} label="Keep a copy" testId="share-keep" />
       </p>
       {problem ? (

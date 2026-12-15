@@ -5,6 +5,7 @@ import { Explorer } from "@/components/explorer/Explorer";
 import { Panel } from "@/components/ui/Panel";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { LocalCommand } from "@/components/ui/LocalCommand";
+import { getFlavors } from "@/lib/flavors";
 import { getGaps } from "@/lib/explorer";
 import { planSetup } from "@/lib/player";
 
@@ -19,6 +20,7 @@ function bytes(n: number): string {
 export default async function ExplorerPage() {
   const on = (await planSetup()).kind === "on";
   const gaps = on ? await getGaps() : null;
+  const flavors = on ? await getFlavors() : [];
   return (
     <div data-testid="explorer-page">
       <p className="private-note" data-testid="private-note">
@@ -37,7 +39,7 @@ export default async function ExplorerPage() {
         </div>
       ) : (
         <Panel id="tree" title="Look in a folder">
-          <Explorer />
+          <Explorer flavors={flavors} />
         </Panel>
       )}
 

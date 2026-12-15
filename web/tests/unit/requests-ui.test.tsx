@@ -2,7 +2,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { ItemResults } from "@/components/lookupitems/ItemResults";
+import { FlavorSelect } from "@/components/requests/FlavorSelect";
 import { RequestState } from "@/components/requests/RequestState";
+import { flavorChoice, flavorFolders } from "@/lib/flavors";
 import { GAMEDATA_CREDIT, itemSearchView } from "@/lib/gamedata";
 import { pollRequest, requestProblem, shareRequestProblem, type ReadRequest } from "@/lib/requests";
 import { handleQueueRequest } from "@/lib/requestRoutes";
@@ -116,5 +118,37 @@ describe("the arguments cap", () => {
     });
     expect(res.status).toBe(413);
     expect(read).toBe(false);
+  });
+});
+
+describe("the game version choice", () => {
+  const install = { flavors: [{ folder: "_b_" }, { folder: "_a_" }, { folder: "../x" }, { folder: "_a_" }, 7] };
+
+  it("lists the install's folders, valid names once, sorted", () => {
+    expect(flavorFolders(install)).toEqual(["_a_", "_b_"]);
+    expect(flavorFolders({ nope: 1 })).toEqual([]);
+  });
+
+  it("sends a folder only when there is a choice and it is one of them", () => {
+    expect(flavorChoice(["_a_", "_b_"], "_b_")).toBe("_b_");
+    expect(flavorChoice(["_a_", "_b_"], "")).toBeNull();
+    expect(flavorChoice(["_a_", "_b_"], "_c_")).toBeNull();
+    expect(flavorChoice(["_a_"], "_a_")).toBeNull();
+    expect(flavorChoice([], "_a_")).toBeNull();
+  });
+
+  it("shows the selector only with more than one version", () => {
+    const none = () => undefined;
+    expect(renderToStaticMarkup(<FlavorSelect flavors={["_a_"]} value="" onChange={none} />)).toBe("");
+    const html = renderToStaticMarkup(<FlavorSelect flavors={["_a_", "_b_"]} value="" onChange={none} />);
+    expect(html).toContain("Let my PC choose");
+    expect(html).toContain('value="_b_"');
+  });
+
+  it("says a refused request needs a version, in plain words", () => {
+    const html = renderToStaticMarkup(
+      <RequestState progress={{ phase: "done", view: { status: "refused", reason: "invalid" } }} />,
+    );
+    expect(html).toContain("pick the game version");
   });
 });

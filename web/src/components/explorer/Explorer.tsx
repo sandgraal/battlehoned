@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import { RequestState, OptInNote } from "@/components/requests/RequestState";
 import { useReadRequest } from "@/components/requests/useReadRequest";
+import { FlavorSelect } from "@/components/requests/FlavorSelect";
+import { flavorChoice } from "@/lib/flavors";
 import { treeRows } from "@/lib/exploretree";
 import { gamePathProblem } from "@/lib/requests";
 
@@ -11,9 +13,11 @@ import { gamePathProblem } from "@/lib/requests";
  * Ask your PC what is in a folder of the game, or what one path is (M27-24).
  * A request waits for `wowlab sync`; the answer is private text.
  */
-export function Explorer() {
+export function Explorer({ flavors = [] }: { flavors?: readonly string[] }) {
   const { progress, ask, retry } = useReadRequest();
   const [path, setPath] = useState("");
+  const [flavor, setFlavor] = useState("");
+  const chosen = flavorChoice(flavors, flavor);
   const [problem, setProblem] = useState<string | null>(null);
   const clean = path.trim().replace(/\/+$/, "");
 
@@ -22,8 +26,8 @@ export function Explorer() {
     const bad = clean === "" ? null : gamePathProblem(clean);
     if (bad) { setProblem(bad); return; }
     setProblem(null);
-    if (kind === "tree") void ask({ command: "tree", args: { flavor: null, path: clean === "" ? null : clean, explain: true } });
-    else void ask({ command: "explain", args: { flavor: null, path: clean } });
+    if (kind === "tree") void ask({ command: "tree", args: { flavor: chosen, path: clean === "" ? null : clean, explain: true } });
+    else void ask({ command: "explain", args: { flavor: chosen, path: clean } });
   }
 
   const busy = progress.phase === "sending" || progress.phase === "waiting";
@@ -37,6 +41,7 @@ export function Explorer() {
           go("tree");
         }}
       >
+        <FlavorSelect flavors={flavors} value={flavor} onChange={setFlavor} id="explorer-flavor" />{" "}
         <label htmlFor="explorer-path">Path in the game version folder (leave empty for the top)</label>
         <input
           id="explorer-path"

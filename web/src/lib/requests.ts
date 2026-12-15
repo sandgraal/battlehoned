@@ -256,7 +256,8 @@ export const WAITING_WORDS = "Waiting for your PC. Run wowlab sync on your compu
 
 export const REASON_WORDS: Record<RequestReason | "other", string> = {
   not_opted_in: "Your PC has read requests turned off. Run wowlab sync requests on there, then ask again.",
-  invalid: "Your PC did not accept the request.",
+  invalid:
+    "Your PC did not accept the request. If characters of more than one game version are opted in there, it needs to know which: pick the game version and ask again.",
   failed: "The command failed on your PC.",
   too_large: "The answer was too large to send back.",
   withheld: "Your PC held the answer back because it still named an account-level identifier or a path.",
