@@ -652,8 +652,12 @@ def _refused_then_control(
 ) -> None:
     """`remove_dir(rel)` is refused with a `GuardError` naming it, and the
     transaction stays usable: the positive control in the same transaction
-    removes an empty folder and commits. Only the control is journaled."""
-    _empty(flavor, CONTROL)
+    removes an empty folder and commits. Only the control is journaled.
+
+    The caller makes the empty CONTROL folder before it reads the tree it
+    compares against, so the one change a correct gate makes (CONTROL gone)
+    is the one change the caller sees."""
+    assert (flavor.path / CONTROL).is_dir(), "arranged by the caller, before its `before`"
     with guard.transaction(flavor, label=label, store=store.path) as tx:
         with pytest.raises(Exception) as caught:
             tx.remove_dir(rel)
@@ -696,6 +700,7 @@ def test_constructed_a_folder_that_is_not_empty_is_refused_and_nothing_is_delete
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
     assert any((flavor.path / rel).iterdir()), "arranged: the folder holds something"
+    _empty(flavor, CONTROL)
     before = content(world)
 
     _refused_then_control(guard, flavor, store, rel, "not empty")
@@ -712,6 +717,7 @@ def test_constructed_a_folder_holding_a_link_is_refused_and_the_link_stays(
     rel = "Interface/AddOns/Holder"
     _empty(flavor, rel)
     symlink_or_skip(flavor.path / rel / "out", world / "outside", is_dir=True)
+    _empty(flavor, CONTROL)
     before = content(world)
 
     _refused_then_control(guard, flavor, store, rel, "holds a link")
@@ -724,9 +730,11 @@ def test_constructed_a_folder_holding_a_link_is_refused_and_the_link_stays(
 def test_constructed_a_file_is_not_a_folder_and_is_not_removed(
     guard: Any, world: Path, flavor: Flavor, store: SnapshotStore, idle: None
 ) -> None:
+    _empty(flavor, CONTROL)
     before = content(world)
     _refused_then_control(guard, flavor, store, G.TOC, "a file")
     assert _changed(before, content(world)) == {flavor_key(CONTROL)}
+    assert (flavor.path / G.TOC).read_bytes() == G.ALLOWLISTED_FILES[G.TOC]
 
 
 @pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
@@ -736,12 +744,16 @@ def test_constructed_a_folder_that_is_not_there_is_refused_and_undo_never_create
     """Coordinator ruling on the M25-62T review: a missing path is a
     `GuardError`, never journaled, so undo has nothing to put there."""
     missing = "Interface/AddOns/NeverThere"
+    _empty(flavor, CONTROL)
+    before = content(world)
     _refused_then_control(guard, flavor, store, missing, "missing")
     assert not os.path.lexists(flavor.path / missing)
+    assert _changed(before, content(world)) == {flavor_key(CONTROL)}
 
     guard.undo(store=store.path)
     assert (flavor.path / CONTROL).is_dir(), "undo puts back the folder it did remove"
     assert not os.path.lexists(flavor.path / missing), "and never creates the missing one"
+    assert content(world) == before, "and nothing else"
 
 
 @pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
