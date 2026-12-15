@@ -41,13 +41,20 @@ test("live: a pushed match shows as provisional, then as final", async ({ page }
   );
   await page.clock.install();
   await page.goto("/live");
-  await page.clock.runFor(16_000);
-  await expect(page.getByTestId("live-match")).toContainText("Arathi Basin");
+  // The poll's timer is set once the page has hydrated, which may be after a
+  // first advance of the clock; and each next timer only after the previous
+  // answer is read. So the clock is advanced until the page shows the answer.
+  await expect(async () => {
+    await page.clock.runFor(16_000);
+    await expect(page.getByTestId("live-match")).toContainText("Arathi Basin", { timeout: 1_000 });
+  }).toPass();
   await expect(page.getByTestId("live-match")).toHaveAttribute("data-status", "provisional");
   await expect(page.getByTestId("empty-report")).toContainText("Not synced yet");
   status = "final";
-  await page.clock.runFor(16_000);
-  await expect(page.getByTestId("live-match")).toHaveAttribute("data-status", "final");
+  await expect(async () => {
+    await page.clock.runFor(16_000);
+    await expect(page.getByTestId("live-match")).toHaveAttribute("data-status", "final", { timeout: 1_000 });
+  }).toPass();
   await expect(page.getByTestId("live-provisional")).toHaveCount(0);
 });
 
@@ -55,7 +62,9 @@ test("live: a failed check says so and keeps what it had", async ({ page }) => {
   await page.route("**/live/feed", (route) => route.fulfill({ status: 502, json: { error: "unavailable" } }));
   await page.clock.install();
   await page.goto("/live");
-  await page.clock.runFor(16_000);
-  await expect(page.getByTestId("live-state")).toHaveAttribute("data-state", "reconnecting");
+  await expect(async () => {
+    await page.clock.runFor(16_000);
+    await expect(page.getByTestId("live-state")).toHaveAttribute("data-state", "reconnecting", { timeout: 1_000 });
+  }).toPass();
   await expect(page.getByTestId("live-match")).toBeVisible();
 });
