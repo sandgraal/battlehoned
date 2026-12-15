@@ -16,6 +16,15 @@ import {
 
 const FIELD = { display: "block", width: "100%", maxWidth: "44rem", margin: "4px 0 8px", font: "inherit" } as const;
 
+/** A note's lines as one, blank lines dropped. */
+export function oneLine(text: string): string {
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join(" ");
+}
+
 /** Write the note: the command (and, later, Apply on my PC) follows what is typed. */
 export function SaveNote({ target, draft, setup }: { target: Target; draft: string; setup: PlanSetup }) {
   const [text, setText] = useState(draft);
@@ -33,6 +42,23 @@ export function SaveNote({ target, draft, setup }: { target: Target; draft: stri
           }}
         />
       </label>
+      {text.includes("\n") ? (
+        <div data-testid="note-lines">
+          <p className="small">
+            This note has line breaks. wowlab keeps them, but a command with line breaks is not offered to copy. Join
+            the lines here, or type the command in your terminal yourself, with the note in quotes.
+          </p>
+          <button
+            type="button"
+            className="button button-ghost"
+            onClick={() => {
+              setText(oneLine(text));
+            }}
+          >
+            Join into one line
+          </button>
+        </div>
+      ) : null}
       {text.trim() ? (
         // Keyed by the text: a changed note is a new plan, not the one already queued.
         <PlanAction

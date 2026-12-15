@@ -7,6 +7,7 @@ import { formatDate } from "@/lib/format";
 
 const WORDS: Record<CompareRow["result"], string> = {
   same: "Same",
+  "name-differs": "Same item, name differs",
   different: "Different",
   "synced-only": "Only in your sync",
   "blizzard-only": "Only on Blizzard",
@@ -20,7 +21,8 @@ export function CompareTable({ result }: { result: CompareResult }) {
       </p>
     );
   }
-  const differ = result.rows.filter((r) => r.result !== "same").length;
+  const differ = result.rows.filter((r) => r.result !== "same" && r.result !== "name-differs").length;
+  const renamed = result.rows.filter((r) => r.result === "name-differs").length;
   return (
     <div data-testid="compare-result">
       <p className="small muted">
@@ -30,8 +32,14 @@ export function CompareTable({ result }: { result: CompareResult }) {
         <time dateTime={result.syncedAt}>{formatDate(result.syncedAt)}</time>.
       </p>
       <p data-testid="compare-summary">
-        {differ === 0 ? "Every slot matches." : `${differ} of ${result.rows.length} slots differ.`}
+        {differ === 0 ? "Every slot holds the same item." : `${differ} of ${result.rows.length} slots differ.`}
       </p>
+      {renamed > 0 ? (
+        <p className="small muted" data-testid="compare-renamed">
+          Where the same item has another name, Blizzard gave nothing to tell a random suffix from a game in another
+          language.
+        </p>
+      ) : null}
       <div style={{ overflowX: "auto" }}>
         <table className="table">
           <thead>

@@ -8,7 +8,15 @@ import token from "../../fixtures/blizzard/token.json";
 import l30 from "../../fixtures/character/level-30/char-gear.json";
 import l13 from "../../fixtures/reports/char-gear.json";
 import { CompareTable } from "@/components/character/slots/BnetCompare";
-import { CACHE_MAX_MS, CACHE_TTL_MS, LookupCache, lookupView, resetToken, type Fetch } from "@/lib/blizzard";
+import {
+  CACHE_MAX_MS,
+  CACHE_TTL_MS,
+  LookupCache,
+  lookupView,
+  resetToken,
+  type Fetch,
+  type LookupItem,
+} from "@/lib/blizzard";
 import { compareGear, compareWithBlizzard, type CompareDeps } from "@/lib/compare";
 import { RateLimiter } from "@/lib/ratelimit";
 
@@ -53,21 +61,43 @@ beforeEach(() => {
 
 describe("compareGear against the Blizzard fixture", () => {
   it("matches the level 30 save's five returned slots", () => {
-    const got = results(compareGear(l30.body, ITEMS, "us"));
+    const got = results(compareGear(l30.body, ITEMS));
     for (const slot of ["HEAD", "SHIRT", "CHEST", "FEET", "RANGED"]) expect(got.get(slot), slot).toBe("same");
     expect(got.get("NECK")).toBe("synced-only");
     expect(got.has("OFF_HAND")).toBe(false);
   });
 
   it("finds the chest the level 13 save wears differently", () => {
-    expect(results(compareGear(l13.body, ITEMS, "us")).get("CHEST")).toBe("different");
+    expect(results(compareGear(l13.body, ITEMS)).get("CHEST")).toBe("different");
   });
 
-  it("tells a random suffix apart by name, only where names are English", () => {
-    const gear = { slots: [{ slot: 1, item_id: 10289, name: "Durable Hat of Frost Wrath" }] };
-    expect(results(compareGear(gear, ITEMS, "us")).get("HEAD")).toBe("different");
-    expect(results(compareGear(gear, ITEMS, "kr")).get("HEAD")).toBe("same");
-    expect(results(compareGear({}, ITEMS, "us")).get("HEAD")).toBe("blizzard-only");
+  // Constructed (labelled): no capture of a German client, and no Blizzard answer with a bonus list, exists.
+  const german = { slot: 1, item_id: 10289, name: "Haltbarer Hut des Schattenzorns", bonus_ids: [12761] };
+  const head = (mine: object, theirs: Partial<LookupItem> = {}) =>
+    results(compareGear({ slots: [mine] }, ITEMS.map((i) => ({ ...i, ...theirs })))).get("HEAD");
+
+  it("never calls a German client's item different for its name", () => {
+    expect(head(german, { bonusIds: [12761] })).toBe("same");
+    expect(head({ ...german, bonus_ids: [] })).toBe("same");
+    // Blizzard says nothing of the suffix: said so, not "different".
+    expect(head(german)).toBe("name-differs");
+  });
+
+  it("tells two random suffixes apart by their bonus ids", () => {
+    expect(head(german, { bonusIds: [12755] })).toBe("different");
+    expect(head(german, { bonusIds: [12761, 1] })).toBe("same");
+    expect(results(compareGear({}, ITEMS)).get("HEAD")).toBe("blizzard-only");
+  });
+
+  it("says why a name differs, without counting the slot as different", () => {
+    const rows = compareGear({ slots: [german] }, ITEMS.filter((i) => i.slot === "HEAD"));
+    const html = renderToStaticMarkup(
+      <CompareTable
+        result={{ status: "ok", rows, name: "A B", fetchedAt: NOW.toISOString(), cached: false, syncedAt: NOW.toISOString() }}
+      />,
+    );
+    expect(html).toContain("Every slot holds the same item.");
+    expect(html).toContain("Same item, name differs");
   });
 });
 

@@ -9,7 +9,7 @@
  */
 
 import { lookupCharacter, parseLookup, OUTCOME_WORDS, type LookupDeps, type LookupItem } from "./blizzard";
-import { num, recs, str } from "./character";
+import { arr, num, recs, str } from "./character";
 import { lookupLimiter, type RateLimiter } from "./ratelimit";
 import { getCharacterReports, type StoreDeps } from "./reportstore";
 import { visible } from "./safetext";
@@ -37,24 +37,39 @@ const SLOTS = [
   ["TABARD", "Tabard"],
 ] as const;
 
-/** Regions whose replies name items in English, as an English client's record does. */
-const ENGLISH = new Set(["us", "eu"]);
-
 export interface CompareRow {
   slot: string;
   slotName: string;
   /** The item's name in each, or null when that side has nothing in the slot. */
   synced: string | null;
   blizzard: string | null;
-  result: "same" | "different" | "synced-only" | "blizzard-only";
+  /** `name-differs`: the same item id under another name, with nothing to tell a suffix from a translation. */
+  result: "same" | "name-differs" | "different" | "synced-only" | "blizzard-only";
 }
 
 /**
- * Slot by slot: the same item id is the same item (a random suffix shows in
- * the name, so English names must match too). Slots empty on both sides are
- * left out. Item levels are not compared: Forever's replies carry none.
+ * One item worn on both sides. The id decides which item it is. A random
+ * suffix is a bonus id, so the bonus lists tell two suffixes apart in any
+ * language. Names alone never make a difference: the client's language is not
+ * in the report, and a German record names the same item in German.
  */
-export function compareGear(gear: unknown, items: LookupItem[], region: string): CompareRow[] {
+function sameSlot(mine: Record<string, unknown>, theirs: LookupItem): CompareRow["result"] {
+  if (num(mine.item_id) !== theirs.itemId) return "different";
+  const bonus = arr(mine.bonus_ids);
+  const given = theirs.bonusIds;
+  if (bonus.length > 0 && given !== null && given.length > 0) {
+    return bonus.every((id) => (given as unknown[]).includes(id)) ? "same" : "different";
+  }
+  const suffixed = bonus.length > 0 || num(mine.suffix_id) !== null || (given?.length ?? 0) > 0;
+  const renamed = str(mine.name) !== null && theirs.name !== null && visible(str(mine.name) ?? "") !== theirs.name;
+  return suffixed && renamed ? "name-differs" : "same";
+}
+
+/**
+ * Slot by slot. Slots empty on both sides are left out. Item levels are not
+ * compared: Forever's replies carry none.
+ */
+export function compareGear(gear: unknown, items: LookupItem[]): CompareRow[] {
   const mine = recs((gear as { slots?: unknown } | null)?.slots);
   const rows: CompareRow[] = [];
   SLOTS.forEach(([type, slotName], i) => {
@@ -63,13 +78,7 @@ export function compareGear(gear: unknown, items: LookupItem[], region: string):
     if (!a && !b) return;
     const aName = a ? visible(str(a.name) || `Item ${num(a.item_id) ?? "?"}`) : null;
     const bName = b ? (b.name ?? `Item ${b.itemId ?? "?"}`) : null;
-    let result: CompareRow["result"];
-    if (!a) result = "blizzard-only";
-    else if (!b) result = "synced-only";
-    else {
-      const named = ENGLISH.has(region) && str(a.name) && b.name;
-      result = num(a.item_id) === b.itemId && (!named || aName === bName) ? "same" : "different";
-    }
+    const result = !a ? "blizzard-only" : !b ? "synced-only" : sameSlot(a, b);
     rows.push({ slot: type, slotName, synced: aName, blizzard: bName, result });
   });
   return rows;
@@ -117,7 +126,7 @@ export async function compareWithBlizzard(
   if (found.view.items === null) return fail("Blizzard returned no equipment for this character, so nothing is compared.");
   return {
     status: "ok",
-    rows: compareGear(gear, found.view.items, parsed.query.region),
+    rows: compareGear(gear, found.view.items),
     name: found.view.name,
     fetchedAt: found.view.fetchedAt,
     cached: found.cached,

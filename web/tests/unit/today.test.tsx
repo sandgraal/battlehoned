@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import hostileGear from "../../fixtures/character/hostile/char-gear.json";
 import gearRow from "../../fixtures/character/level-30/char-gear.json";
 import { TodaySlot } from "@/components/character/slots/Today";
+import { oneLine, SaveNote } from "@/components/character/slots/TodayActions";
 import { isLivePlanKind } from "@/lib/plans";
 import {
   isKeptBody,
@@ -95,6 +96,16 @@ describe("commands and plan bodies", () => {
   it("is not live until M27-10 adds the kinds, so only the command shows", () => {
     expect(isLivePlanKind("note")).toBe(false);
     expect(isLivePlanKind("link")).toBe(false);
+  });
+});
+
+describe("a multi-line note", () => {
+  it("says it cannot be copied and offers one line", () => {
+    const html = renderToStaticMarkup(<SaveNote target={T} draft={"Boots\nthen wrists"} setup={{ kind: "off" }} />);
+    expect(html).toContain("This note has line breaks");
+    expect(html).toContain("Join into one line");
+    expect(html).toContain('data-refused="true"');
+    expect(oneLine("Boots\n\n then wrists ")).toBe("Boots then wrists");
   });
 });
 

@@ -19,6 +19,12 @@ test("the note, its commands and the kept panel", async ({ page }) => {
 
   await panel.getByLabel("Your note for this character").fill("Buy boots");
   await expect(panel.getByTestId("save-note").getByTestId("local-command-text")).toContainText("-- 'Buy boots'");
+  await panel.getByLabel("Your note for this character").fill("Buy boots\nthen wrists");
+  await expect(panel.getByTestId("note-lines")).toBeVisible();
+  await panel.getByRole("button", { name: "Join into one line" }).click();
+  await expect(panel.getByTestId("save-note").getByTestId("local-command-text")).toContainText(
+    "-- 'Buy boots then wrists'",
+  );
   await panel.getByLabel(/An address to keep/).fill("https://example.invalid/p");
   await expect(panel.getByTestId("save-link").getByTestId("local-command-text")).toContainText("wowlab char link set");
 
