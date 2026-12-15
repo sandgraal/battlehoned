@@ -1162,6 +1162,15 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - Nothing is sent without the `reports` scope.
 - `wowlab`'s network disclosure says all of this before the player opts in.
 
+**Amendment (2026-12-14, owner decision in session: asked how much of the Python app the website should get, the owner chose "Everything, 3D too"; the question said that choice approves amending this ADR; Accepted 2026-12-14; the status edit was made by the conductor on the owner's explicit instruction):** decision 12 and the parity amendment are widened.
+- **The dropped areas come back to the site:** the 3D viewer, looks, art, market, the talent planner, simc, sv merge and names. The rule that no other web feature is built until the go/no-go test passes is lifted for web features. The test still decides the companion and the announcement.
+- **3D** works only on files the player opens in their own browser (the output of `wowlab char model`). They are never uploaded, stored or sent.
+- **Art:** the repository and the site may carry the owner's three self-added pictures (owner decision, the same session). A player's own uploads are private to them. No game-extracted art and no SteamGridDB art is ever stored or served by the site.
+- **simc** and any other tool that runs a program stay on the player's PC.
+- **Schema:** the Supabase schema may change for this, each migration after code review and `security-reviewer`.
+- **Unchanged:** the site never writes to a player's machine and never reads an install; parsers stay in Python; synced pages are private to their player; decision 7's rules for public pages.
+- **Not decided:** syncing the crew book (M27-27), and read requests the player's computer answers without a local confirmation (M27-23).
+
 ---
 
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`

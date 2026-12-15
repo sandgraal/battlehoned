@@ -5982,3 +5982,368 @@ Each panel says when its report was synced. Built on fixture reports produced by
 - a PR touching only one active area runs the core plus that area, with the wall time in the report against M26-32's figure;
 - a push to `main` runs everything (link the run);
 - reviewed by `security-reviewer`.
+
+## [ ] M26-35 — A login code button on `/me`
+**Size:** S · **Depends on:** M26-09
+
+**What:** a signed-in player makes the one-time code `wowlab sync login` asks for, and sees the commands that claim their characters, including the combat-log step (Forever's lab-addon record holds no realm).
+
+**Acceptance:** route and render tests; reviewed also by `security-reviewer`.
+
+## [ ] M26-36 — Real Battle.net sign-in captures
+**Size:** S · **Depends on:** M26-09 · **Sources:** M26-09 code review and bot review
+
+**What:** record real `/userinfo` and `/profile/user/wow` replies through `scripts/lab_capture.py` with provenance rows, and replay them in the web tests (L8). The M26-09 tests use constructed replies. Confirm what Blizzard answers for a region with no account.
+
+**Acceptance:** the captures, their provenance rows and the replay tests.
+
+## [ ] M26-37 — Claim a character through the companion
+**Size:** S · **Depends on:** M26-09, M26-30 · **Sources:** M26-09 code review
+
+**What:** ADR-0050 decision 5: when Blizzard's list lacks a character, the player claims it through the companion, whose install holds it.
+
+**Acceptance:** a claim test; reviewed also by `security-reviewer`.
+
+## [ ] M26-38 — Sync a Forever character with no realm in its record
+**Size:** S · **Depends on:** M26-35 · **Sources:** M26-35 code review
+
+**What:** `wowlab sync` sends no snapshot until a combat log names the character, because the record holds no realm. Send it without one.
+
+**Acceptance:** a test on the real Forever record with no combat log.
+
+## [ ] M26-39 — Remove a device on the site
+**Size:** XS · **Depends on:** M26-28 · **Sources:** M26-28 implementer report
+
+**What:** a player at the 10-device limit has no way to remove one; `wowlab sync logout` does not free a slot.
+
+**Acceptance:** a revoke control under RLS, with a test.
+
+---
+
+# Milestone M27 — The site does everything `wowlab ui` and the CLI do
+
+Opened 2026-12-14 on the owner's decision (ADR-0050's amendment of that
+date). Sources: the port plan of the same night.
+
+**Order:** M27-02 waits for M26-09 and M26-35 (they share files). The Python
+tickets (M27-03, 10, 18, 23, 27) edit the same sync files and run one after
+another. A ticket with a migration test under `tests/web/` runs the full
+suite in CI.
+
+**Waiting on the owner:** M27-27 and M27-28 (the crew book stays off the site
+until the owner says otherwise). M27-23's read requests are built off by
+default and are not merged until the owner has said yes to them.
+
+## [ ] M27-01 — ADR-0050 amendment: full parity, the dropped areas back, no hold
+**Size:** XS · **Depends on:** — · **Python:** no (docs only, fast CI)
+- **What:** append the amendment text below under ADR-0050 in `docs/DECISIONS.md`, Status Proposed until you accept it, and update `docs/ROADMAP.md` §3B.
+- **Owns:** `docs/DECISIONS.md`, `docs/ROADMAP.md`.
+- **Acceptance:** the amendment is dated 2026-12-14 and quotes your session decision; ADR-0050 decisions 7, 8 and 9 are not changed.
+
+## [ ] M27-02 — The site's shell: nav, theme, report loader, slots, CSP, dependencies
+**Size:** M · **Depends on:** M26-09 and M26-35 merged · **Python:** no
+- **Owner (2026-12-14):** port the app's look (`page.css` tokens, type, panels) and commit the owner's three self-added pictures (art cache source `player`, the dragon castle among them) under `web/public/art/`, the only art the repository may carry.
+- **What:**
+  - A nav that matches the UI's sections (Characters, Keybinds, Addons, Backups, Live, Advanced) and changes when signed in, plus a character switcher.
+  - Theme tokens.
+  - `reportstore.ts`: one generic loader, `getCharacterReports(id, kinds)` and `getPlayerReports(kinds)`, for demo and Supabase. It does the shape check that `reports.ts` does today and returns `{report, synced_at, unreadable}`. The three existing loaders keep working and move onto it later; it does not rewrite them.
+  - `gamenames.ts`: a static list of class, race and spec tokens with names, and a helper that builds Blizzard render-host icon URLs.
+  - UI pieces:
+    - `Panel`;
+    - `EmptyReport` ("not synced yet", with the local command to run);
+    - `SyncedAt`, a freshness label;
+    - `LocalCommand`, a copy box that reuses ShellSwitch;
+    - `PlanAction`, which wraps `ApplyOnMyPc` and falls back to `LocalCommand` when the plan kind is not live yet.
+  - CSP additions: `blob:` for img and connect (3D), and the Supabase storage host for img.
+  - Dependencies: `three` and one small TOML parser, each with its line in the PR body (ADR-0051).
+  - `plans.ts` becomes a registry keyed by kind. It reads `generated/plans.ts` once M27-10 provides it, and the three current kinds keep working until then.
+  - Slot files with stub exports: `components/character/slots/{Art,Today,Model3d,Sims,Assistant,Bnet}.tsx` and `components/keybinds/slots/CopyFrom.tsx`.
+  - Placeholder routes: `/characters`, `/c/[id]/opponents`, `/c/[id]/model`, `/c/[id]/talents`, `/c/[id]/looks`, `/live`, `/sync`, `/commands`, `/explorer`, `/lookup/items`, `/addons/share`, `/addons/merge`, `/crew`.
+- **Reads:** nothing new.
+- **Owns:** the shared files listed above, plus `web/tests/e2e/shell.spec.ts`.
+- **Acceptance:**
+  - every nav link resolves;
+  - each placeholder names its local command;
+  - a Vitest covers `reportstore` in demo mode and with a mocked client, for a missing, an unreadable and a good report;
+  - the CSP test is updated;
+  - lint, typecheck and unit tests are green.
+
+## [ ] M27-03 — Python: the remaining report kinds, plus the CLI schema
+**Size:** L · **Depends on:** — (rebase onto M25-62 before regenerating `reports.ts`) · **Python:** yes, full CI
+- **What:**
+  - Add these synced kinds to `ReportKind` and `REPORT_MODELS`, the report collection in `wowlab sync`, and a migration that widens `reports.kind`'s check:
+    - `char kept`, `char sim-export`, `char advise`, `live recap`, `mcp log`, `snap verify`, `profile list`, `filemap gaps`, `install show`;
+    - `log practice`: the latest log's segments, cut to fit under 512 KiB, and the report says what was cut;
+    - two new argument-free reads, `talents list --json` (saved talent plans) and `looks list --json` (saved looks with their choices).
+  - Make `wowlab sync` send the report of the player's own last `addons updates` run. It is kept locally and never re-run by sync (ADR-0043).
+  - Add a demo fixture for each new kind through `gen_report_fixtures.py`.
+  - Extend `gen_command_reference.py` to write `web/src/generated/cli.json`: every command, its options, and its "Command line only" reason.
+- **Owns:**
+  - `syncpacket.py` and the report-collection part of `sync.py` and `cli/_cmd_sync.py`;
+  - the new read commands in `_cmd_talents.py` and `_cmd_looks.py`;
+  - `scripts/gen_sync_schema.py`, `scripts/gen_report_fixtures.py`, `scripts/gen_command_reference.py`;
+  - `web/src/generated/reports.ts` and `cli.json`, the new fixtures;
+  - `web/supabase/migrations/20261215100000_report_kinds.sql` and `tests/web/test_report_kinds_m27.py`.
+- **Acceptance:**
+  - each new kind round-trips (model → packet → `sync_reports`);
+  - sync's no-network test covers every new kind;
+  - `log practice` stays under the cap on a long fixture;
+  - `--check` passes on every generator;
+  - `security-reviewer` reviews the new kinds' contents (opponent names appear only in `char pvp` and `live recap`, and no paths).
+
+## [ ] M27-04 — My characters: the roster home
+**Size:** M · **Depends on:** M27-02 · **Python:** no
+- **What:** `/characters` shows a card for each synced character. Each card has:
+  - class, race and spec icons from Blizzard's render host;
+  - level, item level and gains since the last sync;
+  - a freshness label;
+  - the "install the lab-addon" action as a `PlanAction`, live after M27-18.
+  It is the signed-in home in the nav.
+- **Reads:** the `characters` table, `char show`, `char gear`, `char history`. If a card field exists only in `char list --summary`, M27-03 adds that kind; check this at the start of the ticket.
+- **Owns:** `app/characters/**`, `components/roster/**`, `lib/roster.ts`, `tests/e2e/roster.spec.ts`.
+- **Acceptance:** works in demo and with mocked RLS rows; a signed-out visitor sees no other player's characters; the card's gains match `char history`.
+
+## [ ] M27-05 — The schema for player art
+**Size:** S · **Depends on:** — · **Python:** no Python code, but the migration test is under `tests/` → full CI
+- **What:**
+  - A private storage bucket `player-art` with paths `<player_id>/<uuid>`, at most 3 MB each, PNG, JPEG or WebP only.
+  - A table `art_pins (player_id, character_id null, faction null, slot, object_path, level)` with select, insert and delete for the owner only.
+  - Cascade on player and on character, and inclusion in de-link deletion (decision 8).
+- **Owns:** `web/supabase/migrations/20261215110000_player_art.sql`, `tests/web/test_player_art_migration.py`.
+- **Acceptance:**
+  - RLS tests: another player cannot list, read or sign URLs for your art; anon gets nothing;
+  - deleting the account removes the objects;
+  - reviewed by `security-reviewer`.
+
+## [ ] M27-06 — Your own art on the site
+**Size:** M · **Depends on:** M27-02, M27-05 · **Python:** no
+- **What:**
+  - Upload your own picture.
+  - The server re-encodes it with `sharp` and strips EXIF and GPS data.
+  - Pin it to a character or a faction, unpin it, and set the art level.
+  - The banner uses your pinned picture and otherwise the class colour.
+  - Pictures are served only as short-lived signed URLs to their owner.
+  - There is no SteamGridDB, no picker of outside art, and nothing from the game. The local `art choices`/`fill` stay local.
+  - The owner's three pictures already ship with the site (M27-02); this ticket is for other pictures and other players.
+- **Owns:** `components/character/slots/Art.tsx`, `components/art/**`, `app/api/art/**`, `lib/art.ts`, `tests/unit/art*.test.ts`.
+- **Acceptance:**
+  - a test with a GPS-tagged JPEG fixture shows the GPS data is gone;
+  - non-images and files over the size cap are refused;
+  - no art appears on a public share card or the `/r/` route;
+  - `security-reviewer` reviews the upload route.
+
+## [ ] M27-07 — The opponent book (private)
+**Size:** M · **Depends on:** M27-02 · **Python:** no
+- **What:** `/c/[id]/opponents` lists each opponent with your record against them, by class and by battleground, and the last time you met. It comes from `char pvp` plus synced matches and `match_opponents`. Ratings and notes stay local (ADR-0036).
+- **Owns:** `app/c/[id]/opponents/**`, `components/opponents/**`, `lib/opponents.ts`.
+- **Acceptance:**
+  - a test asserts no opponent name reaches any public route, the OG image or `/api`;
+  - the page is signed-in-only under RLS;
+  - the totals match `char pvp` on the fixture.
+
+## [ ] M27-08 — The 3D viewer, from files you open in your browser
+**Size:** M · **Depends on:** M27-02 · **Python:** no
+- **What:**
+  - `/c/[id]/model`: the player picks the `.glb` and its PNGs that `wowlab char model` wrote. A file input with a folder pick is the way in.
+  - three.js renders it from blob URLs, mapping the texture names through a LoadingManager.
+  - Nothing is uploaded, stored or sent.
+  - The page shows the local command that makes the model.
+- **Owns:** `app/c/[id]/model/**`, `components/model3d/**`, `components/character/slots/Model3d.tsx`.
+- **Acceptance:**
+  - a Playwright test loads a constructed glTF fixture (no game data) and checks that no network request is made after the pick;
+  - the page has no fetch or upload code path, and a review checks this;
+  - a failed load shows why.
+
+## [ ] M27-09 — Character Today: note, links, kept characters, Blizzard compare
+**Size:** M · **Depends on:** M27-02; the actions go live with M27-10; `char kept` with M27-03 · **Python:** no
+- **What:**
+  - Show the note and saved links from `char gear` (`today`, `saved_links`). Save and forget are `PlanAction`s.
+  - Show a character that is kept only in a backup.
+  - "Fetch from Blizzard" uses the existing server Blizzard client. "Compare gear" compares synced `char gear` against a lookup, on the web only.
+- **Owns:** `components/character/slots/{Today,Bnet}.tsx`, `lib/today.ts`, `lib/compare.ts`.
+- **Acceptance:**
+  - before M27-10, the actions fall back to the local command;
+  - the compare test uses the recorded fixture;
+  - Blizzard data shows when it was fetched and is cached for at most 30 days.
+
+## [ ] M27-10 — Python: plan kinds that write only wowlab's data folder
+**Size:** L · **Depends on:** M27-03 (same sync files) · **Python:** yes, full CI
+- **What:**
+  - Add plan kinds `note`, `link`, `practice_save`, `practice_goal`, `talents_save`, `looks_save`, `profile_save`, `snap_create`, `market_sync`, `share_save`. Each is applied by `wowlab sync apply` through that command's existing path, after confirmation on the player's machine.
+  - A migration replaces `_valid_plan` and widens the kind check.
+  - `gen_sync_schema.py` also writes `web/src/generated/plans.ts` from the syncplan models.
+- **Owns:** `syncplan.py`, the apply part of `cli/_cmd_sync.py`, `20261215120000_plan_kinds_data.sql`, `tests/web/test_plan_kinds_data.py`, `web/src/generated/plans.ts`.
+- **Acceptance:**
+  - each kind is refused when malformed, both in SQL and in Python;
+  - each kind applies only after confirmation;
+  - `--check` passes;
+  - reviewed by `security-reviewer`.
+
+## [ ] M27-11 — Live
+**Size:** S · **Depends on:** M27-02, M27-03 · **Python:** no
+- **What:** `/live` shows the latest match from `live recap` and synced matches (the existing realtime), plus what you cast in that match from `log practice`.
+- **Owns:** `app/live/**`, `components/live/**`.
+- **Acceptance:** demo and mocked realtime; a provisional match is marked as provisional.
+
+## [ ] M27-12 — Practice: segments, compare, keep, goals
+**Size:** M · **Depends on:** M27-02, M27-03; the actions with M27-10 · **Python:** no
+- **What:** list the segments, compare two of them, keep one for trends (plan), and set or remove a goal (plan). This fills the existing practice page.
+- **Owns:** `app/c/[id]/practice/**`, `components/practice/**`, `lib/practice*.ts`. Start after M26-09 merges, because it touches `practice/page.tsx`.
+- **Acceptance:** the segment compare matches the fixture; the plan bodies validate against `generated/plans.ts`.
+
+## [ ] M27-13 — Sims and the assistant
+**Size:** S · **Depends on:** M27-02, M27-03 · **Python:** no
+- **What:**
+  - Copy for WoWSims and Open in WoWSims, from `char sim-export`. The simc profile copy already exists. No sim runs on the site.
+  - Ask an assistant: copy the `char advise` packet.
+  - Drop a proposal file: it is parsed with the generic TOML parser, checked with `proposal.ts`'s existing checker, and queued as a `proposal` plan. The local `char proposal` checks it again on apply.
+- **Owns:** `components/character/slots/{Sims,Assistant}.tsx`, `lib/assistant.ts`.
+- **Acceptance:** a bad proposal shows each problem; a good one queues; there is no file-path input.
+
+## [ ] M27-14 — Keybinds: copy the keys of another character
+**Size:** S · **Depends on:** M27-02 · **Python:** no
+- **What:** pick a source character, diff its `char binds` against this character's, and send the result to the existing workbench changes as a proposal plan.
+- **Owns:** `components/keybinds/slots/CopyFrom.tsx`, `lib/copybinds.ts`.
+- **Acceptance:** the diff matches a fixture pair; it never copies a macro body without showing it.
+
+## [ ] M27-15 — Sync and setup page
+**Size:** S · **Depends on:** M27-02, M26-35; `mcp log` with M27-03 · **Python:** no
+- **What:**
+  - `/sync` shows the sync log (the `sync_log` table), your devices with revoke (using M26-35's account pieces, imported but not edited), the `doctor` report, and the `mcp log`.
+  - Scopes and pause are shown as local commands, because they are set on the PC.
+- **Owns:** `app/sync/**`, `components/sync/**`.
+- **Acceptance:** RLS-only reads; no device token is ever shown.
+
+## [ ] M27-16 — Economy parity
+**Size:** S · **Depends on:** M27-02; the sync button with M27-10 · **Python:** no
+- **What:** an item's history, sudden moves with their chart, and "Sync from Auctionator" as a `market_sync` plan.
+- **Owns:** `app/economy/**`, `components/economy/**`. Start after M26-09 merges, because it touches `economy/page.tsx`.
+- **Acceptance:** the charts use `market history` fixtures.
+
+## [ ] M27-17 — Talent planner
+**Size:** L · **Depends on:** M27-02, M27-03 (`talents list`), M27-10 (`talents_save`) · **Python:** no
+- **What:**
+  - `/c/[id]/talents`: the character's tree from `talents char`'s `tree`, with saved plans from `talents list` laid over it.
+  - Edit ranks, compare two plans, and save as a plan.
+  - The site never encodes or decodes talent strings. That stays in Python, and decoding a string is a read request (M27-26) or the local command.
+  - The web checks only the limits the tree data itself states; the local `talents save` checks the rest.
+- **Owns:** `app/c/[id]/talents/**`, `components/talents/**` (new; the existing `character/Talents.tsx` is left as is), `lib/talentplan.ts`.
+- **Acceptance:** a fixture tree renders; an edited plan round-trips into a valid `talents_save` body.
+
+## [ ] M27-18 — Python: plan kinds that change the install
+**Size:** L · **Depends on:** M27-10 · **Python:** yes, full CI, security review required
+- **What:**
+  - Add plan kinds:
+    - `addons_pin` and `addons_update`/`addons_install`, which ask GitHub only on the player's machine, at apply time, after confirmation;
+    - `sv_remove_orphans`, `cvar_set`, `snap_restore`, `undo`, `addon_lab` (install or remove the lab-addon), `sv_merge`.
+  - Each goes through `guard`, with a snapshot first, the game closed, and confirmation.
+- **Owns:** `syncplan.py`, the apply part of `_cmd_sync.py`, `20261215130000_plan_kinds_install.sql`, `tests/web/test_plan_kinds_install.py`, `generated/plans.ts`.
+- **Acceptance:**
+  - L2 graders for each kind;
+  - a plan naming a path outside the install, or an unknown addon, is refused at both ends;
+  - `sv_merge` keys are bounded;
+  - `security-reviewer` signs off.
+
+## [ ] M27-19 — Addons actions, and the sv merge form
+**Size:** M · **Depends on:** M27-02, M27-18; `addons updates` with M27-03 · **Python:** no
+- **What:**
+  - Each issue's Remove and Remove all, Load out of date, Update…, Update all…, Pin and Unpin, Save a copy, and Restore… are all `PlanAction`s.
+  - `/addons/merge` is an expert form that builds an `sv_merge` plan and shows the whole change before queuing it.
+- **Owns:** `components/addons/**`, `app/addons/merge/**`. Start after M26-09 merges, because it touches `addons/page.tsx`.
+- **Acceptance:** each action's plan body validates; before M27-18 it falls back to the local command.
+
+## [ ] M27-20 — Backups actions
+**Size:** M · **Depends on:** M27-02, M27-03, M27-10, M27-18 · **Python:** no
+- **What:** Take a backup now, Restore… (pick a snapshot and its paths), Undo the last change, verify status, and the list of profiles.
+- **Owns:** `app/backups/**`, `components/backups/**`.
+- **Acceptance:** the restore form never offers paths that are not in the snapshot listing; snap rm, export and import are shown as command-line only.
+
+## [ ] M27-21 — Looks
+**Size:** M · **Depends on:** M27-02, M27-03, M27-10; the preview needs M27-08 · **Python:** no
+- **What:** list and compare saved looks (`looks list`), and edit the choices into a `looks_save` plan. The preview is only a model the player loads in M27-08's viewer. The site renders no look itself.
+- **Owns:** `app/c/[id]/looks/**`, `components/looks/**`.
+- **Acceptance:** compare matches the fixture; there is no image asset in the bundle.
+
+## [ ] M27-22 — Commands page
+**Size:** M · **Depends on:** M27-02, M27-03 (`cli.json`) · **Python:** no
+- **What:** `/commands` is a form for every command, built from `cli.json`, that outputs a ready-to-copy command line (bash or PowerShell). "Command line only" commands show their reason.
+- **Owns:** `app/commands/**`, `components/commands/**`, `lib/cliform.ts`.
+- **Acceptance:** each of the 137 commands that are not command-line only renders; quoting is tested against `shellquote.ts`.
+
+## [ ] M27-23 — Python: read requests (the site asks, your PC answers)
+**Size:** L · **Depends on:** M27-18 (same sync files), M26-28 · **Python:** yes, full CI, security review required
+- **What:**
+  - A `requests` table: owner-only under RLS, expires after 24 hours, a few pending at most per player.
+  - `wowlab sync` (and later the companion) pulls pending requests with an outgoing request only and runs an allowlisted read. The allowlist: `tree`, `explain`, `sv dump`, `cvar list`, `binds list`, `macros list`, `log tail --lines`, `lookup` (cached only), `share show`, `share diff`, `talents decode`, `snap show`, `snap diff`. Results are synced as private reports.
+  - Off until the player runs `wowlab sync requests on`.
+  - Arguments are checked against each command's patterns.
+  - No request may write anything or make any network call except to the site.
+- **Owns:** a new `syncrequest.py`, the pull loop in `sync.py`/`_cmd_sync.py`, `20261215140000_requests.sql`, `tests/web/test_requests_migration.py`, `generated/requests.ts`.
+- **Acceptance:**
+  - an off-by-default test;
+  - an argument-injection test;
+  - a no-network test;
+  - a test that a path outside the install is refused;
+  - `security-reviewer` signs off.
+
+## [ ] M27-24 — Explorer and Gaps
+**Size:** M · **Depends on:** M27-02, M27-03 (`filemap gaps`, `install show`), M27-23 · **Python:** no
+- **What:** the install tree, a path's details and previews through read requests; Gaps from `filemap gaps`.
+- **Owns:** `app/explorer/**`, `components/explorer/**`.
+- **Acceptance:** a pending request shows as waiting for your PC; the results are private.
+
+## [ ] M27-25 — Look up items and spells
+**Size:** S · **Depends on:** M27-02; spells need M27-23 · **Python:** no
+- **What:** item search through Blizzard's Game Data API, server-side and cached for at most 30 days (needs the Blizzard keys); spells and `--kind` searches through a `lookup` read request.
+- **Owns:** `app/lookup/items/**`, `components/lookupitems/**`, `lib/gamedata.ts`.
+- **Acceptance:** recorded Blizzard fixtures; Blizzard is credited.
+
+## [ ] M27-26 — Share strings
+**Size:** M · **Depends on:** M27-02, M27-23, M27-10 · **Python:** no
+- **What:** paste a string, and a `share show` request decodes it; compare with another string or with your settings (`share diff` request); Keep a copy is a `share_save` plan. The site never decodes a string itself.
+- **Owns:** `app/addons/share/**`, `components/share/**`.
+- **Acceptance:** an over-long or non-printable string is refused before it is queued.
+
+## [ ] M27-27 — Python: crew sync (needs your yes, see below)
+**Size:** L · **Depends on:** M26-29 and M25-65 merged (both edit `crewdb.py`), M27-23, your answer on ADR-0050 decision 6 · **Python:** yes, full CI, security review required
+- **What:**
+  - A new opt-in `crew` scope, separate from `reports`, with kinds `crew list`, `crew show`, `crew matches`, `crew prices`, `spy list`.
+  - Plan kinds `crew_rate`, `crew_note`, `crew_forget`, `crew_send`, `crew_sync`.
+  - A migration for the scope and the kinds.
+- **Owns:** `syncpacket.py` scope, `crewdb` read adapters, `20261215150000_crew.sql`, `tests/web/test_crew_migration.py`.
+- **Acceptance:** nothing is sent without the `crew` scope; ratings and notes are private under RLS; `security-reviewer` signs off.
+
+## [ ] M27-28 — Crew pages
+**Size:** M · **Depends on:** M27-02, M27-27 · **Python:** no
+- **What:** `/crew` mirrors the UI's crew panels:
+  - the crew-book table with its filters and paging;
+  - the Enemies and Friends cards;
+  - a player's page with their matches;
+  - trade-channel prices;
+  - Seen by Spy;
+  - rate, note, forget and send to the game as plans;
+  - Blizzard profile compare (reusing M27-09's `lib/compare.ts`).
+- **Owns:** `app/crew/**`, `components/crew/**`.
+- **Acceptance:** no crew data on any public route; paging works on a fixture of 500 players.
+
+## [ ] M27-29 — Parity ledger and M27 review
+**Size:** S · **Depends on:** all the above · **Python:** no
+- **What:** `web/src/lib/parity.ts` maps every control in `docs/UI_PARITY.md` to a site route or a written reason. A Vitest parses `UI_PARITY.md` and fails on any row that is not mapped.
+- **Owns:** `lib/parity.ts`, `tests/unit/parity.test.ts`.
+- **Acceptance:** every row is mapped, and the leftovers match the list below.
+
+## What a website honestly cannot do
+
+- **Change anything on your PC by itself.** Every action is a plan. Nothing happens until you run `wowlab sync apply` (later, the companion) and confirm it there, with the game closed. Until M26-30 exists, every button waits for you to run a command.
+- **Be live.** Pages show the last sync. Read requests (M27-23) are answered only when `wowlab sync` or the companion runs, and recaps are bound by the log flush (up to about 5 minutes).
+- **Make or show game art.** It can show:
+  - a 3D model only from files you open in your own browser; the model is still made locally by `char model`;
+  - no 3D for looked-up players or for looks you haven't exported;
+  - no SteamGridDB choices, no casc or blp output, no `casc cat`.
+- **Run sims.** The site offers the simc profile and the WoWSims export and link, nothing more. If you run simc yourself, the site has no results to show: no wowlab command produces any.
+- **Decode or encode anything wowlab parses.** That covers talent strings, share strings, SavedVariables, the combat log and spell lookup. All of it goes through read requests to your PC.
+- **Ask GitHub for addon updates.** That only happens on your machine, when a plan is applied, or from a report of your own last `addons updates` run.
+- **Take keys or secrets.** `addons key`, `art key`, `blizzard login`, `mcp allow`/`deny`, `sync login`, `sync scopes`/`pause` and `sync apply` stay in the terminal.
+- **Handle files by path.** `snap rm`, `snap export`, `snap import`, `sv dump FILE`, `--out` and `log tail --follow` stay in the terminal.
+- **Show the game-table debugging tools** (`db2 builds`/`head`, `casc stat`, `looks races`/`options` raw, `talents trees`/`tree`) as their own pages. They are on the Commands page as copy-ready lines; that is a choice I made, not a technical limit.
+- **Show anything signed-in** until M26-09 is live, which waits on your Blizzard client. Item lookups (M27-25) also need the Blizzard keys in Vercel.
