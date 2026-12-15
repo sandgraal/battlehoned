@@ -31,6 +31,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, get_args
 
+import _user_dirs
 import platformdirs
 import pytest
 from test_bnet import no_network  # noqa: F401  (autouse: every socket refused)
@@ -38,6 +39,9 @@ from typer.testing import CliRunner
 
 from wowlab_core import cli, httpsget, install, sync, syncpacket
 
+# The real function, kept before a fixture replaces it in this process: the
+# child processes of the no-network test resolve their data folder with it.
+_REAL_USER_DATA_PATH = platformdirs.user_data_path
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 RECORD = FIXTURES / "macos-71139" / "forever"
 LAUNCH = FIXTURES / "macos-70888"
@@ -859,9 +863,7 @@ def test_reports_are_sent_alone_to_sync_reports(site: Site, reports: dict[str, A
     assert sent["body"]["device_token"] == TOKEN
     assert packet["scopes"] == ["reports"]
     kinds = [i["kind"] for i in packet["items"]]
-    assert sorted(kinds) == sorted(
-        k for k in syncpacket.REPORT_KINDS if k not in ("addons updates", "char twink")
-    )
+    assert sorted(kinds) == sorted(k for k in syncpacket.REPORT_KINDS if k != "addons updates")
     assert all(i["character"] == ME.model_dump() for i in packet["items"])
     report = json.loads(done.stdout)
     assert report["results"][-1]["reports"] == len(kinds)
@@ -883,14 +885,16 @@ def test_reports_need_the_reports_scope(site: Site, reports: dict[str, Any]) -> 
 def test_each_report_is_run_for_the_opted_in_character(root: Path, reports: dict[str, Any]) -> None:
     """Each command gets the opted-in row's flavor, account and character
     (the practice trends the game name), the install's root and `--json`;
-    `addons updates`, which asks GitHub, and `char twink`, which may
-    download game tables, are never run."""
+    `addons updates`, which asks GitHub, is never run, and `char twink` runs
+    with `--cached-only`, which downloads no game table."""
     opt_in("--on", "reports")
     done = run("--dry-run", "--json")
     assert done.exit_code == 0, done.output
     runs = {_kind_of(a): a for a in reports["argv"]}
-    assert "addons updates" not in runs and "char twink" not in runs
-    assert len(runs) == len(syncpacket.REPORT_KINDS) - 2
+    assert "addons updates" not in runs
+    assert "--cached-only" in runs["char twink"]
+    assert all("--cached-only" not in a for k, a in runs.items() if k != "char twink")
+    assert len(runs) == len(syncpacket.REPORT_KINDS) - 1
 
     def value(argv: list[str], option: str) -> str | None:
         found = [a.split("=", 1)[1] for a in argv if a.startswith(option + "=")]
@@ -927,6 +931,20 @@ def test_a_report_is_redacted_and_stripped_of_paths_constructed(
         i for p in json.loads(done.stdout)["packets"] for i in p["items"] if i["kind"] == "doctor"
     ]
     assert doctor["body"]["install_root"] == "<install>"
+
+
+def test_char_twink_with_no_cached_tables_is_left_out_and_said(
+    reports: dict[str, Any],
+) -> None:
+    """M26-26: the child refuses (exit 3) when its game tables are not
+    cached; the sync skips the kind with a note and sends the rest."""
+    reports["over"]["char twink"] = (3, "")
+    opt_in("--on", "reports")
+    report = json.loads(run("--dry-run", "--json").stdout)
+    kinds = {i["kind"] for p in report["packets"] for i in p["items"]}
+    assert "char twink" not in kinds and "char show" in kinds
+    (note,) = [s for s in report["skipped"] if "reports were not sent" in s]
+    assert "char twink (its game tables are not cached" in note
 
 
 def test_a_report_that_cannot_be_read_is_left_out_and_said(reports: dict[str, Any]) -> None:
@@ -1005,8 +1023,9 @@ socket.getaddrinfo = _refuse
 """
 
 
+@pytest.mark.parametrize("cached", [False, True], ids=["empty-cache", "filled-cache"])
 def test_no_report_a_sync_runs_asks_the_network(
-    root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, cached: bool
 ) -> None:
     """Security review of M26-11: every kind a sync runs, run for real
     through `_run_report` with an empty user data folder (so no game table
@@ -1021,8 +1040,7 @@ def test_no_report_a_sync_runs_asks_the_network(
     loaded = tmp_path / "net.loaded"
     loaded.mkdir()
     monkeypatch.setenv("WOWLAB_TEST_NET_LOADED", str(loaded))
-    for name in ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_DATA_HOME"):
-        monkeypatch.setenv(name, str(tmp_path / "emptyhome"))
+    _user_dirs.redirect_user_dirs(monkeypatch, tmp_path / "emptyhome", separate=False)
     row = sync.CharacterScopes(
         flavor=FOREVER, account=_account(root), character=CHARACTER, scopes=["reports"], set_at="t"
     )
@@ -1030,16 +1048,40 @@ def test_no_report_a_sync_runs_asks_the_network(
 
     def run_and_keep(argv: list[str]) -> tuple[int, str]:
         code, out = cli._run_report(argv)
-        if out.strip().startswith("{"):
+        if out.strip().startswith("{") and code != 3:  # 3: refused, its error printed
             printed.append(_kind_of(argv))
         return code, out
 
+    if cached:
+        _cache_twink_tables()
     items, notes = cli._sync_reports(row, ME, root, run_and_keep)
     assert not log.exists() or log.read_text(encoding="utf-8") == ""
-    assert sorted(printed) == sorted(cli._REPORT_RUN), notes
+    if cached:
+        assert sorted(printed) == sorted(cli._REPORT_RUN), notes
+        assert "char twink" in [i.kind for i in items]
+    else:
+        # M26-26: nothing cached, so `char twink` is refused, not downloaded.
+        assert sorted(printed) == sorted(k for k in cli._REPORT_RUN if k != "char twink")
+        assert any("char twink (its game tables are not cached" in n for n in notes)
+        assert "char twink" not in [i.kind for i in items]
     # The hook ran in every child: one file per process started.
     assert len(list(loaded.iterdir())) >= len(cli._REPORT_RUN)
     assert items
+
+
+def _cache_twink_tables() -> None:
+    """Put the recorded tables of the capture's build in the (redirected)
+    user data folder the children read; the same files a download makes."""
+    from wowlab_core import twink
+
+    wago = FIXTURES / "wago"
+    build = "1.60.1.70888"
+    folder = _REAL_USER_DATA_PATH("wowlab") / "gamedata" / "tables" / build
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in twink.TABLES:
+        whole = wago / f"{name}.{build}.csv"
+        src = whole if whole.is_file() else wago / f"{name}.{build}.subset.csv"
+        shutil.copy2(src, folder / f"{name}.csv")
 
 
 def _account(root: Path) -> str:

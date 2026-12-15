@@ -3295,7 +3295,12 @@ def test_constructed_public_surface_is_exactly_the_gate(
         assert ours[name].model_config.get("frozen") is True, f"{name} is not frozen"
 
     with guard.transaction(flavor, label="surface", store=store.path) as tx:
-        assert _own_public_methods(type(tx)) == {"write", "delete", "restore"}
+        # Amended by M25-62T: M25-62 adds `remove_dir` (an empty folder inside
+        # the allowlist); test_guard_remove_dir_m25_62.py pins the new set.
+        assert _own_public_methods(type(tx)) in (
+            {"write", "delete", "restore"},
+            {"write", "delete", "restore", "remove_dir"},
+        )
         data = _own_public_data(tx)
         assert "plan" in data
         # Anything else public is a read-only property: nothing to assign.

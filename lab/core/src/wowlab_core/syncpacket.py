@@ -202,9 +202,8 @@ fights stay private to the uploader, as the whole report does.
 `addons updates` is accepted here and by the site, but `wowlab sync` does
 not send it yet: the command asks GitHub, which only the player's own run
 may do (ADR-0043), so a sync never runs it, and no run's report is kept
-for a sync to send. `char twink` is not sent by `wowlab sync` either, as
-it may download game tables from wago.tools, and a sync makes no request
-but the site's."""
+for a sync to send. `char twink` is sent from the game tables already
+cached (`--cached-only`, M26-26); without them it is left out and said."""
 
 REPORT_KINDS: Final[tuple[str, ...]] = get_args(ReportKind)
 
