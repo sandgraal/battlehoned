@@ -22,6 +22,16 @@ const PLACEHOLDERS: [string, string][] = [
   ["/crew", "crew list"],
 ];
 
+// No request leaves this machine (ADR-0012): the character pages name item
+// icons on Wowhead's host, and later ones Blizzard's render host.
+test.beforeEach(async ({ page, baseURL }) => {
+  const own = new URL(baseURL ?? "").origin;
+  await page.route(
+    (url) => url.origin !== own,
+    (route) => route.abort(),
+  );
+});
+
 for (const scheme of ["dark", "light"] as const) {
   test(`${scheme}: the fonts and the art load from this site, and nothing fails`, async ({ page }) => {
     const failed: string[] = [];

@@ -2,8 +2,9 @@
 
 These two pictures are the owner's own, added to their `wowlab ui` art
 library as their own files, and published here and on the site with their
-approval. They are not game-extracted art and not SteamGridDB art, and no
-other picture from that library may be added here.
+approval. They are not game-extracted art and not SteamGridDB art. Another
+picture is added only on the owner's say: a third picture of theirs was left
+out on purpose.
 
 | File | Shows | Used as |
 |---|---|---|
