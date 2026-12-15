@@ -1,0 +1,58 @@
+/* The talent planner (M27-17), on the site's own tokens. The tree itself uses
+   the character page's `.talent-*` classes. */
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  margin: 0 0 12px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  font-size: 0.85rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.field select,
+.field input {
+  max-width: 100%;
+  min-height: 2.25rem;
+  padding: 4px 8px;
+  font: inherit;
+}
+
+.add {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.add:disabled {
+  cursor: default;
+}
+
+.less {
+  min-width: 2rem;
+  margin-top: 2px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.entry {
+  max-width: 100%;
+  margin-top: 2px;
+  font-size: 0.7rem;
+}
+
+.table {
+  overflow-x: auto;
+}

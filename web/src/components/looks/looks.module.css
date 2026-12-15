@@ -1,0 +1,34 @@
+/* Saved looks (M27-21), on the site's own tokens. */
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  margin: 0 0 12px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  font-size: 0.85rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.field select,
+.field input {
+  max-width: 100%;
+  min-height: 2.25rem;
+  padding: 4px 8px;
+  font: inherit;
+}
+
+.field input[inputmode="numeric"] {
+  width: 8rem;
+}
+
+.table {
+  overflow-x: auto;
+}
