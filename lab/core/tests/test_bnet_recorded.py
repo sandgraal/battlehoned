@@ -41,7 +41,8 @@ def _send(request: bnet.Request) -> bnet.Reply:
         name = "profile.json"
     else:
         return bnet.Reply(404, b"{}")
-    return bnet.Reply(int(str(_entry(name)["status"])), (RECORDED / name).read_bytes())
+    body = (RECORDED / name).read_bytes() if (RECORDED / name).exists() else b""
+    return bnet.Reply(int(str(_entry(name)["status"])), body)
 
 
 def test_the_recorded_forever_profile_reads() -> None:

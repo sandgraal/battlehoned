@@ -10,6 +10,7 @@ graded on what they must remove. The live run is the owner's
 from __future__ import annotations
 
 import argparse
+import base64
 import importlib.util
 import json
 import sys
@@ -103,7 +104,9 @@ class Stand:
 
 
 def args(tmp: Path, *extra: str) -> argparse.Namespace:
-    return bc.parse_args(["--character", "Sandgraal-Rizzen", "--out", str(tmp), *extra])
+    return bc.parse_args(
+        ["--character", "Sandgraal-Rizzen", "--out", str(tmp), "--allow-outside", *extra]
+    )
 
 
 def test_constructed_public_run_writes_scrubbed_files_and_provenance(tmp_path: Path) -> None:
@@ -232,3 +235,113 @@ def test_without_the_client_in_the_environment_nothing_is_asked(tmp_path: Path) 
     with pytest.raises(bc.CaptureError, match="BLIZZARD_CLIENT_ID"):
         bc.run(args(tmp_path), {}, send, say=lambda _t: None)
     assert send.asked == []
+
+
+# ─── review round 1 (all constructed) ────────────────────────────────────────
+
+
+def _clean(body: bytes, learn: bytes | None = None) -> bytes:
+    scrub = bc.Scrub([])
+    scrub.learn(learn or body)
+    return scrub.apply(body)
+
+
+def test_constructed_account_id_as_sub_string_and_bare_id_stay_valid_json() -> None:
+    raw = b'{"sub": "123456789", "id": 123456789, "battletag": "Someone#1234"}'
+    out = _clean(raw)
+    tree = json.loads(out)
+    assert tree["sub"] == str(tree["id"]) and tree["battletag"] == "<BATTLETAG>"
+    assert b"123456789" not in out
+
+
+def test_constructed_a_small_id_rewrites_only_its_own_span() -> None:
+    raw = (
+        b'{"id": 5, "level": 1, "wow_accounts": [{"id": 1, "characters": [{"id": 1, '
+        b'"level": 1, "playable_class": {"id": 1}}]}]}'
+    )
+    tree = json.loads(_clean(raw))
+    char = tree["wow_accounts"][0]["characters"][0]
+    assert tree["level"] == 1 and char["level"] == 1 and char["playable_class"] == {"id": 1}
+    assert char["id"] != 1 and tree["wow_accounts"][0]["id"] != 1
+
+
+def test_constructed_string_ids_and_ids_under_an_account_key_are_replaced() -> None:
+    raw = b'{"account": {"id": "123456789"}, "characters": [{"id": "5550001"}]}'
+    out = _clean(raw)
+    assert b"123456789" not in out and b"5550001" not in out
+    json.loads(out)
+
+
+def test_constructed_render_bucket_follows_the_fake_id() -> None:
+    raw = (
+        b'{"id": 900000001, "v": "https://render.worldofwarcraft.com/forever-us/character/'
+        b'rizzen/21/900000001-avatar.jpg"}'
+    )
+    scrub = bc.Scrub([])
+    scrub.learn(raw)
+    out = scrub.apply(raw)
+    fake = int(scrub.pseudo("900000001"))
+    assert f"/rizzen/{fake % 256}/{fake}-avatar.jpg".encode() in out
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        b'{"x": "alice\\u0040example.com"}',
+        b'{"x": "Alice\\u00231234"}',
+        b'{"x": "alice%40example.com"}',
+        b'{"x": "Alice%231234"}',
+        b'{"x": "' + base64.b64encode(b"alice@example.com") + b'"}',
+        b'{"\\u0061ccess_token": "abcdefgh"}',
+    ],
+)
+def test_constructed_escaped_forms_are_refused(body: bytes) -> None:
+    assert bc.refusals(body, bc.Scrub([]))
+
+
+def test_constructed_an_id_the_scrub_misses_is_refused_not_written(tmp_path: Path) -> None:
+    class Odd(Stand):
+        def __call__(self, r: bnet.Request) -> bnet.Reply:
+            if r.url.endswith("/userinfo"):
+                return bnet.Reply(200, b'{"id": 123456789, "member": {"id": 123456789}}')
+            return super().__call__(r)
+
+    with pytest.raises(bc.CaptureError, match=r"userinfo\.json"):
+        bc.run(args(tmp_path, "--user"), ENV, Odd(), prompt=lambda _p: USER, say=lambda _t: None)
+    assert not list(tmp_path.iterdir())
+
+
+def test_constructed_a_learned_id_found_as_bare_digits_elsewhere_is_refused() -> None:
+    scrub = bc.Scrub([])
+    scrub.learn(b'{"id": 12345678}')
+    assert bc.refusals(b'{"note": "x12345678y"}', scrub)
+
+
+def test_constructed_one_empty_403_keeps_the_run_and_the_status(tmp_path: Path) -> None:
+    class Forbidden(Stand):
+        def __call__(self, r: bnet.Request) -> bnet.Reply:
+            if r.url.startswith("https://eu.") and r.url.endswith("namespace=profile-forever-eu"):
+                self.asked.append(r)
+                return bnet.Reply(403, b"")
+            return super().__call__(r)
+
+    lines: list[str] = []
+    bc.run(args(tmp_path, "--user"), ENV, Forbidden(), prompt=lambda _p: USER, say=lines.append)
+    manifest = {e["file"]: e for e in json.loads((tmp_path / "manifest.json").read_text())}
+    assert manifest["user-wow-eu.json"]["status"] == 403
+    assert manifest["user-wow-eu.json"]["kept"] is False
+    assert not (tmp_path / "user-wow-eu.json").exists()
+    assert (tmp_path / "user-wow-us.json").exists()
+    assert any("user-wow-eu.json: status 403" in line for line in lines)
+
+
+def test_constructed_out_must_be_the_recorded_folder_unless_allowed(tmp_path: Path) -> None:
+    parsed = bc.parse_args(["--character", "Sandgraal-Rizzen", "--out", str(tmp_path)])
+    with pytest.raises(bc.CaptureError, match="allow-outside"):
+        bc.run(parsed, ENV, Stand(), say=lambda _t: None)
+
+
+def test_constructed_the_manifest_and_readme_are_checked_too(tmp_path: Path) -> None:
+    with pytest.raises(bc.CaptureError, match=r"manifest\.json"):
+        bc.run(args(tmp_path, "--item-search", "me@example.org"), ENV, Stand(), say=lambda _t: None)
+    assert not list(tmp_path.iterdir())

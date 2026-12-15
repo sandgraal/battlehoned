@@ -7,7 +7,7 @@ what came back under `web/fixtures/blizzard/recorded/`, next to the constructed
 fixtures, with a manifest and generated provenance rows.
 
     export BLIZZARD_CLIENT_ID=...      # the same client the site uses
-    export BLIZZARD_CLIENT_SECRET=...
+    read -rs BLIZZARD_CLIENT_SECRET; export BLIZZARD_CLIENT_SECRET   # hidden, not in history
     uv run python scripts/blizzard_capture.py --character Sandgraal-Rizzen \\
         --item-search linen --item-search "linen cloth" --user
 
@@ -65,113 +65,161 @@ class CaptureError(Exception):
 
 # ─── the scrub ───────────────────────────────────────────────────────────────
 
+# Where an integer or digit-string `id` is an account or character id: the
+# name of the object's owner (the key it sits under, arrays transparent; ""
+# for the root). A class, race, item or realm id sits under other names.
+ID_OWNERS = frozenset(
+    {"", "character", "characters", "wow_accounts", "account", "accounts", "user", "player"}
+)
+_TOKEN = re.compile(
+    rb'"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|[{}\[\]:,]|true|false|null|\s+'
+)
+_STEM = re.compile(rb"(/character/[^/\"\\]+/)(\d+)(/)(\d+)(-(?:avatar|inset|main-raw|main)\.\w+)")
+MIN_ID_SEARCH = 6  # a shorter id is not searched for as bare digits (it would match everything)
 
-def _walk_ids(node: Any, parent: str, out: set[int]) -> None:
-    """Collect the account and character ids: an integer `id` of the answer's
-    root, of `character`, of `wow_accounts[]` and of `characters[]`. Not a
-    class, race, item or guild id."""
+
+def _text(token: bytes) -> str | None:
+    try:
+        value = json.loads(token)
+    except ValueError:
+        return None
+    return value if isinstance(value, str) else None
+
+
+def _walk(node: Any, owner: str, ids: set[str], words: set[str]) -> None:
+    """What the answer holds that must go: located by reading the tree."""
     if isinstance(node, dict):
-        value = node.get("id")
-        if parent in ("", "character", "characters", "wow_accounts") and isinstance(value, int):
-            out.add(value)
         for key, child in node.items():
-            _walk_ids(child, key, out)
+            if key in (*TOKEN_KEYS, "battletag", "email") and isinstance(child, str) and child:
+                words.add(child)
+            elif key == "sub" and isinstance(child, (str, int)) and not isinstance(child, bool):
+                (ids if str(child).isdigit() else words).add(str(child))
+            elif (
+                key == "id"
+                and owner in ID_OWNERS
+                and not isinstance(child, bool)
+                and (isinstance(child, int) or (isinstance(child, str) and child.isdigit()))
+            ):
+                ids.add(str(child))
+            _walk(child, key, ids, words)
     elif isinstance(node, list):
         for child in node:
-            _walk_ids(child, parent, out)
-
-
-def _walk_strings(node: Any, keys: tuple[str, ...], out: set[str]) -> None:
-    if isinstance(node, dict):
-        for key, child in node.items():
-            if key in keys and isinstance(child, str) and child:
-                out.add(child)
-            _walk_strings(child, keys, out)
-    elif isinstance(node, list):
-        for child in node:
-            _walk_strings(child, keys, out)
+            _walk(child, owner, ids, words)
 
 
 class Scrub:
-    """One run's replacements, shared by every file so a pseudonym is stable."""
+    """One run's replacements, shared by every file so a pseudonym is stable.
+    Replacements are made at the spans where a value was found, never across
+    the byte stream, so a small id cannot rewrite a level."""
 
     def __init__(self, known: Sequence[str] = ()) -> None:
         self.known = [k for k in known if k]
-        self.numbers: dict[int, str] = {}
+        self.numbers: dict[str, str] = {}
         self.words: dict[str, str] = {}
+        self.ids: set[str] = set()
+        self.learned: set[str] = set()
         self.counts: dict[str, int] = {}
+
+    def _count(self, label: str, n: int = 1) -> None:
+        self.counts[label] = self.counts.get(label, 0) + n
+
+    def pseudo(self, digits: str) -> str:
+        if digits not in self.numbers:
+            self.numbers[digits] = str(9 * 10 ** (len(digits) - 1) + len(self.numbers))
+        return self.numbers[digits]
+
+    def word(self, text: str, placeholder: str | None = None) -> str:
+        if text not in self.words:
+            self.words[text] = placeholder or f"{PLACEHOLDER}-{len(self.words) + 1}"
+        return self.words[text]
 
     def learn(self, body: bytes) -> None:
         try:
             tree = json.loads(body)
         except ValueError:
             return
-        ids: set[int] = set()
-        _walk_ids(tree, "", ids)
-        for value in sorted(ids):
-            self.numbers.setdefault(value, str(9 * 10 ** (len(str(value)) - 1) + len(self.numbers)))
+        ids: set[str] = set()
         words: set[str] = set()
-        _walk_strings(tree, (*TOKEN_KEYS, "sub"), words)
-        for word in sorted(words):
-            self.words.setdefault(word, f"{PLACEHOLDER}-{len(self.words) + 1}")
-        tags: set[str] = set()
-        _walk_strings(tree, ("battletag",), tags)
-        for tag in sorted(tags):
-            self.words.setdefault(tag, "<BATTLETAG>")
-        mails: set[str] = set()
-        _walk_strings(tree, ("email",), mails)
-        for mail in sorted(mails):
-            self.words.setdefault(mail, "<EMAIL>")
-
-    def _sub(
-        self,
-        label: str,
-        pattern: re.Pattern[bytes],
-        repl: Callable[[re.Match[bytes]], bytes],
-        data: bytes,
-    ) -> bytes:
-        data, n = pattern.subn(repl, data)
-        if n:
-            self.counts[label] = self.counts.get(label, 0) + n
-        return data
+        _walk(tree, "", ids, words)
+        self.ids |= ids
+        self.learned |= words
+        for digits in sorted(ids):
+            self.pseudo(digits)
 
     def apply(self, data: bytes) -> bytes:
         # Longest first, so a value never shadows one that contains it.
         for raw in sorted(self.known, key=len, reverse=True):
-            data = self._sub(
-                "client or user secret",
-                re.compile(
-                    rb"(?<![A-Za-z0-9_.\-])" + re.escape(raw.encode()) + rb"(?![A-Za-z0-9_.\-])"
-                ),
-                lambda m: PLACEHOLDER.encode(),
-                data,
+            pattern = re.compile(
+                rb"(?<![A-Za-z0-9_.\-])" + re.escape(raw.encode()) + rb"(?![A-Za-z0-9_.\-])"
             )
-        for word, placeholder in sorted(self.words.items(), key=lambda kv: -len(kv[0])):
-            data = self._sub(
-                "token, subject, battletag or email",
-                re.compile(
-                    rb"(?<![A-Za-z0-9_.\-])" + re.escape(word.encode()) + rb"(?![A-Za-z0-9_.\-])"
-                ),
-                lambda m, p=placeholder: p.encode(),  # type: ignore[misc]
-                data,
-            )
-        for number, placeholder in self.numbers.items():
-            data = self._sub(
-                "account or character id",
-                re.compile(rb"(?<![\w.])" + str(number).encode() + rb"(?![\w.])"),
-                lambda m, p=placeholder: p.encode(),  # type: ignore[misc]
-                data,
-            )
-        stem = re.compile(rb"(/character/[^/\"]+/\d+/)(\d+)(-(?:avatar|inset|main-raw|main)\.\w+)")
-        return self._sub("render address stem", stem, self._stem, data)
+            data, n = pattern.subn(PLACEHOLDER.encode(), data)
+            self._count("client or user secret", n)
+        data = self._spans(data)
+        return _STEM.sub(self._stem, data)
+
+    def _spans(self, data: bytes) -> bytes:
+        edits: list[tuple[int, int, bytes]] = []
+        # One frame per open container: [is_object, owner, current key, expects a key].
+        stack: list[list[Any]] = []
+        for m in _TOKEN.finditer(data):
+            tok = m.group(0)
+            if tok[:1].isspace():
+                continue
+            top = stack[-1] if stack else None
+            if tok in (b"{", b"["):
+                owner = "" if top is None else top[2] if top[0] else top[1]
+                stack.append([tok == b"{", owner or "", None, True])
+            elif tok in (b"}", b"]"):
+                if stack:
+                    stack.pop()
+            elif tok == b",":
+                if top is not None and top[0]:
+                    top[2], top[3] = None, True
+            elif tok == b":":
+                continue
+            elif top is not None and top[0] and top[3] and tok[:1] == b'"':
+                top[2] = _text(tok) or ""
+                top[3] = False
+            elif top is not None and top[0] and top[2] is not None:
+                edit = self._edit(top[2], top[1], tok)
+                if edit is not None:
+                    edits.append((m.start(), m.end(), edit))
+        for start, end, new in reversed(edits):
+            data = data[:start] + new + data[end:]
+        return data
+
+    def _edit(self, key: str, owner: str, tok: bytes) -> bytes | None:
+        text = _text(tok)
+        digits = tok.decode() if tok[:1].isdigit() and tok.isdigit() else None
+        if text is not None and text.isdigit():
+            digits = text
+        quoted = text is not None
+        if key in TOKEN_KEYS and text:
+            self._count("token or secret")
+            return json.dumps(self.word(text)).encode()
+        if key == "battletag" and text:
+            self._count("battletag")
+            return json.dumps(self.word(text, "<BATTLETAG>")).encode()
+        if key == "email" and text:
+            self._count("email")
+            return json.dumps(self.word(text, "<EMAIL>")).encode()
+        if key == "sub":
+            self._count("subject")
+            if digits is not None:
+                new = self.pseudo(digits)
+                return json.dumps(new).encode() if quoted else new.encode()
+            if text:
+                return json.dumps(self.word(text)).encode()
+        if key == "id" and owner in ID_OWNERS and digits is not None:
+            self._count("account or character id")
+            new = self.pseudo(digits)
+            return json.dumps(new).encode() if quoted else new.encode()
+        return None
 
     def _stem(self, m: re.Match[bytes]) -> bytes:
-        digits = m.group(2)
-        number = int(digits)
-        placeholder = self.numbers.setdefault(
-            -number, str(9 * 10 ** (len(digits) - 1) + len(self.numbers))
-        ).encode()
-        return m.group(1) + placeholder + m.group(3)
+        self._count("render address stem")
+        fake = int(self.pseudo(m.group(4).decode()))
+        return m.group(1) + str(fake % 256).encode() + m.group(3) + str(fake).encode() + m.group(5)
 
 
 _TOKEN_SHAPED = re.compile(rb'"[A-Za-z0-9_\-]{24,}"')
@@ -179,38 +227,118 @@ _SECRET_KEY = re.compile(
     rb'"(?:access_token|refresh_token|id_token|client_secret|client_id|code)"\s*:\s*"(?!REDACTED)'
 )
 _AUTH_WORD = re.compile(rb"\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}")
+_ESCAPED_AT_HASH = re.compile(rb"\\u00(?:40|23)|%40|%23\d", re.IGNORECASE)
+_BASE64 = re.compile(r"[A-Za-z0-9+/_-]{16,}={0,2}")
+_LONG_WORD = re.compile(r"[A-Za-z0-9_\-]{24,}")
 
 
-def refusals(data: bytes, scrub: Scrub) -> list[str]:
+def _strings(node: Any) -> list[str]:
+    """Every decoded string and key of a parsed document."""
+    out: list[str] = []
+    if isinstance(node, dict):
+        for key, child in node.items():
+            out.append(key)
+            out += _strings(child)
+    elif isinstance(node, list):
+        for child in node:
+            out += _strings(child)
+    elif isinstance(node, str):
+        out.append(node)
+    return out
+
+
+def _unreplaced_fields(node: Any, scrub: Scrub) -> bool:
+    """A secret-named field (key decoded) whose value is not a placeholder."""
+    if isinstance(node, dict):
+        for key, child in node.items():
+            if key in TOKEN_KEYS and isinstance(child, str) and child:
+                if not child.startswith(PLACEHOLDER):
+                    return True
+            elif key in ("battletag", "email") and isinstance(child, str) and child:
+                if child not in ("<BATTLETAG>", "<EMAIL>"):
+                    return True
+            elif (
+                key == "sub"
+                and str(child) not in scrub.numbers.values()
+                and not str(child).startswith(PLACEHOLDER)
+            ):
+                return True
+            if _unreplaced_fields(child, scrub):
+                return True
+    elif isinstance(node, list):
+        return any(_unreplaced_fields(child, scrub) for child in node)
+    return False
+
+
+def _base64_hides_an_at(text: str) -> bool:
+    for run in _BASE64.findall(text):
+        padded = run.replace("-", "+").replace("_", "/")
+        padded += "=" * (-len(padded) % 4)
+        try:
+            if b"@" in base64.b64decode(padded, validate=False):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def refusals(data: bytes, scrub: Scrub, *, json_file: bool = True) -> list[str]:
     """Why `data` must not be written; empty when it is clean. The check is
-    independent of what the scrub collected: shapes, plus the exact values."""
+    independent of the spans the scrub edited: it reads the decoded text and
+    the raw bytes, and looks for the values the scrub learned. It may refuse
+    a clean file (a long id digit run in an unrelated number): the safe way."""
     why: list[str] = []
+
+    def add(reason: str) -> None:
+        if reason not in why:
+            why.append(reason)
+
     if redact.EMAIL_RE.search(data):
-        why.append("an email address")
+        add("an email address")
     if redact.BATTLETAG_RE.search(data):
-        why.append("a battletag")
+        add("a battletag")
     for guid in (redact.GUID_RE, redact.ACCOUNT_GUID_RE, redact.GUILD_GUID_RE):
         if guid.search(data):
-            why.append("a GUID")
-            break
-    if _TOKEN_SHAPED.search(data):
-        why.append("a token-shaped string")
+            add("a GUID")
+    if json_file and _TOKEN_SHAPED.search(data):
+        add("a token-shaped string")
     if _SECRET_KEY.search(data):
-        why.append("a token or secret field not replaced")
+        add("a token or secret field not replaced")
     if _AUTH_WORD.search(data):
-        why.append("an authorization header value")
+        add("an authorization header value")
+    if _ESCAPED_AT_HASH.search(data):
+        add("an escaped @ or # (a hidden email or battletag)")
     for raw in scrub.known:
         if raw.encode() in data:
-            why.append("a client id, secret or user token")
-            break
-    for word in scrub.words:
+            add("a client id, secret or user token")
+    for word in scrub.learned:
         if word.encode() in data:
-            why.append("a value the scrub meant to replace")
-            break
-    for number in scrub.numbers:
-        if number >= 0 and re.search(rb"(?<![\w.])" + str(number).encode() + rb"(?![\w.])", data):
-            why.append("an account or character id")
-            break
+            add("a value the scrub meant to replace")
+    if json_file:
+        try:
+            tree = json.loads(data)
+        except ValueError:
+            add("text that is not valid JSON")
+            return why
+        if _unreplaced_fields(tree, scrub):
+            add("a token, subject, battletag or email field not replaced")
+        for text in _strings(tree):
+            encoded = text.encode("utf-8")
+            if redact.EMAIL_RE.search(encoded):
+                add("an email address (escaped)")
+            if redact.BATTLETAG_RE.search(encoded):
+                add("a battletag (escaped)")
+            if _LONG_WORD.fullmatch(text) and not text.startswith(PLACEHOLDER):
+                add("a token-shaped string (escaped)")
+            if _base64_hides_an_at(text):
+                add("base64 that decodes to an email")
+            if text in scrub.words or text in scrub.learned or text in scrub.ids:
+                add("a value the scrub meant to replace")
+            if any(raw in text for raw in scrub.known):
+                add("a client id, secret or user token")
+    for digits in scrub.ids:
+        if len(digits) >= MIN_ID_SEARCH and digits.encode() in data:
+            add("an account or character id (digits found anywhere)")
     return why
 
 
@@ -344,8 +472,10 @@ def record_user(send: bnet.Send, user_token: str) -> list[Recording]:
 def scrub_all(
     recordings: Sequence[Recording], known: Sequence[str]
 ) -> tuple[dict[str, bytes], Scrub]:
-    """Scrub every body, then self-check each. Raises CaptureError, listing
-    the file and the reasons only, never the text, when anything is unclean."""
+    """Scrub every JSON body, then self-check each (and that it still parses).
+    Raises CaptureError, listing the file and the reasons only, never the
+    text, when anything is unclean. An empty or non-JSON answer (a 403 with no
+    body) has no file: only its status is kept."""
     scrub = Scrub(known)
     for rec in recordings:
         scrub.learn(rec.body)
@@ -355,7 +485,6 @@ def scrub_all(
         try:
             json.loads(rec.body)
         except ValueError:
-            problems.append(f"{rec.name}: status {rec.status}, the answer is not JSON (not kept)")
             continue
         data = scrub.apply(rec.body)
         why = refusals(data, scrub)
@@ -375,7 +504,6 @@ def write_all(
     when: datetime,
     replace: bool,
 ) -> list[str]:
-    out.mkdir(parents=True, exist_ok=True)
     existing = [n for n in cleaned if (out / n).exists()]
     if existing and not replace:
         raise CaptureError("already recorded (use --replace): " + ", ".join(existing))
@@ -385,26 +513,44 @@ def write_all(
         for e in json.loads(manifest_path.read_text("utf-8")):
             entries[e["file"]] = e
     for rec in recordings:
-        data = cleaned[rec.name]
-        (out / rec.name).write_bytes(data)
         url = urllib.parse.urlsplit(rec.url)
-        entries[rec.name] = {
+        entry: dict[str, Any] = {
             "file": rec.name,
             "method": rec.method,
             "request": f"{url.scheme}://{url.netloc}{url.path}"
             + (f"?{url.query}" if url.query else ""),
             "status": rec.status,
             "recorded": when.strftime("%Y-%m-%d"),
-            "sha256": hashlib.sha256(data).hexdigest(),
         }
-    manifest_path.write_text(json.dumps(list(entries.values()), indent=2) + "\n", "utf-8")
-    (out / "README.md").write_text(provenance(list(entries.values())), "utf-8")
+        if rec.name in cleaned:
+            entry["sha256"] = hashlib.sha256(cleaned[rec.name]).hexdigest()
+        else:
+            entry["kept"] = False  # the answer had no JSON body: only its status is kept
+        entries[rec.name] = entry
+    manifest = (json.dumps(list(entries.values()), indent=2) + "\n").encode("utf-8")
+    readme = provenance(list(entries.values())).encode("utf-8")
+    problems = [
+        f"{label}: still holds " + ", ".join(why)
+        for label, text in (("manifest.json", manifest), ("README.md", readme))
+        if (why := refusals(text, scrub, json_file=False))
+    ]
+    if problems:
+        raise CaptureError("nothing was written:\n  " + "\n  ".join(problems))
+    out.mkdir(parents=True, exist_ok=True)
+    for rec in recordings:
+        if rec.name in cleaned:
+            (out / rec.name).write_bytes(cleaned[rec.name])
+        else:
+            (out / rec.name).unlink(missing_ok=True)
+    manifest_path.write_bytes(manifest)
+    (out / "README.md").write_bytes(readme)
     return [rec.name for rec in recordings]
 
 
 def provenance(entries: Sequence[Mapping[str, Any]]) -> str:
     rows = "\n".join(
-        f"| `{e['file']}` | `{e['method']} {e['request']}` | {e['status']} | {e['recorded']} "
+        f"| `{e['file']}`{'' if e.get('kept', True) else ' (no body kept)'} "
+        f"| `{e['method']} {e['request']}` | {e['status']} | {e['recorded']} "
         f"| owner | `scripts/blizzard_capture.py`, byte-level scrub |"
         for e in entries
     )
@@ -458,6 +604,11 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     p.add_argument("--redirect-uri", help="registered redirect address (with --user-code)")
     p.add_argument("--out", type=Path, default=DEFAULT_OUT)
     p.add_argument("--replace", action="store_true", help="overwrite files already recorded")
+    p.add_argument(
+        "--allow-outside",
+        action="store_true",
+        help="allow --out outside web/fixtures/blizzard/recorded/",
+    )
     return p.parse_args(argv)
 
 
@@ -469,6 +620,11 @@ def run(
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
     say: Callable[[str], None] = print,
 ) -> int:
+    out = args.out.resolve()
+    if not args.allow_outside and out != DEFAULT_OUT.resolve():
+        raise CaptureError(
+            "--out must be web/fixtures/blizzard/recorded/ (--allow-outside to write elsewhere)"
+        )
     client_id = env.get("BLIZZARD_CLIENT_ID", "").strip()
     client_secret = env.get("BLIZZARD_CLIENT_SECRET", "").strip()
     if not client_id or not client_secret:
@@ -519,7 +675,12 @@ def run(
     names = write_all(args.out, recordings, cleaned, scrub, now(), args.replace)
     say(f"Recorded {len(names)} answers under {args.out}:")
     for rec in recordings:
-        say(f"  {rec.name}: status {rec.status}, {len(cleaned[rec.name])} bytes")
+        size = (
+            f"{len(cleaned[rec.name])} bytes"
+            if rec.name in cleaned
+            else "no JSON body, status only"
+        )
+        say(f"  {rec.name}: status {rec.status}, {size}")
     for label, n in sorted(scrub.counts.items()):
         say(f"  replaced {n} x {label}")
     say(

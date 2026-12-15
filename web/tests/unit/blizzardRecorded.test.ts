@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { lookupView, type LookupQuery } from "@/lib/blizzard";
-import { readCharacters } from "@/lib/bnetauth";
+import { fetchAccountId, fetchListing } from "@/lib/bnetauth";
 import { itemSearchView } from "@/lib/gamedata";
 
 // The recorded Blizzard answers (scripts/blizzard_capture.py, M26-23 and
@@ -15,7 +15,7 @@ import { itemSearchView } from "@/lib/gamedata";
 
 const DIR = join(__dirname, "../../fixtures/blizzard/recorded");
 const HAVE = existsSync(join(DIR, "manifest.json"));
-type Entry = { file: string; status: number; request: string };
+type Entry = { file: string; status: number; request: string; kept?: boolean };
 const manifest: Entry[] = HAVE ? JSON.parse(readFileSync(join(DIR, "manifest.json"), "utf8")) : [];
 const entry = (f: string) => manifest.find((e) => e.file === f);
 const read = (f: string): unknown => JSON.parse(readFileSync(join(DIR, f), "utf8"));
@@ -50,16 +50,33 @@ describe.skipIf(!HAVE)("recorded answers", () => {
     }
   });
 
-  it("a region with an account lists characters; one without answers 404 and lists none", () => {
-    for (const e of manifest.filter((m) => /^user-wow-(us|eu|kr|tw)\.json$/.test(m.file))) {
-      const region = e.file.slice(9, 11) as "us" | "eu" | "kr" | "tw";
-      if (e.status === 200) expect(readCharacters(read(e.file), region).listed).toBeDefined();
-      else expect([403, 404]).toContain(e.status);
-    }
+  it("fetchAccountId reads the recorded /userinfo", async () => {
+    const e = entry("userinfo.json");
+    if (!e || e.status !== 200) return;
+    const f = () => Promise.resolve(new Response(readFileSync(join(DIR, e.file)), { status: 200 }));
+    expect(await fetchAccountId("token", f)).toMatch(/^[0-9]{1,20}$/);
+  });
+
+  it("fetchListing handles each recorded region exactly as Blizzard answered it", async () => {
+    const regions = manifest.filter((m) => /^user-wow-(us|eu|kr|tw)\.json$/.test(m.file));
+    if (regions.length === 0) return;
+    const f = (url: string) => {
+      const host = new URL(url).hostname.slice(0, 2);
+      const e = entry(`user-wow-${host}.json`);
+      const body = e && e.kept !== false ? readFileSync(join(DIR, e.file)) : "";
+      return Promise.resolve(new Response(body, { status: e?.status ?? 404 }));
+    };
+    const listing = await fetchListing("token", f, () => {});
+    // A 404 is "no account in that region" and keeps the list complete; any
+    // other failure (a 403 included) makes it incomplete, and the site says so.
+    const failed = regions.some((r) => r.status !== 200 && r.status !== 404);
+    expect(listing.complete).toBe(!failed);
+    const listed = regions.some((r) => r.status === 200 && r.kept !== false);
+    if (!listed) expect(listing.listed).toBe(false);
   });
 
   it("holds no token, email or battletag shape", () => {
-    for (const e of manifest) {
+    for (const e of manifest.filter((m) => m.kept !== false)) {
       const text = readFileSync(join(DIR, e.file), "utf8");
       expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
       expect(text).not.toMatch(/\w#\d{4,}/);
