@@ -65,37 +65,37 @@ describe("the segments of the synced log practice report", () => {
 });
 
 describe("practice changes", () => {
-  it("are not live plan kinds until M27-10, and their bodies fit the generated plans", () => {
-    expect(PLAN_KINDS).not.toContain("practice_save");
-    expect(PLAN_KINDS).not.toContain("practice_goal");
+  it("are live plan kinds, and their bodies fit the generated plans", () => {
+    expect(PLAN_KINDS).toContain("practice_save");
+    expect(PLAN_KINDS).toContain("practice_goal");
     expect(PRACTICE_BODIES_FIT).toEqual({ practice_save: true, practice_goal: true });
   });
 
   it("keeps a segment by the log's own number", () => {
     expect(keepSegment("WoWCombatLog-040126_021630.txt", 3, 10, " opener ")).toEqual({
       ok: true,
-      body: { file: "WoWCombatLog-040126_021630.txt", segment: 3, gap: 10, label: "opener" },
+      body: { file: "WoWCombatLog-040126_021630.txt", segment: 3, gap: 10, since: null, until: null, label: "opener" },
       words: ["wowlab", "log", "practice-save", "--segment", "3", "--file=WoWCombatLog-040126_021630.txt", "--label=opener"],
     });
     expect(keepSegment("x.txt", 1, 10, "a\u202eb").ok).toBe(false);
     expect(keepSegment(null, 1, 10, "").ok).toBe(false);
   });
 
-  it("sets a goal as practice-goal set takes it, and keeps a share from 0 to 1", () => {
+  it("sets a goal as practice-goal set takes it, the target as typed without its unit", () => {
     const { metrics, goals } = goalChoices(trendsRow.body as unknown as PracticeTrendsReport);
     const busy = must(metrics.find((m) => m.metric === "gcd-busy"));
     expect(setGoal(busy, "95%", "ignored")).toEqual({
       ok: true,
-      body: { action: "set", metric: "gcd-busy", spell: null, target: 0.95 },
+      body: { metric: "gcd-busy", spell: null, target: "95" },
       words: ["wowlab", "log", "practice-goal", "set", "gcd-busy", "95"],
     });
     expect(setGoal(busy, "101", "").ok).toBe(false);
     expect(setGoal(busy, "--yes", "").ok).toBe(false);
     const uptime = must(metrics.find((m) => m.metric === "uptime"));
     expect(setGoal(uptime, "90", "").ok).toBe(false);
-    expect(setGoal(uptime, "90", "Rend")).toMatchObject({ body: { spell: "Rend", target: 0.9 } });
+    expect(setGoal(uptime, "90", "Rend")).toMatchObject({ body: { spell: "Rend", target: "90" } });
     expect(goals).toHaveLength(3);
-    expect(removeGoal(must(goals[0]).metric, must(goals[0]).spell)).toMatchObject({ ok: true, body: { action: "remove", target: null } });
+    expect(removeGoal(must(goals[0]).metric, must(goals[0]).spell)).toMatchObject({ ok: true, body: { target: null } });
     expect(removeGoal("uptime", "a\u0007b").ok).toBe(false);
   });
 });
