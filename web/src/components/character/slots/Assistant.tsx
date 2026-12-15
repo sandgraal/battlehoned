@@ -2,7 +2,7 @@ import { CopyButton } from "@/components/character/CopyButton";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { Panel } from "@/components/ui/Panel";
 import { isAdvise, isSimExport, reportCharacter } from "@/lib/assistant";
-import { planSetup } from "@/lib/plans";
+import { planSetup } from "@/lib/player";
 import { getCharacterReports } from "@/lib/reportstore";
 import { visible, visibleLines } from "@/lib/safetext";
 
@@ -48,7 +48,7 @@ export async function AssistantSlot({ characterId }: { characterId: string }) {
       ) : (
         <EmptyReport words={["wowlab", "char", "advise"]} label="Advice packet" unreadable={unreadable} />
       )}
-      <ProposalDrop spec={spec} setup={planSetup()} />
+      <ProposalDrop spec={spec} setup={await planSetup()} />
     </Panel>
   );
 }
