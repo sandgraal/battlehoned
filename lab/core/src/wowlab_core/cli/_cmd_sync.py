@@ -36,6 +36,13 @@ last run is sent, dated then (`addonupdates.read_run`, M27-03). `char twink`
 runs with `--cached-only` (M26-26): it downloads no game table, and when one
 is not cached it is left out and the note says so. `live recap` runs with
 `--character-only`, so nothing of the crew book goes with it.
+
+Read requests (M27-23, `syncrequest`) are off until the player runs `wowlab
+sync requests on`. With them on, each `wowlab sync` that is not paused or a
+dry run fetches the pending ones (`requests_pending`), runs each as its
+allowlisted read command in a new empty folder (`_run_request`, as a report
+runs), and sends the cleaned report, or why it was refused, back
+(`request_answer`).
 """
 
 import hashlib
@@ -45,6 +52,7 @@ import re
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -53,11 +61,12 @@ from pathlib import Path
 from typing import IO, Annotated, Literal, get_args
 
 import typer
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 
 from wowlab_core import (
     addonupdates,
     combatlog,
+    doctorredact,
     dressing,
     gear,
     guard,
@@ -69,6 +78,7 @@ from wowlab_core import (
     sync,
     syncpacket,
     syncplan,
+    syncrequest,
     worldpvp,
 )
 from wowlab_core.cli._cmd_addons import _addons_set
@@ -176,13 +186,36 @@ class SyncLogReport(_Out):
     total: int
 
 
+class SyncRequestsReport(_Out):
+    """`wowlab sync requests --json`: whether read requests are answered at
+    each sync (`enabled`; off until the player turns them on), and whether
+    this run changed it."""
+
+    enabled: bool
+    changed: bool
+
+
+class RequestAnswer(_Out):
+    """One read request a sync met: its id and command (None when the site
+    sent one wowlab cannot read), and `outcome`: `answered` (its cleaned
+    report was sent), `refused` (why, in `reason`, was sent instead),
+    `waiting` (left on the site: a newer wowlab may answer it, or the site
+    did not take the answer), or `expired`."""
+
+    id: str | None
+    command: str | None
+    outcome: Literal["answered", "refused", "waiting", "expired"]
+    reason: str | None = None
+
+
 class SyncReport(_Out):
     """`wowlab sync --json`: one send. `host` is the site's (None on a dry
     run with no site set); `paused` and `dry_run` say why nothing was sent;
     `new` and `unchanged` count the items built; `packets` holds the whole
     packets when they were shown (the first send, `--show`, `--dry-run`),
     else null; `results` what the site wrote for each packet sent; `skipped`
-    each character not read and why; `notes`."""
+    each character not read and why; `requests` each read request met, when
+    they are on (`wowlab sync requests on`); `notes`."""
 
     host: str | None
     paused: bool
@@ -194,6 +227,7 @@ class SyncReport(_Out):
     results: list[sync.IngestResult]
     skipped: list[str]
     notes: list[str]
+    requests: list[RequestAnswer] = Field(default_factory=list)
 
 
 # ─── config, login, logout ───────────────────────────────────────────────────
@@ -461,6 +495,200 @@ def sync_resume(json_out: JsonOpt = False) -> None:
     \f
     JSON: SyncPauseReport."""
     _set_paused(False, json_out)
+
+
+# ─── read requests (M27-23) ──────────────────────────────────────────────────
+
+_REQUESTS_ON = (
+    "Read requests are on: each `wowlab sync` answers up to five reads you asked for on the "
+    "site (a folder's listing, an addon's saved values, your settings, key bindings, "
+    "macros, a snapshot, a share string, a lookup in the tables already here), for the "
+    "characters opted into reports only, with account names, email addresses, BattleTags, "
+    "GUIDs, your home folder and paths taken out first. Nothing is written and nothing is "
+    "downloaded. `wowlab sync requests off` stops it."
+)
+_REQUESTS_OFF = "Read requests are off: the site's requests wait, unanswered, until they expire."
+
+
+@sync_app.command("requests", short_help="Answer the reads you ask for on the site (on or off).")
+@_handled
+def sync_requests(
+    switch: Annotated[
+        str | None,
+        typer.Argument(help="on answers them at each sync; off (the default) does not."),
+    ] = None,
+    json_out: JsonOpt = False,
+) -> None:
+    """Turn read requests on or off, or show which. With them on, each
+    `wowlab sync` fetches the reads you asked for on the site and answers
+    them from this computer: only allowlisted reads, only for the
+    characters opted into reports, and each answer is cleaned of account
+    names, email addresses, BattleTags, GUIDs, your home folder and paths
+    before it is sent, privately, to the site. No read request writes
+    anything or downloads anything. Off until you turn it on here; the site
+    cannot turn it on.
+
+    \f
+    JSON: SyncRequestsReport."""
+    if switch is not None and switch not in ("on", "off"):
+        raise CliError("say on or off", EXIT_USAGE)
+    state = sync.read_state()
+    changed = False
+    if switch is not None:
+        wanted = switch == "on"
+        changed = state.requests != wanted
+        if changed:
+            sync.save_state(state.model_copy(update={"requests": wanted}))
+    enabled = sync.read_state().requests
+    report = SyncRequestsReport(enabled=enabled, changed=changed)
+    if json_out:
+        _emit(report)
+        return
+    _say_prose(_REQUESTS_ON if enabled else _REQUESTS_OFF)
+
+
+_REQUEST_TIMEOUT_S = 120.0
+_REQUEST_WORDS: dict[str, str] = {
+    "not_opted_in": "it is not for a character opted into reports here",
+    "invalid": "its arguments are not ones wowlab takes",
+    "failed": "the read printed no report",
+    "too_large": "the report was too large to send",
+    "withheld": "the cleaned report still held an account-level detail, so it was not sent",
+    "other_account": "the report named another account's folder",
+}
+
+
+def _run_request(argv: list[str], cwd: Path) -> tuple[int, str]:
+    """Run one read request's command (`wowlab <argv>`) in `cwd`, as a
+    report is run. The tests replace this."""
+    return _run_report(argv, cwd=cwd, timeout=_REQUEST_TIMEOUT_S)
+
+
+def _request_result(
+    request: syncrequest.Request,
+    opted: list[syncrequest.Opted],
+    install_root: Path,
+    accounts_here: set[str],
+) -> dict[str, object]:
+    """The cleaned report that answers `request`, or `RequestError`. The
+    command runs in a new empty folder (`explain` reads a relative path
+    against the current folder first), with any share string in a file
+    there; the folder is removed after."""
+    how = syncrequest.invocation(request, opted, install_root)
+    with tempfile.TemporaryDirectory(prefix="wowlab-request-") as folder:
+        run_folder = Path(folder)
+        for name, text in how.files:
+            (run_folder / name).write_bytes(text.encode("ascii"))
+        code, out = _run_request(list(how.argv), run_folder)
+        if code == _REPORT_TOO_LARGE:
+            raise syncrequest.RequestError("the report was too large", reason="too_large")
+        if code in (_REPORT_TIMED_OUT, _REPORT_FAILED):
+            raise syncrequest.RequestError("the read did not finish", reason="failed")
+        try:
+            body = json.loads(out)
+        except ValueError:
+            raise syncrequest.RequestError("the read printed no report", reason="failed") from None
+        return syncrequest.clean_result(
+            body,
+            install_root=install_root,
+            accounts=sorted({o.account for o in opted}),
+            other_accounts=accounts_here,
+            other_roots=[run_folder],
+        )
+
+
+def _answer_requests(
+    site: sync.Site, token: sync.DeviceToken, root: Path | None
+) -> tuple[list[RequestAnswer], list[str]]:
+    """Fetch the pending read requests and answer each: its cleaned report,
+    or why not. A request this wowlab cannot read yet, or whose time is up,
+    is left alone. What was sent goes in the sync log."""
+    state = sync.read_state()
+    opted = [
+        syncrequest.Opted(r.flavor, r.account, r.character)
+        for r in state.characters
+        if "reports" in r.scopes
+    ]
+    try:
+        entries = sync.pending_requests(site, token)
+    except sync.SyncError as exc:
+        # The send before it stands: its report still comes out.
+        return [], [f"Read requests were not fetched: {exc}. They wait on the site."]
+    if not entries:
+        return [], []
+    notes: list[str] = []
+    try:
+        inst, _ = _discover(root)
+        install_root: Path | None = Path(inst.root)
+    except (WowlabError, OSError):
+        install_root = None
+    if install_root is None:
+        return [RequestAnswer(id=None, command=None, outcome="waiting", reason=None)], [
+            "Read requests were not answered: wowlab found no game install here. They wait on "
+            "the site until they expire."
+        ]
+    accounts_here = set(doctorredact.identities(install_root).accounts)
+    answers: list[RequestAnswer] = []
+    sent_bytes = 0
+    for entry in entries:
+        request_id = syncrequest.request_id_of(entry)
+        command: str | None = None
+        result: dict[str, object] | None = None
+        reason: syncrequest.Reason | None = None
+        try:
+            request = syncrequest.parse_request(entry)
+            command = request.command
+            if syncrequest.expired(request):
+                answers.append(RequestAnswer(id=request.id, command=command, outcome="expired"))
+                continue
+            result = _request_result(request, opted, install_root, accounts_here)
+        except syncrequest.RequestError as exc:
+            if exc.waiting or request_id is None:
+                answers.append(RequestAnswer(id=request_id, command=command, outcome="waiting"))
+                continue
+            reason = exc.reason
+        assert request_id is not None
+        try:
+            try:
+                size = sync.answer_request(site, token, request_id, result=result, reason=reason)
+            except sync.SyncIdentifierError:
+                reason = "withheld"
+                size = sync.answer_request(site, token, request_id, reason=reason)
+        except sync.SyncRejectedError as exc:
+            notes.append(f"A read request was not answered: {exc}.")
+            answers.append(RequestAnswer(id=request_id, command=command, outcome="waiting"))
+            continue
+        except sync.SyncError as exc:
+            # The site went away or refused the token: the rest wait for the
+            # next sync, and what was answered so far is logged below.
+            notes.append(f"Read requests stopped: {exc}. The rest wait on the site.")
+            answers.append(RequestAnswer(id=request_id, command=command, outcome="waiting"))
+            break
+        sent_bytes += size
+        if reason is None:
+            answers.append(RequestAnswer(id=request_id, command=command, outcome="answered"))
+        else:
+            answers.append(
+                RequestAnswer(id=request_id, command=command, outcome="refused", reason=reason)
+            )
+            notes.append(
+                f"A read request ({command or 'unknown'}) was refused: {_REQUEST_WORDS[reason]}."
+            )
+    done = [a for a in answers if a.outcome in ("answered", "refused")]
+    if done:
+        state = sync.read_state().with_log(
+            sync.LogEntry(
+                at=datetime.now(UTC).isoformat(timespec="seconds"),
+                host=site.host,
+                outcome="sent",
+                requests=len(done),
+                bytes=sent_bytes,
+            )
+        )
+        sync.save_state(state)
+        answered = sum(a.outcome == "answered" for a in done)
+        notes.append(f"Answered {answered} of {len(entries)} read requests from {site.host}.")
+    return answers, notes
 
 
 @sync_app.command("log", short_help="What was sent, newest last.")
@@ -772,16 +1000,19 @@ def _stop(process: subprocess.Popen[bytes]) -> None:
         pass
 
 
-def _run_report(argv: list[str]) -> tuple[int, str]:
-    """Run `wowlab <argv>` in a child process: no shell, stdin closed,
-    stderr discarded. Its exit code and standard output, read up to
-    `_REPORT_OUTPUT_CAP` bytes; a child that prints more
-    (`_REPORT_TOO_LARGE`) or does not finish in time (`_REPORT_TIMED_OUT`)
-    is killed, its session with it, and reaped."""
+def _run_report(
+    argv: list[str], *, cwd: Path | None = None, timeout: float | None = None
+) -> tuple[int, str]:
+    """Run `wowlab <argv>` in a child process (in `cwd` when given): no
+    shell, stdin closed, stderr discarded. Its exit code and standard
+    output, read up to `_REPORT_OUTPUT_CAP` bytes; a child that prints more
+    (`_REPORT_TOO_LARGE`) or does not finish in `timeout` seconds (by
+    default `_REPORT_TIMEOUT_S`; `_REPORT_TIMED_OUT`) is killed, its session with it, and reaped."""
     command = [*_wowlab_argv(), *argv]
     try:
         process = subprocess.Popen(
             command,
+            cwd=cwd,
             env=dict(os.environ),
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
@@ -807,7 +1038,7 @@ def _run_report(argv: list[str]) -> tuple[int, str]:
     reader.start()
     timed_out = False
     try:
-        process.wait(timeout=_REPORT_TIMEOUT_S)
+        process.wait(timeout=_REPORT_TIMEOUT_S if timeout is None else timeout)
     except subprocess.TimeoutExpired:
         timed_out = True
         _stop(process)
@@ -1024,6 +1255,11 @@ def _sync_send(
     notes: list[str] = []
 
     def finish(report: SyncReport) -> None:
+        if not dry_run and site is not None and token is not None and sync.read_state().requests:
+            answers, more = _answer_requests(site, token, root)
+            report = report.model_copy(
+                update={"requests": answers, "notes": [*report.notes, *more]}
+            )
         if json_out:
             _emit(report)
             return

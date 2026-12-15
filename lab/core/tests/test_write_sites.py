@@ -537,6 +537,21 @@ ALLOWED: dict[tuple[str, str], str] = {
         "input closed; the child writes only what those read commands write, never into "
         "an install"
     ),
+    ("lab/core/src/wowlab_core/cli/_cmd_sync.py", "import tempfile"): (
+        "`wowlab sync` answering a read request (M27-23): one new empty folder per request "
+        "under the system's temporary folder (`tempfile.TemporaryDirectory`), removed "
+        "after, the current folder of the read it runs (so `explain` never resolves a "
+        "path against wowlab's own working folder); never in an install"
+    ),
+    (
+        "lab/core/src/wowlab_core/cli/_cmd_sync.py",
+        '(run_folder / name).write_bytes(text.encode("ascii"))',
+    ): (
+        "`wowlab sync` answering a `share show` or `share diff` read request (M27-23): the "
+        "share string, as a file of that request's own new temporary folder (named "
+        "`share-N.txt` by wowlab, never by the request), read back by the command with "
+        "`--file`; never in an install"
+    ),
     (_WINJOB, "import ctypes"): _JOB,
     (_WINJOB, "from ctypes import wintypes"): _JOB,
     (_CLI_UI, "opened = bool(webbrowser.open(server.url))"): _BROWSER,
