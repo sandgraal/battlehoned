@@ -10,18 +10,18 @@ import type { MatchResult } from "@/lib/types";
 export const CARD_SIZE = { width: 1200, height: 630 } as const;
 
 const COLORS = {
-  bg: "#0d0f14",
-  panel: "#171c27",
-  line: "#2a3142",
-  text: "#e8e4d8",
-  muted: "#9aa0ad",
-  gold: "#d6b25e",
-  provisional: "#e8a23a",
+  bg: "#0d1015",
+  panel: "#151a22",
+  line: "#222a35",
+  text: "#e7eaee",
+  muted: "#9aa4b1",
+  gold: "#f4c15d",
+  provisional: "#e9c67b",
 } as const;
 
 const RESULT_COLORS: Record<MatchResult, string> = {
-  win: "#5fcf80",
-  loss: "#e0625a",
+  win: "#4ade80",
+  loss: "#ff8c73",
   draw: "#b8b8b8",
   unknown: "#b8b8b8",
 };

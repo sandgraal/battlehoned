@@ -23,15 +23,30 @@
  * `lab/core/tests/test_syncplan.py` proves wowlab takes each one.
  */
 
+import { GENERATED_PLAN_KINDS, type GeneratedPlanBodies } from "@/generated/plans";
+
 import { OP_FIELDS, proposalProblems, type Change } from "./proposal";
 import { copySafe } from "./safetext";
 
 export type ProposalPlanChange = Record<string, string>;
 
-export type Plan =
-  | { kind: "proposal"; body: { character: string; changes: ProposalPlanChange[] } }
-  | { kind: "addons"; body: { character: string; addon: string; state: "enabled" | "disabled" } }
-  | { kind: "profile"; body: { profile: string } };
+/** The first three kinds' bodies; later kinds' come from `generated/plans.ts`. */
+interface BuiltinPlanBodies {
+  proposal: { character: string; changes: ProposalPlanChange[] };
+  addons: { character: string; addon: string; state: "enabled" | "disabled" };
+  profile: { profile: string };
+}
+
+export type PlanBodies = BuiltinPlanBodies & GeneratedPlanBodies;
+export type PlanKind = keyof PlanBodies;
+export type Plan = { [K in PlanKind]: { kind: K; body: PlanBodies[K] } }[PlanKind];
+
+/** Every kind the site may queue. */
+export const PLAN_KINDS: readonly string[] = ["proposal", "addons", "profile", ...GENERATED_PLAN_KINDS];
+
+export function isLivePlanKind(kind: string): boolean {
+  return PLAN_KINDS.includes(kind);
+}
 
 /** How long a queued plan waits for the player's computer (the migration's expiry). */
 export const PLAN_HOURS = 24;

@@ -8,24 +8,28 @@ export default function HomePage() {
   const sample = demo ? demoSummaries().find((m) => m.status === "final") : undefined;
   return (
     <div className="landing">
-      <section className="hero">
-        <p className="eyebrow">For battleground regulars and twinks</p>
-        <h1>Every battleground you play, recapped automatically.</h1>
-        <p className="lead">
-          {SITE_NAME} reads the combat log the game already writes on your computer, cuts out
-          each match, and puts the recap on this site moments after the scoreboard: your damage,
-          healing, killing blows and deaths, who killed you and with what, and your running record
-          against every class and rival.
-        </p>
-        <div className="cta-row">
-          {sample ? (
-            <Link className="button" href={`/r/${sample.match_id}`}>
-              See a sample recap
+      <section className="hero art-hero">
+        {/* eslint-disable-next-line @next/next/no-img-element -- the owner's own picture, one file as made */}
+        <img src="/art/warlock-voidwalker.webp" alt="" width={1600} height={893} />
+        <div className="hero-band">
+          <p className="eyebrow">For battleground regulars and twinks</p>
+          <h1>Every battleground you play, recapped automatically.</h1>
+          <p className="lead">
+            {SITE_NAME} reads the combat log the game already writes on your computer, cuts out
+            each match, and puts the recap on this site moments after the scoreboard: your damage,
+            healing, killing blows and deaths, who killed you and with what, and your running record
+            against every class and rival.
+          </p>
+          <div className="cta-row">
+            {sample ? (
+              <Link className="button" href={`/r/${sample.match_id}`}>
+                See a sample recap
+              </Link>
+            ) : null}
+            <Link className="button button-ghost" href="/me">
+              My matches
             </Link>
-          ) : null}
-          <Link className="button button-ghost" href="/me">
-            My matches
-          </Link>
+          </div>
         </div>
       </section>
 

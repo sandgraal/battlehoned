@@ -7,6 +7,12 @@ import { Paperdoll, TwinkGaps } from "@/components/character/Gear";
 import { Simc, Timeline, Today } from "@/components/character/Panels";
 import { ReportPanel } from "@/components/character/ReportPanel";
 import { SignedOut } from "@/components/character/SignedOut";
+import { ArtSlot } from "@/components/character/slots/Art";
+import { AssistantSlot } from "@/components/character/slots/Assistant";
+import { BnetSlot } from "@/components/character/slots/Bnet";
+import { Model3dSlot } from "@/components/character/slots/Model3d";
+import { SimsSlot } from "@/components/character/slots/Sims";
+import { TodaySlot } from "@/components/character/slots/Today";
 import { Spells } from "@/components/character/Spells";
 import { Talents } from "@/components/character/Talents";
 import {
@@ -100,6 +106,8 @@ export default async function CharacterPage({ params }: Props) {
         <ReportPanel id="banner" title="Character" kind="char gear" synced={synced("char gear")} unreadable={bad("char gear")} />
       )}
 
+      <ArtSlot characterId={id} />
+
       <nav className="char-jump" aria-label="On this page">
         <a href="#gear">Gear</a>
         <a href="#twink">Twink gaps</a>
@@ -133,6 +141,10 @@ export default async function CharacterPage({ params }: Props) {
         </ReportPanel>
       </div>
 
+      <TodaySlot characterId={id} />
+      <BnetSlot characterId={id} />
+      <Model3dSlot characterId={id} />
+
       <ReportPanel id="twink" title="Twink gaps" kind="char twink" synced={synced("char twink")} unreadable={bad("char twink")}>
         {twinkV ? <TwinkGaps view={twinkV} /> : null}
       </ReportPanel>
@@ -153,6 +165,9 @@ export default async function CharacterPage({ params }: Props) {
           {simcV ? <Simc view={simcV} /> : null}
         </ReportPanel>
       </div>
+
+      <SimsSlot characterId={id} />
+      <AssistantSlot characterId={id} />
 
       <p className="muted small char-foot">
         Everything here is what the game saved at the character&apos;s last logout or /reload, read on
