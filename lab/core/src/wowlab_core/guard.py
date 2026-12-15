@@ -139,6 +139,32 @@ transaction rolls back on exit and cannot commit, even if the caller caught
 the error. A path whose only operation was refused is not journaled as
 changed, keeps what is on disk, and is left alone by `undo()`.
 
+`tx.remove_dir(rel_path)` (M25-62) removes one folder, and only a real,
+empty folder strictly inside the allowlist: the path passes the file rules
+(so the allowlist roots themselves, executables and bundles, traversal and
+respellings are refused with `PathNotAllowedError`), the walk follows no
+link or junction and refuses a case or Unicode variant of an existing name,
+and a folder holding anything, a name that is a file, or a path that is not
+there is refused with `GuardError`. Nothing is deleted to make a folder
+empty, and every such refusal comes before the removal is journaled, so the
+transaction stays usable. The folder is named in the record's
+`removed_dirs` (written only when not empty) and fsynced before `os.rmdir`
+(write-ahead); an `rmdir` the system refuses after that breaks the
+transaction. In a dry run the files this transaction plans to delete and
+the folders it plans to remove count as gone. A removal is not a file
+change: it adds nothing to `paths` or `created_dirs`. A rollback puts every
+removed folder back, outer before inner, after the files (a file it put
+back may have made the folder already) and before it removes the folders it
+created; a transaction never writes into a folder it removed, so the two
+never need another order. `undo()` of the record puts them back, outer first, before it puts
+the files back, and journals them as folders it created. Putting a folder
+back is a write like any other: a link, a junction or a file at the name,
+or a parent that is not a real folder, refuses it, and a folder already
+there needs nothing. `undo()` of an undo whose target removed folders
+removes those folders again with `remove_dir`'s own rules (strictly: a
+folder the game has written into since refuses the undo), never best-effort
+as the created folders of other records are removed.
+
 Mutations are made by absolute path, on every platform, so the same code runs
 on Windows (where there are no directory descriptors). On Windows a path past
 the plain limit (the target, its temp file, a folder on the way) is spelled
@@ -194,7 +220,9 @@ the newest record that is not passed over. A record is passed over when it
 is closed, never took a pre-write snapshot (`snapshot_id` empty; a snapshot
 id whose manifest is missing counts as taken) and lists no path and no
 created folder, whether a `transaction` or an `undo`, with or without
-`undoes`, however many in a row. Such a record changed no player file. A
+`undoes`, however many in a row (a record listing a folder `remove_dir`
+removed names its snapshot, or it is damaged, M25-62). Such a record changed
+no player file. A
 record that closes one is passed over only on the same terms, so an undo
 that completed normally, which always took a snapshot, never is. Every record `undo()`
 writes names the record it undoes in `undoes`; `history()` refuses, as
@@ -229,6 +257,7 @@ import contextlib
 import dataclasses
 import datetime
 import errno
+import functools
 import hashlib
 import json
 import logging
@@ -239,7 +268,7 @@ import sys
 import threading
 import unicodedata
 import uuid
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
 from types import TracebackType
@@ -481,6 +510,11 @@ class HistoryRecord(_Frozen):
     as `paths` spells them; empty unless `state` is `rollback_incomplete`,
     and empty for a record written before M16-84 (its note is not parsed).
     A directory the rollback could not remove is not listed."""
+    removed_dirs: tuple[str, ...] = ()
+    """Folders the transaction removed with `remove_dir` (M25-62),
+    flavor-relative and spelled as the caller spelled them, in the order
+    removed (inner before outer); empty for every other record. A removal is
+    not a file change: these are in neither `paths` nor `created_dirs`."""
     undoes: str | None = None
     """For a record `undo()` wrote, the id of the record it undoes (§6.10 as
     amended 2026-11-11, (a1)); None for every other record. `snapshot_id`
@@ -615,6 +649,10 @@ class _JournalRecord(_Frozen):
     # as they are. Written only when not empty (`_write_record`).
     paths_refused: tuple[StrictStr, ...] = ()
     paths_left: tuple[StrictStr, ...] = ()
+    # M25-62, format 2: the folders `remove_dir` removed, in order. Written
+    # only when not empty (`_write_record`), so every other record keeps its
+    # keys; held to `remove_dir`'s rules on read (`_refuse_unplain_paths`).
+    removed_dirs: tuple[StrictStr, ...] = ()
     # §6.10 as amended 2026-11-11 (a1): the id of the record an `undo()`
     # record undoes. Written only by `undo()`, and then always; absent on
     # every other record, never null. That it names an earlier record of the
@@ -663,7 +701,7 @@ class _JournalRecord(_Frozen):
         once; `paths_left` only on a `rollback_incomplete` record, and only
         paths the record journals (`paths` or `paths_refused`). The note
         vouches for nothing."""
-        if self.format == 1 and (self.paths_refused or self.paths_left):
+        if self.format == 1 and (self.paths_refused or self.paths_left or self.removed_dirs):
             raise ValueError("a format-1 record names no refused or left-alone paths")
         for key, values in (("paths_refused", self.paths_refused), ("paths_left", self.paths_left)):
             if len(set(values)) != len(values):
@@ -693,7 +731,7 @@ class _JournalRecord(_Frozen):
             return self
         if self.format == 1:
             raise ValueError("a record that names no snapshot is format 2")
-        if self.paths or self.created_dirs or self.temps or self.paths_refused:
+        if self.paths or self.created_dirs or self.removed_dirs or self.temps or self.paths_refused:
             raise ValueError("a record that names no snapshot changed no file")
         if self.state not in ("open", "rolled_back"):
             raise ValueError(f"a record that names no snapshot is never {self.state}")
@@ -720,8 +758,28 @@ def _passed_over(records: Sequence[_JournalRecord | HistoryRecord]) -> frozenset
     return frozenset(
         r.id
         for r in records
-        if r.state != "open" and not _snapshot_taken(r) and not r.paths and not r.created_dirs
+        if r.state != "open" and not _snapshot_taken(r) and not _changed_anything(r)
     )
+
+
+def _changed_anything(record: _JournalRecord | HistoryRecord) -> bool:
+    """Whether the record lists a path, a created folder or a removed one
+    (M25-62): what a record that never took its snapshot may not list."""
+    return bool(record.paths or record.created_dirs or record.removed_dirs)
+
+
+def _redone_removals(
+    records: Sequence[_JournalRecord | HistoryRecord], target: _JournalRecord | HistoryRecord
+) -> tuple[str, ...]:
+    """The folders `undo()` of `target` removes again (M25-62): when `target`
+    is an undo, the `removed_dirs` of the record it undoes, which that undo
+    put back; in their removal order (inner before outer). Empty otherwise."""
+    if target.undoes is None:
+        return ()
+    for record in records:
+        if record.id == target.undoes:
+            return tuple(record.removed_dirs)
+    return ()
 
 
 def _target_index(records: Sequence[_JournalRecord | HistoryRecord]) -> int | None:
@@ -809,6 +867,9 @@ def _refuse_unplain_paths(record: _JournalRecord, path: Path) -> None:
     damaged, never skipped."""
     checks: list[tuple[str, str, bool]] = [("paths", p.path, False) for p in record.paths]
     checks += [("created_dirs", rel, True) for rel in record.created_dirs]
+    # `remove_dir`'s rules (M25-62): the file rules, so an allowlist root,
+    # which `remove_dir` refuses, is damaged here too.
+    checks += [("removed_dirs", rel, False) for rel in record.removed_dirs]
     for key in ("temps", "temps_removed", "temps_left"):
         checks += [(key, rel, False) for rel in getattr(record, key)]
     for key, rel, directory in checks:
@@ -872,7 +933,9 @@ def _write_record(store_path: Path, record: _JournalRecord) -> None:
     raw = record.model_dump()
     # M16-84's keys only when they say something: a record with neither is
     # what a gate from before M16-84 reads.
-    for key in ("paths_refused", "paths_left"):
+    # M25-62's key, the same way: a record that removed no folder keeps the
+    # keys it had before.
+    for key in ("paths_refused", "paths_left", "removed_dirs"):
         if not raw[key]:
             del raw[key]
     # `undoes` only on a record `undo()` wrote (2026-11-11 (a1)): never null.
@@ -919,6 +982,7 @@ def _public(record: _JournalRecord) -> HistoryRecord:
         temps_removed=record.temps_removed,
         temps_left=record.temps_left,
         paths_left=record.paths_left,
+        removed_dirs=record.removed_dirs,
         undoes=record.undoes,
     )
 
@@ -2066,6 +2130,66 @@ def _remove_dir(place: _Place, rel_dir: str, memo: _ListingMemo | None = None) -
             memo.forget(place, parts)
 
 
+def _listed_names(directory: Path, rel: str) -> list[str]:
+    """Every name `directory` lists (hidden ones included), sorted; read
+    fresh, never from the memo. Opens nothing and follows no link."""
+    try:
+        return sorted(p.name for p in longpath.iterdir(directory))
+    except OSError as exc:
+        raise GuardError(f"{rel}: cannot list {directory}: {exc}") from exc
+
+
+def _not_empty(rel: str, held: Sequence[str]) -> GuardError:
+    shown = ", ".join(repr(n) for n in list(held)[:3]) + (" and more" if len(held) > 3 else "")
+    return GuardError(
+        f"{rel} is not empty (it holds {shown}); guard removes only an empty folder and "
+        "deletes nothing to make one empty"
+    )
+
+
+def _put_back_dir(
+    place: _Place,
+    rel_dir: str,
+    created: list[str],
+    memo: _ListingMemo | None = None,
+    *,
+    journal: Callable[[], None] | None = None,
+) -> None:
+    """Put back an empty folder `remove_dir` removed (M25-62), as a write
+    like any other: held to `remove_dir`'s rules, walked following no link
+    or junction, refused for a link, a junction or a file at the name and
+    for a parent that is not there. A real folder already at the name needs
+    nothing. `journal` runs just before the `mkdir` (write-ahead); the folder
+    is appended to `created` as soon as it is made. `memo` forgets every
+    directory on the path afterwards."""
+    parts = _check_rel(rel_dir)
+    try:
+        found = _look(place, parts, want_dir=True, memo=memo)
+        if found.st is not None:
+            return  # a real folder is there already: nothing to put back
+        if found.missing:
+            raise GuardError(
+                f"cannot put back {rel_dir}: the folder {found.missing[0]} it was in is not there"
+            )
+        if journal is not None:
+            journal()
+        _verify(found.chain, rel_dir)
+        try:
+            with longpath.plain_errors():
+                longpath.xpath(found.path).mkdir()
+            created.append(rel_dir)
+            st = longpath.lstat(found.path)
+        except OSError as exc:
+            raise GuardError(f"cannot put back {rel_dir}: {exc}") from exc
+        if _is_link(st) or not stat.S_ISDIR(st.st_mode):
+            raise GuardError(f"{rel_dir} changed as it was put back")
+        _verify_after(found.chain, rel_dir)
+    finally:
+        if memo is not None:
+            memo.forget(place, parts)
+    _fsync_dir(found.path.parent)
+
+
 # ─── the transaction ─────────────────────────────────────────────────────────
 
 
@@ -2098,6 +2222,7 @@ class _Transaction:
         "_pre_entries",
         "_record",
         "_refused",
+        "_removed",
         "_status",
         "_store_path",
         "_temps",
@@ -2156,6 +2281,8 @@ class _Transaction:
         self._pre_entries: dict[str, tuple[str, str | None]] = {}
         self._created: list[str] = []
         self._planned_dirs: list[str] = []
+        # Folders `remove_dir` removed (in a dry run: would remove), in order.
+        self._removed: list[str] = []
         self._plan: dict[str, PlanItem] = {}
         # What the last whole restore leaves alone (M16-11); never in the plan.
         self._left_alone: tuple[str, ...] = ()
@@ -2206,6 +2333,13 @@ class _Transaction:
         named. Empty before the first `restore`."""
         return self._held_back
 
+    @property
+    def removed_dirs(self) -> tuple[str, ...]:
+        """The folders `remove_dir` removed so far (in a dry run: would
+        remove), as the caller spelled them, in order. Not in `plan`, which
+        lists files only."""
+        return tuple(self._removed)
+
     def write(self, rel_path: str, data: bytes) -> None:
         """Replace or create the file at `rel_path` (relative to the flavor
         folder, `/`-separated) with `data`. Missing parent directories inside
@@ -2221,6 +2355,21 @@ class _Transaction:
         self._alive()
         parts = _check_rel(rel_path)
         self._apply(rel_path, parts, None, ("keep", 0))
+
+    def remove_dir(self, rel_path: str) -> None:
+        """Remove the folder at `rel_path` (relative to the flavor folder,
+        `/`-separated), which must be a real, empty folder strictly inside
+        the allowlist (M25-62). Nothing is deleted to make it empty: a
+        folder holding anything, a file at the name, or a path that is not
+        there is refused with `GuardError`, and a path the file rules
+        refuse, an allowlist root, a link or junction, a folder reached
+        through one, or a case or Unicode variant of an existing name with
+        `PathNotAllowedError`, before anything is journaled. In a dry run
+        the files this transaction plans to delete and the folders it plans
+        to remove count as gone."""
+        self._alive()
+        parts = _check_rel(rel_path)
+        self._remove(rel_path, parts, missing_ok=False)
 
     def restore(
         self,
@@ -2635,6 +2784,7 @@ class _Transaction:
                 "temps_left": tuple(self._temps_left),
                 "cleanup_finished": self._cleanup_finished,
                 "paths_refused": tuple(self._refused),
+                "removed_dirs": tuple(self._removed),
                 "paths_left": self._paths_left if state == "rollback_incomplete" else (),
             }
         )
@@ -2698,6 +2848,17 @@ class _Transaction:
     def _apply(self, rel: str, parts: Sequence[str], data: bytes | None, rule: _ModeRule) -> None:
         """One journaled change: `data` at `rel`, or a delete when it is None."""
         assert self._place is not None
+        if self._removed:
+            # M25-62: a folder this transaction removed is never made again
+            # by it, so its rollback and its undo have one order to follow.
+            gone = {_fold(d) for d in self._removed}
+            for depth in range(1, len(parts)):
+                folder = "/".join(parts[:depth])
+                if _fold(folder) in gone:
+                    raise GuardError(
+                        f"{rel}: this transaction removed the folder {folder}; it does not "
+                        "write into it again"
+                    )
         after = None if data is None else _sha(data)
         if self._dry_run:
             current = self._current(rel, parts)
@@ -2774,6 +2935,82 @@ class _Transaction:
             raise
         self._last[rel] = (after,)
         self._note_plan(rel, before, after, data)
+
+    def _remove(self, rel: str, parts: Sequence[str], *, missing_ok: bool) -> None:
+        """One journaled folder removal (`remove_dir`). With `missing_ok`
+        (`undo()` removing folders again), a folder that is not there needs
+        nothing; every other refusal stands."""
+        assert self._place is not None
+        place = self._place
+        if self._dry_run:
+            self._plan_removal(rel, parts, missing_ok=missing_ok)
+            return
+        try:
+            found = _look(place, parts, want_dir=True, memo=self._listings)
+            if found.st is None:
+                if missing_ok:
+                    return
+                raise GuardError(f"{rel}: there is no folder there to remove")
+            held = _listed_names(found.path, rel)
+        finally:
+            self._listings.forget(place, parts)
+        if held:
+            raise _not_empty(rel, held)
+        self._removed.append(rel)
+        try:
+            # Write-ahead: the folder is durable in the record before it goes.
+            self._journal_write("open")
+        except BaseException:
+            self._removed.pop()
+            raise
+        try:
+            _verify(found.chain, rel)
+            with longpath.plain_errors():
+                longpath.xpath(found.path).rmdir()  # os.rmdir: never a folder holding anything
+        except GuardError as exc:
+            self._broken = str(exc)
+            raise
+        except OSError as exc:
+            self._broken = f"cannot remove {rel}: {exc}"
+            raise GuardError(self._broken) from exc
+        except BaseException as exc:
+            self._broken = f"{rel}: interrupted while it was removed ({type(exc).__name__})"
+            raise
+        finally:
+            self._listings.forget(place, parts)
+        try:
+            _verify_after(found.chain, rel)
+        except GuardError as exc:
+            self._broken = str(exc)
+            raise
+        _fsync_dir(found.path.parent)
+
+    def _plan_removal(self, rel: str, parts: Sequence[str], *, missing_ok: bool) -> None:
+        """`_remove` in a dry run: the same refusals, with the files this
+        transaction plans to delete and the folders it plans to remove
+        counted as gone, and the files it plans to write counted as there."""
+        assert self._place is not None
+        found = _look(self._place, parts, want_dir=True, memo=self._listings)
+        if found.st is None or rel in self._removed:
+            if missing_ok:
+                return
+            raise GuardError(f"{rel}: there is no folder there to remove")
+        held = [
+            name
+            for name in _listed_names(found.path, rel)
+            if not (
+                (f"{rel}/{name}" in self._overlay and self._overlay[f"{rel}/{name}"] is None)
+                or f"{rel}/{name}" in self._removed
+            )
+        ]
+        held += sorted(
+            path.removeprefix(rel + "/")
+            for path, data in self._overlay.items()
+            if data is not None and path.startswith(rel + "/")
+        )
+        if held:
+            raise _not_empty(rel, held)
+        self._removed.append(rel)
 
     def _restore_ops(
         self,
@@ -2998,6 +3235,17 @@ class _Transaction:
             except Exception as exc:
                 problems.append(f"{rel}: {exc}")
                 left.append(rel)
+        # The folders `remove_dir` removed (M25-62), outer before inner (the
+        # reverse of their removal). A file put back above may already have
+        # made one again; a folder that is there needs nothing. Before the
+        # created folders go: a folder this transaction made and then
+        # removed is put back here and removed again just below. (A folder
+        # it removed is never made again by it: `_apply` refuses that.)
+        for rel_dir in reversed(self._removed):
+            try:
+                _put_back_dir(self._place, rel_dir, [], self._listings)
+            except Exception as exc:
+                problems.append(f"{rel_dir}/: {exc}")
         for rel_dir in reversed(self._created):
             try:
                 _remove_dir(self._place, rel_dir, self._listings)
@@ -3005,17 +3253,48 @@ class _Transaction:
                 problems.append(f"{rel_dir}/: {exc}")
         return problems, left
 
-    def _undo(self, ops: Sequence[_Op], created_dirs: Sequence[str]) -> None:
+    def _undo(
+        self,
+        ops: Sequence[_Op],
+        created_dirs: Sequence[str],
+        removed_dirs: Sequence[str] = (),
+        redone: Sequence[str] = (),
+    ) -> None:
+        """Undo a record: put back the folders it removed (`removed_dirs`,
+        outer first, journaled as folders this undo created), then its files,
+        then remove again the folders an undo it reverses put back
+        (`redone`, strictly, with `remove_dir`'s rules), and last, best
+        effort, the folders it created."""
+        assert self._place is not None
+        place = self._place
+        for rel_dir in reversed(removed_dirs):
+            self._alive()
+            _put_back_dir(
+                place,
+                rel_dir,
+                self._created,
+                self._listings,
+                journal=functools.partial(self._journal_dir, rel_dir),
+            )
         store = SnapshotStore(self._store_path)
         for rel, parts, digest, mode, size in ops:
             current = self._current(rel, parts)
             if (None if current is None else _sha(current)) != digest:
                 data = None if digest is None else _fetch(store, digest, size, rel)
                 self._apply(rel, parts, data, ("clamp", mode))
-        assert self._place is not None
+        for rel_dir in redone:
+            self._alive()
+            self._remove(rel_dir, _check_rel(rel_dir), missing_ok=True)
         for rel_dir in reversed(created_dirs):
             with contextlib.suppress(GuardError):
-                _remove_dir(self._place, rel_dir, self._listings)  # only if empty: best effort
+                _remove_dir(place, rel_dir, self._listings)  # only if empty: best effort
+
+    def _journal_dir(self, rel_dir: str) -> None:
+        """Write-ahead for a folder `undo()` puts back: named in
+        `created_dirs` and durable before the `mkdir`."""
+        if rel_dir not in self._planned_dirs:
+            self._planned_dirs.append(rel_dir)
+        self._journal_write("open")
 
 
 def _temps_named(records: Iterable[_JournalRecord]) -> frozenset[str]:
@@ -3499,7 +3778,7 @@ def _undo_record(store_path: Path, last: _JournalRecord, place: _Place, locks: _
     """Plan the undo of `last` and run it as a transaction, under `locks`.
     A record that never took its snapshot and lists no path and no created
     folder is closed in place instead."""
-    if not _snapshot_taken(last) and not last.paths and not last.created_dirs:
+    if not _snapshot_taken(last) and not _changed_anything(last):
         # Passed over once closed ((a2)): the only record closed without
         # restoring. Any other record whose snapshot cannot be read is
         # refused below, as before.
@@ -3533,6 +3812,13 @@ def _undo_record(store_path: Path, last: _JournalRecord, place: _Place, locks: _
     created_dirs = list(last.created_dirs)
     for rel_dir in created_dirs:
         _check_rel(rel_dir, directory=True)
+    # M25-62: the folders `last` removed are put back; when `last` is an undo
+    # of a record that removed folders, those (which `last` put back) are
+    # removed again, strictly. Both held to `remove_dir`'s rules.
+    removed_dirs = list(last.removed_dirs)
+    redone = list(_redone_removals(_load_journal(store_path), last))
+    for rel_dir in (*removed_dirs, *redone):
+        _check_rel(rel_dir)
     with _Transaction(
         None,
         label=f"undo: {last.label}",
@@ -3546,7 +3832,7 @@ def _undo_record(store_path: Path, last: _JournalRecord, place: _Place, locks: _
         # spelling is kept in `undone_as`, for `history()`'s check on `undoes`.
         undone_as=(last.install_root, last.flavor_path),
     ) as tx:
-        tx._undo(ops, created_dirs)
+        tx._undo(ops, created_dirs, removed_dirs, redone)
 
 
 def _close_unsnapshotted(store_path: Path, record: _JournalRecord, place: _Place) -> None:

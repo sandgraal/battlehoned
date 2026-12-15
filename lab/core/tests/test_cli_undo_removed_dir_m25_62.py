@@ -23,7 +23,6 @@ from __future__ import annotations
 import types
 from pathlib import Path
 
-import pytest
 from test_cli import runner
 from test_cli_addons_install import (
     ADDONS,
@@ -53,7 +52,6 @@ def _remove_with_the_gate(game: Path) -> str:
     return record.id
 
 
-@pytest.mark.xfail(strict=True, reason="M25-62 not implemented")
 def test_undo_puts_back_a_folder_a_removal_only_change_took_away_constructed(game: Path) -> None:
     removal = _remove_with_the_gate(game)
 

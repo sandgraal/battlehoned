@@ -535,9 +535,19 @@ def _undo_plan_crew(
     crew_line = _crew_plan_line(crew)
     if crew_line is not None:
         lines.append(crew_line)
+    # M25-62: the folders that transaction removed come back, outer first;
+    # when it was an undo that put folders back, they are removed again.
+    returning = [d for d in reversed(last.removed_dirs) if not os.path.lexists(flavor_path / d)]
+    lines.extend(f"  put back folder {d}  (removed by that transaction)" for d in returning)
+    redone = [
+        d for d in guard._redone_removals(guard.history(), last) if os.path.lexists(flavor_path / d)
+    ]
+    lines.extend(
+        f"  remove folder {d}  (put back by that undo; refused if it is not empty)" for d in redone
+    )
     folders = [d for d in last.created_dirs if os.path.lexists(flavor_path / d)]
     lines.extend(f"  remove folder {d}  (created by that transaction, if empty)" for d in folders)
-    if not listed and not folders:
+    if not listed and not folders and not returning and not redone:
         unfinished = last.state in ("open", "rollback_incomplete")
         if not last.snapshot_id:
             lines.append(_STOPPED_BEFORE_ANY_FILE)
@@ -688,6 +698,7 @@ def undo(
             flavor_path=last.flavor_path,
             plan=list(last.paths),
             created_dirs=list(last.created_dirs),
+            removed_dirs=list(last.removed_dirs),
             applied=applied,
             transaction=transaction,
             # From what the undo wrote (its own journal record), not every path
@@ -708,7 +719,7 @@ def undo(
     # An `open` record that names no file still needs closing (a change
     # killed before it changed anything): it goes on to the plan and
     # `guard.undo`, which closes it, so `doctor` stops reporting it.
-    if not last.paths and not last.created_dirs and last.state != "open":
+    if not guard._changed_anything(last) and last.state != "open":
         if json_out:
             _emit(report(applied=False))
         else:
@@ -757,7 +768,7 @@ def undo(
     if json_out:
         _emit(done)
         return
-    if not undone.paths:
+    if not guard._changed_anything(undone):
         # Judged from the undo's own record, not the plan: a file rewritten
         # after the plan read it is put back and listed there. No file
         # changed, so no login note applies (`--json` keeps them).
