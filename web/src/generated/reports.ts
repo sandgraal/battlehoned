@@ -66,7 +66,7 @@ export const REPORT_SCHEMA_VERSIONS = {
   "market history": "83cc3c9a1ca97ecd",
   "state plan": "45190d8ca9676194",
   "snap list": "45a75eb058298d95",
-  "doctor": "4d7c4e292d82d26c",
+  "doctor": "2275d44ab93d755b",
 } as const;
 
 export type AbsentConfig = unknown;
@@ -1879,7 +1879,6 @@ export interface LastTransaction {
   snapshot_taken: boolean;
   temps_removed: number;
   passed_over: string[];
-  removed_dirs: number;
 }
 
 /** One thing the record holds that the profile does not carry, and why. */

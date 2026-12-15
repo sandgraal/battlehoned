@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 import typer
-from pydantic import Field
+from pydantic import Field, PrivateAttr
 
 import wowlab_core
 from wowlab_core import (
@@ -282,8 +282,9 @@ class LastTransaction(_Out):
     # record is the newest.
     passed_over: list[str] = Field(default_factory=list)
     # How many folders the change removed (M25-62): with no `paths`, undo
-    # still has those to put back, and records itself.
-    removed_dirs: int = 0
+    # still has those to put back, and records itself. Private, so the
+    # `doctor` report's shape (and its synced schema version) is unchanged.
+    _removed_dirs: int = PrivateAttr(0)
 
 
 class StoreReport(_Out):
@@ -1088,8 +1089,8 @@ def _store_report() -> StoreReport:
                 snapshot_taken=bool(r.snapshot_id),
                 temps_removed=len(r.temps_removed),
                 passed_over=[k.id for k in guard._passed_over_after_target(records)],
-                removed_dirs=len(r.removed_dirs),
             )
+            last._removed_dirs = len(r.removed_dirs)
     return StoreReport(
         path=str(store.path),
         exists=store.path.is_dir(),
@@ -1550,7 +1551,7 @@ def _doctor(
                 t.flavor_folder,
                 paths=t.paths,
                 created_dirs=t.created_dirs,
-                removed_dirs=t.removed_dirs,
+                removed_dirs=t._removed_dirs,
                 stopped=t.passed_over,
             )
         )
@@ -1593,7 +1594,7 @@ def _offers_undo(t: LastTransaction) -> bool:
     if t.state == "open":
         return t.snapshot_taken
     if t.state == "rollback_incomplete":
-        return bool(t.paths or t.created_dirs or t.removed_dirs)
+        return bool(t.paths or t.created_dirs or t._removed_dirs)
     return False
 
 

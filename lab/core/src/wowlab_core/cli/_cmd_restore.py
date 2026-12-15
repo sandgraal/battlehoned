@@ -481,6 +481,7 @@ def _undo_plan(last: guard.HistoryRecord) -> tuple[list[str], list[str]]:
 
 def _undo_plan_crew(
     last: guard.HistoryRecord,
+    records: Sequence[guard.HistoryRecord] = (),
 ) -> tuple[list[str], list[str], crewcount.CrewBookCarried | None]:
     """`undo`'s text plan, and the paths it lists: only the steps the undo will take. A path whose
     disk already holds what was there before that transaction (a file a
@@ -497,7 +498,9 @@ def _undo_plan_crew(
     replaces those changes, that its own snapshot keeps a copy of them
     first, and that a second undo, run next, brings them back. Last, what
     the undo brings back of the crew book, from the content it puts back
-    (M19-11), counts only."""
+    (M19-11), counts only. The folders the record removed are put back;
+    with `records` (the journal as the command read it), the folders an
+    undo record put back are removed again (M25-62)."""
     store = snapshot.SnapshotStore()
     flavor_path = Path(last.flavor_path)
     changed = _CHANGED_LINE.get(last.state, _CHANGED_UNKNOWN_STATE)
@@ -539,9 +542,7 @@ def _undo_plan_crew(
     # when it was an undo that put folders back, they are removed again.
     returning = [d for d in reversed(last.removed_dirs) if not os.path.lexists(flavor_path / d)]
     lines.extend(f"  put back folder {d}  (removed by that transaction)" for d in returning)
-    redone = [
-        d for d in guard._redone_removals(guard.history(), last) if os.path.lexists(flavor_path / d)
-    ]
+    redone = [d for d in guard._redone_removals(records, last) if os.path.lexists(flavor_path / d)]
     lines.extend(
         f"  remove folder {d}  (put back by that undo; refused if it is not empty)" for d in redone
     )
@@ -725,7 +726,7 @@ def undo(
         else:
             _say(f'The most recent transaction, {last.id} ("{last.label}"), changed no files.')
         return
-    plan_lines, listed, crew = _undo_plan_crew(last)
+    plan_lines, listed, crew = _undo_plan_crew(last, records)
     # With --json, the text plan goes to stderr when a prompt will ask first.
     show = _say if not json_out else _say_err
     if not json_out or not yes:

@@ -102,6 +102,8 @@ def test_constructed_doctor_offers_undo_for_a_removal_whose_rollback_did_not_fin
         created_dirs=0,
         flavor_folder="_x_",
         paths_left=[],
-        removed_dirs=1,
     )
+    assert not cli._offers_undo(left), "positive control: nothing to put back"
+    left._removed_dirs = 1
     assert cli._offers_undo(left)
+    assert "removed_dirs" not in left.model_dump(), "the doctor report's shape is unchanged"

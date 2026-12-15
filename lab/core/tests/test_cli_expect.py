@@ -158,6 +158,7 @@ def test_json_gains_exactly_the_pin_fields_on_the_merge_report_and_plan_lines_on
         "written_paths",
         "unlisted_written",
         "crew_book",  # M19-11: the crew book the undo brings back, counts only
+        "removed_dirs",  # M25-62: the folders the change removed, which undo puts back
     ]
     assert list(cli.SvMergeReport.model_fields) == [
         *merge_before,

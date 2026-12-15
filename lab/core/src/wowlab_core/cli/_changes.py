@@ -564,9 +564,6 @@ class UndoReport(_Out):
     plan: list[guard.PathChange]
     created_dirs: list[str]
     applied: bool
-    # The folders that transaction removed, which the undo puts back (as
-    # journaled, in the order removed). Empty for most changes.
-    removed_dirs: list[str] = Field(default_factory=list)
     transaction: str | None  # the journal record of the undo itself
     notes: list[str]
     # The text plan, line by line, as the terminal shows it before the
@@ -584,6 +581,9 @@ class UndoReport(_Out):
     # The crew book the undo brings back, decided from the files' content:
     # counts only, never a name (M19-11). None when it brings none back.
     crew_book: crewcount.CrewBookCarried | None = None
+    # The folders that transaction removed, which the undo puts back (as
+    # journaled, in the order removed; M25-62). Empty for most changes.
+    removed_dirs: list[str] = Field(default_factory=list)
 
 
 def _client_managed(
