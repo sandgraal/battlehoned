@@ -1489,6 +1489,11 @@ def _open_read(path: Path) -> sqlite3.Connection | None:
             )
     except sqlite3.DatabaseError as exc:
         conn.close()
+        if isinstance(exc, sqlite3.OperationalError) and _locked(exc):
+            raise CrewDbError(
+                f"The crew database {path} cannot be read now ({exc}). Nothing was read or "
+                "written; another wowlab holds it, so try again in a moment."
+            ) from exc
         raise CrewDbError(
             f"The crew database {path} cannot be read now ({exc}). Nothing was read or written; "
             "run wowlab crew sync, then try again."

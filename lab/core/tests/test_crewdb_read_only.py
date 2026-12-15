@@ -433,3 +433,24 @@ def test_a_database_emptied_in_place_reads_as_nothing_kept_constructed(make: Any
     assert env.db().stat().st_size > 0
     assert crewdb.read(FLAVOR, ACCOUNT) == []
     assert crewdb.holds(FLAVOR, ACCOUNT) == []
+
+
+def test_a_locked_database_says_to_try_again_in_a_moment_constructed(
+    make: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env: Env = make(_book())
+    assert env.sync().state == "synced"
+    monkeypatch.setattr(crewdb, "LOCK_WAIT_SECONDS", 0.05)
+    holder = sqlite3.connect(env.db(), isolation_level=None)
+    try:
+        holder.execute("BEGIN EXCLUSIVE")
+        with pytest.raises(crewdb.CrewDbError) as caught:
+            crewdb.read(FLAVOR, ACCOUNT)
+        words = str(caught.value)
+        assert "locked" in words and "try again in a moment" in words
+        assert "run wowlab crew sync" not in words
+        done = env.run("crew", "show", KEY_A)
+        assert "try again in a moment" in done.output
+        assert "run wowlab crew sync" not in done.output
+    finally:
+        holder.close()
