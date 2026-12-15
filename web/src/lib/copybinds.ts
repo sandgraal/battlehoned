@@ -10,6 +10,10 @@
  * macro or click is never changed. A key the other character's report does not
  * name is left as it is here.
  *
+ * A record may leave bindings out, counted with no list (`keys_left_out`,
+ * `commands_left_out`). Then a key this character's report does not name is not
+ * known to be free, and is not bound over.
+ *
  * Macros are never part of the keys' changes. A macro is a change of its own,
  * returned together with its whole text, so a page cannot offer one it has not
  * the text of to show. Only character macros are offered: account macros are
@@ -17,16 +21,8 @@
  */
 
 import { arr, rec, str } from "./character";
-import { bindableCommand, characterFolder, commandWords, proposableKey } from "./keybinds";
-import { proposalPlan, type Plan } from "./plans";
-import {
-  applyCommands,
-  changeProblem,
-  proposalDocument,
-  proposalProblems,
-  proposalToml,
-  type Change,
-} from "./proposal";
+import { bindableCommand, commandWords, proposableKey } from "./keybinds";
+import { changeProblem, type Change } from "./proposal";
 import { visible, visibleLines } from "./safetext";
 
 // ─── keys ────────────────────────────────────────────────────────────────────
@@ -70,12 +66,13 @@ export interface KeyDiff {
   disagrees: boolean;
 }
 
-export type SkipReason = "key-name" | "theirs-direct" | "not-recorded" | "here-direct";
+export type SkipReason = "key-name" | "theirs-direct" | "not-recorded" | "here-direct" | "here-unknown";
 
 export const SKIP_WORDS: Record<SkipReason, string> = {
   "key-name": "not a key name a proposal can write",
   "theirs-direct": "theirs runs a spell, item, macro or click bound straight to the key, which a proposal cannot bind",
   "not-recorded": "this character's lab-addon record does not list that command",
+  "here-unknown": "this character's record left some bindings out, so wowlab cannot tell that this key is free",
   "here-direct": "here it runs a spell, item, macro or click bound straight to the key, which a copy never changes",
 };
 
@@ -92,9 +89,16 @@ export interface BindsDiff {
   same: number;
   /** Keys here with something on them that their report does not name. */
   onlyHere: number;
+  /** Their record left bindings out, so a key their report does not name may not be free there. */
+  theirsLeftOut: boolean;
 }
 
 const NOTHING = "nothing";
+
+function leftOut(report: unknown): boolean {
+  const r = rec(report);
+  return [r.keys_left_out, r.commands_left_out].some((n) => typeof n === "number" && n > 0);
+}
 
 export function diffBinds(mine: unknown, theirs: unknown): BindsDiff {
   const here = rows(mine);
@@ -102,18 +106,22 @@ export function diffBinds(mine: unknown, theirs: unknown): BindsDiff {
   const recorded = new Map<string, string>();
   for (const r of here.values()) if (r.recorded && r.command !== null) recorded.set(r.command, r.does);
 
-  const out: BindsDiff = { changed: [], skipped: [], same: 0, onlyHere: 0 };
+  const out: BindsDiff = { changed: [], skipped: [], same: 0, onlyHere: 0, theirsLeftOut: leftOut(theirs) };
+  const hereLeftOut = leftOut(mine);
   for (const [key, t] of there) {
     const m = here.get(key);
     const now = m?.command ?? null;
     const want = t.command;
-    if (now === want) {
+    // Not named here, by a record that left some out: not known to be free.
+    const unknown = !m && hereLeftOut;
+    if (now === want && !unknown) {
       out.same += 1;
       continue;
     }
     const words = (c: string | null) => (c === null ? NOTHING : commandWords(c));
     const skip = (reason: SkipReason) => out.skipped.push({ key: visible(key), theirs: words(want), reason });
     if (!proposableKey(key)) skip("key-name");
+    else if (unknown) skip("here-unknown");
     else if (now !== null && !bindableCommand(now)) skip("here-direct");
     else if (want !== null && !bindableCommand(want)) skip("theirs-direct");
     else if (want !== null && !recorded.has(want)) skip("not-recorded");
@@ -195,38 +203,4 @@ export function diffMacros(mine: unknown, theirs: unknown): MacroCopy[] | null {
     });
   }
   return out;
-}
-
-// ─── the proposal ────────────────────────────────────────────────────────────
-
-export interface Proposal {
-  file: string;
-  /** The file's text; null when it cannot be made. */
-  toml: string | null;
-  /** The local command that applies it, as words; null when the character cannot go into one. */
-  words: string[] | null;
-  plan: Plan["body"] | null;
-  problems: string[];
-}
-
-/** One proposal for this character (`mine` is its `char binds`), in the file named `<folder>-<suffix>.toml`. */
-export function copyProposal(mine: unknown, changes: Change[], suffix: string): Proposal {
-  const spec = str(rec(mine).character);
-  const folder = characterFolder(mine);
-  const plain = (folder ?? "").normalize("NFKD").replace(/[^A-Za-z0-9-]+/g, "").replace(/^-+|-+$/g, "");
-  const file = `${plain || "character"}-${suffix}.toml`;
-  const problems = proposalProblems(folder, changes).map((p) => p.text);
-  let toml = folder !== null && changes.length > 0 && problems.length === 0 ? proposalToml(proposalDocument(folder, changes)) : null;
-  // A half of a surrogate pair cannot be written to a file as it is.
-  if (toml !== null && /\p{Cs}/u.test(toml)) {
-    toml = null;
-    problems.push("the text holds a broken character");
-  }
-  const binds = changes.some((c) => "key" in c);
-  const words =
-    toml !== null && spec !== null && applyCommands(changes, file, spec) !== null
-      ? ["wowlab", ...(binds ? ["binds", "coach"] : ["macros", "fix"]), "--apply", file, "--character", spec]
-      : null;
-  const plan = toml !== null ? (proposalPlan(spec, folder, changes)?.body ?? null) : null;
-  return { file, toml, words, plan, problems };
 }

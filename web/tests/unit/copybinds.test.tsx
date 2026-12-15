@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { CopyFromView } from "@/components/keybinds/slots/CopyFrom";
-import { copyProposal, diffBinds, diffMacros } from "@/lib/copybinds";
+import { diffBinds, diffMacros } from "@/lib/copybinds";
 import { loadRows } from "@/lib/reportstore";
 
 import otherBinds from "../../fixtures/copybinds/other-binds.json";
@@ -56,14 +56,26 @@ describe("diffBinds on the fixture pair", () => {
     expect(diffBinds(mine, mine).changed).toEqual([]);
   });
 
-  it("makes a proposal for this character, never holding a macro", () => {
-    const p = copyProposal(mine, diff.changed.map((d) => d.change), "copied-keys");
-    expect(p.file).toBe("Sandgraal-Rizzen-copied-keys.toml");
-    expect(p.toml).toContain('character = "Sandgraal-Rizzen"');
-    expect(p.toml).not.toContain("macro");
-    expect(p.words).toEqual(["wowlab", "binds", "coach", "--apply", p.file, "--character", "1/Sandgraal-Rizzen"]);
-    expect(p.plan).toMatchObject({ character: "1/Sandgraal-Rizzen" });
+  it("yields only key changes, never a macro", () => {
+    expect(diff.changed.every((d) => d.change.op === "bind" || d.change.op === "unbind")).toBe(true);
   });
+
+  for (const left of ["keys_left_out", "commands_left_out"] as const) {
+    it(`does not take a key for free when this record has ${left}`, () => {
+      const without = { ...mine, keys: mine.keys.filter((k) => k.key !== "I"), [left]: 2 };
+      const d = diffBinds(without, theirs);
+      expect(d.changed.map((c) => c.key)).not.toContain("I");
+      expect(d.skipped).toContainEqual(expect.objectContaining({ key: "I", reason: "here-unknown" }));
+      // Keys the report does name are still copied.
+      expect(d.changed.map((c) => c.key)).toContain("Q");
+    });
+
+    it(`says so when their record has ${left}, and unbinds nothing they do not name`, () => {
+      const d = diffBinds(mine, { ...theirs, [left]: 2 });
+      expect(d.theirsLeftOut).toBe(true);
+      expect(d.changed).toEqual(diff.changed);
+    });
+  }
 });
 
 describe("diffMacros", () => {
@@ -102,19 +114,14 @@ describe("CopyFromView", () => {
     const macros = html.split('data-testid="copy-macro"').slice(1);
     expect(macros).toHaveLength(2);
     expect(macros[0]).toContain("/cast [@focus,harm,nodead][] Fear");
-    expect(macros[0]?.indexOf("@focus")).toBeLessThan(macros[0]?.indexOf('data-testid="copy-macro-offer"') ?? -1);
+    expect(macros[0]?.indexOf("@focus")).toBeLessThan(macros[0]?.indexOf('data-testid="copy-macro-add"') ?? -1);
     expect(macros[1]).toContain("/cast Shadow Bolt");
-    expect(macros[1]).not.toContain('data-testid="copy-download"');
+    expect(macros[1]).not.toContain('data-testid="copy-macro-add"');
   });
 
-  it("puts no macro text in a download that the page does not show", () => {
-    const files = [...html.matchAll(/href="data:application\/toml;charset=utf-8,([^"]+)"/g)].map((m) =>
-      decodeURIComponent(m[1] ?? ""),
-    );
-    expect(files).toHaveLength(2);
-    expect(files[0]).not.toContain("macro");
-    expect(files[1]).toContain('op = "macro add"');
-    expect(files[1]).toContain("@focus");
+  it("makes no file of its own: the workbench does", () => {
+    expect(html).toContain('data-testid="copy-keys-add"');
+    expect(html).not.toContain("data:application/toml");
   });
 
   it("names the command to run when this character's keys are not synced", () => {

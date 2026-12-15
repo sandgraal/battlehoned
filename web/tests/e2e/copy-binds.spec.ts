@@ -10,7 +10,7 @@ import { POSIX_KEPT } from "./shell";
 
 test.use({ storageState: POSIX_KEPT });
 
-test("picking a character shows the diff, the macro texts and the proposals", async ({ page }) => {
+test("picking a character shows the diff and the macro texts, and adds them to the changes", async ({ page }) => {
   const problems: string[] = [];
   page.on("console", (msg) => {
     if (/Content Security Policy|Content-Security-Policy/i.test(msg.text())) problems.push(msg.text());
@@ -25,11 +25,22 @@ test("picking a character shows the diff, the macro texts and the proposals", as
   await expect(source.getByTestId("copy-row")).toHaveCount(4);
   await expect(source.getByTestId("copy-macro-body").first()).toContainText("@focus");
 
-  const offer = source.getByTestId("copy-keys-offer");
-  await expect(offer).toContainText("wowlab binds coach --apply Sandgraal-Rizzen-copied-keys.toml");
-  const [download] = await Promise.all([page.waitForEvent("download"), offer.getByTestId("copy-download").click()]);
-  expect(download.suggestedFilename()).toBe("Sandgraal-Rizzen-copied-keys.toml");
-  expect(readFileSync(await download.path(), "utf8")).toContain('command = "ITEMTREE_OPEN"');
+  await source.getByTestId("copy-keys-add").click();
+  await expect(page.getByTestId("change")).toHaveCount(4);
+  await source.getByTestId("copy-macro-add").click();
+  await source.getByTestId("copy-macro-add").click();
+  await source.getByTestId("copy-keys-add").click();
+  // Pressing again adds nothing twice.
+  await expect(page.getByTestId("change")).toHaveCount(5);
+  await expect(page.getByTestId("change-list")).toContainText("Bind I to ITEMTREE_OPEN");
+  await expect(page.getByTestId("command-apply")).toHaveText(
+    "wowlab binds coach --apply Sandgraal-Rizzen-keybinds.toml --character 1/Sandgraal-Rizzen",
+  );
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("proposal-download").click()]);
+  const text = readFileSync(await download.path(), "utf8");
+  expect(text).toContain('[[change]]\nop = "bind"\nkey = "I"\ncommand = "ITEMTREE_OPEN"');
+  expect(text).toContain('op = "macro add"');
+  expect(text).toContain("@focus");
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);

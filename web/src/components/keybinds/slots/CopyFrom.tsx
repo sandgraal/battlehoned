@@ -1,27 +1,25 @@
 /**
  * "Copy from another character" on the Keybinds page (M27-14): pick one of the
  * player's other characters and see what would change here, from the two
- * `char binds` reports (`lib/copybinds`). The result is a proposal: a file to
- * download, **Apply on my PC** when the site can queue it, and the command.
+ * `char binds` reports (`lib/copybinds`). The result goes into the
+ * workbench's "Your changes" (`AddToChanges`), which makes the proposal.
  * Nothing on the site writes to the player's machine.
  *
- * A server component: the picker is one disclosure per character, and the
- * buttons are the shared client pieces.
+ * A server component: the picker is one disclosure per character.
  */
 
 import { cookies } from "next/headers";
 
+import { AddToChanges } from "@/components/keybinds/Workbench";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { Panel } from "@/components/ui/Panel";
-import { PlanAction } from "@/components/ui/PlanAction";
 import { SyncedAt } from "@/components/ui/SyncedAt";
 import type { CharBindsReport } from "@/generated/reports";
 import { ACCESS_COOKIE } from "@/lib/authRoutes";
 import { demoRoster } from "@/lib/characters";
 import { characterFolder } from "@/lib/keybinds";
-import { copyProposal, diffBinds, diffMacros, SKIP_WORDS, type MacroCopy, type Proposal } from "@/lib/copybinds";
+import { diffBinds, diffMacros, SKIP_WORDS, type MacroCopy } from "@/lib/copybinds";
 import { supabaseConfig } from "@/lib/data";
-import { planSetup, type PlanSetup } from "@/lib/plans";
 import { getCharacterReports, loadRows, type LoadedReports } from "@/lib/reportstore";
 import { readShellState } from "@/lib/shellstate";
 import { visible } from "@/lib/safetext";
@@ -74,18 +72,10 @@ export async function CopyFromSlot({ characterId }: { characterId: string }) {
   const mine = await reportsOf(characterId);
   if (!mine) return null;
   const sources = mine["char binds"].report ? await others(characterId) : [];
-  return <CopyFromView mine={mine} sources={sources} setup={planSetup()} />;
+  return <CopyFromView mine={mine} sources={sources} />;
 }
 
-export function CopyFromView({
-  mine,
-  sources,
-  setup,
-}: {
-  mine: LoadedReports<Kinds>;
-  sources: CopySource[];
-  setup?: PlanSetup;
-}) {
+export function CopyFromView({ mine, sources }: { mine: LoadedReports<Kinds>; sources: CopySource[] }) {
   const binds = mine["char binds"];
   return (
     <Panel id="copy-from" title="Copy from another character" synced={binds.synced_at} className="kb-changes">
@@ -97,7 +87,7 @@ export function CopyFromView({
         <div data-testid="copy-from-panel">
           <p className="muted small">
             Pick a character to see what would change here. A copy binds keys to the same commands; it moves nothing on the
-            action bars. It makes its own proposal, apart from the changes listed above.
+            action bars. What you add joins Your changes above, and replaces a change you already made to the same key.
           </p>
           {sources.map((s) => (
             <details key={s.id} name="copy-from" data-testid={`copy-source-${s.id}`}>
@@ -105,7 +95,7 @@ export function CopyFromView({
                 {visible(s.label)}
                 {folderOf(s) ? <span className="muted"> · {folderOf(s)}</span> : null}
               </summary>
-              <Source mine={mine} source={s} setup={setup} />
+              <Source mine={mine} source={s} />
             </details>
           ))}
         </div>
@@ -124,7 +114,7 @@ function caveats(who: string, report: CharBindsReport): string[] {
   return [report.record_error, leftOut].flatMap((t) => (t ? [`${who}: ${visible(t)}`] : []));
 }
 
-function Source({ mine, source, setup }: { mine: LoadedReports<Kinds>; source: CopySource; setup?: PlanSetup }) {
+function Source({ mine, source }: { mine: LoadedReports<Kinds>; source: CopySource }) {
   const binds = mine["char binds"].report;
   const theirs = source.reports["char binds"];
   if (!binds) return null;
@@ -132,7 +122,6 @@ function Source({ mine, source, setup }: { mine: LoadedReports<Kinds>; source: C
     return <EmptyReport words={["wowlab", "char", "binds"]} label="Their keys" unreadable={theirs.unreadable} />;
   }
   const diff = diffBinds(binds, theirs.report);
-  const keys = copyProposal(binds, diff.changed.map((d) => d.change), "copied-keys");
   const macros = diffMacros(mine["char macros"].report, source.reports["char macros"].report);
   const notes = [...caveats("Here", binds), ...caveats("Theirs", theirs.report)];
 
@@ -180,12 +169,13 @@ function Source({ mine, source, setup }: { mine: LoadedReports<Kinds>; source: C
               </tbody>
             </table>
           </div>
-          <Offer proposal={keys} label="Copy these keys" setup={setup} testId="copy-keys-offer" />
+          <AddToChanges changes={diff.changed.map((d) => d.change)} label="Add these keys to my changes" testId="copy-keys-add" />
         </>
       )}
       <p className="small muted">
         {diff.same} of their keys already do the same here. {diff.onlyHere} keys here that theirs does not name stay as they
         are.
+        {diff.theirsLeftOut ? " Their record left some bindings out, so one of those may not be empty on theirs." : ""}
       </p>
       {diff.skipped.length ? (
         <details className="small" data-testid="copy-skipped">
@@ -209,12 +199,12 @@ function Source({ mine, source, setup }: { mine: LoadedReports<Kinds>; source: C
       ) : (
         <>
           <p className="muted small">
-            Each is added by its own proposal, after you have read it. wowlab checks it against this character and refuses
-            one that names a spell it does not have. The icon is not copied.
+            Add each one after you have read it. wowlab checks your changes against this character and refuses the file if
+            a macro names a spell it does not have: remove that one and download again. The icon is not copied.
           </p>
           <ul className="macro-list">
             {macros.map((m, i) => (
-              <Macro key={i} macro={m} proposal={m.change ? copyProposal(binds, [m.change], `copied-macro-${i + 1}`) : null} setup={setup} />
+              <Macro key={i} macro={m} />
             ))}
           </ul>
         </>
@@ -231,7 +221,7 @@ function Source({ mine, source, setup }: { mine: LoadedReports<Kinds>; source: C
 }
 
 /** A macro's whole text, then what adds it: never one without the other. */
-function Macro({ macro, proposal, setup }: { macro: MacroCopy; proposal: Proposal | null; setup?: PlanSetup }) {
+function Macro({ macro }: { macro: MacroCopy }) {
   return (
     <li className="macro" data-testid="copy-macro">
       <div className="macro-head">
@@ -242,46 +232,7 @@ function Macro({ macro, proposal, setup }: { macro: MacroCopy; proposal: Proposa
       </pre>
       {macro.sameName ? <p className="small warn">You have a macro of this name with other text; this adds a second.</p> : null}
       {macro.problem ? <p className="small warn">Not copied: {macro.problem}.</p> : null}
-      {proposal ? <Offer proposal={proposal} label="Add this macro" setup={setup} testId="copy-macro-offer" /> : null}
+      {macro.change ? <AddToChanges changes={[macro.change]} label="Add to my changes" testId="copy-macro-add" /> : null}
     </li>
-  );
-}
-
-function Offer({ proposal, label, setup, testId }: { proposal: Proposal; label: string; setup?: PlanSetup; testId: string }) {
-  if (proposal.toml === null) {
-    return (
-      <ul className="warn small" data-testid={testId}>
-        {proposal.problems.map((p, i) => (
-          <li key={i}>{p}</li>
-        ))}
-      </ul>
-    );
-  }
-  return (
-    <div className="proposal" data-testid={testId}>
-      <div className="proposal-actions">
-        <a
-          className="button button-small"
-          data-testid="copy-download"
-          download={proposal.file}
-          href={`data:application/toml;charset=utf-8,${encodeURIComponent(proposal.toml)}`}
-        >
-          Download {proposal.file}
-        </a>
-      </div>
-      {proposal.words ? (
-        <>
-          <p className="small muted">
-            Then, on your computer with the game closed. wowlab checks the file, shows the plan and asks first.
-          </p>
-          <PlanAction kind="proposal" body={proposal.plan} words={proposal.words} label={label} setup={setup} />
-        </>
-      ) : (
-        <p className="small warn">
-          The reports name this character in a way a command cannot carry: apply the file with wowlab and pick the character
-          with --character.
-        </p>
-      )}
-    </div>
   );
 }
