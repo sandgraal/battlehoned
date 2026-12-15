@@ -44,6 +44,10 @@
   min-width: 2rem;
   margin-top: 2px;
   font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
   cursor: pointer;
 }
 
