@@ -14,7 +14,6 @@ const PLACEHOLDERS: [string, string][] = [
   [`/c/${ID}/looks`, "looks show"],
   ["/live", "live recap"],
   ["/sync", "sync log"],
-  ["/commands", "--help"],
   ["/explorer", "tree"],
   ["/lookup/items", "lookup --help"],
   ["/addons/share", "share show"],
