@@ -68,7 +68,10 @@ describe("plan kinds", () => {
     for (const kind of ["proposal", "addons", "profile"]) expect(isLivePlanKind(kind)).toBe(true);
     expect(isLivePlanKind("note")).toBe(true);
     expect(isLivePlanKind("sv_merge")).toBe(true);
-    // A crew kind waits for M27-27.
-    expect(isLivePlanKind("crew_rate")).toBe(false);
+    // The crew kinds came with M27-27.
+    for (const kind of ["crew_rate", "crew_note", "crew_forget", "crew_send", "crew_sync"]) {
+      expect(isLivePlanKind(kind)).toBe(true);
+    }
+    expect(isLivePlanKind("crew_nothing")).toBe(false);
   });
 });

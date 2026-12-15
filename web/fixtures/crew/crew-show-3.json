@@ -1,0 +1,82 @@
+{
+ "character_id": "00000000-0000-4000-8000-0000000000d1",
+ "kind": "crew show",
+ "subject": "Evil\u202eName-DemoRealm",
+ "schema_version": "0000000000000000",
+ "synced_at": "2026-12-14T20:00:00Z",
+ "body": {
+  "player": {
+   "key": "Evil\u202eName-DemoRealm",
+   "game_name": "Evil\u202eName-DemoRealm",
+   "first_name": "Evil\u202eName",
+   "second_name": "DemoRealm",
+   "realm": "DemoRealm",
+   "class_token": "PRIEST",
+   "level": 30,
+   "role": null,
+   "guild": "<b>Guild</b>",
+   "met": 3,
+   "first": 1764735800,
+   "last": 1764989200,
+   "rating": null,
+   "note": "<img src=x onerror=alert(1)> \u202e hostile constructed note",
+   "in_game_list": false,
+   "allied": 0,
+   "faced": 3,
+   "allied_won": 0,
+   "faced_won": 0,
+   "pvp_last": null,
+   "world_faced": 0,
+   "world_allied": 0,
+   "world_kills": 0,
+   "world_deaths": 0,
+   "record": {
+    "fights": 3,
+    "first": 1764910000,
+    "last": 1764989200,
+    "sources": {
+     "match": 3
+    },
+    "personal": {
+     "kills": 3,
+     "deaths": 1,
+     "nemesis": false
+    },
+    "team": {
+     "wins": 0,
+     "losses": 3,
+     "rival": false
+    }
+   },
+   "spy": null
+  },
+  "fights": [
+   {
+    "source": "match",
+    "at": 1764996000,
+    "place": "Warsong Gulch",
+    "kills": 1,
+    "deaths": 1,
+    "team": "loss"
+   },
+   {
+    "source": "match",
+    "at": 1764992000,
+    "place": "Warsong Gulch",
+    "kills": 0,
+    "deaths": 1,
+    "team": "loss"
+   },
+   {
+    "source": "match",
+    "at": 1764988000,
+    "place": "Warsong Gulch",
+    "kills": 1,
+    "deaths": 1,
+    "team": "loss"
+   }
+  ],
+  "fights_cut": 0
+ },
+ "_constructed": true
+}

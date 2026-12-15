@@ -1,0 +1,54 @@
+{
+ "character_id": "00000000-0000-4000-8000-0000000000d1",
+ "kind": "spy list",
+ "subject": "",
+ "schema_version": "0000000000000000",
+ "synced_at": "2026-12-14T20:00:00Z",
+ "body": {
+  "total": 1,
+  "cut": 0,
+  "players": [
+   {
+    "key": "Demoplayer05-DemoRealm",
+    "game_name": "Demoplayer05-DemoRealm",
+    "first_name": "Demoplayer05",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "DRUID",
+    "level": 32,
+    "role": null,
+    "guild": null,
+    "met": 1,
+    "first": 1764563000,
+    "last": 1764982000,
+    "rating": null,
+    "note": null,
+    "in_game_list": false,
+    "allied": 2,
+    "faced": 0,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": null,
+    "spy": {
+     "last_seen": 1764999900,
+     "zone": "Constructed Vale",
+     "sub_zone": null,
+     "level": 30,
+     "class_token": "ROGUE",
+     "guild": null,
+     "is_enemy": true,
+     "sightings": 4,
+     "kos": true,
+     "wins": 1,
+     "losses": 2
+    }
+   }
+  ]
+ },
+ "_constructed": true
+}
