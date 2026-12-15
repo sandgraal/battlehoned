@@ -1,4 +1,4 @@
-import { FIRST_SEND, fedBy, scopeWords, sendWords, type SyncScope } from "@/lib/syncwords";
+import { FIRST_SEND, TABLES_WHAT, fedBy, scopeWords, sendWords, tablesWords, type SyncScope } from "@/lib/syncwords";
 
 import { LocalCommand } from "./LocalCommand";
 
@@ -11,10 +11,13 @@ export function SyncSteps({
   scope,
   character = null,
   subject = "This",
+  tables = false,
 }: {
   scope: SyncScope;
   character?: string | null;
   subject?: string;
+  /** The report is built from game tables: add the one download first. */
+  tables?: boolean;
 }) {
   return (
     <div className="sync-steps" data-testid="sync-steps" data-scope={scope}>
@@ -23,6 +26,12 @@ export function SyncSteps({
         {character ? "this character" : "your character (replace NAME with its folder name)"}, then send:
       </p>
       <LocalCommand words={scopeWords(scope, character)} label={`Turn on ${scope}`} />
+      {tables ? (
+        <>
+          <p className="small">{TABLES_WHAT}</p>
+          <LocalCommand words={tablesWords()} label="Download the name tables" />
+        </>
+      ) : null}
       <LocalCommand words={sendWords()} label="Send" />
       <p className="muted small">{FIRST_SEND}</p>
     </div>

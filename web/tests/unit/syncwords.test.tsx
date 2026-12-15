@@ -6,7 +6,7 @@ import { OpponentBook } from "@/components/opponents/OpponentBook";
 import { PracticeNotSynced } from "@/components/practice/Views";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { SyncSteps } from "@/components/ui/SyncSteps";
-import { characterArg, scopeWords, sendWords } from "@/lib/syncwords";
+import { characterArg, needsTables, scopeWords, sendWords } from "@/lib/syncwords";
 
 /** The text of a rendered node, tags dropped. */
 function text(html: string): string {
@@ -20,7 +20,9 @@ describe("syncwords", () => {
     ]);
     expect(scopeWords("matches", null).slice(-4)).toEqual(["--character", "NAME", "--on", "matches"]);
     expect(scopeWords("gear_talents", "  ").at(-1)).toBe("gear_talents");
-    expect(sendWords()).toEqual(["wowlab", "sync"]);
+    expect(sendWords()).toEqual(["wowlab", "sync", "--show"]);
+    expect(needsTables("char twink")).toBe(true);
+    expect(needsTables("char gear")).toBe(false);
     expect(characterArg(undefined)).toBe("NAME");
   });
 });
@@ -36,7 +38,8 @@ describe("SyncSteps", () => {
       const t = text(html);
       expect(t).toContain(`the ${scope} scope`);
       expect(html).toContain(phrase);
-      expect(html).toContain(">wowlab sync<");
+      expect(html).toContain(">wowlab sync --show<");
+      expect(html).not.toContain("names fetch");
       expect(t).toContain("asks for a yes");
     }
   });
@@ -49,6 +52,14 @@ describe("pages' empty states", () => {
     expect(t).toContain("--on reports");
     expect(t).toContain("Sandgraal-Rizzen");
     expect(t).not.toContain("NAME");
+  });
+
+  it("a table-built report adds the one download before the send; others do not", () => {
+    const twink = renderToStaticMarkup(<NotSynced kind="char twink" unreadable={false} character="A-B" />);
+    expect(twink).toContain("wowlab names fetch");
+    expect(twink.indexOf("names fetch")).toBeLessThan(twink.indexOf("sync --show"));
+    expect(text(twink)).toContain("no personal data is sent");
+    expect(renderToStaticMarkup(<NotSynced kind="char gear" unreadable={false} />)).not.toContain("names fetch");
   });
 
   it("practice panel: reports scope", () => {

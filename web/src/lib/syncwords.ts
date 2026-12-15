@@ -14,9 +14,21 @@ export const SCOPE_WHAT: Record<SyncScope, string> = {
   gear_talents: "the gear_talents scope, which sends level, class, item ids, enchants, gems and the talent string",
 };
 
-/** Said once under the commands: the first send shows the packet and asks. */
+/** Said once under the commands: only the first send ever, or --show, asks. */
 export const FIRST_SEND =
-  "The first send shows you everything it would send and asks for a yes; nothing goes until you say it.";
+  "wowlab sync --show prints everything it would send and asks for a yes first. Plain wowlab sync sends what your scopes allow right away, except the very first send, which always asks.";
+
+/** What the names download is, said once. */
+export const TABLES_WHAT =
+  "This report is built from the game's name and item tables. wowlab names fetch downloads them once per game version from wago.tools (no personal data is sent); until they are there, a sync leaves this report out.";
+
+/** The report kinds a sync builds only from game tables already downloaded (`--cached-only`). */
+const NEEDS_TABLES: ReadonlySet<string> = new Set(["char twink"]);
+
+/** Whether a sync leaves this report out until `wowlab names fetch` has run. */
+export function needsTables(kind: string): boolean {
+  return NEEDS_TABLES.has(kind);
+}
 
 /** The `--character` value: the folder the page knows, or the placeholder NAME. */
 export function characterArg(character: string | null | undefined): string {
@@ -29,9 +41,14 @@ export function scopeWords(scope: SyncScope, character: string | null | undefine
   return ["wowlab", "sync", "scopes", "--character", characterArg(character), "--on", scope];
 }
 
-/** `wowlab sync`, as words. */
+/** `wowlab sync --show`, as words: always prints the packet and asks. */
 export function sendWords(): string[] {
-  return ["wowlab", "sync"];
+  return ["wowlab", "sync", "--show"];
+}
+
+/** `wowlab names fetch`, as words. */
+export function tablesWords(): string[] {
+  return ["wowlab", "names", "fetch"];
 }
 
 /** The one sentence saying which scope a panel needs. */

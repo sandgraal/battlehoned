@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { formatDate } from "@/lib/format";
 import { SyncSteps } from "@/components/ui/SyncSteps";
+import { needsTables } from "@/lib/syncwords";
 import { kindSlug, type PageKind } from "@/lib/reports";
 
 /** The command a kind is the `--json` report of: the kind is the command's words. */
@@ -46,7 +47,7 @@ export function NotSynced({
             reports scope is on for the character, and after a logout or /reload so the game saves
             what it reads.
           </p>
-          <SyncSteps scope="reports" character={character} subject="The report" />
+          <SyncSteps scope="reports" character={character} subject="The report" tables={needsTables(kind)} />
         </>
       )}
     </div>
