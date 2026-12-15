@@ -968,12 +968,15 @@ def test_postgres_refuses_a_nul_so_the_client_must_not_send_one(pg: Postgres) ->
     assert "0000" in error
 
 
-def test_the_migration_allows_exactly_the_report_kinds() -> None:
+def test_the_reports_migration_holds_the_first_report_kinds() -> None:
+    # M27-03 widens the list in a later migration; `test_report_kinds_m27.py`
+    # holds that one to `syncpacket.REPORT_KINDS`.
     text = REPORTS_MIGRATION.read_text(encoding="utf-8")
     block = re.search(r"kind text not null check \(kind in \((.*?)\)\)", text, re.S)
     assert block is not None
     kinds = re.findall(r"'([^']*)'", block.group(1))
-    assert kinds == list(syncpacket.REPORT_KINDS)
+    assert kinds == list(syncpacket.REPORT_KINDS[: len(kinds)])
+    assert kinds[-1] == "doctor"
     assert not any(kind.startswith("crew") for kind in kinds)
     cap = re.search(r"octet_length\(body::text\) <= (\d+)", text)
     assert cap is not None and int(cap.group(1)) == syncpacket.MAX_REPORT_BYTES

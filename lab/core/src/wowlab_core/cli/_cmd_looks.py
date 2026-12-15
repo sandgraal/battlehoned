@@ -201,6 +201,16 @@ class LooksListReport(_Out):
     remarks: list[str]
 
 
+class LooksSavedReport(_Out):
+    """`wowlab looks list --json`: every saved look as its file holds it,
+    with its choices (option id to choice id), by name, and each file that is
+    not one (`damaged`; the command then exits 1). Nothing is checked and no
+    game table is read: `looks show` does that."""
+
+    looks: list[lookstore.SavedLook]
+    damaged: list[lookstore.DamagedLook]
+
+
 class LooksDifference(_Out):
     option_id: int
     option_name: str | None
@@ -882,6 +892,35 @@ def looks_save(
         _emit(report)
     else:
         _print_look(report, heading="Saved look")
+
+
+@looks_app.command("list", short_help="Saved looks and their choices, unchecked.")
+@_handled
+def looks_list(json_out: JsonOpt = False) -> None:
+    """Every saved look with the choices it holds, as saved. Nothing is
+    checked and no game table is read, so it needs no game folder and makes
+    no request; `looks show` checks looks. Names each damaged file and then
+    exits 1.
+
+    \f
+    JSON: LooksSavedReport."""
+    store = lookstore.LookStore()
+    found, damaged = store.listing()
+    report = LooksSavedReport(looks=found, damaged=damaged)
+    if json_out:
+        _emit(report)
+    else:
+        if not report.looks and not damaged:
+            _say(f"No saved looks (in {store.root}).")
+        for s in report.looks:
+            _say(
+                f"{s.look.name}  race {s.look.race_id}, body type {s.look.body_type}, "
+                f"{len(s.look.choices)} choice(s), saved against build {s.saved_build}"
+            )
+    for bad in damaged:
+        _note("wowlab: damaged look file {}: {}", bad.file, bad.error)
+    if damaged:
+        raise typer.Exit(EXIT_ERROR)
 
 
 @looks_app.command("show", short_help="One saved look, or every saved look, with its verdict.")

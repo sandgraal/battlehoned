@@ -37,7 +37,7 @@ import pytest
 from test_bnet import no_network  # noqa: F401  (autouse: every socket refused)
 from typer.testing import CliRunner
 
-from wowlab_core import cli, httpsget, install, sync, syncpacket
+from wowlab_core import addonupdates, cli, httpsget, install, sync, syncpacket
 
 # The real function, kept before a fixture replaces it in this process: the
 # child processes of the no-network test resolve their data folder with it.
@@ -885,8 +885,9 @@ def test_reports_need_the_reports_scope(site: Site, reports: dict[str, Any]) -> 
 def test_each_report_is_run_for_the_opted_in_character(root: Path, reports: dict[str, Any]) -> None:
     """Each command gets the opted-in row's flavor, account and character
     (the practice trends the game name), the install's root and `--json`;
-    `addons updates`, which asks GitHub, is never run, and `char twink` runs
-    with `--cached-only`, which downloads no game table."""
+    `addons updates`, which asks GitHub, is never run, `char twink` runs
+    with `--cached-only`, which downloads no game table, and `live recap`
+    with `--character-only`, which reads nothing of the crew book."""
     opt_in("--on", "reports")
     done = run("--dry-run", "--json")
     assert done.exit_code == 0, done.output
@@ -904,11 +905,42 @@ def test_each_report_is_run_for_the_opted_in_character(root: Path, reports: dict
         assert argv[-1] == "--json"
         # Every value is joined to its option: none can be read as one.
         assert all(a.startswith("--") for a in argv[len(kind.split()) :])
-        if kind not in ("snap list", "log practice-trends", "market history"):
+        if kind not in (
+            "snap list",
+            "log practice-trends",
+            "market history",
+            "snap verify",
+            "profile list",
+            "mcp log",
+            "talents list",
+            "looks list",
+        ):
             assert value(argv, "--root") == str(root)
     assert value(runs["char show"], "--character") == CHARACTER
     assert value(runs["char show"], "--flavor") == FOREVER
     assert value(runs["log practice-trends"], "--character") == ME.name
+    assert "--character-only" in runs["live recap"]
+    assert value(runs["live recap"], "--character") == CHARACTER
+    assert value(runs["log practice"], "--character") == CHARACTER
+    assert value(runs["char kept"], "--account") and not value(runs["char kept"], "--flavor")
+    for kind in ("snap verify", "profile list", "mcp log", "talents list", "looks list"):
+        assert runs[kind] == [*kind.split(), "--json"]
+
+
+def test_the_last_addons_updates_run_is_sent_dated_when_it_ran_constructed(
+    root: Path, site: Site, reports: dict[str, Any]
+) -> None:
+    body = json.loads((REPORTS / "addons-updates.json").read_text(encoding="utf-8"))["body"]
+    when = datetime(2026, 12, 1, 8, 30, tzinfo=UTC)
+    addonupdates.keep_run(FOREVER, root, body, when)
+    login()
+    opt_in("--on", "reports")
+    done = run("--yes", "--json")
+    assert done.exit_code == 0, done.output
+    (sent,) = report_calls(site)
+    (updates,) = [i for i in sent["body"]["packet"]["items"] if i["kind"] == "addons updates"]
+    assert datetime.fromisoformat(updates["synced_at"]) == when
+    assert all(_kind_of(a) != "addons updates" for a in reports["argv"])
 
 
 def test_a_report_is_redacted_and_stripped_of_paths_constructed(

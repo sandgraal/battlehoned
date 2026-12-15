@@ -40,7 +40,14 @@ repository except the output folder:
   (`_diagnostics_install`): `macos-71139`'s `.build.info` and the
   character's schema-5 `WowLab.lua`, with M25-23's constructed `errors` and
   `resources` sections spliced in by `test_labaddon_errors_resources.py`'s
-  own `spliced`.
+  own `spliced`;
+- so that M27-03's kinds have something to show, adds constructed data of
+  the player's own (`_constructed_extras`): a copy of the captured character's
+  folder, in the snapshot and then removed, for `char kept`; one saved talent
+  plan and one saved look; two lines of `wowlab mcp`'s call log; and one
+  `profile save`.
+
+`--only KIND` (repeatable) writes those kinds' fixtures alone.
 
 The output is not byte-stable across machines (file times come from the
 checkout), so there is no `--check`. `tests/web/test_report_fixtures.py`
@@ -52,12 +59,14 @@ row is in `web/fixtures/README.md`.
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -98,7 +107,10 @@ TWINK_TABLES = (
 # test splices them (and as M26-14's `addons-errors.json` was made).
 DIAGNOSTICS_CAPTURE = FIXTURES / "macos-71139"
 DIAGNOSTICS_TEST = ROOT / "lab" / "core" / "tests" / "test_labaddon_errors_resources.py"
-DIAGNOSTICS_KINDS = ("addons errors", "addons usage")
+# `log practice` and `live recap` (M27-03) run there too, with the captured
+# combat log: that record holds the game id the log gives its player, and
+# `macos-70888`'s holds none.
+DIAGNOSTICS_KINDS = ("addons errors", "addons usage", "log practice", "live recap")
 GITHUB = FIXTURES / "github"
 QUESTIE_REPLY = GITHUB / "Questie--Questie.2026-12-01.json"
 # A constructed addon folder (as `test_cli_addons_updates.py` adds one): the
@@ -134,6 +146,59 @@ cli.app(prog_name="wowlab")
 """
 
 
+KEPT = "Constructedkept-Rizzen"  # the constructed second character
+
+
+def _character_folder(root: Path, name: str) -> Path:
+    return root / FLAVOR / "WTF" / "Account" / ACCOUNT / "1" / name
+
+
+def _constructed_extras(data: Path) -> None:
+    """A saved talent plan, a saved look and two `mcp log` lines, all made up."""
+    from wowlab_core import looks, lookstore, mcp, talents, talentstore
+
+    talentstore.PlanStore(data / "talents").save(
+        talentstore.SavedPlan(
+            saved_build=VERSION,
+            plan=talents.Plan(
+                name="constructed-plan",
+                tree=1,
+                build=VERSION,
+                nodes=(talents.PlanNode(node=1, rank=1), talents.PlanNode(node=2, rank=2)),
+                level=29,
+            ),
+        )
+    )
+    lookstore.LookStore(data / "looks").save(
+        lookstore.SavedLook(
+            saved_build=VERSION,
+            look=looks.Look(
+                name="constructed-look", race_id=1, body_type=0, class_id=1, choices={1: 2, 3: 4}
+            ),
+        )
+    )
+    calls = [
+        mcp.LogEntry(
+            time="2026-12-14T11:00:00+00:00",
+            tool=mcp.TOOLS[0].name,
+            arguments={},
+            returned_bytes=1200,
+            outcome="ok",
+        ),
+        mcp.LogEntry(
+            time="2026-12-14T11:01:00+00:00",
+            tool=mcp.PROPOSAL_TOOL,
+            arguments={"character": CHARACTER},
+            returned_bytes=300,
+            outcome="error",
+        ),
+    ]
+    log = data / mcp._FOLDER / mcp._LOG_FILE
+    log.parent.mkdir(parents=True, exist_ok=True)
+    text = "".join(c.model_dump_json() + "\n" for c in calls)
+    log.write_text(text, encoding="utf-8", newline="\n")
+
+
 def fixture_name(kind: str) -> str:
     """`char show` -> `char-show.json`, `sv list --orphans` -> `sv-list--orphans.json`."""
     return kind.replace(" --", "--").replace(" ", "-") + ".json"
@@ -156,6 +221,7 @@ def _diagnostics_install(home: Path) -> Path:
     folder = root / FLAVOR / "WTF" / "Account" / ACCOUNT / "1" / CHARACTER / "SavedVariables"
     folder.mkdir(parents=True)
     (folder / "WowLab.lua").write_bytes(data)
+    shutil.copytree(LOG_CAPTURE, root / FLAVOR / "Logs")
     return root
 
 
@@ -165,8 +231,20 @@ def _arguments(kind: str, root: Path) -> list[str]:
     at = ["--root", str(root)]
     if kind == "log practice-trends":
         return ["--character", NAME]
-    if kind in ("market history", "snap list"):
+    if kind in (
+        "market history",
+        "snap list",
+        "snap verify",
+        "profile list",
+        "mcp log",
+        "talents list",
+        "looks list",
+    ):
         return []
+    if kind in ("filemap gaps", "install show", "char kept"):
+        return at
+    if kind == "live recap":
+        return [*character, "--character-only", *at]
     if kind == "addons updates":
         return ["--all", *at]
     if kind.startswith("sv list"):
@@ -228,8 +306,9 @@ def _child_data_dir(env: dict[str, str], kind: str = "data") -> Path:
     return Path(probe.stdout.strip())
 
 
-def build(out_dir: Path = OUT_DIR) -> list[Path]:
-    """Run every allowlisted command and write its fixture; the paths written."""
+def build(out_dir: Path = OUT_DIR, only: Sequence[str] = ()) -> list[Path]:
+    """Run every allowlisted command (or those in `only`) and write its
+    fixture; the paths written."""
     from wowlab_core import syncpacket
 
     written: list[Path] = []
@@ -256,9 +335,17 @@ def build(out_dir: Path = OUT_DIR) -> list[Path]:
             whole = WAGO / f"{table}.{VERSION}.csv"
             recorded = whole if whole.is_file() else WAGO / f"{table}.{VERSION}.subset.csv"
             shutil.copy2(recorded, tables / f"{table}.csv")
+        shutil.copytree(_character_folder(root, CHARACTER), _character_folder(root, KEPT))
         took = _run(env, base, "snap", "create", "--flavor", FLAVOR, "--json")
         if took.returncode != 0:
             raise SystemExit(f"snap create failed: {took.stderr}")
+        shutil.rmtree(_character_folder(root, KEPT))
+        saved_profile = _run(
+            env, base, "profile", "save", "constructed", "--preset", "ui", "--flavor", FLAVOR
+        )
+        if saved_profile.returncode != 0:
+            raise SystemExit(f"profile save failed: {saved_profile.stderr}")
+        _constructed_extras(data)
 
         me = syncpacket.CharacterRef(name=NAME, realm=REALM, region=REGION)
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -268,7 +355,7 @@ def build(out_dir: Path = OUT_DIR) -> list[Path]:
         os.environ.update({name: env[name] for name in _USER_VARIABLES})
         diagnostics = _diagnostics_install(home)
         try:
-            for kind in syncpacket.REPORT_KINDS:
+            for kind in only or syncpacket.REPORT_KINDS:
                 at = diagnostics if kind in DIAGNOSTICS_KINDS else root
                 written.append(_one(kind, me, env, base, at, out_dir))
         finally:
@@ -298,8 +385,11 @@ def _one(kind: str, me: Any, env: dict[str, str], base: Path, root: Path, out_di
     return path
 
 
-def main() -> int:
-    for path in build():
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser.add_argument("--only", action="append", default=[], metavar="KIND")
+    args = parser.parse_args(argv)
+    for path in build(only=args.only):
         print(f"wrote {path.relative_to(ROOT).as_posix()}")
     return 0
 

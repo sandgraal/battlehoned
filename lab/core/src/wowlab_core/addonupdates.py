@@ -29,13 +29,19 @@ Nothing is downloaded or installed here.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-from typing import Literal
+import os
+import uuid
+from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+import platformdirs
+from pydantic import AwareDatetime, BaseModel, ConfigDict, ValidationError
 
 from wowlab_core import addonfetch, addongithub, addonsource, httpsget, layout
 from wowlab_core.addongithub import GithubRelease, RepoFound
+from wowlab_core.lookstore import refuse_install
+from wowlab_core.snapshot import make_private_dirs
 from wowlab_core.wtfconfig import fold_name
 
 __all__ = [
@@ -318,3 +324,61 @@ def ask(planned: Sequence[Planned], get: Getter, max_requests: int = MAX_REQUEST
         if check.state in _STOPS:
             stopped = f"the run stopped after GitHub's answer for {item.repo.repo}"
     return checks
+
+
+# ─── the last run, kept for `wowlab sync` (M27-03) ───────────────────────────
+#
+# A sync never asks GitHub (ADR-0043), so `addons updates` keeps the report of
+# its own last run for each flavor in wowlab's data folder, and sync sends that.
+
+MAX_KEPT_BYTES = 2 * 1024 * 1024
+
+
+class KeptRun(_Model):
+    """The last `addons updates` run of one flavor: the install it was run on,
+    when, and its `--json` report."""
+
+    root: str
+    at: AwareDatetime
+    report: dict[str, Any]
+
+
+def kept_path(flavor_folder: str) -> Path:
+    """`<user data>/addon-updates/<flavor folder>.json`."""
+    if flavor_folder in {"", ".", ".."} or any(c in flavor_folder for c in "/\\\x00"):
+        raise ValueError(f"{flavor_folder!r} cannot name a file of wowlab's data folder")
+    return platformdirs.user_data_path("wowlab") / "addon-updates" / f"{flavor_folder}.json"
+
+
+def keep_run(flavor_folder: str, root: Path, report: Mapping[str, Any], at: AwareDatetime) -> None:
+    """Keep this run over the flavor's earlier one, whole. Raises `OSError`,
+    `ValueError` or `lookstore.LookLocationError` when it cannot."""
+    target = kept_path(flavor_folder)
+    body = KeptRun(root=os.path.realpath(root), at=at, report=dict(report))
+    data = body.model_dump_json().encode("utf-8")
+    if len(data) > MAX_KEPT_BYTES:
+        raise ValueError(f"the report is over {MAX_KEPT_BYTES} bytes")
+    refuse_install(target.parent, "addon update reports")
+    make_private_dirs(target.parent)
+    refuse_install(target.parent, "addon update reports")
+    temporary = target.parent / f".{uuid.uuid4().hex}.tmp"
+    try:
+        with temporary.open("xb") as handle:
+            handle.write(data)
+        temporary.replace(target)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def read_run(flavor_folder: str, root: Path) -> KeptRun | None:
+    """The kept run of this flavor of the install at `root`, or None when
+    there is none that reads."""
+    try:
+        with kept_path(flavor_folder).open("rb") as handle:
+            data = handle.read(MAX_KEPT_BYTES + 1)
+        if len(data) > MAX_KEPT_BYTES:
+            return None
+        kept = KeptRun.model_validate_json(data)
+    except (OSError, ValueError, ValidationError):
+        return None
+    return kept if kept.root == os.path.realpath(root) else None

@@ -31,9 +31,11 @@ allowlisted read command (`syncpacket.REPORT_KINDS`), run for the character
 as the player would run it (`_run_report`, a child `wowlab` process), then
 redacted and stripped of paths by `syncpacket.make_report_item`, named by
 the snapshot's ref. `addons updates` is never run here: it asks GitHub, and
-a sync makes no request but the site's. `char twink` runs with
-`--cached-only` (M26-26): it downloads no game table, and when one is not
-cached it is left out and the note says so.
+a sync makes no request but the site's, so the report of the player's own
+last run is sent, dated then (`addonupdates.read_run`, M27-03). `char twink`
+runs with `--cached-only` (M26-26): it downloads no game table, and when one
+is not cached it is left out and the note says so. `live recap` runs with
+`--character-only`, so nothing of the crew book goes with it.
 """
 
 import json
@@ -53,6 +55,7 @@ import typer
 from pydantic import ValidationError
 
 from wowlab_core import (
+    addonupdates,
     combatlog,
     dressing,
     gear,
@@ -341,8 +344,11 @@ def sync_scopes(
             "killed you, your record against each opponent and class), gear_talents (level, "
             "class, item ids, enchants, gems and talent string) or binds_macros (how many key "
             "bindings and macros, never their text) or reports (the --json report of each "
-            "read command the site's pages show: character, talents, binds, macros, addons, "
-            "practice, market, settings plan, snapshots and doctor; private to you, with "
+            "read command the site's pages show: character, kept characters, sim export, "
+            "advice packet, latest match, talents, saved plans and looks, binds, macros, "
+            "addons and your last update check, practice, market, settings plan, profiles, "
+            "snapshots, install, file map gaps, the calls your Claude Code made (without "
+            "arguments) and doctor; private to you, with "
             "account names and paths removed). Repeat for more.",
         ),
     ] = None,
@@ -691,10 +697,14 @@ def _sync_identity_realm(record: labaddon.CharDB) -> str | None:
 
 # The report kinds a sync runs: a sync makes no request but the site's.
 # `addons updates` asks GitHub (ADR-0043: only the player's own run asks), so
-# it is not run. `char twink` is run with `--cached-only` (M26-26): it reads
-# the game tables already cached and downloads nothing.
+# it is not run; the player's last run is sent (`_kept_updates`). `char twink`
+# is run with `--cached-only` (M26-26): it reads the game tables already
+# cached and downloads nothing.
 _REPORT_NOT_RUN = frozenset({"addons updates"})
 _REPORT_RUN: tuple[str, ...] = tuple(k for k in syncpacket.REPORT_KINDS if k not in _REPORT_NOT_RUN)
+_REPORT_NO_ARGUMENTS = frozenset(
+    {"snap list", "snap verify", "profile list", "mcp log", "talents list", "looks list"}
+)
 _REPORT_TIMEOUT_S = 300.0
 _REPORT_WORKERS = 4
 # The most of a child's output read: past it the child is stopped.
@@ -716,8 +726,13 @@ def _report_argv(kind: str, row: sync.CharacterScopes, name: str, install_root: 
     character = [f"--character={row.character}"]
     if kind == "log practice-trends":
         args = [f"--character={name}"]
-    elif kind == "snap list":
+    elif kind in _REPORT_NO_ARGUMENTS:
         args = []
+    elif kind in ("filemap gaps", "install show"):
+        args = at
+    elif kind == "char kept":
+        # No `--flavor`: a kept character's flavor folder may be gone.
+        args = [*account, *at]
     elif kind == "market history":
         args = [*account, *flavor]
     elif kind.startswith(("addons ", "doctor")):
@@ -728,6 +743,8 @@ def _report_argv(kind: str, row: sync.CharacterScopes, name: str, install_root: 
         args = [*account, *character, *flavor, *at]
     if kind == "char twink":
         args = [*args, "--cached-only"]  # never downloads the game tables (M26-26)
+    if kind == "live recap":
+        args = [*args, "--character-only"]  # nothing of the crew book (ADR-0036)
     return [*kind.split(), *args, "--json"]
 
 
@@ -810,6 +827,29 @@ def _run_report(argv: list[str]) -> tuple[int, str]:
 _RunReport = Callable[[list[str]], tuple[int, str]]
 
 
+def _kept_updates(
+    row: sync.CharacterScopes, ref: syncpacket.CharacterRef, install_root: Path
+) -> tuple[syncpacket.ReportItem | None, str | None]:
+    """The report of the player's last `addons updates` run on this flavor,
+    dated when it ran, or None with why it is not sent (no why when there was
+    no run)."""
+    kept = addonupdates.read_run(row.flavor, install_root)
+    if kept is None:
+        return None, None
+    try:
+        item = syncpacket.make_report_item(
+            "addons updates",
+            ref,
+            kept.report,
+            install_root=install_root,
+            accounts=[row.account],
+            synced_at=kept.at,
+        )
+    except (ValidationError, ValueError):
+        return None, "addons updates (a report the site does not take)"
+    return item, None
+
+
 def _sync_reports(
     row: sync.CharacterScopes,
     ref: syncpacket.CharacterRef,
@@ -855,6 +895,11 @@ def _sync_reports(
         except (ValidationError, ValueError):
             # The error names the field, never the body; say only which.
             left.append(f"{kind} (a report the site does not take)")
+    updates, why = _kept_updates(row, ref, install_root)
+    if updates is not None:
+        items.append(updates)
+    if why is not None:
+        left.append(why)
     notes = []
     if left:
         notes.append(f"{row.character}: these reports were not sent: {', '.join(left)}")
