@@ -101,7 +101,7 @@ describe("the line", () => {
 
   it("keeps shellquote's refusals", () => {
     const c = command("explain");
-    expect(cliForms(c, { path: "a‮b" }).posix.refused).toBe(REFUSED_CONTROL);
+    expect(cliForms(c, { path: "a\u202eb" }).posix.refused).toBe(REFUSED_CONTROL);
     const quoted = cliForms(c, { path: 'a"b' });
     expect(quoted.posix.refused).toBeUndefined();
     expect(quoted.powershell.refused).toBe(REFUSED_POWERSHELL);

@@ -77,7 +77,7 @@ describe("practice changes", () => {
       body: { file: "WoWCombatLog-040126_021630.txt", segment: 3, gap: 10, label: "opener" },
       words: ["wowlab", "log", "practice-save", "--segment", "3", "--file=WoWCombatLog-040126_021630.txt", "--label=opener"],
     });
-    expect(keepSegment("x.txt", 1, 10, "a‮b").ok).toBe(false);
+    expect(keepSegment("x.txt", 1, 10, "a\u202eb").ok).toBe(false);
     expect(keepSegment(null, 1, 10, "").ok).toBe(false);
   });
 
