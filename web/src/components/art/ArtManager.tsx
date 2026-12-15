@@ -60,14 +60,18 @@ export function ArtManager({
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [fresh, setFresh] = useState<Picture | null>(null);
+  // Pictures uploaded in this visit; the server list takes over once the page refreshes.
+  const [added, setAdded] = useState<Picture[]>([]);
   const [chosen, setChosen] = useState<string>("");
   const [slot, setSlot] = useState<Slot>("background");
   const [level, setLevel] = useState<Level>("full");
   const [where, setWhere] = useState<string>("character");
 
-  const shown = pictures.some((p) => p.id === fresh?.id) || fresh === null ? pictures : [fresh, ...pictures];
-  const pick = chosen || shown[0]?.id || "";
+  const listed = new Set(pictures.map((p) => p.id));
+  const shown = [...added.filter((p) => !listed.has(p.id)).reverse(), ...pictures];
+  const fresh = added.at(-1) ?? null;
+  // A chosen picture that is no longer listed (removed, or gone from the refreshed list) is dropped.
+  const pick = shown.some((p) => p.id === chosen) ? chosen : (shown[0]?.id ?? "");
 
   async function run(url: string, body: Record<string, unknown>): Promise<boolean> {
     setBusy(true);
@@ -90,6 +94,13 @@ export function ArtManager({
     }
   }
 
+  /** Remove a picture; only a successful removal forgets it here (a failed one keeps the state). */
+  async function remove(id: string) {
+    if (!(await run("/api/art/remove", { picture: id }))) return;
+    setAdded((a) => a.filter((p) => p.id !== id));
+    setChosen((c) => (c === id ? "" : c));
+  }
+
   async function upload(file: File | undefined) {
     if (!file) return;
     if (!(ACCEPTED as readonly string[]).includes(file.type)) { setProblem(ERROR_WORDS["not-image"]); return; }
@@ -101,7 +112,7 @@ export function ArtManager({
       if (!r.ok) { setProblem(wordsFor(r.data.error)); return; }
       const p = r.data.picture as Picture | undefined;
       if (p && typeof p.id === "string") {
-        setFresh(p);
+        setAdded((a) => [...a.filter((x) => x.id !== p.id), p]);
         setChosen(p.id);
       }
       router.refresh();
@@ -175,7 +186,7 @@ export function ArtManager({
                   type="button"
                   disabled={busy}
                   data-testid="art-remove"
-                  onClick={() => void run("/api/art/remove", { picture: p.id })}
+                  onClick={() => void remove(p.id)}
                 >
                   Remove
                 </button>

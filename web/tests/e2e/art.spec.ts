@@ -105,3 +105,71 @@ test("a refused pin shows a fixed sentence", async ({ page }) => {
   await expect(page.getByTestId("art-problem")).toContainText("Sign in");
   await expect(page.getByTestId("art-problem")).toContainText("earlier pin may have been removed");
 });
+
+const ID2 = "00000000-0000-4000-8000-000000000002";
+
+/** Answer uploads with these ids in turn, and record every pin and remove call. */
+async function stubArt(page: import("@playwright/test").Page, ids: string[], removeStatus = 200) {
+  const posted: { url: string; body: Record<string, unknown> }[] = [];
+  let n = 0;
+  await page.route("**/api/art", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        picture: { id: ids[n++] ?? ID, url: "data:image/png;base64," + PIXEL.toString("base64") },
+        width: 1,
+        height: 1,
+      }),
+    }),
+  );
+  await page.route("**/api/art/*", async (route) => {
+    const body = route.request().postDataJSON() as Record<string, unknown>;
+    posted.push({ url: new URL(route.request().url()).pathname, body });
+    const failed = route.request().url().endsWith("/remove") && removeStatus !== 200;
+    await route.fulfill({
+      status: failed ? removeStatus : 200,
+      contentType: "application/json",
+      body: failed ? '{"error":"unavailable"}' : "{}",
+    });
+  });
+  return posted;
+}
+
+const upload = (page: import("@playwright/test").Page) =>
+  page.getByTestId("art-file").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PIXEL });
+
+test("uploading then removing leaves no preview and no Remove button", async ({ page }) => {
+  await stubArt(page, [ID]);
+  await page.goto(PAGE);
+  await upload(page);
+  await expect(page.getByTestId("art-preview")).toBeVisible();
+  await page.getByTestId("art-remove").click();
+  await expect(page.getByTestId("art-preview")).toHaveCount(0);
+  await expect(page.getByTestId("art-remove")).toHaveCount(0);
+  await expect(page.getByTestId("art-empty")).toBeVisible();
+});
+
+test("a failed removal keeps the picture and its preview", async ({ page }) => {
+  await stubArt(page, [ID], 502);
+  await page.goto(PAGE);
+  await upload(page);
+  await page.getByTestId("art-remove").click();
+  await expect(page.getByTestId("art-problem")).toContainText("could not be saved");
+  await expect(page.getByTestId("art-preview")).toBeVisible();
+  await expect(page.getByTestId("art-remove")).toHaveCount(1);
+});
+
+test("removing the chosen picture, the next pin names a picture that is left", async ({ page }) => {
+  const posted = await stubArt(page, [ID, ID2]);
+  await page.goto(PAGE);
+  await upload(page);
+  await upload(page);
+  await expect(page.getByTestId("art-item")).toHaveCount(2);
+  // The second upload is chosen and listed first; remove it.
+  await page.getByTestId("art-remove").first().click();
+  await expect(page.getByTestId("art-item")).toHaveCount(1);
+  await page.getByTestId("art-pin").click();
+  await expect.poll(() => posted.filter((p) => p.url === "/api/art/pin").length).toBe(1);
+  expect(posted.find((p) => p.url === "/api/art/pin")?.body).toMatchObject({ picture: ID });
+});
