@@ -28,7 +28,7 @@ import {
   twinkView,
 } from "@/lib/character";
 import { getCharacter, isDemo } from "@/lib/characters";
-import { characterFolder } from "@/lib/keybinds";
+import { characterSpec } from "@/lib/keybinds";
 import type { PageKind } from "@/lib/reports";
 
 import "../character.css";
@@ -84,8 +84,9 @@ export default async function CharacterPage({ params }: Props) {
   const timelineV = view("char history", history, () => (history ? timelineView(history) : null));
 
   const gearOk = !unreadable.has("char gear");
-  // The folder the commands name: the gear report's, else any report of this character that says it.
-  const folder = (gearOk ? (b?.folder ?? null) : null) ?? characterFolder(talents, twink, spells, simc, history);
+  // What the commands' --character takes: the reports' own "<Realm folder>/<Character>" (the CLI needs it
+  // when two realms hold the same name, and the site cannot tell), else the gear report's folder name.
+  const folder = characterSpec(gear, talents, twink, spells, simc, history) ?? (gearOk ? (b?.folder ?? null) : null);
   const synced = (k: PageKind): string | null => (unreadable.has(k) ? null : (reports[k]?.synced_at ?? null));
   const bad = (k: PageKind): boolean => unreadable.has(k);
   const demo = isDemo();

@@ -121,31 +121,31 @@ export function Workbench(props: WorkbenchProps) {
 
   return (
     <>
-      <ReportPanel id="keys" title="Keys" kind="binds list" character={props.character} synced={synced("binds list")} unreadable={bad("binds list")}>
+      <ReportPanel id="keys" title="Keys" kind="binds list" character={props.characterSpec ?? props.character} synced={synced("binds list")} unreadable={bad("binds list")}>
         {props.keys ? <KeyMap rows={rows} notes={props.bindNotes} sheetHref={props.sheetHref} changes={changes} setChanges={setChanges} /> : null}
       </ReportPanel>
 
       <ChangesPanel
-        character={props.character}
+        character={props.characterSpec ?? props.character}
         characterSpec={props.characterSpec}
         planSetup={props.planSetup}
         changes={changes}
         setChanges={setChanges}
       />
 
-      <ReportPanel id="coach" title="What the coach found" kind="binds coach" character={props.character} synced={synced("binds coach")} unreadable={bad("binds coach")}>
+      <ReportPanel id="coach" title="What the coach found" kind="binds coach" character={props.characterSpec ?? props.character} synced={synced("binds coach")} unreadable={bad("binds coach")}>
         {props.coach ? <Coach view={props.coach} changes={changes} setChanges={setChanges} /> : null}
       </ReportPanel>
 
-      <ReportPanel id="macros" title="Macros" kind="macros list" character={props.character} synced={synced("macros list")} unreadable={bad("macros list")}>
+      <ReportPanel id="macros" title="Macros" kind="macros list" character={props.characterSpec ?? props.character} synced={synced("macros list")} unreadable={bad("macros list")}>
         {props.macros ? <Macros macros={props.macros} changes={changes} setChanges={setChanges} /> : null}
       </ReportPanel>
 
       <div className="char-grid char-grid-even">
-        <ReportPanel id="macro-check" title="Macro check" kind="macros check" character={props.character} synced={synced("macros check")} unreadable={bad("macros check")}>
+        <ReportPanel id="macro-check" title="Macro check" kind="macros check" character={props.characterSpec ?? props.character} synced={synced("macros check")} unreadable={bad("macros check")}>
           {props.check ? <MacroCheck view={props.check} /> : null}
         </ReportPanel>
-        <ReportPanel id="no-bar" title="Macros on no action bar" kind="macros check" character={props.character} synced={synced("macros check")} unreadable={bad("macros check")}>
+        <ReportPanel id="no-bar" title="Macros on no action bar" kind="macros check" character={props.characterSpec ?? props.character} synced={synced("macros check")} unreadable={bad("macros check")}>
           {props.unused ? <Unused view={props.unused} changes={changes} setChanges={setChanges} /> : null}
         </ReportPanel>
       </div>

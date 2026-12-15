@@ -63,6 +63,14 @@ describe("pages' empty states", () => {
     expect(renderToStaticMarkup(<NotSynced kind="char gear" unreadable={false} />)).not.toContain("char twink");
   });
 
+  it("a qualified Realm/Character value is passed through whole, quoted safely", () => {
+    const t = renderToStaticMarkup(<NotSynced kind="char gear" unreadable={false} character="91/Sandgraal-Rizzen" />);
+    expect(t).toContain("--character 91/Sandgraal-Rizzen --on reports");
+    expect(t).not.toContain("NAME");
+    const odd = renderToStaticMarkup(<NotSynced kind="char gear" unreadable={false} character={"1/Bad\nName"} />);
+    expect(odd).not.toContain("--character 1/Bad\nName");
+  });
+
   it("practice panel: reports scope", () => {
     const t = renderToStaticMarkup(<PracticeNotSynced kind="doctor" unreadable={false} />);
     expect(text(t)).toContain("Not synced yet.");
