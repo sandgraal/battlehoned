@@ -90,6 +90,18 @@ describe("the fixture's tree", () => {
   });
 });
 
+describe("prerequisites", () => {
+  it("name the node an edge leads from, as the fixture's Amplify Curse and Curse of Exhaustion do", () => {
+    const named = (name: string) => must([...tree.nodes.values()].find((n) => n.name === name));
+    // The edge runs Amplify Curse to Curse of Exhaustion: the second needs the first.
+    expect(named("Curse of Exhaustion").requires).toEqual(["Amplify Curse"]);
+    expect(named("Amplify Curse").requires).toEqual([]);
+    const html = renderToStaticMarkup(<TalentPlanner tree={tree} recorded={recorded} plans={[]} />);
+    expect(html).toMatch(/Curse of Exhaustion: \d\/1 · requires Amplify Curse/);
+    expect(html).not.toMatch(/Amplify Curse: \d\/\d · requires/);
+  });
+});
+
 describe("editing", () => {
   const free = (t: Tree) => must([...t.nodes.values()].find((n) => !recorded[n.id]));
 

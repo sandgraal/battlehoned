@@ -34,7 +34,7 @@ export interface Node {
   row: number;
   col: number;
   entries: Entry[];
-  /** The names of the nodes that lead into this one. */
+  /** The names of the nodes an edge leads from into this one: its prerequisites. */
   requires: string[];
 }
 
@@ -131,7 +131,8 @@ export function readTree(report: unknown): Tree | null {
         row: Math.max(1, Math.min(100, Math.round(row))),
         col: cols.get(num(n.pos_x) ?? 0) ?? 1,
         entries: entriesOf(n),
-        requires: arr(n.before).map((b) => nameOf.get(b) ?? String(num(b) ?? "?")),
+        // `after` holds the nodes an edge leads from: the prerequisites (`before` is what this node opens).
+        requires: arr(n.after).map((b) => nameOf.get(b) ?? String(num(b) ?? "?")),
       };
     });
     made.sort((a, b) => a.row - b.row || a.col - b.col);
