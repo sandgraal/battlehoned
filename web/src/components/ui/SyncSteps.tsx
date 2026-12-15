@@ -29,7 +29,7 @@ export function SyncSteps({
       {tables ? (
         <>
           <p className="small">{TABLES_WHAT}</p>
-          <LocalCommand words={tablesWords()} label="Download the name tables" />
+          <LocalCommand words={tablesWords(character)} label="Run it once" />
         </>
       ) : null}
       <LocalCommand words={sendWords()} label="Send" />

@@ -39,7 +39,7 @@ describe("SyncSteps", () => {
       expect(t).toContain(`the ${scope} scope`);
       expect(html).toContain(phrase);
       expect(html).toContain(">wowlab sync --show<");
-      expect(html).not.toContain("names fetch");
+      expect(html).not.toContain("char twink");
       expect(t).toContain("asks for a yes");
     }
   });
@@ -56,10 +56,11 @@ describe("pages' empty states", () => {
 
   it("a table-built report adds the one download before the send; others do not", () => {
     const twink = renderToStaticMarkup(<NotSynced kind="char twink" unreadable={false} character="A-B" />);
-    expect(twink).toContain("wowlab names fetch");
-    expect(twink.indexOf("names fetch")).toBeLessThan(twink.indexOf("sync --show"));
+    expect(twink).toContain("wowlab char twink --character A-B");
+    expect(twink.indexOf("char twink")).toBeLessThan(twink.indexOf("sync --show"));
+    expect(twink).not.toContain("names fetch");
     expect(text(twink)).toContain("no personal data is sent");
-    expect(renderToStaticMarkup(<NotSynced kind="char gear" unreadable={false} />)).not.toContain("names fetch");
+    expect(renderToStaticMarkup(<NotSynced kind="char gear" unreadable={false} />)).not.toContain("char twink");
   });
 
   it("practice panel: reports scope", () => {

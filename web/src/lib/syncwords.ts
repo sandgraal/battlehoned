@@ -20,12 +20,12 @@ export const FIRST_SEND =
 
 /** What the names download is, said once. */
 export const TABLES_WHAT =
-  "This report is built from the game's name and item tables. wowlab names fetch downloads them once per game version from wago.tools (no personal data is sent); until they are there, a sync leaves this report out.";
+  "This report is built from game tables. Running it once on your computer downloads them, once per game version, from wago.tools (no personal data is sent) and prints the report; until they are there, a sync leaves this report out.";
 
 /** The report kinds a sync builds only from game tables already downloaded (`--cached-only`). */
 const NEEDS_TABLES: ReadonlySet<string> = new Set(["char twink"]);
 
-/** Whether a sync leaves this report out until `wowlab names fetch` has run. */
+/** Whether a sync leaves this report out until `wowlab char twink` has run once. */
 export function needsTables(kind: string): boolean {
   return NEEDS_TABLES.has(kind);
 }
@@ -46,9 +46,9 @@ export function sendWords(): string[] {
   return ["wowlab", "sync", "--show"];
 }
 
-/** `wowlab names fetch`, as words. */
-export function tablesWords(): string[] {
-  return ["wowlab", "names", "fetch"];
+/** `wowlab char twink --character <folder>`, as words: it downloads its own game tables. */
+export function tablesWords(character: string | null | undefined): string[] {
+  return ["wowlab", "char", "twink", "--character", characterArg(character)];
 }
 
 /** The one sentence saying which scope a panel needs. */
