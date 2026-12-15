@@ -179,6 +179,60 @@ def test_the_tables_are_downloaded_once_for_the_version(served: Tables, root: Pa
     assert served.asked == [] and second.downloaded == []
 
 
+def test_cached_only_downloads_nothing_and_names_what_is_missing(
+    served: Tables, root: Path
+) -> None:
+    """M26-26: with an empty cache, --cached-only is refused (exit 3) naming
+    the tables, and asks the source for nothing."""
+    result = run("--json", "--cached-only")
+    assert result.exit_code == 3, (result.stdout, result.stderr)
+    assert served.asked == []
+    message = json.loads(result.stdout)["message"]
+    assert "not cached" in message and twink.TABLES[0] in message
+    assert "downloading" not in result.stderr
+
+
+def test_cached_only_reads_the_cached_tables(served: Tables, root: Path) -> None:
+    """With the tables cached by an ordinary run, --cached-only gives the
+    same panel and downloads nothing."""
+    first = report()
+    served.asked.clear()
+    again = report("--cached-only")
+    assert served.asked == [] and again.downloaded == []
+    assert again.twink == first.twink
+
+
+def test_cached_only_without_icon_tables_gives_a_panel_without_icons(
+    served: Tables, root: Path
+) -> None:
+    """The panel's tables cached, the icon tables not: still no download."""
+    for name in twink.TABLES:
+        served_name = name
+        # fetch each panel table into the cache only
+        with cli._open_gamedata() as data:
+            data.table(served_name, BUILD)
+    served.asked.clear()
+    got = report("--cached-only")
+    assert served.asked == [] and got.downloaded == []
+    assert got.icons_absent is not None
+
+
+def test_cached_only_never_fetches_a_table_that_goes_missing_constructed(
+    served: Tables, root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """M26-26 review: a table deleted after the check is a refusal (exit 3),
+    never a download."""
+    report()
+    served.asked.clear()
+    # The check passes, then the table goes: the read must still not fetch.
+    monkeypatch.setattr(cli.gamedata, "missing_tables", lambda *a, **k: [])
+    (gamedata.default_cache_dir() / "tables" / BUILD / "Item.csv").unlink()
+    result = run("--json", "--cached-only")
+    assert result.exit_code == 3, (result.stdout, result.stderr)
+    assert served.asked == []
+    assert "not cached" in json.loads(result.stdout)["message"]
+
+
 def test_a_source_that_is_down_is_an_error_constructed(served: Tables, root: Path) -> None:
     served.down = True
     result = run("--json")

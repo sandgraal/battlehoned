@@ -25,7 +25,7 @@
 -- body text; both with errcode 54000, and nothing of that packet is written.
 -- (sync_ingest has the same 50-character cap since M26-25, and both functions
 -- take a lock on the player's row, a rate limit and row bounds since M26-28,
--- 20261214200000_sync_bounds.sql. Comment text only; the behaviour here is as applied.)
+-- 20261215100500_sync_bounds.sql. Comment text only; the behaviour here is as applied.)
 
 create table public.reports (
   id uuid primary key default gen_random_uuid(),

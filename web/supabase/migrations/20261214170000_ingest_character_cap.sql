@@ -10,7 +10,7 @@
 -- `where` clause, every guard, the empty search_path and the grants are
 -- unchanged.
 --
--- (Since M26-28, 20261214200000_sync_bounds.sql: the race is closed by a lock on
+-- (Since M26-28, 20261215100500_sync_bounds.sql: the race is closed by a lock on
 -- the player's row, and matches, opponents, sync_log and a per-device rate are
 -- bounded. The paragraphs below describe this migration as applied. Comment only.)
 --

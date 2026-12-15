@@ -1,0 +1,40 @@
+# The narrow test set (ADR-0052 decision 1, M26-33). One path per line: a
+# directory or a test file. `quality` in ci.yml runs exactly these on a pull
+# request with no Python surface (only `.claude/`, `web/`, `docs/`, AGENTS.md
+# or CLAUDE.md changed), in place of the whole suite.
+#
+# It is every test that reads `web/`, `.claude/`, AGENTS.md or CLAUDE.md.
+# tests/repo/test_narrow_ci.py scans the test folders and fails when a test
+# outside this list starts reading one of them, or a listed file stops. Only
+# test_*.py files are listed (pytest collects nothing from a helper): a test
+# that imports a module that reads those paths, a sibling helper or a scripts/
+# module, counts as a reader, at any depth.
+#
+# Limits of the scan: it sees string constants in the code (`web`, `web/x`,
+# `./web`, `../.claude/y`, the parts of an f-string), and imports by module
+# name. A path built from pieces (`"we" + "b"`), read from the environment, or
+# reached through a module in wowlab_core is not seen; review catches those.
+tests/repo
+tests/harness
+tests/scripts
+tests/web
+# Outside those folders (found by that scan):
+lab/core/tests/test_cli_crew.py
+lab/core/tests/test_cli_crew_write.py
+lab/core/tests/review/test_cr_m26_07_matches_dropped_without_unit_name_in_newest_logs.py
+lab/core/tests/review/test_cr_m26_32_split_test_blind_to_jsonb.py
+lab/core/tests/review/test_m26_09_claim_list_comes_from_the_server.py
+lab/core/tests/review/test_m26_13_copy_keys_offers_unlisted_action_buttons.py
+lab/core/tests/review/test_m26_13_web_check_command_names_the_character.py
+lab/core/tests/review/test_review_m26_28_rate_read_before_lock.py
+lab/core/tests/review/test_review_m26_28_rate_window_lifted_by_prune_or_delete.py
+lab/core/tests/test_cli_sync.py
+lab/core/tests/test_sync.py
+lab/core/tests/test_sync_kinds_m27.py
+lab/core/tests/test_syncpacket_reports.py
+lab/core/tests/test_syncplan.py
+lab/core/tests/test_web_proposal_m26_13.py
+tests/review/test_m13_71_gh_api_flag_clusters_and_rest_bodies.py
+tests/review/test_m13_71_gh_api_short_flag_equals.py
+tests/review/test_m13_71_graphql_endpoint_spellings.py
+tests/review/test_m13_71_graphql_mutation_past_the_allowlist.py

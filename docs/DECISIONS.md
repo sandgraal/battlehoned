@@ -646,6 +646,8 @@ The owner asked whether `Data/` could also be edited. The conductor recommended 
 
 **Amended by (2026-12-01 and 2026-12-06, ADR-0049 and its amendment; both accepted):** other players' names may also reach the player's own Claude Code through `wowlab mcp`: the crew book (`crew_list`, `crew_show`) only after `wowlab mcp allow crew` is run in a terminal, and the matches tool (team and foes) without that switch. Each call is logged without its content.
 
+**Amended by ADR-0050 (2026-12-14):** with the player's opt-in `crew` scope, the crew book, ratings and notes included, may be synced to the site, private to the player.
+
 ## ADR-0037 — Crash recovery is frozen at what M16-69 and M16-90 deliver
 
 **Status:** Accepted (2026-11-11; proposed 2026-11-11). This is an owner decision. The owner said in session "draft the crash-recovery freeze ADR, no outside users for now but in future yes", then chose "Accept it now". The conductor made the status edit on the owner's explicit instruction.
@@ -1161,6 +1163,18 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - Opponent names stay private to the uploader (decision 7).
 - Nothing is sent without the `reports` scope.
 - `wowlab`'s network disclosure says all of this before the player opts in.
+
+**Amendment (2026-12-14, owner decision in session: asked how much of the Python app the website should get, the owner chose "Everything, 3D too"; the question said that choice approves amending this ADR; Accepted 2026-12-14; the status edit was made by the conductor on the owner's explicit instruction):** decision 12 and the parity amendment are widened.
+- **The dropped areas come back to the site:** the 3D viewer, looks, art, market, the talent planner, simc, sv merge and names. The rule that no other web feature is built until the go/no-go test passes is lifted for web features. The test still decides the companion and the announcement.
+- **3D** works only on files the player opens in their own browser (the output of `wowlab char model`). They are never uploaded, stored or sent.
+- **Art:** the repository and the site may carry the owner's three self-added pictures (owner decision, the same session). A player's own uploads are private to them. No game-extracted art and no SteamGridDB art is ever stored or served by the site.
+- **simc** and any other tool that runs a program stay on the player's PC.
+- **Schema:** the Supabase schema may change for this, each migration after code review and `security-reviewer`.
+- **Unchanged:** the site never writes to a player's machine and never reads an install; parsers stay in Python; synced pages are private to their player; decision 7's rules for public pages.
+- **The crew book may be synced** (owner, the same night: "yes to both, sync the crew book and allow read requests"), ratings and notes included, under its own opt-in `crew` scope, private to the player. This amends decision 6's never-synced list and ADR-0036 for this channel. Decision 7 holds: no other player's name on any public page or card.
+- **Read requests are allowed** (the same words): the site may ask the player's computer for an allowlisted read, answered without a local confirmation. Off until the player turns it on locally; no write and no network call but the site's; results are private to the player. Decision 6 otherwise holds: no raw combat log line is ever sent, and every result is redacted of account-level identifiers first.
+
+**Amendment (2026-12-15, M27-30; Proposed, waiting on the owner):** decision 2's "pushed live to an open page (Supabase Realtime)" becomes a poll. A signed-in page asks the site's own `GET /api/me/recent` every 20 s while it is visible. Realtime in the browser needs the player's access token in page script, which the security review of M27-30 found would let any injected script mint a lasting device login. The recap targets of the 2026-12-13 amendment are still met.
 
 ---
 

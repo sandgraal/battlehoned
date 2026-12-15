@@ -188,7 +188,7 @@ def test_what_quality_runs(
 @pytest.mark.parametrize("addon", [True, False])
 def test_a_push_is_never_docs_only_and_always_runs_the_probes(docs: bool, addon: bool) -> None:
     outputs = _outputs("push", _filters(code=not docs, addon=addon))
-    assert outputs == {"docs_only": "false", "addon_probes": "true"}
+    assert outputs == {"docs_only": "false", "addon_probes": "true", "no_python_surface": "false"}
 
 
 def test_the_evaluator_reads_precedence_and_parentheses() -> None:

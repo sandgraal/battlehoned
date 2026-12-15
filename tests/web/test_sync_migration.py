@@ -335,8 +335,10 @@ def test_every_public_table_has_row_level_security(pg: Postgres) -> None:
         "select relname || ':' || relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace"
         " where n.nspname = 'public' and c.relkind = 'r' order by relname;"
     ).splitlines()
-    # plans (M26-16) has its own tests in test_plans_migration.py.
-    assert sorted(rows) == sorted(f"{table}:true" for table in (*TABLES, "plans", "sync_rates"))
+    # plans (M26-16) and bnet_listed (M26-09) are tested in their own migration
+    # test files. The sync rate table (M26-28) is closed to players.
+    others = ("plans", "bnet_listed", "sync_rates")
+    assert sorted(rows) == sorted(f"{table}:true" for table in (*TABLES, *others))
 
 
 def test_token_and_code_are_stored_only_as_hashes(pg: Postgres, world: dict[str, Any]) -> None:
@@ -750,10 +752,12 @@ def test_definer_functions_pin_search_path(pg: Postgres) -> None:
         " order by proname;"
     ).splitlines()
     assert rows == [
+        'claim_characters:search_path=""',
         'create_invite:search_path=""',
         'plan_mark:search_path=""',
         'plans_pending:search_path=""',
         'public_recap:search_path=""',
+        'purge_stale_claims:search_path=""',
         'redeem_invite:search_path=""',
         'sync_ingest:search_path=""',
         'sync_reports:search_path=""',
@@ -969,12 +973,15 @@ def test_postgres_refuses_a_nul_so_the_client_must_not_send_one(pg: Postgres) ->
     assert "0000" in error
 
 
-def test_the_migration_allows_exactly_the_report_kinds() -> None:
+def test_the_reports_migration_holds_the_first_report_kinds() -> None:
+    # M27-03 widens the list in a later migration; `test_report_kinds_m27.py`
+    # holds that one to `syncpacket.REPORT_KINDS`.
     text = REPORTS_MIGRATION.read_text(encoding="utf-8")
     block = re.search(r"kind text not null check \(kind in \((.*?)\)\)", text, re.S)
     assert block is not None
     kinds = re.findall(r"'([^']*)'", block.group(1))
-    assert kinds == list(syncpacket.REPORT_KINDS)
+    assert kinds == list(syncpacket.REPORT_KINDS[: len(kinds)])
+    assert kinds[-1] == "doctor"
     assert not any(kind.startswith("crew") for kind in kinds)
     cap = re.search(r"octet_length\(body::text\) <= (\d+)", text)
     assert cap is not None and int(cap.group(1)) == syncpacket.MAX_REPORT_BYTES
@@ -1932,8 +1939,7 @@ def test_the_bounds_migration_repeats_the_table_checks() -> None:
     assert names is not None and f"(item ->> 'map_name') ~ {names.group(1)}\n" in text
 
 
-# characters_public_text (M26-09, 20261214190000_battlenet_claims.sql), which the
-# hosted database has and this branch may not: the same pattern, copied.
+# characters_public_text (M26-09, *_battlenet_claims.sql): the same pattern, copied.
 PUBLIC_TEXT = (
     r"'^[^\x01-\x1f\x7f-\x9f\u2028\u2029\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]{1,64}$'"
 )
@@ -1948,11 +1954,11 @@ def test_the_character_check_repeats_the_public_text_pattern() -> None:
     text = BOUNDS_MIGRATION.read_text(encoding="utf-8")
     for field in ("name", "realm"):
         assert f"(v ->> '{field}') ~ {PUBLIC_TEXT}" in text
-    for migration in MIGRATIONS:
-        other = migration.read_text(encoding="utf-8")
-        if "add constraint characters_public_text" in other:
-            for field in ("name", "realm"):
-                assert f"{field} ~ {PUBLIC_TEXT}" in other
+    claims = next(m for m in MIGRATIONS if m.name.endswith("_battlenet_claims.sql"))
+    other = claims.read_text(encoding="utf-8")
+    assert "add constraint characters_public_text" in other
+    for field in ("name", "realm"):
+        assert f"{field} ~ {PUBLIC_TEXT}" in other
 
 
 @pytest.mark.parametrize("field", ["name", "realm"])
@@ -2013,6 +2019,7 @@ def test_a_new_device_does_not_reset_the_players_rate(pg: Postgres, function: st
         "update public.sync_rates set calls = 0;",
     ):
         assert "permission denied" in pg.fails(sql, role="authenticated", uid=player)
+        assert "permission denied" in pg.fails(sql, role="anon")
     # The next window takes calls again.
     pg.run(
         "update public.sync_rates set window_start = now() - interval '11 minutes'"

@@ -120,7 +120,7 @@ export interface PlayerFigures {
  */
 export interface ReportItem {
   type: "report";
-  kind: "char show" | "char gear" | "char spells" | "char simc" | "char pvp" | "char history" | "char twink" | "char binds" | "char macros" | "talents char" | "binds list" | "binds coach" | "macros list" | "macros check" | "addons list" | "addons check" | "addons scan" | "addons crashes" | "addons errors" | "addons usage" | "addons updates" | "sv list" | "sv list --orphans" | "sv list --unreadable" | "log practice-trends" | "market history" | "state plan" | "snap list" | "doctor";
+  kind: "char show" | "char gear" | "char spells" | "char simc" | "char pvp" | "char history" | "char twink" | "char binds" | "char macros" | "talents char" | "binds list" | "binds coach" | "macros list" | "macros check" | "addons list" | "addons check" | "addons scan" | "addons crashes" | "addons errors" | "addons usage" | "addons updates" | "sv list" | "sv list --orphans" | "sv list --unreadable" | "log practice-trends" | "market history" | "state plan" | "snap list" | "doctor" | "char kept" | "char sim-export" | "char advise" | "live recap" | "mcp log" | "snap verify" | "profile list" | "filemap gaps" | "install show" | "log practice" | "talents list" | "looks list";
   character: CharacterRef;
   schema_version: string;
   synced_at: string;

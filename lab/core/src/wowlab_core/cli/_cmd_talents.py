@@ -289,6 +289,16 @@ class TalentsListReport(_Out):
     remarks: list[str]
 
 
+class TalentsSavedReport(_Out):
+    """`wowlab talents list --json`: every saved plan as its file holds it,
+    by name, and each file that is not one (`damaged`; the command then exits
+    1). Nothing is checked and no game table is read: `talents show` does
+    that."""
+
+    plans: list[talentstore.SavedPlan]
+    damaged: list[talentstore.DamagedPlan]
+
+
 class TalentNodeRank(_Out):
     node: int
     name: str | None
@@ -1204,6 +1214,36 @@ def talents_save(
         return
     _say_plan(report, _words_for(model, tree), heading="Saved talent plan")
     _say_notes(_standing_notes(report.notes, version, classic=bool(report.classic_points)), notes)
+
+
+@talents_app.command("list", short_help="Saved talent plans and their ranks, unchecked.")
+@_handled
+def talents_list(json_out: JsonOpt = False) -> None:
+    """Every saved talent plan with the ranks it holds, as saved. Nothing is
+    checked and no game table is read, so it needs no game folder and makes
+    no request; `talents show` checks plans. Names each damaged file and then
+    exits 1.
+
+    \f
+    JSON: TalentsSavedReport."""
+    store = talentstore.PlanStore()
+    found, damaged = store.entries()
+    report = TalentsSavedReport(plans=[s for _, s in found], damaged=damaged)
+    if json_out:
+        _emit(report)
+    else:
+        if not report.plans and not damaged:
+            _say(f"No saved talent plans (in {store.root}).")
+        for s in report.plans:
+            ranked = sum(1 for n in s.plan.nodes if n.rank > 0)
+            _say(
+                f"{s.plan.name}  tree {s.plan.tree}, {_plural(ranked, 'node')} ranked, "
+                f"saved against build {s.saved_build}"
+            )
+    for bad in damaged:
+        _note("wowlab: damaged talent plan file {}: {}", bad.file, bad.error)
+    if damaged:
+        raise typer.Exit(EXIT_ERROR)
 
 
 @talents_app.command("show", short_help="One saved talent plan, or every one, with its verdict.")

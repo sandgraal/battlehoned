@@ -18,7 +18,7 @@ export default async function AddonsPage() {
       <div className="page-head" data-testid="signed-out">
         <h1>Addons</h1>
         <p>
-          Sign-in is not open yet. Invited players will see the addons their computer reports here soon.
+          This page does not show signed-in data yet. Invited players will see the addons their computer reports here soon.
         </p>
       </div>
     );

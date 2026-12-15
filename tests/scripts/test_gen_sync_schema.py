@@ -421,6 +421,7 @@ def test_report_fields_a_dump_may_leave_out_are_the_only_optional_ones() -> None
         "DoctorReport.build_info_missing?",
         "DoctorReport.cannot_work_out?",
         "DoctorReport.not_taken?",
+        "Install.not_taken?",
     ]
 
 
