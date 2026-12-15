@@ -7,19 +7,23 @@ const ME = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
 const u = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
-function fake(paths: string[], opts: { stuck?: boolean } = {}) {
+function fake(paths: string[], opts: { stuck?: boolean; ilike?: boolean } = {}) {
   const held = new Set(paths);
   const removed: string[][] = [];
   const bucket: ArtBucket = {
     list(folder) {
-      const first = [...held].filter((p) => p.startsWith(`${folder}/`)).map((p) => p.slice(folder.length + 1));
+      // The real listing can match the folder case-insensitively.
+      const norm = (x: string) => (opts.ilike ? x.toLowerCase() : x);
+      const first = [...held]
+        .filter((p) => norm(p).startsWith(`${norm(folder)}/`))
+        .map((p) => p.slice(folder.length + 1));
       return Promise.resolve(first.slice(0, 100));
     },
     remove(ps) {
       removed.push(ps);
       if (opts.stuck) return Promise.resolve(0);
-      for (const p of ps) held.delete(p);
-      return Promise.resolve(ps.length);
+      const gone = ps.filter((p) => held.delete(p));
+      return Promise.resolve(gone.length);
     },
   };
   return { bucket, held, removed };
@@ -56,9 +60,13 @@ describe("removePlayerArt", () => {
   });
 
   it("removes only paths under the exact player prefix", async () => {
-    const f = fake([`${ME}/${u(1)}`, `${ME.toUpperCase()}/${u(2)}`]);
-    await removePlayerArt(f.bucket, ME);
-    expect(f.removed.flat().every((p) => p.startsWith(`${ME}/`))).toBe(true);
+    const other = `${ME.toUpperCase()}/${u(2)}`;
+    const f = fake([`${ME}/${u(1)}`, other], { ilike: true });
+    // The listing returns both names; the delete is not blocked and only
+    // `${ME}/...` paths are asked to be removed.
+    await expect(removePlayerArt(f.bucket, ME)).resolves.toBe(1);
+    expect(f.removed.flat().sort()).toEqual([`${ME}/${u(1)}`, `${ME}/${u(2)}`].sort());
+    expect(f.held.has(other)).toBe(true);
   });
 
   it("propagates a listing or removal failure", async () => {
