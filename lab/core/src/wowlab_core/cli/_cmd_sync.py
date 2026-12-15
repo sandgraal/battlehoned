@@ -2194,7 +2194,7 @@ def _setup_characters(
     return found
 
 
-def _ask(question: str, *, default: bool) -> bool:
+def _setup_ask(question: str, *, default: bool) -> bool:
     """A yes or no at the terminal; no answer (end of input) is a no."""
     try:
         return typer.confirm(question, default=default, err=True)
@@ -2344,7 +2344,7 @@ def sync_setup(
             "killed you and your record against each opponent) are private to your account: "
             "nobody else sees them. Your crew book, ratings and notes are never sent."
         )
-        if _ask(
+        if _setup_ask(
             f"Send these characters' gear, talents, reports and match summaries to your "
             f"account on {site.host}?",
             default=True,
@@ -2435,7 +2435,7 @@ def _setup_game_tables(root: Path | None, flavor: str | None) -> None:
         "downloaded once for your game version from wago.tools, is not personal, and is kept in "
         "wowlab's data folder (it can take a few minutes)."
     )
-    if not _ask("Download it now?", default=True):
+    if not _setup_ask("Download it now?", default=True):
         _say_prose(
             "Skipped. The twink gaps stay empty on the site. `wowlab char twink --character NAME` "
             "downloads the item data later; then run `wowlab sync`."
@@ -2490,7 +2490,7 @@ def _setup_first_send(
     _say("Ready to send to " + site.host + ":")
     for line in _packet_summary(packets):
         _say(f"  {line}")
-    if _ask("Show everything first?", default=False):
+    if _setup_ask("Show everything first?", default=False):
         _page(_packet_text(packets))
     # The player has now seen what is to be sent (the summary) and could
     # read all of it (one yes); the question below is the consent.
