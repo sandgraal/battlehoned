@@ -33,19 +33,8 @@ describe("the live Recent matches panel", () => {
     expect(html).not.toContain('data-testid="live-reload-note"');
   });
 
-  it("on: starts as connecting (the subscription itself runs in the browser)", () => {
-    const html = renderToStaticMarkup(
-      <LiveMatches
-        setup={{
-          kind: "on",
-          url: "https://example.supabase.co",
-          publishableKey: "sb_publishable_test",
-          playerId: "00000000-0000-4000-8000-00000000000a",
-          accessToken: "token",
-        }}
-        initial={initial}
-      />,
-    );
+  it("on: starts as connecting (the poll itself runs in the browser)", () => {
+    const html = renderToStaticMarkup(<LiveMatches setup={{ kind: "on" }} initial={initial} />);
     expect(html).toContain('data-state="connecting"');
     expect(html).not.toContain('data-testid="live-off"');
   });

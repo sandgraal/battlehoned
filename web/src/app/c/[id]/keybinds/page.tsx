@@ -4,10 +4,11 @@ import { notFound } from "next/navigation";
 
 import { classStyle } from "@/components/character/Banner";
 import { SignedOut } from "@/components/character/SignedOut";
+import { CopyFromSlot } from "@/components/keybinds/slots/CopyFrom";
 import { Workbench } from "@/components/keybinds/Workbench";
 import { attempt, banner } from "@/lib/character";
 import { getCharacter, getKeySources, isDemo } from "@/lib/characters";
-import { planSetup } from "@/lib/plans";
+import { planSetup } from "@/lib/player";
 import { characterFolder, characterSpec, coachView, keyRows, macroCheckView, macroViews, unusedView } from "@/lib/keybinds";
 import type { PageKind } from "@/lib/reports";
 import { visible } from "@/lib/safetext";
@@ -111,8 +112,9 @@ export default async function KeybindsPage({ params }: Props) {
         synced={synced}
         unreadable={[...unreadable]}
         sheetHref={`/c/${id}/keybinds/sheet`}
-        planSetup={planSetup()}
+        planSetup={await planSetup()}
       />
+      <CopyFromSlot characterId={id} />
     </div>
   );
 }

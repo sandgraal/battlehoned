@@ -85,6 +85,7 @@ describe("/me words and panel", () => {
     const html = renderToStaticMarkup(
       <SignedInPanel
         justSignedIn
+        site={null}
         account={{ characters: [{ region: "us", name: "Sandgraal-Rizzen", claimed: true }] }}
       />,
     );

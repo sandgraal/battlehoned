@@ -36,9 +36,11 @@ export type ClassToken =
 export interface PlayerRef {
   name: string;
   realm: string;
-  class: ClassToken;
-  faction: Faction;
-  level: number;
+  /** Null until a synced snapshot names the class. */
+  class: ClassToken | null;
+  /** Null for a synced match: the packet names no faction. */
+  faction: Faction | null;
+  level: number | null;
 }
 
 /** The player's own figures for the match. */
@@ -61,7 +63,7 @@ export interface DeathRecord {
 export interface OpponentRecord {
   name: string;
   realm: string;
-  class: ClassToken;
+  class: ClassToken | null;
   /** Times the player killed this opponent (killing blows). */
   kills: number;
   /** Times this opponent killed the player. */

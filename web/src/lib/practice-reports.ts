@@ -8,9 +8,9 @@
  *
  * - Demo mode (no Supabase variables): rows from `fixtures/practice/` (its
  *   README says how each was made) and M26-11's `fixtures/reports/`.
- * - Supabase mode: nothing is read until Battle.net sign-in (M26-09) gives a
- *   player session; the `reports` table's row-level security then returns
- *   only the uploader's rows. The service key is never used.
+ * - Supabase mode: the `reports` table under the player's own session
+ *   (`player.ts`), so row-level security returns only the uploader's rows.
+ *   The service key is never used.
  */
 
 import type { ReportBodies as SyncedBodies, ReportKind as SyncedKind } from "@/generated/reports";
@@ -31,6 +31,7 @@ import m11Snap from "../../fixtures/reports/snap-list.json";
 import m11State from "../../fixtures/reports/state-plan.json";
 import m11Trends from "../../fixtures/reports/log-practice-trends.json";
 import { DEMO_CHARACTER, isCharacterId, isDemo } from "./characters";
+import { characterRows, playerRows, type PlayerDeps } from "./player";
 
 export type {
   DoctorReport,
@@ -157,7 +158,7 @@ export function collectPracticeReports(rows: unknown[]): Collected {
 
 export type PracticeResult =
   | ({ kind: "ok" } & Collected)
-  /** Supabase is configured but nobody is signed in (sign-in is M26-09). */
+  /** Supabase is configured but nobody is signed in. */
   | { kind: "signed-out" }
   | { kind: "not-found" };
 
@@ -185,11 +186,15 @@ export function demoPractice(id: string): PracticeResult {
 type Env = Record<string, string | undefined>;
 
 /** One character's rows of these kinds (`/c/[id]/practice`, `/c/[id]/state`). */
-export function getCharacterPractice(id: string, env: Env = process.env): Promise<PracticeResult> {
-  if (!isCharacterId(id)) return Promise.resolve({ kind: "not-found" });
-  if (isDemo(env)) return Promise.resolve(demoPractice(id));
-  // No player session exists until Battle.net sign-in (M26-09).
-  return Promise.resolve({ kind: "signed-out" });
+export async function getCharacterPractice(
+  id: string,
+  env: Env = process.env,
+  deps: PlayerDeps = {},
+): Promise<PracticeResult> {
+  if (!isCharacterId(id)) return { kind: "not-found" };
+  if (isDemo(env)) return demoPractice(id);
+  const got = await characterRows(id, PRACTICE_KINDS, { ...deps, env });
+  return got.kind === "ok" ? { kind: "ok", ...collectPracticeReports(got.rows) } : got;
 }
 
 /**
@@ -197,7 +202,8 @@ export function getCharacterPractice(id: string, env: Env = process.env): Promis
  * newest of each kind across their characters. In the demo, the demo
  * character's.
  */
-export function getPlayerPractice(env: Env = process.env): Promise<PracticeResult> {
-  if (isDemo(env)) return Promise.resolve(demoPractice(DEMO_CHARACTER));
-  return Promise.resolve({ kind: "signed-out" });
+export async function getPlayerPractice(env: Env = process.env, deps: PlayerDeps = {}): Promise<PracticeResult> {
+  if (isDemo(env)) return demoPractice(DEMO_CHARACTER);
+  const got = await playerRows(PRACTICE_KINDS, { ...deps, env });
+  return got.kind === "ok" ? { kind: "ok", ...collectPracticeReports(got.rows) } : got;
 }

@@ -675,3 +675,24 @@ export function backupsView(snap: SnapListReport, doctor: DoctorReport | null): 
 export function whenShown(iso: string | null): string {
   return iso === null ? NOT_RECORDED : formatDate(iso);
 }
+
+/** The numbers a goal may be set on, and the goals kept, for the goal editor (M27-12). */
+export function goalChoices(report: PracticeTrendsReport): {
+  metrics: { metric: string; label: string; kind: MetricKind; spell: "needed" | "optional" | "none" }[];
+  goals: { metric: string; spell: string | null; words: string }[];
+} {
+  const metrics = recs(report.metrics).flatMap((m) => {
+    const metric = str(m.metric);
+    if (!metric) return [];
+    const spell: "needed" | "optional" | "none" = m.spell === "needed" || m.spell === "optional" ? m.spell : "none";
+    return [{ metric, label: visible(str(m.label) ?? metric), kind: asKind(m.kind), spell }];
+  });
+  const words = arr(report.goal_words);
+  // The metric and spell stay as written: the command and the plan name them.
+  const goals = recs(report.goals).flatMap((g, i) => {
+    const metric = str(g.metric);
+    if (!metric) return [];
+    return [{ metric, spell: str(g.spell), words: visible(str(words[i]) ?? metric) }];
+  });
+  return { metrics, goals };
+}

@@ -1560,9 +1560,14 @@ def _run_install_plan(
         from wowlab_core.cli._cmd_addoninstall import addons_update
 
         _installed_addons(root, flavor, list(body.addons))
+        # The plan holds no name twice once A to Z are folded; `addons
+        # update` folds every letter, so a folder is named once here.
+        named: dict[str, str] = {}
+        for name in body.addons:
+            named.setdefault(name.casefold(), name)
         _ask_before_github()
         addons_update(
-            list(body.addons) or None,
+            list(named.values()) or None,
             all_folders=body.all,
             expect=None,
             yes=False,

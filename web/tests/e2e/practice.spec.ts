@@ -231,6 +231,7 @@ test("the character page links to its practice and desired state", async ({ page
   await expect(page).toHaveURL(/\/c\/sandgraal-rizzen\/practice$/);
   await page.getByRole("link", { name: "Desired state" }).click();
   await expect(page).toHaveURL(/\/c\/sandgraal-rizzen\/state$/);
-  await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Economy" }).click();
+  await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Characters" }).click();
+  await page.getByRole("navigation", { name: "Characters pages" }).getByRole("link", { name: "Economy" }).click();
   await expect(page).toHaveURL(/\/economy$/);
 });
