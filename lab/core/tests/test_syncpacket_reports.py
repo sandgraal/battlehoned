@@ -761,3 +761,30 @@ def test_char_twink_config_file_is_no_path(player: Player) -> None:
         validate("char twink", body)
     item = make_report_item("char twink", ME, body, install_root=player.root)
     assert item.body["twink"]["config_file"] == "<path>"
+
+
+def test_char_show_of_a_real_record_with_crafted_gear_syncs_without_its_guid(
+    player: Player,
+) -> None:
+    """M26-24: the real `macos-71139` record's gear links carry a crafter
+    GUID; redaction makes it `<GUID>` and the report is still a `char show`."""
+    import shutil
+
+    from typer.testing import CliRunner
+
+    fixtures = Path(__file__).resolve().parent / "fixtures"
+    shutil.copy2(fixtures / "macos-70888" / ".build.info", _mkroot(player) / ".build.info")
+    shutil.copytree(fixtures / "macos-71139" / "forever", player.root / "_forever_")
+    done = CliRunner().invoke(
+        cli.app, ["char", "show", "--root", str(player.root), "--flavor", "_forever_", "--json"]
+    )
+    assert done.exit_code == 0, done.output
+    assert "Player-9999" in done.stdout  # the record does hold crafted gear
+    item = make_report_item("char show", ME, json.loads(done.stdout), install_root=player.root)
+    text = item.model_dump_json()
+    assert "Player-" not in text and "<GUID>" in text
+
+
+def _mkroot(player: Player) -> Path:
+    player.root.mkdir(parents=True)
+    return player.root

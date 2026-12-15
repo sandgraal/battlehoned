@@ -88,6 +88,15 @@ jobs:
       # conftest's, and tests/repo/test_push_runs_everything.py pins both
       # outputs.
       addon_probes: ${{ github.event_name != 'pull_request' || steps.filter.outputs.addon_probes == 'true' }}
+      # A pull request with no Python surface (ADR-0052 decision 1, M26-33):
+      # every changed file is under `.claude/` or `web/`, is a Markdown file under `docs/`, or is
+      # AGENTS.md or CLAUDE.md, and no doc a test reads changed. `quality` then
+      # runs the lint and the narrow test set in .github/narrow-tests.txt, and
+      # still reports SUCCESS under its name. The filter is an allow-list, so a
+      # file this list does not name (a new root file, say) is a Python surface.
+      # A push to main is never narrowed, as for the two outputs above.
+      # tests/repo/test_narrow_ci.py pins this output and the list.
+      no_python_surface: ${{ github.event_name == 'pull_request' && steps.filter.outputs.python_surface == 'false' && steps.filter.outputs.doc_tests == 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,6 +113,13 @@ jobs:
               - '!CONTRIBUTING.md'
               - '!SECURITY.md'
               - '!CODE_OF_CONDUCT.md'
+            python_surface:
+              - '**'
+              - '!.claude/**'
+              - '!web/**'
+              - '!docs/**/*.md'
+              - '!AGENTS.md'
+              - '!CLAUDE.md'
             doc_tests:
               - 'CONTRIBUTING.md'
               - 'SECURITY.md'
@@ -169,7 +185,7 @@ jobs:
       # cached (M13-42, above): both are downloaded on every run. CI only:
       # never a runtime dependency and never in the package.
       - name: Install Playwright for Node and Chromium (browser tests)
-        if: needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.result != 'success' || (needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.no_python_surface != 'true')
         run: |
           node --version
           pw="$RUNNER_TEMP/playwright"
@@ -188,12 +204,12 @@ jobs:
       # each such skip a failure here, and this step fails first when
       # Chromium does not launch at all, so the browser tests cannot go quiet.
       - name: Chromium launches through Playwright
-        if: needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.result != 'success' || (needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.no_python_surface != 'true')
         run: >-
           node -e 'require("playwright").chromium.launch().then(async (b) =>
           { console.log("chromium " + b.version()); await b.close(); })'
       - name: Lua lint (selene, lab/addon)
-        if: needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.result != 'success' || (needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.no_python_surface != 'true')
         run: |
           uv run --frozen python scripts/fetch_selene.py
           make lint-lua
@@ -207,7 +223,7 @@ jobs:
         if: needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true'
         run: uv run --frozen mypy
       - name: Generate a decimal-comma locale (serializer determinism graders)
-        if: needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.result != 'success' || (needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.no_python_surface != 'true')
         run: sudo locale-gen de_DE.UTF-8
       # The site's migration test (tests/web/test_sync_migration.py, M26-05)
       # applies web/supabase/migrations to this image and skips without it;
@@ -235,19 +251,31 @@ jobs:
       #   scripts/perf_budget.py skips that check. Its sibling, the pipeline
       #   run on a small tree, stays nightly.
       - name: pytest (parallel)
-        if: needs.changes.result != 'success' || (needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.addon_probes == 'true')
+        if: needs.changes.result != 'success' || (needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.no_python_surface != 'true' && needs.changes.outputs.addon_probes == 'true')
         run: uv run --frozen pytest -q -n auto --dist worksteal -m "not live and not serial"
       - name: pytest (parallel, lab-addon mutation probes skipped)
-        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.addon_probes != 'true'
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.no_python_surface != 'true' && needs.changes.outputs.addon_probes != 'true'
         run: uv run --frozen pytest -q -n auto --dist worksteal -m "not live and not serial and not addon_mutation"
       - name: pytest (the write gate's serial tests)
-        if: needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.result != 'success' || (needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.no_python_surface != 'true')
         run: >-
           uv run --frozen pytest -q
           "lab/core/tests/test_guard_pins_m10_16.py::test_constructed_pin_a_forked_child_leaving_the_with_neither_unlocks_nor_commits"
           "tests/scripts/test_perf_budget.py::test_constructed_without_the_stub_the_gate_refuses_the_same_children"
+      # A pull request with no Python surface (see `changes`): lint above, then
+      # only the tests that read `web/`, `.claude/`, AGENTS.md or CLAUDE.md,
+      # listed in .github/narrow-tests.txt (the one place; tests/repo/
+      # test_narrow_ci.py fails when a test outside it starts reading those
+      # paths). The write gate's serial tests, the Lua lint, Playwright and the
+      # decimal-comma locale are skipped: nothing this PR can change reaches
+      # them. The Postgres image above is pulled for tests/web.
+      - name: Narrow PR — tests that read web/, .claude/, AGENTS.md, CLAUDE.md
+        if: needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.no_python_surface == 'true'
+        run: |
+          mapfile -t narrow < <(grep -v -E '^[[:space:]]*(#|$)' .github/narrow-tests.txt)
+          uv run --frozen pytest -q -n auto --dist worksteal -m "not live and not serial" "${narrow[@]}"
       - name: wowlab --version
-        if: needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.result != 'success' || (needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.no_python_surface != 'true')
         run: uv run --frozen wowlab --version
       # A docs-only PR skips the suite, and with it the bidi scan, which reads
       # every tracked file, docs included (M16-89). This runs that one file,
