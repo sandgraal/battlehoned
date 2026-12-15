@@ -90,6 +90,7 @@ describe("/me words and panel", () => {
     );
     expect(html).toContain("Sandgraal-Rizzen (US)");
     expect(html).toContain("claimed");
+    expect(html).toContain("signout");
     expect(html).toContain("account-unlink");
     expect(html).toContain("account-delete");
     // Nothing is removed without the second press.

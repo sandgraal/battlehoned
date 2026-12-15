@@ -1,6 +1,6 @@
 /**
- * The handlers behind `/api/auth/bnet/start`, `/api/auth/bnet/callback` and
- * `/api/account/delete` (M26-09). The route files only call these, so the
+ * The handlers behind `/api/auth/bnet/start`, `/api/auth/bnet/callback`,
+ * `/api/auth/signout` and `/api/account/delete` (M26-09). The route files only call these, so the
  * unit tests hand them a request, an environment, a stand-in `fetch` and a
  * stand-in store.
  *
@@ -30,8 +30,11 @@ import { playerStore } from "./playerstore";
 import { clientKey, RateLimiter } from "./ratelimit";
 
 export const ACCESS_COOKIE = "wl_access";
+/**
+ * No longer set: nothing reads a refresh token until a refresh route exists.
+ * Sign-out and delete still clear it, so a cookie set earlier goes.
+ */
 export const REFRESH_COOKIE = "wl_refresh";
-const REFRESH_MAX_AGE_S = 60 * 60 * 24 * 30;
 
 export interface AuthRouteDeps extends AuthDeps {
   store?: PlayerStore | null;
@@ -108,7 +111,6 @@ export async function handleCallback(request: Request, deps: AuthRouteDeps = {})
   return redirect(where, [
     clearStateCookieHeader(s),
     `${ACCESS_COOKIE}=${result.session.accessToken}; Max-Age=${Math.max(60, Math.min(result.session.expiresIn, 86400))}; ${flags}`,
-    `${REFRESH_COOKIE}=${result.session.refreshToken}; Max-Age=${REFRESH_MAX_AGE_S}; ${flags}`,
   ]);
 }
 
@@ -118,6 +120,40 @@ function json(status: number, body: unknown, cookies: string[] = []): Response {
   return new Response(JSON.stringify(body), { status, headers: h });
 }
 
+/** The session cookies, expired. */
+function clearedSession(origin: string): string[] {
+  const gone = `Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure(origin) ? "; Secure" : ""}`;
+  return [`${ACCESS_COOKIE}=; ${gone}`, `${REFRESH_COOKIE}=; ${gone}`];
+}
+
+/** A POST from this site's own origin, with what both account actions need. */
+function ownPost(request: Request, deps: AuthRouteDeps): Response | { origin: string; store: PlayerStore } {
+  const env = deps.env ?? process.env;
+  const origin = siteOrigin(env, request.headers);
+  if (!origin) return json(503, { error: "not-configured" });
+  if (request.headers.get("origin") !== origin) return json(403, { error: "forbidden" });
+  const store = deps.store === undefined ? playerStore(env) : deps.store;
+  if (!store) return json(503, { error: "not-configured" });
+  return { origin, store };
+}
+
+/**
+ * Revoke this session and clear its cookies. With no valid session there is
+ * nothing to revoke, and the cookies are cleared all the same. When the
+ * revocation fails the cookies stay, so the player can try again.
+ */
+export async function handleSignOut(request: Request, deps: AuthRouteDeps = {}): Promise<Response> {
+  const own = ownPost(request, deps);
+  if (own instanceof Response) return own;
+  const access = cookieValue(request.headers.get("cookie"), ACCESS_COOKIE);
+  try {
+    if (access && (await own.store.userOf(access)) !== null) await own.store.signOut(access);
+  } catch {
+    return json(502, { error: "unavailable" });
+  }
+  return json(200, { signedOut: true }, clearedSession(own.origin));
+}
+
 /**
  * Unlinking Battle.net and deleting the account are one act: Blizzard's terms
  * ask for the player's data to go when they de-link, and every row is keyed
@@ -125,22 +161,17 @@ function json(status: number, body: unknown, cookies: string[] = []): Response {
  * (well inside the one-day promise). POST only, from this site's own origin.
  */
 export async function handleDeleteAccount(request: Request, deps: AuthRouteDeps = {}): Promise<Response> {
-  const env = deps.env ?? process.env;
-  const origin = siteOrigin(env, request.headers);
-  if (!origin) return json(503, { error: "not-configured" });
-  if (request.headers.get("origin") !== origin) return json(403, { error: "forbidden" });
-  const store = deps.store === undefined ? playerStore(env) : deps.store;
-  if (!store) return json(503, { error: "not-configured" });
+  const own = ownPost(request, deps);
+  if (own instanceof Response) return own;
   const access = cookieValue(request.headers.get("cookie"), ACCESS_COOKIE);
-  const userId = access ? await store.userOf(access) : null;
+  const userId = access ? await own.store.userOf(access) : null;
   if (userId === null) return json(401, { error: "signed-out" });
   try {
-    await store.deleteAccount(userId);
+    await own.store.deleteAccount(userId);
   } catch {
     return json(502, { error: "unavailable" });
   }
-  const gone = `Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure(origin) ? "; Secure" : ""}`;
-  return json(200, { deleted: true }, [`${ACCESS_COOKIE}=; ${gone}`, `${REFRESH_COOKIE}=; ${gone}`]);
+  return json(200, { deleted: true }, clearedSession(own.origin));
 }
 
 /**

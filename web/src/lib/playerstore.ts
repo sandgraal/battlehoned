@@ -3,7 +3,7 @@
  * service-role key is used: creating the player's auth user, opening their
  * session, recording Blizzard's character list (`claim_characters` is granted
  * to `service_role` only and takes the player as `p_player`, so a player's
- * session cannot call it), the 30-day purge, and deleting the account. What a
+ * session cannot call it), the 30-day purge, sign-out, and deleting the account. What a
  * page shows the player is read under their own session (`account.ts`).
  *
  * The key (`SUPABASE_SERVICE_ROLE_KEY`) is set in Vercel and `.env`, never
@@ -55,7 +55,7 @@ export function playerStore(env: Env = process.env): PlayerStore | null {
       const user = opened.data.user;
       if (!s || !user || !ours(user.app_metadata)) throw new Error("verifyOtp");
       return {
-        session: { accessToken: s.access_token, refreshToken: s.refresh_token, expiresIn: s.expires_in },
+        session: { accessToken: s.access_token, expiresIn: s.expires_in },
         userId: user.id,
       };
     },
@@ -77,6 +77,11 @@ export function playerStore(env: Env = process.env): PlayerStore | null {
     async deleteAccount(userId) {
       const r = await admin.auth.admin.deleteUser(userId);
       if (r.error) throw new Error("deleteUser");
+    },
+    async signOut(accessToken) {
+      // "local": this session and its refresh token, not the player's other browsers.
+      const r = await admin.auth.admin.signOut(accessToken, "local");
+      if (r.error) throw new Error("signOut");
     },
     async userOf(accessToken) {
       const r = await anon.auth.getUser(accessToken);

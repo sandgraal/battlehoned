@@ -6,7 +6,7 @@ import empty from "../../fixtures/blizzard/user-wow-empty.json";
 import userWow from "../../fixtures/blizzard/user-wow.json";
 import userinfo from "../../fixtures/blizzard/userinfo.json";
 import token from "../../fixtures/blizzard/token.json";
-import { handleCallback, handleDeleteAccount, handlePurge, handleStart, ACCESS_COOKIE } from "@/lib/authRoutes";
+import { handleCallback, handleDeleteAccount, handlePurge, handleSignOut, handleStart, ACCESS_COOKIE } from "@/lib/authRoutes";
 import {
   accountEmail,
   pepper,
@@ -50,6 +50,7 @@ interface Calls {
   emails: string[];
   claimed: { userId: string; chars: ClaimedCharacter[] }[];
   deleted: string[];
+  revoked: string[];
   purges: number;
 }
 
@@ -58,7 +59,7 @@ function store(calls: Calls): PlayerStore {
     signIn(email) {
       calls.emails.push(email);
       return Promise.resolve({
-        session: { accessToken: "ACCESSTOKEN123", refreshToken: "REFRESHTOKEN123", expiresIn: 3600 },
+        session: { accessToken: "ACCESSTOKEN123", expiresIn: 3600 },
         userId: "user-1",
       });
     },
@@ -74,13 +75,17 @@ function store(calls: Calls): PlayerStore {
       calls.deleted.push(id);
       return Promise.resolve();
     },
+    signOut(t) {
+      calls.revoked.push(t);
+      return Promise.resolve();
+    },
     userOf(t) {
       return Promise.resolve(t === "ACCESSTOKEN123" ? "user-1" : null);
     },
   };
 }
 
-const calls = (): Calls => ({ emails: [], claimed: [], deleted: [], purges: 0 });
+const calls = (): Calls => ({ emails: [], claimed: [], deleted: [], revoked: [], purges: 0 });
 
 function startThenCookie(): { state: string; cookie: string; location: URL } {
   const res = handleStart(new Request("https://site.example/api/auth/bnet/start"), {
@@ -179,6 +184,8 @@ describe("callback", () => {
     const cookies = res.headers.getSetCookie().join("\n");
     expect(cookies).toContain("wl_access=ACCESSTOKEN123");
     expect(cookies).toMatch(/wl_access=[^\n]*HttpOnly/);
+    // Nothing reads a refresh token, so none is given to the browser.
+    expect(cookies).not.toContain("wl_refresh");
     // The Battle.net token is in no cookie and no redirect.
     expect(cookies + (res.headers.get("location") ?? "")).not.toContain(token.access_token);
     const profile = asked.find((a) => a.url.startsWith("https://us.api.blizzard.com/profile/user/wow"));
@@ -282,6 +289,50 @@ describe("delete account (unlink)", () => {
     expect((await handleDeleteAccount(req({ cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` }), { env: ENV, store: store(c) })).status).toBe(403);
     expect((await handleDeleteAccount(req({ origin: "https://site.example", cookie: `${ACCESS_COOKIE}=nope` }), { env: ENV, store: store(c) })).status).toBe(401);
     expect(c.deleted).toEqual([]);
+  });
+});
+
+describe("sign out", () => {
+  const req = (headers: Record<string, string>) =>
+    new Request("https://site.example/api/auth/signout", { method: "POST", headers });
+  const mine = { origin: "https://site.example", cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` };
+
+  it("revokes the session and clears both cookies", async () => {
+    const c = calls();
+    const res = await handleSignOut(req(mine), { env: ENV, store: store(c) });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(c.revoked).toEqual(["ACCESSTOKEN123"]);
+    expect(c.deleted).toEqual([]);
+    const cookies = res.headers.getSetCookie().join("\n");
+    expect(cookies).toMatch(/wl_access=; .*Max-Age=0/);
+    expect(cookies).toMatch(/wl_refresh=; .*Max-Age=0/);
+  });
+
+  it("refuses a foreign or missing origin", async () => {
+    const c = calls();
+    for (const headers of [{ ...mine, origin: "https://evil.example" }, { cookie: mine.cookie }]) {
+      const res = await handleSignOut(req(headers), { env: ENV, store: store(c) });
+      expect(res.status).toBe(403);
+      expect(res.headers.getSetCookie()).toEqual([]);
+    }
+    expect(c.revoked).toEqual([]);
+  });
+
+  it("clears an expired session's cookies, and keeps them when revoking fails", async () => {
+    const c = calls();
+    const stale = await handleSignOut(req({ origin: mine.origin, cookie: `${ACCESS_COOKIE}=nope` }), {
+      env: ENV,
+      store: store(c),
+    });
+    expect(stale.status).toBe(200);
+    expect(c.revoked).toEqual([]);
+    const down = await handleSignOut(req(mine), {
+      env: ENV,
+      store: { ...store(c), signOut: () => Promise.reject(new Error("signOut")) },
+    });
+    expect(down.status).toBe(502);
+    expect(down.headers.getSetCookie()).toEqual([]);
   });
 });
 

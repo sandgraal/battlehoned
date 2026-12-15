@@ -1,4 +1,5 @@
 import { AccountControls } from "@/components/account/AccountControls";
+import { SignOutButton } from "@/components/account/SignOutButton";
 import type { Account } from "@/lib/account";
 
 /** `/me` with a valid session. The player's own characters only. */
@@ -12,6 +13,7 @@ export function SignedInPanel({ account, justSignedIn }: { account: Account; jus
           {justSignedIn ? "Signed in with Battle.net." : "You are signed in with Battle.net."} Match history is not
           shown to a signed-in player yet.
         </p>
+        <SignOutButton />
       </div>
       <section className="panel">
         <h2>Characters Blizzard listed</h2>

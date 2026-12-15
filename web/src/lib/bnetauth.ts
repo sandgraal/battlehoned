@@ -293,13 +293,14 @@ export interface PlayerStore {
   purge(): Promise<number>;
   /** Delete the account; every table cascades from it. */
   deleteAccount(userId: string): Promise<void>;
+  /** Revoke the session this access token belongs to. */
+  signOut(accessToken: string): Promise<void>;
   /** The user id for a session access token, or null. */
   userOf(accessToken: string): Promise<string | null>;
 }
 
 export interface SessionTokens {
   accessToken: string;
-  refreshToken: string;
   expiresIn: number;
 }
 

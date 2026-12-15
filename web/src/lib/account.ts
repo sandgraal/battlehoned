@@ -4,9 +4,8 @@
  *
  * Every read runs under the player's own session (publishable key and their
  * access token), so row-level security decides what comes back; the service
- * key is never used here. Only the access token is checked: a page cannot set
- * cookies, so it never spends the refresh token. When the access token has
- * expired the player signs in again.
+ * key is never used here. There is no refresh route yet: when the access token
+ * has expired the player signs in again.
  */
 
 import "server-only";
