@@ -391,3 +391,36 @@ def test_forgetting_reaches_the_site(pg: Postgres, two: dict[str, str]) -> None:
     old = _item("crew list", "1", _list_body() | {"keep": LIST_REFS}, at="2026-12-15T10:00:00Z")
     _send(pg, two["a"], _packet(old))
     assert pg.value(count, role="authenticated", uid=PLAYER_A) == "2"
+
+
+def test_an_older_runs_late_items_do_not_bring_a_forgotten_player_back(pg: Postgres) -> None:
+    player = str(uuid.uuid4())
+    pg.run(f"insert into auth.users (id) values ('{player}');")
+    token = _login(pg, player)
+    gone = f"{KEY}gone"
+    refs = [{"kind": "crew list", "subject": "1"}, {"kind": "crew show", "subject": KEY}]
+    refs.append({"kind": "crew list", "subject": "2"})
+    newer = _item("crew list", "1", _list_body() | {"keep": refs}, at="2026-12-15T13:00:00Z")
+    _send(pg, token, _packet(newer))
+    # The older run's later packets: the forgotten player's show row, a later
+    # list page (it may name them), and a show row the newer page 1 still names.
+    at = "2026-12-15T12:00:00Z"
+    page_two = _item("crew list", "2", _list_body() | {"page": 2, "pages": 2, "keep": []}, at=at)
+    shows = [
+        _item("crew show", k, {"player": PLAYER | {"key": k}, "fights": [], "fights_cut": 0}, at=at)
+        for k in (gone, KEY)
+    ]
+    assert json.loads(_send(pg, token, _packet(shows[0], page_two, shows[1]))) == {"crew": 1}
+    stored = pg.value(
+        "select string_agg(kind || ':' || subject, ',' order by kind, subject)"
+        f" from public.crew_reports where player_id = '{player}';"
+    )
+    assert stored == f"crew list:1,crew show:{KEY}"
+    # The newer run's own page 2 (the same time as its page 1) is taken.
+    own = _item(
+        "crew list",
+        "2",
+        _list_body() | {"page": 2, "pages": 2, "keep": []},
+        at="2026-12-15T13:00:00Z",
+    )
+    assert json.loads(_send(pg, token, _packet(own))) == {"crew": 1}

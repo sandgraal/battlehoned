@@ -1832,7 +1832,47 @@ def _run_install_plan(
 
         run = addon_install if body.action == "install" else addon_remove
         run(LAB_ADDON, dry_run=False, yes=False, root=root, flavor=flavor, json_out=False)
-    elif isinstance(body, syncplan.CrewRatePlan | syncplan.CrewNotePlan | syncplan.CrewForgetPlan):
+    elif isinstance(body, _CREW_PLANS):
+        # Every crew command writes wowlab's crew database before its own
+        # question (`crew sync` asks none for a book that is not held), so the
+        # plan is asked about first.
+        _confirm(_PLAN_DATA_QUESTION, False)
+        _run_crew_plan(body, account=account, root=root, flavor=flavor)
+    elif isinstance(body, syncplan.SvMergePlan):
+        from wowlab_core.cli._cmd_sv import sv_merge
+
+        sv_merge(
+            body.file,
+            into=body.character,
+            from_=body.source_character or body.source_snapshot,
+            base=body.base,
+            key=list(body.keys) or None,
+            replace=body.replace,
+            take=body.take,
+            force_loader_check=False,
+            expect=None,
+            account=account,
+            yes=False,
+            root=root,
+            flavor=flavor,
+            json_out=False,
+        )
+
+
+_CREW_PLANS = (
+    syncplan.CrewRatePlan,
+    syncplan.CrewNotePlan,
+    syncplan.CrewForgetPlan,
+    syncplan.CrewSendPlan,
+    syncplan.CrewSyncPlan,
+)
+
+
+def _run_crew_plan(
+    body: syncplan.PlanBody, *, account: str | None, root: Path | None, flavor: str | None
+) -> None:
+    """A crew plan, through its command, after the player's yes."""
+    if isinstance(body, syncplan.CrewRatePlan | syncplan.CrewNotePlan | syncplan.CrewForgetPlan):
         from wowlab_core.cli import _cmd_crew
 
         if isinstance(body, syncplan.CrewRatePlan):
@@ -1888,25 +1928,6 @@ def _run_install_plan(
             expect=None,
             yes=False,
             account=account,
-            root=root,
-            flavor=flavor,
-            json_out=False,
-        )
-    elif isinstance(body, syncplan.SvMergePlan):
-        from wowlab_core.cli._cmd_sv import sv_merge
-
-        sv_merge(
-            body.file,
-            into=body.character,
-            from_=body.source_character or body.source_snapshot,
-            base=body.base,
-            key=list(body.keys) or None,
-            replace=body.replace,
-            take=body.take,
-            force_loader_check=False,
-            expect=None,
-            account=account,
-            yes=False,
             root=root,
             flavor=flavor,
             json_out=False,

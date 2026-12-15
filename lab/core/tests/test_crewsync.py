@@ -16,15 +16,16 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import typer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _crew_build import ACCOUNT, FLAVOR, KEY_A, KEY_B, KEY_C, NOTE, book, match, player
+from _crew_build import ACCOUNT, FLAVOR, KEY_A, KEY_B, KEY_C, KEY_D, NOTE, book, match, player
 from test_bnet import no_network  # noqa: F401  (autouse: every socket refused)
 from test_crewdb import make  # noqa: F401 - the fixture
 
-from wowlab_core import crewdb, crewsync, redact, sync, syncpacket, syncplan
+from wowlab_core import cli, crewdb, crewsync, redact, sync, syncpacket, syncplan
 
 REF = syncpacket.CharacterRef(region="us", realm="Constructedrealm", name="Constructeda")
 
@@ -294,3 +295,38 @@ def test_a_page_one_makes_this_computer_send_its_crew_items_again(make: Any) -> 
     assert all(again.is_new(i, "https://site.invalid") for i in items)
     # Another site's memory and another character's are left alone.
     assert state.without_crew_of(other, "https://site.invalid") == state
+
+
+@pytest.mark.parametrize(
+    ("kind", "body"),
+    [
+        ("crew_rate", {"player": KEY_A, "rating": "good"}),
+        ("crew_note", {"player": KEY_A, "text": "a note"}),
+        ("crew_forget", {"player": None, "all": True}),
+        ("crew_send", {}),
+        ("crew_sync", {}),
+    ],
+)
+def test_a_crew_plan_answered_no_runs_nothing(
+    make: Any, monkeypatch: pytest.MonkeyPatch, kind: str, body: dict[str, Any]
+) -> None:
+    """`crew sync` asks nothing for a book that is not held, and every crew
+    command writes the database before its own question: the plan asks first."""
+    from test_syncplan import raw
+
+    env = make(_book())
+    env.sync()
+    env.save(book({KEY_A: player(rating="bad"), KEY_D: player()}))  # something new to sync
+    before, live = env.db_sha(), env.data()
+    asked: list[str] = []
+
+    def no(question: str, yes: bool) -> None:
+        asked.append(question)
+        raise typer.Exit(1)
+
+    monkeypatch.setattr(cli._cmd_sync, "_confirm", no)
+    plan = syncplan.parse_plan(raw(kind, body))
+    with pytest.raises(typer.Exit):
+        cli._cmd_sync._run_plan(plan, account=None, root=env.root, flavor=FLAVOR)
+    assert asked == ["Apply this plan?"]
+    assert env.db_sha() == before and env.data() == live

@@ -235,6 +235,33 @@ begin
     end if;
   end loop;
 
+  -- Runs can overlap: an item older than the stored page 1 of its character
+  -- is left out when that page does not name it (a player forgotten since),
+  -- and a later list page older than it is left out whatever it names (it
+  -- may hold a forgotten player). One run's items carry one time, so its own
+  -- are never older than its page 1.
+  items := array(
+    select e.value from unnest(items) with ordinality e(value, n)
+    where (e.value ->> 'kind' = 'crew list' and e.value ->> 'subject' = '1')
+      or not exists (
+        select 1 from public.crew_reports r
+        join public.characters c on c.id = r.character_id
+        where r.player_id = dev.player_id and r.kind = 'crew list' and r.subject = '1'
+          and c.region = e.value -> 'character' ->> 'region'
+          and c.realm = e.value -> 'character' ->> 'realm'
+          and c.name = e.value -> 'character' ->> 'name'
+          and r.synced_at > public._packet_time(e.value ->> 'synced_at')
+          and (
+            e.value ->> 'kind' = 'crew list'
+            or not exists (
+              select 1 from jsonb_array_elements(r.body -> 'keep') k
+              where k ->> 'kind' = e.value ->> 'kind' and k ->> 'subject' = e.value ->> 'subject'
+            )
+          )
+      )
+    order by e.n
+  );
+
   -- What the packet would add or replace, planned before the first write
   -- (as sync_reports does), so a refused call writes nothing.
   foreach item in array items loop
