@@ -19,7 +19,7 @@ const KINDS = [
  * already cached (a `lookup` read request; nothing is downloaded there).
  */
 export function PcSearch() {
-  const { progress, ask } = useReadRequest();
+  const { progress, ask, retry } = useReadRequest();
   const [words, setWords] = useState("");
   const [kind, setKind] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
@@ -58,7 +58,7 @@ export function PcSearch() {
         </p>
       ) : null}
       <OptInNote />
-      <RequestState progress={progress} />
+      <RequestState progress={progress} retry={retry} />
     </form>
   );
 }

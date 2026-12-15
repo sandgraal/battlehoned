@@ -58,3 +58,12 @@ Constructed, not recorded: the Game Data API's item search answer
 ids and names are the common ones; the second row has no level fields and a
 name holding markup and a right-to-left override, so the page is graded on
 showing a missing field as missing and a name as text.
+
+**[verify]** The item search answer follows Blizzard's retail documentation
+(`/data/wow/search/item`, `results[].data`); the namespace `static-forever-{region}`
+is from the community forum notes `bnet_games.toml` cites. Neither has been
+seen in a real Forever answer. The fixture is constructed, not recorded
+(ADR-0012's "recorded" cannot be met until the owner has the keys). Owner
+`@live` check, run by hand: with `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET`
+set, open `/lookup/items?region=us&q=linen` on a dev server. A list of items
+confirms both; the "did not recognise" message means the namespace is wrong.

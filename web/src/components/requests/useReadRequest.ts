@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
+  pollRequest,
   queueWords,
   type QueueRequestResult,
   type ReadRequest,
@@ -16,11 +17,11 @@ export type Progress =
   | { phase: "refused-to-queue"; words: string }
   | { phase: "waiting"; id: string }
   | { phase: "done"; view: RequestView }
-  | { phase: "lost" };
+  | { phase: "lost" }
+  /** The page stopped checking after `POLL_LIMIT_MS`; the request may still be answered. */
+  | { phase: "gave-up"; id: string }
+  | { phase: "signed-out" };
 
-const POLL_MS = 4000;
-/** A page stops polling after this long; the request itself waits 24 hours. */
-const POLL_LIMIT_MS = 30 * 60 * 1000;
 
 /**
  * Queue a read request through this site's own route and poll it until it is
@@ -38,6 +39,36 @@ export function useReadRequest(send: typeof fetch = fetch) {
     timer.current = null;
   }, []);
   useEffect(() => stop, [stop]);
+
+  const watch = useCallback(
+    (id: string, mine: number) => {
+      setProgress({ phase: "waiting", id });
+      void pollRequest(id, {
+        send,
+        sleep: (ms) =>
+          new Promise((resolve) => {
+            timer.current = setTimeout(resolve, ms);
+          }),
+        now: () => Date.now(),
+        alive: () => run.current === mine,
+      }).then((done) => {
+        if (done.end === "stopped") return;
+        if (done.end === "signed-out") setProgress({ phase: "signed-out" });
+        else if (done.end === "gave-up") setProgress({ phase: "gave-up", id });
+        else setProgress(done.view.status === "missing" ? { phase: "lost" } : { phase: "done", view: done.view });
+      });
+    },
+    [send],
+  );
+
+  /** Look again at a request the page gave up on. */
+  const retry = useCallback(
+    (id: string) => {
+      stop();
+      watch(id, run.current);
+    },
+    [stop, watch],
+  );
 
   const ask = useCallback(
     async (request: ReadRequest) => {
@@ -68,32 +99,10 @@ export function useReadRequest(send: typeof fetch = fetch) {
         setProgress({ phase: "refused-to-queue", words: queueWords(queued) });
         return;
       }
-      const id = queued.id;
-      setProgress({ phase: "waiting", id });
-      const started = Date.now();
-      const poll = async () => {
-        if (run.current !== mine) return;
-        try {
-          const reply = await send(`/api/requests?id=${encodeURIComponent(id)}`, {
-            credentials: "same-origin",
-            cache: "no-store",
-          });
-          if (reply.ok) {
-            const view = (await reply.json()) as RequestView;
-            if (run.current !== mine) return;
-            if (view.status === "missing") { setProgress({ phase: "lost" }); return; }
-            if (view.status !== "pending") { setProgress({ phase: "done", view }); return; }
-          }
-        } catch {
-          // a failed poll is tried again
-        }
-        if (Date.now() - started > POLL_LIMIT_MS) return;
-        timer.current = setTimeout(() => void poll(), POLL_MS);
-      };
-      timer.current = setTimeout(() => void poll(), POLL_MS);
+      watch(queued.id, mine);
     },
-    [send, stop],
+    [send, stop, watch],
   );
 
-  return { progress, ask, reset: () => { stop(); setProgress({ phase: "idle" }); } };
+  return { progress, ask, retry, reset: () => { stop(); setProgress({ phase: "idle" }); } };
 }

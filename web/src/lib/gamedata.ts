@@ -41,7 +41,15 @@ import { copySafe } from "./safetext";
 export const GAMEDATA_CREDIT = "Item data: Blizzard Entertainment's Game Data API.";
 export const ITEM_RESULTS = 20;
 
-/** The Game Data API's static namespace for a region, from the profile one in `bnet_games.toml`. */
+/**
+ * The Game Data API's static namespace for a region, derived from the profile
+ * one in `bnet_games.toml`. **[verify]**: `static-forever-{region}` is from the
+ * community forum notes `bnet_games.toml` cites, and Blizzard documents none
+ * of it. The item search path and the answer's shape (`results[].data`) are
+ * from Blizzard's documentation of retail, **[verify]** for Forever. The owner's
+ * `@live` check is in `fixtures/blizzard/README.md` (one real search); until it is run a wrong namespace
+ * shows as `unknown-api`, with its own words.
+ */
 export function staticNamespace(region: string): string {
   return LINKS.bnet.namespace.replace(/^profile-/, "static-").replace("{region}", region);
 }
@@ -129,7 +137,8 @@ export function itemSearchView(q: ItemQuery, answer: unknown, fetchedAt: string)
 
 export type ItemResult =
   | { status: "ok"; view: ItemSearchView; cached: boolean }
-  | { status: "not-configured" | "busy" | "unavailable" };
+  /** Blizzard did not know the namespace or path: the **[verify]** guess above is wrong. */
+  | { status: "not-configured" | "busy" | "unavailable" | "unknown-api" };
 
 export class ItemCache {
   private entries = new Map<string, { view: ItemSearchView; stored: number }>();
@@ -198,8 +207,8 @@ export async function searchItems(q: ItemQuery, deps: ItemDeps = {}): Promise<It
     });
     if (res.status !== 200) {
       await discard(res);
-      // A 404 from a search is "no such namespace or path": nothing readable.
-      throw res.status === 404 ? new Upstream("unavailable") : outcomeOf(res.status);
+      if (res.status === 404 || res.status === 400) return { status: "unknown-api" };
+      throw outcomeOf(res.status);
     }
     const view = itemSearchView(q, await readJson(res), now.toISOString());
     cache.set(q, view, now.getTime());

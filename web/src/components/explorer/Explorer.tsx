@@ -12,7 +12,7 @@ import { gamePathProblem } from "@/lib/requests";
  * A request waits for `wowlab sync`; the answer is private text.
  */
 export function Explorer() {
-  const { progress, ask } = useReadRequest();
+  const { progress, ask, retry } = useReadRequest();
   const [path, setPath] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const clean = path.trim().replace(/\/+$/, "");
@@ -85,7 +85,7 @@ export function Explorer() {
           </tbody>
         </table>
       ) : (
-        <RequestState progress={progress} />
+        <RequestState progress={progress} retry={retry} />
       )}
       {tree && tree.total > tree.rows.length ? (
         <p className="small muted">Showing {tree.rows.length} of {tree.total} entries. Ask for a deeper path to narrow it.</p>

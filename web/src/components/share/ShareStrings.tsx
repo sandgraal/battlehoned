@@ -16,7 +16,7 @@ import { shareProblem, type ReadRequest } from "@/lib/requests";
  * printable is refused here, before anything is queued.
  */
 export function ShareStrings({ setup }: { setup: PlanSetup }) {
-  const { progress, ask } = useReadRequest();
+  const { progress, ask, retry } = useReadRequest();
   const [first, setFirst] = useState("");
   const [second, setSecond] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
@@ -96,7 +96,7 @@ export function ShareStrings({ setup }: { setup: PlanSetup }) {
         </p>
       ) : null}
       <OptInNote />
-      <RequestState progress={progress} />
+      <RequestState progress={progress} retry={retry} />
     </div>
   );
 }

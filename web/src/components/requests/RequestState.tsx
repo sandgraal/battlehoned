@@ -7,7 +7,7 @@ import type { Progress } from "./useReadRequest";
  * The result is the player's own redacted data, shown line by line in a
  * `<pre>`: never as markup, a link or something to copy and run.
  */
-export function RequestState({ progress }: { progress: Progress }) {
+export function RequestState({ progress, retry }: { progress: Progress; retry?: (id: string) => void }) {
   switch (progress.phase) {
     case "idle":
       return null;
@@ -20,6 +20,19 @@ export function RequestState({ progress }: { progress: Progress }) {
         <div role="status" aria-live="polite" data-testid="request-waiting">
           <p>{WAITING_WORDS}</p>
           <p className="small muted">{OPT_IN_WORDS}</p>
+        </div>
+      );
+    case "signed-out":
+      return <p role="alert" data-testid="request-signed-out">Your sign-in expired. Reload this page and sign in again.</p>;
+    case "gave-up":
+      return (
+        <div role="alert" data-testid="request-gave-up">
+          <p>This page stopped checking after 30 minutes. Your request is still queued for up to 24 hours.</p>
+          {retry ? (
+            <button type="button" className="button button-ghost" data-testid="request-retry" onClick={() => { retry(progress.id); }}>
+              Check again
+            </button>
+          ) : null}
         </div>
       );
     case "lost":

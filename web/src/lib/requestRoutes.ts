@@ -18,7 +18,7 @@ import { siteOrigin } from "./origin";
 import { ACCESS_COOKIE, playerSession, type AuthClient } from "./player";
 import { playerClient } from "./account";
 import { clientKey, RateLimiter } from "./ratelimit";
-import { queueRequest, readRequest, readRequestBody, SHARE_MAX, type RequestsClient } from "./requests";
+import { queueRequest, readRequest, readRequestBody, ARGS_MAX_BYTES, type RequestsClient } from "./requests";
 
 /** Thirty a minute per address (the database allows a player 30 an hour). */
 export const requestLimiter = new RateLimiter(30, 60_000);
@@ -26,7 +26,7 @@ export const requestLimiter = new RateLimiter(30, 60_000);
 export const pollLimiter = new RateLimiter(120, 60_000);
 
 /** Two share strings and their JSON. */
-const BODY_MAX_CHARS = 2 * SHARE_MAX * 2 + 4096;
+const BODY_MAX_CHARS = ARGS_MAX_BYTES + 4096;
 
 export interface RequestRouteDeps {
   env?: Record<string, string | undefined>;
@@ -70,6 +70,10 @@ export async function handleQueueRequest(request: Request, deps: RequestRouteDep
   try {
     const who = await session(request, config, deps);
     if (!who) return json(401, { error: "signed-out" });
+    // The declared size first, so an oversize body is never read; the read text is checked too.
+    if (Number(request.headers.get("content-length") ?? "0") > BODY_MAX_CHARS * 2) {
+      return json(413, { error: "too-large" });
+    }
     const text = await request.text();
     if (text.length > BODY_MAX_CHARS) return json(413, { error: "too-large" });
     let posted: unknown;

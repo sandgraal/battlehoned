@@ -6,6 +6,8 @@ const WORDS = {
   "not-configured": OUTCOME_WORDS["not-configured"],
   busy: OUTCOME_WORDS.busy,
   unavailable: OUTCOME_WORDS.unavailable,
+  "unknown-api":
+    "Blizzard did not recognise this site's item search for Forever (its data namespace is not confirmed yet). This is the site's problem, not yours; use the Spells and other kinds box below, or wowlab lookup on your computer.",
 } as const;
 
 /** The item search's answer: text only, with when it was fetched and Blizzard credited. */

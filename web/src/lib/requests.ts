@@ -121,12 +121,27 @@ const CHECKS: Partial<Record<RequestCommand, (a: Record<string, unknown>) => str
 /** The commands this site queues (the rest of the allowlist waits for their pages). */
 export const QUEUED_COMMANDS = Object.keys(CHECKS) as RequestCommand[];
 
+/** The table's cap on `args::text` (`requests_args`). */
+export const ARGS_MAX_BYTES = 196608;
+
+/** The size of the arguments as jsonb writes them as text (`", "` and `": "` spacing). */
+export function argsBytes(args: unknown): number {
+  const text = JSON.stringify(args).replaceAll('":', '": ').replaceAll(",", ", ");
+  return new TextEncoder().encode(text).length;
+}
+
 /** Why this request is not queued, or null. Shapes only; the database holds the same line. */
 export function requestProblem(command: unknown, args: unknown): string | null {
   if (typeof command !== "string" || !(QUEUED_COMMANDS as string[]).includes(command)) return "unknown command";
   if (!isObj(args)) return "bad arguments";
   const check = CHECKS[command as RequestCommand];
-  return check ? check(args) : "unknown command";
+  if (!check) return "unknown command";
+  const problem = check(args);
+  if (problem !== null) return problem;
+  if (argsBytes(args) > ARGS_MAX_BYTES) {
+    return "Together the strings are too long to send: the limit is about 190,000 characters for one request, and a line break counts as two.";
+  }
+  return null;
 }
 
 /** A body posted to `/api/requests`, or null. */
@@ -302,4 +317,56 @@ export function resultLines(result: Record<string, unknown>): string[] {
   walk("", result, 0);
   if (left > 0) out.push(`… ${left} more line${left === 1 ? "" : "s"} not shown`);
   return out;
+}
+
+// ─── polling ─────────────────────────────────────────────────────────────────
+
+export const POLL_MS = 4000;
+/** A page stops polling after this long; the request itself waits 24 hours. */
+export const POLL_LIMIT_MS = 30 * 60 * 1000;
+
+/** How a poll ended: a settled view, the sign-in gone, or the page's patience out. */
+export type PollEnd =
+  | { end: "view"; view: Exclude<RequestView, { status: "pending" }> }
+  | { end: "signed-out" }
+  | { end: "gave-up" }
+  | { end: "stopped" };
+
+/**
+ * Ask `/api/requests?id=` until the request settles. A failed poll is tried
+ * again; a 401 ends it as `signed-out`; after `limitMs` it ends as `gave-up`.
+ * `alive` is checked after every wait, so a newer request stops this one.
+ */
+export async function pollRequest(
+  id: string,
+  deps: {
+    send: typeof fetch;
+    sleep: (ms: number) => Promise<void>;
+    now: () => number;
+    alive: () => boolean;
+    pollMs?: number;
+    limitMs?: number;
+  },
+): Promise<PollEnd> {
+  const started = deps.now();
+  for (;;) {
+    await deps.sleep(deps.pollMs ?? POLL_MS);
+    if (!deps.alive()) return { end: "stopped" };
+    try {
+      const reply = await deps.send(`/api/requests?id=${encodeURIComponent(id)}`, {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (!deps.alive()) return { end: "stopped" };
+      if (reply.status === 401) return { end: "signed-out" };
+      if (reply.ok) {
+        const view = (await reply.json()) as RequestView;
+        if (!deps.alive()) return { end: "stopped" };
+        if (view.status !== "pending") return { end: "view", view };
+      }
+    } catch {
+      // tried again
+    }
+    if (deps.now() - started > (deps.limitMs ?? POLL_LIMIT_MS)) return { end: "gave-up" };
+  }
 }
