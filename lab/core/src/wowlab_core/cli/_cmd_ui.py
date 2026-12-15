@@ -56,7 +56,7 @@ def ui_command() -> None:
     blizzard logout, art key set, art key remove, addons key set, addons
     key remove, art clear --pins, art add, state import --out, state import
     --replace, state plan --file, mcp allow, mcp deny, sync apply, sync
-    requests and wowlab mcp itself are not offered, so casc cat and char model write only to their default
+    requests, companion and wowlab mcp itself are not offered, so casc cat and char model write only to their default
     places, char sim-export and char simc write no file, a desired-state file is kept and
     planned only in wowlab's data folder and never written over, a proposal is dropped into the page rather than read from a file, an addon's archive comes from GitHub rather than a file on this computer, crew scan-log reads every combat
     log in the Logs folder it has not read before, a share string is pasted

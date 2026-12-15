@@ -29,6 +29,8 @@ lab/core/tests/review/test_m26_13_web_check_command_names_the_character.py
 lab/core/tests/review/test_m27_10_sql_python_agree.py
 lab/core/tests/review/test_review_m26_28_rate_read_before_lock.py
 lab/core/tests/review/test_review_m26_28_rate_window_lifted_by_prune_or_delete.py
+lab/core/tests/review/test_review_m26_30_companion_sends_unshown_after_relogin.py
+lab/core/tests/test_companion.py
 lab/core/tests/test_cli_sync.py
 lab/core/tests/test_sync.py
 lab/core/tests/test_sync_kinds_m27.py

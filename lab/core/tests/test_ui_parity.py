@@ -111,6 +111,9 @@ EXCLUDED: Mapping[tuple[str, ...], str] = {
     # M26-16: a plan queued on the site is shown and confirmed in a terminal.
     ("sync", "apply"): "a plan from the site is confirmed in a terminal, not from a page",
     # M27-23: answering the site's read requests is switched on in a terminal.
+    (
+        "companion",
+    ): "a background loop that runs on this computer; it is started in a terminal, never from a page",
     ("sync", "requests"): "answering the site's read requests is turned on in a terminal only",
 }
 """Leaves excluded for a reason other than `--yes`. A new entry needs its

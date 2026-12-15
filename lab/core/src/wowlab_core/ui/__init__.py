@@ -393,6 +393,9 @@ _EXCLUDED_LEAVES: dict[tuple[str, ...], str] = {
     # M27-23: whether this computer answers the site's read requests is set
     # in a terminal only, as what wowlab mcp may hand over is.
     ("sync", "requests"): "answering the site's read requests is turned on in a terminal only",
+    (
+        "companion",
+    ): "a background loop that runs on this computer; it is started in a terminal, never from a page",
     ("snap", "export"): "it creates a file anywhere outside an install",
     # M19-09: the owner's ruling of 2026-11-19 (§20.8 decision 9) offers
     # `snap rm` on the command line only. It declares `--yes`, so this entry
