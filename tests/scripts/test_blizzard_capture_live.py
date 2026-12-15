@@ -30,6 +30,8 @@ def test_live_public_step_records_clean_files(tmp_path: Path) -> None:
         or not os.environ.get("BLIZZARD_CLIENT_SECRET")
     ):
         pytest.skip("set BLIZZARD_CLIENT_ID, BLIZZARD_CLIENT_SECRET and WOWLAB_BNET_LIVE_NAME")
-    parsed = bc.parse_args(["--character", name, "--out", str(tmp_path), "--item-search", "linen"])
+    parsed = bc.parse_args(
+        ["--character", name, "--out", str(tmp_path), "--allow-outside", "--item-search", "linen"]
+    )
     assert bc.run(parsed, os.environ) == 0
     assert (tmp_path / "token.json").exists() and (tmp_path / "profile.json").exists()

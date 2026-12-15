@@ -345,3 +345,38 @@ def test_constructed_the_manifest_and_readme_are_checked_too(tmp_path: Path) -> 
     with pytest.raises(bc.CaptureError, match=r"manifest\.json"):
         bc.run(args(tmp_path, "--item-search", "me@example.org"), ENV, Stand(), say=lambda _t: None)
     assert not list(tmp_path.iterdir())
+
+
+def test_constructed_a_protected_character_link_names_the_character_id() -> None:
+    link = (
+        "https://us.api.blizzard.com/profile/user/wow/protected-character/"
+        "4321-5550001?namespace=profile-forever-us"
+    )
+    raw = json.dumps(
+        {
+            "id": 123456789,
+            "wow_accounts": [
+                {
+                    "id": 4440001,
+                    "characters": [
+                        {"name": "Sandgraal", "id": 5550001, "protected_character": {"href": link}}
+                    ],
+                }
+            ],
+        }
+    ).encode()
+    scrub = bc.Scrub([])
+    scrub.learn(raw)
+    out = scrub.apply(raw)
+    assert b"5550001" not in out and bc.refusals(out, scrub) == []
+    char = json.loads(out)["wow_accounts"][0]["characters"][0]
+    assert str(char["id"]) in char["protected_character"]["href"]
+    assert "protected-character/4321-" in char["protected_character"]["href"]
+
+
+def test_constructed_a_learned_value_inside_longer_text_is_refused() -> None:
+    scrub = bc.Scrub([])
+    scrub.learn(b'{"sub": "abcdef12345"}')
+    assert bc.refusals(b'{"sub": "REDACTED-1", "note": "user abcdef12345 here"}', scrub)
+    scrub.learn(b'{"id": 123456789}')
+    assert bc.refusals(b'{"note": "x123456789y"}', scrub)

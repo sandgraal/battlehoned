@@ -75,6 +75,7 @@ _TOKEN = re.compile(
     rb'"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|[{}\[\]:,]|true|false|null|\s+'
 )
 _STEM = re.compile(rb"(/character/[^/\"\\]+/)(\d+)(/)(\d+)(-(?:avatar|inset|main-raw|main)\.\w+)")
+_DIGIT_RUN = re.compile(rb"(?<![0-9])[0-9]{6,}(?![0-9])")
 MIN_ID_SEARCH = 6  # a shorter id is not searched for as bare digits (it would match everything)
 
 
@@ -155,6 +156,7 @@ class Scrub:
             data, n = pattern.subn(PLACEHOLDER.encode(), data)
             self._count("client or user secret", n)
         data = self._spans(data)
+        data = _DIGIT_RUN.sub(self._run, data)
         return _STEM.sub(self._stem, data)
 
     def _spans(self, data: bytes) -> bytes:
@@ -215,6 +217,15 @@ class Scrub:
             new = self.pseudo(digits)
             return json.dumps(new).encode() if quoted else new.encode()
         return None
+
+    def _run(self, m: re.Match[bytes]) -> bytes:
+        """A collected id inside a string (a `protected_character` link names
+        the character id): the same fake id, whole digit runs only."""
+        digits = m.group(0).decode()
+        if digits not in self.ids:
+            return m.group(0)
+        self._count("id inside a string")
+        return self.pseudo(digits).encode()
 
     def _stem(self, m: re.Match[bytes]) -> bytes:
         self._count("render address stem")
@@ -334,6 +345,10 @@ def refusals(data: bytes, scrub: Scrub, *, json_file: bool = True) -> list[str]:
                 add("base64 that decodes to an email")
             if text in scrub.words or text in scrub.learned or text in scrub.ids:
                 add("a value the scrub meant to replace")
+            if any(w in text for w in scrub.learned) or any(
+                i in text for i in scrub.ids if len(i) >= MIN_ID_SEARCH
+            ):
+                add("a value the scrub meant to replace (inside longer text)")
             if any(raw in text for raw in scrub.known):
                 add("a client id, secret or user token")
     for digits in scrub.ids:
