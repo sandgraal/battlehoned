@@ -59,6 +59,7 @@ PLAYER = {
     "record": None,
     "spy": None,
 }
+LIST_REFS = [{"kind": "crew list", "subject": "1"}]
 
 
 def _item(kind: str, subject: str, body: dict[str, Any], at: str = "2026-12-15T12:00:00Z") -> Any:
@@ -74,7 +75,7 @@ def _item(kind: str, subject: str, body: dict[str, Any], at: str = "2026-12-15T1
 
 def _list_body() -> dict[str, Any]:
     return crewsync.CrewListBody.model_validate(
-        {"page": 1, "pages": 1, "total": 1, "cut": 0, "players": [PLAYER]}
+        {"page": 1, "pages": 1, "total": 1, "cut": 0, "players": [PLAYER], "keep": LIST_REFS}
     ).model_dump(mode="json")
 
 
@@ -134,7 +135,6 @@ def test_crew_rows_are_private_to_their_player() -> None:
 def test_the_python_and_sql_bounds_agree() -> None:
     text = MIGRATION.read_text(encoding="utf-8")
     assert "524288" in text and syncpacket.MAX_REPORT_BYTES == 524288
-    assert f"<= {syncpacket.MAX_ITEMS}" not in text  # the packet's own cap is `> 200`
     assert "> 200" in text and syncpacket.MAX_ITEMS == 200
 
 
@@ -292,3 +292,81 @@ def test_the_database_and_wowlab_agree_on_every_crew_plan(
     else:
         with pytest.raises(syncplan.PlanError):
             syncplan.parse_plan(raw)
+
+
+# ─── what a crew sync leaves on the site ─────────────────────────────────────
+
+
+def test_the_migration_deletes_what_page_one_does_not_keep_and_plans_before_writing() -> None:
+    text = MIGRATION.read_text(encoding="utf-8")
+    body = text.split("create function public.sync_crew")[1].split("revoke all on function")[0]
+    assert "delete from public.crew_reports" in body and "{body,keep}" in body
+    # The delete and the plan come before the first insert; no bound after it.
+    assert body.index("delete from public.crew_reports") < body.index(
+        "insert into public.crew_reports"
+    )
+    assert body.index("max_crew_bytes then") < body.index("insert into public.crew_reports")
+    assert body.index("max_crew_rows then") < body.index("insert into public.crew_reports")
+    assert "synced_at > public._packet_time" in body  # a newer page 1 is never overridden
+
+
+def test_text_bounds_are_the_stores_bytes() -> None:
+    text = MIGRATION.read_text(encoding="utf-8")
+    assert "octet_length(v #>> '{}') <= 256" in text
+    assert "octet_length(body ->> 'text') <= 2000" in text
+    assert (
+        "char_length(subject) <= 256" in text and "char_length(item ->> 'subject') <= 256" in text
+    )
+
+
+def test_forgetting_reaches_the_site(pg: Postgres, two: dict[str, str]) -> None:
+    other = {**PLAYER, "key": KEY + "2"}
+    shows = [
+        _item("crew show", k["key"], {"player": k, "fights": [], "fights_cut": 0})
+        for k in (PLAYER, other)
+    ]
+    refs = [
+        {"kind": "crew list", "subject": "1"},
+        {"kind": "crew show", "subject": PLAYER["key"]},
+        {"kind": "crew show", "subject": other["key"]},
+    ]
+    body = _list_body() | {"keep": refs}
+    assert json.loads(_send(pg, two["a"], _packet(_item("crew list", "1", body), *shows))) == {
+        "crew": 3
+    }
+    count = "select count(*) from public.crew_reports;"
+    assert pg.value(count, role="authenticated", uid=PLAYER_A) == "3"
+    # A newer sync after forgetting the second player: its show row goes.
+    newer = _item("crew list", "1", _list_body() | {"keep": refs[:2]}, at="2026-12-15T13:00:00Z")
+    _send(pg, two["a"], _packet(newer))
+    left = pg.value(
+        "select string_agg(kind || ':' || subject, ',' order by subject) from public.crew_reports;",
+        role="authenticated",
+        uid=PLAYER_A,
+    )
+    assert other["key"] not in left and PLAYER["key"] in left
+    # forget --all: an empty page 1 clears the character's book.
+    empty = _item(
+        "crew list",
+        "1",
+        _list_body() | {"players": [], "total": 0, "keep": LIST_REFS},
+        at="2026-12-15T14:00:00Z",
+    )
+    _send(pg, two["a"], _packet(empty))
+    assert pg.value(count, role="authenticated", uid=PLAYER_A) == "1"
+    # An older page 1 does not delete.
+    _send(
+        pg,
+        two["a"],
+        _packet(
+            _item(
+                "crew show",
+                PLAYER["key"],
+                {"player": PLAYER, "fights": [], "fights_cut": 0},
+                at="2026-12-15T15:00:00Z",
+            )
+        ),
+    )
+    old = _item("crew list", "1", _list_body() | {"keep": LIST_REFS}, at="2026-12-15T10:00:00Z")
+    _send(pg, two["a"], _packet(old))
+    assert pg.value(count, role="authenticated", uid=PLAYER_A) == "2"

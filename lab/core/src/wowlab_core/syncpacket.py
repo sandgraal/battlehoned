@@ -1298,7 +1298,7 @@ class CrewItem(_Model):
 
     type: Literal["crew"] = "crew"
     kind: CrewKind
-    subject: Annotated[str, StringConstraints(max_length=160)]
+    subject: Annotated[str, StringConstraints(max_length=256)]
     character: CharacterRef
     schema_version: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{16}$")]
     synced_at: AwareDatetime
@@ -1313,6 +1313,20 @@ class CrewItem(_Model):
         if (self.kind in ("crew list", "crew show")) == (self.subject == ""):
             raise ValueError(f"{self.kind!r} has {'a' if self.subject == '' else 'no'} subject")
         _check_body(self.kind, self.body, crewsync.crew_model(self.kind))
+        # The subject is scanned with the body: it must be what the cleaned
+        # body names, so it holds nothing the body's scan did not see.
+        if self.kind == "crew list":
+            named = str(self.body.get("page"))
+            if self.subject != named:
+                raise ValueError("the subject is not the page the body is")
+            if self.subject != "1" and self.body.get("keep"):
+                raise ValueError("only page 1 names the items of the book")
+            if self.subject == "1" and not self.body.get("keep"):
+                raise ValueError("page 1 names the items of the book")
+        elif self.kind == "crew show":
+            player = self.body.get("player")
+            if not isinstance(player, dict) or self.subject != player.get("key"):
+                raise ValueError("the subject is not the player the body is")
         return self
 
 

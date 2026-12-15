@@ -428,6 +428,11 @@ def sync_scopes(
             set_at=datetime.now(UTC).isoformat(timespec="seconds"),
         )
         state = state.with_scopes(changed)
+        if "crew" in adds and "crew" not in (was.scopes if was is not None else ()):
+            # The crew book (ratings, notes, other players' names) is shown
+            # in full before it first goes, even to a player who has already
+            # seen other packets: the next `wowlab sync` prints the packet.
+            state = state.model_copy(update={"shown": False})
         sync.save_state(state)
     elif character is not None:
         raise CliError(
@@ -1180,10 +1185,13 @@ def _sync_crew(
             f"{row.character}: its crew book is the one of {first.character}'s account, "
             "sent once, with that character"
         ]
+    unbuilt: list[str] = []
     try:
-        bodies = crewsync.build(row.flavor, row.account, second_names=layout.has_second_names(lay))
-    except (WowlabError, OSError) as exc:
-        return [], [f"{row.character}: its crew book was not sent: {exc}"]
+        bodies = crewsync.build(
+            row.flavor, row.account, second_names=layout.has_second_names(lay), skipped=unbuilt
+        )
+    except (WowlabError, OSError, ValidationError, ValueError) as exc:
+        return [], [f"{row.character}: its crew book was not sent: {type(exc).__name__}"]
     now = datetime.now(UTC)
     items: list[syncpacket.SyncItem] = []
     left = 0
@@ -1203,6 +1211,7 @@ def _sync_crew(
         except (ValidationError, ValueError):
             left += 1
     notes = []
+    left += len(unbuilt)
     if left:
         notes.append(
             f"{row.character}: {left} crew book items were not sent (not a shape the site takes)"
@@ -1945,9 +1954,15 @@ def _apply_plan(
     finally:
         _CONFIRM_RECHECK.reset(reset_recheck)
         _CONFIRM_ANSWERS.reset(reset)
-    if plan.kind in syncplan.DATA_KINDS or plan.kind in ("addons_pin", "crew_sync"):
-        # Only wowlab's own data folder changes, so no journal record says
-        # it was written: the yes that went through, and no failure, does.
+    if (
+        plan.kind in syncplan.DATA_KINDS
+        or plan.kind == "addons_pin"
+        or plan.kind in syncplan.CREW_KINDS
+    ):
+        # Only wowlab's own data folder changes, or (a crew change on a
+        # player only the database keeps, or a send that would write the same
+        # bytes) no journal record says it was written: the yes that went
+        # through, and no failure, does.
         if failed:
             return "declined" if answers and answers[-1] is False else "waiting"
         return "applied"

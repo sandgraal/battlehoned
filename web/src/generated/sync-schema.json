@@ -210,7 +210,7 @@
           "type": "string"
         },
         "subject": {
-          "maxLength": 160,
+          "maxLength": 256,
           "title": "Subject",
           "type": "string"
         },

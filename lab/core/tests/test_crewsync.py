@@ -87,9 +87,10 @@ def test_reading_goes_through_the_read_only_open(
     assert env.db_sha() == before
 
 
-def test_no_database_sends_nothing(make: Any) -> None:
+def test_no_database_sends_only_an_empty_page_one(make: Any) -> None:
     make(_book())
-    assert crewsync.build(FLAVOR, ACCOUNT) == []
+    ((kind, subject, body),) = crewsync.build(FLAVOR, ACCOUNT)
+    assert (kind, subject, body["players"]) == ("crew list", "1", [])
 
 
 def test_matches_kind(make: Any) -> None:
@@ -203,3 +204,74 @@ def test_crew_plan_kinds(kind: str, body: dict[str, Any], ok: bool) -> None:
     else:
         with pytest.raises(syncplan.PlanError):
             syncplan.parse_plan(raw(kind, body))
+
+
+def test_page_one_names_every_item_of_the_book(make: Any) -> None:
+    bodies = _built(make)
+    page = next(b for k, s_, b in bodies if k == "crew list" and s_ == "1")
+    named = {(r["kind"], r["subject"]) for r in page["keep"]}
+    assert named == {(k, s_) for k, s_, _ in bodies}
+    assert all(not b["keep"] for k, s_, b in bodies if k == "crew list" and s_ != "1")
+
+
+def test_forget_all_still_sends_an_empty_page_one_so_the_site_clears(make: Any) -> None:
+    env = make(_book())
+    env.sync()
+    crewdb.forget(FLAVOR, ACCOUNT, None)
+    (item,) = crewsync.build(FLAVOR, ACCOUNT)
+    assert item[:2] == ("crew list", "1")
+    assert item[2]["players"] == [] and item[2]["keep"] == [{"kind": "crew list", "subject": "1"}]
+
+
+def test_a_forgotten_player_leaves_keep_and_the_list(make: Any) -> None:
+    env = make(_book())
+    env.sync()
+    assert crewdb.forget(FLAVOR, ACCOUNT, [KEY_A]) == 1
+    bodies = crewsync.build(FLAVOR, ACCOUNT)
+    page = next(b for k, _, b in bodies if k == "crew list")
+    assert KEY_A not in {p["key"] for p in page["players"]}
+    assert {"kind": "crew show", "subject": KEY_A} not in page["keep"]
+    assert KEY_A not in {s_ for k, s_, _ in bodies if k == "crew show"}
+
+
+def test_a_subject_must_be_what_the_body_names(make: Any) -> None:
+    bodies = _built(make)
+    root = "/constructed/install"
+    kind, _, body = next(b for b in bodies if b[0] == "crew show")
+    with pytest.raises(ValueError, match="subject"):
+        syncpacket.make_crew_item(kind, "someone@example.invalid", REF, body, install_root=root)
+    kind, _, body = next(b for b in bodies if b[0] == "crew list")
+    with pytest.raises(ValueError, match="subject"):
+        syncpacket.make_crew_item(kind, "2", REF, body, install_root=root)
+
+
+def test_a_row_the_models_refuse_is_skipped_not_raised(
+    make: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = make(_book())
+    env.sync()
+    real = crewsync.player_of
+
+    def refuse_one(row: Any) -> Any:
+        if row.key == KEY_B:
+            return crewsync.CrewPlayer.model_validate({"key": ""})
+        return real(row)
+
+    monkeypatch.setattr(crewsync, "player_of", refuse_one)
+    skipped: list[str] = []
+    bodies = crewsync.build(FLAVOR, ACCOUNT, skipped=skipped)
+    assert skipped and bodies
+    page = next(b for k, _, b in bodies if k == "crew list")
+    assert KEY_B not in {p["key"] for p in page["players"]}
+
+
+def test_a_note_of_two_thousand_bytes_is_counted_in_bytes() -> None:
+    from test_syncplan import raw
+
+    ok = {"player": KEY_A, "text": "a" * 2000}
+    syncplan.parse_plan(raw("crew_note", ok))
+    too_long = {"player": KEY_A, "text": "é" * 1001}  # 1,001 characters, 2,002 bytes
+    with pytest.raises(syncplan.PlanError):
+        syncplan.parse_plan(raw("crew_note", too_long))
+    with pytest.raises(syncplan.PlanError):
+        syncplan.parse_plan(raw("crew_rate", {"player": "é" * 129, "rating": "good"}))

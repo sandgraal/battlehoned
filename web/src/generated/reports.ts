@@ -1526,7 +1526,10 @@ export interface CrewFight {
 /**
  * `crew list`, page `page` of `pages`: `players` newest-seen first of the
  * `total` the database keeps; `cut` counts the players past the last page
- * that fit, left out.
+ * that fit, left out. Page 1 also holds `keep`, every item the book makes
+ * now: the site deletes the character's crew rows that are not in it, so a
+ * forgotten player, or a shorter book, leaves nothing behind (ADR-0036
+ * term 5). Other pages hold none.
  */
 export interface CrewListBody {
   page: number;
@@ -1534,6 +1537,7 @@ export interface CrewListBody {
   total: number;
   cut: number;
   players: CrewPlayer[];
+  keep: CrewRef[];
 }
 
 /**
@@ -1587,7 +1591,7 @@ export interface CrewPlayer {
   world_allied: number;
   world_kills: number;
   world_deaths: number;
-  record: Record | null;
+  record: NemesisRecord | null;
   spy: CrewSpyRow | null;
 }
 
@@ -1623,6 +1627,12 @@ export interface CrewPricesBody {
 export interface CrewProbeItem {
   name: string;
   value: boolean | number | "nil" | "boolean" | "number" | "string" | "table" | "function" | "userdata" | "thread" | "?";
+}
+
+/** One item of the book as it stands: its kind and subject. */
+export interface CrewRef {
+  kind: "crew list" | "crew show" | "crew matches" | "crew prices" | "spy list";
+  subject: string;
 }
 
 /**
@@ -3345,7 +3355,7 @@ export interface PvpMatchTally {
  * `spy`), and the
  * two parts, `personal` and `team`, kept apart.
  */
-export interface Record {
+export interface NemesisRecord {
   fights: number;
   first: number | null;
   last: number | null;
@@ -4354,11 +4364,11 @@ export type CrewKind = (typeof CREW_KINDS)[number];
 
 /** The crew body shape these types were generated for (CrewItem.schema_version). */
 export const CREW_SCHEMA_VERSIONS = {
-  "crew list": "8dae87c96899018b",
-  "crew show": "a0ea3c4cc80c4890",
-  "crew matches": "55a1516e24b81857",
-  "crew prices": "1269bd9b2a2ac68c",
-  "spy list": "8dec3f5efa54426f",
+  "crew list": "f7d793602e3b40f2",
+  "crew show": "30c08ff0607942f9",
+  "crew matches": "3a352bbdf4f23a44",
+  "crew prices": "4c8468c79d58b239",
+  "spy list": "b751533dfdfddce8",
 } as const;
 
 export interface CrewBodies {

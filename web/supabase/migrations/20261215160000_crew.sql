@@ -13,9 +13,11 @@
 --   exactly ["crew"] and whose items are all crew items
 --   (wowlab_core.syncpacket.CrewItem; kinds wowlab_core.crewsync.CREW_KINDS).
 --   Reports and every other scope go through their own functions. Every item
---   is checked first, and every bound after the write, where a raise undoes
---   the packet: 50 characters, 32 MiB of crew bodies and 10,000 crew rows a
---   player (a bound of its own, not the reports' one).
+--   is checked first, and every bound before the first write (50 characters,
+--   32 MiB of crew bodies and 10,000 crew rows a player: a bound of its own,
+--   not the reports' one). Page 1 of a crew list names every item of the
+--   book, and the character's other crew rows are deleted, so forgetting a
+--   player or emptying the book reaches the site.
 -- - Five plan kinds, each the input of one local command, applied only after
 --   the player says yes on their machine, with the game closed, through
 --   wowlab's write gate (crew_sync writes only wowlab's own crew database):
@@ -38,7 +40,7 @@ create table public.crew_reports (
     'crew list', 'crew show', 'crew matches', 'crew prices', 'spy list'
   )),
   -- A crew list page number or a crew show player's key; empty for the rest.
-  subject text not null check (char_length(subject) <= 160
+  subject text not null check (char_length(subject) <= 256
     and ((kind in ('crew list', 'crew show')) = (subject <> ''))),
   schema_version text not null check (schema_version ~ '^[0-9a-f]{16}$'),
   body jsonb not null
@@ -78,10 +80,30 @@ as $$
   select coalesce(
     (item ->> 'kind') in ('crew list', 'crew show', 'crew matches', 'crew prices', 'spy list')
     and jsonb_typeof(item -> 'subject') = 'string'
-    and char_length(item ->> 'subject') <= 160
+    and char_length(item ->> 'subject') <= 256
     and ((item ->> 'kind') in ('crew list', 'crew show')) = ((item ->> 'subject') <> '')
     and (item ->> 'schema_version') ~ '^[0-9a-f]{16}$'
-    and octet_length((item -> 'body')::text) <= 524288,
+    and octet_length((item -> 'body')::text) <= 524288
+    -- A crew show item is the player its body holds; a crew list item the
+    -- page it holds, and page 1 names every item of the book (`keep`), so
+    -- the site can delete what is no longer in it.
+    and ((item ->> 'kind') <> 'crew show'
+         or (item #>> '{body,player,key}') = (item ->> 'subject'))
+    and ((item ->> 'kind') <> 'crew list' or (
+      (item #>> '{body,page}') = (item ->> 'subject')
+      and jsonb_typeof(item #> '{body,keep}') = 'array'
+      and ((item ->> 'subject') = '1') = (jsonb_array_length(item #> '{body,keep}') > 0)
+      and jsonb_array_length(item #> '{body,keep}') <= 343
+      and (
+        select bool_and(
+          jsonb_typeof(k) = 'object'
+          and (k ->> 'kind') in ('crew list', 'crew show', 'crew matches', 'crew prices', 'spy list')
+          and jsonb_typeof(k -> 'subject') = 'string'
+          and char_length(k ->> 'subject') <= 256
+        )
+        from jsonb_array_elements(item #> '{body,keep}') k
+      ) is not false
+    )),
     false
   );
 $$;
@@ -105,6 +127,10 @@ declare
   bytes integer;
   items jsonb[];
   idx integer;
+  key text;
+  planned jsonb := '{}'::jsonb;  -- (character, kind, subject) -> what the packet would leave
+  entry jsonb;
+  added bigint;
   max_characters constant integer := 50;
   max_calls constant integer := 120;
   max_player_calls constant integer := 240;
@@ -180,6 +206,95 @@ begin
     perform public._packet_time(item ->> 'synced_at');
   end loop;
 
+  -- Page 1 of a crew list names every item of the book: the character's
+  -- other crew rows are deleted (a forgotten player, a shorter book, a book
+  -- emptied by forget --all), unless a newer page 1 is already stored. Done
+  -- before the bounds, so a packet that shrinks the book frees its room.
+  foreach item in array items loop
+    if item ->> 'kind' = 'crew list' and item ->> 'subject' = '1' then
+      ch := item -> 'character';
+      select c.id into char_id from public.characters c
+      where c.player_id = dev.player_id
+        and c.region = ch ->> 'region' and c.realm = ch ->> 'realm' and c.name = ch ->> 'name';
+      if found and not exists (
+        select 1 from public.crew_reports r
+        where r.player_id = dev.player_id and r.character_id = char_id
+          and r.kind = 'crew list' and r.subject = '1'
+          and r.synced_at > public._packet_time(item ->> 'synced_at')
+      ) then
+        delete from public.crew_reports r
+        where r.player_id = dev.player_id and r.character_id = char_id
+          and not (r.kind = 'crew list' and r.subject = '1')
+          and not exists (
+            select 1 from jsonb_array_elements(item #> '{body,keep}') k
+            where k ->> 'kind' = r.kind and k ->> 'subject' = r.subject
+          );
+      end if;
+    end if;
+  end loop;
+
+  -- What the packet would add or replace, planned before the first write
+  -- (as sync_reports does), so a refused call writes nothing.
+  foreach item in array items loop
+    ch := item -> 'character';
+    key := jsonb_build_array(
+      ch ->> 'region', ch ->> 'realm', ch ->> 'name', item ->> 'kind', item ->> 'subject'
+    )::text;
+    entry := planned -> key;
+    if entry is null then
+      select jsonb_build_object('at', r.synced_at, 'old', octet_length(r.body::text)) into entry
+      from public.crew_reports r
+      join public.characters c on c.id = r.character_id
+      where r.player_id = dev.player_id and r.kind = item ->> 'kind'
+        and r.subject = item ->> 'subject'
+        and c.region = ch ->> 'region' and c.realm = ch ->> 'realm' and c.name = ch ->> 'name';
+      entry := coalesce(entry, jsonb_build_object('old', 0, 'fresh', true));
+    end if;
+    if entry ->> 'at' is null
+       or (entry ->> 'at')::timestamptz <= public._packet_time(item ->> 'synced_at') then
+      entry := entry || jsonb_build_object(
+        'at', public._packet_time(item ->> 'synced_at'),
+        'new', octet_length((item -> 'body')::text)
+      );
+    end if;
+    planned := planned || jsonb_build_object(key, entry);
+  end loop;
+
+  select count(*) into added from (
+    select distinct
+      e -> 'character' ->> 'region' as region,
+      e -> 'character' ->> 'realm' as realm,
+      e -> 'character' ->> 'name' as name
+    from unnest(items) e
+  ) k
+  where not exists (
+    select 1 from public.characters c
+    where c.player_id = dev.player_id
+      and c.region = k.region and c.realm = k.realm and c.name = k.name
+  );
+  if added > 0 and (
+    select count(*) from public.characters c where c.player_id = dev.player_id
+  ) + added > max_characters then
+    raise exception 'a player keeps at most % characters', max_characters
+      using errcode = '54000';
+  end if;
+  select coalesce(sum((p.value ->> 'new')::bigint - (p.value ->> 'old')::bigint), 0) into added
+  from jsonb_each(planned) p where p.value ? 'new';
+  if added > 0 and (
+    select coalesce(sum(octet_length(r.body::text)), 0) from public.crew_reports r
+    where r.player_id = dev.player_id
+  ) + added > max_crew_bytes then
+    raise exception 'a player''s crew book holds at most 32 MiB' using errcode = '54000';
+  end if;
+  select count(*) into added from jsonb_each(planned) p
+  where p.value ? 'new' and p.value ? 'fresh';
+  if added > 0 and (
+    select count(*) from public.crew_reports r where r.player_id = dev.player_id
+  ) + added > max_crew_rows then
+    raise exception 'a player''s crew book holds at most % rows', max_crew_rows
+      using errcode = '54000';
+  end if;
+
   foreach item in array items loop
     ch := item -> 'character';
 
@@ -207,24 +322,6 @@ begin
     end if;
   end loop;
 
-  -- The bounds, checked once the packet is in: past one, the raise undoes it all.
-  if (select count(*) from public.characters c where c.player_id = dev.player_id)
-     > max_characters then
-    raise exception 'a player keeps at most % characters', max_characters
-      using errcode = '54000';
-  end if;
-  if (
-    select coalesce(sum(octet_length(r.body::text)), 0) from public.crew_reports r
-    where r.player_id = dev.player_id
-  ) > max_crew_bytes then
-    raise exception 'a player''s crew book holds at most 32 MiB' using errcode = '54000';
-  end if;
-  if (select count(*) from public.crew_reports r where r.player_id = dev.player_id)
-     > max_crew_rows then
-    raise exception 'a player''s crew book holds at most % rows', max_crew_rows
-      using errcode = '54000';
-  end if;
-
   update public.devices d set last_seen_at = now() where d.id = dev.id;
   perform public._count_player_call(dev.player_id);
   insert into public.sync_log (player_id, device_id, schema_version, scopes, crew, packet_bytes)
@@ -249,6 +346,20 @@ grant execute on function public.sync_crew(text, jsonb) to anon, authenticated;
 -- Plan kinds
 -- ---------------------------------------------------------------------------
 
+-- A player's key: one to 256 characters and at most 256 bytes (crewdb's
+-- KEY_MAX_BYTES), as wowlab_core.syncplan holds it.
+create function public._plan_key(v jsonb)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select public._plan_text(v, 1, 256, false) and octet_length(v #>> '{}') <= 256;
+$$;
+
+revoke all on function public._plan_key(jsonb) from public, anon;
+grant execute on function public._plan_key(jsonb) to authenticated;
+
 -- The body of one of this migration's kinds.
 create function public._valid_plan_crew(kind text, body jsonb)
 returns boolean
@@ -259,21 +370,22 @@ as $$
 begin
   if kind = 'crew_rate' then
     return public._plan_keys(body, array['player', 'rating'])
-      and public._plan_text(body -> 'player', 1, 160, false)
+      and public._plan_key(body -> 'player')
       and (public._plan_null(body -> 'rating')
            or (jsonb_typeof(body -> 'rating') = 'string'
                and (body ->> 'rating') in ('good', 'bad')));
   elsif kind = 'crew_note' then
     return public._plan_keys(body, array['player', 'text'])
-      and public._plan_text(body -> 'player', 1, 160, false)
+      and public._plan_key(body -> 'player')
       and (public._plan_null(body -> 'text')
            or (public._plan_text(body -> 'text', 1, 2000, false)
+               and octet_length(body ->> 'text') <= 2000
                and (body ->> 'text') !~ '[|]'));
   elsif kind = 'crew_forget' then
     if not public._plan_keys(body, array['player', 'all'])
        or not public._plan_bool(body -> 'all')
        or not (public._plan_null(body -> 'player')
-               or public._plan_text(body -> 'player', 1, 160, false)) then
+               or public._plan_key(body -> 'player')) then
       return false;
     end if;
     -- One player, or all: one of the two.

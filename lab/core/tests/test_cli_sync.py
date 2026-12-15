@@ -431,6 +431,20 @@ def test_scopes_are_set_per_character_and_kept_constructed() -> None:
     assert json.loads(run("scopes", "--json").stdout)["characters"] == []
 
 
+def test_turning_crew_on_shows_the_next_packet_whole_constructed() -> None:
+    from wowlab_core import sync
+
+    opt_in("--on", "matches")
+    sync.save_state(sync.read_state().model_copy(update={"shown": True}))
+    opt_in("--on", "matches", "--on", "gear-talents")
+    assert sync.read_state().shown is True  # another scope: no change
+    opt_in("--on", "crew")
+    assert sync.read_state().shown is False  # the crew book is shown before it goes
+    sync.save_state(sync.read_state().model_copy(update={"shown": True}))
+    opt_in("--on", "crew")
+    assert sync.read_state().shown is True  # already on: nothing new
+
+
 def test_scopes_need_a_character_and_a_scope_together_constructed() -> None:
     assert run("scopes", "--on", "matches").exit_code == 2
     assert run("scopes", "--character", CHARACTER).exit_code == 2
