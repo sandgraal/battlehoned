@@ -81,7 +81,7 @@ describe("diffMacros", () => {
   });
 
   it("shows control characters as codes and does not add them", () => {
-    const hostile = { macros: [{ scope: "character", name: "x", body_lines: ["/say a‮b"], complete: true }] };
+    const hostile = { macros: [{ scope: "character", name: "x", body_lines: ["/say a\u202eb"], complete: true }] };
     const [m] = diffMacros(myMacros.body, hostile) ?? [];
     expect(m?.bodyShown).toBe("/say a⟨U+202E⟩b");
     expect(m?.change).toBeNull();
