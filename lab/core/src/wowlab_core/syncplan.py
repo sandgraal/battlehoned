@@ -50,11 +50,12 @@ network or an install.
 
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any, Final, Literal
+from typing import Annotated, Any, Final, Literal, get_args
 
 from pydantic import (
     AfterValidator,
@@ -75,6 +76,7 @@ __all__ = [
     "DATA_KINDS",
     "KINDS",
     "LIFETIME",
+    "MAX_BODY_BYTES",
     "MAX_CHANGES",
     "MAX_PLANS",
     "MAX_SHARE_CHARS",
@@ -270,9 +272,15 @@ MAX_TALENT_NODES: Final = 1000
 MAX_LOOK_CHOICES: Final = 500
 MAX_PRESETS: Final = 16
 MAX_SNAP_MESSAGE: Final = 200
+MAX_BODY_BYTES: Final = 196608
+"""The migration's body cap, 192 KiB of the body's JSON as the database
+writes it."""
 MAX_SHARE_CHARS: Final = 131072
-"""The longest share string a plan carries; with its JSON it stays under
-the migration's 192 KiB body cap."""
+"""The most characters a share string in a plan holds. Its JSON is held to
+`MAX_BODY_BYTES` too (`_share`): a quote, a backslash or a line feed is two
+bytes there, so a string of many of them is refused under this length."""
+_SHARE_BODY_BYTES = len('{"text": }')
+"""The bytes of the share body's JSON around the string's own JSON."""
 RESERVED_SNAP_PREFIXES: Final = ("profile:", "deleted-profile:")
 """`profiles.RESERVED_LABEL_PREFIXES`; a test holds them equal."""
 
@@ -306,6 +314,9 @@ def _snap_message(text: str) -> str:
 def _share(text: str) -> str:
     if not re.fullmatch(r"[\x20-\x7e\n]+", text):
         raise ValueError("a share string is printable ASCII")
+    # The database's JSON of `{"text": ...}`: ASCII, and the same escapes.
+    if _SHARE_BODY_BYTES + len(json.dumps(text)) > MAX_BODY_BYTES:
+        raise ValueError("the share string is too long for a plan")
     return text
 
 
@@ -559,11 +570,41 @@ def _stamp(raw: dict[str, Any], key: str) -> datetime:
     return when.astimezone(UTC)
 
 
+def _field_names() -> frozenset[str]:
+    """Every field name of every body model, and the ops a proposal's change
+    is told apart by: the only words of a body that an error's location may
+    quote."""
+    names: set[str] = set()
+    todo: list[type[BaseModel]] = list(_MODELS)
+    while todo:
+        model = todo.pop()
+        for name, field in model.model_fields.items():
+            names.add(name)
+            if name == "op":
+                names.update(str(op) for op in get_args(field.annotation))
+            todo.extend(_models_in(field.annotation))
+    return frozenset(names)
+
+
+def _models_in(annotation: object) -> list[type[BaseModel]]:
+    if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+        return [annotation]
+    return [m for arg in get_args(annotation) for m in _models_in(arg)]
+
+
+_MODELS: Final = tuple(m for t in _BODY_OF.values() for m in _models_in(t))
+_FIELDS: Final = _field_names()
+_PLACEHOLDER: Final = "<key>"
+
+
 def _where(kind: str, loc: tuple[int | str, ...]) -> str:
-    """Where in the body an error is, without the shape a union tried."""
+    """Where in the body an error is, without the shape a union tried, and
+    without the plan's own text: a key that is no field name (an unknown
+    key, a key of a map such as a look's choices) is shown as `<key>`."""
     if kind == "link" and loc and loc[0] in ("LinkSetPlan", "LinkForgetPlan"):
         loc = loc[1:]
-    return ".".join(str(p) for p in loc) or "body"
+    parts = [str(p) if isinstance(p, int) or p in _FIELDS else _PLACEHOLDER for p in loc]
+    return ".".join(parts) or "body"
 
 
 def parse_plan(raw: object) -> Plan:

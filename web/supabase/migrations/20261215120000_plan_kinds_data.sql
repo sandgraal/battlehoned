@@ -24,6 +24,37 @@
 -- Shape checks
 -- ---------------------------------------------------------------------------
 
+-- A plan's text, replaced (the plans migration's checked a shorter list):
+-- refused when it holds a character `wowlab_core.syncplan` refuses, every
+-- control, format, line separator and paragraph separator character
+-- (Unicode categories Cc, Cf, Zl, Zp, as of Unicode 15.0), a line feed
+-- allowed when lines is true. The list is written out because a Postgres
+-- regular expression has no Unicode categories;
+-- tests/web/test_plan_kinds_data.py holds it equal to Python's. Every kind's
+-- text goes through it, character names and the first three kinds' included.
+create or replace function public._plan_text(v jsonb, min_chars integer, max_chars integer, lines boolean)
+returns boolean
+language plpgsql
+immutable
+set search_path = ''
+as $$
+declare
+  s text;
+begin
+  if v is null or jsonb_typeof(v) <> 'string' then
+    return false;
+  end if;
+  s := v #>> '{}';
+  if char_length(s) < min_chars or char_length(s) > max_chars then
+    return false;
+  end if;
+  if lines then
+    s := pg_catalog.replace(s, E'\n', ' ');
+  end if;
+  return s !~ '[\u0001-\u001f\u007f-\u009f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u0890-\u0891\u08e2\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\U000110bd\U000110cd\U00013430-\U0001343f\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0001\U000e0020-\U000e007f]';
+end;
+$$;
+
 -- A JSON integer between lo and hi (no fraction, no exponent).
 create function public._plan_int(v jsonb, lo bigint, hi bigint)
 returns boolean
@@ -126,7 +157,7 @@ begin
     end if;
     -- Not only blanks: the blanks the character check lets through.
     return public._plan_text(body -> 'text', 1, 2000, true)
-      and (body ->> 'text') ~ '[^ \n   -   　]';
+      and (body ->> 'text') ~ '[^ \n\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]';
   elsif kind = 'link' then
     if public._plan_keys(body, array['character', 'address']) then
       return public._plan_character(body -> 'character')

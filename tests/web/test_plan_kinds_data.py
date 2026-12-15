@@ -207,6 +207,14 @@ BAD: list[tuple[str, str, Any]] = [
     ("share-escape", "share_save", {"text": "!WA:2!abc\u001b[2J"}),
     ("share-long", "share_save", {"text": "a" * (syncplan.MAX_SHARE_CHARS + 1)}),
     ("share-path", "share_save", {"file": "/etc/passwd"}),
+    ("note-tag", "note", {**NOTE, "text": "flag " + chr(0xE0067) + chr(0xE007F)}),
+    ("note-u0600", "note", {**NOTE, "text": "a" + chr(0x600) + "b"}),
+    ("character-tag", "note", {**NOTE, "character": "1/Constructed" + chr(0xE0041)}),
+    ("snap-tag", "snap_create", {**SNAP, "message": "x" + chr(0xE0041)}),
+    ("link-format", "link", {"character": CHARACTER, "address": "abcd" + chr(0x110BD) + "efgh"}),
+    ("share-quotes", "share_save", {"text": '"' * syncplan.MAX_SHARE_CHARS}),
+    ("share-backslashes", "share_save", {"text": "\\" * 100_000}),
+    ("share-line-feeds", "share_save", {"text": "!WA:2!" + "a\n" * 65_536}),
 ]
 
 
@@ -268,6 +276,61 @@ def test_the_generated_types_name_every_data_kind() -> None:
         assert re.search(rf"^  {kind}: \w", text, re.M), kind
 
 
+def test_the_refused_text_is_the_same_list_in_sql_and_python() -> None:
+    """The migration's character class is every character `syncplan` refuses
+    (Unicode categories Cc, Cf, Zl, Zp; surrogates never reach Postgres)."""
+    text = MIGRATION.read_text(encoding="utf-8")
+    block = re.search(r"return s !~ '\[(.*?)\]';", text)
+    assert block is not None
+    listed: set[int] = set()
+    for one, low, high in re.findall(
+        r"(?:\\u([0-9a-f]{4})|\\U([0-9a-f]{8}))(?:-\\[uU]([0-9a-f]{4,8}))?", block.group(1)
+    ):
+        start = int(one or low, 16)
+        listed.update(range(start, int(high, 16) + 1 if high else start + 1))
+    refused = set()
+    for code in range(1, 0x110000):
+        if 0xD800 <= code <= 0xDFFF:
+            continue
+        try:
+            syncplan._clean(chr(code))
+        except ValueError:
+            refused.add(code)
+    assert listed == refused
+
+
+def test_a_refusal_never_quotes_the_plans_keys() -> None:
+    secret = "Evil" + "x" * 5000
+    for kind, body in (
+        ("looks_save", {**LOOK, "choices": {secret: 1}}),
+        ("note", {**NOTE, secret: 1}),
+        ("talents_save", {**TALENTS, "nodes": [{**NODE, secret: 1}]}),
+        ("link", {"character": CHARACTER, "forget": {"site": "a", "kind": "b", secret: 1}}),
+    ):
+        with pytest.raises(syncplan.PlanError) as refused:
+            syncplan.parse_plan(_raw(kind, body))
+        assert "Evil" not in str(refused.value)
+        assert "<key>" in str(refused.value)
+        assert len(str(refused.value)) < 200
+    with pytest.raises(syncplan.PlanError) as refused:
+        syncplan.parse_plan(
+            _raw(
+                "proposal",
+                {"character": CHARACTER, "changes": [{"op": "bind", "key": "A", "command": "x"}]},
+            )
+        )
+    assert "changes.0.bind.command" in str(refused.value)
+
+
+def test_the_longest_share_string_wowlab_takes_fits_the_body_cap() -> None:
+    plain = "a" * syncplan.MAX_SHARE_CHARS
+    syncplan.parse_plan(_raw("share_save", {"text": plain}))
+    quoted = '"' * ((syncplan.MAX_BODY_BYTES - len('{"text": ""}')) // 2)
+    syncplan.parse_plan(_raw("share_save", {"text": quoted}))
+    with pytest.raises(syncplan.PlanError):
+        syncplan.parse_plan(_raw("share_save", {"text": quoted + '"'}))
+
+
 # ─── the SQL ─────────────────────────────────────────────────────────────────
 
 
@@ -316,6 +379,17 @@ def test_constructed_bad_bodies_are_refused_by_the_database(
     pg: Postgres, player: str, kind: str, body: Any
 ) -> None:
     error = pg.fails(_insert(kind, body), role="authenticated", uid=player)
+    assert "violates check constraint" in error
+
+
+def test_the_share_cap_is_the_databases(pg: Postgres, player: str) -> None:
+    """At the cap, both take it; one byte over, both refuse it."""
+    quoted = '"' * ((syncplan.MAX_BODY_BYTES - len('{"text": ""}')) // 2)
+    plan = pg.value(_insert("share_save", {"text": quoted}), role="authenticated", uid=player)
+    pg.run(f"delete from public.plans where id = '{plan}';")
+    error = pg.fails(
+        _insert("share_save", {"text": quoted + '"'}), role="authenticated", uid=player
+    )
     assert "violates check constraint" in error
 
 
