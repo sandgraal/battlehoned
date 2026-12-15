@@ -6030,9 +6030,9 @@ tickets (M27-03, 10, 18, 23, 27) edit the same sync files and run one after
 another. A ticket with a migration test under `tests/web/` runs the full
 suite in CI.
 
-**Waiting on the owner:** M27-27 and M27-28 (the crew book stays off the site
-until the owner says otherwise). M27-23's read requests are built off by
-default and are not merged until the owner has said yes to them.
+**Owner (2026-12-14, "yes to both, sync the crew book and allow read
+requests"):** M27-27, M27-28 and M27-23 are approved. Read requests stay off
+until the player turns them on.
 
 ## [ ] M27-01 — ADR-0050 amendment: full parity, the dropped areas back, no hold
 **Size:** XS · **Depends on:** — · **Python:** no (docs only, fast CI)
@@ -6304,7 +6304,7 @@ default and are not merged until the owner has said yes to them.
 - **Owns:** `app/addons/share/**`, `components/share/**`.
 - **Acceptance:** an over-long or non-printable string is refused before it is queued.
 
-## [ ] M27-27 — Python: crew sync (needs your yes, see below)
+## [ ] M27-27 — Python: crew sync
 **Size:** L · **Depends on:** M26-29 and M25-65 merged (both edit `crewdb.py`), M27-23, your answer on ADR-0050 decision 6 · **Python:** yes, full CI, security review required
 - **What:**
   - A new opt-in `crew` scope, separate from `reports`, with kinds `crew list`, `crew show`, `crew matches`, `crew prices`, `spy list`.

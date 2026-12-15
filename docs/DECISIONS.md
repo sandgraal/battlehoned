@@ -1169,7 +1169,8 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - **simc** and any other tool that runs a program stay on the player's PC.
 - **Schema:** the Supabase schema may change for this, each migration after code review and `security-reviewer`.
 - **Unchanged:** the site never writes to a player's machine and never reads an install; parsers stay in Python; synced pages are private to their player; decision 7's rules for public pages.
-- **Not decided:** syncing the crew book (M27-27), and read requests the player's computer answers without a local confirmation (M27-23).
+- **The crew book may be synced** (owner, the same night: "yes to both, sync the crew book and allow read requests"), ratings and notes included, under its own opt-in `crew` scope, private to the player. This amends decision 6's never-synced list and ADR-0036 for this channel. Decision 7 holds: no other player's name on any public page or card.
+- **Read requests are allowed** (the same words): the site may ask the player's computer for an allowlisted read, answered without a local confirmation. Off until the player turns it on locally; no write and no network call but the site's; results are private to the player.
 
 ---
 
