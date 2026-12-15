@@ -762,6 +762,11 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
         # M26-16: no site is set here, so it fetches nothing.
         ["sync", "apply"],
         ["sync", "login", "wli_" + "0" * 64],
+        # M27-23: read requests, shown, turned on and off again (the sandbox's
+        # own sync state only; nothing is fetched).
+        ["sync", "requests"],
+        ["sync", "requests", "on"],
+        ["sync", "requests", "off"],
         ["sync", "--dry-run"],
         ["snap", "diff", "{A}", "{B}"],
         # M16-04: the archive is written outside the install, then read back
