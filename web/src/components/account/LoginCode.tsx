@@ -27,7 +27,10 @@ function Command({ words, label }: { words: string[]; label: string }) {
   );
 }
 
-/** The steps from a signed-in page to a claimed character; `code` once made. */
+/**
+ * The steps from a signed-in page to a claimed character. The code is never
+ * part of a command: `sync login` asks for it, so no shell keeps it.
+ */
 export function LoginSteps({ site, code }: { site: CompanionSite; code: string | null }) {
   return (
     <ol data-testid="connect-steps">
@@ -38,11 +41,18 @@ export function LoginSteps({ site, code }: { site: CompanionSite; code: string |
         <Command words={["cd", "wowlab"]} label="Go into its folder" />
       </li>
       <li>
-        With the game closed, install the lab-addon. Then start the game, log in on your character, and log out or
-        type <code>/reload</code>, so the addon writes its record.
+        With the game closed, install the lab-addon.
         <Command words={[...RUN, "addon", "install", "lab"]} label="Install the lab-addon" />
         If wowlab says it found several game folders, add <code>--flavor=</code> and the folder name it lists, here and
         to the <code>sync scopes</code> command below.
+      </li>
+      <li data-testid="connect-combatlog">
+        Get your character into the combat log, which is where wowlab reads its realm. Start the game and log in on
+        your character. In the open world the lab-addon turns combat logging on by itself after a few seconds; wait
+        for its chat line, <code>WowLab: combat log on (open world).</code>, or one saying the log was already on. With
+        either, do not type <code>/combatlog</code>: it is a toggle and would turn the log off. If neither appears,
+        type <code>/combatlog</code> and check that the game answers that combat is being logged. Then fight something
+        (any creature will do), and after the fight type <code>/reload</code> or log out.
       </li>
       <li>
         Tell wowlab where to send. Both values are public.
@@ -52,18 +62,9 @@ export function LoginSteps({ site, code }: { site: CompanionSite; code: string |
         />
       </li>
       <li>
-        {code === null ? (
-          <>
-            Log this computer in. Make a login code above first; this command asks for it, without showing what you
-            type.
-            <Command words={[...RUN, "sync", "login"]} label="Log this computer in" />
-          </>
-        ) : (
-          <>
-            Log this computer in with your code.
-            <Command words={[...RUN, "sync", "login", code]} label="Log this computer in" />
-          </>
-        )}
+        Log this computer in. {code === null ? "Make a login code above first. " : ""}This command asks for the code;
+        paste it there. What you paste is not shown, and it stays out of your shell history.
+        <Command words={[...RUN, "sync", "login"]} label="Log this computer in" />
       </li>
       <li>
         Choose what may be sent for your character: replace <code>NAME</code> with its folder name (wowlab lists the
@@ -76,8 +77,10 @@ export function LoginSteps({ site, code }: { site: CompanionSite; code: string |
         />
       </li>
       <li>
-        Send. The first time, wowlab prints everything it would send and asks; nothing goes until you say yes. This is
-        the step that adds your character to the site: the steps above send none of it.
+        Send. The first time, wowlab prints everything it would send and asks; nothing goes until you say yes. None of
+        the steps above sends anything about your character; this one sends it when wowlab could read what it needs. If
+        wowlab says the character&rsquo;s realm is not known, the combat log does not name you yet: close the game so
+        the log is written out, run this again, and if it still says so, repeat the combat log step.
         <Command words={[...RUN, "sync"]} label="Send" />
       </li>
       <li>

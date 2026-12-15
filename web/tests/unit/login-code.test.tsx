@@ -107,6 +107,15 @@ describe("POST /api/account/login-code", () => {
       expect(await res.json()).toEqual({ error });
     }
   });
+
+  it("logs a failure's status and code, never free text", async () => {
+    const good = giving({ kind: "failed", status: 500, code: "XX000" });
+    await handleLoginCode(post(MINE), good.deps);
+    expect(good.logged).toEqual(["login code: step=create_invite status=500 code=XX000"]);
+    const odd = giving({ kind: "failed", code: `no such row ${CODE}\nforged` });
+    await handleLoginCode(post(MINE), odd.deps);
+    expect(odd.logged).toEqual(["login code: step=create_invite status=none"]);
+  });
 });
 
 describe("companionSite", () => {
@@ -134,17 +143,21 @@ describe("the steps", () => {
     expect(html).not.toContain("wli_");
   });
 
-  it("writes the commands, with the code once made", () => {
+  it("writes the commands, and never puts the code in one", () => {
     const html = renderToStaticMarkup(<LoginSteps site={site} code={CODE} />);
     for (const command of [
       "uv run wowlab addon install lab",
       `uv run wowlab sync config &#x27;--url=${CONFIG.url}&#x27; --key=${KEY}`,
-      `uv run wowlab sync login ${CODE}`,
+      "uv run wowlab sync login<",
       "uv run wowlab sync scopes --character=NAME --on=gear_talents --on=matches",
     ]) {
       expect(html).toContain(command);
     }
     expect(html).not.toContain("No copy");
+    expect(html).not.toContain("wli_");
+    // The combat-log step comes before the send.
+    expect(html.indexOf("connect-combatlog")).toBeGreaterThan(-1);
+    expect(html.indexOf("connect-combatlog")).toBeLessThan(html.indexOf("uv run wowlab sync login"));
   });
 
   it("says so when the deployment has nothing wowlab accepts", () => {

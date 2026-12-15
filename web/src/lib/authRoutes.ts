@@ -21,6 +21,7 @@ import {
   cookieValue,
   credentials,
   serverLog,
+  StoreError,
   startSignIn,
   stateCookieHeader,
   type AuthDeps,
@@ -206,7 +207,9 @@ export async function handleLoginCode(request: Request, deps: LoginCodeDeps = {}
   if (made.kind === "code") return json(200, { code: made.code });
   if (made.kind === "signed-out") return json(401, { error: "signed-out" });
   if (made.kind === "too-many") return json(429, { error: "too-many" });
-  (deps.log ?? serverLog)(`login code: create_invite failed (status ${made.status ?? "?"}, code ${made.code ?? "?"})`);
+  // StoreError keeps only a numeric status and a short word as the code.
+  const e = new StoreError("create_invite", made);
+  (deps.log ?? serverLog)(`login code: step=${e.step} status=${e.status ?? "none"}${e.code ? ` code=${e.code}` : ""}`);
   return json(502, { error: "unavailable" });
 }
 
