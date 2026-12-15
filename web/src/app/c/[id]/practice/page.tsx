@@ -71,7 +71,7 @@ export default async function PracticePage({ params }: Props) {
         ) : season ? (
           <p className="muted">The synced matches could not be read.</p>
         ) : (
-          <p className="muted">Your battlegrounds show here once sign-in opens.</p>
+          <p className="muted">Your battlegrounds show here once this page shows signed-in data.</p>
         )}
       </section>
 
