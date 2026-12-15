@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 from test_cli_sync import (  # noqa: F401  (the autouse fixtures and helpers)
+    CHARACTER,
     FOREVER,
     Site,
     constructed_match,
@@ -27,7 +28,7 @@ from test_cli_sync import (  # noqa: F401  (the autouse fixtures and helpers)
     user_data,
 )
 
-from wowlab_core import cli, companion, sync
+from wowlab_core import cli, companion, sync, syncpacket
 
 pytestmark = pytest.mark.filterwarnings("ignore")
 
@@ -257,3 +258,157 @@ def test_nothing_listens_constructed(
 
 def test_forever_constant_is_used() -> None:
     assert FOREVER
+
+
+POP = Path(__file__).resolve().parent / "fixtures" / "macos-71346" / "forever" / "Logs"
+POP_NAME = "WoWCombatLog-103127_090234.txt"
+
+
+def test_a_real_log_gives_a_provisional_then_a_final_sync_after_quiet(
+    root: Path, site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No stand-in for recap: the owner's real queue-pop log (M26-06's
+    fixture, `macos-71346`, provenance in its README) is put in the capture's
+    Logs folder cut before its exit line (what the client has written while
+    the match runs), then whole. Real `wowlab_core.companion.fingerprint`
+    watches the folder; the final summary arrives by the quiet-time pass."""
+    login()
+    opt_in("--on", "matches")
+    sync.save_state(sync.read_state().model_copy(update={"shown": True}))
+    data = (POP / POP_NAME).read_bytes()
+    lines = data.splitlines(keepends=True)
+    cut = b"".join(lines[:54])  # up to the line before the exit zone change
+    logs = root / FOREVER / "Logs"
+    for old in logs.iterdir():
+        old.unlink()
+    (logs / POP_NAME).write_bytes(cut)
+    # The game is running while the match is logged.
+    monkeypatch.setattr(cli._cmd_recap, "_client_running", lambda *a: True)
+    clock = Clock()
+    c = companion.Companion(
+        watched=lambda: companion.fingerprint([logs]),
+        sync_pass=lambda: cli._cmd_companion._one_pass(None, None),
+        paused=lambda: sync.read_state().paused,
+        set_paused=lambda p: None,
+        clock=clock,
+    )
+    c.tick()
+    first = ingests(site)
+    assert [i["body"]["packet"]["items"][0]["status"] for i in first] == ["provisional"]
+    (logs / POP_NAME).write_bytes(data)  # the match ends and the log is flushed
+    clock.now += 5
+    c.tick()  # growing, inside the interval: nothing yet
+    assert len(ingests(site)) == 1
+    clock.now += 100  # quiet: the final pass, not `sync now`
+    c.tick()
+    sent = ingests(site)
+    assert [i["body"]["packet"]["items"][0]["status"] for i in sent] == ["provisional", "final"]
+    ids = {i["body"]["packet"]["items"][0]["match_id"] for i in sent}
+    assert len(ids) == 1
+    syncpacket.SyncPacket.model_validate(sent[1]["body"]["packet"])
+
+
+# ─── review round 1 ──────────────────────────────────────────────────────────
+
+
+def test_a_pass_waits_for_a_multiple_of_its_own_duration_constructed() -> None:
+    clock, calls = Clock(), []
+    c = make(clock, [(("log", 1, 1),)], calls)
+
+    def slow() -> companion.PassResult:
+        calls.append("pass")
+        clock.now += 40  # a pass of 40 s
+        return companion.PassResult()
+
+    c.sync_pass = slow
+    c.tick()  # the pass runs 1000..1040: the next waits until 1040 + 100
+    grow(c, 2)
+    clock.now += 20
+    c.tick()
+    assert calls == ["pass"]  # 15 s after the start would have run it
+    clock.now += 70
+    grow(c, 3)
+    c.tick()
+    assert calls == ["pass"]  # 1130 < 1140
+    clock.now += 15
+    grow(c, 4)
+    c.tick()
+    assert len(calls) == 2
+    # A log unchanged since the last pass is never read again.
+    clock.now += 500
+    c.tick()
+    c.tick()
+    assert len(calls) == 2  # the last pass already read these bytes
+
+
+def test_text_with_braces_from_the_site_never_breaks_the_loop_constructed(
+    site: Site, matches: list[Any], monkeypatch: pytest.MonkeyPatch, capsys: Any
+) -> None:
+    login()
+    opt_in("--on", "matches")
+    sync.save_state(sync.read_state().model_copy(update={"shown": True}))
+    matches.append(constructed_match("final"))
+    hostile = 'malformed array literal: "{}" {:>9} {0}'
+    for error in (
+        sync.SyncUnavailableError(hostile),
+        sync.SyncAuthError(hostile),
+        sync.SyncRejectedError(hostile),
+        sync.SyncNotLoggedInError(hostile),
+        OSError(hostile),
+        ValueError(hostile),
+    ):
+
+        def boom(*a: object, error: Exception = error, **k: object) -> Any:
+            raise error
+
+        monkeypatch.setattr(sync, "ingest", boom)
+        clock = Clock()
+        c = _start(clock)
+        c.say = cli._note
+        c.tick()  # must not raise
+        assert hostile in capsys.readouterr().err
+
+
+def test_a_relogin_stops_the_companion_constructed(site: Site, matches: list[Any]) -> None:
+    login()
+    opt_in("--on", "matches")
+    sync.save_state(sync.read_state().model_copy(update={"shown": False}))
+    matches.append(constructed_match("final"))
+    result = cli._cmd_companion._one_pass(None, None)
+    assert result.stop and ingests(site) == []
+
+
+def test_a_pause_and_an_opt_out_made_during_a_pass_are_kept_constructed(
+    site: Site, matches: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    login()
+    opt_in("--on", "matches")
+    sync.save_state(sync.read_state().model_copy(update={"shown": True}))
+    matches.append(constructed_match("final"))
+    real = sync.ingest
+
+    def during(*a: Any, **k: Any) -> Any:
+        got = real(*a, **k)
+        assert run("pause").exit_code == 0
+        assert run("scopes", "--character", CHARACTER, "--off", "matches").exit_code == 0
+        return got
+
+    monkeypatch.setattr(sync, "ingest", during)
+    cli._cmd_companion._one_pass(None, None)
+    state = sync.read_state()
+    assert len(ingests(site)) == 1
+    assert state.paused
+    assert all(not r.scopes for r in state.characters)
+    assert any(e.outcome == "sent" for e in state.log)
+
+
+def test_a_pause_before_the_next_packet_stops_it_constructed(
+    site: Site, matches: list[Any]
+) -> None:
+    login()
+    opt_in("--on", "matches")
+    sync.save_state(sync.read_state().model_copy(update={"shown": True, "paused": False}))
+    matches.append(constructed_match("final"))
+    assert run("pause").exit_code == 0
+    cli._cmd_companion._one_pass(None, None)
+    assert ingests(site) == []

@@ -20,6 +20,12 @@ file in an install:
 - It never listens on a socket: it makes no network call itself, and the
   passes' only requests are the site's, made by `wowlab_core.sync`.
 
+Cost bound: a provisional pass starts only when the logs changed since the
+last pass began, and no sooner than the longer of `PROVISIONAL_EVERY` and 2.5
+times the last pass's duration after that pass ended, so passes use under
+about 40% of one core however large the logs are; the final pass after quiet
+runs once per change. A pass is `wowlab sync`'s, which reads the recent logs.
+
 The tray icon is a separate layer that calls `pause`, `resume`, `sync_now`,
 `open_site` and `quit` (`Controls`); it is not here (it needs a GUI library
 or a second FFI module, and either needs an ADR, ADR-0030).
@@ -73,7 +79,8 @@ class PassResult:
     would only fail), `retry` backs off (the site could not be reached)."""
 
     sent: bool = False
-    message: str | None = None
+    message: str | None = None  # this module's own words, `{}` for each value
+    values: tuple[object, ...] = ()  # text from elsewhere: never part of `message`
     stop: bool = False
     retry: bool = False
 
@@ -99,7 +106,7 @@ class Companion:
     sync_pass: Callable[[], PassResult]
     paused: Callable[[], bool]
     set_paused: Callable[[bool], None]
-    say: Callable[[str], None] = lambda _line: None
+    say: Callable[..., None] = lambda _line, *_values: None
     open_site: Callable[[], None] = lambda: None
     clock: Callable[[], float] = time.monotonic
     sleep: Callable[[float], None] = time.sleep
@@ -109,7 +116,7 @@ class Companion:
     _last: Fingerprint | None = field(default=None, init=False)
     _passed: Fingerprint | None = field(default=None, init=False)
     _changed_at: float = field(default=0.0, init=False)
-    _pass_at: float | None = field(default=None, init=False)
+    _next_ok: float = field(default=0.0, init=False)
     _dirty: bool = field(default=False, init=False)
     _retry_at: float = field(default=0.0, init=False)
     _retry_wait: float = field(default=RETRY_FIRST, init=False)
@@ -138,15 +145,22 @@ class Companion:
         return self._quit.is_set()
 
     def _run(self, now: float, why: str) -> None:
-        self._pass_at = now
         self._passed = self._last
-        result = self.sync_pass()
+        try:
+            result = self.sync_pass()
+        except Exception as exc:  # a long-lived loop: one bad pass is not the end
+            result = PassResult(message="Nothing was sent: {}", values=(exc,), retry=True)
+        end = self.clock()
+        # The next provisional pass waits from this one's end, by at least
+        # the interval and 2.5 times how long this one took, so the cost
+        # stays under about 40% of a core however large the logs are.
+        self._next_ok = end + max(self.provisional_every, 2.5 * (end - now))
         if result.message:
-            self.say(result.message)
+            self.say(result.message, *result.values)
         if result.stop:
             self._quit.set()
         elif result.retry:
-            self._retry_at = now + self._retry_wait
+            self._retry_at = end + self._retry_wait
             self._retry_wait = min(self._retry_wait * 2, RETRY_CAP)
             self._passed = None  # try the same log again
             self._dirty = True
@@ -188,7 +202,7 @@ class Companion:
         if not self._dirty:
             return
         quiet = now - self._changed_at >= self.flush_quiet
-        growing = self._pass_at is None or now - self._pass_at >= self.provisional_every
+        growing = now >= self._next_ok
         if quiet:
             self._dirty = False
             if self._passed != self._last:

@@ -1239,6 +1239,22 @@ def _packet_lines(packets: list[syncpacket.SyncPacket]) -> None:
             _say(line)
 
 
+def _still_opted_in(
+    state: sync.SyncState, packet: syncpacket.SyncPacket, owner_of: dict[str, str]
+) -> bool:
+    """Whether every item of `packet` still has its character opted into the
+    scopes it needs, in `state` as it is on disk now."""
+    held = {
+        json.dumps([r.flavor, r.account, r.character], ensure_ascii=False): set(r.scopes)
+        for r in state.characters
+    }
+    for item in packet.items:
+        owner = owner_of.get(sync.item_key(item))
+        if owner is None or not sync.scopes_needed(item) <= held.get(owner, set()):
+            return False
+    return True
+
+
 def _sync_send(
     *,
     show: bool,
@@ -1399,7 +1415,19 @@ def _sync_send(
             _packet_lines(packets)
         _confirm(f"Send this to {site.host}?", yes)
     results: list[sync.IngestResult] = []
+    owner_of = {sync.item_key(i): k for i, k in fresh}
     for packet in packets:
+        # The player may have paused, or opted a character out, since this
+        # run read the state (the companion runs for hours): look again.
+        now_state = sync.read_state()
+        if now_state.paused:
+            notes.append("Sending was paused while this ran; the rest was not sent.")
+            break
+        if not _still_opted_in(now_state, packet, owner_of):
+            notes.append(
+                "A character was opted out of a scope while this ran; its packet was not sent."
+            )
+            continue
         size = len(sync.packet_bytes(packet))
         at = datetime.now(UTC).isoformat(timespec="seconds")
         try:
@@ -1417,7 +1445,7 @@ def _sync_send(
                 if isinstance(exc, sync.SyncIdentifierError)
                 else "refused"
             )
-            state = state.with_log(
+            state = sync.read_state().with_log(
                 sync.LogEntry(
                     at=at,
                     host=site.host,
@@ -1431,18 +1459,24 @@ def _sync_send(
             sync.save_state(state)
             raise
         results.append(got)
-        state = state.with_sent(packet.items, at, token.url).with_log(
-            sync.LogEntry(
-                at=at,
-                host=site.host,
-                outcome="sent",
-                packets=1,
-                matches=got.matches,
-                characters=got.characters,
-                reports=got.reports,
-                bytes=size,
-                scopes=list(packet.scopes),
-                recaps=got.recaps,
+        # Merge into what is on disk now: only what was sent, its log entry
+        # and `shown` change, so a pause or an opt-out made meanwhile stays.
+        state = (
+            sync.read_state()
+            .with_sent(packet.items, at, token.url)
+            .with_log(
+                sync.LogEntry(
+                    at=at,
+                    host=site.host,
+                    outcome="sent",
+                    packets=1,
+                    matches=got.matches,
+                    characters=got.characters,
+                    reports=got.reports,
+                    bytes=size,
+                    scopes=list(packet.scopes),
+                    recaps=got.recaps,
+                )
             )
         )
         state = state.model_copy(update={"shown": True})

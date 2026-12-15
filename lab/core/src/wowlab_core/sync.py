@@ -741,6 +741,11 @@ def _scopes_needed(item: syncpacket.SyncItem) -> set[syncpacket.Scope]:
     return needed
 
 
+def scopes_needed(item: syncpacket.SyncItem) -> set[syncpacket.Scope]:
+    """The scopes an item needs its character opted into."""
+    return _scopes_needed(item)
+
+
 def packets_of(
     items: Sequence[syncpacket.SyncItem],
     allowed: Mapping[str, Sequence[syncpacket.Scope]],

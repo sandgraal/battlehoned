@@ -7,7 +7,7 @@ pass while a match is being logged and a final one once the log has been quiet
 (`wowlab_core.companion` holds the timing). The scopes, the sync log, the
 redaction, the site-only token and Pause (`wowlab sync pause`) are the
 CLI's, unchanged. It makes outgoing requests only, to the site, and never
-opens a socket to listen. It writes nothing, in an install or out of one.
+opens a socket to listen. It writes only its own sync state in wowlab's data folder, and nothing in an install.
 Starting at login is not here: it waits on the launcher's shape (ADR-0030).
 
 The first send still shows the whole packet and asks, in `wowlab sync`:
@@ -59,6 +59,14 @@ def _folders(root: Path | None, flavor: str | None) -> list[Path]:
 
 def _one_pass(root: Path | None, flavor: str | None) -> companion.PassResult:
     reports: list[object] = []
+    # The login may have been renewed while this runs: `sync login` makes the
+    # next send show its whole packet, and only `wowlab sync` shows it.
+    if not sync.read_state().shown:
+        return companion.PassResult(
+            message="Stopped: the first packet of this login has not been shown; run "
+            "`wowlab sync --show`, then start the companion again.",
+            stop=True,
+        )
     try:
         _sync_send(
             show=False,
@@ -70,19 +78,20 @@ def _one_pass(root: Path | None, flavor: str | None) -> companion.PassResult:
             matches_only=True,
             on_report=reports.append,
         )
-    except sync.SyncNotLoggedInError as exc:
-        return companion.PassResult(message=f"Stopped: {exc}", stop=True)
-    except sync.SyncAuthError as exc:
-        return companion.PassResult(message=f"Stopped: {exc}", stop=True)
+    except (sync.SyncNotLoggedInError, sync.SyncAuthError) as exc:
+        return companion.PassResult(message="Stopped: {}", values=(exc,), stop=True)
     except sync.SyncUnavailableError as exc:
-        return companion.PassResult(message=f"The site could not be reached ({exc}).", retry=True)
+        return companion.PassResult(
+            message="The site could not be reached ({}).", values=(exc,), retry=True
+        )
     except (sync.SyncError, WowlabError, OSError) as exc:
-        return companion.PassResult(message=f"Nothing was sent: {exc}", retry=True)
+        return companion.PassResult(message="Nothing was sent: {}", values=(exc,), retry=True)
     report = reports[-1] if reports else None
-    sent = bool(getattr(report, "sent", False))
-    if sent:
+    if bool(getattr(report, "sent", False)):
         matches = sum(r.matches for r in getattr(report, "results", []))
-        return companion.PassResult(sent=True, message=f"Sent {matches} match summaries.")
+        return companion.PassResult(
+            sent=True, message="Sent {} match summaries.", values=(matches,)
+        )
     return companion.PassResult()
 
 
