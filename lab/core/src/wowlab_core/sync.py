@@ -601,6 +601,9 @@ class SyncState(_Model):
     version: Literal[2] = 2
     paused: bool = False
     shown: bool = False
+    crew_shown: list[tuple[str, str]] = Field(default_factory=list)
+    """The `(flavor, account)` crew books whose items were in a packet shown
+    and sent, apart from `shown`: a book not in it is shown before it goes."""
     requests: bool = False
     """Whether the site's read requests are answered (M27-23): off until the
     player runs `wowlab sync requests on` here."""

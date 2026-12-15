@@ -225,19 +225,38 @@ def test_a_newer_row_replaces_an_older_and_not_the_reverse(
     assert note == "constructed note"
 
 
-def test_the_row_bound_is_checked(pg: Postgres, two: dict[str, str]) -> None:
-    # Constructed: 10,001 rows cannot be made through packets of 200 cheaply, so
-    # the bound is shown on the function's own check by lowering nothing: the
-    # text names it and the packet bound is refused here.
-    items = [
-        _item("crew show", f"{KEY}{n}", {"player": PLAYER, "fights": [], "fights_cut": 0})
-        for n in range(3)
-    ]
-    packet = _packet(*items)
+def _show(key: str) -> Any:
+    return _item("crew show", key, {"player": PLAYER | {"key": key}, "fights": [], "fights_cut": 0})
+
+
+def test_a_packet_holds_at_most_200_items(pg: Postgres, two: dict[str, str]) -> None:
+    packet = _packet(*[_show(f"{KEY}{n}") for n in range(3)])
     packet["items"] = packet["items"] * 70
     assert "at most 200 items" in pg.fails(
         f"select public.sync_crew({_q(two['a'])}, {_q(json.dumps(packet))}::jsonb);", role="anon"
     )
+
+
+def test_the_row_bound_refuses_one_row_too_many(pg: Postgres) -> None:
+    player = str(uuid.uuid4())
+    pg.run(f"insert into auth.users (id) values ('{player}');")
+    token = _login(pg, player)
+    _send(pg, token, _packet(_show(f"{KEY}0")))
+    # Constructed: the cap's 10,000 rows, written directly.
+    pg.run(
+        "insert into public.crew_reports (player_id, character_id, kind, subject, schema_version,"
+        " body, synced_at) select r.player_id, r.character_id, r.kind, 'filler' || n,"
+        " r.schema_version, r.body, r.synced_at from public.crew_reports r,"
+        f" generate_series(1, 9999) n where r.player_id = '{player}';"
+    )
+    # Replacing a row is no new row; one more is refused, and nothing is written.
+    _send(pg, token, _packet(_show(f"{KEY}0")))
+    packet = _packet(_show(f"{KEY}1"))
+    assert "at most 10000 rows" in pg.fails(
+        f"select public.sync_crew({_q(token)}, {_q(json.dumps(packet))}::jsonb);", role="anon"
+    )
+    count = f"select count(*) from public.crew_reports where player_id = '{player}';"
+    assert pg.value(count) == "10000"
 
 
 def test_deleting_a_player_takes_their_crew_rows(pg: Postgres) -> None:
