@@ -93,7 +93,7 @@ describe("commands and plan bodies", () => {
     expect(linkSetBody(T, "https://example.invalid/a")).not.toBeNull();
   });
 
-  it("is live once M27-10 adds the kinds", () => {
+  it("are live plan kinds since M27-10", () => {
     expect(isLivePlanKind("note")).toBe(true);
     expect(isLivePlanKind("link")).toBe(true);
   });

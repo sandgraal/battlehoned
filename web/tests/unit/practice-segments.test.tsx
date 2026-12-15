@@ -81,7 +81,7 @@ describe("practice changes", () => {
     expect(keepSegment(null, 1, 10, "").ok).toBe(false);
   });
 
-  it("sets a goal as practice-goal set takes it, and keeps a share from 0 to 1", () => {
+  it("sets a goal as practice-goal set takes it, the target as typed without its unit", () => {
     const { metrics, goals } = goalChoices(trendsRow.body as unknown as PracticeTrendsReport);
     const busy = must(metrics.find((m) => m.metric === "gcd-busy"));
     expect(setGoal(busy, "95%", "ignored")).toEqual({

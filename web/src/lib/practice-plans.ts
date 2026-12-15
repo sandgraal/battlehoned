@@ -13,22 +13,8 @@ import type { GeneratedPlanBodies } from "@/generated/plans";
 
 import { copySafe } from "./safetext";
 
-export interface PracticeSaveBody {
-  file: string;
-  segment: number;
-  /** The pause that ends a segment: the segment's number depends on it. */
-  gap: number;
-  since: number | null;
-  until: number | null;
-  label: string | null;
-}
-
-export interface PracticeGoalBody {
-  metric: GeneratedPlanBodies["practice_goal"]["metric"];
-  spell: string | null;
-  /** As typed to `practice-goal set` (a share as a percent); null to remove. */
-  target: string | null;
-}
+export type PracticeSaveBody = GeneratedPlanBodies["practice_save"];
+export type PracticeGoalBody = GeneratedPlanBodies["practice_goal"];
 
 export type Asked<B> = { ok: true; body: B; words: string[] } | { ok: false; problem: string };
 

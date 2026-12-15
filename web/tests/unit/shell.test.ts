@@ -64,8 +64,9 @@ describe("names and icons", () => {
 });
 
 describe("plan kinds", () => {
-  it("has the three the database takes; an unknown one is not live", () => {
+  it("has the three the database takes, and the data-folder kinds M27-10 added; another is not live", () => {
     for (const kind of ["proposal", "addons", "profile"]) expect(isLivePlanKind(kind)).toBe(true);
+    expect(isLivePlanKind("note")).toBe(true);
     expect(isLivePlanKind("sv_merge")).toBe(false);
   });
 });
