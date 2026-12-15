@@ -33,6 +33,11 @@ The rules, each held here and again by the database:
   reads are theirs (`invocation`). A listing never names another account's
   folder: entries under one are left out, and a report that still names one
   is refused (`clean_result`).
+- **No other players.** The crew book (`WowLabCrewDB`), the lab-addon's
+  tooltip records (`WowLabDeskDB`) and Spy's players (`SpyDB`,
+  `SpyPerCharDB`) never leave in a read: a request whose value path names
+  one, or for Spy's file, is refused, and every result is stripped of them
+  (`clean_result`). They wait for the `crew` scope.
 - **Cleaned like a report.** `syncpacket.clean_body`: account folders,
   email addresses, BattleTags, GUIDs, the home folder and the login are
   replaced, and every absolute path rewritten; a result that still holds an
@@ -74,6 +79,8 @@ from wowlab_core.errors import WowlabError
 
 __all__ = [
     "COMMANDS",
+    "CREW_FILES",
+    "CREW_VARIABLES",
     "LIFETIME",
     "MAX_ARGS_BYTES",
     "MAX_PENDING",
@@ -211,6 +218,38 @@ def _sv_file(text: str) -> str:
     return text
 
 
+CREW_VARIABLES: Final[tuple[str, ...]] = ("WowLabCrewDB", "WowLabDeskDB", "SpyDB", "SpyPerCharDB")
+"""The SavedVariables that hold other players (the crew book, ADR-0036; the
+lab-addon's tooltip records; Spy's players and notes): never in a result.
+They go to the site only under the `crew` scope, never as a read request."""
+CREW_FILES: Final[tuple[str, ...]] = ("spy", "spy.lua")
+"""SavedVariables files that are nothing but other players (Spy's), by name
+folded to lower case; a request for one is refused."""
+_CREW_IN_TEXT = re.compile("|".join(re.escape(v) for v in CREW_VARIABLES), re.IGNORECASE)
+_CREW_PATH = re.compile(r"^(?:" + "|".join(re.escape(v) for v in CREW_VARIABLES) + r")(?:[.\[]|$)")
+# A crew variable named as a value's path anywhere in a text (`snap diff`'s
+# lines, `  WowLabCrewDB.players["x"]: 1 -> 2`): the name, not inside a longer
+# one, then `.`, `[`, `:` or `=`, or the end. Prose that names one in
+# backquotes (the file map's notes) is not a value of it.
+_CREW_REF = re.compile(
+    r"(?<![A-Za-z0-9_])(?:"
+    + "|".join(re.escape(v) for v in CREW_VARIABLES)
+    + r")(?:[.\[]|\s*[:=]|$)"
+)
+
+
+def _no_crew_file(text: str) -> str:
+    if text.lower() in CREW_FILES:
+        raise ValueError("that file holds other players")
+    return text
+
+
+def _no_crew_path(text: str) -> str:
+    if _CREW_IN_TEXT.search(text):
+        raise ValueError("that value holds other players")
+    return text
+
+
 def _words(text: str) -> str:
     _clean(text)
     if not text.strip():
@@ -231,8 +270,18 @@ _TALENTS_PATTERN = r"^[A-Za-z0-9+/=._:-]{1,512}$"
 Flavor = Annotated[StrictStr, Field(pattern=_FLAVOR_PATTERN)]
 Character = Annotated[StrictStr, Field(min_length=3, max_length=129), AfterValidator(_character)]
 GamePath = Annotated[StrictStr, Field(min_length=1, max_length=512), AfterValidator(_game_path)]
-SvFile = Annotated[StrictStr, Field(min_length=1, max_length=132), AfterValidator(_sv_file)]
-SvPath = Annotated[StrictStr, Field(min_length=1, max_length=512), AfterValidator(_words)]
+SvFile = Annotated[
+    StrictStr,
+    Field(min_length=1, max_length=132),
+    AfterValidator(_sv_file),
+    AfterValidator(_no_crew_file),
+]
+SvPath = Annotated[
+    StrictStr,
+    Field(min_length=1, max_length=512),
+    AfterValidator(_words),
+    AfterValidator(_no_crew_path),
+]
 LookupText = Annotated[StrictStr, Field(min_length=1, max_length=100), AfterValidator(_words)]
 ShareText = Annotated[
     StrictStr, Field(min_length=8, max_length=MAX_SHARE_CHARS), AfterValidator(_share)
@@ -682,6 +731,75 @@ def _without(value: Any, pattern: re.Pattern[str], dropped: list[int]) -> Any:
     return value
 
 
+def _crew_rows(values: list[Any]) -> set[int]:
+    """The ids of `sv dump` rows under a crew variable: each such variable's
+    row and every row whose chain of parents reaches one."""
+    parent: dict[int, int | None] = {}
+    crew: set[int] = set()
+    for row in values:
+        if not isinstance(row, dict) or not isinstance(row.get("id"), int):
+            continue
+        up = row.get("parent")
+        parent[row["id"]] = up if isinstance(up, int) else None
+        name = row.get("name")
+        if up is None and isinstance(name, str) and _CREW_PATH.match(name):
+            crew.add(row["id"])
+    out = set(crew)
+    for row_id in parent:
+        seen: set[int] = set()
+        at: int | None = row_id
+        while at is not None and at not in seen:
+            if at in crew:
+                out.add(row_id)
+                break
+            seen.add(at)
+            at = parent.get(at)
+    return out
+
+
+def _without_crew(value: Any) -> Any:
+    """`value` with every crew variable taken out: `sv dump` rows under one,
+    list entries whose `path` is one of its values (`snap diff`'s Lua
+    changes, and the lines of its `plan_lines` that name one), and object
+    keys that name one."""
+    if isinstance(value, list):
+        return [
+            _without_crew(v)
+            for v in value
+            if not (
+                isinstance(v, dict)
+                and isinstance(v.get("path"), str)
+                and _CREW_PATH.match(v["path"])
+            )
+        ]
+    if isinstance(value, dict):
+        out = {k: _without_crew(v) for k, v in value.items() if not _CREW_PATH.match(str(k))}
+        lines = out.get("plan_lines")
+        if isinstance(lines, list):
+            out["plan_lines"] = [
+                line for line in lines if not (isinstance(line, str) and _CREW_REF.search(line))
+            ]
+        rows = out.get("values")
+        if isinstance(rows, list):
+            gone = _crew_rows(rows)
+            if gone:
+                out["values"] = [
+                    r for r in rows if not (isinstance(r, dict) and r.get("id") in gone)
+                ]
+        return out
+    return value
+
+
+def _names_crew(value: Any) -> bool:
+    if isinstance(value, str):
+        return _CREW_REF.search(value) is not None
+    if isinstance(value, list):
+        return any(_names_crew(v) for v in value)
+    if isinstance(value, dict):
+        return any(_names_crew(k) or _names_crew(v) for k, v in value.items())
+    return False
+
+
 def clean_result(
     body: Any,
     *,
@@ -692,6 +810,10 @@ def clean_result(
 ) -> dict[str, Any]:
     """The report `body` as the site may be sent it, or `RequestError`.
 
+    0. Other players are taken out (`CREW_VARIABLES`: the crew book, the
+       lab-addon's tooltip records, Spy's players): `sv dump` rows under
+       such a variable, `snap diff` changes to one, keys that name one. A
+       report that still names one is refused (`withheld`).
     1. Entries of a listing that are another account's (`other_accounts`:
        folders under `WTF/Account/` no character opted in here belongs to)
        are left out: a string, or an object whose `path` is one. When any is,
@@ -704,6 +826,10 @@ def clean_result(
        (`withheld`), one over `MAX_RESULT_BYTES` too (`too_large`)."""
     if not isinstance(body, dict):
         raise RequestError("the command printed no report", reason="failed")
+    # Other players never leave in a read (ADR-0036; ADR-0050 decision 6).
+    body = _without_crew(body)
+    if _names_crew(body):
+        raise RequestError("the report holds other players' records", reason="withheld")
     pattern = _account_pattern(set(other_accounts) - set(accounts))
     held: dict[str, Any] = body
     if pattern is not None:
