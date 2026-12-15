@@ -1587,7 +1587,7 @@ export interface CrewPlayer {
   world_allied: number;
   world_kills: number;
   world_deaths: number;
-  record: Record | null;
+  record: NemesisRecord | null;
   spy: CrewSpyRow | null;
 }
 
@@ -3345,7 +3345,7 @@ export interface PvpMatchTally {
  * `spy`), and the
  * two parts, `personal` and `team`, kept apart.
  */
-export interface Record {
+export interface NemesisRecord {
   fights: number;
   first: number | null;
   last: number | null;
