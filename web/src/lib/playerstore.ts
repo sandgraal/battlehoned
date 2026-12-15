@@ -17,7 +17,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 
 import { playerClient } from "./account";
-import type { PlayerStore } from "./bnetauth";
+import { serverLog, StoreError, type Log, type PlayerStore } from "./bnetauth";
 import { supabaseConfig } from "./data";
 
 type Env = Record<string, string | undefined>;
@@ -28,10 +28,16 @@ function ours(meta: unknown): boolean {
 
 const OPTS = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } } as const;
 
-export function playerStore(env: Env = process.env): PlayerStore | null {
+export function playerStore(env: Env = process.env, log: Log = serverLog): PlayerStore | null {
   const config = supabaseConfig(env);
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY?.trim() ?? "";
   if (!config || !serviceKey) return null;
+  // The publishable key in the service key's place answers every admin call
+  // with 401, after the player has already signed in at Battle.net.
+  if (serviceKey.startsWith("sb_publishable_") || serviceKey === config.publishableKey) {
+    log("bnet sign-in: SUPABASE_SERVICE_ROLE_KEY holds the publishable key, not the service-role (secret) key");
+    return null;
+  }
   const admin = createClient(config.url, serviceKey, OPTS);
   const anon = createClient(config.url, config.publishableKey, OPTS);
   return {
@@ -45,16 +51,18 @@ export function playerStore(env: Env = process.env): PlayerStore | null {
         email_confirm: true,
         app_metadata: { wowlab_bnet: true },
       });
-      if (made.error && made.error.code !== "email_exists") throw new Error("createUser");
+      if (made.error && made.error.code !== "email_exists") throw new StoreError("createUser", made.error);
       const link = await admin.auth.admin.generateLink({ type: "magiclink", email });
-      if (link.error) throw new Error("generateLink");
+      if (link.error) throw new StoreError("generateLink", link.error);
       const hash = link.data.properties.hashed_token;
-      if (!hash || !ours(link.data.user.app_metadata)) throw new Error("generateLink");
+      if (!hash) throw new StoreError("generateLink", { code: "no-token" });
+      if (!ours(link.data.user.app_metadata)) throw new StoreError("generateLink", { code: "not-ours" });
       const opened = await anon.auth.verifyOtp({ type: "magiclink", token_hash: hash });
-      if (opened.error) throw new Error("verifyOtp");
+      if (opened.error) throw new StoreError("verifyOtp", opened.error);
       const s = opened.data.session;
       const user = opened.data.user;
-      if (!s || !user || !ours(user.app_metadata)) throw new Error("verifyOtp");
+      if (!s || !user) throw new StoreError("verifyOtp", { code: "no-session" });
+      if (!ours(user.app_metadata)) throw new StoreError("verifyOtp", { code: "not-ours" });
       return {
         session: { accessToken: s.access_token, expiresIn: s.expires_in },
         userId: user.id,
@@ -67,12 +75,12 @@ export function playerStore(env: Env = process.env): PlayerStore | null {
         p_player: userId,
         chars: chars.map((c) => ({ region: c.region, first: c.first, second: c.second })),
       });
-      if (r.error) throw new Error("claim_characters");
+      if (r.error) throw new StoreError("claim_characters", { status: r.status, code: r.error.code });
       return typeof r.data === "number" ? r.data : 0;
     },
     async hasListing(accessToken) {
       const r = await playerClient(config, accessToken).from("bnet_listed").select("id").limit(1);
-      if (r.error) throw new Error("bnet_listed");
+      if (r.error) throw new StoreError("bnet_listed", { status: r.status, code: r.error.code });
       return r.data.length > 0;
     },
     async purge() {

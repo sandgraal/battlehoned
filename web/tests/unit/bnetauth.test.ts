@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import empty from "../../fixtures/blizzard/user-wow-empty.json";
 import userWow from "../../fixtures/blizzard/user-wow.json";
@@ -11,11 +11,13 @@ import {
   accountEmail,
   pepper,
   checkState,
+  StoreError,
   readCharacters,
   type ClaimedCharacter,
   type Fetch,
   type PlayerStore,
 } from "@/lib/bnetauth";
+import { playerStore } from "@/lib/playerstore";
 import { RateLimiter } from "@/lib/ratelimit";
 
 // Every Blizzard answer is constructed (fixtures/blizzard/README.md). Nothing
@@ -285,6 +287,84 @@ describe("a region that fails", () => {
   it("records what was read for a player with no list, and replaces when the region has no account", async () => {
     expect(await signIn(500, false)).toBe(1);
     expect(await signIn(404, true)).toBe(1);
+  });
+});
+
+describe("what a failure says and logs", () => {
+  async function fail(fetchFor: Fetch, over: Partial<PlayerStore> = {}) {
+    const s = startThenCookie();
+    const lines: string[] = [];
+    const res = await handleCallback(
+      new Request(`https://site.example/api/auth/bnet/callback?code=CODEVALUE&state=${s.state}`, {
+        headers: { cookie: `wl_bnet_oauth=${s.cookie}` },
+      }),
+      { env: ENV, fetch: fetchFor, store: { ...store(calls()), ...over }, log: (l) => lines.push(l) },
+    );
+    const logged = lines.join("\n");
+    for (const secret of ["CODEVALUE", token.access_token, ENV.BLIZZARD_CLIENT_SECRET, "players.invalid", "123456789"]) {
+      expect(logged).not.toContain(secret);
+    }
+    return { to: res.headers.get("location"), lines };
+  }
+
+  const at =
+    (url: string, status: number): Fetch =>
+    (asked, init) =>
+      asked === url ? Promise.resolve(json(status, {})) : blizzard()(asked, init);
+
+  it("names the Blizzard step and its status", async () => {
+    expect(await fail(at("https://oauth.battle.net/token", 401))).toEqual({
+      to: "/me?signin=unavailable",
+      lines: ["bnet sign-in: step=token status=401"],
+    });
+    expect((await fail(at("https://oauth.battle.net/userinfo", 503))).lines).toEqual([
+      "bnet sign-in: step=userinfo status=503",
+    ]);
+  });
+
+  it("does not blame Battle.net for the site's own failure", async () => {
+    const r = await fail(blizzard(), {
+      signIn: (email) => Promise.reject(new StoreError("createUser", { status: 401, code: `bad ${email}` })),
+    });
+    expect(r).toEqual({ to: "/me?signin=site-error", lines: ["bnet sign-in: step=createUser status=401"] });
+    const plain = await fail(blizzard(), { signIn: (email) => Promise.reject(new Error(email)) });
+    expect(plain.lines).toEqual(["bnet sign-in: step=store.signIn status=none"]);
+  });
+
+  it("logs a failed claim and still signs in", async () => {
+    const r = await fail(blizzard(), {
+      claim: () => Promise.reject(new StoreError("claim_characters", { status: 404, code: "PGRST202" })),
+    });
+    expect(r.to).toMatch(/^\/me\?signin=ok/);
+    expect(r.lines).toEqual(["bnet sign-in: step=claim_characters status=404 code=PGRST202"]);
+  });
+});
+
+describe("the Supabase keys", () => {
+  const env = { NEXT_PUBLIC_SUPABASE_URL: "https://db.example", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "anon-key" };
+
+  it("refuses the publishable key as the service key, and says why", () => {
+    for (const bad of ["sb_publishable_constructed", "anon-key"]) {
+      const lines: string[] = [];
+      expect(playerStore({ ...env, SUPABASE_SERVICE_ROLE_KEY: bad }, (l) => lines.push(l))).toBeNull();
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toContain("SUPABASE_SERVICE_ROLE_KEY holds the publishable key");
+      expect(lines[0]).not.toContain(bad);
+    }
+    expect(playerStore({ ...env, SUPABASE_SERVICE_ROLE_KEY: "sb_secret_constructed" })).not.toBeNull();
+  });
+
+  it("names the admin call that was refused", async () => {
+    vi.stubGlobal("fetch", () => Promise.resolve(json(401, { message: "Invalid API key" })));
+    try {
+      const made = playerStore({ ...env, SUPABASE_SERVICE_ROLE_KEY: "sb_secret_constructed" });
+      await expect(made?.signIn("bnet-constructed@players.invalid")).rejects.toMatchObject({
+        step: "createUser",
+        status: 401,
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

@@ -23,6 +23,8 @@
  * - **State and PKCE** are random, single-use, in an HttpOnly cookie that
  *   lives ten minutes, and compared in constant time.
  * - **Blizzard's errors are never echoed**; each failure is one fixed word.
+ * - **The server log names the step that failed** with an HTTP status or an
+ *   error code, never a token, code, secret, address or account id.
  * - **A field Blizzard does not return is missing, never guessed.** Whether
  *   `/profile/user/wow` lists Forever characters is unverified (M26-02,
  *   [verify]); an empty or unreadable list is `listed: false`, and nothing is
@@ -54,7 +56,16 @@ export interface AuthDeps {
   fetch?: Fetch;
   now?: () => Date;
   random?: (n: number) => Buffer;
+  /** Where the server's log lines go. */
+  log?: Log;
 }
+
+export type Log = (line: string) => void;
+
+/** A server log line, which the platform keeps. */
+export const serverLog: Log = (line) => {
+  console.error(line);
+};
 
 export const PEPPER_MIN = 16;
 
@@ -64,7 +75,7 @@ export function pepper(env: Env): string | null {
   return v.length >= PEPPER_MIN ? v : null;
 }
 
-export type Failure = "not-configured" | "denied" | "bad-state" | "unavailable" | "no-account";
+export type Failure = "not-configured" | "denied" | "bad-state" | "unavailable" | "no-account" | "site-error";
 
 export const FAILURE_WORDS: Record<Failure, string> = {
   "not-configured": "Battle.net sign-in is not open yet.",
@@ -72,6 +83,7 @@ export const FAILURE_WORDS: Record<Failure, string> = {
   "bad-state": "That sign-in link expired or was not started here. Start again.",
   unavailable: "Battle.net did not answer. Try again in a minute.",
   "no-account": "Battle.net did not tell us who you are. Try again.",
+  "site-error": "The site could not finish signing you in. Try again later.",
 };
 
 export interface Credentials {
@@ -137,6 +149,29 @@ export function cookieValue(header: string | null, name: string): string | null 
     if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
   }
   return null;
+}
+
+/** A failed database or auth step, with only what is safe to log. */
+export class StoreError extends Error {
+  readonly status: number | undefined;
+  readonly code: string | undefined;
+
+  constructor(
+    readonly step: string,
+    error: { status?: unknown; code?: unknown } = {},
+  ) {
+    super(step);
+    this.status = typeof error.status === "number" ? error.status : undefined;
+    this.code = typeof error.code === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(error.code) ? error.code : undefined;
+  }
+}
+
+/** One log line: the step, and the status or code. Never a message or a value. */
+function failed(log: Log, step: string, e: unknown): void {
+  const at = e instanceof StoreError ? e.step : step;
+  const status = e instanceof StoreError || e instanceof Unavailable ? e.status : undefined;
+  const code = e instanceof StoreError ? e.code : undefined;
+  log(`bnet sign-in: step=${at} status=${status ?? "none"}${code ? ` code=${code}` : ""}`);
 }
 
 // ─── Blizzard calls ──────────────────────────────────────────────────────────
@@ -279,7 +314,7 @@ export function readCharacters(answer: unknown, region: LookupRegion): Listing {
  * The player's characters for each region Blizzard answers for. A 404 means no
  * account in that region; any other failure makes the list incomplete.
  */
-export async function fetchListing(token: string, f: Fetch): Promise<RegionListing> {
+export async function fetchListing(token: string, f: Fetch, log: Log = serverLog): Promise<RegionListing> {
   const all: ClaimedCharacter[] = [];
   let complete = true;
   for (const region of REGIONS) {
@@ -289,7 +324,10 @@ export async function fetchListing(token: string, f: Fetch): Promise<RegionListi
       const answer = await call(f, url.toString(), { method: "GET", headers: { Authorization: `Bearer ${token}` } });
       all.push(...readCharacters(answer, region).characters);
     } catch (e) {
-      if (!(e instanceof Unavailable && e.status === 404)) complete = false;
+      if (!(e instanceof Unavailable && e.status === 404)) {
+        complete = false;
+        failed(log, `profile-${region}`, e);
+      }
     }
   }
   const characters = all.slice(0, MAX_CHARACTERS);
@@ -342,30 +380,51 @@ export async function completeSignIn(
     return { ok: false, failure: "bad-state" };
   }
   const f = deps.fetch ?? ((url, init) => fetch(url, init));
+  const log = deps.log ?? serverLog;
+
+  // Blizzard first: only a failure here may say Battle.net did not answer.
+  let step = "token";
+  let accountId: string | null;
+  let listing: RegionListing;
   try {
     const token = await exchangeCode(params.code, verifier, origin, creds, f);
-    const accountId = await fetchAccountId(token, f);
-    if (accountId === null) return { ok: false, failure: "no-account" };
-    const listing = await fetchListing(token, f);
-    const { session, userId } = await store.signIn(accountEmail(accountId, secret));
-    // An empty list claims nothing and changes nothing. `claim` replaces the
-    // whole list, so an incomplete one (a region failed) is recorded only for a
-    // player who has none yet: it must not drop the failed region's claims. A
-    // listing nobody refreshes is purged after 30 days.
-    let claimed = 0;
-    if (listing.listed) {
-      try {
-        if (listing.complete || !(await store.hasListing(session.accessToken))) {
-          claimed = await store.claim(userId, listing.characters);
-        }
-      } catch {
-        // Claiming is best effort: the player is signed in, and the next
-        // sign-in claims again. A claim failure never costs them the session.
-        claimed = 0;
-      }
+    step = "userinfo";
+    accountId = await fetchAccountId(token, f);
+    if (accountId === null) {
+      log("bnet sign-in: step=userinfo status=no-account-id");
+      return { ok: false, failure: "no-account" };
     }
-    return { ok: true, session, listed: listing.listed, claimed };
-  } catch {
+    step = "profile";
+    listing = await fetchListing(token, f, log);
+  } catch (e) {
+    failed(log, step, e);
     return { ok: false, failure: "unavailable" };
   }
+
+  let session: SessionTokens;
+  let userId: string;
+  try {
+    ({ session, userId } = await store.signIn(accountEmail(accountId, secret)));
+  } catch (e) {
+    failed(log, "store.signIn", e);
+    return { ok: false, failure: "site-error" };
+  }
+
+  // An empty list claims nothing and changes nothing. `claim` replaces the
+  // whole list, so an incomplete one (a region failed) is recorded only for a
+  // player who has none yet: it must not drop the failed region's claims. A
+  // listing nobody refreshes is purged after 30 days.
+  let claimed = 0;
+  if (listing.listed) {
+    try {
+      if (listing.complete || !(await store.hasListing(session.accessToken))) {
+        claimed = await store.claim(userId, listing.characters);
+      }
+    } catch (e) {
+      // Claiming is best effort: the player is signed in, and the next
+      // sign-in claims again. A claim failure never costs them the session.
+      failed(log, "store.claim", e);
+    }
+  }
+  return { ok: true, session, listed: listing.listed, claimed };
 }

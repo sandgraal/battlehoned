@@ -138,7 +138,8 @@ repository; set each in Vercel (and `.env` for local runs).
    URI too to sign in on a preview, and leave `NEXT_PUBLIC_SITE_URL` unset
    for the Preview environment. A sign-in started on any other host is moved
    to the site origin first.
-2. `SUPABASE_SERVICE_ROLE_KEY`: server only; the sign-in route uses it to
+2. `SUPABASE_SERVICE_ROLE_KEY`: the secret (`sb_secret_…`) or `service_role`
+   key, never the publishable one, which the site refuses. Server only; the sign-in route uses it to
    create the player, open the session, record Blizzard's list and delete an
    account.
 3. `BNET_ID_PEPPER`: at least 16 random characters, server only. It keys the
