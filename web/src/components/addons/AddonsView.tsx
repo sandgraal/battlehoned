@@ -6,6 +6,7 @@ import { fromIso, grouped } from "@/lib/addons";
 import { ShellSwitch, ShellText } from "@/components/shell/ShellSwitch";
 
 import { AddonsTable } from "./AddonsTable";
+import { PlanScope } from "./PlanScope";
 import { CrashesBlock, IssuesBlock, RuntimeBlock, UpdatesBlock } from "./Panels";
 import styles from "./addons.module.css";
 
@@ -54,6 +55,7 @@ export function AddonsView({ flavors, syncedAt }: { flavors: FlavorView[]; synce
   const total = (k: keyof FlavorView["counts"]) => flavors.reduce((n, f) => n + f.counts[k], 0);
   const missing = flavors.filter((f) => f.missing.length);
   return (
+    <PlanScope single={flavors.length <= 1}>
     <div data-testid="addons-page">
       <header className="page-head">
         <p className="eyebrow">Your computer · Interface/AddOns</p>
@@ -182,5 +184,6 @@ export function AddonsView({ flavors, syncedAt }: { flavors: FlavorView[]; synce
         </section>
       ) : null}
     </div>
+    </PlanScope>
   );
 }

@@ -1,6 +1,6 @@
 import type { CrashesView, IssuesView, RuntimeView, UpdateView } from "@/lib/addons";
 
-import { CommandItem, CommandList } from "./Commands";
+import { CommandItem, CommandList, withUnpin } from "./Commands";
 import styles from "./addons.module.css";
 
 /** Issues: what `addons check` and `sv list` found, each with what it means. */
@@ -106,7 +106,7 @@ export function UpdatesBlock({ updates }: { updates: UpdateView[] | null }) {
             {u.otherSource ? ` · an addon app records it from ${u.otherSource}` : ""}
             {u.prerelease ? ` · a newer pre-release: ${u.prerelease.name}` : ""}
           </p>
-          <CommandList actions={u.actions} />
+          <CommandList actions={withUnpin(u.actions)} />
         </li>
       ))}
     </ul>

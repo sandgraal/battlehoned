@@ -10,6 +10,9 @@
 /** Control, format and separator characters: page.js's `UNSAFE`. */
 const UNSAFE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
 
+/** A surrogate half with no partner: JSON can carry one, and Python's plan checks refuse it. */
+const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+
 /** "a\u202eb" → "a⟨U+202E⟩b". Non-strings are "". */
 export function visible(text: unknown): string {
   if (typeof text !== "string") return "";
@@ -25,6 +28,7 @@ export function visible(text: unknown): string {
  * is lines). A carriage return, a tab or anything else is refused.
  */
 export function copySafe(text: string, { allowNewlines = false }: { allowNewlines?: boolean } = {}): boolean {
+  if (LONE_SURROGATE.test(text)) return false;
   for (const m of text.matchAll(UNSAFE)) {
     if (allowNewlines && m[0] === "\n") continue;
     return false;

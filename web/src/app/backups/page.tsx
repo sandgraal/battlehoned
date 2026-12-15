@@ -6,8 +6,13 @@ import { Backups, PracticePanel, Store } from "@/components/practice/Views";
 import { attempt } from "@/lib/character";
 import { isDemo } from "@/lib/characters";
 import { planSetup } from "@/lib/player";
-import { backupsView } from "@/lib/practice";
+import { backupsView, whenShown } from "@/lib/practice";
+import { visible } from "@/lib/safetext";
 import { getPlayerPractice } from "@/lib/practice-reports";
+import { findCommand } from "@/lib/cliform";
+import { BackupActionsSection } from "@/components/backups/BackupActionsSection";
+
+import { getBackupExtras } from "./data";
 
 import "../c/character.css";
 import "../practice.css";
@@ -36,6 +41,16 @@ export default async function BackupsPage() {
   if (mapped && !mapped.ok) unreadable.add("snap list");
   const view = mapped?.ok ? mapped.value : null;
 
+  const extras = await getBackupExtras();
+  const lastTx = doctor?.body.store.last_transaction ?? null;
+  const last =
+    lastTx && lastTx.state === "committed" ? { id: lastTx.id, label: visible(lastTx.label), state: "done" } : null;
+  const commandOnly = ["snap rm", "snap export", "snap import"].map((command) => ({
+    command,
+    why:
+      findCommand(command.split(" "))?.command_line_only ??
+      "it reads a file from anywhere on your computer, which this site never touches",
+  }));
   return (
     <div className="practice-page" data-testid="backups-page">
       <header className="page-head">
@@ -68,6 +83,15 @@ export default async function BackupsPage() {
           <Store store={view.store} />
         </section>
       ) : null}
+      <PlanSetupProvider setup={await planSetup()}>
+        <BackupActionsSection
+          snapshots={(view?.snapshots ?? []).map((x) => ({ id: x.id, label: x.label, when: whenShown(x.created) }))}
+          last={last}
+          verify={extras.verify}
+          profiles={extras.profiles}
+          commandOnly={commandOnly}
+        />
+      </PlanSetupProvider>
     </div>
   );
 }
