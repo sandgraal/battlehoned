@@ -308,6 +308,8 @@ def test_the_migration_deletes_what_page_one_does_not_keep_and_plans_before_writ
     assert body.index("max_crew_bytes then") < body.index("insert into public.crew_reports")
     assert body.index("max_crew_rows then") < body.index("insert into public.crew_reports")
     assert "synced_at > public._packet_time" in body  # a newer page 1 is never overridden
+    # Nor a row newer than the packet: another computer's book survives.
+    assert "and r.synced_at <= public._packet_time(item ->> 'synced_at')" in body
 
 
 def test_text_bounds_are_the_stores_bytes() -> None:

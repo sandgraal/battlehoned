@@ -528,20 +528,23 @@ def build(
     *,
     second_names: bool = False,
     skipped: list[str] | None = None,
+    emptied: bool = False,
 ) -> list[tuple[str, str, dict[str, Any]]]:
     """Every crew body of one game account's crew database, as `(kind,
     subject, body)`: `crew list` pages first (subject `1`, `2`, ...; page 1
     names every item of the book in `keep`), then `crew show` (the player's
     key), then one each of `crew matches`, `crew prices` and `spy list`
     (subject empty) that has something to say. Reads through `crewdb`'s
-    read-only readers. A book with no player (no database, or one emptied by
-    `crew forget --all`, which removes it) gives one empty page 1, so what the
-    site holds is cleared. A row the models refuse is left out and named in `skipped`
+    read-only readers. A book with no player gives nothing, unless `emptied`
+    says this computer sent that book before (`crew forget --all` removes the
+    database): then one empty page 1, so what the site holds is cleared. A
+    computer that never had a book sends nothing, so it cannot empty another's.
+    A row the models refuse is left out and named in `skipped`
     (never raised)."""
     skipped = skipped if skipped is not None else []
     rows = crewdb.read(flavor_folder, account, None, second_names=second_names)
     if not rows:
-        return [("crew list", "1", p) for p in _pages([], [], 0)]
+        return [("crew list", "1", p) for p in _pages([], [], 0)] if emptied else []
     made = _safe_players(_newest_first(rows), skipped)
     by_key: dict[str, list[nemesis.Fight]] = {}
     for fight in crewdb.fights(flavor_folder, account):

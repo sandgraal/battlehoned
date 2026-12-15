@@ -636,6 +636,34 @@ class SyncState(_Model):
                 del sent[key]
         return self.model_copy(update={"sent": self.sent | {dest: sent}})
 
+    def crew_sent_of(self, ref: syncpacket.CharacterRef, dest: str | None = None) -> list[str]:
+        """The keys of the crew items remembered as sent for the character
+        `ref` (at `dest`, or at any site)."""
+        who = [ref.region, ref.realm, ref.name]
+        found: list[str] = []
+        for site, items in self.sent.items():
+            if dest is not None and site != dest:
+                continue
+            for key in items:
+                if key.startswith("crew:"):
+                    try:
+                        if json.loads(key[5:])[:3] == who:
+                            found.append(key)
+                    except ValueError:
+                        continue
+        return found
+
+    def without_crew_of(self, ref: syncpacket.CharacterRef, dest: str) -> SyncState:
+        """This state with the character's crew items forgotten as sent to
+        `dest`, so the next sync sends them again: a page 1 of the crew list
+        deletes the character's other crew rows on the site, and this
+        computer's later items must come back."""
+        drop = set(self.crew_sent_of(ref, dest))
+        if not drop:
+            return self
+        kept = {k: v for k, v in self.sent.get(dest, {}).items() if k not in drop}
+        return self.model_copy(update={"sent": self.sent | {dest: kept}})
+
     def without_sent(self, dest: str) -> SyncState:
         """This state with nothing remembered as sent to the site at `dest`."""
         return self.model_copy(update={"sent": {k: v for k, v in self.sent.items() if k != dest}})

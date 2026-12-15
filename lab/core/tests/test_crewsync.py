@@ -87,9 +87,11 @@ def test_reading_goes_through_the_read_only_open(
     assert env.db_sha() == before
 
 
-def test_no_database_sends_only_an_empty_page_one(make: Any) -> None:
+def test_no_database_sends_nothing_unless_this_computer_sent_a_book(make: Any) -> None:
     make(_book())
-    ((kind, subject, body),) = crewsync.build(FLAVOR, ACCOUNT)
+    # A computer that never had a book cannot empty another computer's.
+    assert crewsync.build(FLAVOR, ACCOUNT) == []
+    ((kind, subject, body),) = crewsync.build(FLAVOR, ACCOUNT, emptied=True)
     assert (kind, subject, body["players"]) == ("crew list", "1", [])
 
 
@@ -218,7 +220,8 @@ def test_forget_all_still_sends_an_empty_page_one_so_the_site_clears(make: Any) 
     env = make(_book())
     env.sync()
     crewdb.forget(FLAVOR, ACCOUNT, None)
-    (item,) = crewsync.build(FLAVOR, ACCOUNT)
+    assert crewsync.build(FLAVOR, ACCOUNT) == []
+    (item,) = crewsync.build(FLAVOR, ACCOUNT, emptied=True)
     assert item[:2] == ("crew list", "1")
     assert item[2]["players"] == [] and item[2]["keep"] == [{"kind": "crew list", "subject": "1"}]
 
@@ -275,3 +278,19 @@ def test_a_note_of_two_thousand_bytes_is_counted_in_bytes() -> None:
         syncplan.parse_plan(raw("crew_note", too_long))
     with pytest.raises(syncplan.PlanError):
         syncplan.parse_plan(raw("crew_rate", {"player": "é" * 129, "rating": "good"}))
+
+
+def test_a_page_one_makes_this_computer_send_its_crew_items_again(make: Any) -> None:
+    bodies = _built(make)
+    items = [
+        syncpacket.make_crew_item(k, s_, REF, b, install_root="/constructed/install")
+        for k, s_, b in bodies
+    ]
+    other = syncpacket.CharacterRef(region="us", realm="Constructedrealm", name="Constructedb")
+    state = sync.SyncState().with_sent(items, "2026-12-15T12:00:00+00:00", "https://site.invalid")
+    assert len(state.crew_sent_of(REF)) == len(items) and state.crew_sent_of(other) == []
+    again = state.without_crew_of(REF, "https://site.invalid")
+    assert again.crew_sent_of(REF) == []
+    assert all(again.is_new(i, "https://site.invalid") for i in items)
+    # Another site's memory and another character's are left alone.
+    assert state.without_crew_of(other, "https://site.invalid") == state

@@ -208,7 +208,8 @@ begin
 
   -- Page 1 of a crew list names every item of the book: the character's
   -- other crew rows are deleted (a forgotten player, a shorter book, a book
-  -- emptied by forget --all), unless a newer page 1 is already stored. Done
+  -- emptied by forget --all), unless a newer page 1 is already stored, and never a row newer than the
+  -- packet (another computer's book). Done
   -- before the bounds, so a packet that shrinks the book frees its room.
   foreach item in array items loop
     if item ->> 'kind' = 'crew list' and item ->> 'subject' = '1' then
@@ -225,6 +226,7 @@ begin
         delete from public.crew_reports r
         where r.player_id = dev.player_id and r.character_id = char_id
           and not (r.kind = 'crew list' and r.subject = '1')
+          and r.synced_at <= public._packet_time(item ->> 'synced_at')
           and not exists (
             select 1 from jsonb_array_elements(item #> '{body,keep}') k
             where k ->> 'kind' = r.kind and k ->> 'subject' = r.subject

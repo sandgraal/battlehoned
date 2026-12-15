@@ -1188,7 +1188,11 @@ def _sync_crew(
     unbuilt: list[str] = []
     try:
         bodies = crewsync.build(
-            row.flavor, row.account, second_names=layout.has_second_names(lay), skipped=unbuilt
+            row.flavor,
+            row.account,
+            second_names=layout.has_second_names(lay),
+            skipped=unbuilt,
+            emptied=bool(sync.read_state().crew_sent_of(ref)),
         )
     except (WowlabError, OSError, ValidationError, ValueError) as exc:
         return [], [f"{row.character}: its crew book was not sent: {type(exc).__name__}"]
@@ -1494,6 +1498,15 @@ def _sync_send(
             sync.save_state(state)
             raise
         results.append(got)
+        for item in packet.items:
+            # A page 1 of the crew list deletes the character's other crew rows
+            # on the site: what this computer sent before is sent again.
+            if (
+                isinstance(item, syncpacket.CrewItem)
+                and item.kind == "crew list"
+                and item.subject == "1"
+            ):
+                state = state.without_crew_of(item.character, token.url)
         state = state.with_sent(packet.items, at, token.url).with_log(
             sync.LogEntry(
                 at=at,
