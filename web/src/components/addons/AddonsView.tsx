@@ -4,6 +4,7 @@ import type { FlavorView } from "@/lib/addons";
 import { fromIso, grouped } from "@/lib/addons";
 
 import { ShellSwitch, ShellText } from "@/components/shell/ShellSwitch";
+import { SyncSteps } from "@/components/ui/SyncSteps";
 
 import { AddonsTable } from "./AddonsTable";
 import { PlanScope } from "./PlanScope";
@@ -108,6 +109,7 @@ export function AddonsView({ flavors, syncedAt }: { flavors: FlavorView[]; synce
       {flavors.length === 0 ? (
         <section className="panel">
           <p>No addons reports were synced yet.</p>
+          <SyncSteps scope="reports" subject="This page" />
         </section>
       ) : null}
 
