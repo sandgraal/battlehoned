@@ -36,14 +36,23 @@ last run is sent, dated then (`addonupdates.read_run`, M27-03). `char twink`
 runs with `--cached-only` (M26-26): it downloads no game table, and when one
 is not cached it is left out and the note says so. `live recap` runs with
 `--character-only`, so nothing of the crew book goes with it.
+
+Read requests (M27-23, `syncrequest`) are off until the player runs `wowlab
+sync requests on`. With them on, each `wowlab sync` that is not paused or a
+dry run fetches the pending ones (`requests_pending`), runs each as its
+allowlisted read command in a new empty folder (`_run_request`, as a report
+runs), and sends the cleaned report, or why it was refused, back
+(`request_answer`).
 """
 
+import hashlib
 import json
 import os
 import re
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -52,11 +61,12 @@ from pathlib import Path
 from typing import IO, Annotated, Literal, get_args
 
 import typer
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 
 from wowlab_core import (
     addonupdates,
     combatlog,
+    doctorredact,
     dressing,
     gear,
     guard,
@@ -68,6 +78,7 @@ from wowlab_core import (
     sync,
     syncpacket,
     syncplan,
+    syncrequest,
     worldpvp,
 )
 from wowlab_core.cli._cmd_addons import _addons_set
@@ -175,13 +186,36 @@ class SyncLogReport(_Out):
     total: int
 
 
+class SyncRequestsReport(_Out):
+    """`wowlab sync requests --json`: whether read requests are answered at
+    each sync (`enabled`; off until the player turns them on), and whether
+    this run changed it."""
+
+    enabled: bool
+    changed: bool
+
+
+class RequestAnswer(_Out):
+    """One read request a sync met: its id and command (None when the site
+    sent one wowlab cannot read), and `outcome`: `answered` (its cleaned
+    report was sent), `refused` (why, in `reason`, was sent instead),
+    `waiting` (left on the site: a newer wowlab may answer it, or the site
+    did not take the answer), or `expired`."""
+
+    id: str | None
+    command: str | None
+    outcome: Literal["answered", "refused", "waiting", "expired"]
+    reason: str | None = None
+
+
 class SyncReport(_Out):
     """`wowlab sync --json`: one send. `host` is the site's (None on a dry
     run with no site set); `paused` and `dry_run` say why nothing was sent;
     `new` and `unchanged` count the items built; `packets` holds the whole
     packets when they were shown (the first send, `--show`, `--dry-run`),
     else null; `results` what the site wrote for each packet sent; `skipped`
-    each character not read and why; `notes`."""
+    each character not read and why; `requests` each read request met, when
+    they are on (`wowlab sync requests on`); `notes`."""
 
     host: str | None
     paused: bool
@@ -193,6 +227,7 @@ class SyncReport(_Out):
     results: list[sync.IngestResult]
     skipped: list[str]
     notes: list[str]
+    requests: list[RequestAnswer] = Field(default_factory=list)
 
 
 # ─── config, login, logout ───────────────────────────────────────────────────
@@ -460,6 +495,190 @@ def sync_resume(json_out: JsonOpt = False) -> None:
     \f
     JSON: SyncPauseReport."""
     _set_paused(False, json_out)
+
+
+# ─── read requests (M27-23) ──────────────────────────────────────────────────
+
+_REQUESTS_ON = (
+    "Read requests are on: each `wowlab sync` answers up to five reads you asked for on the "
+    "site (a folder's listing, an addon's saved values, your settings, key bindings, "
+    "macros, a snapshot, a share string, a lookup in the tables already here), for the "
+    "characters opted into reports only, with account names, email addresses, BattleTags, "
+    "GUIDs, your home folder and paths taken out first. Nothing is written and nothing is "
+    "downloaded. `wowlab sync requests off` stops it."
+)
+_REQUESTS_OFF = "Read requests are off: the site's requests wait, unanswered, until they expire."
+
+
+@sync_app.command("requests", short_help="Answer the reads you ask for on the site (on or off).")
+@_handled
+def sync_requests(
+    switch: Annotated[
+        str | None,
+        typer.Argument(help="on answers them at each sync; off (the default) does not."),
+    ] = None,
+    json_out: JsonOpt = False,
+) -> None:
+    """Turn read requests on or off, or show which. With them on, each
+    `wowlab sync` fetches the reads you asked for on the site and answers
+    them from this computer: only allowlisted reads, only for the
+    characters opted into reports, and each answer is cleaned of account
+    names, email addresses, BattleTags, GUIDs, your home folder and paths
+    before it is sent, privately, to the site. No read request writes
+    anything or downloads anything. Off until you turn it on here; the site
+    cannot turn it on.
+
+    \f
+    JSON: SyncRequestsReport."""
+    if switch is not None and switch not in ("on", "off"):
+        raise CliError("say on or off", EXIT_USAGE)
+    state = sync.read_state()
+    changed = False
+    if switch is not None:
+        wanted = switch == "on"
+        changed = state.requests != wanted
+        if changed:
+            sync.save_state(state.model_copy(update={"requests": wanted}))
+    enabled = sync.read_state().requests
+    report = SyncRequestsReport(enabled=enabled, changed=changed)
+    if json_out:
+        _emit(report)
+        return
+    _say_prose(_REQUESTS_ON if enabled else _REQUESTS_OFF)
+
+
+_REQUEST_TIMEOUT_S = 120.0
+_REQUEST_WORDS: dict[str, str] = {
+    "not_opted_in": "it is not for a character opted into reports here",
+    "invalid": "its arguments are not ones wowlab takes",
+    "failed": "the read printed no report",
+    "too_large": "the report was too large to send",
+    "withheld": "the cleaned report still held an account-level detail, so it was not sent",
+    "other_account": "the report named another account's folder",
+}
+
+
+def _run_request(argv: list[str], cwd: Path) -> tuple[int, str]:
+    """Run one read request's command (`wowlab <argv>`) in `cwd`, as a
+    report is run. The tests replace this."""
+    return _run_report(argv, cwd=cwd, timeout=_REQUEST_TIMEOUT_S)
+
+
+def _request_result(
+    request: syncrequest.Request,
+    opted: list[syncrequest.Opted],
+    install_root: Path,
+    accounts_here: set[str],
+) -> dict[str, object]:
+    """The cleaned report that answers `request`, or `RequestError`. The
+    command runs in a new empty folder (`explain` reads a relative path
+    against the current folder first), with any share string in a file
+    there; the folder is removed after."""
+    how = syncrequest.invocation(request, opted, install_root)
+    with tempfile.TemporaryDirectory(prefix="wowlab-request-") as folder:
+        run_folder = Path(folder)
+        for name, text in how.files:
+            (run_folder / name).write_bytes(text.encode("ascii"))
+        code, out = _run_request(list(how.argv), run_folder)
+        if code == _REPORT_TOO_LARGE:
+            raise syncrequest.RequestError("the report was too large", reason="too_large")
+        if code in (_REPORT_TIMED_OUT, _REPORT_FAILED):
+            raise syncrequest.RequestError("the read did not finish", reason="failed")
+        try:
+            body = json.loads(out)
+        except ValueError:
+            raise syncrequest.RequestError("the read printed no report", reason="failed") from None
+        return syncrequest.clean_result(
+            body,
+            install_root=install_root,
+            accounts=sorted({o.account for o in opted}),
+            other_accounts=accounts_here,
+            other_roots=[run_folder],
+        )
+
+
+def _answer_requests(
+    site: sync.Site, token: sync.DeviceToken, root: Path | None
+) -> tuple[list[RequestAnswer], list[str]]:
+    """Fetch the pending read requests and answer each: its cleaned report,
+    or why not. A request this wowlab cannot read yet, or whose time is up,
+    is left alone. What was sent goes in the sync log."""
+    state = sync.read_state()
+    opted = [
+        syncrequest.Opted(r.flavor, r.account, r.character)
+        for r in state.characters
+        if "reports" in r.scopes
+    ]
+    entries = sync.pending_requests(site, token)
+    if not entries:
+        return [], []
+    notes: list[str] = []
+    try:
+        inst, _ = _discover(root)
+        install_root: Path | None = Path(inst.root)
+    except (WowlabError, OSError):
+        install_root = None
+    if install_root is None:
+        return [RequestAnswer(id=None, command=None, outcome="waiting", reason=None)], [
+            "Read requests were not answered: wowlab found no game install here. They wait on "
+            "the site until they expire."
+        ]
+    accounts_here = set(doctorredact.identities(install_root).accounts)
+    answers: list[RequestAnswer] = []
+    sent_bytes = 0
+    for entry in entries:
+        request_id = syncrequest.request_id_of(entry)
+        command: str | None = None
+        result: dict[str, object] | None = None
+        reason: syncrequest.Reason | None = None
+        try:
+            request = syncrequest.parse_request(entry)
+            command = request.command
+            if syncrequest.expired(request):
+                answers.append(RequestAnswer(id=request.id, command=command, outcome="expired"))
+                continue
+            result = _request_result(request, opted, install_root, accounts_here)
+        except syncrequest.RequestError as exc:
+            if exc.waiting or request_id is None:
+                answers.append(RequestAnswer(id=request_id, command=command, outcome="waiting"))
+                continue
+            reason = exc.reason
+        assert request_id is not None
+        try:
+            try:
+                size = sync.answer_request(site, token, request_id, result=result, reason=reason)
+            except sync.SyncIdentifierError:
+                reason = "withheld"
+                size = sync.answer_request(site, token, request_id, reason=reason)
+        except sync.SyncRejectedError as exc:
+            notes.append(f"A read request was not answered: {exc}.")
+            answers.append(RequestAnswer(id=request_id, command=command, outcome="waiting"))
+            continue
+        sent_bytes += size
+        if reason is None:
+            answers.append(RequestAnswer(id=request_id, command=command, outcome="answered"))
+        else:
+            answers.append(
+                RequestAnswer(id=request_id, command=command, outcome="refused", reason=reason)
+            )
+            notes.append(
+                f"A read request ({command or 'unknown'}) was refused: {_REQUEST_WORDS[reason]}."
+            )
+    done = [a for a in answers if a.outcome in ("answered", "refused")]
+    if done:
+        state = sync.read_state().with_log(
+            sync.LogEntry(
+                at=datetime.now(UTC).isoformat(timespec="seconds"),
+                host=site.host,
+                outcome="sent",
+                requests=len(done),
+                bytes=sent_bytes,
+            )
+        )
+        sync.save_state(state)
+        answered = sum(a.outcome == "answered" for a in done)
+        notes.append(f"Answered {answered} of {len(entries)} read requests from {site.host}.")
+    return answers, notes
 
 
 @sync_app.command("log", short_help="What was sent, newest last.")
@@ -771,16 +990,19 @@ def _stop(process: subprocess.Popen[bytes]) -> None:
         pass
 
 
-def _run_report(argv: list[str]) -> tuple[int, str]:
-    """Run `wowlab <argv>` in a child process: no shell, stdin closed,
-    stderr discarded. Its exit code and standard output, read up to
-    `_REPORT_OUTPUT_CAP` bytes; a child that prints more
-    (`_REPORT_TOO_LARGE`) or does not finish in time (`_REPORT_TIMED_OUT`)
-    is killed, its session with it, and reaped."""
+def _run_report(
+    argv: list[str], *, cwd: Path | None = None, timeout: float | None = None
+) -> tuple[int, str]:
+    """Run `wowlab <argv>` in a child process (in `cwd` when given): no
+    shell, stdin closed, stderr discarded. Its exit code and standard
+    output, read up to `_REPORT_OUTPUT_CAP` bytes; a child that prints more
+    (`_REPORT_TOO_LARGE`) or does not finish in `timeout` seconds (by
+    default `_REPORT_TIMEOUT_S`; `_REPORT_TIMED_OUT`) is killed, its session with it, and reaped."""
     command = [*_wowlab_argv(), *argv]
     try:
         process = subprocess.Popen(
             command,
+            cwd=cwd,
             env=dict(os.environ),
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
@@ -806,7 +1028,7 @@ def _run_report(argv: list[str]) -> tuple[int, str]:
     reader.start()
     timed_out = False
     try:
-        process.wait(timeout=_REPORT_TIMEOUT_S)
+        process.wait(timeout=_REPORT_TIMEOUT_S if timeout is None else timeout)
     except subprocess.TimeoutExpired:
         timed_out = True
         _stop(process)
@@ -1023,6 +1245,11 @@ def _sync_send(
     notes: list[str] = []
 
     def finish(report: SyncReport) -> None:
+        if not dry_run and site is not None and token is not None and sync.read_state().requests:
+            answers, more = _answer_requests(site, token, root)
+            report = report.model_copy(
+                update={"requests": answers, "notes": [*report.notes, *more]}
+            )
         if json_out:
             _emit(report)
             return
@@ -1254,7 +1481,7 @@ def _run_plan(
         _addons_set(
             body.state, body.addon, body.character, None, account, False, root, flavor, False
         )
-    else:
+    elif isinstance(body, syncplan.ProfilePlan):
         profile_apply(
             body.profile,
             dry_run=False,
@@ -1264,6 +1491,269 @@ def _run_plan(
             map_account=None,
             json_out=False,
         )
+    elif plan.kind in syncplan.INSTALL_KINDS:
+        _run_install_plan(body, account=account, root=root, flavor=flavor)
+    else:
+        _run_data_plan(body, account=account, root=root, flavor=flavor)
+
+
+_PLAN_DATA_QUESTION = "Apply this plan?"
+_PLAN_GITHUB_QUESTION = "Ask GitHub now?"
+_PLAN_GITHUB = (
+    "  This asks GitHub for the release from this computer, then shows every file it would "
+    "change and asks again."
+)
+
+
+def _installed_addons(root: Path | None, flavor: str | None, names: list[str]) -> None:
+    """Refuse a plan naming an addon folder the game folder does not have
+    (compared without case, as `addons pin` and `addons install` compare)."""
+    _, _, lay = _open(root, flavor)
+    have = {a.name.casefold() for a in lay.addons()}
+    for name in names:
+        if name.casefold() not in have:
+            raise CliError(
+                f"no addon folder named {name} under Interface/AddOns/; nothing was asked "
+                "or written",
+                EXIT_USAGE,
+            )
+
+
+def _ask_before_github() -> None:
+    """The yes before GitHub is asked; a yes is then forgotten, so what the
+    command itself asks (or finds nothing to ask) decides the outcome."""
+    _say(_PLAN_GITHUB)
+    _confirm(_PLAN_GITHUB_QUESTION, False)
+    answers = _CONFIRM_ANSWERS.get()
+    if answers is not None:
+        answers.clear()
+
+
+def _run_install_plan(
+    body: syncplan.PlanBody, *, account: str | None, root: Path | None, flavor: str | None
+) -> None:
+    """A plan that changes the install (M27-18), through its command: each
+    shows its whole change, asks (default no) and writes through the write
+    gate, with the game closed, a snapshot first and `wowlab undo`. `--yes`
+    is never given, nor an option that names a path or skips a check
+    (`--file`, `--repo`, `--into-root`, `--force-loader-check`). The addon
+    kinds name only a folder the game folder has; the two that ask GitHub
+    ask it only after a yes here. The commands are imported here, not at the
+    top, so `sync` keeps the command order."""
+    if isinstance(body, syncplan.AddonsPinPlan):
+        from wowlab_core.cli._cmd_addoninstall import addons_pin
+
+        _installed_addons(root, flavor, [body.addon])
+        _confirm(_PLAN_DATA_QUESTION, False)
+        addons_pin(body.addon, off=not body.pinned, root=root, flavor=flavor, json_out=False)
+    elif isinstance(body, syncplan.AddonsUpdatePlan):
+        from wowlab_core.cli._cmd_addoninstall import addons_update
+
+        _installed_addons(root, flavor, list(body.addons))
+        _ask_before_github()
+        addons_update(
+            list(body.addons) or None,
+            all_folders=body.all,
+            expect=None,
+            yes=False,
+            root=root,
+            flavor=flavor,
+            json_out=False,
+        )
+    elif isinstance(body, syncplan.AddonsInstallPlan):
+        from wowlab_core.cli._cmd_addoninstall import addons_install
+
+        _installed_addons(root, flavor, [body.addon])
+        _ask_before_github()
+        addons_install(
+            body.addon,
+            repo=None,
+            tag=body.tag,
+            asset=body.asset,
+            file=None,
+            expect=None,
+            yes=False,
+            root=root,
+            flavor=flavor,
+            json_out=False,
+        )
+    elif isinstance(body, syncplan.SvRemoveOrphansPlan):
+        from wowlab_core.cli._cmd_sv import sv_remove_orphans
+
+        sv_remove_orphans(
+            addon=body.addon,
+            expect=None,
+            account=account,
+            character=body.character,
+            yes=False,
+            root=root,
+            flavor=flavor,
+            json_out=False,
+        )
+    elif isinstance(body, syncplan.CvarSetPlan):
+        from wowlab_core.cli._cmd_cvar import cvar_set
+
+        cvar_set(
+            body.name, body.value, expect=None, yes=False, root=root, flavor=flavor, json_out=False
+        )
+    elif isinstance(body, syncplan.SnapRestorePlan):
+        from wowlab_core.cli._cmd_restore import snap_restore
+
+        snap_restore(
+            body.snapshot,
+            paths=None if body.paths is None else list(body.paths),
+            dry_run=False,
+            yes=False,
+            root=root,
+            into_flavor=None,
+            into_root=None,
+            map_account=None,
+            json_out=False,
+        )
+    elif isinstance(body, syncplan.UndoPlan):
+        from wowlab_core.cli._cmd_restore import undo
+
+        undo(yes=False, expect=body.expect, json_out=False)
+    elif isinstance(body, syncplan.AddonLabPlan):
+        from wowlab_core.addoninstall import LAB_ADDON
+        from wowlab_core.cli._cmd_addon import addon_install, addon_remove
+
+        run = addon_install if body.action == "install" else addon_remove
+        run(LAB_ADDON, dry_run=False, yes=False, root=root, flavor=flavor, json_out=False)
+    elif isinstance(body, syncplan.SvMergePlan):
+        from wowlab_core.cli._cmd_sv import sv_merge
+
+        sv_merge(
+            body.file,
+            into=body.character,
+            from_=body.source_character or body.source_snapshot,
+            base=body.base,
+            key=list(body.keys) or None,
+            replace=body.replace,
+            take=body.take,
+            force_loader_check=False,
+            expect=None,
+            account=account,
+            yes=False,
+            root=root,
+            flavor=flavor,
+            json_out=False,
+        )
+
+
+def _run_data_plan(
+    body: syncplan.PlanBody, *, account: str | None, root: Path | None, flavor: str | None
+) -> None:
+    """A plan that writes only wowlab's own data folder (M27-10), through its
+    command. A command that shows its plan and asks (`char note`, `char
+    link`, `log practice-save`, `log practice-goal`) asks here as it does
+    there; for the others, which save without asking when run by hand,
+    `sync apply` shows the change and asks first. `--yes` is never given.
+    The commands are imported here, not at the top, so `sync` keeps the
+    command order (each import registers its commands)."""
+    if isinstance(body, syncplan.NotePlan):
+        from wowlab_core.cli._cmd_charnote import char_note_clear, char_note_set
+
+        if body.text is None:
+            char_note_clear(body.character, account=account, root=root, flavor=flavor)
+        else:
+            char_note_set(body.text, body.character, account=account, root=root, flavor=flavor)
+    elif isinstance(body, syncplan.LinkSetPlan | syncplan.LinkForgetPlan):
+        from wowlab_core.cli._cmd_charlink import char_link_forget, char_link_set
+
+        if isinstance(body, syncplan.LinkSetPlan):
+            char_link_set(body.address, body.character, account=account, root=root, flavor=flavor)
+        else:
+            char_link_forget(
+                body.character,
+                body.forget.site,
+                body.forget.kind,
+                account=account,
+                root=root,
+                flavor=flavor,
+            )
+    elif isinstance(body, syncplan.PracticeSavePlan):
+        from wowlab_core import practice
+        from wowlab_core.cli._cmd_practice import log_practice_save
+
+        log_practice_save(
+            body.segment,
+            file=body.file,
+            gap=practice.DEFAULT_GAP_SECONDS if body.gap is None else body.gap,
+            since=body.since,
+            until=body.until,
+            label=body.label,
+            root=root,
+            flavor=flavor,
+        )
+    elif isinstance(body, syncplan.PracticeGoalPlan):
+        from wowlab_core.cli._cmd_practice import practice_goal_remove, practice_goal_set
+
+        if body.target is None:
+            practice_goal_remove(body.metric, spell=body.spell)
+        else:
+            practice_goal_set(body.metric, body.target, spell=body.spell)
+    else:
+        _run_asked_plan(body, account=account, root=root, flavor=flavor)
+
+
+def _run_asked_plan(
+    body: syncplan.PlanBody, *, account: str | None, root: Path | None, flavor: str | None
+) -> None:
+    """The data-folder plans whose command does not ask: the change is shown
+    (`summary` already named it), with what it holds, then asked about here."""
+    if isinstance(body, syncplan.TalentsSavePlan):
+        for node in body.nodes:
+            entry = f", entry {node.entry}" if node.entry is not None else ""
+            _say(f"  node {node.node}: rank {node.rank}{entry}")
+    elif isinstance(body, syncplan.LooksSavePlan):
+        for option, choice in body.choices.items():
+            _say(f"  option {option}: choice {choice}")
+    elif isinstance(body, syncplan.ShareSavePlan):
+        digest = hashlib.sha256(body.text.encode("utf-8")).hexdigest()
+        _say(f"  It starts {body.text[:40]}, and its SHA-256 is {digest}.")
+    _confirm(_PLAN_DATA_QUESTION, False)
+    if isinstance(body, syncplan.TalentsSavePlan):
+        from wowlab_core.cli._cmd_talents import talents_save
+
+        talents_save(
+            body.name,
+            body.tree,
+            rank=[f"{n.node}={n.rank}" for n in body.nodes],
+            entry=[f"{n.node}={n.entry}" for n in body.nodes if n.entry is not None],
+            replace=body.replace,
+            root=root,
+            flavor=flavor,
+        )
+    elif isinstance(body, syncplan.LooksSavePlan):
+        from wowlab_core.cli._cmd_looks import looks_save
+
+        looks_save(
+            body.name,
+            str(body.race_id),
+            str(body.body_type),
+            choice=[f"{option}={choice}" for option, choice in body.choices.items()],
+            class_=None if body.class_id is None else str(body.class_id),
+            replace=body.replace,
+            root=root,
+            flavor=flavor,
+        )
+    elif isinstance(body, syncplan.ProfileSavePlan):
+        from wowlab_core.cli._cmd_profile import profile_save
+
+        profile_save(body.profile, preset=list(body.presets), root=root, flavor=flavor)
+    elif isinstance(body, syncplan.SnapCreatePlan):
+        from wowlab_core.cli._cmd_snap import snap_create
+
+        snap_create(body.message, screenshots=body.screenshots, root=root, flavor=flavor)
+    elif isinstance(body, syncplan.MarketSyncPlan):
+        from wowlab_core.cli._cmd_market import market_sync
+
+        market_sync(root=root, flavor=flavor, account=account)
+    elif isinstance(body, syncplan.ShareSavePlan):
+        from wowlab_core.cli._cmd_share import share_save
+
+        share_save(body.text)
 
 
 def _journal(store: snapshot.SnapshotStore) -> tuple[guard.HistoryRecord, ...] | None:
@@ -1305,6 +1795,12 @@ def _apply_plan(
     finally:
         _CONFIRM_RECHECK.reset(reset_recheck)
         _CONFIRM_ANSWERS.reset(reset)
+    if plan.kind in syncplan.DATA_KINDS or plan.kind == "addons_pin":
+        # Only wowlab's own data folder changes, so no journal record says
+        # it was written: the yes that went through, and no failure, does.
+        if failed:
+            return "declined" if answers and answers[-1] is False else "waiting"
+        return "applied"
     after = _journal(store)
     if before is not None and after is not None:
         known = {r.id for r in before}
@@ -1383,6 +1879,22 @@ def sync_apply(
     refused. The site is then told each plan was applied or declined; a
     plan that failed, or whose write was rolled back, stays waiting there
     until it expires.
+
+    Other plans change only wowlab's own data folder, never the game
+    folder: a character's note or saved address, a practice session or
+    goal, a saved talent plan or look, a saved profile, a snapshot, your
+    price history from Auctionator, a saved share string. Each runs the
+    command that does it here (`char note`, `char link`, `log
+    practice-save`, `log practice-goal`, `talents save`, `looks save`,
+    `profile save`, `snap create`, `market sync`, `share save`) and is
+    asked about first, the same way.
+
+    The rest change the game folder through the command that does it here,
+    which shows the whole change and asks, the same way: `addons pin`,
+    `addons update`, `addons install` (of an addon folder you have; GitHub
+    is asked from this computer only after your yes), `sv remove-orphans`,
+    `cvar set`, `snap restore` (paths inside the game folder only),
+    `undo`, `addon install|remove lab` and `sv merge`.
 
     --account and --flavor choose where key binding, macro and addon plans
     are applied; a profile plan goes back to the game folder and accounts it
