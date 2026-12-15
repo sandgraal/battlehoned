@@ -208,7 +208,7 @@ describe("the sv merge form", () => {
       },
       { keys: Array.from({ length: 33 }, (_, i) => `a${i}=b`).join("\n") },
       { keys: `${"a".repeat(513)}=b` },
-      { keys: "a=b‮" },
+      { keys: "a=b\u202e" },
     ];
     for (const b of bad) {
       const input = { ...OK, ...b };
