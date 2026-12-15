@@ -57,7 +57,12 @@ through `guard`, with a snapshot first and `wowlab undo` (`INSTALL_KINDS`):
 - `undo`: `{expect}`, `wowlab undo`, of the journal record named when one is;
 - `addon_lab`: `{action}`, `addon install lab` or `addon remove lab`;
 - `sv_merge`: `{character, file, source_character, source_snapshot, base,
-  keys, replace, take}`, `sv merge` (never `--force-loader-check`).
+  keys, replace, take}`, `sv merge` (never `--force-loader-check`);
+- `crew_rate`: `{player, rating}`, `crew rate` (`none` when `rating` is null);
+- `crew_note`: `{player, text}`, `crew note` (empty text when `text` is null);
+- `crew_forget`: `{player, all}`, `crew forget` of one player or `--all`;
+- `crew_send`: `{}`, `crew send`;
+- `crew_sync`: `{}`, `crew sync` (this one writes only wowlab's data folder).
 
 Everything in a plan is the site's text, so it is data: this module refuses
 a plan whose shape or text it does not take (a control, format or separator
@@ -93,6 +98,7 @@ from pydantic import (
 from wowlab_core.errors import WowlabError
 
 __all__ = [
+    "CREW_KINDS",
     "DATA_KINDS",
     "INSTALL_KINDS",
     "KINDS",
@@ -111,6 +117,11 @@ __all__ = [
     "AddonsPlan",
     "AddonsUpdatePlan",
     "BindChange",
+    "CrewForgetPlan",
+    "CrewNotePlan",
+    "CrewRatePlan",
+    "CrewSendPlan",
+    "CrewSyncPlan",
     "CvarSetPlan",
     "LinkForget",
     "LinkForgetPlan",
@@ -694,6 +705,57 @@ class SvMergePlan(_Model):
         return self
 
 
+def _crew_note(text: str) -> str:
+    _clean(text)
+    if "|" in text:
+        raise ValueError("a note holds no |")
+    return text
+
+
+CrewKey = Annotated[StrictStr, Field(min_length=1, max_length=160), AfterValidator(_one_line)]
+CrewNoteText = Annotated[
+    StrictStr, Field(min_length=1, max_length=2000), AfterValidator(_crew_note)
+]
+
+
+class CrewRatePlan(_Model):
+    """Rate one crew-book player good or bad, or take the rating away with a
+    null `rating` (`crew rate`)."""
+
+    player: CrewKey
+    rating: Literal["good", "bad"] | None
+
+
+class CrewNotePlan(_Model):
+    """Write the note about one crew-book player, or take it away with a null
+    `text` (`crew note`)."""
+
+    player: CrewKey
+    text: CrewNoteText | None
+
+
+class CrewForgetPlan(_Model):
+    """Forget one crew-book player, or every one with `all` (`crew forget`)."""
+
+    player: CrewKey | None
+    all: StrictBool
+
+    @model_validator(mode="after")
+    def _one_of(self) -> CrewForgetPlan:
+        if (self.player is None) == (not self.all):
+            raise ValueError("name one player, or give all, not both")
+        return self
+
+
+class CrewSendPlan(_Model):
+    """Write each player's record into the game (`crew send`)."""
+
+
+class CrewSyncPlan(_Model):
+    """Copy what is new in the crew book into wowlab's crew database (`crew
+    sync`)."""
+
+
 LinkPlan = LinkSetPlan | LinkForgetPlan
 
 PlanBody = (
@@ -720,6 +782,11 @@ PlanBody = (
     | UndoPlan
     | AddonLabPlan
     | SvMergePlan
+    | CrewRatePlan
+    | CrewNotePlan
+    | CrewForgetPlan
+    | CrewSendPlan
+    | CrewSyncPlan
 )
 
 _BODY_OF: Final[dict[str, Any]] = {
@@ -745,6 +812,11 @@ _BODY_OF: Final[dict[str, Any]] = {
     "undo": UndoPlan,
     "addon_lab": AddonLabPlan,
     "sv_merge": SvMergePlan,
+    "crew_rate": CrewRatePlan,
+    "crew_note": CrewNotePlan,
+    "crew_forget": CrewForgetPlan,
+    "crew_send": CrewSendPlan,
+    "crew_sync": CrewSyncPlan,
 }
 _ADAPTERS: Final[dict[str, TypeAdapter[Any]]] = {k: TypeAdapter(t) for k, t in _BODY_OF.items()}
 
@@ -771,13 +843,22 @@ PlanKind = Literal[
     "undo",
     "addon_lab",
     "sv_merge",
+    "crew_rate",
+    "crew_note",
+    "crew_forget",
+    "crew_send",
+    "crew_sync",
 ]
 KINDS: Final[tuple[str, ...]] = tuple(_BODY_OF)
 """Every plan kind, in the migrations' order."""
 DATA_KINDS: Final[tuple[str, ...]] = KINDS[3:13]
 """The kinds that write only wowlab's own data folder, never the install."""
-INSTALL_KINDS: Final[tuple[str, ...]] = KINDS[13:]
+INSTALL_KINDS: Final[tuple[str, ...]] = KINDS[13:22]
 """The kinds added to change the install, each through its command (M27-18)."""
+CREW_KINDS: Final[tuple[str, ...]] = KINDS[22:]
+"""The crew book's kinds (M27-27): all but `crew_sync` write the game's `WowLab.lua`
+through its command and so through `guard`; `crew_sync` writes only wowlab's own
+crew database."""
 
 
 def body_model(kind: str) -> Any:
@@ -965,7 +1046,7 @@ def summary(plan: Plan) -> str:
         return f"{verb} the addon {body.addon} for {body.character}"
     if isinstance(body, ProfilePlan):
         return f"put back the saved profile {body.profile}"
-    if plan.kind in INSTALL_KINDS:
+    if plan.kind in (*INSTALL_KINDS, *CREW_KINDS):
         return _install_summary(body)
     return _data_summary(body)
 
@@ -1010,6 +1091,22 @@ def _install_summary(body: PlanBody) -> str:
             source = "within the file"
         keys = f", {_count(len(body.keys), 'key')}" if body.keys else ""
         return f"merge {body.file} into {body.character} {source}{keys}"
+    if isinstance(body, CrewRatePlan):
+        if body.rating is None:
+            return f"take the rating away from {body.player} in the crew book"
+        return f"rate {body.player} {body.rating} in the crew book"
+    if isinstance(body, CrewNotePlan):
+        if body.text is None:
+            return f"take the note away from {body.player} in the crew book"
+        return f"write a note of {_count(len(body.text), 'character')} about {body.player}"
+    if isinstance(body, CrewForgetPlan):
+        if body.player is None:
+            return "forget every player in the crew book"
+        return f"forget {body.player} in the crew book"
+    if isinstance(body, CrewSendPlan):
+        return "write your record against each crew-book player into the game"
+    if isinstance(body, CrewSyncPlan):
+        return "copy what is new in the crew book into wowlab's crew database"
     raise TypeError(type(body).__name__)  # pragma: no cover - every kind is above
 
 

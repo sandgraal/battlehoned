@@ -191,7 +191,12 @@ def _raw(kind: str, body: Any) -> dict[str, Any]:
 def test_every_install_kind_has_a_good_and_a_bad_body() -> None:
     assert {kind for kind, _ in GOOD} == set(syncplan.INSTALL_KINDS)
     assert {kind for _, kind, _ in BAD} == set(syncplan.INSTALL_KINDS)
-    assert (*syncplan.KINDS[:3], *syncplan.DATA_KINDS, *syncplan.INSTALL_KINDS) == syncplan.KINDS
+    assert (
+        *syncplan.KINDS[:3],
+        *syncplan.DATA_KINDS,
+        *syncplan.INSTALL_KINDS,
+        *syncplan.CREW_KINDS,
+    ) == syncplan.KINDS
 
 
 @pytest.mark.parametrize(("kind", "body"), GOOD, ids=[f"{k}-{i}" for i, (k, _) in enumerate(GOOD)])
@@ -236,7 +241,10 @@ def test_the_kind_check_lists_exactly_the_plan_kinds() -> None:
     text = MIGRATION.read_text(encoding="utf-8")
     block = re.search(r"add constraint plans_kind_check check \(kind in \((.*?)\)\);", text, re.S)
     assert block is not None
-    assert re.findall(r"'([^']*)'", block.group(1)) == list(syncplan.KINDS)
+    # The crew migration (M27-27) widens it again.
+    assert re.findall(r"'([^']*)'", block.group(1)) == list(
+        syncplan.KINDS[: -len(syncplan.CREW_KINDS)]
+    )
 
 
 def test_valid_plan_routes_exactly_the_install_kinds() -> None:

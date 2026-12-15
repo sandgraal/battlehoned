@@ -503,7 +503,9 @@ def test_json_without_yes_refuses_a_packet_it_has_not_shown_constructed(site: Si
     assert done.exit_code == 0, done.output
     report = json.loads(done.stdout)
     assert report["sent"] is True and report["packets"] is not None
-    assert report["results"] == [{"matches": 0, "characters": 1, "reports": 0, "recaps": []}]
+    assert report["results"] == [
+        {"matches": 0, "characters": 1, "reports": 0, "crew": 0, "recaps": []}
+    ]
 
 
 def test_a_scope_not_opted_in_is_never_sent_constructed(
