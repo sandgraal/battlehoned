@@ -71,7 +71,7 @@ it), *refused* (with the reason), or *not offered*.
 | `snap import` | `FILE`, `--json` (always given) | Commands form only: it reads a snapshot file named by its path, which no panel picks |
 | `snap restore` | `SNAPSHOT_ID`, `--paths`, `--dry-run` (the plan and Confirm), `--yes` (the plan and Confirm), `--root`, `--into-flavor`, `--into-root`, `--map-account`, `--json` (always given) | Characters > All characters > Restore (backup card, opens its form); Backups > Restore this backup… (opens its form) |
 | `log tail` | `--follow` (refused: a run must end), `--lines`, `--root`, `--flavor`, `--json` (always given) | Advanced > Explorer > Preview |
-| `log practice` | `--file`, `--segment`, `--gap`, `--with`, `--with-file`, `--since`, `--until`, `--root`, `--flavor`, `--json` (always given), `--notes` | Characters > Practice > Practice log; Characters > Practice > Compare other segments with this one, then a segment's Compare; Live > Practice: what you cast in this match |
+| `log practice` | `--file`, `--segment`, `--gap`, `--with`, `--with-file`, `--since`, `--until`, `--character`, `--account`, `--root`, `--flavor`, `--json` (always given), `--notes` | Characters > Practice > Practice log; Characters > Practice > Compare other segments with this one, then a segment's Compare; Live > Practice: what you cast in this match |
 | `log practice-save` | `--segment`, `--file`, `--gap`, `--since`, `--until`, `--label`, `--root`, `--flavor`, `--dry-run` (the plan and Confirm), `--yes` (the plan and Confirm), `--json` (always given) | Characters > Practice > Keep this segment for trends |
 | `log practice-trends` | `--character`, `--json` (always given), `--notes` | Characters > Practice > Trends and goals |
 | `log practice-goal set` | `METRIC`, `TARGET`, `--spell`, `--dry-run` (the plan and Confirm), `--yes` (the plan and Confirm), `--json` (always given) | Characters > Practice > Set goal, and a goal's Remove |
@@ -85,6 +85,7 @@ it), *refused* (with the reason), or *not offered*.
 | `looks races` | `--build`, `--root`, `--flavor`, `--json` (always given) | Commands form only: a look into the game's own tables or files, for checking what wowlab reads |
 | `looks options` | `RACE`, `--sex`, `--class`, `--build`, `--root`, `--flavor`, `--json` (always given) | Commands form only: a look into the game's own tables or files, for checking what wowlab reads |
 | `looks save` | `NAME`, `--race`, `--sex`, `--choice`, `--class`, `--replace`, `--build`, `--root`, `--flavor`, `--json` (always given) | Commands form only: the saved-looks tools have no panel yet; Advanced > Looks shows the looks page |
+| `looks list` | `--json` (always given) | Commands form only: the saved-looks tools have no panel yet; Advanced > Looks shows the looks page |
 | `looks show` | `NAME`, `--build`, `--root`, `--flavor`, `--json` (always given) | Commands form only: the saved-looks tools have no panel yet; Advanced > Looks shows the looks page |
 | `looks compare` | `A`, `B`, `--build`, `--root`, `--flavor`, `--json` (always given) | Commands form only: the saved-looks tools have no panel yet; Advanced > Looks shows the looks page |
 | `looks import-char` | `NAME`, `--character`, `--account`, `--class`, `--replace`, `--build`, `--root`, `--flavor`, `--json` (always given) | Commands form only: the saved-looks tools have no panel yet; Advanced > Looks shows the looks page |
@@ -94,7 +95,7 @@ it), *refused* (with the reason), or *not offered*.
 | `char gear` | `--character`, `--account`, `--root`, `--flavor`, `--json` (always given), `--notes` | Characters > Character > Gear; Characters > Character > Open my talents: download the talent tables |
 | `char sim-export` | `--character`, `--account`, `--out` (refused: from the UI the export is shown to copy, not written), `--link`, `--root`, `--flavor`, `--json` (always given), `--notes` | Characters > Character > Copy for WoWSims, Open in WoWSims |
 | `char simc` | `--character`, `--account`, `--out` (refused: from the UI the profile is shown to copy, not written), `--root`, `--flavor`, `--json` (always given), `--notes` | Characters > Character > SimulationCraft profile: the profile to copy |
-| `char twink` | `--character`, `--account`, `--root`, `--flavor`, `--bracket`, `--weights`, `--top`, `--json` (always given), `--notes` | Characters > Character > Twink |
+| `char twink` | `--character`, `--account`, `--root`, `--flavor`, `--bracket`, `--weights`, `--top`, `--cached-only`, `--json` (always given), `--notes` | Characters > Character > Twink |
 | `char binds` | `--character`, `--account`, `--root`, `--flavor`, `--json` (always given), `--notes` | Keybinds > Keys: the keyboard map and every key's line; Keybinds > Copy the keys of another character |
 | `char macros` | `--character`, `--account`, `--root`, `--flavor`, `--json` (always given), `--notes` | Keybinds > Macros |
 | `char history` | `--character`, `--account`, `--root`, `--flavor`, `--json` (always given), `--notes` | Characters > All characters > Gains on each card; Characters > Character > History; Characters > Character > Open the codex (a printable book of the character) |
@@ -122,7 +123,7 @@ it), *refused* (with the reason), or *not offered*.
 | `crew rate` | `NAME`, `RATING`, `--expect` (the plan and Confirm), `--account`, `--yes` (the plan and Confirm), `--root`, `--flavor`, `--json` (always given) | Characters > Crew > Enemies or Friends list: a row's Rate good, Rate bad, Forget; Characters > Crew > Rate, note, forget |
 | `crew note` | `NAME`, `TEXT`, `--expect` (the plan and Confirm), `--account`, `--yes` (the plan and Confirm), `--root`, `--flavor`, `--json` (always given) | Characters > Crew > Rate, note, forget |
 | `crew send` | `--expect` (the plan and Confirm), `--account`, `--yes` (the plan and Confirm), `--root`, `--flavor`, `--json` (always given), `--notes` | Characters > Crew > Send records to the game |
-| `live recap` | `--character`, `--account`, `--root`, `--flavor`, `--json` (always given), `--notes` | Live > Latest match, last save |
+| `live recap` | `--character`, `--account`, `--root`, `--flavor`, `--character-only`, `--json` (always given), `--notes` | Live > Latest match, last save |
 | `spy list` | `--search`, `--kos`, `--enemies`, `--character`, `--sort`, `--account`, `--root`, `--flavor`, `--json` (always given), `--notes` | Characters > Crew > Seen by Spy |
 | `spy show` | `NAME`, `--account`, `--root`, `--flavor`, `--json` (always given), `--notes` | Characters > Crew > Seen by Spy |
 | `blizzard status` | `--json` (always given) | Characters > Crew > Fetch portraits for this page |
@@ -149,6 +150,7 @@ it), *refused* (with the reason), or *not offered*.
 | `talents trees` | `--build`, `--root`, `--flavor`, `--json` (always given), `--notes` | Commands form only: a look into the game's own tables or files, for checking what wowlab reads |
 | `talents tree` | `TREE_ID`, `--build`, `--root`, `--flavor`, `--json` (always given), `--notes` | Commands form only: a look into the game's own tables or files, for checking what wowlab reads |
 | `talents save` | `NAME`, `--tree`, `--rank`, `--entry`, `--replace`, `--build`, `--root`, `--flavor`, `--json` (always given), `--notes` | Commands form only: the Character page's Talents panel shows a character's talents with saved plans laid over them; plans are made, listed and compared from the form |
+| `talents list` | `--json` (always given) | Commands form only: the Character page's Talents panel shows a character's talents with saved plans laid over them; plans are made, listed and compared from the form |
 | `talents show` | `NAME`, `--build`, `--root`, `--flavor`, `--json` (always given), `--notes` | Commands form only: the Character page's Talents panel shows a character's talents with saved plans laid over them; plans are made, listed and compared from the form |
 | `talents compare` | `A`, `B`, `--build`, `--root`, `--flavor`, `--json` (always given), `--notes` | Commands form only: the Character page's Talents panel shows a character's talents with saved plans laid over them; plans are made, listed and compared from the form |
 | `talents import-char` | `NAME`, `--character`, `--account`, `--replace`, `--build`, `--root`, `--flavor`, `--json` (always given), `--notes` | Commands form only: the Character page's Talents panel shows a character's talents with saved plans laid over them; plans are made, listed and compared from the form |
@@ -272,4 +274,4 @@ command's form in Advanced > Commands and runs nothing until the player asks.
 | Advanced > Explorer | Preview | `explain-preview` | `install show`, `cvar list`, `sv dump`, `binds list`, `macros list`, `addons list`, `addons check`, `addons crashes`, `log tail` |
 | Advanced > Gaps | Gaps | `gaps-view` | `filemap gaps` |
 | Advanced > Looks | Write the looks page | `looks-write` | `looks page` |
-| Advanced | Commands | `commands` | every command not marked *Command line only* (137) |
+| Advanced | Commands | `commands` | every command not marked *Command line only* (139) |

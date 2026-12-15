@@ -16,6 +16,16 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 DOCS_ONLY = "needs.changes.result == 'success' && needs.changes.outputs.docs_only == 'true'"
 FULL = "needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true'"
+# The steps a PR with no Python surface skips too (M26-33): the full branch
+# narrowed by the `no_python_surface` output, and the narrow step itself.
+NO_SURFACE = (
+    "needs.changes.result != 'success' || (needs.changes.outputs.docs_only != 'true'"
+    " && needs.changes.outputs.no_python_surface != 'true')"
+)
+NARROW = (
+    "needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'"
+    " && needs.changes.outputs.no_python_surface == 'true'"
+)
 # The crew-book scan that ran beside it (M19-04) was removed by M21-01.
 BIDI_RUN = "uv run --frozen pytest -q tests/repo/test_bidi_controls.py"
 
@@ -52,14 +62,16 @@ def test_what_the_bidi_step_needs_runs_on_every_pr() -> None:
     for i, step in enumerate(steps):
         if i in (*setup, *install) or "actions/checkout" in str(step.get("uses", "")):
             continue
-        assert step.get("if") in (FULL, DOCS_ONLY, *PROBE_SPLIT), step
+        assert step.get("if") in (FULL, DOCS_ONLY, NO_SURFACE, NARROW, *PROBE_SPLIT), step
 
 
 # The two parallel passes of M15-21 (tests/repo/test_make_test_fast.py pins
 # that exactly one of them runs on a PR that is not docs-only).
 PROBE_SPLIT = (
     "needs.changes.result != 'success' || (needs.changes.outputs.docs_only != 'true'"
+    " && needs.changes.outputs.no_python_surface != 'true'"
     " && needs.changes.outputs.addon_probes == 'true')",
     "needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'"
+    " && needs.changes.outputs.no_python_surface != 'true'"
     " && needs.changes.outputs.addon_probes != 'true'",
 )

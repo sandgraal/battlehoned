@@ -1,0 +1,53 @@
+{
+  "type": "report",
+  "kind": "filemap gaps",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "1e89821d1867822d",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "install_root": "<install>",
+    "flavor_folders": [
+      "_forever_"
+    ],
+    "groups": [],
+    "files": 0,
+    "bytes": 0,
+    "catch_all": [],
+    "catch_all_files": 0,
+    "catch_all_bytes": 0,
+    "not_entered": [
+      {
+        "base": "flavor",
+        "flavor_folder": "_forever_",
+        "path": "Interface/AddOns/Auctionator",
+        "entry_id": "addon"
+      },
+      {
+        "base": "flavor",
+        "flavor_folder": "_forever_",
+        "path": "Interface/AddOns/Baganator",
+        "entry_id": "addon"
+      },
+      {
+        "base": "flavor",
+        "flavor_folder": "_forever_",
+        "path": "Interface/AddOns/BanterBlocker",
+        "entry_id": "addon"
+      },
+      {
+        "base": "flavor",
+        "flavor_folder": "_forever_",
+        "path": "Interface/AddOns/Questie",
+        "entry_id": "addon"
+      }
+    ],
+    "links": [],
+    "errors": [],
+    "entries": 45,
+    "truncated": false
+  }
+}

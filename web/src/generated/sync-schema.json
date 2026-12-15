@@ -613,7 +613,19 @@
             "market history",
             "state plan",
             "snap list",
-            "doctor"
+            "doctor",
+            "char kept",
+            "char sim-export",
+            "char advise",
+            "live recap",
+            "mcp log",
+            "snap verify",
+            "profile list",
+            "filemap gaps",
+            "install show",
+            "log practice",
+            "talents list",
+            "looks list"
           ],
           "title": "Kind",
           "type": "string"
