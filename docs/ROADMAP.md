@@ -128,7 +128,7 @@ In order of what each one unlocks.
 | [x] | M27-22 | Commands page | M | merged #925 |
 | [x] | M27-23 | Read requests: the site asks, your PC answers | L | merged #927 |
 | [x] | M27-24, M27-25, M27-26 | Explorer and Gaps; look up items and spells; share strings | M + S + M | merged #931 |
-| [x] | M26-27 | Apply on my PC buttons go live with sign-in | XS | its session wiring merged with M27-30; the ticket is not ticked yet |
+| [ ] | M26-27 | Apply on my PC buttons go live with sign-in | XS | its session wiring merged with M27-30; the ticket is not ticked yet |
 | [x] | M27-30 | Signed-in players see their own data; recent recaps are polled every 20 s (the poll amendment of 2026-12-15 is still Proposed) | M | merged #925 |
 
 **Still planned, not on `main`:**
@@ -178,7 +178,7 @@ These are not ticketed. They come from ADR-0050's 90-day plan, `docs/handoffs/M2
 
 1. **Decided 2026-12-14 ("Do as recommended"):** the old `wowlab ui` tickets.
    - **Closed, not built:**
-     - M25-57: map art comes from game assets, which ADR-0050 drops;
+     - M25-57: map art comes from game assets, and the site never stores or serves game-extracted art;
      - M22-17: simc is dropped (a later amendment keeps simc on your PC and links the site to WoWSims);
      - M25-56 and M25-68: they belong to the frozen UI.
    - **Re-targeted to the site:**
