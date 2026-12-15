@@ -131,7 +131,7 @@ def _command(kind: str) -> str:
 
 def test_kinds_and_models_are_the_same_list() -> None:
     assert list(REPORT_MODELS) == list(REPORT_KINDS)
-    assert len(set(REPORT_KINDS)) == len(REPORT_KINDS) == 29
+    assert len(set(REPORT_KINDS)) == len(REPORT_KINDS) == 41
     for kind, where in REPORT_MODELS.items():
         model = report_model(kind)
         assert f"{model.__module__}:{model.__qualname__}" == where
@@ -140,7 +140,7 @@ def test_kinds_and_models_are_the_same_list() -> None:
 @pytest.mark.parametrize("kind", REPORT_KINDS)
 def test_each_kind_is_a_command_whose_help_names_its_model(kind: str) -> None:
     command = _leaves()[_command(kind)]
-    assert _help_model(command) == report_model(kind).__name__
+    assert _help_model(command).rsplit(".", 1)[-1] == report_model(kind).__name__
 
 
 @pytest.mark.parametrize("kind", REPORT_KINDS)
@@ -224,7 +224,14 @@ def test_schema_versions_are_short_digests_of_the_models() -> None:
 @pytest.mark.parametrize("kind", REPORT_KINDS)
 def test_each_committed_fixture_is_a_valid_report(kind: str, player: Player) -> None:
     assert validate(kind, fixture(kind)).body == fixture(kind)
-    item = make_report_item(kind, ME, fixture(kind), install_root=player.root, synced_at=WHEN)
+    # `char kept` keeps only the characters named as opted in.
+    opted_in = {
+        (r["flavor"], r["account"], f"{r['realm_folder']}/{r['label']}")
+        for r in fixture(kind).get("kept", [])
+    }
+    item = make_report_item(
+        kind, ME, fixture(kind), install_root=player.root, synced_at=WHEN, opted_in=opted_in
+    )
     assert item.body == fixture(kind)  # nothing left to replace
     dumped = item.model_dump(mode="json")
     assert ReportItem.model_validate(dumped) == item
@@ -761,3 +768,30 @@ def test_char_twink_config_file_is_no_path(player: Player) -> None:
         validate("char twink", body)
     item = make_report_item("char twink", ME, body, install_root=player.root)
     assert item.body["twink"]["config_file"] == "<path>"
+
+
+def test_char_show_of_a_real_record_with_crafted_gear_syncs_without_its_guid(
+    player: Player,
+) -> None:
+    """M26-24: the real `macos-71139` record's gear links carry a crafter
+    GUID; redaction makes it `<GUID>` and the report is still a `char show`."""
+    import shutil
+
+    from typer.testing import CliRunner
+
+    fixtures = Path(__file__).resolve().parent / "fixtures"
+    shutil.copy2(fixtures / "macos-70888" / ".build.info", _mkroot(player) / ".build.info")
+    shutil.copytree(fixtures / "macos-71139" / "forever", player.root / "_forever_")
+    done = CliRunner().invoke(
+        cli.app, ["char", "show", "--root", str(player.root), "--flavor", "_forever_", "--json"]
+    )
+    assert done.exit_code == 0, done.output
+    assert "Player-9999" in done.stdout  # the record does hold crafted gear
+    item = make_report_item("char show", ME, json.loads(done.stdout), install_root=player.root)
+    text = item.model_dump_json()
+    assert "Player-" not in text and "<GUID>" in text
+
+
+def _mkroot(player: Player) -> Path:
+    player.root.mkdir(parents=True)
+    return player.root

@@ -811,6 +811,9 @@ def run_install(inst: install.Install, sweep: Sweep) -> None:
     # M25-46: a loadout string (the macos-70058 capture's) read as data; no
     # --tree, so no table and nothing of the install.
     sweep.cli("talents", "decode", "--json", "--", _LOADOUT_STRING)
+    # M27-03: the saved plans and looks, from wowlab's data folder; no table.
+    sweep.cli("talents", "list", "--json")
+    sweep.cli("looks", "list", "--json")
     sweep.cli("filemap", "gaps", "--json")
     sweep.cli("tree", "--install", "--json")
     sweep.hide_rows(_report(sweep.cli("char", "list", "--json")), "characters", "label")
@@ -1641,6 +1644,8 @@ GROUP_LEAVES = {
         "share show",
         "share diff",
         "talents decode",
+        "talents list",
+        "looks list",
         "filemap gaps",
         "tree",
         "char list",

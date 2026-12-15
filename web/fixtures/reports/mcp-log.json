@@ -1,0 +1,32 @@
+{
+  "type": "report",
+  "kind": "mcp log",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "dbc0dce23465787f",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "path": "<path>",
+    "calls": [
+      {
+        "time": "2026-12-14T11:00:00+00:00",
+        "tool": "install_show",
+        "arguments": {},
+        "returned_bytes": 1200,
+        "outcome": "ok"
+      },
+      {
+        "time": "2026-12-14T11:01:00+00:00",
+        "tool": "write_proposal",
+        "arguments": {},
+        "returned_bytes": 300,
+        "outcome": "error"
+      }
+    ],
+    "total": 2,
+    "unreadable_lines": 0
+  }
+}

@@ -1,0 +1,384 @@
+{
+  "type": "report",
+  "kind": "live recap",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "43a4f38741a2bc0f",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "flavor_folder": "_forever_",
+    "account": "<ACCOUNT>",
+    "character": "1/Sandgraal-Rizzen",
+    "chosen_by": "--character",
+    "characters": 1,
+    "logs": 1,
+    "match": null,
+    "match_words": "The combat logs show no match.",
+    "session": {
+      "saved_at_ns": 1797302777623785745,
+      "since_ns": 1797301958487837207,
+      "since_snapshot": "20261215T024614.613660Z-9313ea94",
+      "not_compared": null,
+      "level_before": 13,
+      "level_after": 30,
+      "gear_changes": [
+        {
+          "slot": 1,
+          "slot_name": "Head",
+          "before": null,
+          "after": {
+            "name": "Durable Hat of Shadow Wrath",
+            "item_id": 10289,
+            "item_level": 32,
+            "link": "|cnIQ2:|Hitem:10289::::::::30:1490::1:1:12761::::::|h[Durable Hat of Shadow Wrath]|h|r"
+          },
+          "differs": []
+        },
+        {
+          "slot": 2,
+          "slot_name": "Neck",
+          "before": null,
+          "after": {
+            "name": "Basalt Necklace of the Knight",
+            "item_id": 12028,
+            "item_level": 32,
+            "link": "|cnIQ2:|Hitem:12028::::::::30:1490:::1:12755::::::|h[Basalt Necklace of the Knight]|h|r"
+          },
+          "differs": []
+        },
+        {
+          "slot": 3,
+          "slot_name": "Shoulder",
+          "before": null,
+          "after": {
+            "name": "Sage's Mantle of Shadow Wrath",
+            "item_id": 6617,
+            "item_level": 30,
+            "link": "|cnIQ2:|Hitem:6617::::::::30:1490:::1:12761::::::|h[Sage's Mantle of Shadow Wrath]|h|r"
+          },
+          "differs": []
+        },
+        {
+          "slot": 4,
+          "slot_name": "Shirt",
+          "before": {
+            "name": "Brown Linen Shirt",
+            "item_id": 4344,
+            "item_level": 7,
+            "link": "|cnIQ1:|Hitem:4344::::::::13:1490:::::::::|h[Brown Linen Shirt]|h|r"
+          },
+          "after": {
+            "name": "Brown Linen Shirt",
+            "item_id": 4344,
+            "item_level": 7,
+            "link": "|cnIQ1:|Hitem:4344::::::::30:1490::::::::<GUID>:|h[Brown Linen Shirt]|h|r"
+          },
+          "differs": [
+            "crafter field"
+          ]
+        },
+        {
+          "slot": 5,
+          "slot_name": "Chest",
+          "before": {
+            "name": "Barbaric Linen Vest",
+            "item_id": 2578,
+            "item_level": 14,
+            "link": "|cnIQ2:|Hitem:2578::::::::13:1490:::::::::|h[Barbaric Linen Vest]|h|r"
+          },
+          "after": {
+            "name": "Watcher's Robes of Magic",
+            "item_id": 14184,
+            "item_level": 30,
+            "link": "|cnIQ2:|Hitem:14184:8484:::::::30:1490:::1:12734::::::|h[Watcher's Robes of Magic]|h|r"
+          },
+          "differs": [
+            "item id"
+          ]
+        },
+        {
+          "slot": 6,
+          "slot_name": "Waist",
+          "before": {
+            "name": "Aboriginal Sash of the Sorcerer",
+            "item_id": 14113,
+            "item_level": 15,
+            "link": "|cnIQ2:|Hitem:14113::::::::13:1490:::1:12745::::::|h[Aboriginal Sash of the Sorcerer]|h|r"
+          },
+          "after": {
+            "name": "Ghamoo-ra's Bind",
+            "item_id": 6908,
+            "item_level": 27,
+            "link": "|cnIQ3:|Hitem:6908::::::::30:1490::1::1:28:5237:::::|h[Ghamoo-ra's Bind]|h|r"
+          },
+          "differs": [
+            "item id"
+          ]
+        },
+        {
+          "slot": 7,
+          "slot_name": "Legs",
+          "before": {
+            "name": "Handstitched Linen Britches",
+            "item_id": 4309,
+            "item_level": 14,
+            "link": "|cnIQ2:|Hitem:4309::::::::13:1490:::::::::|h[Handstitched Linen Britches]|h|r"
+          },
+          "after": {
+            "name": "Filigreed Shadow Leggings",
+            "item_id": 253943,
+            "item_level": 25,
+            "link": "|cnIQ3:|Hitem:253943::::::::30:1490::::::::<GUID>:|h[Filigreed Shadow Leggings]|h|r"
+          },
+          "differs": [
+            "item id"
+          ]
+        },
+        {
+          "slot": 8,
+          "slot_name": "Feet",
+          "before": {
+            "name": "Willow Boots of the Owl",
+            "item_id": 6537,
+            "item_level": 15,
+            "link": "|cnIQ2:|Hitem:6537::::::::13:1490::1:1:12720:1:28:5256:::::|h[Willow Boots of the Owl]|h|r"
+          },
+          "after": {
+            "name": "Spidersilk Boots",
+            "item_id": 4320,
+            "item_level": 25,
+            "link": "|cnIQ3:|Hitem:4320::::::::30:1490::::::::<GUID>:|h[Spidersilk Boots]|h|r"
+          },
+          "differs": [
+            "item id"
+          ]
+        },
+        {
+          "slot": 9,
+          "slot_name": "Wrist",
+          "before": {
+            "name": "Willow Bracers of the Owl",
+            "item_id": 6543,
+            "item_level": 15,
+            "link": "|cnIQ2:|Hitem:6543::::::::13:1490::1:1:12720:1:28:5256:::::|h[Willow Bracers of the Owl]|h|r"
+          },
+          "after": {
+            "name": "Tabitha's Cuffs",
+            "item_id": 251486,
+            "item_level": 24,
+            "link": "|cnIQ2:|Hitem:251486:254:::::::30:1490::11:::::::|h[Tabitha's Cuffs]|h|r"
+          },
+          "differs": [
+            "item id"
+          ]
+        },
+        {
+          "slot": 10,
+          "slot_name": "Hands",
+          "before": {
+            "name": "Willow Gloves of the Sorcerer",
+            "item_id": 6541,
+            "item_level": 16,
+            "link": "|cnIQ2:|Hitem:6541::::::::13:1490:::1:12745::::::|h[Willow Gloves of the Sorcerer]|h|r"
+          },
+          "after": {
+            "name": "Hands of Darkness",
+            "item_id": 7047,
+            "item_level": 29,
+            "link": "|cnIQ2:|Hitem:7047:8484:::::::30:1490::::::::<GUID>:|h[Hands of Darkness]|h|r"
+          },
+          "differs": [
+            "item id"
+          ]
+        },
+        {
+          "slot": 11,
+          "slot_name": "Finger 1",
+          "before": null,
+          "after": {
+            "name": "Tundra Ring of the Physician",
+            "item_id": 12009,
+            "item_level": 33,
+            "link": "|cnIQ2:|Hitem:12009::::::::30:1490:::1:12748::::::|h[Tundra Ring of the Physician]|h|r"
+          },
+          "differs": []
+        },
+        {
+          "slot": 12,
+          "slot_name": "Finger 2",
+          "before": null,
+          "after": {
+            "name": "Seal of Sylvanas",
+            "item_id": 6414,
+            "item_level": 29,
+            "link": "|cnIQ3:|Hitem:6414::::::::30:1490::11:::::::|h[Seal of Sylvanas]|h|r"
+          },
+          "differs": []
+        },
+        {
+          "slot": 13,
+          "slot_name": "Trinket 1",
+          "before": null,
+          "after": {
+            "name": "Transformative Cocoon",
+            "item_id": 276895,
+            "item_level": 30,
+            "link": "|cnIQ2:|Hitem:276895::::::::30:1490::11:::::::|h[Transformative Cocoon]|h|r"
+          },
+          "differs": []
+        },
+        {
+          "slot": 14,
+          "slot_name": "Trinket 2",
+          "before": null,
+          "after": {
+            "name": "Rune of Perfection",
+            "item_id": 21566,
+            "item_level": 25,
+            "link": "|cnIQ3:|Hitem:21566::::::::30:1490::14:::::::|h[Rune of Perfection]|h|r"
+          },
+          "differs": []
+        },
+        {
+          "slot": 15,
+          "slot_name": "Back",
+          "before": {
+            "name": "Reinforced Linen Cape",
+            "item_id": 2580,
+            "item_level": 12,
+            "link": "|cnIQ2:|Hitem:2580::::::::13:1490:::::::::|h[Reinforced Linen Cape]|h|r"
+          },
+          "after": {
+            "name": "Sage's Cloak of Shadow Wrath",
+            "item_id": 6614,
+            "item_level": 28,
+            "link": "|cnIQ2:|Hitem:6614::::::::30:1490:::1:12761::::::|h[Sage's Cloak of Shadow Wrath]|h|r"
+          },
+          "differs": [
+            "item id"
+          ]
+        },
+        {
+          "slot": 16,
+          "slot_name": "Main Hand",
+          "before": {
+            "name": "Curved Dagger of Magic",
+            "item_id": 2632,
+            "item_level": 14,
+            "link": "|cnIQ2:|Hitem:2632::::::::13:1490::1:1:12917:1:28:5256:::::|h[Curved Dagger of Magic]|h|r"
+          },
+          "after": {
+            "name": "Staff of Soran'ruk",
+            "item_id": 15109,
+            "item_level": 25,
+            "link": "|cnIQ3:|Hitem:15109::::::::30:1490::11:::::::|h[Staff of Soran'ruk]|h|r"
+          },
+          "differs": [
+            "item id"
+          ]
+        },
+        {
+          "slot": 17,
+          "slot_name": "Off Hand",
+          "before": {
+            "name": "Native Branch of the Owl",
+            "item_id": 15970,
+            "item_level": 15,
+            "link": "|cnIQ2:|Hitem:15970::::::::13:1490:::1:12720::::::|h[Native Branch of the Owl]|h|r"
+          },
+          "after": null,
+          "differs": []
+        },
+        {
+          "slot": 18,
+          "slot_name": "Ranged",
+          "before": {
+            "name": "Lesser Magic Wand",
+            "item_id": 11287,
+            "item_level": 15,
+            "link": "|cnIQ2:|Hitem:11287::::::::13:1490:::::::::|h[Lesser Magic Wand]|h|r"
+          },
+          "after": {
+            "name": "Gravestone Scepter",
+            "item_id": 7001,
+            "item_level": 29,
+            "link": "|cnIQ3:|Hitem:7001::::::::30:1490::11:::::::|h[Gravestone Scepter]|h|r"
+          },
+          "differs": [
+            "item id"
+          ]
+        }
+      ],
+      "gear_not_compared": null,
+      "currency_changes": [
+        {
+          "id": 1792,
+          "name": null,
+          "before": null,
+          "after": 7693
+        },
+        {
+          "id": 3402,
+          "name": null,
+          "before": null,
+          "after": 35
+        }
+      ],
+      "currencies_not_compared": null,
+      "new_items": [],
+      "items_note": "Syndicator's saved file is not in this game account",
+      "matches": [],
+      "opponents": [],
+      "world_note": null
+    },
+    "session_words": null,
+    "lines": [
+      "The combat logs show no match.",
+      "",
+      "Your last save (2026-12-14 20:46:17 -0600), against the save before it that your backups hold (2026-12-14 20:32:38 -0600, backup 20261215T024614.613660Z-9313ea94):",
+      "  Level 13 to 30.",
+      "  gear: slot 1 Head: empty to Durable Hat of Shadow Wrath (item level 32)",
+      "  gear: slot 2 Neck: empty to Basalt Necklace of the Knight (item level 32)",
+      "  gear: slot 3 Shoulder: empty to Sage's Mantle of Shadow Wrath (item level 30)",
+      "  gear: slot 4 Shirt: Brown Linen Shirt (item level 7), same item id, a different instance (crafter field); before: Brown Linen Shirt (item level 7)",
+      "  gear: slot 5 Chest: Barbaric Linen Vest (item level 14) to Watcher's Robes of Magic (item level 30)",
+      "  gear: slot 6 Waist: Aboriginal Sash of the Sorcerer (item level 15) to Ghamoo-ra's Bind (item level 27)",
+      "  gear: slot 7 Legs: Handstitched Linen Britches (item level 14) to Filigreed Shadow Leggings (item level 25)",
+      "  gear: slot 8 Feet: Willow Boots of the Owl (item level 15) to Spidersilk Boots (item level 25)",
+      "  gear: slot 9 Wrist: Willow Bracers of the Owl (item level 15) to Tabitha's Cuffs (item level 24)",
+      "  gear: slot 10 Hands: Willow Gloves of the Sorcerer (item level 16) to Hands of Darkness (item level 29)",
+      "  gear: slot 11 Finger 1: empty to Tundra Ring of the Physician (item level 33)",
+      "  gear: slot 12 Finger 2: empty to Seal of Sylvanas (item level 29)",
+      "  gear: slot 13 Trinket 1: empty to Transformative Cocoon (item level 30)",
+      "  gear: slot 14 Trinket 2: empty to Rune of Perfection (item level 25)",
+      "  gear: slot 15 Back: Reinforced Linen Cape (item level 12) to Sage's Cloak of Shadow Wrath (item level 28)",
+      "  gear: slot 16 Main Hand: Curved Dagger of Magic (item level 14) to Staff of Soran'ruk (item level 25)",
+      "  gear: slot 17 Off Hand: Native Branch of the Owl (item level 15) to empty",
+      "  gear: slot 18 Ranged: Lesser Magic Wand (item level 15) to Gravestone Scepter (item level 29)",
+      "  currency 1792: none to 7693",
+      "  currency 3402: none to 35",
+      "  New items: Syndicator's saved file is not in this game account.",
+      "  No players met against you.",
+      "The game's map table for 1.60.1.71139 is not downloaded, so fights in a dungeon, raid or battleground whose zone line looks like the open world's may be counted: wowlab db2 fetch Map --flavor _forever_ downloads it from wago.tools, and the next read removes what it shows was in an instance."
+    ],
+    "notes": [
+      "Only this character: a match its own game id is in, its own save, and nothing from the crew book.",
+      "The game saves addon data, the crew book included, only at /reload or logout. The match recap reads the combat log, which the game writes as you play, a little at a time.",
+      "A match shows its fights only when the combat log was on during it. The lab-addon turns the combat log on in a battleground 15 s after the loading screen and says so in chat. Do not type /combatlog then: it switches the log off.",
+      "Gear, currency and level changes compare your last save with the save before it that your backups hold: take a backup after you play (wowlab snap create) to compare the next session with it.",
+      "New items count everything Syndicator lists for the character: bags, bank, mail, auctions and what you wear. An item moved from one to another is not new.",
+      "Not yet confirmed: how a battleground and its end show in the combat log, the arena's result line, the layout of Syndicator's saved file, whether an expired auction coming back by mail is counted twice, and whether a hunter's Feign Death is logged as a death."
+    ],
+    "map_table": "missing",
+    "map_version": "1.60.1.71139",
+    "map_words": "The game's map table for 1.60.1.71139 is not downloaded, so fights in a dungeon, raid or battleground whose zone line looks like the open world's may be counted: wowlab db2 fetch Map --flavor _forever_ downloads it from wago.tools, and the next read removes what it shows was in an instance.",
+    "world_set_aside": 0,
+    "world_set_aside_maps": [],
+    "crew_words": null,
+    "crew_book": "left_out",
+    "result_words": null
+  }
+}

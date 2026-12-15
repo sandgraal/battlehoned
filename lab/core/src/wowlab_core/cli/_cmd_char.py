@@ -1,13 +1,14 @@
 """`wowlab char show`, `list`, `gear`, `binds` and `macros` (M16-111),
 `history` (M17-02) and `twink` (M22-06)."""
 
+import contextlib
 import os
 import re
 import unicodedata
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from datetime import datetime
 from pathlib import Path
-from typing import Annotated, Literal, NamedTuple
+from typing import Annotated, BinaryIO, Literal, NamedTuple
 
 import typer
 from pydantic import Field
@@ -72,6 +73,7 @@ from wowlab_core.cli._common import (
     _BLOCKED_PLACE,
     _SAVED_AT,
     EXIT_ERROR,
+    EXIT_REFUSED,
     EXIT_USAGE,
     AccountOpt,
     CharacterOpt,
@@ -2878,23 +2880,55 @@ def _twink_config() -> twink.TwinkConfigSource:
         raise CliError(f"the twink settings cannot be used: {exc}") from exc
 
 
+class _NotCached(gamedata.GameDataError):
+    """`_NoFetch` was asked for a table: it is not cached."""
+
+
+class _NoFetch:
+    """A game-data source that has nothing (M26-26): `--cached-only` reads
+    through a `GameData` over it, so a table missing at the time of the read
+    is a refusal, never a download, whatever happened since the check."""
+
+    name = "cached tables only"
+
+    def fetch_builds(self, dest: BinaryIO) -> str:
+        raise _NotCached("the list of game builds is not cached")
+
+    def fetch_table(self, table: str, build: str, dest: BinaryIO) -> str:
+        raise _NotCached(f"the game table {table} of {build} is not cached")
+
+
+@contextlib.contextmanager
+def _open_cached_gamedata() -> Iterator[gamedata.GameData]:
+    with _open_gamedata() as real:  # only for the player's cache folder
+        yield gamedata.GameData(_NoFetch(), cache_dir=real.cache_dir)
+
+
 def _twink_tables(
-    version: str | None, lay: layout.Layout
+    version: str | None, lay: layout.Layout, *, cached_only: bool = False
 ) -> tuple[twink.TwinkTables, list[str], hotfix.OverlayReport]:
     """The game tables of the installed client's version, downloaded once
     for that version when they are not cached yet, with the game's hotfix
     cache laid over `Item` and `ItemSparse` when it is of that version's
-    build (M22-23), and what the cache did or why it was not read."""
+    build (M22-23), and what the cache did or why it was not read. With
+    `cached_only` (M26-26) nothing is downloaded: a table that is not cached
+    is named and the command is refused (exit 3)."""
     if version is None:
         raise CliError(
             "the twink panel needs the game tables of your game version, and wowlab cannot "
             "tell the version of this game folder"
         )
-    with _open_gamedata() as data:
+    with _open_cached_gamedata() if cached_only else _open_gamedata() as data:
         try:
             missing = gamedata.missing_tables(twink.TABLES, version, cache_dir=data.cache_dir)
         except ValueError as exc:
             raise CliError(str(exc), EXIT_USAGE) from exc
+        if missing and cached_only:
+            raise CliError(
+                f"the game tables of {version} are not cached ({', '.join(missing)}), and "
+                "--cached-only downloads nothing; run wowlab char twink once without it",
+                EXIT_REFUSED,
+            )
         if missing:
             _note(
                 "wowlab: downloading {} game tables for {} from wago.tools (once for this game "
@@ -2915,6 +2949,12 @@ def _twink_tables(
             )
         except twink.TwinkError as exc:
             raise CliError(str(exc)) from exc
+        except _NotCached as exc:  # a table went missing after the check
+            raise CliError(
+                f"{exc}, and --cached-only downloads nothing; run wowlab char twink once "
+                "without it",
+                EXIT_REFUSED,
+            ) from exc
         except (gamedata.GameDataError, OSError) as exc:
             raise CliError(f"the game tables could not be read: {exc}") from exc
     return tables, missing, overlay.report()
@@ -2927,7 +2967,7 @@ _ICON_DEADLINE_S = 60.0
 
 
 def _twink_icons(
-    version: str, panel: twink.TwinkPanel
+    version: str, panel: twink.TwinkPanel, *, cached_only: bool = False
 ) -> tuple[twink.TwinkPanel, list[str], str | None]:
     """`panel` with each worn and candidate item's icon (M22-10), from the
     item icon tables of `version`, downloaded once with the panel's own
@@ -2935,7 +2975,8 @@ def _twink_icons(
     there are no icons (None when they were read). The pictures are not
     what the panel is for: each missing table gets one attempt with a short
     deadline, a failure is said on stderr, and the panel is printed whole
-    without icons."""
+    without icons. With `cached_only` (M26-26) none is downloaded: the
+    panel has the icons the cached tables give, or none."""
     got: list[str] = []
     icons: dict[int, str] | None = None
     absent: str | None = None
@@ -2945,32 +2986,39 @@ def _twink_icons(
         for item in (s.worn, *s.candidates)
         if item is not None and item.item_id is not None
     ]
-    with (
-        _open_gamedata() as data,
-        data.single_attempt(connect=_ICON_CONNECT_S, deadline=_ICON_DEADLINE_S),
-    ):
+    if cached_only:
+        # Nothing is opened that could ask the source: read what is cached.
         try:
-            missing = gamedata.missing_tables(
-                pictures.ITEM_ICON_TABLES, version, cache_dir=data.cache_dir
-            )
-            if missing:
-                _note(
-                    "wowlab: downloading {} item icon tables for {} from wago.tools (once for "
-                    "this game version)",
-                    len(missing),
-                    version,
-                )
-            for name in missing:
-                data.table(name, version)
-                got.append(name)
-        except (ValueError, gamedata.GameDataError, OSError) as exc:
-            absent = f"the item icon tables could not be downloaded: {exc}"
-            _note("wowlab: {}; the panel has no item pictures this time", absent)
-            return panel, got, absent
-        try:
-            icons = pictures.item_icons(ids, version, cache_dir=data.cache_dir)
+            icons = pictures.item_icons(ids, version, cache_dir=gamedata.default_cache_dir())
         except (ValueError, gamedata.GameDataError, OSError) as exc:
             return panel, got, f"the item icon tables could not be read: {exc}"
+    else:
+        with (
+            _open_gamedata() as data,
+            data.single_attempt(connect=_ICON_CONNECT_S, deadline=_ICON_DEADLINE_S),
+        ):
+            try:
+                missing = gamedata.missing_tables(
+                    pictures.ITEM_ICON_TABLES, version, cache_dir=data.cache_dir
+                )
+                if missing:
+                    _note(
+                        "wowlab: downloading {} item icon tables for {} from wago.tools (once "
+                        "for this game version)",
+                        len(missing),
+                        version,
+                    )
+                for name in missing:
+                    data.table(name, version)
+                    got.append(name)
+            except (ValueError, gamedata.GameDataError, OSError) as exc:
+                absent = f"the item icon tables could not be downloaded: {exc}"
+                _note("wowlab: {}; the panel has no item pictures this time", absent)
+                return panel, got, absent
+            try:
+                icons = pictures.item_icons(ids, version, cache_dir=data.cache_dir)
+            except (ValueError, gamedata.GameDataError, OSError) as exc:
+                return panel, got, f"the item icon tables could not be read: {exc}"
     if icons is None:
         return panel, got, _icon_tables_words(version)
     if not icons:
@@ -3074,6 +3122,14 @@ def char_twink(
             help="How many candidates to list per slot.",
         ),
     ] = twink.TOP_DEFAULT,
+    cached_only: Annotated[
+        bool,
+        typer.Option(
+            "--cached-only",
+            help="Download nothing: use only the game tables already kept for this game "
+            "version, and say which are missing (exit 3). What wowlab sync runs.",
+        ),
+    ] = False,
     json_out: JsonOpt = False,
     notes_out: NotesOpt = False,
 ) -> None:
@@ -3109,7 +3165,7 @@ def char_twink(
             "the twink panel needs it"
         )
     source = _twink_config()
-    tables, downloaded, hotfixes = _twink_tables(chosen.version, lay)
+    tables, downloaded, hotfixes = _twink_tables(chosen.version, lay, cached_only=cached_only)
     try:
         panel = twink.build_panel(
             tables,
@@ -3136,7 +3192,9 @@ def char_twink(
     icon_tables: list[str] = []
     icons_absent: str | None = "wowlab cannot tell this game folder's version"
     if chosen.version is not None:  # _twink_tables refused a folder with none
-        panel, icon_tables, icons_absent = _twink_icons(chosen.version, panel)
+        panel, icon_tables, icons_absent = _twink_icons(
+            chosen.version, panel, cached_only=cached_only
+        )
     report = CharTwinkReport(
         character=f"{target.realm_folder}/{target.character_folder}",
         file=target.path,

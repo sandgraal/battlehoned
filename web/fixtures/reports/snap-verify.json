@@ -1,0 +1,23 @@
+{
+  "type": "report",
+  "kind": "snap verify",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "39b06f507425817e",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "objects_checked": 27,
+    "manifests_checked": 2,
+    "corrupt_objects": [],
+    "missing_objects": [],
+    "invalid_manifests": [],
+    "exposure": {
+      "checked": true,
+      "count": 0,
+      "entries": []
+    }
+  }
+}

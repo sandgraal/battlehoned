@@ -1582,13 +1582,14 @@ class CharDBV4(CharDBV3):
 # ─── schema 5 (M20-13) ───────────────────────────────────────────────────────
 
 # A link as the client gives it since schema 5: a crafter's GUID
-# (`Player-<realm id>-<hex>`) may stay in the item string.
+# (`Player-<realm id>-<hex>`) may stay in the item string. A report made for
+# the site (M26-24) has it redacted to `<GUID>`, the one `<` and `>` admitted.
 ItemLinkV5 = Annotated[
     str,
     StringConstraints(
         max_length=1024,
         pattern=(
-            r"^\|c[0-9A-Za-z:]{1,16}\|Hitem:[0-9A-Za-z:\-]*"
+            r"^\|c[0-9A-Za-z:]{1,16}\|Hitem:(?:[0-9A-Za-z:\-]|<GUID>)*"
             r"\|h\[[^\x00-\x1f\x7f-\x9f\]\p{Cf}\p{Zl}\p{Zp}]*\]\|h\|r$"
         ),
     ),
