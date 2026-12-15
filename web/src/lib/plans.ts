@@ -143,7 +143,7 @@ export function readPlan(v: unknown): Plan | null {
   if (kind === "profile") {
     return strings(body, ["profile"]) ? profilePlan((body as Record<"profile", string>).profile) : null;
   }
-  return GENERATED_PLAN_KINDS.includes(kind) ? ({ kind, body } as unknown as Plan) : null;
+  return (GENERATED_PLAN_KINDS as readonly string[]).includes(kind) ? ({ kind, body } as unknown as Plan) : null;
 }
 
 // ─── queueing ────────────────────────────────────────────────────────────────

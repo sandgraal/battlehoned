@@ -64,8 +64,8 @@ describe("names and icons", () => {
 });
 
 describe("plan kinds", () => {
-  it("has the three the database takes; another is not live", () => {
+  it("has the three the database takes; an unknown one is not live", () => {
     for (const kind of ["proposal", "addons", "profile"]) expect(isLivePlanKind(kind)).toBe(true);
-    expect(isLivePlanKind("note")).toBe(false);
+    expect(isLivePlanKind("sv_merge")).toBe(false);
   });
 });

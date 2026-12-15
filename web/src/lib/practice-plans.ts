@@ -18,15 +18,16 @@ export interface PracticeSaveBody {
   segment: number;
   /** The pause that ends a segment: the segment's number depends on it. */
   gap: number;
+  since: number | null;
+  until: number | null;
   label: string | null;
 }
 
 export interface PracticeGoalBody {
-  action: "set" | "remove";
-  metric: string;
+  metric: GeneratedPlanBodies["practice_goal"]["metric"];
   spell: string | null;
-  /** As wowlab keeps it: a share from 0 to 1; null to remove. */
-  target: number | null;
+  /** As typed to `practice-goal set` (a share as a percent); null to remove. */
+  target: string | null;
 }
 
 export type Asked<B> = { ok: true; body: B; words: string[] } | { ok: false; problem: string };
@@ -44,7 +45,7 @@ export function keepSegment(file: string | null, segment: number, gap: number | 
   const words = ["wowlab", "log", "practice-save", "--segment", String(segment), `--file=${file}`];
   if (gap !== 10) words.push("--gap", String(gap));
   if (name) words.push(`--label=${name}`);
-  return { ok: true, body: { file, segment, gap, label: name || null }, words };
+  return { ok: true, body: { file, segment, gap, since: null, until: null, label: name || null }, words };
 }
 
 export type MetricKind = "share" | "rate" | "seconds";
@@ -79,14 +80,10 @@ export function setGoal(metric: GoalMetric, target: string, spell: string): Aske
       metric.kind === "share" ? "a percent, such as 95" : metric.kind === "seconds" ? "seconds, such as 3" : "a number, such as 2.5";
     return { ok: false, problem: `The target is ${want}.` };
   }
-  let value = Number(raw);
-  if (metric.kind === "share") {
-    if (value > 100) return { ok: false, problem: "A percent is at most 100." };
-    value = Number((value / 100).toFixed(6));
-  }
+  if (metric.kind === "share" && Number(raw) > 100) return { ok: false, problem: "A percent is at most 100." };
   return {
     ok: true,
-    body: { action: "set", metric: metric.metric, spell: name || null, target: value },
+    body: { metric: metric.metric as PracticeGoalBody["metric"], spell: name || null, target: raw },
     words: ["wowlab", "log", "practice-goal", "set", metric.metric, raw, ...spellWords(name || null)],
   };
 }
@@ -97,7 +94,7 @@ export function removeGoal(metric: string, spell: string | null): Asked<Practice
   }
   return {
     ok: true,
-    body: { action: "remove", metric, spell, target: null },
+    body: { metric: metric as PracticeGoalBody["metric"], spell, target: null },
     words: ["wowlab", "log", "practice-goal", "remove", metric, ...spellWords(spell)],
   };
 }
