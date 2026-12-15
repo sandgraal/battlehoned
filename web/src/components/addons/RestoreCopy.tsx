@@ -6,7 +6,7 @@ import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
 import { usePlanSetup } from "@/components/PlanSetup";
 
 import { usePlanScopeSingle } from "./PlanScope";
-import { restoreCopyPlan } from "./actionPlans";
+import { planKey, restoreCopyPlan } from "./actionPlans";
 import styles from "./addons.module.css";
 
 /**
@@ -45,6 +45,7 @@ export function RestoreCopy() {
       ) : null}
       {plan ? (
         <ApplyOnMyPc
+          key={planKey(plan)}
           plan={plan}
           label="Restore on my PC"
           testId="apply-restore-copy"

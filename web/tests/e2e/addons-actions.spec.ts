@@ -82,3 +82,17 @@ test("a merge the plan would refuse names the problem and cannot be shown", asyn
   );
   await expect(page.getByTestId("merge-show")).toBeDisabled();
 });
+
+test("a realm folder with a space survives typing", async ({ page }) => {
+  await page.goto("/addons/merge");
+  await page.getByTestId("merge-character").pressSequentially("Area 52/Brakkazul");
+  await expect(page.getByTestId("merge-character")).toHaveValue("Area 52/Brakkazul");
+  await page.getByTestId("merge-file").fill("Details.lua");
+  await page.getByTestId("merge-sourceCharacter").pressSequentially("Area 52/Other");
+  await expect(page.getByTestId("merge-sourceCharacter")).toHaveValue("Area 52/Other");
+  await page.getByTestId("merge-show").click();
+  expect(JSON.parse(await page.getByTestId("merge-body").innerText())).toMatchObject({
+    character: "Area 52/Brakkazul",
+    source_character: "Area 52/Other",
+  });
+});

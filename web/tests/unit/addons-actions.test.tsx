@@ -6,6 +6,7 @@ import {
   loadOutOfDatePlan,
   mergePlan,
   mergeProblems,
+  planKey,
   pinPlan,
   planForCommand,
   removeOrphansPlan,
@@ -249,5 +250,18 @@ describe("more than one flavor on the page", () => {
       addons: ["Keep", "--flavor=y"],
       all: false,
     });
+  });
+});
+
+describe("typing and queueing (M27-19, review)", () => {
+  it("a realm folder with a space is kept as typed and trimmed when the plan is built", () => {
+    const input = { ...OK, character: "Area 52/Brakkazul ", sourceCharacter: " Area 52/Other" };
+    expect(mergePlan(input)?.body).toMatchObject({ character: "Area 52/Brakkazul", source_character: "Area 52/Other" });
+  });
+  it("a different plan is a different button key, so a Queued never carries over", () => {
+    const a = planKey({ kind: "snap_restore", body: { snapshot: "20261214T070233.343067Z-d08d8161", paths: null } });
+    const b = planKey({ kind: "snap_restore", body: { snapshot: "20261214T070246.534340Z-fbb39228", paths: null } });
+    expect(a).not.toBe(b);
+    expect(a).toBe(planKey({ kind: "snap_restore", body: { snapshot: "20261214T070233.343067Z-d08d8161", paths: null } }));
   });
 });

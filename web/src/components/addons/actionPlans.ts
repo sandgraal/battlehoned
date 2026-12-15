@@ -140,8 +140,21 @@ export function mergeKeys(text: string): string[] {
     .filter((l) => l.trim() !== "");
 }
 
+/** The input with the single-line fields trimmed: the form keeps what is typed (a realm folder may hold a space) and trims here. */
+export function trimmedInput(input: MergeInput): MergeInput {
+  return {
+    ...input,
+    character: input.character.trim(),
+    file: input.file.trim(),
+    sourceCharacter: input.sourceCharacter.trim(),
+    sourceSnapshot: input.sourceSnapshot.trim(),
+    base: input.base.trim(),
+  };
+}
+
 /** Why a merge cannot be queued as it stands: every problem, in words; empty when `mergePlan` builds one. */
-export function mergeProblems(input: MergeInput): string[] {
+export function mergeProblems(raw: MergeInput): string[] {
+  const input = trimmedInput(raw);
   const problems: string[] = [];
   const keys = mergeKeys(input.keys);
   if (!isCharacterSpec(input.character))
@@ -180,8 +193,9 @@ export function mergeProblems(input: MergeInput): string[] {
 }
 
 /** The `sv_merge` body, or null when `mergeProblems` names something. */
-export function mergePlan(input: MergeInput): Plan | null {
-  if (mergeProblems(input).length > 0) return null;
+export function mergePlan(raw: MergeInput): Plan | null {
+  if (mergeProblems(raw).length > 0) return null;
+  const input = trimmedInput(raw);
   const snapshot = input.source === "snapshot";
   return {
     kind: "sv_merge",
@@ -320,4 +334,12 @@ export function pinnedAddon(command: string): string | null {
     return null;
   const at = w.indexOf("--");
   return at >= 0 && w.length === at + 2 ? (w[at + 1] ?? null) : null;
+}
+
+/**
+ * A React key for a button that queues `plan`: a new plan is a new button, so
+ * a "Queued" it showed for the previous plan is never shown for this one.
+ */
+export function planKey(plan: Plan): string {
+  return `${plan.kind}:${JSON.stringify(plan.body)}`;
 }

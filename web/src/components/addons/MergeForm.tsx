@@ -9,6 +9,8 @@ import {
   mergeKeys,
   mergePlan,
   mergeProblems,
+  planKey,
+  trimmedInput,
   type MergeInput,
 } from "./actionPlans";
 import styles from "./addons.module.css";
@@ -85,7 +87,7 @@ export function MergeForm() {
         spellCheck={false}
         data-testid={`merge-${k}`}
         onChange={(e) => {
-          set(k, e.target.value.trim());
+          set(k, e.target.value);
         }}
       />
     </Field>
@@ -196,9 +198,10 @@ export function MergeForm() {
             {JSON.stringify(plan.body, null, 2)}
           </pre>
           <PlanAction
+            key={planKey(plan)}
             kind={plan.kind}
             body={plan.body}
-            words={mergeWords(i)}
+            words={mergeWords(trimmedInput(i))}
             label="Merge settings"
             setup={setup}
           />

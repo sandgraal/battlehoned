@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 
 import { PlanAction } from "@/components/ui/PlanAction";
+import { planKey } from "@/components/addons/actionPlans";
 import { usePlanSetup } from "@/components/PlanSetup";
 
 import {
@@ -74,6 +75,7 @@ export function TakeBackup() {
         </p>
       ) : (
         <PlanAction
+          key={planKey(plan)}
           kind="snap_create"
           body={plan.body}
           words={words}
@@ -307,6 +309,7 @@ export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
               ) : null}
               {plan ? (
                 <PlanAction
+                  key={planKey(plan)}
                   kind="snap_restore"
                   body={plan.body}
                   words={words}
