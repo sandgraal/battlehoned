@@ -1,4 +1,5 @@
 import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
+import { ScopedApply } from "./PlanScope";
 import { localCommand, type CommandAction } from "@/lib/addons";
 
 import {
@@ -63,7 +64,9 @@ export function CommandItem({
         powershell={action.powershell}
         powershellRefused={action.powershellRefused}
       />
-      {plan && !action.refused ? <ApplyOnMyPc plan={plan} /> : null}
+      {plan && !action.refused ? (
+        action.plan !== undefined ? <ApplyOnMyPc plan={plan} /> : <ScopedApply plan={plan} />
+      ) : null}
       {isProfileList(action.command) ? <RestoreCopy /> : null}
       {action.note ? (
         <span className={styles.actionNote}>{action.note}</span>

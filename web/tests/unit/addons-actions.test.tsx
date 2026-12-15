@@ -224,3 +224,30 @@ describe("the sv merge form", () => {
     ).toMatchObject({ replace: true, take: "theirs" });
   });
 });
+
+describe("more than one flavor on the page", () => {
+  it("draws no Apply for a plan read from a command, and keeps the command", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { PlanSetupProvider } = await import("@/components/PlanSetup");
+    const { PlanScope } = await import("@/components/addons/PlanScope");
+    const { CommandItem } = await import("@/components/addons/Commands");
+    const action: CommandAction = { label: "Update all", ...localCommand("addons", "update", "--all", "--flavor=_classic_") };
+    const html = (single: boolean) =>
+      renderToStaticMarkup(
+        <PlanSetupProvider setup={{ kind: "on" }}>
+          <PlanScope single={single}>
+            <CommandItem action={action} />
+          </PlanScope>
+        </PlanSetupProvider>,
+      );
+    expect(html(true)).toContain('data-testid="apply-on-pc"');
+    expect(html(false)).not.toContain("apply-on-pc");
+    expect(html(false)).toContain("addons update --all --flavor=_classic_");
+  });
+  it("a folder named like the flavor option stays in the plan", () => {
+    expect(planForCommand("uv run wowlab addons update --flavor=_x_ -- Keep --flavor=y")?.body).toEqual({
+      addons: ["Keep", "--flavor=y"],
+      all: false,
+    });
+  });
+});

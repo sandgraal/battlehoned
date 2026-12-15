@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
 import { usePlanSetup } from "@/components/PlanSetup";
 
+import { usePlanScopeSingle } from "./PlanScope";
 import { restoreCopyPlan } from "./actionPlans";
 import styles from "./addons.module.css";
 
@@ -15,8 +16,9 @@ import styles from "./addons.module.css";
  */
 export function RestoreCopy() {
   const setup = usePlanSetup();
+  const single = usePlanScopeSingle();
   const [name, setName] = useState("");
-  if (setup.kind !== "on") return null;
+  if (setup.kind !== "on" || !single) return null;
   const plan = restoreCopyPlan(name);
   return (
     <details className={styles.fold} data-testid="restore-copy">

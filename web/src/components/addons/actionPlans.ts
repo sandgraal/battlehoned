@@ -241,6 +241,13 @@ function wordsAfterPrefix(command: string): string[] | null {
   return words.slice(PREFIX.length);
 }
 
+/** The words after the command, without its `--flavor=` option; words after `--` are positional and all kept. */
+function argsOf(w: string[]): string[] {
+  const at = w.indexOf("--");
+  const head = (at < 0 ? w.slice(2) : w.slice(2, at)).filter((x) => !isFlavor(x));
+  return at < 0 ? head : [...head, ...w.slice(at)];
+}
+
 const isFlavor = (w: string | undefined) =>
   w !== undefined && w.startsWith("--flavor=");
 
@@ -255,12 +262,12 @@ export function planForCommand(command: string): Plan | null {
   if (!w) return null;
   const [a, b] = w;
   if (a === "addons" && b === "update") {
-    const rest = w.slice(2).filter((x) => !isFlavor(x));
+    const rest = argsOf(w);
     if (rest.length === 1 && rest[0] === "--all") return updateAllPlan();
     return rest[0] === "--" ? updatePlan(rest.slice(1)) : null;
   }
   if (a === "addons" && b === "pin") {
-    const rest = w.slice(2).filter((x) => !isFlavor(x));
+    const rest = argsOf(w);
     const off = rest[0] === "--off";
     const named = off ? rest.slice(1) : rest;
     return named.length === 2 && named[0] === "--"
@@ -268,13 +275,13 @@ export function planForCommand(command: string): Plan | null {
       : null;
   }
   if (a === "cvar" && b === "set") {
-    const rest = w.slice(2).filter((x) => !isFlavor(x));
+    const rest = argsOf(w);
     return rest.join(" ") === "-- checkAddonVersion 0"
       ? loadOutOfDatePlan()
       : null;
   }
   if (a === "sv" && b === "remove-orphans") {
-    const rest = w.slice(2).filter((x) => !isFlavor(x));
+    const rest = argsOf(w);
     if (rest.length === 0) return removeOrphansPlan(null);
     const only = rest[0] ?? "";
     return rest.length === 1 && only.startsWith("--addon=")
@@ -282,7 +289,7 @@ export function planForCommand(command: string): Plan | null {
       : null;
   }
   if (a === "profile" && b === "save") {
-    const rest = w.slice(2).filter((x) => !isFlavor(x));
+    const rest = argsOf(w);
     return rest.length === 3 &&
       rest[0] === "--preset=addons" &&
       rest[1] === "--"
@@ -300,7 +307,9 @@ export function isProfileList(command: string): boolean {
 
 /** The `--flavor=` word of a command, to give a sibling command the same game folder. */
 export function flavorOf(command: string): string | null {
-  const word = wordsAfterPrefix(command)?.find(isFlavor);
+  const w = wordsAfterPrefix(command);
+  const at = w?.indexOf("--") ?? -1;
+  const word = (at < 0 ? w : w?.slice(0, at))?.find(isFlavor);
   return word ? word.slice("--flavor=".length) : null;
 }
 
