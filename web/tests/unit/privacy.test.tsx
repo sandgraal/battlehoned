@@ -105,6 +105,15 @@ describe("public recap privacy", () => {
     expect(html).not.toContain("Tinkerspark");
   });
 
+  it("a match with no level reads 'level unknown', not the character's level now", () => {
+    // Constructed: a row of a match sent with its level marked unknown (M26-42).
+    const recap = publicRecapFromRow({ ...constructedRow(), level: null, bracket: null });
+    expect(recap.player.level).toBeNull();
+    const html = renderToStaticMarkup(<PublicRecapView recap={recap} />);
+    expect(html).toContain("level unknown");
+    expect(html).not.toMatch(/level 29|undefined|null/);
+  });
+
   it("an unknown or malformed id finds nothing", async () => {
     expect(await demoSource().getPublicRecap("no-such-match")).toBeNull();
     expect(await demoSource().getPublicRecap("../../etc/passwd")).toBeNull();
