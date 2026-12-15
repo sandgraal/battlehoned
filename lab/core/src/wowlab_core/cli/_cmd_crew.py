@@ -581,6 +581,10 @@ def _from_database(
     outcome: crewdb.SyncOutcome | None = None
     if opened.book.state != "not_turned_on" and opened.data is not None:
         outcome = crewdb.sync(target, opened.data, opened.book, reread=_rereader(opened))
+    else:
+        # The book off: no sync opens the database as a writer, so an
+        # older one is brought up to date here before it is read.
+        crewdb.upgrade(target.flavor_folder, target.account)
     opened.spy_sync = _crew_sync_spy(opened, target)
     return outcome, crewdb.read(
         target.flavor_folder,
@@ -2312,6 +2316,10 @@ def crew_sync(
     book, place = opened.book, opened.place
     target = _target(opened)
     if target is None or book.state == "not_turned_on" or opened.data is None:
+        if target is not None:
+            # An older database is still brought up to date, so a read's
+            # words to run crew sync hold with the book off too.
+            crewdb.upgrade(target.flavor_folder, target.account)
         words = _never_on(opened.places if place is None else [place])
         if json_out:
             _emit(
@@ -2838,6 +2846,9 @@ def crew_scan_log(
     synced: crewdb.SyncOutcome | None = None
     if opened.book.state != "not_turned_on" and opened.data is not None:
         synced = crewdb.sync(target, opened.data, opened.book, reread=_rereader(opened))
+    # The reads below open the database read-only (M25-65): an older one is
+    # brought up to date first, as the writes after them would.
+    crewdb.upgrade(target.flavor_folder, target.account)
     # M22-22: the open world is told from the instances by the game's map
     # table for this flavor's version, when it is cached; the encounters an
     # earlier read kept are checked against it once a log is found to read
@@ -3611,6 +3622,9 @@ def crew_forget(
     pin = _pin(expect, "forget")
     store = snapshot.SnapshotStore()
     edit = _Edit(_open_book(root, flavor, account), "forget")
+    # A writer brings an older database up to date (a copy kept first) before
+    # it reads it; readers open it read-only (M25-65).
+    crewdb.upgrade(edit.place.flavor_folder, edit.place.account)
     if edit.backup_error is not None:
         raise CliError(
             f"The game's backup of the crew book, {edit.backup_rel}, cannot be used: "
@@ -3844,6 +3858,7 @@ def _set(
     pin = _pin(expect, command)
     store = snapshot.SnapshotStore()
     edit = _Edit(_open_book(root, flavor, account), command)
+    crewdb.upgrade(edit.place.flavor_folder, edit.place.account)  # a writer upgrades (M25-65)
     readable = [p.key for p in edit.book.players]
     unread = [u.key for u in edit.book.unread]
     folder, acct = edit.place.flavor_folder, edit.place.account

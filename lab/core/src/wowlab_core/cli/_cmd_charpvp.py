@@ -2,10 +2,11 @@
 fights, for the Character page's Codex.
 
 It reads what wowlab's crew database already keeps (`crewdb`, under the
-user data directory). It never syncs the book; when the database is older
-than this version of wowlab, opening it brings it up to the current schema
-(a copy is kept first). It reads the battleground and arena results of the
-game account's
+user data directory), opened read-only (M25-65). It never syncs the book;
+a database that is older than this version of wowlab, or empty, is not
+read and the report asks for `wowlab crew sync`, which brings it up to
+date (a copy is kept first). It reads the battleground and arena results
+of the game account's
 crew book (the book is the game account's, and does not say which
 character played a match, so these are every character's), and this
 character's open-world encounters and battleground killing blows, which a
@@ -246,8 +247,9 @@ def char_pvp(
     open-world fights and battleground killing blows from the combat logs
     `crew scan-log` read, with its notable fights, newest first. Without
     --character, the character whose WowLab.lua was written last. It never
-    syncs the book; when the database is older than this version of wowlab,
-    opening it brings it up to the current schema (a copy is kept first).
+    syncs the book and opens the database read-only; when the database is
+    older than this version of wowlab, or empty, it says so and asks you to
+    run wowlab crew sync, which brings it up to date (a copy is kept first).
 
     \f
     JSON: CharPvpReport."""
@@ -270,7 +272,7 @@ def char_pvp(
             database = "none"
             database_words = (
                 "wowlab keeps no crew database for this game account yet; turn on the crew "
-                "book in the game, then run wowlab crew list"
+                "book in the game, then run wowlab crew sync"
             )
         else:
             found = crewdb.matches(chosen.folder, acct.folder)

@@ -159,7 +159,8 @@ def test_a_schema_10_database_gains_the_column_after_a_copy_constructed(make: An
     env = make(_owner_like())
     env.sync()
     _as_schema_10(env)
-    # The open migrates: the match synced before has no count.
+    # A writer's open migrates: the match synced before has no count.
+    env.upgrade()
     (m,) = env.matches()
     assert (m.at, m.map_id, m.team, m.foes, m.rows_unkeyed) == (T2, MAP_ID, [], [], None)
     copy = env.db().with_name(env.db().name + ".before-schema-10")
@@ -181,6 +182,7 @@ def test_a_later_sync_fills_a_match_synced_before_and_never_changes_a_count_cons
     env = make(_owner_like())
     env.sync()
     _as_schema_10(env)
+    env.upgrade()
     assert [m.rows_unkeyed for m in env.matches()] == [None]
     # The game wrote the book again (a later session): the same match, read
     # again, fills the count; no match is added twice.

@@ -3067,7 +3067,7 @@
       "command": "char pvp",
       "usage": "wowlab char pvp [OPTIONS]",
       "help": [
-        "One character's PvP record from wowlab's crew database: the game account's battleground and arena results, and this character's open-world fights and battleground killing blows from the combat logs `crew scan-log` read, with its notable fights, newest first. Without --character, the character whose WowLab.lua was written last. It never syncs the book; when the database is older than this version of wowlab, opening it brings it up to the current schema (a copy is kept first)."
+        "One character's PvP record from wowlab's crew database: the game account's battleground and arena results, and this character's open-world fights and battleground killing blows from the combat logs `crew scan-log` read, with its notable fights, newest first. Without --character, the character whose WowLab.lua was written last. It never syncs the book and opens the database read-only; when the database is older than this version of wowlab, or empty, it says so and asks you to run wowlab crew sync, which brings it up to date (a copy is kept first)."
       ],
       "arguments": [],
       "options": [

@@ -606,7 +606,8 @@ def test_a_schema_7_database_gains_the_spy_tables_after_a_copy_constructed(
         conn.execute("END")
     finally:
         conn.close()
-    assert len(env.rows()) == 1  # the open migrates
+    env.upgrade()  # a writer's open migrates
+    assert len(env.rows()) == 1
     copy = env.db().with_name(env.db().name + ".before-schema-7")
     assert copy.exists()
     assert _db_rows(env, "PRAGMA user_version") == [(crewdb.SCHEMA,)]

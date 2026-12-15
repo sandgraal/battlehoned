@@ -121,6 +121,13 @@ class Env:
     def db(self) -> Path:
         return crewdb.database_path(FLAVOR, ACCOUNT)
 
+    def upgrade(self) -> None:
+        """Open the database as a writer does, which brings an older schema
+        up to date (a copy kept first); a read refuses one (M25-65)."""
+        conn = crewdb._open(self.db(), create=False)
+        assert conn is not None
+        conn.close()
+
     def db_sha(self) -> str:
         return hashlib.sha256(self.db().read_bytes()).hexdigest()
 
@@ -369,6 +376,7 @@ def test_a_copy_is_kept_before_a_schema_change_constructed(
     monkeypatch.setattr(crewdb, "SCHEMA", 12)
     monkeypatch.setitem(crewdb._MIGRATIONS, (11, 1), "CREATE TABLE later (x INTEGER) STRICT")
     monkeypatch.setitem(crewdb._SQL_SET_VERSION, 12, "PRAGMA user_version = 12")
+    env.upgrade()  # a writer's open migrates
     assert len(env.rows()) == 3
     copy = env.db().with_name(env.db().name + ".before-schema-11")
     conn = sqlite3.connect(copy)

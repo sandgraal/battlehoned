@@ -791,7 +791,8 @@ def test_a_schema_1_database_is_migrated_and_its_own_marks_survive_constructed(
     env = make(_three())
     _desk_marks(env)
     _as_schema_1(env)
-    rows = env.rows()  # the first open migrates
+    env.upgrade()  # a writer's open migrates
+    rows = env.rows()
     assert (rows[KEY_B].rating, rows[KEY_B].note) == ("bad", NOTE_B)
     pre = env.db().with_name(env.db().name + ".before-schema-1")
     assert pre.exists()
@@ -817,7 +818,7 @@ def test_a_forget_reaches_a_schema_1_database_and_its_copy_constructed(make: Any
     env = make(_three())
     _desk_marks(env)
     _as_schema_1(env)
-    env.rows()  # migrates, keeping the schema 1 copy beside it
+    env.upgrade()  # migrates, keeping the schema 1 copy beside it
     assert len(crewdb.copies(FLAVOR, ACCOUNT)) >= 2
     done = env.run("crew", "forget", KEY_B, input="y\n")
     assert done.exit_code == 0, done.output
