@@ -728,6 +728,55 @@ def test_without_a_log_naming_the_character_nothing_of_it_is_sent_constructed(
     assert any("realm is not known" in s for s in report["skipped"])
 
 
+def _sibling_with_realm(root: Path, folder: str, realm: str | None) -> None:
+    """Constructed: the capture's record copied under `folder` in the same
+    realm folder, its realm line set (None leaves the capture's: no realm)."""
+    account = root / FOREVER / "WTF" / "Account" / "LABACCOUNTA" / "1"
+    other = account / folder
+    shutil.copytree(account / "Sandgraal-Rizzen", other)
+    if realm is None:
+        return
+    lua = other / "SavedVariables" / "WowLab.lua"
+    text = lua.read_text(encoding="utf-8")
+    lines = text.splitlines(keepends=True)
+    at = next(i for i, ln in enumerate(lines) if ln.lstrip().startswith('["realm_absent"]'))
+    lines[at : at + 1] = [f'["realm"] = "{realm}",\n', '["realm_from"] = "realm_name",\n']
+    lua.write_text("".join(lines), encoding="utf-8")
+
+
+def test_a_record_with_no_realm_takes_its_siblings_constructed(site: Site, root: Path) -> None:
+    """M26-38: no realm in the record, no log: the realm every sibling record
+    under the same realm folder agrees on is taken, and the output says from
+    where."""
+    shutil.rmtree(root / FOREVER / "Logs")
+    _sibling_with_realm(root, "Sandgraal-Other", "Roleplay PvP")
+    _sibling_with_realm(root, "Sandgraal-Third", "Roleplay PvP")
+    opt_in("--on", "gear_talents")
+    report = json.loads(run("--dry-run", "--json").stdout)
+    (packet,) = report["packets"]
+    assert {i["character"]["realm"] for i in packet["items"]} == {"Roleplay PvP"}
+    assert any("realm taken from 1/Sandgraal-Other" in n for n in report["skipped"])
+
+
+def test_siblings_that_disagree_give_no_realm_constructed(site: Site, root: Path) -> None:
+    shutil.rmtree(root / FOREVER / "Logs")
+    _sibling_with_realm(root, "Sandgraal-Other", "Roleplay PvP")
+    _sibling_with_realm(root, "Sandgraal-Third", "Normal")
+    opt_in("--on", "gear_talents")
+    report = json.loads(run("--dry-run", "--json").stdout)
+    assert report["packets"] is None
+    assert any("name different realms" in s for s in report["skipped"] + report["notes"])
+
+
+def test_siblings_with_no_realm_either_give_none_constructed(site: Site, root: Path) -> None:
+    shutil.rmtree(root / FOREVER / "Logs")
+    _sibling_with_realm(root, "Sandgraal-Other", None)
+    opt_in("--on", "gear_talents")
+    report = json.loads(run("--dry-run", "--json").stdout)
+    assert report["packets"] is None
+    assert any("realm is not known" in s for s in report["skipped"] + report["notes"])
+
+
 def test_the_matches_are_recaps_own_constructed(site: Site) -> None:
     """No stand-in: `wowlab sync` reads the capture's logs through `wowlab
     recap`; a match it sends is one recap shows with a summary."""

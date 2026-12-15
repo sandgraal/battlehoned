@@ -54,7 +54,7 @@ import subprocess
 import sys
 import tempfile
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -98,6 +98,7 @@ from wowlab_core.cli._common import (
     FlavorOpt,
     JsonOpt,
     RootOpt,
+    _chosen_lab_file,
     _client_running,
     _confirm,
     _discover,
@@ -924,6 +925,47 @@ def _sync_identity_realm(record: labaddon.CharDB) -> str | None:
     return ident.realm if isinstance(ident.realm, str) and ident.realm else None
 
 
+def _sibling_realm(
+    lay: layout.Layout,
+    files: Sequence[layout.SavedVariablesFile],
+    target: layout.SavedVariablesFile,
+) -> tuple[str | None, str | None]:
+    """The realm of a character whose own record holds none (M26-38): the
+    realm the other lab-addon records under the same realm folder of the same
+    account hold, when they all agree. All characters under one realm folder
+    are on one realm (`docs/GLOSSARY.md`, Second name (Forever)). Returns
+    (realm, where it was taken from) or (None, why not); (None, None) when no
+    sibling has one. Nothing else is guessed from (L6). The region is not in a
+    record: it comes from the flavor's Config.wtf as for every character."""
+    siblings: dict[str, list[layout.SavedVariablesFile]] = {}
+    for f in files:
+        if (
+            f.scope == "character"
+            and f.realm_folder == target.realm_folder
+            and f.character_folder is not None
+            and f.character_folder != target.character_folder
+        ):
+            siblings.setdefault(f.character_folder, []).append(f)
+    found: dict[str, str] = {}  # sibling folder -> its realm
+    for folder in sorted(siblings):
+        try:
+            held = _listed(labaddon.read_char, lay, _chosen_lab_file(siblings[folder]).path)
+        except (WowlabError, OSError):
+            continue
+        realm = _sync_identity_realm(held)
+        if realm is not None:
+            found[folder] = realm
+    if not found:
+        return None, None
+    if len(set(found.values())) > 1:
+        return None, (
+            f"the records under realm folder {target.realm_folder} name different realms, "
+            "so none was taken"
+        )
+    first = next(iter(found))
+    return found[first], f"{target.realm_folder}/{first}"
+
+
 # The report kinds a sync runs: a sync makes no request but the site's.
 # `addons updates` asks GitHub (ADR-0043: only the player's own run asks), so
 # it is not run; the player's last run is sent (`_kept_updates`). `char twink`
@@ -1208,6 +1250,26 @@ def _sync_items(
             region=where,
             book_region=held.region if held is not None else None,
         )
+        realm_note: str | None = None
+        if isinstance(made, str) and "realm is not known" in made:
+            # M26-38: an older record holds no realm; take it from the
+            # siblings under the same realm folder when they agree.
+            sib, source = _sibling_realm(lay, files, target)
+            if sib is not None:
+                retry = syncpacket.character_ref(
+                    name=own_name,
+                    realm=sib,
+                    unit_name=_own_unit_name(lay, _identity_guid(record), second),
+                    second_names=second,
+                    region=where,
+                    book_region=held.region if held is not None else None,
+                )
+                if not isinstance(retry, str):
+                    made, realm_note = retry, f"{row.character}: realm taken from {source}"
+            elif source is not None:
+                made = f"{made} ({source})"
+        if realm_note is not None:
+            notes.append(realm_note)
         if isinstance(made, str):
             if scopes & {"gear_talents", "binds_macros"}:
                 notes.append(f"{row.character}: its snapshot was not sent: {made}")
