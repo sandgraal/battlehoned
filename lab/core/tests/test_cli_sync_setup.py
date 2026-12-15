@@ -237,3 +237,44 @@ def test_setup_keeps_a_pause_made_while_the_opt_in_question_waits_constructed(
     assert sync.read_state().paused is True
     assert ingests(site) == [] and report_calls(site) == []
     assert "full text of your macros" in " ".join(done.output.split())
+
+
+def test_setup_with_no_character_opted_in_asks_about_no_tables_constructed(
+    site: Site, fake_data: FakeData
+) -> None:
+    configure()
+    done = run("setup", CODE, stdin="n\n")
+    assert done.exit_code == 0, done.output
+    assert "Download it now?" not in done.output
+    assert "No character is opted into sync" in done.output
+    assert fake_data.asked == []
+
+
+def test_setup_counts_only_the_characters_it_opted_in_constructed(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    configure()
+    asked = _cmd_sync._setup_ask
+
+    def decide_then_ask(question: str, *, default: bool) -> bool:
+        if question.startswith("Send these characters"):
+            (c,) = [c for c in _cmd_sync._setup_characters(None, None, None) if c.has_record]
+            sync.save_state(
+                sync.read_state().with_scopes(
+                    sync.CharacterScopes(
+                        flavor=c.flavor,
+                        account=c.account,
+                        character=c.key,
+                        scopes=["matches"],
+                        set_at="2026-12-15T00:00:00+00:00",
+                    )
+                )
+            )
+        return asked(question, default=default)
+
+    monkeypatch.setattr(_cmd_sync, "_setup_ask", decide_then_ask)
+    monkeypatch.setattr(_cmd_sync, "_setup_first_send", lambda *a, **k: None)
+    done = run("setup", CODE, stdin="y\n")
+    assert done.exit_code == 0, done.output
+    assert "Done: 0 characters opted in." in done.output
+    assert sync.read_state().characters[0].scopes == ["matches"]

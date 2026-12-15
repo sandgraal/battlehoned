@@ -2365,9 +2365,11 @@ def sync_setup(
             # The answer may have taken a while: a pause, an opt-out or a
             # new login made meanwhile is kept, not overwritten.
             state = sync.read_state()
+            added = 0
             for c in fresh:
                 if state.scopes_for(c.flavor, c.account, c.key) is not None:
                     continue
+                added += 1
                 state = state.with_scopes(
                     sync.CharacterScopes(
                         flavor=c.flavor,
@@ -2378,7 +2380,7 @@ def sync_setup(
                     )
                 )
             sync.save_state(state)
-            _say(f"Done: {len(fresh)} character{'s' if len(fresh) != 1 else ''} opted in.")
+            _say(f"Done: {added} character{'s' if added != 1 else ''} opted in.")
         else:
             _say("Nothing was changed for those characters. Run this again to choose.")
     if sync.read_state().paused:
@@ -2469,19 +2471,28 @@ def _setup_game_tables(root: Path | None, flavor: str | None) -> None:
         _say("Downloaded.")
 
 
+def _setup_rows(state: sync.SyncState, flavor: str | None) -> list[sync.CharacterScopes]:
+    """The opted-in characters (of the flavor named, else all)."""
+    return [r for r in state.characters if r.scopes and (flavor is None or r.flavor == flavor)]
+
+
 def _setup_first_send(
     site: sync.Site, token: sync.DeviceToken, root: Path | None, flavor: str | None
 ) -> None:
     """Build what is new for every opted-in character, summarise it, offer
     the whole packet, ask, send (the steps of `_sync_send`, built on the same
     public functions). Nothing is built twice."""
+    # Nothing to send means no download to ask about.
+    if not _setup_rows(sync.read_state(), flavor):
+        _say("No character is opted into sync, so nothing was sent.")
+        return
     _setup_game_tables(root, flavor)
     # Read after the question above, so what changed while it waited counts.
     state = sync.read_state()
     if state.paused:
         _say("Sending is paused; nothing was sent. `wowlab sync resume` starts it again.")
         return
-    rows = [r for r in state.characters if r.scopes and (flavor is None or r.flavor == flavor)]
+    rows = _setup_rows(state, flavor)
     if not rows:
         _say("No character is opted into sync, so nothing was sent.")
         return
