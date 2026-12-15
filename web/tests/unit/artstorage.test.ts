@@ -60,12 +60,13 @@ describe("removePlayerArt", () => {
   });
 
   it("removes only paths under the exact player prefix", async () => {
-    const other = `${ME.toUpperCase()}/${u(2)}`;
-    const f = fake([`${ME}/${u(1)}`, other], { ilike: true });
+    const me = "abcdefab-1111-4111-8111-111111111111";
+    const other = `${me.toUpperCase()}/${u(2)}`;
+    const f = fake([`${me}/${u(1)}`, other], { ilike: true });
     // The listing returns both names; the delete is not blocked and only
     // `${ME}/...` paths are asked to be removed.
-    await expect(removePlayerArt(f.bucket, ME)).resolves.toBe(1);
-    expect(f.removed.flat().sort()).toEqual([`${ME}/${u(1)}`, `${ME}/${u(2)}`].sort());
+    await expect(removePlayerArt(f.bucket, me)).resolves.toBe(1);
+    expect(f.removed.flat().sort()).toEqual([`${me}/${u(1)}`, `${me}/${u(2)}`].sort());
     expect(f.held.has(other)).toBe(true);
   });
 
