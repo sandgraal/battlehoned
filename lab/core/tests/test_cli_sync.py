@@ -777,6 +777,18 @@ def test_siblings_with_no_realm_either_give_none_constructed(site: Site, root: P
     assert any("realm is not known" in s for s in report["skipped"] + report["notes"])
 
 
+def test_a_siblings_realm_can_come_from_the_log_constructed(site: Site, root: Path) -> None:
+    """M26-38: the launch client's records hold no realm; the sibling the
+    combat log names by its GUID gives it to the one the log does not name."""
+    other = _second_character(root)
+    done = run("scopes", "--character", other, "--on", "gear_talents")
+    assert done.exit_code == 0, done.output
+    report = json.loads(run("--dry-run", "--json").stdout)
+    (packet,) = report["packets"]
+    assert {i["character"]["realm"] for i in packet["items"]} == {"Roleplay PvP"}
+    assert any("realm taken from 1/Sandgraal-Rizzen" in n for n in report["skipped"])
+
+
 def test_the_matches_are_recaps_own_constructed(site: Site) -> None:
     """No stand-in: `wowlab sync` reads the capture's logs through `wowlab
     recap`; a match it sends is one recap shows with a summary."""

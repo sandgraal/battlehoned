@@ -789,30 +789,43 @@ def _own_unit_name(lay: layout.Layout, guid: str | None, second_names: bool) -> 
     the GUID itself is only matched, never returned."""
     if not guid:
         return None
+    return _own_unit_names(lay, {guid}, second_names).get(guid)
+
+
+def _own_unit_names(lay: layout.Layout, guids: set[str], second_names: bool) -> dict[str, str]:
+    """`_own_unit_name` for several GUIDs in one pass over the logs."""
+    found: dict[str, str] = {}
     folder = _logs_dir(lay)
-    if folder is None:
-        return None
+    if folder is None or not guids:
+        return found
     try:
         logs = list(reversed(combatlog.find_logs(folder)))[:_UNIT_NAME_LOGS]
     except OSError:
-        return None
+        return found
     for log in logs:
         try:
             for n, entry in enumerate(combatlog.read_log(log)):
                 if n >= _UNIT_NAME_LINES:
                     break
-                if not isinstance(entry, combatlog.Record) or guid not in entry.raw:
+                if not isinstance(entry, combatlog.Record):
+                    continue
+                wanted = {g for g in guids - found.keys() if g in entry.raw}
+                if not wanted:
                     continue
                 fields = entry.fields
                 for i, field in enumerate(fields[:-1]):
                     named = fields[i + 1]
-                    if field != guid or not isinstance(named, combatlog.Quoted):
+                    if not isinstance(field, str) or field not in wanted:
+                        continue
+                    if not isinstance(named, combatlog.Quoted):
                         continue
                     if worldpvp.unit_parts(named.text, second_names=second_names).realm:
-                        return named.text
+                        found.setdefault(field, named.text)
+                if found.keys() >= guids:
+                    return found
         except OSError:
             continue
-    return None
+    return found
 
 
 def _identity_name(record: labaddon.CharDB, second_names: bool) -> str | None:
@@ -929,10 +942,13 @@ def _sibling_realm(
     lay: layout.Layout,
     files: Sequence[layout.SavedVariablesFile],
     target: layout.SavedVariablesFile,
+    second_names: bool,
 ) -> tuple[str | None, str | None]:
-    """The realm of a character whose own record holds none (M26-38): the
-    realm the other lab-addon records under the same realm folder of the same
-    account hold, when they all agree. All characters under one realm folder
+    """The realm of a character whose record holds none and no log names
+    (M26-38): the realm of the other characters under the same realm folder of
+    the same account, when they all agree. A sibling's realm is found as a
+    character's own is: its record's, else the combat log's unit name for its
+    record's own GUID (the launch client's record holds no realm). All characters under one realm folder
     are on one realm (`docs/GLOSSARY.md`, Second name (Forever)). Returns
     (realm, where it was taken from) or (None, why not); (None, None) when no
     sibling has one. Nothing else is guessed from (L6). The region is not in a
@@ -947,13 +963,23 @@ def _sibling_realm(
         ):
             siblings.setdefault(f.character_folder, []).append(f)
     found: dict[str, str] = {}  # sibling folder -> its realm
+    unnamed: dict[str, str] = {}  # sibling folder -> its GUID, for the logs
     for folder in sorted(siblings):
         try:
             held = _listed(labaddon.read_char, lay, _chosen_lab_file(siblings[folder]).path)
         except (WowlabError, OSError):
             continue
         realm = _sync_identity_realm(held)
+        guid = _identity_guid(held)
         if realm is not None:
+            found[folder] = realm
+        elif guid:
+            unnamed[folder] = guid
+    named = _own_unit_names(lay, set(unnamed.values()), second_names)
+    for folder, guid in unnamed.items():
+        unit = named.get(guid)
+        realm = worldpvp.unit_parts(unit, second_names=second_names).realm if unit else None
+        if realm:
             found[folder] = realm
     if not found:
         return None, None
@@ -962,7 +988,7 @@ def _sibling_realm(
             f"the records under realm folder {target.realm_folder} name different realms, "
             "so none was taken"
         )
-    first = next(iter(found))
+    first = min(found)
     return found[first], f"{target.realm_folder}/{first}"
 
 
@@ -1254,7 +1280,7 @@ def _sync_items(
         if isinstance(made, str) and "realm is not known" in made:
             # M26-38: an older record holds no realm; take it from the
             # siblings under the same realm folder when they agree.
-            sib, source = _sibling_realm(lay, files, target)
+            sib, source = _sibling_realm(lay, files, target, second)
             if sib is not None:
                 retry = syncpacket.character_ref(
                     name=own_name,
