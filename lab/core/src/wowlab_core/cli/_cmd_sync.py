@@ -1247,19 +1247,34 @@ def _sync_send(
     root: Path | None,
     flavor: str | None,
     json_out: bool,
+    matches_only: bool = False,
+    on_report: Callable[[SyncReport], None] | None = None,
 ) -> None:
-    """`wowlab sync`: build, show when due, ask, send, remember."""
+    """`wowlab sync`: build, show when due, ask, send, remember.
+
+    The companion (M26-30) calls it with `on_report`, which takes the report
+    instead of printing it, and `matches_only`, which narrows each
+    character's scopes to match summaries for this call."""
     state = sync.read_state()
     site: sync.Site | None = None
     token: sync.DeviceToken | None = None
     notes: list[str] = []
 
     def finish(report: SyncReport) -> None:
-        if not dry_run and site is not None and token is not None and sync.read_state().requests:
+        if (
+            not dry_run
+            and not matches_only
+            and site is not None
+            and token is not None
+            and sync.read_state().requests
+        ):
             answers, more = _answer_requests(site, token, root)
             report = report.model_copy(
                 update={"requests": answers, "notes": [*report.notes, *more]}
             )
+        if on_report is not None:
+            on_report(report)
+            return
         if json_out:
             _emit(report)
             return
@@ -1310,6 +1325,8 @@ def _sync_send(
     # everything as new.
     dest = token.url if token is not None else None
     rows = [r for r in state.characters if r.scopes and (flavor is None or r.flavor == flavor)]
+    if matches_only:
+        rows = [r.model_copy(update={"scopes": ["matches"]}) for r in rows if "matches" in r.scopes]
     if not rows:
         finish(
             SyncReport.model_validate(

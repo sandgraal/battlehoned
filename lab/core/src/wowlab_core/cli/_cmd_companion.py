@@ -1,0 +1,123 @@
+"""`wowlab companion` (M26-30, ADR-0050 decisions 2, 6 and 9): the background
+companion's headless loop.
+
+It watches the combat logs of the characters opted into sync and runs
+`wowlab sync`'s own send for match summaries when they change: a provisional
+pass while a match is being logged and a final one once the log has been quiet
+(`wowlab_core.companion` holds the timing). The scopes, the sync log, the
+redaction, the site-only token and Pause (`wowlab sync pause`) are the
+CLI's, unchanged. It makes outgoing requests only, to the site, and never
+opens a socket to listen. It writes nothing, in an install or out of one.
+Starting at login is not here: it waits on the launcher's shape (ADR-0030).
+
+The first send still shows the whole packet and asks, in `wowlab sync`:
+the companion refuses to start sending until that has happened once. The
+tray icon is not here (it needs a decision, ADR-0030): the loop is a console
+program until it lands.
+"""
+
+from __future__ import annotations
+
+import webbrowser
+from pathlib import Path
+
+from wowlab_core import companion, sync
+from wowlab_core.cli._cmd_log import _logs_dir
+from wowlab_core.cli._cmd_sync import _sync_send
+from wowlab_core.cli._common import (
+    CliError,
+    FlavorOpt,
+    RootOpt,
+    _handled,
+    _note,
+    _open,
+    app,
+)
+from wowlab_core.errors import WowlabError
+
+
+def _visit(url: str) -> None:
+    webbrowser.open_new_tab(url)
+
+
+def _folders(root: Path | None, flavor: str | None) -> list[Path]:
+    out: list[Path] = []
+    for row in sync.read_state().characters:
+        if not row.scopes or "matches" not in row.scopes:
+            continue
+        if flavor is not None and row.flavor != flavor:
+            continue
+        try:
+            _, _, lay = _open(root, row.flavor)
+            folder = _logs_dir(lay)
+        except (WowlabError, OSError):
+            continue
+        if folder is not None and folder not in out:
+            out.append(folder)
+    return out
+
+
+def _one_pass(root: Path | None, flavor: str | None) -> companion.PassResult:
+    reports: list[object] = []
+    try:
+        _sync_send(
+            show=False,
+            yes=True,
+            dry_run=False,
+            root=root,
+            flavor=flavor,
+            json_out=True,
+            matches_only=True,
+            on_report=reports.append,
+        )
+    except sync.SyncNotLoggedInError as exc:
+        return companion.PassResult(message=f"Stopped: {exc}", stop=True)
+    except sync.SyncAuthError as exc:
+        return companion.PassResult(message=f"Stopped: {exc}", stop=True)
+    except sync.SyncUnavailableError as exc:
+        return companion.PassResult(message=f"The site could not be reached ({exc}).", retry=True)
+    except (sync.SyncError, WowlabError, OSError) as exc:
+        return companion.PassResult(message=f"Nothing was sent: {exc}", retry=True)
+    report = reports[-1] if reports else None
+    sent = bool(getattr(report, "sent", False))
+    if sent:
+        matches = sum(r.matches for r in getattr(report, "results", []))
+        return companion.PassResult(sent=True, message=f"Sent {matches} match summaries.")
+    return companion.PassResult()
+
+
+@app.command("companion", short_help="Send each match as it ends (background loop).")
+@_handled
+def companion_run(
+    root: RootOpt = None,
+    flavor: FlavorOpt = None,
+) -> None:
+    """Watch the combat logs of the characters opted into match sync and send
+    each match: a provisional summary soon after its log changes, the final
+    one when the log has been quiet. Same scopes, log and pause as `wowlab
+    sync`; outgoing requests to the site only, no listening port. Stop it
+    with Control-C. The first packet must have been shown once by `wowlab
+    sync`."""
+    state = sync.read_state()
+    if not state.shown:
+        raise CliError(
+            "the first packet has not been shown yet: run `wowlab sync --show` once, then "
+            "start the companion"
+        )
+    site = sync.load_site()
+    if site is None:
+        raise sync.SyncNotConfiguredError("no site is set; see `wowlab sync config`")
+
+    def set_paused(paused: bool) -> None:
+        sync.save_state(sync.read_state().model_copy(update={"paused": paused}))
+
+    loop = companion.Companion(
+        watched=lambda: companion.fingerprint(_folders(root, flavor)),
+        sync_pass=lambda: _one_pass(root, flavor),
+        paused=lambda: sync.read_state().paused,
+        set_paused=set_paused,
+        say=_note,
+        open_site=lambda: _visit(f"https://{site.host}"),
+    )
+    _note(f"Watching the combat logs; sending to {site.host}. Control-C stops it.")
+    loop.run()
