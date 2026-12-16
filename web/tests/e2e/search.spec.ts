@@ -36,6 +36,11 @@ test("two names ask for the character and the item, and say when Blizzard is not
   await page.goto("/search?q=Sandgraal%20Rizzen");
   await expect(page.getByTestId("lookup-not-configured")).toContainText("not configured");
   await expect(page.getByTestId("items-not-configured")).toBeVisible();
+  for (const q of ["Sandgraal-Rizzen", "Sandgraal%20%20Rizzen"]) {
+    await page.goto(`/search?q=${q}&type=character`);
+    await expect(page.getByTestId("search-character").getByTestId("lookup-not-configured")).toBeVisible();
+    await expect(page.getByTestId("search-invalid")).toHaveCount(0);
+  }
   await page.goto("/search?q=Sand1&type=character");
   await expect(page.getByTestId("search-invalid")).toContainText("both");
   await expect(page.getByTestId("search-character")).toHaveCount(0);

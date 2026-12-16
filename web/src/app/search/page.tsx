@@ -38,9 +38,8 @@ export default async function SearchPage({ searchParams }: Props) {
   const type: SearchType = asked === "character" || asked === "item" ? asked : "all";
   const region = REGIONS.includes(one(sp.region) ?? "") ? (one(sp.region) as string) : "us";
 
-  const words = query.split(/\s+/);
-  const who =
-    query && type !== "item" && words.length === 2 ? parseLookup({ region, name: words[0], realm: words[1] }) : null;
+  // The lookup reads "First Second" and "First-Second" itself; runs of spaces count as one.
+  const who = query && type !== "item" ? parseLookup({ region, name: query.replace(/\s+/g, " ") }) : null;
   const what = query && type !== "character" ? parseItemSearch({ region, text: query }) : null;
   const configured = lookupCredentials() !== null;
   const key = clientKey(await headers());
@@ -63,7 +62,7 @@ export default async function SearchPage({ searchParams }: Props) {
 
       {type === "character" && query && !who?.ok ? (
         <p role="alert" data-testid="search-invalid">
-          {who ? who.message : "Give both of the character's names, such as the first and the second."}
+          Give both of the character&apos;s names, letters only, such as First Second or First-Second.
         </p>
       ) : null}
       {type === "item" && what && !what.ok ? (
