@@ -1398,3 +1398,19 @@ def test_crew_turned_off_between_two_crew_packets_sends_nothing_more_constructed
     (row,) = state.characters
     assert row.scopes == ["matches"]  # the opt-out stays on disk
     assert len(state.crew_sent_of(ref)) == 1
+
+
+def test_constructed_the_shown_packet_says_level_unknown(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """M26-42: a match sent with no level is named in what the player is shown."""
+    from test_syncpacket import constructed_match, constructed_packet
+
+    from wowlab_core.cli import _cmd_sync
+
+    for over, expected in (({}, False), ({"bracket": None, "level": None}, True)):
+        packet = syncpacket.SyncPacket.model_validate(
+            constructed_packet(items=[constructed_match(**over)], scopes=["matches"])
+        )
+        _cmd_sync._packet_lines([packet])
+        assert ("Level unknown:" in capsys.readouterr().out) is expected

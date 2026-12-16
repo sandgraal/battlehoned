@@ -2053,3 +2053,26 @@ def test_a_new_device_does_not_reset_the_players_rate(pg: Postgres, function: st
     )
     pg.run(call(again), role="anon")
     assert pg.value(f"select calls from public.sync_rates where player_id = '{player}';") == "1"
+
+
+def test_constructed_a_null_level_never_replaces_a_stored_one(pg: Postgres) -> None:
+    """M26-42: a match already stored with its level, sent again with none,
+    keeps it, in the column, the public recap and the private summary."""
+    player, token = _fresh_player(pg)
+    sent = _raw_packet("Constructedkept", bracket="20-29", level=29)
+    _send(pg, token, sent, ok=True)
+
+    def stored() -> str:
+        return pg.value(
+            "select concat_ws('|', level, bracket, summary ->> 'level', summary ->> 'bracket',"
+            f" duration_seconds) from public.matches where player_id = '{player}';"
+        )
+
+    assert stored() == "29|20-29|29|20-29|1200"
+    again = _raw_packet("Constructedkept", bracket=None, level=None, duration_seconds=1201)
+    _send(pg, token, again, ok=True)
+    assert stored() == "29|20-29|29|20-29|1201"
+    # A match that never had one stays without.
+    player, token = _fresh_player(pg)
+    _send(pg, token, again, ok=True)
+    assert stored() == "1201"

@@ -100,7 +100,7 @@ def _send(pg: Postgres, token: str, packet: dict[str, Any], function: str = "syn
 def test_it_sorts_after_the_newest_earlier_migration() -> None:
     names = [m.name for m in MIGRATIONS]
     assert names[-1] >= MIGRATION.name
-    assert MIGRATION.name > "20261215150000_player_art.sql"
+    assert MIGRATION.name > "20261215170000_match_level_kept.sql"
     assert names.count(MIGRATION.name) == 1
 
 

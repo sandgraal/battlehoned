@@ -133,6 +133,8 @@ test("panels whose report is not synced say so", async ({ page }) => {
   await expect(page.getByTestId("synced-char-gear").first()).toContainText("Synced");
   for (const kind of ["char-twink", "talents-char", "char-spells", "char-simc", "char-history"]) {
     await expect(page.getByTestId(`not-synced-${kind}`)).toContainText("Not synced yet");
+    await expect(page.getByTestId(`not-synced-${kind}`)).toContainText("the reports scope");
+    await expect(page.getByTestId(`not-synced-${kind}`)).toContainText("asks for a yes");
     await expect(page.getByTestId(`synced-${kind}`)).toHaveCount(0);
   }
   // Without the twink report the paperdoll claims no gap.

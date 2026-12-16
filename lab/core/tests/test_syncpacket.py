@@ -153,9 +153,11 @@ def test_constructed_match_with_a_forged_id_is_refused() -> None:
         MatchSummary.model_validate(constructed_match(match_id="0" * 64))
 
 
-def test_constructed_match_needs_a_bracket_or_a_level() -> None:
-    with pytest.raises(ValidationError, match="bracket or a level"):
-        MatchSummary.model_validate(constructed_match(bracket=None, level=None))
+def test_constructed_match_may_have_neither_bracket_nor_level() -> None:
+    """M26-42 (was: needs a bracket or a level): a match whose level is not
+    known is sent as such, with no bracket worked out for it."""
+    unknown = MatchSummary.model_validate(constructed_match(bracket=None, level=None))
+    assert unknown.level is None and unknown.bracket is None
     assert MatchSummary.model_validate(constructed_match(bracket=None)).level == 29
 
 

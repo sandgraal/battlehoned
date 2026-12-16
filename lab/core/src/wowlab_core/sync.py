@@ -558,6 +558,9 @@ class SentItem(_Model):
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     status: Literal["provisional", "final"] | None = None
     sent_at: str
+    level_unknown: bool = False
+    """A match the site has been given no level for. False in a state kept
+    before M26-42, when every match sent had its level."""
 
 
 class RecapLink(_Model):
@@ -636,8 +639,19 @@ class SyncState(_Model):
         `dest` (a device token's address)."""
         sent = dict(self.sent.get(dest, {}))
         for item in items:
-            status = item.status if isinstance(item, syncpacket.MatchSummary) else None
-            sent[item_key(item)] = SentItem(sha256=item_sha256(item), status=status, sent_at=at)
+            status: Literal["provisional", "final"] | None = None
+            level_unknown = False
+            if isinstance(item, syncpacket.MatchSummary):
+                status = item.status
+                was = sent.get(item_key(item))
+                # A level once sent stays on the site, so it stays known here.
+                level_unknown = item.level is None and (was is None or was.level_unknown)
+            sent[item_key(item)] = SentItem(
+                sha256=item_sha256(item),
+                status=status,
+                sent_at=at,
+                level_unknown=level_unknown,
+            )
         if len(sent) > _MAX_SENT:
             order = sorted(sent, key=lambda k: sent[k].sent_at)
             for key in order[: len(sent) - _MAX_SENT]:
@@ -679,14 +693,15 @@ class SyncState(_Model):
     def is_new(self, item: syncpacket.SyncItem, dest: str | None) -> bool:
         """Whether `item` differs from what the site at `dest` last accepted
         under its key (every item is new when `dest` is None). A provisional
-        match is never new once its final one was sent."""
+        match is never new once its final one was sent, and neither is that
+        match read again with its level no longer known."""
         was = self.sent.get(dest, {}).get(item_key(item)) if dest is not None else None
         if was is None:
             return True
         if (
             isinstance(item, syncpacket.MatchSummary)
-            and item.status == "provisional"
             and was.status == "final"
+            and (item.status == "provisional" or (item.level is None and not was.level_unknown))
         ):
             return False
         return was.sha256 != item_sha256(item)
