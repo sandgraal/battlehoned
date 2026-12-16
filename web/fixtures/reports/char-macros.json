@@ -6,7 +6,7 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "2f3dfdacad738b9d",
+  "schema_version": "3c14fae819887763",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "flavor_folder": "_forever_",
@@ -17,14 +17,14 @@
       {
         "scope": "account",
         "path": "WTF/Account/<ACCOUNT>/macros-cache.txt",
-        "mtime_ns": 1797228189545990116,
+        "mtime_ns": 1797448765344658102,
         "macros": 0,
         "unknown_lines": 0
       },
       {
         "scope": "character",
         "path": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
-        "mtime_ns": 1797228189543764050,
+        "mtime_ns": 1797448765330010401,
         "macros": 29,
         "unknown_lines": 0
       }
@@ -33,7 +33,7 @@
       {
         "scope": "account",
         "path": "WTF/Account/<ACCOUNT>/bindings-cache.wtf",
-        "mtime_ns": 1797228189545133565,
+        "mtime_ns": 1797448765342931350,
         "bind_lines": 0,
         "unknown_lines": 0,
         "note": "(account bindings; a character with character-specific key bindings on uses its own file instead [verify]. The server can replace this file at login when binding sync is on; see wowlab doctor)"
@@ -41,14 +41,14 @@
       {
         "scope": "character",
         "path": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/bindings-cache.wtf",
-        "mtime_ns": 1797228189540464139,
+        "mtime_ns": 1797448765288923817,
         "bind_lines": 8,
         "unknown_lines": 0,
         "note": "(the server can replace this file at login when binding sync is on; see wowlab doctor)"
       }
     ],
     "record_file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
-    "record_mtime_ns": 1797228189540090051,
+    "record_mtime_ns": 1797448765288789612,
     "record_schema": 4,
     "record_error": null,
     "macros": [

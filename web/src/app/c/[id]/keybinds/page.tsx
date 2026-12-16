@@ -9,7 +9,7 @@ import { Workbench } from "@/components/keybinds/Workbench";
 import { attempt, banner } from "@/lib/character";
 import { getCharacter, getKeySources, isDemo } from "@/lib/characters";
 import { planSetup } from "@/lib/player";
-import { assistantText, fixFirst, keyLabels, learnedSpells, macroAdvice, macroIdeas, oldRanks, type MacroAdvice } from "@/lib/advice";
+import { assistantText, fixFirst, keyLabels, learnedSpells, macroAdvice, macroIdeas, oldRanks, suggestionsOf, type MacroAdvice } from "@/lib/advice";
 import { characterFolder, characterSpec, coachView, keyRows, macroCheckView, macroViews, unusedView } from "@/lib/keybinds";
 import type { PageKind } from "@/lib/reports";
 import { visible } from "@/lib/safetext";
@@ -72,7 +72,11 @@ export default async function KeybindsPage({ params }: Props) {
   const name = b ? b.name : folder ? visible(folder) : "This character";
 
   const who = b ? `level ${b.level ?? "?"} ${b.className ?? "character"}` : null;
-  const judged = (macros ?? []).map((macro) => ({ macro, advice: macroAdvice(macro, learned, checkV !== null) }));
+  const suggested = view("macros check", () => suggestionsOf(check));
+  const judged = (macros ?? []).map((macro) => ({
+    macro,
+    advice: macroAdvice(macro, checkV !== null, suggested?.get(`${macro.scope}:${macro.id}`)),
+  }));
   const verdicts: Record<string, MacroAdvice> = {};
   const assistant: Record<string, string> = {};
   for (const { macro, advice } of judged) {
@@ -82,7 +86,7 @@ export default async function KeybindsPage({ params }: Props) {
     if (text !== null) assistant[at] = text;
   }
   const advice = fixFirst(coachV, judged, oldRanks(learned));
-  const ideas = macros && coachV && !coachV.warning ? macroIdeas(macros, learned, coach) : null;
+  const ideas = macros && coachV && !coachV.warning ? macroIdeas(macros, learned, coach, check) : null;
 
   const synced: Partial<Record<PageKind, string | null>> = {};
   for (const k of ["binds list", "binds coach", "macros list", "macros check"] as const) {

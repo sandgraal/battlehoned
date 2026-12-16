@@ -18,7 +18,7 @@ import { Simc, Timeline, Today } from "@/components/character/Panels";
 import { Spells } from "@/components/character/Spells";
 import { Talents } from "@/components/character/Talents";
 import { Workbench } from "@/components/keybinds/Workbench";
-import { fixFirst, macroAdvice, macroIdeas } from "@/lib/advice";
+import { fixFirst, macroAdvice, macroIdeas, suggestionsOf } from "@/lib/advice";
 import {
   banner,
   paperdoll,
@@ -79,8 +79,12 @@ function keybinds(
   const rows = keyRows(binds, coach);
   cheatSheet(rows);
   const macros = macroViews(list, check);
-  const judged = macros.map((macro) => ({ macro, advice: macroAdvice(macro, [], true) }));
-  macroIdeas(macros, [], coach);
+  const suggested = suggestionsOf(check);
+  const judged = macros.map((macro) => ({
+    macro,
+    advice: macroAdvice(macro, true, suggested.get(`${macro.scope}:${macro.id}`)),
+  }));
+  macroIdeas(macros, [], coach, check);
   return (
     <Workbench
       advice={fixFirst(coachView(coach), judged, [])}

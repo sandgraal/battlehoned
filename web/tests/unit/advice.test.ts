@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { assistantText, fixFirst, keyLabels, killedBy, learnedSpells, macroAdvice, macroIdeas, oldRanks, unboundSpells } from "@/lib/advice";
+import {
+  assistantText,
+  fixFirst,
+  keyLabels,
+  killedBy,
+  learnedSpells,
+  macroAdvice,
+  macroIdeas,
+  oldRanks,
+  suggestionsOf,
+  unboundSpells,
+} from "@/lib/advice";
 import { coachView, keyRows, macroViews, type MacroView } from "@/lib/keybinds";
 import type { BindsCoachReport, BindsReport, CharSpellsReport, MacrosCheckReport, MacrosReport } from "@/lib/reports";
 
@@ -51,38 +62,25 @@ describe("spell advice", () => {
 
 describe("macro advice", () => {
   const spells = learnedSpells(book);
+  const report = (body: Record<string, unknown>) => body as unknown as MacrosCheckReport;
+  const suggested = suggestionsOf(
+    report({ suggestions: [{ macro: { scope: "character", id: "01" }, current: "old", body: "new", changes: ["a", "b"] }] }),
+  ).get("character:01");
 
-  it("suggests the highest rank and moving #showtooltip", () => {
+  it("offers the check's text only for the macro text it was made from", () => {
+    expect(macroAdvice(macro("old"), true, suggested).suggestion).toEqual({ body: "new", words: "a; b" });
+    expect(macroAdvice(macro("edited since"), true, suggested).suggestion).toBeNull();
+    expect(macroAdvice(macro("old", { safe: false }), true, suggested).suggestion).toBeNull();
+    expect(assistantText(macro("x", { safe: false }), macroAdvice(macro("x"), true), spells, null)).toBeNull();
+  });
+
+  it("shows a finding with no button for a report without suggestions", () => {
     const got = macroAdvice(
-      macro("/cast Bolt(Rank 1)\n#showtooltip", { findings: [{ rule: "showtooltip-not-first", detail: "d", line: 2 }] }),
-      spells,
+      macro("/cast Bolt(Rank 1)", { findings: [{ rule: "lower-rank", detail: "d", line: 2 }] }),
       true,
+      suggestionsOf(report({})).get("character:01"),
     );
-    expect(got.level).toBe("better");
-    expect(got.suggestion?.body).toBe("#showtooltip\n/cast Bolt(Rank 2)");
-  });
-
-  it("leaves chat text, the highest rank and an unsafe macro alone", () => {
-    expect(macroAdvice(macro("/say Bolt(Rank 1)\n/cast Bolt(Rank 2)"), spells, true).level).toBe("fine");
-    expect(macroAdvice(macro("/cast Bolt(Rank 1)", { safe: false }), spells, true).suggestion).toBeNull();
-    expect(assistantText(macro("x", { safe: false }), macroAdvice(macro("x"), spells, true), spells, null)).toBeNull();
-  });
-
-  it("never reads a spell's name inside a longer one", () => {
-    const known = learnedSpells({
-      spells: [
-        spell(1, "Heal", { subtext: "Rank 4" }),
-        spell(2, "Healing Wave", { subtext: "Rank 5" }),
-        spell(3, "Greater Heal", { subtext: "Rank 1" }),
-        spell(4, "Flash Heal", { subtext: "Rank 1" }),
-        spell(5, "Lesser Healing Wave", { subtext: "Rank 1" }),
-      ],
-    } as unknown as CharSpellsReport);
-    for (const name of ["Greater Heal", "Flash Heal", "Lesser Healing Wave"]) {
-      expect(macroAdvice(macro(`/cast [@target] ${name}(Rank 1)`), known, true).suggestion).toBeNull();
-    }
-    const got = macroAdvice(macro("/castsequence reset=3 Heal(Rank 1), !Heal(Rank 2)\n/cast [help]Heal(Rank 1); Healing Wave(Rank 1)"), known, true);
-    expect(got.suggestion?.body).toBe("/castsequence reset=3 Heal(Rank 4), !Heal(Rank 4)\n/cast [help]Heal(Rank 4); Healing Wave(Rank 5)");
+    expect([got.level, got.problems.length, got.suggestion]).toEqual(["better", 1, null]);
   });
 
   it("says broken before better, and copies the context for an assistant", () => {
@@ -92,7 +90,7 @@ describe("macro advice", () => {
         { rule: "not-on-action-bar", detail: "d", line: 1 },
       ],
     });
-    const got = macroAdvice(m, spells, true);
+    const got = macroAdvice(m, true);
     expect(got.level).toBe("broken");
     const text = assistantText(m, got, spells, "level 30 Warlock");
     expect(text).toContain("/cast Nothing");
@@ -100,18 +98,19 @@ describe("macro advice", () => {
     expect(text).not.toContain("Later");
   });
 
-  it("offers a mouseover macro only when the player's macros share the condition", () => {
-    const body = (n: string) => `/cast [@mouseover,harm][] ${n}`;
-    expect(macroIdeas([macro(body("A"))], spells, coachBody)).toBeNull();
-    const three = [macro(body("A")), macro(body("B")), macro(body("C"))];
-    expect(macroIdeas(three, spells, coachBody)?.ideas).toEqual([
+  it("offers a mouseover macro only with the check's shared condition", () => {
+    const check3 = (body: Record<string, unknown>) => body as unknown as MacrosCheckReport;
+    const three = [macro("/cast A"), macro("/cast B"), macro("/cast C")];
+    expect(macroIdeas(three, spells, coachBody, check3({}))).toBeNull();
+    const shared = check3({ mouseover: { condition: "[@mouseover,harm][]", macros: 3 } });
+    expect(macroIdeas(three, spells, coachBody, shared)?.ideas).toEqual([
       { name: "Searing Pain", nameShown: "Searing Pain", casts: 12, body: "#showtooltip Searing Pain\n/cast [@mouseover,harm][] Searing Pain" },
     ]);
   });
 
   it("puts clicked spells and hard keys before broken macros", () => {
     const macros = macroViews(list.body as unknown as MacrosReport, check.body as unknown as MacrosCheckReport);
-    const judged = macros.map((m) => ({ macro: m, advice: macroAdvice(m, [], true) }));
+    const judged = macros.map((m) => ({ macro: m, advice: macroAdvice(m, true) }));
     const titles = fixFirst(coachView(coachBody), judged, []).map((a) => a.title);
     expect(titles[0]).toBe("Drain Life has no key");
     expect(titles[1]).toBe("Searing Pain is hard to reach (ALT-6)");

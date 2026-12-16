@@ -8,16 +8,18 @@
  * Every text shown has been through `visible`; raw names and bodies are used
  * only to match and to build an edit, and an edit is offered only for a macro
  * that is `safe`.
+ *
+ * No macro syntax is read here: what a macro's lines say, and any new text
+ * for them, comes from `macros check`.
  */
 
 import { arr, num, rec, str } from "./character";
 import { codePoints, commandWords, type CoachView, type FixView, type MacroView } from "./keybinds";
 import { NAME_LIMIT } from "./proposal";
-import type { BindsCoachReport, CharSpellsReport } from "./reports";
+import type { BindsCoachReport, CharSpellsReport, MacrosCheckReport } from "./reports";
 import { copySafe, visible } from "./safetext";
 
 const recs = (v: unknown) => arr(v).map(rec);
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** One learned spell of the spellbook. `name` is raw. */
 export interface Learned {
@@ -164,18 +166,31 @@ const RULES: Record<string, { level: "broken" | "better"; words: string }> = {
   "duplicate-name": { level: "better", words: "Another macro has the same name." },
   "duplicate-body": { level: "better", words: "Another macro has the same text." },
   "not-on-action-bar": { level: "better", words: "It is on no action bar (a key or another macro may still run it)." },
+  "lower-rank": { level: "better", words: "It asks for a lower rank than you know." },
 };
 
-const SPELL_LINE = /^\s*(\/(cast|castsequence|castrandom)\b|#show(tooltip)?\b)/i;
-const SHOW_LINE = /^#show(tooltip)?(\s|$)/i;
-/**
- * Where a spell's name starts in such a line: after the command, a condition, a
- * separator, `!` or `reset=`. Never after a plain space, which would find
- * "Heal" inside "Greater Heal".
- */
-const NAME_START = String.raw`(^\s*(?:/(?:cast|castsequence|castrandom)|#show(?:tooltip)?)\s+|[\];,!]\s*|\breset=\S*\s+)`;
+/** A macro's whole new text, as `macros check` suggests it. */
+export interface Suggested {
+  current: string;
+  body: string;
+  words: string;
+}
 
-export function macroAdvice(macro: MacroView, spells: Learned[], checked: boolean): MacroAdvice {
+/** The report's suggested texts by `scope:id`; a report synced before it had them has none. */
+export function suggestionsOf(check: MacrosCheckReport | null): Map<string, Suggested> {
+  const out = new Map<string, Suggested>();
+  for (const s of recs(rec(check).suggestions)) {
+    const macro = rec(s.macro);
+    const current = str(s.current);
+    const body = str(s.body);
+    if (current === null || body === null) continue;
+    const words = arr(s.changes).filter((c): c is string => typeof c === "string");
+    out.set(`${str(macro.scope) ?? ""}:${str(macro.id) ?? ""}`, { current, body, words: visible(words.join("; ")) });
+  }
+  return out;
+}
+
+export function macroAdvice(macro: MacroView, checked: boolean, suggested?: Suggested): MacroAdvice {
   const problems: MacroProblem[] = [];
   let level: MacroLevel = checked ? "fine" : "unchecked";
   const add = (l: "broken" | "better", words: string, detail: string) => {
@@ -202,33 +217,11 @@ export function macroAdvice(macro: MacroView, spells: Learned[], checked: boolea
     add(rule?.level ?? "better", words, f.detail);
   }
 
-  let lines = macro.body === null ? [] : macro.body.split("\n");
-  const fixes: string[] = [];
-  // Rule: a macro that asks for "Name(Rank N)" while a higher rank is learned.
-  for (const s of highestRanks(spells).values()) {
-    if (s.rankWord === null || s.rank === null) continue;
-    const named = new RegExp(`${NAME_START}(${escape(s.name)})\\(\\s*${escape(s.rankWord)}\\s*(\\d{1,3})\\s*\\)`, "gi");
-    lines = lines.map((line) => {
-      if (!SPELL_LINE.test(line)) return line;
-      return line.replace(named, (all: string, lead: string, name: string, rank: string) => {
-        if (Number(rank) >= (s.rank ?? 0)) return all;
-        add("better", `It casts ${visible(name)} rank ${rank}; you know rank ${s.rank ?? "?"}.`, "Leave it if you cast the lower rank on purpose.");
-        if (!fixes.includes("use the highest rank you know")) fixes.push("use the highest rank you know");
-        return `${lead}${name}(${s.rankWord ?? "Rank"} ${s.rank ?? ""})`;
-      });
-    });
-  }
-  if (macro.findings.some((f) => f.rule === "showtooltip-not-first")) {
-    const at = lines.flatMap((l, i) => (SHOW_LINE.test(l) ? [i] : []));
-    const first = at.length === 1 ? (at[0] ?? 0) : 0;
-    if (first > 0) {
-      lines = [lines[first] ?? "", ...lines.filter((_, i) => i !== first)];
-      fixes.push("move #showtooltip to the first line");
-    }
-  }
-  const body = lines.join("\n");
+  // Offered only while the macro's text is the one the check read.
   const suggestion =
-    fixes.length && macro.safe && macro.addressable && body !== macro.body ? { body, words: fixes.join("; ") } : null;
+    suggested && macro.safe && macro.addressable && suggested.current === macro.body && suggested.body !== macro.body
+      ? { body: suggested.body, words: suggested.words }
+      : null;
   return { level, problems, suggestion };
 }
 
@@ -271,22 +264,18 @@ export interface MacroIdea {
 const OFTEN = 5;
 
 /**
- * Rule: when three or more of your macros share one mouseover condition, a
- * spell you cast often that none of your macros names could have the same.
- * Only you know whether it is cast on a target.
+ * Rule: when `macros check` finds three or more of your macros sharing one
+ * mouseover condition, a spell you cast often that none of your macros names
+ * could have the same. Only you know whether it is cast on a target.
  */
 export function macroIdeas(
   macros: MacroView[],
   spells: Learned[],
   coach: BindsCoachReport | null,
+  check: MacrosCheckReport | null,
 ): { condition: string; ideas: MacroIdea[] } | null {
-  const conditions = new Map<string, number>();
-  for (const m of macros) {
-    const found = /^\/cast\s+((?:\[[^\]\n]*\])+)/m.exec(m.body ?? "")?.[1];
-    if (found?.includes("@mouseover")) conditions.set(found, (conditions.get(found) ?? 0) + 1);
-  }
-  const [condition, uses] = [...conditions].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
-  if (uses < 3 || !copySafe(condition)) return null;
+  const condition = str(rec(rec(check).mouseover).condition);
+  if (!condition || !copySafe(condition)) return null;
   const bodies = macros.map((m) => (m.body ?? "").toLowerCase());
   const casts = castsByName(coach);
   const ideas: MacroIdea[] = [];
