@@ -46,9 +46,11 @@ test("a character with no matches says so, and an unknown one is a 404", async (
   expect((await request.get(`${BASE}/matches/no-such-match`)).status()).toBe(404);
 });
 
-test("practice shows the targets of the newest log", async ({ page }) => {
+test("practice shows whole-segment figures by the target listed", async ({ page }) => {
   await page.goto(`${BASE}/practice`);
   await expect(page.getByTestId("season")).toHaveCount(0);
   await expect(page.getByTestId("creatures")).toContainText("Boss fights");
+  await expect(page.getByTestId("creatures")).toContainText("Segment damage a second");
+  await expect(page.getByTestId("creatures")).toContainText("not only to the target listed");
   await noScroll(page);
 });

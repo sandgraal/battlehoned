@@ -72,7 +72,7 @@ describe("creatures", () => {
     index: 1, day: "", clock: "", startS: null, endS: null, seconds, casts: 1, damage, castsPerMinute: null, dps: null, targets,
   });
 
-  it("adds up single-target segments and leaves mixed ones out", () => {
+  it("adds up whole segments by the one name each lists, and leaves those listing several out", () => {
     const view: SegmentsView = {
       file: null,
       gap: null,

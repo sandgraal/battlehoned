@@ -63,18 +63,18 @@ export function Creatures({ view }: { view: SegmentsView }) {
             <caption className="sr-caption">Whole segments by the one target each lists, lowest damage a second first</caption>
             <thead>
               <tr>
-                <th scope="col">Target</th>
+                <th scope="col">Target listed</th>
                 <th scope="col" className="num">
-                  Fights
+                  Segments
                 </th>
                 <th scope="col" className="num">
                   Time
                 </th>
                 <th scope="col" className="num">
-                  Damage
+                  Segment damage
                 </th>
                 <th scope="col" className="num">
-                  Damage a second
+                  Segment damage a second
                 </th>
               </tr>
             </thead>
@@ -92,10 +92,12 @@ export function Creatures({ view }: { view: SegmentsView }) {
           </table>
         </div>
       ) : (
-        <p className="muted">The newest log has no fight against a single kind of target.</p>
+        <p className="muted">The newest log has no segment that lists a single target.</p>
       )}
       <p className="small muted">
-        {mixed ? `${mixed} ${mixed === 1 ? "fight" : "fights"} against several kinds at once ${mixed === 1 ? "is" : "are"} left out. ` : ""}
+        The damage is everything you did in those segments, not only to the target listed: other players you hit are
+        counted and not named here.{" "}
+        {mixed ? `${mixed} ${mixed === 1 ? "segment" : "segments"} listing several targets ${mixed === 1 ? "is" : "are"} left out. ` : ""}
         From your newest combat log only. Boss fights, and what killed you outside battlegrounds, are not sent to
         this site yet.
       </p>
