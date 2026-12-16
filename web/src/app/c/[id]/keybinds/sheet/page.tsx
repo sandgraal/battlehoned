@@ -8,6 +8,7 @@ import { SignedOut } from "@/components/character/SignedOut";
 import { attempt, banner } from "@/lib/character";
 import { getCharacter } from "@/lib/characters";
 import { formatDate } from "@/lib/format";
+import { keyLabels } from "@/lib/advice";
 import { characterFolder, cheatSheet, keyRows } from "@/lib/keybinds";
 import { visible } from "@/lib/safetext";
 
@@ -18,6 +19,7 @@ export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<{ all?: string }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -29,8 +31,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** The keys as a printable sheet, one table per modifier: the local view's cheat sheet. */
-export default async function CheatSheetPage({ params }: Props) {
+export default async function CheatSheetPage({ params, searchParams }: Props) {
   const { id } = await params;
+  const all = (await searchParams)?.all === "1";
   const result = await getCharacter(id);
   if (result.kind === "not-found") notFound();
   if (result.kind === "signed-out") return <SignedOut />;
@@ -40,7 +43,16 @@ export default async function CheatSheetPage({ params }: Props) {
   const gear = reports["char gear"]?.body ?? null;
   const b = gear ? attempt(() => banner(gear)) : null;
   const unreadable = result.unreadable.includes("binds list");
-  const sheet = binds && !unreadable ? attempt(() => cheatSheet(keyRows(binds.body, coach))) : null;
+  const spells = reports["char spells"]?.body ?? null;
+  const sheet =
+    binds && !unreadable
+      ? attempt(() => {
+          const rows = keyRows(binds.body, coach, keyLabels(spells));
+          // Movement, menus and addon keys are left to "every key".
+          if (!all) for (const [key, row] of rows) if (row.kind === "command") rows.delete(key);
+          return cheatSheet(rows);
+        })
+      : null;
   const folder = characterFolder(binds?.body ?? null, coach);
   const name = b?.ok ? b.value.name : folder ? visible(folder) : "this character";
 
@@ -52,6 +64,14 @@ export default async function CheatSheetPage({ params }: Props) {
       </div>
       <article className="codex-book kb-sheet">
         <h1 className="codex-title">Keys of {name}</h1>
+        <p className="small" data-testid="sheet-about">
+          Print it and keep it by your keyboard while you learn your keys.{" "}
+          {all ? "It lists every key saved in your bindings file" : "It lists your spells, macros, items and action bar keys"}
+          , and keys your spellbook or the combat log coach name. Other keys left at the game&apos;s default are not listed.{" "}
+          <Link className="no-print" data-testid="sheet-all" href={`/c/${id}/keybinds/sheet${all ? "" : "?all=1"}`}>
+            {all ? "Leave out movement and menu keys" : "Show movement and menu keys too"}
+          </Link>
+        </p>
         {!sheet?.ok ? (
           <NotSynced kind="binds list" unreadable={unreadable || sheet?.ok === false} />
         ) : sheet.value.length === 0 ? (

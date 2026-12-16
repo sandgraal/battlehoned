@@ -13,6 +13,7 @@ import { AssistantSlot } from "@/components/character/slots/Assistant";
 import { BnetSlot } from "@/components/character/slots/Bnet";
 import { Model3dSlot } from "@/components/character/slots/Model3d";
 import { TodaySlot } from "@/components/character/slots/Today";
+import { SpellAdvice } from "@/components/character/SpellAdvice";
 import { Spells } from "@/components/character/Spells";
 import {
   attempt,
@@ -85,6 +86,7 @@ export default async function CharacterPage({ params }: Props) {
   const demo = isDemo();
   const art = await loadArt();
 
+  const coach = result.reports["binds coach"]?.body ?? null;
   return (
     <div className="char-page" style={classStyle(gearOk ? (b?.classToken ?? null) : null)} data-testid="character-page">
       <p className="private-note" data-testid="private-note">
@@ -165,7 +167,15 @@ export default async function CharacterPage({ params }: Props) {
         </Fold>
         <Fold id="more-spells" title="Spells" single>
           <ReportPanel id="spells" title="Spells" kind="char spells" character={folder} synced={synced("char spells")} unreadable={bad("char spells")}>
-            {spells && spellsOk ? <Spells report={spells} /> : null}
+            {spells && spellsOk ? (
+              <>
+                <SpellAdvice report={spells} coach={coach} characterId={id} />
+                <details data-testid="spellbook">
+                  <summary>The whole spellbook</summary>
+                  <Spells report={spells} />
+                </details>
+              </>
+            ) : null}
           </ReportPanel>
         </Fold>
         <Fold id="more-bnet" title="Compare with Blizzard" single>

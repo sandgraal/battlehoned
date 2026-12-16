@@ -6,6 +6,7 @@ from collections.abc import Callable, Sequence
 from typing import Annotated
 
 import typer
+from pydantic import Field
 
 from wowlab_core import (
     guard,
@@ -196,6 +197,10 @@ class MacrosCheckReport(_Out):
     on_no_bar_at_least: int | None
     blank_names: int  # macros named with nothing but spaces: left out of duplicate-name
     notes: list[str]
+    # For a reader that does not parse macros (`macrocheck`): defaulted, so a
+    # report written before them still validates.
+    suggestions: list[macrocheck.Suggestion] = Field(default_factory=list)
+    mouseover: macrocheck.Mouseover | None = None
 
 
 def _check_record(
@@ -302,6 +307,8 @@ def macros_check(
         on_no_bar_at_least=result.on_no_bar_at_least,
         blank_names=result.blank_names,
         notes=_MACROS_CHECK_NOTES,
+        suggestions=result.suggestions,
+        mouseover=result.mouseover,
     )
     if json_out:
         _emit(report)

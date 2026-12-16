@@ -215,7 +215,7 @@ export interface KeyRow {
   /** What the key does, short: the spell or item, else the command in words. */
   what: string;
   /** Where the page read it. */
-  from: ("bindings file" | "coach")[];
+  from: ("bindings file" | "coach" | "spellbook")[];
   /** May a change name this key? */
   editable: boolean;
 }
@@ -255,7 +255,11 @@ function newRow(key: string, command: string | null, from: KeyRow["from"][number
  * the file leaves out) is listed with its spell and the command the coach
  * gives, if any.
  */
-export function keyRows(binds: BindsReport | null, coach: BindsCoachReport | null): Map<string, KeyRow> {
+export function keyRows(
+  binds: BindsReport | null,
+  coach: BindsCoachReport | null,
+  labels: Map<string, { kind: "spell" | "macro"; what: string }> = new Map(),
+): Map<string, KeyRow> {
   const rows = new Map<string, KeyRow>();
   for (const b of recs(binds?.bindings)) {
     const key = str(b.key);
@@ -263,7 +267,6 @@ export function keyRows(binds: BindsReport | null, coach: BindsCoachReport | nul
     if (!key || action === null) continue;
     rows.set(key, newRow(key, action, "bindings file"));
   }
-  if (!coach) return rows;
   const touch = (key: unknown, command: unknown, spell: unknown) => {
     if (typeof key !== "string" || !key) return;
     const cmd = str(command) || null;
@@ -289,6 +292,27 @@ export function keyRows(binds: BindsReport | null, coach: BindsCoachReport | nul
       row.what = visible(sp);
     }
   };
+  // The spellbook record's own keys, last: they name what a button holds, and
+  // the default keys the bindings file leaves out.
+  const label = () => {
+    for (const [key, held] of labels) {
+      let row = rows.get(key);
+      if (!row) {
+        row = newRow(key, null, "spellbook");
+        rows.set(key, row);
+      } else if (row.kind !== "button" && row.kind !== "spell") {
+        continue;
+      } else if (!row.from.includes("spellbook")) {
+        row.from.push("spellbook");
+      }
+      row.kind = held.kind;
+      row.what = held.what;
+    }
+  };
+  if (!coach) {
+    label();
+    return rows;
+  }
   for (const s of recs(coach.spells)) for (const k of recs(s.keys)) touch(k.key, null, s.spell_name);
   for (const d of recs(coach.duplicate_keys)) for (const k of recs(d.keys)) touch(k.key, d.command, null);
   for (const m of recs(coach.movement_conflicts)) {
@@ -298,6 +322,7 @@ export function keyRows(binds: BindsReport | null, coach: BindsCoachReport | nul
   for (const o of recs(coach.modifier_overload)) touch(o.key, o.command, null);
   for (const b of recs(coach.bound_never_cast)) for (const k of recs(b.keys)) touch(k.key, b.command, b.spell_name);
   for (const f of recs(coach.frequent_on_high_cost)) for (const k of recs(f.keys)) touch(k.key, null, f.spell_name);
+  label();
   // A key with no command and no spell is no row worth drawing.
   for (const [key, row] of rows) if (row.command === null && !row.what) rows.delete(key);
   return rows;
