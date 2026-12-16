@@ -4,11 +4,13 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // The only binary files the site serves, held to their bytes. The pictures are
-// the owner's own two (public/art/README.md); the fonts are the eight of
+// the owner's own (public/art/README.md); the fonts are the eight of
 // ADR-0035, byte for byte the local tool's (public/fonts/README.md).
 const ART = {
   "dragon-keep.webp": "75b80b69deb2a100f8a7954b7a874c45051df95cd929771512dd106e81346007",
-  "warlock-voidwalker.webp": "6f95dc71b5cfa99dcce35b1c3aeb0692148047b2006f3509c05af584f37eadfc",
+  "rune-gateway.webp": "369c536b57900c1a22f7c27b1f95b542556e3429885791f540125a50248adfee",
+  "frozen-fortresses.webp": "c12c302cb16886c65d46c660f1f01053faab65207af3fe19dfa883338917b637",
+  "cliff-citadel.webp": "f5ff1f1c4b67fc47a1adc4566c09589f3e3a855d07a691efbce8b6a8ee8c17c5",
 };
 
 const PUBLIC = new URL("../../public/", import.meta.url);
@@ -26,7 +28,7 @@ function chunks(data: Buffer): string[] {
 }
 
 describe("the site's pictures", () => {
-  it("are the two and their README, nothing else", () => {
+  it("are the four and their README, nothing else", () => {
     expect(readdirSync(new URL("art/", PUBLIC)).sort()).toEqual(["README.md", ...Object.keys(ART)].sort());
   });
 

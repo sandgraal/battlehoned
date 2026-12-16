@@ -55,3 +55,25 @@ export function tablesWords(character: string | null | undefined): string[] {
 export function fedBy(subject: string, scope: SyncScope): string {
   return `${subject} is fed by ${SCOPE_WHAT[scope]}.`;
 }
+
+/** The commands whose report is built from what the lab-addon recorded. */
+const NEEDS_ADDON: ReadonlySet<string> = new Set([
+  "binds coach",
+  "char advise",
+  "char gear",
+  "char history",
+  "char kept",
+  "char model",
+  "char sim-export",
+  "char simc",
+  "char spells",
+  "char twink",
+  "talents char",
+]);
+
+/** Whether a command (`["uv", "run", "wowlab", "char", "gear"]`, or `"char gear"`) reads the lab-addon's record. */
+export function needsAddon(command: string | readonly string[]): boolean {
+  const words = typeof command === "string" ? command.split(" ") : command;
+  const at = words.indexOf("wowlab");
+  return NEEDS_ADDON.has(words.slice(at + 1, at + 3).join(" "));
+}

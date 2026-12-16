@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 // Your own pictures on the character page (M27-06), on the built app in demo
 // mode. The art routes are answered locally: nothing reaches Supabase
@@ -19,8 +19,26 @@ test.beforeEach(async ({ page, baseURL }) => {
   );
 });
 
-test("the panel says what happens to a picture, and starts empty", async ({ page }) => {
+async function openPictures(page: Page) {
   await page.goto(PAGE);
+  await page.getByTestId("art-toggle").click();
+}
+
+test("the panel is closed on arrival, and the keyboard opens and closes it", async ({ page }) => {
+  await page.goto(PAGE);
+  const toggle = page.getByTestId("art-toggle");
+  await expect(toggle).toContainText("Your pictures");
+  await expect(page.getByTestId("art-note")).toBeHidden();
+  await expect(page.getByTestId("art-file")).toBeHidden();
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("art-file")).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(page.getByTestId("art-file")).toBeHidden();
+});
+
+test("the panel says what happens to a picture, and starts empty", async ({ page }) => {
+  await openPictures(page);
   await expect(page.getByTestId("art-manager")).toBeVisible();
   await expect(page.getByTestId("art-note")).toContainText("removes its camera and location data");
   await expect(page.getByTestId("art-shows")).toContainText("the Background picture pinned to this character");
@@ -33,7 +51,7 @@ test("a file that is not a picture is refused before anything is sent", async ({
   page.on("request", (r) => {
     if (r.url().includes("/api/art")) sent.push(r.url());
   });
-  await page.goto(PAGE);
+  await openPictures(page);
   await page
     .getByTestId("art-file")
     .setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
@@ -55,7 +73,7 @@ test("an upload shows the stored result", async ({ page }) => {
     });
   });
   await page.route("**/mock-art.png", (route) => route.fulfill({ status: 200, contentType: "image/png", body: PIXEL }));
-  await page.goto(PAGE);
+  await openPictures(page);
   await page.getByTestId("art-file").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PIXEL });
   await expect(page.getByTestId("art-preview")).toContainText("re-encoded");
   await expect(page.getByTestId("art-item")).toHaveCount(1);
@@ -74,7 +92,7 @@ test("pinning posts the slot, level and this character, and unpinning and removi
     posted.push({ url: new URL(route.request().url()).pathname, body: route.request().postDataJSON() });
     await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
   });
-  await page.goto(PAGE);
+  await openPictures(page);
   await page.getByTestId("art-file").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PIXEL });
   await expect(page.getByTestId("art-pin-form")).toBeVisible();
   await page.getByTestId("art-slot").selectOption("hero");
@@ -99,7 +117,7 @@ test("a refused pin shows a fixed sentence", async ({ page }) => {
   await page.route("**/api/art/pin", (route) =>
     route.fulfill({ status: 401, contentType: "application/json", body: '{"error":"signed-out"}' }),
   );
-  await page.goto(PAGE);
+  await openPictures(page);
   await page.getByTestId("art-file").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PIXEL });
   await page.getByTestId("art-pin").click();
   await expect(page.getByTestId("art-problem")).toContainText("Sign in");
@@ -141,7 +159,7 @@ const upload = (page: import("@playwright/test").Page) =>
 
 test("uploading then removing leaves no preview and no Remove button", async ({ page }) => {
   await stubArt(page, [ID]);
-  await page.goto(PAGE);
+  await openPictures(page);
   await upload(page);
   await expect(page.getByTestId("art-preview")).toBeVisible();
   await page.getByTestId("art-remove").click();
@@ -152,7 +170,7 @@ test("uploading then removing leaves no preview and no Remove button", async ({ 
 
 test("a failed removal keeps the picture and its preview", async ({ page }) => {
   await stubArt(page, [ID], 502);
-  await page.goto(PAGE);
+  await openPictures(page);
   await upload(page);
   await page.getByTestId("art-remove").click();
   await expect(page.getByTestId("art-problem")).toContainText("could not be saved");
@@ -162,7 +180,7 @@ test("a failed removal keeps the picture and its preview", async ({ page }) => {
 
 test("removing the chosen picture, the next pin names a picture that is left", async ({ page }) => {
   const posted = await stubArt(page, [ID, ID2]);
-  await page.goto(PAGE);
+  await openPictures(page);
   await upload(page);
   await upload(page);
   await expect(page.getByTestId("art-item")).toHaveCount(2);

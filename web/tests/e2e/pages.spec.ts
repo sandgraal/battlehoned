@@ -89,6 +89,21 @@ test("the landing page says what it does and how to connect", async ({ page }) =
   await expect(page.getByTestId("public-recap")).toBeVisible();
 });
 
+test("the landing page's pictures load and are described, with no sideways scroll", async ({ page }, info) => {
+  await page.goto("/");
+  const pictures = page.locator(".landing img");
+  await expect(pictures).toHaveCount(3);
+  for (const picture of await pictures.all()) {
+    await picture.scrollIntoViewIfNeeded();
+    await expect(picture).toHaveAttribute("alt", /\S{3}/);
+    await expect.poll(() => picture.evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  }
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+  const shots = process.env.WEB_SHOTS_DIR;
+  if (shots) await page.screenshot({ path: `${shots}/m28-01-home-${info.project.name}.png`, fullPage: true });
+});
+
 test("a final recap shows the final badge and the player's figures", async ({ page }) => {
   await page.goto(`/r/${finalMatch.match_id}`);
   await expect(page.getByTestId("status-badge")).toHaveAttribute("data-status", "final");

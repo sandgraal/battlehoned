@@ -1,7 +1,36 @@
 import Link from "next/link";
 
+import { HomeIcon, type HomeIconName } from "@/components/HomeIcon";
 import { dataSource, demoSummaries } from "@/lib/data";
 import { SITE_NAME } from "@/lib/site";
+
+const IN_A_RECAP: [HomeIconName, string][] = [
+  ["damage", "Damage"],
+  ["healing", "Healing"],
+  ["blows", "Killing blows"],
+  ["deaths", "Deaths"],
+  ["killer", "Who killed you, and with what"],
+  ["record", "Your record against every class and rival"],
+];
+
+const STEPS: [HomeIconName, string, string][] = [
+  ["invite", "Get an invite", "A small group of invited players for now."],
+  ["companion", "Run the companion", "In the background where you play. No setup inside the game."],
+  ["log", "Turn on combat logging", "Sign in with your invite code and pick what it may send."],
+  ["play", "Play", "The recap appears provisional, then final once the whole match is on disk."],
+];
+
+function Point({ icon, title, text }: { icon: HomeIconName; title: string; text: string }) {
+  return (
+    <li>
+      <HomeIcon name={icon} />
+      <div>
+        <h3>{title}</h3>
+        <p className="muted">{text}</p>
+      </div>
+    </li>
+  );
+}
 
 export default function HomePage() {
   const demo = dataSource().mode === "demo";
@@ -10,16 +39,24 @@ export default function HomePage() {
     <div className="landing">
       <section className="hero art-hero">
         {/* eslint-disable-next-line @next/next/no-img-element -- the owner's own picture, one file as made */}
-        <img src="/art/warlock-voidwalker.webp" alt="" width={1600} height={893} />
+        <img
+          src="/art/rune-gateway.webp"
+          alt="A torch-lit gateway carved with runes, opening onto jagged peaks under several moons"
+          width={1600}
+          height={894}
+        />
         <div className="hero-band">
           <p className="eyebrow">For battleground regulars and twinks</p>
           <h1>Every battleground you play, recapped automatically.</h1>
-          <p className="lead">
-            {SITE_NAME} reads the combat log the game already writes on your computer, cuts out
-            each match, and puts the recap on this site moments after the scoreboard: your damage,
-            healing, killing blows and deaths, who killed you and with what, and your running record
-            against every class and rival.
-          </p>
+          <p className="lead">{SITE_NAME} turns the game&apos;s own combat log into a recap, moments after the scoreboard.</p>
+          <ul className="chips" aria-label="In every recap">
+            {IN_A_RECAP.map(([icon, words]) => (
+              <li key={words}>
+                <HomeIcon name={icon} />
+                {words}
+              </li>
+            ))}
+          </ul>
           <div className="cta-row">
             {sample ? (
               <Link className="button" href={`/r/${sample.match_id}`}>
@@ -35,48 +72,58 @@ export default function HomePage() {
 
       <section className="panel" aria-labelledby="how">
         <h2 id="how">How to connect it</h2>
-        <ol className="steps">
-          <li>
-            <strong>Get an invite.</strong> The site is open to a small group of invited players
-            for now.
-          </li>
-          <li>
-            <strong>Run the companion.</strong> It runs in the background on the computer you play
-            on, and needs no setup inside the game.
-          </li>
-          <li>
-            <strong>Turn on combat logging</strong> in the game, then sign the companion in with
-            your invite code and pick what it may send.
-          </li>
-          <li>
-            <strong>Play.</strong> After each battleground a recap appears here, first marked
-            provisional and then final once the game has written the whole match to disk.
-          </li>
+        <ol className="step-cards">
+          {STEPS.map(([icon, title, text]) => (
+            <li key={title}>
+              <HomeIcon name={icon} />
+              <h3>{title}</h3>
+              <p className="muted">{text}</p>
+            </li>
+          ))}
         </ol>
       </section>
 
-      <div className="grid-3">
-        <section className="panel">
-          <h2>Only a summary leaves your computer</h2>
-          <p className="muted">
-            The companion reads the log on your machine and sends a few kilobytes per match, never
-            the log itself. Nothing is sent until you choose what may be.
-          </p>
-        </section>
-        <section className="panel">
-          <h2>Rivals stay private</h2>
-          <p className="muted">
-            Opponent names are shown only to you. A shared recap shows your own figures and
-            class-level counts, nothing about another player by name.
-          </p>
-        </section>
-        <section className="panel">
-          <h2>Nothing changes in your game</h2>
-          <p className="muted">
-            The site never writes to your computer. The game itself is never touched.
-          </p>
-        </section>
-      </div>
+      <section className="panel feature" aria-label="Privacy">
+        {/* eslint-disable-next-line @next/next/no-img-element -- the owner's own picture */}
+        <img
+          src="/art/frozen-fortresses.webp"
+          alt="Iron fortresses in a frozen kingdom, guarded by dragon statues under a swirling sky"
+          width={1200}
+          height={670}
+          loading="lazy"
+        />
+        <ul className="points">
+          <Point
+            icon="summary"
+            title="Only a summary leaves your computer"
+            text="A few kilobytes per match, never the log itself. Nothing is sent until you choose."
+          />
+          <Point
+            icon="lock"
+            title="Rivals stay private"
+            text="Only you see opponent names. A shared recap shows your figures and class counts."
+          />
+        </ul>
+      </section>
+
+      <section className="panel feature feature-flip" aria-label="Your game and your record">
+        {/* eslint-disable-next-line @next/next/no-img-element -- the owner's own picture */}
+        <img
+          src="/art/cliff-citadel.webp"
+          alt="A dark citadel on a lava-streaked cliff beneath a ringed planet"
+          width={1200}
+          height={670}
+          loading="lazy"
+        />
+        <ul className="points">
+          <Point
+            icon="shield"
+            title="Nothing changes in your game"
+            text="The site never writes to your computer. The game itself is never touched."
+          />
+          <Point icon="record" title="Your record builds up" text="Match after match, against every class and rival." />
+        </ul>
+      </section>
     </div>
   );
 }
