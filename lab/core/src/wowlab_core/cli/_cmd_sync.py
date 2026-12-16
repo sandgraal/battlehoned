@@ -2947,7 +2947,7 @@ def sync_setup(
     code: Annotated[
         str | None,
         typer.Argument(
-            metavar="[LINE|CODE]",
+            metavar="[LINE]",
             help="The setup line the site shows (wls1....), or a one-time login code "
             "(wli_...) for the site already set. Without either, the code is asked for, hidden.",
         ),

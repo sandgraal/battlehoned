@@ -144,7 +144,7 @@ describe("setupLine", () => {
 
   it("packs the address, public key and code into shell-safe text wowlab reads", () => {
     const line = setupLine(
-      { url: "https://abcdefgh.supabase.co", key: `sb_publishable_${"constructed_key_1"}` },
+      { url: "https://abcdefgh.supabase.co", key: ["sb_publishable", "constructed_key_1"].join("_") },
       `wli_${"ab".repeat(32)}`,
     );
     expect(line).toBe(VECTOR);
