@@ -1,0 +1,68 @@
+.big {
+  font-size: 1.1rem;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.filters a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-row);
+  text-decoration: none;
+  color: var(--muted);
+}
+
+.filters a[aria-current="true"] {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.cards {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  margin-bottom: 16px;
+}
+
+.cards .enemy {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.enemy h3 {
+  margin: 0 0 6px;
+}
+
+.cards .trouble {
+  border-color: var(--line-gold);
+}
+
+.action {
+  margin-top: 10px;
+}
+
+.action textarea {
+  display: block;
+  width: 100%;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 16px;
+}

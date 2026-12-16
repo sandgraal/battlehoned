@@ -6,7 +6,9 @@ import { ReportPanel } from "@/components/character/ReportPanel";
 import { SignedOut } from "@/components/character/SignedOut";
 import { SimsSlot } from "@/components/character/slots/Sims";
 import { SubPage } from "@/components/character/SubPage";
-import { attempt, banner, simcView } from "@/lib/character";
+import { SimcGuide } from "@/components/simc/SimcGuide";
+import { SimcOptions } from "@/components/simc/SimcOptions";
+import { attempt, banner, paperdoll, rec, simcView, str, type SimcView } from "@/lib/character";
 import { getCharacter } from "@/lib/characters";
 import { characterSpec } from "@/lib/keybinds";
 
@@ -14,6 +16,30 @@ import "../../character.css";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "SimulationCraft" };
+
+/** What the synced reports say about the profile about to be run. */
+function profileChecks(view: SimcView, report: unknown, level: number | null, worn: number | null) {
+  const data = str(rec(rec(report).profile).data_build);
+  const checks: { ok: boolean; text: string }[] = [];
+  if (level !== null) checks.push({ ok: true, text: `Level ${level} at your last save.` });
+  if (worn !== null) checks.push({ ok: worn > 0, text: `${worn} items worn.` });
+  if (view.recordBuild && data) {
+    checks.push(
+      view.recordBuild === data
+        ? { ok: true, text: `Your game and the simulator's data are both build ${data}.` }
+        : {
+            ok: false,
+            text: `Your game saved this with build ${view.recordBuild}; the simulator's data is ${data}. Some items or talents may not load.`,
+          },
+    );
+  }
+  checks.push(
+    view.leftOut.length
+      ? { ok: false, text: "Some things were left out of the profile; they are listed under it." }
+      : { ok: true, text: "Nothing was left out of the profile." },
+  );
+  return checks;
+}
 
 export default async function SimcPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -28,8 +54,13 @@ export default async function SimcPage({ params }: { params: Promise<{ id: strin
   const view = mapped?.ok ? mapped.value : null;
   const unreadable = result.unreadable.includes("char simc") || (simc !== null && view === null);
 
+  const doll = gear ? attempt(() => paperdoll(gear)) : null;
+  const checks =
+    view && !unreadable ? profileChecks(view, simc?.body, who?.level ?? null, doll?.ok ? doll.value.worn : null) : [];
+
   return (
     <SubPage id={id} title="SimulationCraft" name={who?.name} classToken={who?.classToken} testId="simc-page">
+      <SimcGuide checks={checks} />
       <ReportPanel
         id="simc"
         title="SimulationCraft profile"
@@ -40,6 +71,7 @@ export default async function SimcPage({ params }: { params: Promise<{ id: strin
       >
         {view ? <Simc view={view} /> : null}
       </ReportPanel>
+      {view && !unreadable ? <SimcOptions profile={view.text} /> : null}
       <SimsSlot characterId={id} />
     </SubPage>
   );

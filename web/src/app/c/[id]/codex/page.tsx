@@ -60,6 +60,7 @@ export default async function CodexPage({ params }: Props) {
     <div className="codex" data-testid="codex">
       <div className="codex-bar no-print">
         <Link href={`/c/${id}`}>← Back to the character</Link>
+        <Link href={`/c/${id}/timeline`}>Timeline and time machine</Link>
         <PrintButton />
       </div>
       <article className="codex-book" style={classStyle(b?.classToken ?? null)}>

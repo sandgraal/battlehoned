@@ -1,8 +1,9 @@
+import { Chronicle } from "@/components/timeline/Chronicle";
 import { dash, sentence, type SimcView, type TimelineView, type TodayView } from "@/lib/character";
+import type { BattleDay } from "@/lib/chronicle";
 import { formatDate } from "@/lib/format";
 
 import { CopyButton } from "./CopyButton";
-import { ItemIcon } from "./ItemIcon";
 
 export function Today({ view }: { view: TodayView }) {
   return (
@@ -119,7 +120,15 @@ function TimelineChart({ points }: { points: TimelineView["points"] }) {
   );
 }
 
-export function Timeline({ view }: { view: TimelineView }) {
+export function Timeline({
+  view,
+  days,
+  seenKey,
+}: {
+  view: TimelineView;
+  days?: BattleDay[];
+  seenKey?: string;
+}) {
   return (
     <div className="tl" data-testid="timeline">
       <div className="tl-figures">
@@ -144,34 +153,7 @@ export function Timeline({ view }: { view: TimelineView }) {
           <span className="key key-level">Level</span> <span className="key key-ilvl">Item level</span>
         </p>
       ) : null}
-      <ol className="tl-list">
-        {view.entries.map((e) => (
-          <li key={e.savedAt} className="tl-entry" data-testid="timeline-entry">
-            <div className="tl-when">
-              <time dateTime={e.savedAt}>{formatDate(e.savedAt)}</time>
-              {e.live ? <span className="badge badge-final">Latest</span> : null}
-            </div>
-            <p className="tl-head">
-              Level {e.level ?? "?"}
-              {e.levelGain ? <span className="gain"> +{e.levelGain}</span> : null} · item level {e.itemLevel}
-            </p>
-            {e.first ? (
-              <p className="small muted">The oldest save wowlab has.</p>
-            ) : e.changes.length === 0 ? (
-              <p className="small muted">Nothing changed in level, gear, professions or talents.</p>
-            ) : (
-              <ul className="tl-changes">
-                {e.changes.map((c, i) => (
-                  <li key={`${c.kind}-${i}`} className={`tl-change tl-${c.kind}`}>
-                    {c.kind === "gear" ? <ItemIcon icon={c.icon} size={22} /> : <span className="tl-glyph" aria-hidden="true" />}
-                    <span>{c.text}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </li>
-        ))}
-      </ol>
+      <Chronicle view={view} days={days} seenKey={seenKey} />
     </div>
   );
 }
