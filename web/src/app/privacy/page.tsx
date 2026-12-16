@@ -45,6 +45,10 @@ export default function PrivacyPage() {
           <strong>A shared recap link</strong> shows your own figures and counts by class only. It
           never names another player.
         </li>
+        <li>
+          <strong>A story link</strong> from a character&apos;s timeline carries what you ticked
+          inside the link itself. The site stores nothing for it, so it cannot be withdrawn.
+        </li>
         <li>There is no page for someone who has not signed up, and no list of players.</li>
       </ul>
 
