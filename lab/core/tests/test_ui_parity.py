@@ -108,8 +108,11 @@ EXCLUDED: Mapping[tuple[str, ...], str] = {
     # is set only in a terminal; `wowlab mcp` itself is no leaf.
     ("mcp", "allow"): "what wowlab mcp may hand your Claude Code is set in a terminal only",
     ("mcp", "deny"): "what wowlab mcp may hand your Claude Code is set in a terminal only",
-    # M26-16: a plan queued on the site is shown and confirmed in a terminal.
-    ("sync", "apply"): "a plan from the site is confirmed in a terminal, not from a page",
+    # M26-16, ADR-0054: a plan queued on the site is applied on this computer.
+    (
+        "sync",
+        "apply",
+    ): "plans from the site are applied on this computer by the companion or the command line, never from a page",
     # M27-23: answering the site's read requests is switched on in a terminal.
     (
         "companion",

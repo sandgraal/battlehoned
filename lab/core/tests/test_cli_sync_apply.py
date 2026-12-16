@@ -1,6 +1,9 @@
 """`wowlab sync apply` (M26-16): the plans queued on the site, applied here.
 
-ADR-0050 decision 9 and its amendment of 2026-12-14 ("Pull plans"). The
+ADR-0050 decision 9 and its amendment of 2026-12-14 ("Pull plans"), as
+ADR-0054 changes it: a plan applies without a question here (the button
+pressed on the site is the yes), still through the write gate, and each
+applied or refused plan is told to the site once, with its snapshot. The
 install is the captured launch-client tree (`fixtures/macos-70888/`, build
 70888) copied into `tmp_path` with its flavor folder named as its provenance
 row says (`_forever_`), with the same character's later lab-addon record from
@@ -36,9 +39,6 @@ from test_bnet import no_network  # noqa: F401  (autouse: every connection refus
 from typer.testing import CliRunner
 
 from wowlab_core import cli, guard, httpsget, install, sync
-from wowlab_core.cli import _cmd_sync
-
-REAL_TERMINAL_CHECK = _cmd_sync._at_a_terminal
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos-70888"
@@ -132,13 +132,20 @@ def page_of(plans: list[dict[str, Any]], after: str | None) -> dict[str, Any]:
 
 
 class Site:
-    """A constructed stand-in for `plans_pending` and `plan_mark`."""
+    """A constructed stand-in for `plans_pending`, `plans_claim`,
+    `plans_release` and `plan_mark` (M28-04: a plan is claimed by one device,
+    and only that device marks it; a claimed plan is no longer listed)."""
 
     def __init__(self) -> None:
         self.requests: list[dict[str, Any]] = []
         self.plans: list[dict[str, Any]] = []
         self.marks: list[tuple[str, str]] = []
+        self.snapshots: dict[str, str] = {}
         self.tokens = {TOKEN}
+        self.marks_down = 0  # this many marks answer 503 first (constructed outage)
+        self.claimed: dict[str, str] = {}  # plan id -> the token that claimed it
+        self.claims: list[str] = []
+        self.releases: list[str] = []
 
     @staticmethod
     def _error(status: int, code: str, message: str) -> httpsget.Reply:
@@ -156,14 +163,34 @@ class Site:
         if body.get("device_token") not in self.tokens:
             return self._error(403, "28000", "invalid device token")
         if function == "plans_pending":
-            return httpsget.Reply(
-                200, json.dumps(page_of(self.plans, body.get("after_id"))).encode()
-            )
+            listed = [p for p in self.plans if p["id"] not in self.claimed]
+            return httpsget.Reply(200, json.dumps(page_of(listed, body.get("after_id"))).encode())
+        if function == "plans_claim":
+            self.claims.append(body["plan_id"])
+            found = [p for p in self.plans if p["id"] == body["plan_id"]]
+            if not found or body["plan_id"] in self.claimed:
+                return httpsget.Reply(200, b"null")
+            self.claimed[body["plan_id"]] = body["device_token"]
+            return httpsget.Reply(200, json.dumps(found[0]).encode())
+        if function == "plans_release":
+            self.releases.append(body["plan_id"])
+            mine = self.claimed.get(body["plan_id"]) == body["device_token"]
+            if mine:
+                del self.claimed[body["plan_id"]]
+            return httpsget.Reply(200, json.dumps(mine).encode())
         if function == "plan_mark":
+            if self.marks_down:
+                self.marks_down -= 1
+                return httpsget.Reply(503, b"{}")
             ids = {p["id"] for p in self.plans}
             if body["plan_id"] not in ids:
                 return self._error(404, "P0002", "no such plan")
+            if self.claimed.get(body["plan_id"]) != body["device_token"]:
+                return self._error(400, "22023", "plan is not claimed by this device")
+            del self.claimed[body["plan_id"]]
             self.marks.append((body["plan_id"], body["outcome"]))
+            if "snapshot_id" in body:
+                self.snapshots[body["plan_id"]] = body["snapshot_id"]
             self.plans = [p for p in self.plans if p["id"] != body["plan_id"]]
             return httpsget.Reply(200, json.dumps(body["outcome"]).encode())
         return self._error(404, "PGRST202", "Could not find the function")
@@ -221,10 +248,6 @@ def flavor(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def site(monkeypatch: pytest.MonkeyPatch) -> Site:
     fake = Site()
     monkeypatch.setattr(sync, "urllib_send", fake)
-    # The test hook: CliRunner's input is no terminal, and `sync apply` runs
-    # only at one. `test_piped_input_applies_nothing_and_fetches_nothing`
-    # puts the real check back.
-    monkeypatch.setattr(cli, "_at_a_terminal", lambda: True)
     done = run("sync", "config", "--url", URL, "--key", KEY)
     assert done.exit_code == 0, done.output
     done = run("sync", "login", CODE)
@@ -253,14 +276,16 @@ def proposal_plan(**over: Any) -> dict[str, Any]:
 # ─── the acceptance criteria ─────────────────────────────────────────────────
 
 
-def test_yes_applies_through_guard_marks_it_applied_and_undo_reverses_it(
+def test_it_applies_unasked_through_guard_marks_it_with_its_snapshot_and_undo_reverses_it(
     site: Site, flavor: Path, no_listening: list[str]
 ) -> None:
     before = tree(flavor)
     binds_before = (flavor / CHAR_BINDS).read_bytes()
     plan = proposal_plan()
     site.plans = [plan]
-    done = run("sync", "apply", input="y\n")
+    # No input at all: nothing is asked (ADR-0054), and CliRunner's input is
+    # no terminal, as for the companion started at login.
+    done = run("sync", "apply")
     assert done.exit_code == 0, (done.stdout, done.stderr)
     # The whole change is shown, by the same rendering as `binds coach --apply`.
     assert "Plan 1 of 1, queued on constructedsite.supabase.co" in done.stdout
@@ -268,7 +293,8 @@ def test_yes_applies_through_guard_marks_it_applied_and_undo_reverses_it(
     assert "CTRL-F11: no line in this file -> JUMP" in done.stdout
     assert "ALT-I: ITEMTREE_OPEN -> NONE" in done.stdout
     assert f"replace  {CHAR_BINDS}" in done.stdout
-    assert "If you did not queue this on the site yourself, answer no." in done.stdout
+    assert "yes, as you asked on the site." in done.stderr
+    assert "[y/N]" not in done.stderr
     after = (flavor / CHAR_BINDS).read_bytes()
     assert after == binds_before.replace(
         b"bind ALT-I ITEMTREE_OPEN\r\n", b"bind ALT-I NONE\r\n"
@@ -277,36 +303,25 @@ def test_yes_applies_through_guard_marks_it_applied_and_undo_reverses_it(
     assert record.label == f"sync apply --proposal {SPEC}"
     assert record.snapshot_id
     assert site.marks == [(plan["id"], "applied")]
-    assert "Plans: 1 applied, 0 declined, 0 left waiting, 0 refused." in done.stdout
-    assert [r["function"] for r in site.requests] == ["plans_pending", "plan_mark"]
+    # The site hears the snapshot taken first, so it can offer undo.
+    assert site.snapshots == {plan["id"]: record.snapshot_id}
+    assert f"Applied. A snapshot ({record.snapshot_id}) was taken first" in done.stdout
+    assert "Plans: 1 applied, 0 refused, 0 left waiting." in done.stdout
+    assert [r["function"] for r in site.requests] == ["plans_pending", "plans_claim", "plan_mark"]
     assert no_listening == []
     undone = run("undo", "--yes")
     assert undone.exit_code == 0, (undone.stdout, undone.stderr)
     assert tree(flavor) == before
 
 
-def test_no_answer_applies_nothing_and_leaves_the_plan_waiting(site: Site, flavor: Path) -> None:
-    before = tree(flavor)
-    site.plans = [proposal_plan()]
-    done = run("sync", "apply", input="")
-    assert done.exit_code == 0, (done.stdout, done.stderr)
-    assert "CTRL-F11: no line in this file -> JUMP" in done.stdout
-    assert tree(flavor) == before
-    assert guard.history() == ()
-    assert site.marks == []
-    assert "left waiting on the site" in done.stdout
-
-
-def test_no_applies_nothing_and_marks_it_declined(site: Site, flavor: Path) -> None:
-    before = tree(flavor)
+def test_a_no_typed_at_the_terminal_is_not_asked_for(site: Site, flavor: Path) -> None:
+    """Whatever is on the input, no question reads it: the plan applies."""
     plan = proposal_plan()
     site.plans = [plan]
     done = run("sync", "apply", input="n\n")
     assert done.exit_code == 0, (done.stdout, done.stderr)
-    assert tree(flavor) == before
-    assert guard.history() == ()
-    assert site.marks == [(plan["id"], "declined")]
-    assert "0 applied, 1 declined" in done.stdout
+    assert site.marks == [(plan["id"], "applied")]
+    assert len(guard.history()) == 1
 
 
 def test_yes_is_not_an_option_for_plans(site: Site, flavor: Path) -> None:
@@ -327,9 +342,9 @@ def test_constructed_expired_plan_is_refused_unasked(site: Site, flavor: Path) -
             expires_at=(gone + timedelta(hours=24)).isoformat(),
         )
     ]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     assert done.exit_code == 0, (done.stdout, done.stderr)
-    assert "Refused: it expired at" in done.stdout
+    assert "refused, because it expired at" in done.stdout
     assert "Write 1 file?" not in done.stderr
     assert tree(flavor) == before
     assert guard.history() == ()
@@ -337,18 +352,41 @@ def test_constructed_expired_plan_is_refused_unasked(site: Site, flavor: Path) -
     assert site.marks == []
 
 
-def test_refused_while_the_client_runs_and_nothing_is_fetched(
+def test_while_the_client_runs_nothing_is_fetched_and_the_plan_waits(
     site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     before = tree(flavor)
-    site.plans = [proposal_plan()]
+    plan = proposal_plan()
+    site.plans = [plan]
     exe = flavor / "World of Warcraft Classic.app" / "Contents" / "MacOS" / "World of Warcraft"
     _use_table(monkeypatch, FakeProcess(7300, "World of Warcraft", str(exe)))
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     assert done.exit_code == 3, (done.stdout, done.stderr)
     assert "the game is running" in done.stderr
+    assert "plans wait on the site" in done.stderr
     assert site.requests == []
     assert tree(flavor) == before
+    # Closed again, the same plan applies.
+    _use_table(monkeypatch)
+    done = run("sync", "apply")
+    assert done.exit_code == 0, (done.stdout, done.stderr)
+    assert site.marks == [(plan["id"], "applied")]
+
+
+def test_pause_holds_plans_and_fetches_nothing(site: Site, flavor: Path) -> None:
+    before = tree(flavor)
+    plan = proposal_plan()
+    site.plans = [plan]
+    assert run("sync", "pause").exit_code == 0
+    site.requests.clear()
+    done = run("sync", "apply")
+    assert done.exit_code == 0, (done.stdout, done.stderr)
+    assert "Paused: plans wait on the site." in done.stdout
+    assert site.requests == []
+    assert tree(flavor) == before
+    assert run("sync", "resume").exit_code == 0
+    done = run("sync", "apply")
+    assert site.marks == [(plan["id"], "applied")], (done.stdout, done.stderr)
 
 
 @pytest.mark.parametrize(
@@ -374,17 +412,17 @@ def test_refused_while_the_client_runs_and_nothing_is_fetched(
     ],
     ids=lambda v: v if isinstance(v, str) else "",
 )
-def test_constructed_malformed_plan_is_refused_declined_and_never_echoed(
+def test_constructed_malformed_plan_is_refused_reported_and_never_echoed(
     site: Site, flavor: Path, label: str, plan: dict[str, Any]
 ) -> None:
     before = tree(flavor)
     site.plans = [plan]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     assert done.exit_code == 0, (done.stdout, done.stderr)
     assert "Plan 1 of 1: refused, because" in done.stdout
     assert tree(flavor) == before
     assert guard.history() == ()
-    assert site.marks == [(plan["id"], "declined")]
+    assert site.marks == [(plan["id"], "refused")]
     for raw in ("\u202e", "\x1b", "Kcah", "AAAA"):
         assert raw not in done.stdout and raw not in done.stderr
 
@@ -394,13 +432,14 @@ def test_addons_plan_goes_through_addons_enable(site: Site, flavor: Path) -> Non
     assert b"Necrosis: disabled" in text
     plan = make_plan("addons", {"character": SPEC, "addon": "Necrosis", "state": "enabled"})
     site.plans = [plan]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     assert done.exit_code == 0, (done.stdout, done.stderr)
     assert "turn on the addon Necrosis for 1/Sandgraal-Rizzen" in done.stdout
     assert b"Necrosis: enabled" in (flavor / CHAR_ADDONS).read_bytes()
     (record,) = guard.history()
     assert record.label == f"addons enable Necrosis {SPEC}"
     assert site.marks == [(plan["id"], "applied")]
+    assert site.snapshots == {plan["id"]: record.snapshot_id}
     assert run("undo", "--yes").exit_code == 0
     assert (flavor / CHAR_ADDONS).read_bytes() == text
 
@@ -413,49 +452,92 @@ def test_profile_plan_goes_through_profile_apply(site: Site, flavor: Path) -> No
     binds.write_bytes(original + b"bind CTRL-F12 JUMP\r\n")  # a change made since (constructed)
     plan = make_plan("profile", {"profile": "keys"})
     site.plans = [plan]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     assert done.exit_code == 0, (done.stdout, done.stderr)
     assert "put back the saved profile keys" in done.stdout
     assert binds.read_bytes() == original
     assert site.marks == [(plan["id"], "applied")]
 
 
-def test_a_plan_already_in_place_is_marked_applied_without_a_question(
+def test_a_plan_already_in_place_is_marked_applied_without_a_snapshot(
     site: Site, flavor: Path
 ) -> None:
     plan = make_plan("addons", {"character": SPEC, "addon": "DBM-Core", "state": "enabled"})
     site.plans = [plan]
-    done = run("sync", "apply", input="")
+    done = run("sync", "apply")
     assert done.exit_code == 0, (done.stdout, done.stderr)
     assert "already enabled" in done.stdout
     assert guard.history() == ()
     assert site.marks == [(plan["id"], "applied")]
+    assert site.snapshots == {}
 
 
-def test_a_plan_the_local_check_refuses_writes_nothing_and_stays_waiting(
+def _refused_plan() -> dict[str, Any]:
+    """A plan the local check refuses (constructed: no such command)."""
+    return proposal_plan(
+        body={
+            "character": SPEC,
+            "changes": [{"op": "bind", "key": "CTRL-F11", "command": "NOT_A_COMMAND"}],
+        }
+    )
+
+
+def test_a_plan_the_local_check_refuses_writes_nothing_and_is_reported_refused(
     site: Site, flavor: Path
 ) -> None:
     before = tree(flavor)
-    site.plans = [
-        proposal_plan(
-            body={
-                "character": SPEC,
-                "changes": [{"op": "bind", "key": "CTRL-F11", "command": "NOT_A_COMMAND"}],
-            }
-        )
-    ]
-    done = run("sync", "apply", input="y\n")
+    plan = _refused_plan()
+    site.plans = [plan]
+    done = run("sync", "apply")
     assert done.exit_code == 0, (done.stdout, done.stderr)
     assert "The proposal was refused" in done.stdout
     assert tree(flavor) == before
+    assert site.marks == [(plan["id"], "refused")]
+    assert "Plans: 0 applied, 1 refused, 0 left waiting." in done.stdout
+
+
+def test_a_failed_plan_is_reported_once_and_never_tried_again(site: Site, flavor: Path) -> None:
+    """The site cannot be reached for the mark: the plan stays pending there,
+    and the next fetch tells it again without running it again."""
+    plan = _refused_plan()
+    site.plans = [plan]
+    site.marks_down = 1
+    first = run("sync", "apply")
+    assert first.exit_code == 0, (first.stdout, first.stderr)
+    assert "The site was not told the plan was refused" in first.stderr
     assert site.marks == []
-    assert "0 applied, 0 declined, 1 left waiting" in done.stdout
+    second = run("sync", "apply")
+    assert second.exit_code == 0, (second.stdout, second.stderr)
+    assert "The proposal was refused" not in second.stdout
+    assert "Plan 1 of 1, queued" not in second.stdout
+    assert site.marks == [(plan["id"], "refused")]
+    third = run("sync", "apply")
+    assert "No plans are waiting" in third.stdout
+    assert site.marks == [(plan["id"], "refused")]
+
+
+def test_an_applied_plan_is_never_applied_twice(site: Site, flavor: Path) -> None:
+    plan = make_plan("addons", {"character": SPEC, "addon": "Necrosis", "state": "enabled"})
+    site.plans = [plan]
+    site.marks_down = 1
+    first = run("sync", "apply")
+    assert first.exit_code == 0, (first.stdout, first.stderr)
+    (record,) = guard.history()
+    assert site.marks == []
+    # Undone by hand before the site heard of it: a second fetch must not
+    # turn it on again.
+    assert run("undo", "--yes").exit_code == 0
+    second = run("sync", "apply")
+    assert second.exit_code == 0, (second.stdout, second.stderr)
+    assert b"Necrosis: disabled" in (flavor / CHAR_ADDONS).read_bytes()
+    assert site.marks == [(plan["id"], "applied")]
+    assert site.snapshots == {plan["id"]: record.snapshot_id}
 
 
 def test_a_revoked_token_fetches_nothing(site: Site, flavor: Path) -> None:
     site.tokens.clear()
     site.plans = [proposal_plan()]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     assert done.exit_code != 0
     assert "device token" in done.stderr
     assert guard.history() == ()
@@ -465,32 +547,17 @@ def test_not_logged_in_fetches_nothing(
     site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     assert run("sync", "logout").exit_code == 0
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     assert done.exit_code != 0
     assert "not logged in" in done.stderr
     assert site.requests == []
+    assert guard.history() == ()
 
 
 def test_no_plans(site: Site, flavor: Path) -> None:
     done = run("sync", "apply")
     assert done.exit_code == 0, (done.stdout, done.stderr)
     assert "No plans are waiting on constructedsite.supabase.co." in done.stdout
-
-
-def test_piped_input_applies_nothing_and_fetches_nothing(
-    site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A yes must come from a person: with the real check, CliRunner's piped
-    input is no terminal, so even "y" applies nothing and nothing is fetched."""
-    monkeypatch.setattr(cli, "_at_a_terminal", REAL_TERMINAL_CHECK)
-    before = tree(flavor)
-    site.plans = [proposal_plan()]
-    done = run("sync", "apply", input="y\n")
-    assert done.exit_code == 3, (done.stdout, done.stderr)
-    assert "runs only in a terminal" in done.stderr
-    assert site.requests == []
-    assert tree(flavor) == before
-    assert guard.history() == ()
 
 
 def test_refused_when_it_cannot_tell_whether_the_client_runs(
@@ -503,32 +570,55 @@ def test_refused_when_it_cannot_tell_whether_the_client_runs(
     monkeypatch.setattr(cli, "_client_running", lambda inst, chosen: None)
     before = tree(flavor)
     site.plans = [proposal_plan()]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     assert done.exit_code == 3, (done.stdout, done.stderr)
     assert "could not tell whether the game is running" in done.stderr
     assert site.requests == []
     assert tree(flavor) == before
 
 
-def test_a_write_that_rolled_back_stays_waiting(
+def test_a_write_that_rolled_back_is_reported_refused(
     site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import typer
-
     addons = flavor / CHAR_ADDONS
     plan = make_plan("addons", {"character": SPEC, "addon": "Necrosis", "state": "enabled"})
     site.plans = [plan]
 
-    def yes_after_a_change(*args: object, **kwargs: object) -> bool:
+    def yes_after_a_change(question: str) -> None:
         addons.write_bytes(addons.read_bytes() + b"Other: enabled\n")  # constructed race
-        return True
 
-    monkeypatch.setattr(typer, "confirm", yes_after_a_change)
+    monkeypatch.setattr(cli, "_plan_yes", yes_after_a_change)
     done = run("sync", "apply")
     (record,) = guard.history()
     assert record.state != "committed"
-    assert site.marks == [], (done.stdout, done.stderr)
+    assert site.marks == [(plan["id"], "refused")], (done.stdout, done.stderr)
+    assert "1 refused" in done.stdout
+
+
+def test_a_plan_whose_write_meets_a_client_just_started_waits(
+    site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The game starts between the check and the write: the write gate
+    refuses, and the plan waits for the game to close (constructed)."""
+    plan = make_plan("addons", {"character": SPEC, "addon": "Necrosis", "state": "enabled"})
+    site.plans = [plan]
+    exe = flavor / "World of Warcraft Classic.app" / "Contents" / "MacOS" / "World of Warcraft"
+
+    def the_game_starts(question: str) -> None:
+        _use_table(monkeypatch, FakeProcess(7300, "World of Warcraft", str(exe)))
+
+    monkeypatch.setattr(cli, "_plan_yes", the_game_starts)
+    done = run("sync", "apply")
+    assert done.exit_code == 0, (done.stdout, done.stderr)
+    assert site.marks == []
+    assert site.releases == [plan["id"]]  # given back, for any computer
     assert "1 left waiting" in done.stdout
+    assert b"Necrosis: disabled" in (flavor / CHAR_ADDONS).read_bytes()
+    # Closed again, it applies.
+    monkeypatch.setattr(cli, "_plan_yes", lambda question: None)
+    _use_table(monkeypatch)
+    done = run("sync", "apply")
+    assert site.marks == [(plan["id"], "applied")], (done.stdout, done.stderr)
 
 
 def _queued_ahead() -> dict[str, Any]:
@@ -557,11 +647,11 @@ def _queued_ahead() -> dict[str, Any]:
 def test_constructed_refusals_of_this_computer_leave_the_plan_waiting(
     site: Site, flavor: Path, label: str, make: Callable[[], dict[str, Any]], said: str
 ) -> None:
-    """Only the player's no declines a plan: one refused for this computer's
-    clock or wowlab version is left waiting, and never applied."""
+    """A plan refused for this computer's clock or wowlab version is left
+    waiting, and never applied."""
     before = tree(flavor)
     site.plans = [make()]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     assert done.exit_code == 0, (done.stdout, done.stderr)
     assert said in done.stdout
     assert "left waiting on the site" in done.stdout
@@ -572,19 +662,18 @@ def test_constructed_refusals_of_this_computer_leave_the_plan_waiting(
 
 def test_an_unknown_flavor_fetches_nothing(site: Site, flavor: Path) -> None:
     site.plans = [proposal_plan()]
-    done = run("sync", "apply", "--flavor", "_nosuch_", input="y\n")
+    done = run("sync", "apply", "--flavor", "_nosuch_")
     assert done.exit_code == 2, (done.stdout, done.stderr)
     assert site.requests == []
 
 
 @pytest.mark.parametrize("kind", ["proposal", "addons"])
-def test_a_plan_that_expires_during_the_question_writes_nothing(
+def test_a_plan_that_expires_just_before_its_write_writes_nothing(
     site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch, kind: str
 ) -> None:
-    """The yes comes after the plan's end: nothing is written and the plan
-    is not marked (the site marks it expired itself)."""
-    import typer
-
+    """The plan's end passes after it was fetched and before its write:
+    nothing is written and the plan is not marked (the site marks it
+    expired itself)."""
     from wowlab_core import syncplan
 
     plan = (
@@ -600,15 +689,161 @@ def test_a_plan_that_expires_during_the_question_writes_nothing(
     def expired(p: Any, now: Any = None) -> bool:
         return True if over["now"] else real_expired(p, now)
 
-    def yes_too_late(*args: object, **kwargs: object) -> bool:
-        over["now"] = True  # the clock passes the plan's end while the question waits
-        return True
+    def too_late(question: str) -> None:
+        over["now"] = True  # the clock passes the plan's end just before the write
 
     monkeypatch.setattr(syncplan, "expired", expired)
-    monkeypatch.setattr(typer, "confirm", yes_too_late)
+    monkeypatch.setattr(cli, "_plan_yes", too_late)
     done = run("sync", "apply")
-    assert "expired while the question waited" in done.stderr, (done.stdout, done.stderr)
+    assert "expired just before it was written" in done.stderr, (done.stdout, done.stderr)
     assert tree(flavor) == before
     assert guard.history() == ()
     assert site.marks == []
     assert "1 left waiting" in done.stdout
+
+
+# ─── one plan, one computer (M28-04 review) ──────────────────────────────────
+
+
+def test_a_plan_another_computer_claimed_is_not_applied_here(site: Site, flavor: Path) -> None:
+    """Two computers of one player: the one that claims a plan first applies
+    it; this one skips it, writes nothing and marks nothing."""
+    before = tree(flavor)
+    plan = _addons_plan_for_claims()
+    site.plans = [plan]
+    site.claimed[plan["id"]] = "wld_" + "ef" * 32  # constructed: the other computer's token
+    done = run("sync", "apply")
+    assert done.exit_code == 0, (done.stdout, done.stderr)
+    assert tree(flavor) == before
+    assert guard.history() == ()
+    assert site.marks == []
+
+
+def test_the_site_hands_the_plan_to_one_claim_only(site: Site, flavor: Path) -> None:
+    """The body applied is the one the claim returned: listed, then claimed
+    by another computer before this one asks, it is not applied here."""
+    plan = _addons_plan_for_claims()
+    site.plans = [plan]
+    original = Site.__call__
+
+    def claimed_elsewhere_first(self: Site, request: Any) -> Any:
+        if request.url.endswith("/plans_claim"):
+            self.claimed.setdefault(plan["id"], "wld_" + "ef" * 32)
+        return original(self, request)
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(Site, "__call__", claimed_elsewhere_first)
+        done = run("sync", "apply")
+    assert done.exit_code == 0, (done.stdout, done.stderr)
+    assert guard.history() == ()
+    assert site.marks == []
+
+
+def test_a_second_wowlab_on_this_computer_takes_no_plan(site: Site, flavor: Path) -> None:
+    """While another process holds this computer's plans lock (the companion,
+    say), `sync apply` fetches nothing."""
+    plan = _addons_plan_for_claims()
+    site.plans = [plan]
+    with sync.plans_lock() as held:
+        assert held
+        done = run("sync", "apply")
+    assert done.exit_code == 0, (done.stdout, done.stderr)
+    assert "is applying plans now; nothing was fetched" in done.stdout
+    assert site.requests == []
+    done = run("sync", "apply")
+    assert site.marks == [(plan["id"], "applied")], (done.stdout, done.stderr)
+
+
+def test_a_logout_during_a_batch_stops_it(
+    site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first, second = _addons_plan_for_claims(), proposal_plan()
+    site.plans = [first, second]
+
+    def logged_out_meanwhile(question: str) -> None:
+        sync.clear_device()
+
+    monkeypatch.setattr(cli, "_plan_yes", logged_out_meanwhile)
+    done = run("sync", "apply")
+    assert done.exit_code != 0
+    assert "logged out while plans were applied" in done.stderr
+    (record,) = guard.history()  # the first plan only
+    assert record.label.startswith("addons enable")
+    assert second["id"] not in site.claimed
+
+
+def _addons_plan_for_claims() -> dict[str, Any]:
+    return make_plan("addons", {"character": SPEC, "addon": "Necrosis", "state": "enabled"})
+
+
+# ─── a redaction placeholder never reaches a file (M28-04 review) ────────────
+
+
+@pytest.mark.parametrize(
+    ("label", "plan"),
+    [
+        (
+            "constructed-macro-body",
+            proposal_plan(
+                body={
+                    "character": SPEC,
+                    "changes": [
+                        {
+                            "op": "macro add",
+                            "scope": "character",
+                            "name": "Whisper",
+                            "body": "/w <BATTLETAG> inc",
+                        }
+                    ],
+                }
+            ),
+        ),
+        (
+            "constructed-macro-name",
+            proposal_plan(
+                body={
+                    "character": SPEC,
+                    "changes": [
+                        {"op": "macro add", "scope": "account", "name": "<ACCOUNT>", "body": "/y"}
+                    ],
+                }
+            ),
+        ),
+        (
+            "constructed-note",
+            make_plan("note", {"character": SPEC, "text": "Mail <EMAIL> after the match."}),
+        ),
+    ],
+    ids=lambda v: v if isinstance(v, str) else "",
+)
+def test_constructed_a_plan_holding_a_redaction_placeholder_is_refused_once(
+    site: Site, flavor: Path, label: str, plan: dict[str, Any]
+) -> None:
+    """A synced report shows `<ACCOUNT>`, `<EMAIL>`... in place of private
+    details; a site edit built from one must not write the placeholder into
+    the player's files, now that plans apply unasked."""
+    before = tree(flavor)
+    site.plans = [plan]
+    done = run("sync", "apply")
+    assert done.exit_code == 0, (done.stdout, done.stderr)
+    assert "this text holds a placeholder the site shows instead of a private detail" in (
+        done.stdout
+    )
+    assert tree(flavor) == before
+    assert guard.history() == ()
+    assert site.marks == [(plan["id"], "refused")]
+    again = run("sync", "apply")
+    assert "No plans are waiting" in again.stdout
+    assert site.marks == [(plan["id"], "refused")]
+    shown = run("char", "note", "show", "--character", SPEC)
+    assert "<EMAIL>" not in shown.stdout
+
+
+def test_text_with_angle_brackets_but_no_placeholder_is_applied(site: Site, flavor: Path) -> None:
+    plan = make_plan("note", {"character": SPEC, "text": "Kite <them> to the <FLAG>."})
+    site.plans = [plan]
+    done = run("sync", "apply")
+    assert done.exit_code == 0, (done.stdout, done.stderr)
+    assert site.marks == [(plan["id"], "applied")]
+    shown = run("char", "note", "show", "--character", SPEC)
+    assert shown.stdout == "Kite <them> to the <FLAG>.\n"

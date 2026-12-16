@@ -36,7 +36,7 @@ def test_every_command_the_page_refuses_is_named() -> None:
         # M25-37: the desired-state file's path is never named from the page.
         "state import --out, state import --replace, state plan --file, "
         "mcp allow, "
-        # M26-16: a plan queued on the site is confirmed in a terminal.
+        # M26-16: a plan queued on the site is applied on this computer.
         # M27-23: read requests are switched on in a terminal.
         "mcp deny, sync apply, sync requests, sync setup, companion and wowlab mcp itself are not offered, so casc cat and char model write only "
         "to their default places, char sim-export and char simc write no file, "

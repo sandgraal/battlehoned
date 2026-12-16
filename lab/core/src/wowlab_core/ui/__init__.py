@@ -387,9 +387,13 @@ _EXCLUDED_UI = "the UI itself"
 # required, so refusing only that parameter would leave a leaf no run reaches.
 _EXCLUDED_LEAVES: dict[tuple[str, ...], str] = {
     ("ui",): _EXCLUDED_UI,
-    # M26-16 (ADR-0050 amendment of 2026-12-14): a plan queued on the site is
-    # shown and confirmed in a terminal on this computer, never from a page.
-    ("sync", "apply"): "a plan from the site is confirmed in a terminal, not from a page",
+    # M26-16 (ADR-0050 amendment of 2026-12-14, ADR-0054): a plan queued on
+    # the site is applied on this computer by the companion or `sync apply`,
+    # never from a page.
+    (
+        "sync",
+        "apply",
+    ): "plans from the site are applied on this computer by the companion or the command line, never from a page",
     # M27-23: whether this computer answers the site's read requests is set
     # in a terminal only, as what wowlab mcp may hand over is.
     ("sync", "requests"): "answering the site's read requests is turned on in a terminal only",

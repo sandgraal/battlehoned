@@ -37,12 +37,13 @@ from test_cli_sync_apply import (
 )
 
 
-def test_positive_control_a_plan_queued_now_is_asked_about(site: Site, flavor: Path) -> None:
+def test_positive_control_a_plan_queued_now_is_applied(site: Site, flavor: Path) -> None:
+    # Since ADR-0054 (M28-04) no question is asked: a plan queued now applies.
     plan = proposal_plan()
     site.plans = [plan]
-    done = run("sync", "apply", input="n\n")
+    done = run("sync", "apply")
     assert done.exit_code == 0, (done.stdout, done.stderr)
-    assert site.marks == [(plan["id"], "declined")]
+    assert site.marks == [(plan["id"], "applied")]
 
 
 def test_a_slow_local_clock_does_not_decline_the_plan(site: Site, flavor: Path) -> None:

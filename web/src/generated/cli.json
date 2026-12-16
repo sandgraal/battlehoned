@@ -5,10 +5,19 @@
       "command": "companion",
       "usage": "wowlab companion [OPTIONS]",
       "help": [
-        "Watch the combat logs of the characters opted into match sync and send each match: a provisional summary soon after its log changes, the final one when the log has been quiet. Same scopes, log and pause as `wowlab sync`; outgoing requests to the site only, no listening port. Stop it with Control-C. The first packet must have been shown once by `wowlab sync`."
+        "Watch the combat logs of the characters opted into match sync and send each match: a provisional summary soon after its log changes, the final one when the log has been quiet. Same scopes, log and pause as `wowlab sync`; outgoing requests to the site only, no listening port. Stop it with Control-C. The first packet must have been shown once by `wowlab sync`.",
+        "It also applies the plans you queue on the site (Apply on my PC) as soon as the game is closed, without asking: the button you pressed there is your yes. Each one runs as `wowlab sync apply` runs it, through the write gate with a snapshot first, so `wowlab undo` reverses it; it is printed, and the site is told it was applied or refused. While the game runs, or sending is paused, plans wait on the site, for up to 24 hours. --account and --flavor choose where plans apply, as for `wowlab sync apply`; --flavor also limits the logs watched to one game folder."
       ],
       "arguments": [],
       "options": [
+        {
+          "names": [
+            "--account"
+          ],
+          "type": "text",
+          "default": "none",
+          "help": "Account folder under WTF/Account/. Implied when there is one."
+        },
         {
           "names": [
             "--root"
@@ -8208,10 +8217,10 @@
       "command": "sync apply",
       "usage": "wowlab sync apply [OPTIONS]",
       "help": [
-        "Fetch the plans you queued on the site with Apply on my PC, and apply each one only if you say yes here. Asks the site with one outgoing request; nothing on this computer listens for the site.",
-        "Runs only in a terminal: a person answers each question. Each plan shows its whole change first, as the local command for it does (`binds coach --apply` for key bindings and macros, `addons enable|disable`, `profile apply`), and asks; the answer is no unless you type yes, and there is no --yes. It writes through the write gate: the game must be known to be closed in every game folder of the install (otherwise nothing is fetched), a snapshot is taken first, and `wowlab undo` reverses it. A plan past its 24 hours, or one wowlab cannot read, is refused. The site is then told each plan was applied or declined; a plan that failed, or whose write was rolled back, stays waiting there until it expires.",
-        "Other plans change only wowlab's own data folder, never the game folder: a character's note or saved address, a practice session or goal, a saved talent plan or look, a saved profile, a snapshot, your price history from Auctionator, a saved share string. Each runs the command that does it here (`char note`, `char link`, `log practice-save`, `log practice-goal`, `talents save`, `looks save`, `profile save`, `snap create`, `market sync`, `share save`) and is asked about first, the same way.",
-        "The rest change the game folder through the command that does it here, which shows the whole change and asks, the same way: `addons pin`, `addons update`, `addons install` (of an addon folder you have; GitHub is asked from this computer only after your yes), `sv remove-orphans`, `cvar set`, `snap restore` (paths inside the game folder only), `undo`, `addon install|remove lab`, `sv merge`, and the crew book's `crew rate`, `crew note`, `crew forget` and `crew send` (`crew sync` changes only wowlab's own crew database).",
+        "Fetch the plans you queued on the site with Apply on my PC and apply them now, without asking: the button you pressed on the site is your yes. `wowlab companion` does the same by itself as soon as it can. It asks the site with outgoing requests only; nothing on this computer listens for the site.",
+        "Each plan shows its whole change, as the local command for it does (`binds coach --apply` for key bindings and macros, `addons enable|disable`, `profile apply`), and writes through the write gate: the game must be known to be closed in every game folder of the install (otherwise nothing is fetched, and the plans wait on the site), a snapshot is taken first, and `wowlab undo` reverses it. A plan past its 24 hours, or one wowlab cannot read, is refused. The site is told each plan was applied, with its snapshot, or refused; a refused plan is not tried again, and no plan is applied twice: each is claimed first, so one another of your computers took is left to it, and only one wowlab on this computer takes plans at a time. While sending is paused (`wowlab sync pause`) plans wait on the site.",
+        "Other plans change only wowlab's own data folder, never the game folder: a character's note or saved address, a practice session or goal, a saved talent plan or look, a saved profile, a snapshot, your price history from Auctionator, a saved share string. Each runs the command that does it here (`char note`, `char link`, `log practice-save`, `log practice-goal`, `talents save`, `looks save`, `profile save`, `snap create`, `market sync`, `share save`); these have no snapshot and no undo.",
+        "The rest change the game folder through the command that does it here, the same way: `addons pin`, `addons update`, `addons install` (of an addon folder you have; GitHub is asked from this computer), `sv remove-orphans`, `cvar set`, `snap restore` (paths inside the game folder only), `undo`, `addon install|remove lab`, `sv merge`, and the crew book's `crew rate`, `crew note`, `crew forget` and `crew send` (`crew sync` changes only wowlab's own crew database).",
         "--account and --flavor choose where key binding, macro and addon plans are applied; a profile plan goes back to the game folder and accounts it was saved from, as `profile apply` does without --into-flavor."
       ],
       "arguments": [],
@@ -8243,7 +8252,7 @@
       ],
       "asks_first": false,
       "json_models": [],
-      "command_line_only": "a plan from the site is confirmed in a terminal, not from a page"
+      "command_line_only": "plans from the site are applied on this computer by the companion or the command line, never from a page"
     },
     {
       "command": "sync config",

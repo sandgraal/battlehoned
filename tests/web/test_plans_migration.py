@@ -5,7 +5,8 @@ the same container and Supabase stand-in as `test_sync_migration.py` (its
 `pg` fixture; skipped with its reason when Docker or the pinned image is
 missing). The tests act as signed-in players, as an anonymous caller, and as
 a device with its token, through what the site and `wowlab sync apply` call:
-an insert under row-level security, `plans_pending` and `plan_mark`.
+an insert under row-level security, `plans_pending`, `plans_claim` (M28-04)
+and `plan_mark`.
 
 They prove that a plan is private to its owner (another player can neither
 read, list, mark nor delete it), that a player sets only a plan's kind and
@@ -70,6 +71,11 @@ def _pending(pg: Postgres, token: str) -> list[dict[str, Any]]:
         after = page["plans"][-1]["id"]
 
 
+def _claim(pg: Postgres, token: str, plan: str) -> str:
+    """`plans_claim` (M28-04): a plan is marked only by the device that claimed it."""
+    return pg.value(f"select public.plans_claim({_q(token)}, {_q(plan)}::uuid);", role="anon")
+
+
 def _mark(pg: Postgres, token: str, plan: str, outcome: str, *, ok: bool = True) -> str:
     sql = f"select public.plan_mark({_q(token)}, {_q(plan)}::uuid, {_q(outcome)});"
     return pg.value(sql, role="anon") if ok else pg.fails(sql, role="anon")
@@ -100,7 +106,8 @@ def test_another_players_plan_is_unreadable_unmarkable_and_undeletable(
     assert pg.value("select count(*) from public.plans;", **as_b) == "0"
     pg.run(f"delete from public.plans where id = '{plan}';", **as_b)
     assert all(p["id"] != plan for p in _pending(pg, two["token_b"]))
-    assert "no such plan" in _mark(pg, two["token_b"], plan, "declined", ok=False)
+    assert _claim(pg, two["token_b"], plan) == ""  # null: not B's to take
+    assert "no such plan" in _mark(pg, two["token_b"], plan, "refused", ok=False)
     # Still there, still pending, for its owner.
     assert pg.value(f"select status from public.plans where id = '{plan}';") == "pending"
     assert [p["id"] for p in _pending(pg, two["token_a"])].count(plan) == 1
@@ -146,7 +153,8 @@ def test_the_sites_plans_are_taken(pg: Postgres, two: dict[str, Any], path: Path
     (listed,) = [p for p in _pending(pg, two["token_a"]) if p["id"] == plan]
     assert listed["body"] == sample["body"] and listed["kind"] == sample["kind"]
     assert listed["schema_version"] == 1
-    assert _mark(pg, two["token_a"], plan, "declined") == "declined"
+    assert json.loads(_claim(pg, two["token_a"], plan))["body"] == sample["body"]
+    assert _mark(pg, two["token_a"], plan, "refused") == "refused"
 
 
 CHARACTER = "1/Constructeda"
@@ -270,12 +278,15 @@ def test_an_expired_plan_is_neither_listed_nor_marked(pg: Postgres, two: dict[st
     )
     assert all(p["id"] != plan for p in _pending(pg, two["token_a"]))
     assert pg.value(f"select status from public.plans where id = '{plan}';") == "expired"
-    assert "not pending" in _mark(pg, two["token_a"], plan, "applied", ok=False)
+    assert _claim(pg, two["token_a"], plan) == ""
+    assert "not claimed" in _mark(pg, two["token_a"], plan, "applied", ok=False)
 
 
 def test_marking_records_the_outcome_once(pg: Postgres, two: dict[str, Any]) -> None:
     plan = _queue(pg, two["a"], "profile", PROFILE)
     assert "outcome" in _mark(pg, two["token_a"], plan, "expired", ok=False)
+    assert "not claimed" in _mark(pg, two["token_a"], plan, "applied", ok=False)
+    _claim(pg, two["token_a"], plan)
     assert _mark(pg, two["token_a"], plan, "applied") == "applied"
     row = pg.value(
         f"select status || ' ' || (decided_at is not null) || ' ' || (device_id is not null)"
@@ -283,7 +294,7 @@ def test_marking_records_the_outcome_once(pg: Postgres, two: dict[str, Any]) -> 
     )
     assert row == "applied true true"
     assert all(p["id"] != plan for p in _pending(pg, two["token_a"]))
-    assert "not pending" in _mark(pg, two["token_a"], plan, "declined", ok=False)
+    assert "not claimed" in _mark(pg, two["token_a"], plan, "refused", ok=False)
 
 
 def test_the_rpcs_refuse_a_bad_token(pg: Postgres, two: dict[str, Any]) -> None:

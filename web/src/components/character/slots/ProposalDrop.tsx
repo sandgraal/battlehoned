@@ -50,8 +50,8 @@ export function ProposalResult({
         ))}
       </ul>
       <p className="small muted">
-        wowlab checks it again on your computer and asks before it changes anything. Run the command in the folder that
-        holds the file.
+        wowlab checks it again on your computer. Apply on my PC applies it there as soon as the game is closed, with a
+        snapshot first; the command, run in the folder that holds the file, asks before it changes anything.
       </p>
       <PlanAction
         kind="proposal"

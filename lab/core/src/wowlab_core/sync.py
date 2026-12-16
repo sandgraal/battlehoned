@@ -37,14 +37,16 @@ offline. Nothing here reads a game install.
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import json
 import os
 import re
 import stat
+import sys
 import urllib.parse
 import uuid
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Final, Literal, override
@@ -168,6 +170,7 @@ _FOLDER = "sync"
 _SITE = "site.json"
 _DEVICE = "device.json"
 _STATE = "state.json"
+_PLANS_LOCK = "plans.lock"
 _WHAT = "wowlab's sync settings"
 _O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
 _O_BINARY = getattr(os, "O_BINARY", 0)
@@ -594,6 +597,25 @@ class LogEntry(_Model):
     detail: str | None = None
 
 
+MAX_PLANS_DONE: Final = 200
+
+PlanStep = Literal["applying", "applied", "refused"]
+
+
+class PlanDone(_Model):
+    """A plan from the site this computer took up (ADR-0054): `applying`
+    from just before it runs, then what came of it. A plan id kept here is
+    never run again, and `marked` says whether the site has been told (an
+    untold outcome is told again at the next fetch). `snapshot` is the
+    snapshot the write gate took first, when it wrote into the install."""
+
+    id: str
+    step: PlanStep
+    at: str
+    snapshot: str | None = None
+    marked: bool = False
+
+
 class SyncState(_Model):
     """Everything `wowlab sync` remembers between runs. What was sent is
     kept per site address (`sent`, keyed by the address the device token was
@@ -613,6 +635,24 @@ class SyncState(_Model):
     characters: list[CharacterScopes] = Field(default_factory=list)
     sent: dict[str, dict[str, SentItem]] = Field(default_factory=dict)
     log: list[LogEntry] = Field(default_factory=list)
+    plans: list[PlanDone] = Field(default_factory=list)
+    """The plans from the site taken up here, newest last, at most
+    `MAX_PLANS_DONE`: so no plan runs twice, and each outcome is told once."""
+
+    def plan_done(self, plan_id: str) -> PlanDone | None:
+        for row in self.plans:
+            if row.id == plan_id:
+                return row
+        return None
+
+    def with_plan(self, row: PlanDone) -> SyncState:
+        """This state with `row` in place of the same plan's (or added)."""
+        rest = [r for r in self.plans if r.id != row.id]
+        return self.model_copy(update={"plans": [*rest, row][-MAX_PLANS_DONE:]})
+
+    def without_plan(self, plan_id: str) -> SyncState:
+        """This state without the plan's row: it was left waiting, to run later."""
+        return self.model_copy(update={"plans": [r for r in self.plans if r.id != plan_id]})
 
     def scopes_for(self, flavor: str, account: str, character: str) -> CharacterScopes | None:
         for row in self.characters:
@@ -1013,6 +1053,8 @@ _REVOKED = (
 
 _MAX_PLAN_PAGES = 20
 _MAX_PLANS = 20
+# A snapshot id as the store names one (the plans migration's check is the same).
+_SNAPSHOT_ID = re.compile(r"\A[0-9]{8}T[0-9]{6}\.[0-9]{6}Z-[0-9a-f]{8}\Z")
 
 
 def pending_plans(site: Site, token: DeviceToken, *, send: Send | None = None) -> list[object]:
@@ -1051,32 +1093,140 @@ def pending_plans(site: Site, token: DeviceToken, *, send: Send | None = None) -
     return plans
 
 
+def claim_plan(
+    site: Site, token: DeviceToken, plan_id: str, *, send: Send | None = None
+) -> object | None:
+    """Claim one pending plan for this computer (`plans_claim`, M28-04): the
+    plan as the site holds it, to this computer alone, or None when it is
+    not there to take (another of the player's computers claimed it, it was
+    decided or deleted, or it expired). Only a claimed plan may be applied
+    and marked, so two computers never both apply one plan."""
+    _token_for(site, token, "no plan was claimed")
+    checked = str(uuid.UUID(plan_id))
+    try:
+        answer = _call(
+            site, "plans_claim", {"device_token": token.secret(), "plan_id": checked}, send
+        )
+    except SyncAuthError:
+        raise SyncAuthError(_REVOKED) from None
+    if answer is None:
+        return None
+    if not isinstance(answer, dict):
+        raise SyncUnavailableError("the site's claimed plan was not one wowlab reads")
+    return answer
+
+
+def release_plan(site: Site, token: DeviceToken, plan_id: str, *, send: Send | None = None) -> bool:
+    """Give back a plan this computer claimed and cannot run yet
+    (`plans_release`): it is pending again, for any of the player's
+    computers. True when it was this computer's claimed plan."""
+    _token_for(site, token, "the plan was not given back")
+    checked = str(uuid.UUID(plan_id))
+    try:
+        answer = _call(
+            site, "plans_release", {"device_token": token.secret(), "plan_id": checked}, send
+        )
+    except SyncAuthError:
+        raise SyncAuthError(_REVOKED) from None
+    if not isinstance(answer, bool):
+        raise SyncUnavailableError("the site's answer to the release was not one wowlab reads")
+    return answer
+
+
+def plans_lock_path() -> Path:
+    """`<user data dir>/wowlab/sync/plans.lock`: held while plans are taken."""
+    return platformdirs.user_data_path("wowlab") / _FOLDER / _PLANS_LOCK
+
+
+@contextlib.contextmanager
+def plans_lock() -> Iterator[bool]:
+    """Hold this computer's plans lock while plans are taken, so two wowlab
+    processes (the companion and a hand-run `sync apply`) never both take a
+    plan. Yields False, holding nothing, when another process holds it: the
+    caller takes no plan then. An advisory lock on `plans_lock_path()`,
+    released when the process ends however it ends."""
+    path = plans_lock_path()
+    _refuse_place(path.parent)
+    make_private_dirs(path.parent)
+    fd = os.open(
+        path,
+        os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0),
+        0o600,
+    )
+    try:
+        if not _try_lock(fd):
+            yield False
+            return
+        try:
+            yield True
+        finally:
+            _unlock(fd)
+    finally:
+        os.close(fd)
+
+
+if sys.platform == "win32":
+    import msvcrt
+
+    def _try_lock(fd: int) -> bool:
+        os.lseek(fd, 0, os.SEEK_SET)
+        try:
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        except OSError:
+            return False
+        return True
+
+    def _unlock(fd: int) -> None:
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+
+else:
+    import fcntl
+
+    def _try_lock(fd: int) -> bool:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return False
+        return True
+
+    def _unlock(fd: int) -> None:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+
+
 def mark_plan(
     site: Site,
     token: DeviceToken,
     plan_id: str,
-    outcome: Literal["applied", "declined"],
+    outcome: Literal["applied", "refused"],
     *,
+    snapshot: str | None = None,
     send: Send | None = None,
 ) -> None:
-    """Tell the site a plan was applied or declined on this computer
-    (`plan_mark`, M26-16). A plan that is not this account's, or no longer
-    pending, is `SyncRejectedError`."""
+    """Tell the site a plan was applied or refused on this computer
+    (`plan_mark`, M26-16, ADR-0054), with the snapshot taken before it wrote
+    into the install, when there is one, so the site can offer to undo it.
+    A plan that is not this account's, or no longer pending, is
+    `SyncRejectedError`."""
     _token_for(site, token, "the plan was not marked")
     checked = str(uuid.UUID(plan_id))
+    args: dict[str, object] = {
+        "device_token": token.secret(),
+        "plan_id": checked,
+        "outcome": outcome,
+    }
+    if snapshot is not None:
+        if not _SNAPSHOT_ID.match(snapshot):
+            raise ValueError("not a snapshot id")
+        args["snapshot_id"] = snapshot
     try:
-        answer = _call(
-            site,
-            "plan_mark",
-            {"device_token": token.secret(), "plan_id": checked, "outcome": outcome},
-            send,
-        )
+        answer = _call(site, "plan_mark", args, send)
     except SyncAuthError:
         raise SyncAuthError(_REVOKED) from None
     except SyncRejectedError:
         raise SyncRejectedError(
-            "the site did not take the mark: the plan is no longer pending there, or is not "
-            "this account's"
+            "the site did not take the mark: the plan is no longer claimed by this computer "
+            "there, or is not this account's"
         ) from None
     if answer != outcome:
         raise SyncUnavailableError("the site's answer to the mark was not one wowlab reads")

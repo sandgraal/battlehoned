@@ -6,13 +6,15 @@ this computer's device token and `sync logout` forgets it, `sync scopes`
 opts a character in or out of each scope, `sync log` lists what was sent,
 and `sync pause` and `sync resume` stop and restart sending. `sync apply`
 (M26-16) fetches the plans queued on the site with Apply on my PC and applies
-each one only after the player's yes here, through the local apply paths and
-so through `guard`. The calls are Supabase RPC (`redeem_invite`,
+each one without asking (the button pressed on the site is the player's yes,
+ADR-0054), through the local apply paths and so through `guard`, then tells
+the site what came of it; `wowlab companion` runs the same (`_take_plans`).
+The calls are Supabase RPC (`redeem_invite`,
 `sync_ingest`, `sync_reports`, `plans_pending`, `plan_mark`) made by
 `wowlab_core.sync` over https with the site's publishable key; there is no
 web route between, and nothing here listens on a socket.
 
-Nothing goes over the network without a login, a scope and the player's
+Nothing is sent over the network without a login, a scope and the player's
 yes: the first send, and every `--show`, prints the whole packet and asks.
 `--yes` answers that question; `--json` without `--yes` refuses rather than
 ask about a packet it has not printed. Without a login, `sync scopes`, `sync
@@ -75,6 +77,7 @@ from wowlab_core import (
     install,
     labaddon,
     layout,
+    redact,
     region,
     snapshot,
     sync,
@@ -91,7 +94,9 @@ from wowlab_core.cli._cmd_profile import profile_apply
 from wowlab_core.cli._cmd_recap import _recap_found
 from wowlab_core.cli._common import (
     _CONFIRM_ANSWERS,
+    _CONFIRM_AUTO,
     _CONFIRM_RECHECK,
+    _FAILURES,
     EXIT_REFUSED,
     EXIT_USAGE,
     AccountOpt,
@@ -1897,15 +1902,15 @@ def _sync_send(
 
 # ─── applying the site's plans (M26-16) ──────────────────────────────────────
 
-_PlanOutcome = Literal["applied", "declined", "waiting"]
+_PlanOutcome = Literal["applied", "refused", "waiting"]
 
 _PLAN_RUNNING = (
-    "the game is running, so no plan was fetched or applied: plans are applied only with "
-    "the game closed. Close it and run `wowlab sync apply` again"
+    "the game is running, so no plan was fetched or applied: plans wait on the site until "
+    "the game is closed, for up to 24 hours. Close it and run `wowlab sync apply` again, or "
+    "leave `wowlab companion` running"
 )
-_PLAN_WAITING = (
-    "  Not applied, and left waiting on the site: it can be applied again until it expires."
-)
+_PLAN_WAITING = "  Not applied, and left waiting on the site: it can be applied until it expires."
+_PLAN_PAUSED = "Paused: plans wait on the site. `wowlab sync resume` lets them apply."
 
 
 def _local_time_of(when: datetime) -> str:
@@ -1916,8 +1921,9 @@ def _run_plan(
     plan: syncplan.Plan, *, account: str | None, root: Path | None, flavor: str | None
 ) -> None:
     """Hand the plan to the apply path its kind has: each one shows the whole
-    change, asks (default no) and writes through `guard`, with a snapshot
-    first and `wowlab undo`. `--yes` is never given."""
+    change and writes through `guard`, with a snapshot first and `wowlab
+    undo`. `--yes` is never given: its question is answered by the button
+    pressed on the site (`_CONFIRM_AUTO`, set by `_apply_plan`)."""
     body = plan.body
     if isinstance(body, syncplan.ProposalPlan):
         _apply_proposal(
@@ -1955,8 +1961,7 @@ def _run_plan(
 _PLAN_DATA_QUESTION = "Apply this plan?"
 _PLAN_GITHUB_QUESTION = "Ask GitHub now?"
 _PLAN_GITHUB = (
-    "  This asks GitHub for the release from this computer, then shows every file it would "
-    "change and asks again."
+    "  This asks GitHub for the release from this computer, then shows every file it changes."
 )
 
 
@@ -1975,8 +1980,10 @@ def _installed_addons(root: Path | None, flavor: str | None, names: list[str]) -
 
 
 def _ask_before_github() -> None:
-    """The yes before GitHub is asked; a yes is then forgotten, so what the
-    command itself asks (or finds nothing to ask) decides the outcome."""
+    """The yes before GitHub is asked (the site's button, for a plan:
+    ADR-0054 counts it as the player's click); a yes is then forgotten, so
+    what the command itself asks (or finds nothing to ask) decides the
+    outcome."""
     _say(_PLAN_GITHUB)
     _confirm(_PLAN_GITHUB_QUESTION, False)
     answers = _CONFIRM_ANSWERS.get()
@@ -1988,12 +1995,11 @@ def _run_install_plan(
     body: syncplan.PlanBody, *, account: str | None, root: Path | None, flavor: str | None
 ) -> None:
     """A plan that changes the install (M27-18), through its command: each
-    shows its whole change, asks (default no) and writes through the write
-    gate, with the game closed, a snapshot first and `wowlab undo`. `--yes`
-    is never given, nor an option that names a path or skips a check
-    (`--file`, `--repo`, `--into-root`, `--force-loader-check`). The addon
-    kinds name only a folder the game folder has; the two that ask GitHub
-    ask it only after a yes here. The commands are imported here, not at the
+    shows its whole change and writes through the write gate, with the game
+    closed, a snapshot first and `wowlab undo`. `--yes` is never given, nor
+    an option that names a path or skips a check (`--file`, `--repo`,
+    `--into-root`, `--force-loader-check`). The addon kinds name only a
+    folder the game folder has. The commands are imported here, not at the
     top, so `sync` keeps the command order."""
     if isinstance(body, syncplan.AddonsPinPlan):
         from wowlab_core.cli._cmd_addoninstall import addons_pin
@@ -2119,7 +2125,7 @@ _CREW_PLANS = (
 def _run_crew_plan(
     body: syncplan.PlanBody, *, account: str | None, root: Path | None, flavor: str | None
 ) -> None:
-    """A crew plan, through its command, after the player's yes."""
+    """A crew plan, through its command, after the plan's own question."""
     if isinstance(body, syncplan.CrewRatePlan | syncplan.CrewNotePlan | syncplan.CrewForgetPlan):
         from wowlab_core.cli import _cmd_crew
 
@@ -2187,9 +2193,10 @@ def _run_data_plan(
 ) -> None:
     """A plan that writes only wowlab's own data folder (M27-10), through its
     command. A command that shows its plan and asks (`char note`, `char
-    link`, `log practice-save`, `log practice-goal`) asks here as it does
-    there; for the others, which save without asking when run by hand,
-    `sync apply` shows the change and asks first. `--yes` is never given.
+    link`, `log practice-save`, `log practice-goal`) shows it here too; for
+    the others, which save without asking when run by hand, `sync apply`
+    shows the change first. Every question is answered by the site's button
+    (ADR-0054); `--yes` is never given.
     The commands are imported here, not at the top, so `sync` keeps the
     command order (each import registers its commands)."""
     if isinstance(body, syncplan.NotePlan):
@@ -2242,7 +2249,8 @@ def _run_asked_plan(
     body: syncplan.PlanBody, *, account: str | None, root: Path | None, flavor: str | None
 ) -> None:
     """The data-folder plans whose command does not ask: the change is shown
-    (`summary` already named it), with what it holds, then asked about here."""
+    (`summary` already named it), with what it holds, then the plan's own
+    question (answered by the site's button) comes before the write."""
     if isinstance(body, syncplan.TalentsSavePlan):
         for node in body.nodes:
             entry = f", entry {node.entry}" if node.entry is not None else ""
@@ -2304,6 +2312,13 @@ def _journal(store: snapshot.SnapshotStore) -> tuple[guard.HistoryRecord, ...] |
         return None
 
 
+def _plan_yes(question: str) -> None:
+    """Said in place of a question a plan's command asks: the button the
+    player pressed on the site is the yes (ADR-0054). The tests replace it
+    to act while a question would wait; nothing else does."""
+    _note("{} yes, as you asked on the site.", question)
+
+
 def _apply_plan(
     plan: syncplan.Plan,
     store: snapshot.SnapshotStore,
@@ -2311,13 +2326,18 @@ def _apply_plan(
     account: str | None,
     root: Path | None,
     flavor: str | None,
-) -> _PlanOutcome:
-    """Apply one plan through its apply path and say what came of it:
-    `applied` when a write it made was committed (or the files already said
-    what it asks, with nothing asked), `declined` when the player said no,
-    and `waiting` otherwise: it failed, its write was rolled back, the
-    question had no answer (end of input), or the journal cannot be read."""
+) -> tuple[_PlanOutcome, str | None]:
+    """Apply one plan through its apply path, with no question asked here,
+    and say what came of it, with the snapshot the write gate took first
+    when it wrote into the install: `applied` when a write it made was
+    committed (or it ran through with nothing to write, the files already
+    saying what it asks); `waiting` when it expired just before its write
+    (the site marks it expired), or the write gate refused it because the
+    game is running (or cannot be told), which only the game closing
+    changes; `refused` otherwise: it failed for a reason of its own, or its
+    write was rolled back."""
     answers: list[bool | None] = []
+    failures: list[BaseException] = []
     before = _journal(store)
 
     def still_open() -> str | None:
@@ -2328,56 +2348,46 @@ def _apply_plan(
 
     reset = _CONFIRM_ANSWERS.set(answers)
     reset_recheck = _CONFIRM_RECHECK.set(still_open)
+    # Looked up at each call, so a test's replacement is the one called.
+    reset_auto = _CONFIRM_AUTO.set(lambda question: _plan_yes(question))
+    reset_failures = _FAILURES.set(failures)
     failed = False
     try:
         _handled(_run_plan)(plan, account=account, root=root, flavor=flavor)
     except typer.Exit:
         failed = True
     finally:
+        _FAILURES.reset(reset_failures)
+        _CONFIRM_AUTO.reset(reset_auto)
         _CONFIRM_RECHECK.reset(reset_recheck)
         _CONFIRM_ANSWERS.reset(reset)
-    if (
-        plan.kind in syncplan.DATA_KINDS
-        or plan.kind == "addons_pin"
-        or plan.kind in syncplan.CREW_KINDS
-    ):
-        # Only wowlab's own data folder changes, or (a crew change on a
-        # player only the database keeps, or a send that would write the same
-        # bytes) no journal record says it was written: the yes that went
-        # through, and no failure, does.
-        if failed:
-            return "declined" if answers and answers[-1] is False else "waiting"
-        return "applied"
+    if None in answers:
+        return "waiting", None
+    game_running = any(isinstance(e, guard.ClientRunningError) for e in failures)
+    # Every kind is checked against the journal, the crew kinds too: `crew
+    # send`, `crew rate|note|forget` write the lab-addon's SavedVariables
+    # through the write gate as well as wowlab's crew database, so a plan
+    # whose write was committed is applied, with its snapshot, even when
+    # what came after it (the crew database) failed. A data-folder kind
+    # journals nothing, and is decided by whether it failed.
     after = _journal(store)
     if before is not None and after is not None:
         known = {r.id for r in before}
         # A write that rolled back is journaled too (`rolled_back`,
         # `rollback_incomplete`): only a committed record is a plan applied.
-        if any(r.state == "committed" for r in after if r.id not in known):
-            return "applied"
-    if answers and answers[-1] is False:
-        return "declined"
-    if not failed and not answers:
-        return "applied"
-    return "waiting"
-
-
-def _at_a_terminal() -> bool:
-    """Whether a person can answer here: stdin and stderr are both terminals.
-    The tests replace this; nothing else does."""
-    try:
-        return sys.stdin.isatty() and sys.stderr.isatty()
-    except (AttributeError, ValueError):
-        return False
+        committed = [r for r in after if r.id not in known and r.state == "committed"]
+        if committed:
+            return "applied", committed[-1].snapshot_id
+    if failed:
+        # Only the write gate's refusal for the running game waits for it
+        # to close; any other failure is the plan's own, and final.
+        return ("waiting" if game_running else "refused"), None
+    return "applied", None
 
 
 _PLAN_EXPIRED_DURING = (
-    "The plan expired while the question waited, so nothing was written. Queue it again "
+    "The plan expired just before it was written, so nothing was written. Queue it again "
     "on the site to apply it."
-)
-_PLAN_NO_TERMINAL = (
-    "`wowlab sync apply` asks you about each plan, so it runs only in a terminal (its input "
-    "and its error output both a terminal); no plan was fetched or applied"
 )
 _PLAN_UNKNOWN_CLIENT = (
     "wowlab could not tell whether the game is running, so no plan was fetched or applied: "
@@ -2385,47 +2395,294 @@ _PLAN_UNKNOWN_CLIENT = (
 )
 
 
-def _refuse_unless_closed(inst: install.Install) -> None:
-    """Refuse unless the client is known to be closed in every flavor folder
-    of the install, the one a profile was saved from included."""
+def _plans_blocked(inst: install.Install) -> str | None:
+    """Why no plan can run now, or None: the client must be known to be
+    closed in every flavor folder of the install, the one a profile was
+    saved from included. A plan waits on the site meanwhile."""
     states = [_client_running(inst, f) for f in inst.flavors]
     if any(s is True for s in states):
-        raise CliError(_PLAN_RUNNING, EXIT_REFUSED)
+        return _PLAN_RUNNING
     if any(s is None for s in states):
-        raise CliError(_PLAN_UNKNOWN_CLIENT, EXIT_REFUSED)
+        return _PLAN_UNKNOWN_CLIENT
+    return None
 
 
-def _mark(site: sync.Site, token: sync.DeviceToken, plan_id: str, outcome: _PlanOutcome) -> None:
-    if outcome == "waiting":
+def _refuse_unless_closed(inst: install.Install) -> None:
+    why = _plans_blocked(inst)
+    if why is not None:
+        raise CliError(why, EXIT_REFUSED)
+
+
+def _tell_site(site: sync.Site, token: sync.DeviceToken, row: sync.PlanDone) -> None:
+    """Tell the site what came of a plan, once: kept as told when the site
+    took it, or no longer holds it claimed by this computer (it expired, or
+    was deleted there); kept untold, and told at the next fetch, when the
+    site could not be reached. A refused device token is raised: the site no
+    longer takes this computer, so nothing more is applied."""
+    if row.step == "applying" or row.marked:
         return
     try:
-        sync.mark_plan(site, token, plan_id, outcome)
+        sync.mark_plan(site, token, row.id, row.step, snapshot=row.snapshot)
+    except sync.SyncAuthError:
+        raise
+    except sync.SyncRejectedError:
+        pass
     except sync.SyncError as exc:
-        _note("The site was not told the plan was {}: {}", outcome, str(exc))
+        _note("The site was not told the plan was {}: {}", row.step, str(exc))
+        return
+    sync.save_state(sync.read_state().with_plan(row.model_copy(update={"marked": True})))
 
 
-@sync_app.command("apply", short_help="Apply the plans queued on the site (asks for each).")
+def _settle(
+    site: sync.Site,
+    token: sync.DeviceToken,
+    plan_id: str,
+    outcome: Literal["applying", "applied", "refused"],
+    snap: str | None = None,
+) -> None:
+    """Keep what came of a plan here (so it never runs again), then tell
+    the site."""
+    row = sync.PlanDone(
+        id=plan_id,
+        step=outcome,
+        at=datetime.now(UTC).isoformat(timespec="seconds"),
+        snapshot=snap,
+    )
+    sync.save_state(sync.read_state().with_plan(row))
+    _tell_site(site, token, row)
+
+
+def _give_back(site: sync.Site, token: sync.DeviceToken, plan_id: str) -> None:
+    """Give a claimed plan back to the site, to wait there for any of the
+    player's computers; a site that cannot be reached keeps it claimed by
+    this computer until it expires."""
+    try:
+        sync.release_plan(site, token, plan_id)
+    except sync.SyncAuthError:
+        raise
+    except sync.SyncError as exc:
+        _note("The plan was not given back to the site: {}", str(exc))
+
+
+_PLAN_LOGGED_OUT = (
+    "this computer was logged out while plans were applied, so the rest were not applied; "
+    "they wait on the site"
+)
+_PLAN_BUSY = (
+    "Another wowlab on this computer (the companion, or another `wowlab sync apply`) is "
+    "applying plans now; nothing was fetched."
+)
+
+
+def _still_logged_in(token: sync.DeviceToken) -> None:
+    """Refuse to go on when this computer's login changed since the plans
+    were fetched (`sync logout`, or a new `sync login`)."""
+    now = sync.read_device()
+    if now is None or (now.url, now.secret()) != (token.url, token.secret()):
+        raise sync.SyncNotLoggedInError(_PLAN_LOGGED_OUT)
+
+
+class _PlanTally:
+    """What one fetch of plans came to."""
+
+    def __init__(self) -> None:
+        self.busy = False
+        self.fetched = 0
+        self.applied = 0
+        self.refused = 0
+        self.waiting = 0
+
+
+def _take_plans(
+    site: sync.Site,
+    token: sync.DeviceToken,
+    *,
+    account: str | None,
+    root: Path | None,
+    flavor: str | None,
+    seen: set[str],
+) -> _PlanTally:
+    """Fetch the pending plans and apply each one, no question asked (the
+    button pressed on the site is the yes, ADR-0054); the caller has checked
+    the login, Pause and that the game is closed.
+
+    Only one wowlab process on this computer takes plans at a time
+    (`sync.plans_lock`; another finds it `busy`). Each plan is first claimed
+    on the site, so only one of the player's computers applies it; a plan
+    another computer claimed is skipped. Every applied or refused plan is
+    printed and told to the site once, with its snapshot when it wrote into
+    the install, and kept here so it never runs again (an outcome the site
+    was not told is told at the next fetch). A plan that must wait (the
+    write gate refused it because the game is running, or this computer's
+    clock or wowlab version) is given back. One left waiting for the clock or
+    version, or past its expiry, is printed once per id in `seen` (the
+    companion keeps one set for its whole run). Pause taken while this runs
+    holds the rest; a logout, or the site refusing this computer's token,
+    stops it."""
+    tally = _PlanTally()
+    with sync.plans_lock() as held:
+        if not held:
+            tally.busy = True
+            return tally
+        for row in sync.read_state().plans:
+            _tell_site(site, token, row)
+        entries = sync.pending_plans(site, token)[: syncplan.MAX_PLANS]
+        tally.fetched = len(entries)
+        store = snapshot.SnapshotStore()
+        total = len(entries)
+        for number, entry in enumerate(entries, 1):
+            state = sync.read_state()
+            if state.paused:
+                tally.waiting += total - number + 1
+                _say(_PLAN_PAUSED)
+                break
+            _still_logged_in(token)
+            _take_one(
+                site,
+                token,
+                entry,
+                f"Plan {number} of {total}",
+                store,
+                tally,
+                account=account,
+                root=root,
+                flavor=flavor,
+                seen=seen,
+            )
+    return tally
+
+
+_PLAN_PLACEHOLDER = "this text holds a placeholder the site shows instead of a private detail"
+
+
+def _holds_placeholder(value: object) -> bool:
+    """Whether any text in a plan's body holds one of the placeholders a
+    synced report shows in place of a private detail (`<ACCOUNT>`,
+    `<EMAIL>`, ...). A change the site built from such a report would write
+    the placeholder into the player's files, and plans apply unasked
+    (ADR-0054), so such a plan is refused."""
+    if isinstance(value, str):
+        return any(p in value for p in redact.PLACEHOLDERS)
+    if isinstance(value, dict):
+        return any(_holds_placeholder(k) or _holds_placeholder(v) for k, v in value.items())
+    if isinstance(value, list | tuple):
+        return any(_holds_placeholder(v) for v in value)
+    return False
+
+
+def _take_one(
+    site: sync.Site,
+    token: sync.DeviceToken,
+    entry: object,
+    name: str,
+    store: snapshot.SnapshotStore,
+    tally: _PlanTally,
+    *,
+    account: str | None,
+    root: Path | None,
+    flavor: str | None,
+    seen: set[str],
+) -> None:
+    """Claim, check, apply and report one listed plan (`_take_plans`)."""
+    plan_id = syncplan.plan_id_of(entry)
+    if plan_id is None:
+        # Not one the site can claim or be told about: refused here alone.
+        tally.refused += 1
+        _say("")
+        _say(f"{name}: refused, because its id is not one wowlab reads. Nothing of it was applied.")
+        return
+    if sync.read_state().plan_done(plan_id) is not None:
+        return
+    claimed = sync.claim_plan(site, token, plan_id)
+    if claimed is None:
+        return  # another of the player's computers has it, or it is gone
+    try:
+        if syncplan.plan_id_of(claimed) != plan_id:
+            raise syncplan.PlanError("the site's claimed plan is another plan")
+        plan = syncplan.parse_plan(claimed)
+        if _holds_placeholder(plan.body.model_dump(mode="json")):
+            raise syncplan.PlanError(_PLAN_PLACEHOLDER)
+    except syncplan.PlanError as exc:
+        if exc.waiting:
+            # This computer's clock or wowlab version: it waits.
+            tally.waiting += 1
+            _give_back(site, token, plan_id)
+            if plan_id not in seen:
+                seen.add(plan_id)
+                _say("")
+                _say(f"{name}: not applied, because {exc}.")
+                _say(_PLAN_WAITING)
+            return
+        tally.refused += 1
+        _say("")
+        _say(f"{name}: refused, because {exc}. Nothing of it was applied.")
+        _settle(site, token, plan_id, "refused")
+        return
+    if syncplan.expired(plan):
+        # By this computer's clock; the site marks it expired itself. Given
+        # back, so it is counted as waiting there, not as refused here: the
+        # companion would otherwise report it refused at every pass.
+        tally.waiting += 1
+        _give_back(site, token, plan.id)
+        if plan.id not in seen:
+            seen.add(plan.id)
+            _say("")
+            _say(
+                f"{name}: refused, because it expired at {_local_time_of(plan.expires_at)}. "
+                "Nothing of it was applied; queue it again on the site to apply it."
+            )
+        return
+    _say("")
+    _say(
+        f"{name}, queued on {site.host} at {_local_time_of(plan.created_at)}: "
+        f"{syncplan.summary(plan)}."
+    )
+    # Kept before it runs, so no later fetch runs it again, after a crash too.
+    _settle(site, token, plan.id, "applying")
+    outcome, snap = _apply_plan(plan, store, account=account, root=root, flavor=flavor)
+    if outcome == "waiting":
+        sync.save_state(sync.read_state().without_plan(plan.id))
+        _give_back(site, token, plan.id)
+        tally.waiting += 1
+        _say(_PLAN_WAITING)
+        return
+    if outcome == "applied":
+        tally.applied += 1
+        if snap is not None:
+            _say(f"  Applied. A snapshot ({snap}) was taken first: `wowlab undo` reverses it.")
+        else:
+            _say("  Applied.")
+    else:
+        tally.refused += 1
+        _say("  Refused: nothing of it was applied. The site is told; queue it again to retry.")
+    _settle(site, token, plan.id, outcome, snap)
+
+
+@sync_app.command("apply", short_help="Apply the plans queued on the site now.")
 @_handled
 def sync_apply(
     account: AccountOpt = None,
     root: RootOpt = None,
     flavor: FlavorOpt = None,
 ) -> None:
-    """Fetch the plans you queued on the site with Apply on my PC, and
-    apply each one only if you say yes here. Asks the site with one outgoing
-    request; nothing on this computer listens for the site.
+    """Fetch the plans you queued on the site with Apply on my PC and apply
+    them now, without asking: the button you pressed on the site is your
+    yes. `wowlab companion` does the same by itself as soon as it can. It
+    asks the site with outgoing requests only; nothing on this computer
+    listens for the site.
 
-    Runs only in a terminal: a person answers each question. Each plan
-    shows its whole change first, as the local command for it does (`binds
-    coach --apply` for key bindings and macros, `addons enable|disable`,
-    `profile apply`), and asks; the answer is no unless you type yes, and
-    there is no --yes. It writes through the write gate: the game must be
-    known to be closed in every game folder of the install (otherwise
-    nothing is fetched), a snapshot is taken first, and `wowlab undo`
-    reverses it. A plan past its 24 hours, or one wowlab cannot read, is
-    refused. The site is then told each plan was applied or declined; a
-    plan that failed, or whose write was rolled back, stays waiting there
-    until it expires.
+    Each plan shows its whole change, as the local command for it does
+    (`binds coach --apply` for key bindings and macros, `addons
+    enable|disable`, `profile apply`), and writes through the write gate:
+    the game must be known to be closed in every game folder of the install
+    (otherwise nothing is fetched, and the plans wait on the site), a
+    snapshot is taken first, and `wowlab undo` reverses it. A plan past its
+    24 hours, or one wowlab cannot read, is refused. The site is told each
+    plan was applied, with its snapshot, or refused; a refused plan is not
+    tried again, and no plan is applied twice: each is claimed first, so
+    one another of your computers took is left to it, and only one wowlab
+    on this computer takes plans at a time. While sending is paused
+    (`wowlab sync pause`) plans wait on the site.
 
     Other plans change only wowlab's own data folder, never the game
     folder: a character's note or saved address, a practice session or
@@ -2433,17 +2690,16 @@ def sync_apply(
     price history from Auctionator, a saved share string. Each runs the
     command that does it here (`char note`, `char link`, `log
     practice-save`, `log practice-goal`, `talents save`, `looks save`,
-    `profile save`, `snap create`, `market sync`, `share save`) and is
-    asked about first, the same way.
+    `profile save`, `snap create`, `market sync`, `share save`); these have
+    no snapshot and no undo.
 
     The rest change the game folder through the command that does it here,
-    which shows the whole change and asks, the same way: `addons pin`,
-    `addons update`, `addons install` (of an addon folder you have; GitHub
-    is asked from this computer only after your yes), `sv remove-orphans`,
-    `cvar set`, `snap restore` (paths inside the game folder only),
-    `undo`, `addon install|remove lab`, `sv merge`, and the crew book's
-    `crew rate`, `crew note`, `crew forget` and `crew send` (`crew sync`
-    changes only wowlab's own crew database).
+    the same way: `addons pin`, `addons update`, `addons install` (of an
+    addon folder you have; GitHub is asked from this computer),
+    `sv remove-orphans`, `cvar set`, `snap restore` (paths inside the game
+    folder only), `undo`, `addon install|remove lab`, `sv merge`, and the
+    crew book's `crew rate`, `crew note`, `crew forget` and `crew send`
+    (`crew sync` changes only wowlab's own crew database).
 
     --account and --flavor choose where key binding, macro and addon plans
     are applied; a profile plan goes back to the game folder and accounts it
@@ -2455,57 +2711,23 @@ def sync_apply(
             "this computer is not logged in, so no plan was fetched; log in with "
             "`wowlab sync login`"
         )
-    if not _at_a_terminal():
-        raise CliError(_PLAN_NO_TERMINAL, EXIT_REFUSED)
+    if sync.read_state().paused:
+        _say(_PLAN_PAUSED)
+        return
     inst, _ = _discover(root)
     if _given_flavor(flavor) is not None:
         # A folder the install does not have is refused before any fetch.
         _select_flavor(inst, flavor)
     _refuse_unless_closed(inst)
-    entries = sync.pending_plans(site, token)[: syncplan.MAX_PLANS]
-    if not entries:
+    tally = _take_plans(site, token, account=account, root=root, flavor=flavor, seen=set())
+    if tally.busy:
+        _say(_PLAN_BUSY)
+        return
+    if not tally.fetched:
         _say(f"No plans are waiting on {site.host}.")
         return
-    store = snapshot.SnapshotStore()
-    counts: dict[str, int] = {"applied": 0, "declined": 0, "waiting": 0, "refused": 0}
-    total = len(entries)
-    for number, entry in enumerate(entries, 1):
-        plan_id = syncplan.plan_id_of(entry)
-        _say("")
-        try:
-            plan = syncplan.parse_plan(entry)
-        except syncplan.PlanError as exc:
-            _say(f"Plan {number} of {total}: refused, because {exc}. Nothing of it was applied.")
-            counts["refused"] += 1
-            if exc.waiting:
-                # This computer's clock or wowlab version, not the player's no.
-                _say(_PLAN_WAITING)
-            elif plan_id is not None:
-                _mark(site, token, plan_id, "declined")
-            continue
-        _say(
-            f"Plan {number} of {total}, queued on {site.host} at "
-            f"{_local_time_of(plan.created_at)}: {syncplan.summary(plan)}."
-        )
-        if syncplan.expired(plan):
-            _say(
-                f"  Refused: it expired at {_local_time_of(plan.expires_at)}, so nothing of it "
-                "was applied. Queue it again on the site to apply it."
-            )
-            counts["refused"] += 1
-            continue
-        _say("  Nothing changes unless you say yes below.")
-        _say("  If you did not queue this on the site yourself, answer no.")
-        outcome = _apply_plan(plan, store, account=account, root=root, flavor=flavor)
-        counts[outcome] += 1
-        if outcome == "waiting":
-            _say(_PLAN_WAITING)
-        _mark(site, token, plan.id, outcome)
     _say("")
-    _say(
-        f"Plans: {counts['applied']} applied, {counts['declined']} declined, "
-        f"{counts['waiting']} left waiting, {counts['refused']} refused."
-    )
+    _say(f"Plans: {tally.applied} applied, {tally.refused} refused, {tally.waiting} left waiting.")
 
 
 # ─── one-step setup (M26-43) ─────────────────────────────────────────────────

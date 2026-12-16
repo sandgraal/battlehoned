@@ -6,10 +6,11 @@
  * (`readPlan`) and queues it in their own `plans` row: an insert with the
  * player's own session through row-level security, never the service key. The
  * browser holds no token. The companion or `wowlab sync apply` fetches it with an
- * outgoing request, shows the whole change on the player's computer, and
- * applies it only after the player says yes there, with the game closed,
- * through wowlab's write gate (a snapshot first, and `wowlab undo`). The site
- * never writes to the player's machine, and nothing there listens for it.
+ * outgoing request and applies it with no second question (ADR-0054: the
+ * button is the player's yes), with the game closed, through wowlab's write
+ * gate (a snapshot first, and `wowlab undo`); it then marks the plan applied,
+ * with that snapshot, or refused. The site never writes to the player's
+ * machine, and nothing there listens for it.
  *
  * A plan is a typed description of a change, never a file's bytes. Its shapes
  * are `wowlab_core.syncplan`'s, and the migration's `_valid_plan` holds the
@@ -211,13 +212,13 @@ export async function postPlan(plan: Plan, send: typeof fetch = fetch): Promise<
 export function queueWords(result: QueueResult): string {
   switch (result.kind) {
     case "queued":
-      return `Queued. On your computer, with the game closed, run wowlab sync apply within ${PLAN_HOURS} hours: it shows the whole change and applies it only if you say yes there.`;
+      return `Queued. The companion applies it on your computer as soon as the game is closed. A change to your game folder gets a snapshot first, so wowlab undo can reverse it. Without the companion, run wowlab sync apply within ${PLAN_HOURS} hours.`;
     case "signed-out":
       return "Your sign-in expired, so nothing was queued. Reload this page and sign in again.";
     case "no-device":
       return "Log your computer in first with wowlab sync login, then press again.";
     case "too-many":
-      return "You have 20 plans waiting. Apply or decline them on your computer first, or delete some.";
+      return "You have 20 plans waiting. Let your computer apply them first (close the game, start the companion), or delete some.";
     default:
       return "The plan could not be queued. Nothing was changed; try again, or use the command instead.";
   }

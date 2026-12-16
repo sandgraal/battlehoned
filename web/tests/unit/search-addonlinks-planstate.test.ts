@@ -58,6 +58,17 @@ describe("a queued plan's state", () => {
     expect(state({ status: "declined" })).toBe("not-applied");
   });
 
+  it("shows a plan one computer claimed as being applied there, until it expires (M28-04)", () => {
+    const [claimed] = readPlanRows([row({ status: "claimed" })]);
+    expect(claimed && planState(claimed, now)).toEqual({
+      state: "waiting",
+      words: "Being applied on your computer",
+      at: "2026-12-16T10:00:00Z",
+    });
+    const [stale] = readPlanRows([row({ status: "claimed", expires_at: "2026-12-16T10:30:00Z" })]);
+    expect(stale && planState(stale, now).state).toBe("expired");
+  });
+
   it("is matched to its snapshot or its addon folder", () => {
     const [restore] = readPlanRows([row({})]);
     const [update] = readPlanRows([row({ kind: "addons_update", body: { addons: ["Questie"], all: false } })]);

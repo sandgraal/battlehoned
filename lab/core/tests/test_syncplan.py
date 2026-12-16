@@ -310,15 +310,23 @@ def test_a_bad_token_is_an_auth_error() -> None:
 
 def test_mark_plan() -> None:
     plan_id = str(uuid.uuid4())
-    send = answer(200, "declined")
-    sync.mark_plan(site(), token(), plan_id, "declined", send=send)
+    send = answer(200, "refused")
+    sync.mark_plan(site(), token(), plan_id, "refused", send=send)
     (request,) = send.sent  # type: ignore[attr-defined]
     assert json.loads(request.body) == {
         "device_token": TOKEN,
         "plan_id": plan_id,
-        "outcome": "declined",
+        "outcome": "refused",
     }
-    with pytest.raises(sync.SyncRejectedError, match="no longer pending"):
+    # An applied plan that wrote into the install names its snapshot (ADR-0054).
+    snap = "20261216T101500.123456Z-0123abcd"
+    send = answer(200, "applied")
+    sync.mark_plan(site(), token(), plan_id, "applied", snapshot=snap, send=send)
+    (request,) = send.sent  # type: ignore[attr-defined]
+    assert json.loads(request.body)["snapshot_id"] == snap
+    with pytest.raises(ValueError, match="snapshot id"):
+        sync.mark_plan(site(), token(), plan_id, "applied", snapshot="../x", send=send)
+    with pytest.raises(sync.SyncRejectedError, match="no longer claimed"):
         sync.mark_plan(
             site(),
             token(),

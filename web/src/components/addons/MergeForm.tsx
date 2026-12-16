@@ -61,7 +61,7 @@ function Field({
  * The expert form for `sv merge` (M27-19): builds an `sv_merge` plan and shows
  * the whole of it, with the command, before anything is queued. The merge
  * itself, its conflicts and what it removes are shown by `wowlab sync apply`
- * on the player's own computer, which asks there.
+ * (or the companion) on the player's own computer, which applies it there.
  */
 export function MergeForm() {
   const setup = usePlanSetup();
@@ -188,10 +188,11 @@ export function MergeForm() {
         <section aria-label="The whole change" data-testid="merge-preview">
           <h2>The whole change</h2>
           <p className="small muted">
-            This is the plan exactly as it is queued. Nothing is written until
-            you run it on your computer with the game closed: there{" "}
-            <code>wowlab sync apply</code> lists every conflict and everything
-            the merge removes, takes a snapshot first, and asks.{" "}
+            This is the plan exactly as it is queued. Your computer applies it
+            as soon as the game is closed, without asking again: the companion
+            (or <code>wowlab sync apply</code>) lists every conflict and
+            everything the merge removes, and takes a snapshot first. A merge
+            with conflicts left open is refused.{" "}
             <code>wowlab undo</code> reverses it.
           </p>
           <pre className="mono small" data-testid="merge-body">

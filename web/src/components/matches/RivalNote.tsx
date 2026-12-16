@@ -28,7 +28,7 @@ export function RivalNote({ player, draft }: { player: string; draft: string }) 
       <p className="small muted">
         It replaces any note you already have on this player (
         <Link href={`/crew/player/${encodeURIComponent(player)}`}>see the crew book</Link>), and reaches your game
-        folder only when you approve it on your computer.
+        folder once the companion is running and the game is closed, with a snapshot first.
       </p>
       {asked ? (
         <PlanAction key={text} kind="crew_note" body={asked.body} words={asked.words} label="Save the note" />

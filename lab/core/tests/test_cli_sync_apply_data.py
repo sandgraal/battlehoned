@@ -6,14 +6,14 @@ launch-client tree in `tmp_path`, a **constructed** stand-in for the two RPC
 functions, no network and no listening socket, and a fake process table.
 The plans are constructed.
 
-Each kind is run through its own command after the player's yes here, and
-these tests prove three things of every kind: a yes writes wowlab's own data
-folder and leaves the game folder byte for byte as it was (and the write
-gate's journal empty); a no writes nothing and marks the plan declined; no
-answer writes nothing and leaves the plan waiting. `talents save`, `looks
-save` and `log practice-save` need game tables or a combat log the capture
-does not have, so they are replaced by recorders that prove what they are
-called with and that a no never calls them.
+Each kind is run through its own command with no question asked here (the
+button pressed on the site is the yes, ADR-0054), and these tests prove of
+every kind that it writes wowlab's own data folder and leaves the game
+folder byte for byte as it was (and the write gate's journal empty), with
+no snapshot told to the site, and that a paused computer writes nothing.
+`talents save`, `looks save` and `log practice-save` need game tables or a
+combat log the capture does not have, so they are replaced by recorders that
+prove what they are called with.
 """
 
 from __future__ import annotations
@@ -68,85 +68,69 @@ REAL: list[tuple[str, dict[str, Any]]] = [
 
 
 @pytest.mark.parametrize(("kind", "body"), REAL, ids=[k for k, _ in REAL])
-def test_yes_writes_only_wowlabs_data_folder_and_marks_it_applied(
+def test_it_writes_only_wowlabs_data_folder_unasked_and_marks_it_applied(
     site: Site, flavor: Path, user_data: Path, kind: str, body: dict[str, Any]
 ) -> None:
     before = tree(flavor)
     plan = make_plan(kind, body)
     site.plans = [plan]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     _ok(done)
-    assert "If you did not queue this on the site yourself, answer no." in done.stdout
+    assert "[y/N]" not in done.stderr
     assert site.marks == [(plan["id"], "applied")]
-    assert "Plans: 1 applied, 0 declined, 0 left waiting, 0 refused." in done.stdout
+    assert site.snapshots == {}  # no snapshot and no undo for wowlab's own folder
+    assert "Plans: 1 applied, 0 refused, 0 left waiting." in done.stdout
     assert tree(flavor) == before
     assert guard.history() == ()
     assert _data_files(user_data)
 
 
 @pytest.mark.parametrize(("kind", "body"), REAL, ids=[k for k, _ in REAL])
-def test_no_writes_nothing_and_marks_it_declined(
+def test_paused_writes_nothing_and_leaves_it_waiting(
     site: Site, flavor: Path, user_data: Path, kind: str, body: dict[str, Any]
 ) -> None:
-    before, kept = tree(flavor), _data_files(user_data)
-    plan = make_plan(kind, body)
-    site.plans = [plan]
-    done = run("sync", "apply", input="n\n")
-    _ok(done)
-    assert site.marks == [(plan["id"], "declined")]
-    assert tree(flavor) == before
-    assert _data_files(user_data) == kept
-
-
-@pytest.mark.parametrize(("kind", "body"), REAL, ids=[k for k, _ in REAL])
-def test_no_answer_writes_nothing_and_leaves_it_waiting(
-    site: Site, flavor: Path, user_data: Path, kind: str, body: dict[str, Any]
-) -> None:
+    _ok(run("sync", "pause"))
     kept = _data_files(user_data)
     site.plans = [make_plan(kind, body)]
-    done = run("sync", "apply", input="")
+    done = run("sync", "apply")
     _ok(done)
     assert site.marks == []
-    assert "1 left waiting" in done.stdout
+    assert "Paused: plans wait on the site." in done.stdout
     assert _data_files(user_data) == kept
 
 
-def test_market_sync_asks_then_runs(site: Site, flavor: Path) -> None:
+def test_market_sync_runs(site: Site, flavor: Path) -> None:
     """The capture holds no Auctionator file: the command runs, finds none,
     and writes nothing, which is the plan applied."""
     before = tree(flavor)
     plan = make_plan("market_sync", {})
     site.plans = [plan]
-    no = run("sync", "apply", input="n\n")
-    _ok(no)
-    assert "copy Auctionator's prices into your price history" in no.stdout
-    assert site.marks == [(plan["id"], "declined")]
-    site.plans = [again := make_plan("market_sync", {})]
-    yes = run("sync", "apply", input="y\n")
-    _ok(yes)
-    assert site.marks[-1] == (again["id"], "applied")
+    done = run("sync", "apply")
+    _ok(done)
+    assert "copy Auctionator's prices into your price history" in done.stdout
+    assert site.marks == [(plan["id"], "applied")]
     assert tree(flavor) == before
 
 
 def test_the_note_is_the_plans_text_and_a_null_text_clears_it(site: Site, flavor: Path) -> None:
     site.plans = [make_plan("note", NOTE)]
-    _ok(run("sync", "apply", input="y\n"))
+    _ok(run("sync", "apply"))
     shown = run("char", "note", "show", "--character", SPEC)
     _ok(shown)
     assert shown.stdout == NOTE["text"] + "\n"
     site.plans = [cleared := make_plan("note", {"character": SPEC, "text": None})]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     _ok(done)
     assert "remove the note kept for 1/Sandgraal-Rizzen" in done.stdout
     assert site.marks[-1] == (cleared["id"], "applied")
     assert run("char", "note", "show", "--character", SPEC).stdout.startswith("No note for")
 
 
-def test_the_same_note_again_is_applied_without_a_question(site: Site, flavor: Path) -> None:
+def test_the_same_note_again_is_applied_with_nothing_to_write(site: Site, flavor: Path) -> None:
     site.plans = [make_plan("note", NOTE)]
-    _ok(run("sync", "apply", input="y\n"))
+    _ok(run("sync", "apply"))
     site.plans = [same := make_plan("note", NOTE)]
-    done = run("sync", "apply", input="")
+    done = run("sync", "apply")
     _ok(done)
     assert "already says this; nothing would change" in done.stdout
     assert site.marks[-1] == (same["id"], "applied")
@@ -154,11 +138,11 @@ def test_the_same_note_again_is_applied_without_a_question(site: Site, flavor: P
 
 def test_a_goal_is_set_then_removed(site: Site, flavor: Path) -> None:
     site.plans = [make_plan("practice_goal", REAL[2][1])]
-    _ok(run("sync", "apply", input="y\n"))
+    _ok(run("sync", "apply"))
     assert practicestore.default_path().is_file()
     assert "gcd-busy" in practicestore.default_path().read_text(encoding="utf-8")
     site.plans = [make_plan("practice_goal", {"metric": "gcd-busy", "spell": None, "target": None})]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     _ok(done)
     assert "remove the practice goal on gcd-busy" in done.stdout
     assert "Remove this goal?" in done.stderr
@@ -166,7 +150,7 @@ def test_a_goal_is_set_then_removed(site: Site, flavor: Path) -> None:
 
 def test_the_snapshot_and_the_profile_land_in_the_store(site: Site, flavor: Path) -> None:
     site.plans = [make_plan("snap_create", REAL[4][1]), make_plan("profile_save", REAL[3][1])]
-    _ok(run("sync", "apply", input="y\ny\n"))
+    _ok(run("sync", "apply"))
     labels = [m.label for m in snapshot.SnapshotStore().list()]
     assert "before the patch" in labels
     assert any(label.startswith("profile:keys") for label in labels)
@@ -175,7 +159,7 @@ def test_the_snapshot_and_the_profile_land_in_the_store(site: Site, flavor: Path
 def test_the_share_string_is_kept_and_its_start_shown(site: Site, flavor: Path) -> None:
     text = REAL[5][1]["text"]
     site.plans = [make_plan("share_save", {"text": text})]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     _ok(done)
     assert f"It starts {text[:40]}" in done.stdout
     kept = list(sharestring.default_folder().iterdir())
@@ -184,13 +168,13 @@ def test_the_share_string_is_kept_and_its_start_shown(site: Site, flavor: Path) 
 
 def test_a_link_forget_drops_the_saved_address(site: Site, flavor: Path) -> None:
     site.plans = [make_plan("link", REAL[1][1])]
-    _ok(run("sync", "apply", input="y\n"))
+    _ok(run("sync", "apply"))
     site.plans = [
         dropped := make_plan(
             "link", {"character": SPEC, "forget": {"site": "forevertwinking", "kind": "build"}}
         )
     ]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     _ok(done)
     assert "Drop it?" in done.stderr
     assert site.marks[-1] == (dropped["id"], "applied")
@@ -199,11 +183,11 @@ def test_a_link_forget_drops_the_saved_address(site: Site, flavor: Path) -> None
 def test_a_snapshot_label_the_profiles_keep_is_refused_unasked(site: Site, flavor: Path) -> None:
     plan = make_plan("snap_create", {"message": "profile:keys", "screenshots": False})
     site.plans = [plan]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     _ok(done)
     assert "refused, because its snap_create change is not one wowlab takes" in done.stdout
     assert "profile:keys" not in done.stdout
-    assert site.marks == [(plan["id"], "declined")]
+    assert site.marks == [(plan["id"], "refused")]
     assert snapshot.SnapshotStore().list() == ()
 
 
@@ -257,7 +241,7 @@ LOOK = {
         ),
     ],
 )
-def test_a_saved_plan_or_look_is_asked_about_then_saved_through_its_command(
+def test_a_saved_plan_or_look_is_saved_through_its_command_unasked(
     site: Site,
     flavor: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -268,15 +252,10 @@ def test_a_saved_plan_or_look_is_asked_about_then_saved_through_its_command(
 ) -> None:
     called = Recorder()
     monkeypatch.setattr(cli, command, called)
-    site.plans = [declined := make_plan(kind, body)]
-    done = run("sync", "apply", input="n\n")
-    _ok(done)
-    assert "Apply this plan?" in done.stderr
-    assert called.calls == []
-    assert site.marks == [(declined["id"], "declined")]
     site.plans = [applied := make_plan(kind, body)]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     _ok(done)
+    assert "Apply this plan? yes, as you asked on the site." in done.stderr
     ((args, kwargs),) = called.calls
     want_args, want_kwargs = expected
     assert args == want_args
@@ -284,12 +263,12 @@ def test_a_saved_plan_or_look_is_asked_about_then_saved_through_its_command(
     assert site.marks[-1] == (applied["id"], "applied")
 
 
-def test_the_talent_plan_is_shown_before_the_question(
+def test_the_talent_plan_is_shown_before_it_is_saved(
     site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(cli, "talents_save", Recorder())
     site.plans = [make_plan("talents_save", TALENTS)]
-    done = run("sync", "apply", input="n\n")
+    done = run("sync", "apply")
     assert "save the talent plan pvp-29 (tree 1, 2 ranked nodes)" in done.stdout
     assert "node 2: rank 3, entry 7" in done.stdout
 
@@ -301,7 +280,7 @@ def test_practice_save_goes_through_its_command_with_the_default_gap(
     monkeypatch.setattr(cli, "log_practice_save", called)
     body = {"file": None, "segment": 2, "gap": None, "since": None, "until": None, "label": "x"}
     site.plans = [plan := make_plan("practice_save", body)]
-    done = run("sync", "apply", input="")
+    done = run("sync", "apply")
     _ok(done)
     ((args, kwargs),) = called.calls
     assert args == (2,)
@@ -310,28 +289,26 @@ def test_practice_save_goes_through_its_command_with_the_default_gap(
     assert site.marks == [(plan["id"], "applied")]
 
 
-def test_a_plan_the_command_refuses_stays_waiting(
+def test_a_plan_the_command_refuses_is_reported_refused(
     site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A yes, then the local check refuses (the tables refuse the plan):
-    nothing is saved and the plan waits until it expires."""
+    """The local check refuses (the tables refuse the plan): nothing is
+    saved, and the site is told once."""
 
     def refuse(*args: Any, **kwargs: Any) -> None:
         raise cli.CliError("plan pvp-29 is refused by the tables; nothing was saved")
 
     monkeypatch.setattr(cli, "talents_save", cli._handled(refuse))
-    site.plans = [make_plan("talents_save", TALENTS)]
-    done = run("sync", "apply", input="y\n")
+    site.plans = [plan := make_plan("talents_save", TALENTS)]
+    done = run("sync", "apply")
     _ok(done)
-    assert site.marks == []
-    assert "1 left waiting" in done.stdout
+    assert site.marks == [(plan["id"], "refused")]
+    assert "1 refused" in done.stdout
 
 
-def test_a_data_plan_that_expires_during_the_question_writes_nothing(
+def test_a_data_plan_that_expires_just_before_its_write_writes_nothing(
     site: Site, flavor: Path, user_data: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import typer
-
     kept = _data_files(user_data)
     site.plans = [make_plan("note", NOTE)]
     over = {"now": False}
@@ -340,13 +317,12 @@ def test_a_data_plan_that_expires_during_the_question_writes_nothing(
     def expired(p: Any, now: Any = None) -> bool:
         return True if over["now"] else real_expired(p, now)
 
-    def yes_too_late(*args: object, **kwargs: object) -> bool:
+    def too_late(question: str) -> None:
         over["now"] = True
-        return True
 
     monkeypatch.setattr(syncplan, "expired", expired)
-    monkeypatch.setattr(typer, "confirm", yes_too_late)
+    monkeypatch.setattr(cli, "_plan_yes", too_late)
     done = run("sync", "apply")
-    assert "expired while the question waited" in done.stderr, (done.stdout, done.stderr)
+    assert "expired just before it was written" in done.stderr, (done.stdout, done.stderr)
     assert _data_files(user_data) == kept
     assert site.marks == []

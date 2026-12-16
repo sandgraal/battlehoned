@@ -8,7 +8,9 @@ file): `addons enable` rolls its write back and exits with an error, yet
 the site is told the plan was applied, and the plan leaves the queue.
 
 Expected (the command's own help): "a plan that failed stays waiting there
-until it expires", so no mark is sent.
+until it expires", so no mark is sent. Since ADR-0054 (M28-04) a failed plan
+is told to the site once as refused, so the expectation is that mark, never
+applied; the race runs where the question was (`_plan_yes`).
 
 Constructed: the plan and the stand-in site of `test_cli_sync_apply.py`, in
 the captured tree copied into `tmp_path`; nothing reads or writes a real
@@ -22,7 +24,6 @@ import sys
 from pathlib import Path
 
 import pytest
-import typer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -40,7 +41,7 @@ from test_cli_sync_apply import (
     user_data,  # noqa: F401  (autouse)
 )
 
-from wowlab_core import guard
+from wowlab_core import cli, guard
 
 
 def _plan() -> dict[str, object]:
@@ -50,7 +51,7 @@ def _plan() -> dict[str, object]:
 def test_positive_control_unraced_plan_is_marked_applied(site: Site, flavor: Path) -> None:
     plan = _plan()
     site.plans = [plan]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     assert done.exit_code == 0, (done.stdout, done.stderr)
     assert b"Necrosis: enabled" in (flavor / CHAR_ADDONS).read_bytes()
     assert site.marks == [(plan["id"], "applied")]
@@ -62,19 +63,16 @@ def test_rolled_back_plan_is_not_marked_applied(
     addons = flavor / CHAR_ADDONS
     plan = _plan()
     site.plans = [plan]
-    real_confirm = typer.confirm
 
-    def yes_after_the_file_changed(*args: object, **kwargs: object) -> bool:
-        # The file changes while the question waits (constructed).
+    def yes_after_the_file_changed(question: str) -> None:
+        # The file changes where the question was (constructed).
         addons.write_bytes(addons.read_bytes() + b"SomethingElse: enabled\n")
-        return True
 
-    monkeypatch.setattr(typer, "confirm", yes_after_the_file_changed)
+    monkeypatch.setattr(cli, "_plan_yes", yes_after_the_file_changed)
     done = run("sync", "apply")
-    monkeypatch.setattr(typer, "confirm", real_confirm)
     # The write was rolled back: Necrosis is still off.
     assert b"Necrosis: disabled" in addons.read_bytes()
     (record,) = guard.history()
     assert record.rolled_back
-    # So the plan failed and should stay waiting on the site.
-    assert site.marks == [], (done.stdout, done.stderr)
+    # So the plan failed: the site hears refused, once, never applied.
+    assert site.marks == [(plan["id"], "refused")], (done.stdout, done.stderr)

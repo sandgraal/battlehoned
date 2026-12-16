@@ -1,6 +1,7 @@
 /**
  * What became of the plans the player queued (M28-08), read from their own
- * `plans` rows: waiting for the computer, applied, not applied, or expired.
+ * `plans` rows: waiting for the computer (or being applied there), applied, not
+ * applied, or expired.
  * Nothing here queues or changes a plan.
  */
 
@@ -38,10 +39,14 @@ export interface PlanState {
 }
 
 export function planState(plan: PlanRecord, now: number = Date.now()): PlanState {
-  if (plan.status === "pending") {
+  if (plan.status === "pending" || plan.status === "claimed") {
+    // `claimed` (M28-04): one of the player's computers took it and is
+    // applying it now, or gave it back to wait for the game to close.
     return plan.expiresAt !== null && Date.parse(plan.expiresAt) <= now
       ? { state: "expired", words: "Expired before your computer took it", at: plan.expiresAt }
-      : { state: "waiting", words: "Waiting for your computer", at: plan.createdAt };
+      : plan.status === "claimed"
+        ? { state: "waiting", words: "Being applied on your computer", at: plan.createdAt }
+        : { state: "waiting", words: "Waiting for your computer", at: plan.createdAt };
   }
   const at = plan.decidedAt ?? plan.createdAt;
   if (plan.status === "applied") return { state: "applied", words: "Applied", at };
