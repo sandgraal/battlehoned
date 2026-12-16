@@ -68,8 +68,8 @@ export function CrewHead({
                     {o.realm ? ` (${visible(o.realm)})` : ""}{" "}
                   </Link>
                 ))}
-              A change is applied to the game account `wowlab sync apply` uses on your PC (its --account option picks
-              one).
+              A change is applied to the game version and account `wowlab sync apply` uses on your PC (its --flavor
+              and --account options pick them).
             </span>
           ) : null}
         </p>

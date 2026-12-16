@@ -39,7 +39,7 @@ import { PlanSetupProvider } from "@/components/PlanSetup";
 import { getBook, getPlayer, getPrices, getSpy, type CrewClient } from "@/lib/crew";
 import { readPlan } from "@/lib/plans";
 import { scopeWords } from "@/lib/syncwords";
-import { NothingSynced } from "@/components/crew/CrewHead";
+import { CrewHead, NothingSynced } from "@/components/crew/CrewHead";
 
 const DEMO = { env: {} };
 const ENV = { NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x" };
@@ -394,6 +394,10 @@ describe("the loader", () => {
     const alt = await getBook(deps(client(tables, [])), other);
     expect(alt.kind === "ok" && alt.owners.shown?.name).toBe("Alt");
     expect(alt.kind === "ok" && alt.value?.players.map((p) => p.name)).toEqual(["Constructed999"]);
+    if (by.kind !== "ok") throw new Error("signed out");
+    const head = renderToStaticMarkup(<CrewHead title="Crew" owners={by.owners} />);
+    expect(head).toContain("--flavor");
+    expect(head).toContain("--account");
     // An id that is not one of theirs falls back to the newest.
     const none = await getBook(deps(client(tables, [])), "00000000-0000-0000-0000-000000000000");
     expect(none.kind === "ok" && none.owners.shown?.name).toBe("Main");
