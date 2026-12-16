@@ -126,6 +126,8 @@ async function open(page: Page): Promise<string[]> {
     };
   });
   await page.goto(MODEL_PAGE);
+  // The 3D library comes after the page is idle; it is in before anything is counted.
+  await expect(page.getByTestId("model-viewer")).toHaveAttribute("data-library", "ready");
   await page.waitForLoadState("networkidle");
   // The gear's icons load as they scroll near: let them, so what is counted below is the viewer's.
   await page.evaluate(() => {
@@ -229,6 +231,18 @@ test("a picture that cannot be read is said, and the model is still drawn", asyn
   await expect(stage(page)).toHaveAttribute("data-state", "shown");
   await expect(page.getByTestId("model-textures-failed")).toBeVisible();
   expect(sent).toEqual([]);
+});
+
+test("the page's own scripts do not carry the 3D library", async ({ page, request }) => {
+  const html = await (await request.get(MODEL_PAGE)).text();
+  const scripts = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map((m) => m[1] ?? "");
+  expect(scripts.length).toBeGreaterThan(0);
+  const bodies = await Promise.all(scripts.map(async (src) => (await request.get(src)).text()));
+  expect(bodies.filter((body) => body.includes("WebGLRenderer"))).toEqual([]);
+  // It does arrive, unasked for by any pick.
+  const late = page.waitForResponse(async (r) => r.url().endsWith(".js") && (await r.text()).includes("WebGLRenderer"));
+  await page.goto(MODEL_PAGE);
+  await late;
 });
 
 test("the viewer is in the middle of the gear, and its old address leads there", async ({ page }) => {

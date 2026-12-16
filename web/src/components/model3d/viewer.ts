@@ -2,8 +2,8 @@
  * One model drawn with three.js, with `wowlab ui`'s lighting and controls
  * (M27-08): a sky light and one sun, framed from the front, turned by
  * dragging and zoomed by the wheel or a pinch, no panning, drawn only when
- * something changes. three is imported statically, so picking a file asks
- * the site for nothing.
+ * something changes. `ModelViewer` loads this module, and three with it, once
+ * the page has loaded, so picking a file asks the site for nothing.
  */
 
 import {

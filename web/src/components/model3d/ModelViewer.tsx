@@ -6,7 +6,19 @@ import { visible } from "@/lib/safetext";
 
 import { factsOf, MAX_MODEL_BYTES, models, picked, type Facts, type Model } from "./files";
 import styles from "./model3d.module.css";
-import { show, type Shown } from "./viewer";
+import type { Shown } from "./viewer";
+
+type Viewer = typeof import("./viewer");
+let library: Promise<Viewer> | null = null;
+
+/** The 3D library, fetched once. A failed fetch is forgotten, so the next pick tries again. */
+function viewerLibrary(): Promise<Viewer> {
+  library ??= import("./viewer").catch((error: unknown) => {
+    library = null;
+    throw error;
+  });
+  return library;
+}
 
 type State =
   | { kind: "empty" }
@@ -24,6 +36,34 @@ export function ModelViewer({ art = null }: { art?: string | null }) {
   const [chosen, setChosen] = useState<Model | null>(null);
   const [state, setState] = useState<State>({ kind: "empty" });
   const box = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+
+  // The library is large, and most visits never open a model: it is fetched
+  // once the page has loaded, so that picking a file asks the site
+  // for nothing (M28-03).
+  useEffect(() => {
+    let wanted = true;
+    let timer: number | null = null;
+    const fetchIt = () => {
+      viewerLibrary().then(
+        () => {
+          if (wanted) setReady(true);
+        },
+        () => undefined,
+      );
+    };
+    // A moment after the load, so it never competes with the page itself.
+    const later = () => {
+      timer = window.setTimeout(fetchIt, 200);
+    };
+    if (document.readyState === "complete") later();
+    else window.addEventListener("load", later, { once: true });
+    return () => {
+      wanted = false;
+      window.removeEventListener("load", later);
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, []);
 
   function pick(event: ChangeEvent<HTMLInputElement>) {
     const files = event.target.files;
@@ -51,6 +91,7 @@ export function ModelViewer({ art = null }: { art?: string | null }) {
         return;
       }
       const facts = await factsOf(chosen);
+      const { show } = await viewerLibrary();
       const result = await show(target, chosen, () => run.wanted);
       if (!run.wanted) {
         if (result.ok) result.dispose();
@@ -72,7 +113,7 @@ export function ModelViewer({ art = null }: { art?: string | null }) {
   }, [chosen]);
 
   return (
-    <div className={styles.viewer}>
+    <div className={styles.viewer} data-testid="model-viewer" data-library={ready ? "ready" : "waiting"}>
       {state.kind === "loading" ? (
         <p role="status" className="muted">
           Drawing…
