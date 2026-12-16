@@ -626,6 +626,22 @@ app.add_typer(
     sync_app, name="sync", short_help="Sync with the companion site (opt-in, per character)."
 )
 
+companion_app = typer.Typer(
+    help="The background companion; wowlab companion, with no command after it, runs it.",
+    invoke_without_command=True,
+)
+app.add_typer(
+    companion_app,
+    name="companion",
+    short_help="Send each match and apply the site's plans (background).",
+)
+companion_login_app = typer.Typer(
+    help="Whether the companion starts when you log in to this computer. Off until you run "
+    "wowlab companion login on.",
+    no_args_is_help=True,
+)
+companion_app.add_typer(companion_login_app, name="login", short_help="Start it at login, or not.")
+
 # The modules of this package in the order they register their commands when
 # all are imported, which is the order `wowlab --help` lists them in. Each
 # module imports from the modules before it only.

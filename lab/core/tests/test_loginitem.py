@@ -1,0 +1,243 @@
+"""`wowlab companion login on|off|show` (M26-41, ADR-0053 decision 4).
+
+Every test runs on a temporary home folder and a fake registry: the real
+`~/Library/LaunchAgents` and registry are never read or written.
+"""
+
+from __future__ import annotations
+
+import plistlib
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+from typer.testing import CliRunner
+
+from wowlab_core import cli, companion, loginitem, snapshot, sync, tray
+
+
+class FakeRegistry:
+    """The parts of `winreg` the module uses, over a dict."""
+
+    HKEY_CURRENT_USER = "HKCU"
+    KEY_SET_VALUE = 2
+    KEY_QUERY_VALUE = 1
+    REG_SZ = 1
+
+    def __init__(self) -> None:
+        self.keys: dict[tuple[str, str], dict[str, tuple[str, int]]] = {}
+
+    def _key(self, path: tuple[str, str]) -> Any:
+        class Key:
+            def __enter__(self) -> tuple[str, str]:
+                return path
+
+            def __exit__(self, *_exc: object) -> None:
+                return None
+
+        return Key()
+
+    def CreateKeyEx(self, root: str, sub: str, _reserved: int, _access: int) -> Any:  # noqa: N802
+        self.keys.setdefault((root, sub), {})
+        return self._key((root, sub))
+
+    def OpenKey(self, root: str, sub: str, _reserved: int, _access: int) -> Any:  # noqa: N802
+        if (root, sub) not in self.keys:
+            raise FileNotFoundError(sub)
+        return self._key((root, sub))
+
+    def SetValueEx(self, key: Any, name: str, _reserved: int, kind: int, value: str) -> None:  # noqa: N802
+        self.keys[key][name] = (value, kind)
+
+    def QueryValueEx(self, key: Any, name: str) -> tuple[str, int]:  # noqa: N802
+        if name not in self.keys[key]:
+            raise FileNotFoundError(name)
+        return self.keys[key][name]
+
+    def DeleteValue(self, key: Any, name: str) -> None:  # noqa: N802
+        if name not in self.keys[key]:
+            raise FileNotFoundError(name)
+        del self.keys[key][name]
+
+
+RUN = ("HKCU", r"Software\Microsoft\Windows\CurrentVersion\Run")
+
+
+@pytest.fixture(autouse=True)
+def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
+    """A temporary home and data folder, a fake registry, and a fake tool."""
+    home = tmp_path / "home"
+    home.mkdir()
+    registry = FakeRegistry()
+    tool = tmp_path / "tool bin"
+    tool.mkdir()
+    for name in ("python", "wowlab", "wowlab.exe"):
+        (tool / name).write_text("", encoding="utf-8")
+    monkeypatch.setattr(Path, "home", classmethod(lambda _cls: home))
+    monkeypatch.setattr(loginitem, "_winreg", lambda: registry)
+    monkeypatch.setattr(loginitem, "_platform", lambda: "darwin")
+    monkeypatch.setattr("sys.executable", str(tool / "python"))
+    monkeypatch.setattr(snapshot, "user_data_dir", lambda: tmp_path / "data")
+    monkeypatch.setattr(loginitem, "user_data_dir", lambda: tmp_path / "data")
+    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
+    return SimpleNamespace(home=home, registry=registry, tool=tool, data=tmp_path / "data")
+
+
+@pytest.fixture
+def ready(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A computer on which `companion --tray` could run."""
+    monkeypatch.setattr(tray, "load", lambda: None)
+    monkeypatch.setattr(sync, "load_site", lambda: SimpleNamespace(host="example.test"))
+    monkeypatch.setattr(sync, "read_device", lambda: "token")
+    monkeypatch.setattr(sync, "read_state", lambda: SimpleNamespace(shown=True, paused=False))
+
+
+def run(*args: str) -> Any:
+    return CliRunner().invoke(cli.app, ["companion", *args])
+
+
+def plist(world: SimpleNamespace) -> Path:
+    return world.home / "Library" / "LaunchAgents" / f"{loginitem.LABEL}.plist"
+
+
+def test_off_by_default_and_showing_writes_nothing(world: SimpleNamespace) -> None:
+    done = run("login", "show")
+    assert done.exit_code == 0, done.output
+    assert "Start at login: off." in done.output
+    assert list(world.home.iterdir()) == []
+    assert world.registry.keys == {}
+
+
+@pytest.mark.usefixtures("ready")
+def test_mac_on_writes_one_property_list_and_off_removes_it(world: SimpleNamespace) -> None:
+    done = run("login", "on")
+    assert done.exit_code == 0, done.output
+    path = plist(world)
+    assert [p for p in world.home.rglob("*") if p.is_file()] == [path]
+    assert plistlib.loads(path.read_bytes()) == {
+        "Label": loginitem.LABEL,
+        "ProgramArguments": [str(world.tool / "wowlab"), "companion", "--tray"],
+        "RunAtLoad": True,
+        "LimitLoadToSessionType": "Aqua",
+    }
+    assert world.registry.keys == {}
+    assert run("login", "on").exit_code == 0  # again: replaced, not doubled
+    assert "Start at login: on." in run("login", "show").output
+    assert "Start at login is off." in run("login", "off").output
+    assert not path.exists()
+    assert "already off" in run("login", "off").output
+
+
+@pytest.mark.usefixtures("ready")
+def test_windows_on_sets_one_registry_value_and_off_deletes_it(
+    world: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(loginitem, "_platform", lambda: "win32")
+    world.registry.keys[RUN] = {"Another program": ("other.exe", 1)}
+    done = run("login", "on")
+    assert done.exit_code == 0, done.output
+    line = f'"{world.tool / "wowlab.exe"}" companion --tray'
+    assert world.registry.keys[RUN] == {
+        "Another program": ("other.exe", 1),
+        loginitem.VALUE: (line, 1),
+    }
+    assert list(world.home.iterdir()) == []
+    assert loginitem.current() == line
+    assert run("login", "off").exit_code == 0
+    assert world.registry.keys[RUN] == {"Another program": ("other.exe", 1)}
+    assert "already off" in run("login", "off").output
+
+
+def test_windows_refuses_a_command_line_too_long_to_run(
+    world: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(loginitem, "_platform", lambda: "win32")
+    monkeypatch.setattr(loginitem, "program", lambda: Path("/" + "x" * 300))
+    with pytest.raises(loginitem.LoginItemError, match="260"):
+        loginitem.turn_on()
+    assert world.registry.keys == {}
+
+
+def test_no_tool_beside_python_writes_nothing(world: SimpleNamespace) -> None:
+    (world.tool / "wowlab").unlink()
+    with pytest.raises(loginitem.LoginItemError, match="uv tool install"):
+        loginitem.turn_on()
+    assert not plist(world).exists()
+
+
+def test_a_home_inside_an_install_is_refused(world: SimpleNamespace) -> None:
+    (world.home / ".build.info").write_text("", encoding="utf-8")
+    with pytest.raises(loginitem.WowlabError):
+        loginitem.turn_on()
+    assert not (world.home / "Library").exists()
+
+
+def test_other_systems_are_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(loginitem, "_platform", lambda: "linux")
+    done = run("login", "show")
+    assert done.exit_code != 0
+    assert "macOS and Windows" in done.output
+
+
+def test_an_unreadable_property_list_is_reported(world: SimpleNamespace) -> None:
+    plist(world).parent.mkdir(parents=True)
+    plist(world).write_bytes(b"<?xml not a plist")  # constructed
+    with pytest.raises(loginitem.LoginItemError):
+        loginitem.current()
+
+
+@pytest.mark.parametrize(
+    ("missing", "words"),
+    [("tray", "wowlab[tray]"), ("login", "sync login"), ("shown", "sync --show")],
+)
+@pytest.mark.usefixtures("ready")
+def test_on_needs_what_the_login_run_needs(
+    world: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, missing: str, words: str
+) -> None:
+    def no_tray() -> None:
+        raise tray.TrayUnavailableError(tray.INSTALL_HINT)
+
+    if missing == "tray":
+        monkeypatch.setattr(tray, "load", no_tray)
+    elif missing == "login":
+        monkeypatch.setattr(sync, "read_device", lambda: None)
+    else:
+        monkeypatch.setattr(sync, "read_state", lambda: SimpleNamespace(shown=False))
+    done = run("login", "on")
+    assert done.exit_code != 0
+    assert words in done.output
+    assert not plist(world).exists()
+
+
+def test_a_run_that_cannot_start_keeps_why_for_show(monkeypatch: pytest.MonkeyPatch) -> None:
+    def no_tray() -> None:
+        raise tray.TrayUnavailableError("no tray here")
+
+    monkeypatch.setattr(tray, "load", no_tray)
+    assert run("--tray").exit_code != 0
+    assert "no tray here" in (loginitem.last_stop() or "")
+    assert "no tray here" in run("login", "show").output
+
+
+@pytest.mark.usefixtures("ready")
+def test_a_companion_that_stops_itself_keeps_why_and_a_start_forgets_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    loginitem.note_stop("an older reason")
+
+    def stops(loop: companion.Companion) -> None:
+        assert loginitem.last_stop() is None  # forgotten at the start
+        loop.sync_pass()
+
+    monkeypatch.setattr(companion.Companion, "run", stops)
+    monkeypatch.setattr(
+        cli._cmd_companion,
+        "_one_pass",
+        lambda root, flavor: companion.PassResult(
+            message="Stopped: {}", values=("login gone",), stop=True
+        ),
+    )
+    done = run()
+    assert done.exit_code == 0, done.output
+    assert (loginitem.last_stop() or "").endswith("Stopped: login gone")
