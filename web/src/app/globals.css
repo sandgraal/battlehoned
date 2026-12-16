@@ -1258,9 +1258,37 @@ main.wrap {
   color: var(--muted);
 }
 
+.search-link svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* on a phone: an icon at the end of the sections' row, so the header keeps its two rows */
 @media (max-width: 760px) {
+  .header-row .sections {
+    flex: 0 0 calc(100% - 56px);
+  }
+
+  .search-link {
+    order: 3;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
   .search-link kbd {
     display: none;
+  }
+
+  .search-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
@@ -1298,6 +1326,13 @@ main.wrap {
   color: var(--text);
   text-decoration: none;
   overflow-wrap: anywhere;
+}
+
+.search-hits a .small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .search-hits a:hover,

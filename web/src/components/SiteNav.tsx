@@ -105,10 +105,14 @@ export function SiteNav() {
           </Link>
         ))}
       </nav>
+      <Link href="/search" className="search-link" aria-current={path === "/search" ? "page" : undefined} data-testid="search-link">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+          <circle cx="10.5" cy="10.5" r="6.5" />
+          <path d="M15.5 15.5 21 21" />
+        </svg>
+        <span className="search-word">Search</span> <kbd aria-hidden="true">/</kbd>
+      </Link>
       <div className="header-end">
-        <Link href="/search" className="search-link" aria-current={path === "/search" ? "page" : undefined} data-testid="search-link">
-          Search <kbd aria-hidden="true">/</kbd>
-        </Link>
         {state.characters.length > 0 ? (
           <label className="switcher">
             <span className="unseen">Character</span>

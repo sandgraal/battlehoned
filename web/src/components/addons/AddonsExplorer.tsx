@@ -73,7 +73,7 @@ function Detail({ view, row, plans }: { view: FlavorView; row: AddonRow; plans: 
               More than one game folder is synced and a button cannot say which one, so use the command under Commands.
             </p>
           ) : null}
-          {setup.kind !== "on" || !single ? <CommandList actions={(row.update?.actions ?? []).slice(0, 1)} /> : null}
+          {part !== "commands" && (setup.kind !== "on" || !single) ? <CommandList actions={(row.update?.actions ?? []).slice(0, 1)} /> : null}
         </div>
       ) : null}
       <PlanStateNote plan={last} />
