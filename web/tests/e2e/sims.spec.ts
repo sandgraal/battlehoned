@@ -20,8 +20,11 @@ async function drop(page: import("@playwright/test").Page, name: string, text: s
   await page.getByTestId("proposal-file").setInputFiles({ name, mimeType: "application/toml", buffer: Buffer.from(text) });
 }
 
+const openAssistant = (page: import("@playwright/test").Page) =>
+  page.getByTestId("more-assistant").locator("summary").first().click();
+
 test("WoWSims: the export to copy and the link", async ({ page }) => {
-  await page.goto(`/c/${ID}`);
+  await page.goto(`/c/${ID}/simc`);
   await expect(page.getByTestId("sim-copy")).toHaveText("Copy for WoWSims");
   await expect(page.getByTestId("sim-open")).toHaveAttribute("href", /^https:\/\/www\.wowsims\.com\/forever\//);
   await expect(page.getByTestId("sim-left-out")).toContainText("talents");
@@ -29,6 +32,7 @@ test("WoWSims: the export to copy and the link", async ({ page }) => {
 
 test("a bad proposal shows each problem", async ({ page }) => {
   await page.goto(`/c/${ID}`);
+  await openAssistant(page);
   await expect(page.getByTestId("advise-copy")).toBeVisible();
   await drop(page, "bad.toml", 'character = "Sandgraal-Rizzen"\n[[change]]\nop = "bind"\nkey = "q"\ncommand = "JUMP"\n[[change]]\nop = "run"\n');
   const problems = page.getByTestId("proposal-problems").locator("li");
@@ -38,6 +42,7 @@ test("a bad proposal shows each problem", async ({ page }) => {
 
 test("a good proposal lists its changes and how to apply it, on a narrow screen too", async ({ page }) => {
   await page.goto(`/c/${ID}`);
+  await openAssistant(page);
   await drop(
     page,
     "swap.toml",
@@ -56,11 +61,11 @@ test("a good proposal lists its changes and how to apply it, on a narrow screen 
 });
 
 test("with nothing synced, each panel names its command", async ({ page }) => {
-  await page.goto("/c/sandgraal-rizzen-first-sync");
-  for (const [panel, command] of [
-    ["#wowsims", "wowlab char sim-export"],
-    ["#assistant", "wowlab char advise"],
+  for (const [path, panel, command] of [
+    ["/simc", "#wowsims", "wowlab char sim-export"],
+    ["", "#assistant", "wowlab char advise"],
   ] as const) {
+    await page.goto(`/c/sandgraal-rizzen-first-sync${path}`);
     await expect(page.locator(panel).getByTestId("empty-report").getByTestId("local-command-text").first()).toHaveText(command);
   }
 });

@@ -133,7 +133,7 @@ export function LooksBook({ id, looks }: { id: string; looks: SavedLookView[] })
           <p className="muted">No saved looks yet.</p>
         )}
         <p className="small muted">
-          To see a look on a model, export one from your computer and <Link href={`/c/${id}/model`}>open it here</Link>.
+          To see a look on a model, export one from your computer and <Link href={`/c/${id}#model`}>open it here</Link>.
           This page draws no character.
         </p>
       </Panel>

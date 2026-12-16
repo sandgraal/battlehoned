@@ -405,26 +405,6 @@ a.q-uncommon:hover, a.q-rare:hover, a.q-epic:hover, a.q-common:hover, a.q-poor:h
   scroll-margin-top: calc(var(--header-h) + 53px);
 }
 
-.char-grid {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: minmax(0, 1fr);
-  margin-bottom: 16px;
-}
-
-.char-grid > .panel {
-  margin: 0;
-}
-
-@media (min-width: 980px) {
-  .char-grid {
-    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
-  }
-  .char-grid-even {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-
 .notes {
   margin-top: 14px;
   font-size: 0.85rem;
@@ -455,7 +435,7 @@ a.q-uncommon:hover, a.q-rare:hover, a.q-epic:hover, a.q-common:hover, a.q-poor:h
 
 .doll {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(120px, 190px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 340px) minmax(0, 1fr);
   grid-template-areas:
     "left centre right"
     "bottom bottom bottom"
@@ -489,25 +469,8 @@ a.q-uncommon:hover, a.q-rare:hover, a.q-epic:hover, a.q-common:hover, a.q-poor:h
   background:
     radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--cls, var(--gold)) 16%, transparent), transparent 65%),
     var(--well);
-  min-height: 260px;
-  padding: 16px 8px;
-}
-
-.doll-figure {
-  width: 110px;
-  height: 110px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  border: 1px solid var(--line-gold);
-  background: radial-gradient(circle, #241f14, #0e0c08);
-  box-shadow: 0 0 40px color-mix(in srgb, var(--accent) 12%, transparent);
-}
-
-.doll-sigil {
-  font: 700 3.4rem/1 var(--serif);
-  color: #f4c15d;
-  opacity: 0.85;
+  min-width: 0;
+  padding: 10px;
 }
 
 .doll-ilvl {
@@ -629,22 +592,12 @@ a.gap-chip:hover {
   flex: none;
 }
 
-.doll-slot .gap-chip {
-  position: absolute;
-  top: -10px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1;
-  padding: 0 5px;
-  font-size: 0.68rem;
-}
-
 .best-chip {
   color: var(--win);
   border: 1px solid color-mix(in srgb, var(--win) 50%, transparent);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .doll {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
@@ -653,25 +606,6 @@ a.gap-chip:hover {
       "bottom bottom"
       "note note";
     gap: 10px;
-  }
-  .doll-centre {
-    min-height: 0;
-    flex-direction: row;
-    gap: 16px;
-    padding: 10px;
-  }
-  .doll-figure {
-    width: 56px;
-    height: 56px;
-  }
-  .doll-sigil {
-    font-size: 1.8rem;
-  }
-  .doll-ilvl {
-    margin: 0;
-  }
-  .doll-count {
-    margin: 0;
   }
   .doll-item {
     font-size: 0.8rem;
@@ -683,6 +617,154 @@ a.gap-chip:hover {
   .doll-bottom .doll-slot {
     width: 96px;
   }
+}
+
+/* ─── the model in the centre, and planning twink gaps ───────────────── */
+
+.gear-board {
+  min-width: 0;
+}
+
+.model-slot {
+  width: 100%;
+  min-width: 0;
+}
+
+.doll-alone {
+  max-width: 360px;
+  margin: 0 auto;
+}
+
+.gear-plan {
+  margin: 0 0 12px;
+  font-weight: 700;
+}
+
+.twink-plan {
+  margin-bottom: 14px;
+}
+
+.twink-choices {
+  border: 0;
+  margin: 8px 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.twink-choices legend {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+
+.twink-choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 4px 0;
+}
+
+.twink-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+button.doll-pick {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+button.doll-pick[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.doll-mark {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+}
+
+.doll-mark .gap-chip,
+.doll-mark .best-chip {
+  padding: 0 5px;
+  font-size: 0.68rem;
+}
+
+.doll-mark .best-chip {
+  background: var(--well);
+}
+
+.twink-picked {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line-gold);
+}
+
+.twink-picked-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.twink-picked-head h3 {
+  margin: 0;
+}
+
+.twink-picked .twink-detail {
+  padding: 0;
+}
+
+/* ─── the parts that open on demand ──────────────────────────────────── */
+
+.char-more {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.fold > summary {
+  cursor: pointer;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  font-weight: 700;
+}
+
+.fold-body {
+  padding-top: 8px;
+}
+
+.fold-flag {
+  margin-left: 10px;
+  font-size: 0.8rem;
+  color: var(--provisional);
+}
+
+/* The summary already names it; the panel's own title stays for screen readers. */
+.fold-single .panel-head h2,
+.fold-single .report-head h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.sub-head h1 {
+  margin: 0 0 14px;
 }
 
 /* ─── Today ─────────────────────────────────────────────────────────── */

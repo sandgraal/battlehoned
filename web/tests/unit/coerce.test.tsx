@@ -13,7 +13,7 @@ import kbBindsRow from "../../fixtures/keybinds/constructed/binds-list.json";
 import kbCheckRow from "../../fixtures/keybinds/constructed/macros-check.json";
 import kbMacrosRow from "../../fixtures/keybinds/constructed/macros-list.json";
 import { CharacterBanner } from "@/components/character/Banner";
-import { Paperdoll, TwinkGaps } from "@/components/character/Gear";
+import { Paperdoll, TwinkList, TwinkNotes, TwinkSummary } from "@/components/character/Gear";
 import { Simc, Timeline, Today } from "@/components/character/Panels";
 import { Spells } from "@/components/character/Spells";
 import { Talents } from "@/components/character/Talents";
@@ -140,7 +140,8 @@ function render(kind: PageKind, body: ReportBodies[PageKind]): string {
     }
     case "char twink": {
       const twink = body as ReportBodies["char twink"];
-      views.push(<TwinkGaps view={twinkView(twink)} />);
+      const gaps = twinkView(twink);
+      views.push(<TwinkSummary view={gaps} />, <TwinkList view={gaps} />, <TwinkNotes view={gaps} />);
       views.push(<Paperdoll doll={paperdoll(okGear, twink)} banner={banner(okGear)} />);
       siteButtons(okGear, twink);
       break;

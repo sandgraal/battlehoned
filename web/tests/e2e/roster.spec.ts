@@ -53,8 +53,9 @@ test("the lab-addon install is the local command until the site can queue it", a
 });
 
 test("a link to the lab-addon opens the Advanced section", async ({ page }) => {
-  await page.goto("/c/sandgraal-rizzen/model");
-  await page.getByTestId("lab-addon-link").getByRole("link", { name: "How to install it" }).click();
+  await page.goto("/c/sandgraal-rizzen");
+  await page.getByText("How to make the model").click();
+  await page.getByTestId("model-panel").getByTestId("lab-addon-link").getByRole("link", { name: "How to install it" }).click();
   await expect(page).toHaveURL(/\/characters#lab-addon$/);
   await expect(page.getByTestId("roster-advanced").getByTestId("local-command-text")).toBeVisible();
 });

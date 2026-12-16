@@ -11,6 +11,7 @@ const ID = "sandgraal-rizzen";
 
 test("the note, its commands and the kept panel", async ({ page }) => {
   await page.goto(`/c/${ID}`);
+  await page.getByTestId("more-today").locator("summary").first().click();
   const panel = page.getByRole("region", { name: "Note and links" });
   await expect(panel.getByTestId("slot-note")).toContainText("Level 30 now");
   await expect(panel.getByTestId("no-saved-links")).toBeVisible();
@@ -37,6 +38,7 @@ test("the note, its commands and the kept panel", async ({ page }) => {
 
 test("fetching from Blizzard with no client says so", async ({ page }) => {
   await page.goto(`/c/${ID}`);
+  await page.getByTestId("more-bnet").locator("summary").first().click();
   await page.getByRole("button", { name: "Fetch from Blizzard and compare gear" }).click();
   await expect(page.getByTestId("compare-error")).toContainText("not configured");
 });

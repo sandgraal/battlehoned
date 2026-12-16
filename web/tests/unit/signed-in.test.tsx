@@ -159,6 +159,9 @@ const CharacterPage = await import("@/app/c/[id]/page");
 const Keybinds = await import("@/app/c/[id]/keybinds/page");
 const Sheet = await import("@/app/c/[id]/keybinds/sheet/page");
 const Readiness = await import("@/app/c/[id]/readiness/page");
+const Talents = await import("@/app/c/[id]/talents/page");
+const Timeline = await import("@/app/c/[id]/timeline/page");
+const Simc = await import("@/app/c/[id]/simc/page");
 const Practice = await import("@/app/c/[id]/practice/page");
 const Codex = await import("@/app/c/[id]/codex/page");
 const State = await import("@/app/c/[id]/state/page");
@@ -185,6 +188,9 @@ const CHARACTER_PAGES = [
   ["/c/[id]/keybinds", Keybinds, "keybinds-page"],
   ["/c/[id]/keybinds/sheet", Sheet, "cheat-sheet"],
   ["/c/[id]/readiness", Readiness, "readiness-page"],
+  ["/c/[id]/talents", Talents, "talents-page"],
+  ["/c/[id]/timeline", Timeline, "timeline-page"],
+  ["/c/[id]/simc", Simc, "simc-page"],
   ["/c/[id]/practice", Practice, "practice-page"],
   ["/c/[id]/codex", Codex, "codex"],
   ["/c/[id]/state", State, "state-page"],
