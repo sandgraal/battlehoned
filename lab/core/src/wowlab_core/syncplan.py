@@ -709,10 +709,19 @@ def _crew_note(text: str) -> str:
     _clean(text)
     if "|" in text:
         raise ValueError("a note holds no |")
+    if len(text.encode("utf-8")) > 2000:
+        raise ValueError("a note holds at most 2,000 bytes")
     return text
 
 
-CrewKey = Annotated[StrictStr, Field(min_length=1, max_length=160), AfterValidator(_one_line)]
+def _crew_key(text: str) -> str:
+    _clean(text)
+    if len(text.encode("utf-8")) > 256:
+        raise ValueError("a key holds at most 256 bytes")
+    return text
+
+
+CrewKey = Annotated[StrictStr, Field(min_length=1, max_length=256), AfterValidator(_crew_key)]
 CrewNoteText = Annotated[
     StrictStr, Field(min_length=1, max_length=2000), AfterValidator(_crew_note)
 ]

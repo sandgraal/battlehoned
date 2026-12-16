@@ -35,7 +35,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from typing import Annotated, Any, Final, Literal, get_args
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
 from wowlab_core import crewdb, nemesis
 
@@ -55,6 +55,7 @@ __all__ = [
     "CrewPlayer",
     "CrewPriceRow",
     "CrewPricesBody",
+    "CrewRef",
     "CrewShowBody",
     "CrewSpyRow",
     "SpyListBody",
@@ -81,8 +82,11 @@ MAX_PRICES: Final = 2000
 MAX_SPY: Final = 3000
 MAX_NOTE: Final = 2000
 
-Key = Annotated[str, StringConstraints(min_length=1, max_length=160)]
-Text = Annotated[str, StringConstraints(max_length=160)]
+# crewdb keeps a key and a class, role, guild or instance text up to 256
+# BYTES (`crewdb.KEY_MAX_BYTES`, `TEXT_MAX_BYTES`), so at most 256 characters;
+# the cap here is in characters and so never refuses a row crewdb accepts.
+Key = Annotated[str, StringConstraints(min_length=1, max_length=256)]
+Text = Annotated[str, StringConstraints(max_length=256)]
 Seconds = Annotated[int, Field(ge=0, le=10**11)]
 Count = Annotated[int, Field(ge=0, le=10**9)]
 
@@ -147,16 +151,31 @@ class CrewPlayer(_Model):
     spy: CrewSpyRow | None
 
 
+MAX_KEEP: Final = MAX_LIST_PAGES + MAX_SHOW + 3
+"""Every item one book can make: all list pages, all shows, matches, prices, spy."""
+
+
+class CrewRef(_Model):
+    """One item of the book as it stands: its kind and subject."""
+
+    kind: CrewKind
+    subject: Text
+
+
 class CrewListBody(_Model):
     """`crew list`, page `page` of `pages`: `players` newest-seen first of the
     `total` the database keeps; `cut` counts the players past the last page
-    that fit, left out."""
+    that fit, left out. Page 1 also holds `keep`, every item the book makes
+    now: the site deletes the character's crew rows that are not in it, so a
+    forgotten player, or a shorter book, leaves nothing behind (ADR-0036
+    term 5). Other pages hold none."""
 
     page: Annotated[int, Field(ge=1, le=MAX_LIST_PAGES)]
     pages: Annotated[int, Field(ge=1, le=MAX_LIST_PAGES)]
     total: Count
     cut: Count
     players: list[CrewPlayer] = Field(max_length=20_000)
+    keep: list[CrewRef] = Field(max_length=MAX_KEEP)
 
 
 class CrewFight(_Model):
@@ -249,14 +268,16 @@ def crew_model(kind: str) -> type[BaseModel]:
 # ─── building ────────────────────────────────────────────────────────────────
 
 
-def fit[T: BaseModel](rows: Sequence[T], make: Callable[[Sequence[T]], dict[str, Any]]) -> int:
+def fit[T: BaseModel](
+    rows: Sequence[T], make: Callable[[Sequence[T]], dict[str, Any]], reserve: int = 0
+) -> int:
     """How many of `rows` (newest first) fit a body: the largest prefix whose
     `make(prefix)` is at most `MAX_BYTES`, found by halving, and at least one
     row when one alone fits."""
     from wowlab_core import syncpacket
 
     def fits(n: int) -> bool:
-        return syncpacket.body_bytes(make(rows[:n])) <= MAX_BYTES
+        return syncpacket.body_bytes(make(rows[:n])) <= MAX_BYTES - reserve
 
     if fits(len(rows)):
         return len(rows)
@@ -340,58 +361,87 @@ def _newest_first(rows: Sequence[crewdb.CrewRow]) -> list[crewdb.CrewRow]:
     return sorted(rows, key=lambda r: (-_last_seen(r), r.key))
 
 
-def _pages(rows: Sequence[crewdb.CrewRow]) -> list[dict[str, Any]]:
-    """`rows` newest-seen first in `crew list` bodies, each as many whole
-    players as fit, at most `MAX_LIST_PAGES` of them."""
-    players = [player_of(r) for r in _newest_first(rows)]
+def _safe_players(
+    rows: Sequence[crewdb.CrewRow], skipped: list[str]
+) -> list[tuple[crewdb.CrewRow, CrewPlayer]]:
+    """Each row as `CrewPlayer`; a row the models refuse is left out and
+    counted in `skipped`, never raised."""
+    out: list[tuple[crewdb.CrewRow, CrewPlayer]] = []
+    for row in rows:
+        try:
+            out.append((row, player_of(row)))
+        except ValidationError:
+            skipped.append("a player the site's shape does not take")
+    return out
+
+
+def _pages(
+    players: Sequence[CrewPlayer], others: Sequence[CrewRef], reserve: int
+) -> list[dict[str, Any]]:
+    """`players` (newest-seen first) in `crew list` bodies, each as many whole
+    players as fit with `reserve` bytes left for page 1's `keep`, at most
+    `MAX_LIST_PAGES` of them; page 1's `keep` is every page and `others`."""
     total = len(players)
     spans: list[list[CrewPlayer]] = []
-    rest = players
+    rest = list(players)
     while rest and len(spans) < MAX_LIST_PAGES:
 
         def make(prefix: Sequence[CrewPlayer]) -> dict[str, Any]:
             return CrewListBody(
-                page=1, pages=MAX_LIST_PAGES, total=total, cut=0, players=list(prefix)
+                page=1, pages=MAX_LIST_PAGES, total=total, cut=0, players=list(prefix), keep=[]
             ).model_dump(mode="json")
 
-        n = fit(rest, make)
+        n = fit(rest, make, reserve=reserve)
         if n == 0:
             break  # one player alone does not fit: cannot happen within the bounds
         spans.append(rest[:n])
         rest = rest[n:]
     if not spans:
         spans = [[]]
+    keep = [CrewRef(kind="crew list", subject=str(n)) for n in range(1, len(spans) + 1)]
+    keep += others
     return [
-        CrewListBody(page=n, pages=len(spans), total=total, cut=len(rest), players=span).model_dump(
-            mode="json"
-        )
+        CrewListBody(
+            page=n,
+            pages=len(spans),
+            total=total,
+            cut=len(rest),
+            players=span,
+            keep=keep if n == 1 else [],
+        ).model_dump(mode="json")
         for n, span in enumerate(spans, 1)
     ]
 
 
 def _show_bodies(
-    rows: Sequence[crewdb.CrewRow], fights_of: Callable[[str], list[nemesis.Fight]]
+    rows: Sequence[tuple[crewdb.CrewRow, CrewPlayer]],
+    fights_of: Callable[[str], list[nemesis.Fight]],
+    skipped: list[str],
 ) -> list[tuple[str, dict[str, Any]]]:
     """A `crew show` body, with the key as its subject, for each player with a
     rating, a note or a fight, the newest-seen `MAX_SHOW` of them."""
-    chosen = [r for r in _newest_first(rows) if r.rating or r.note or r.record is not None]
+    chosen = [(r, p) for r, p in rows if r.rating or r.note or r.record is not None]
     out: list[tuple[str, dict[str, Any]]] = []
-    for row in chosen[:MAX_SHOW]:
+    for row, player in chosen[:MAX_SHOW]:
         fights = sorted(fights_of(row.key), key=lambda f: -f.at)
-        shown = [
-            CrewFight(
-                source=f.source,
-                at=max(f.at, 0),
-                place=f.place,
-                kills=f.kills,
-                deaths=f.deaths,
-                team=f.team,
+        try:
+            shown = [
+                CrewFight(
+                    source=f.source,
+                    at=max(f.at, 0),
+                    place=f.place,
+                    kills=f.kills,
+                    deaths=f.deaths,
+                    team=f.team,
+                )
+                for f in fights[:MAX_FIGHTS]
+            ]
+            body = CrewShowBody(
+                player=player, fights=shown, fights_cut=max(len(fights) - len(shown), 0)
             )
-            for f in fights[:MAX_FIGHTS]
-        ]
-        body = CrewShowBody(
-            player=player_of(row), fights=shown, fights_cut=max(len(fights) - len(shown), 0)
-        )
+        except ValidationError:
+            skipped.append("a player's fights the site's shape does not take")
+            continue
         out.append((row.key, body.model_dump(mode="json")))
     return out
 
@@ -462,34 +512,72 @@ def _spy_body(rows: Sequence[crewdb.CrewRow]) -> dict[str, Any]:
     )
 
 
+def _try(
+    make: Callable[[], dict[str, Any] | None], what: str, skipped: list[str]
+) -> dict[str, Any] | None:
+    try:
+        return make()
+    except ValidationError:
+        skipped.append(f"{what} the site's shape does not take")
+        return None
+
+
 def build(
-    flavor_folder: str, account: str, *, second_names: bool = False
+    flavor_folder: str,
+    account: str,
+    *,
+    second_names: bool = False,
+    skipped: list[str] | None = None,
+    emptied: bool = False,
 ) -> list[tuple[str, str, dict[str, Any]]]:
     """Every crew body of one game account's crew database, as `(kind,
-    subject, body)`: `crew list` pages first (subject `1`, `2`, ...), then
-    `crew show` (the player's key), then one each of `crew matches`, `crew
-    prices` and `spy list` (subject empty) that has something to say. Reads
-    through `crewdb`'s read-only readers; empty when there is no database."""
+    subject, body)`: `crew list` pages first (subject `1`, `2`, ...; page 1
+    names every item of the book in `keep`), then `crew show` (the player's
+    key), then one each of `crew matches`, `crew prices` and `spy list`
+    (subject empty) that has something to say. Reads through `crewdb`'s
+    read-only readers. A book with no player gives nothing, unless `emptied`
+    says this computer sent that book before (`crew forget --all` removes the
+    database): then one empty page 1, so what the site holds is cleared. A
+    computer that never had a book sends nothing, so it cannot empty another's.
+    A row the models refuse is left out and named in `skipped`
+    (never raised)."""
+    skipped = skipped if skipped is not None else []
     rows = crewdb.read(flavor_folder, account, None, second_names=second_names)
     if not rows:
-        return []
-    out: list[tuple[str, str, dict[str, Any]]] = [
-        ("crew list", str(page["page"]), page) for page in _pages(rows)
-    ]
+        return [("crew list", "1", p) for p in _pages([], [], 0)] if emptied else []
+    made = _safe_players(_newest_first(rows), skipped)
     by_key: dict[str, list[nemesis.Fight]] = {}
     for fight in crewdb.fights(flavor_folder, account):
         by_key.setdefault(fight.key, []).append(fight)
-    out += [
-        ("crew show", key, body) for key, body in _show_bodies(rows, lambda k: by_key.get(k, []))
-    ]
+    shows = _show_bodies(made, lambda k: by_key.get(k, []), skipped)
+    rest: list[tuple[str, str, dict[str, Any]]] = []
     matches = crewdb.matches(flavor_folder, account)
     if matches:
-        out.append(("crew matches", "", _matches_body(matches)))
+        body = _try(lambda: _matches_body(matches), "the matches", skipped)
+        if body is not None:
+            rest.append(("crew matches", "", body))
     trade = crewdb.trade_lines(flavor_folder, account, MAX_PRICES)
     if trade.lines:
-        priced = _prices_body(trade)
-        if priced["rows"]:
-            out.append(("crew prices", "", priced))
-    if any(r.spy is not None for r in rows):
-        out.append(("spy list", "", _spy_body(rows)))
+        priced = _try(lambda: _prices_body(trade), "the prices", skipped)
+        if priced is not None and priced["rows"]:
+            rest.append(("crew prices", "", priced))
+    if any(r.spy is not None for r, _ in made):
+        spied = _try(lambda: _spy_body([r for r, _ in made]), "the Spy list", skipped)
+        if spied is not None:
+            rest.append(("spy list", "", spied))
+    others = [CrewRef(kind="crew show", subject=key) for key, _ in shows]
+    others += [CrewRef(kind=k, subject=sub) for k, sub, _ in rest]  # type: ignore[arg-type]
+    # Room for page 1's `keep`, at its largest (every page).
+    worst = [CrewRef(kind="crew list", subject=str(n)) for n in range(1, MAX_LIST_PAGES + 1)]
+    from wowlab_core import syncpacket
+
+    reserve = syncpacket.body_bytes(
+        {"keep": [r.model_dump(mode="json") for r in (*worst, *others)]}
+    )
+    pages = _pages([p for _, p in made], others, reserve)
+    out: list[tuple[str, str, dict[str, Any]]] = [
+        ("crew list", str(page["page"]), page) for page in pages
+    ]
+    out += [("crew show", key, body) for key, body in shows]
+    out += rest
     return out

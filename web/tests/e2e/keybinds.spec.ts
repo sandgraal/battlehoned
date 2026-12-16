@@ -274,3 +274,77 @@ test("a key bound to a command that is not synced is never swapped or unbound", 
   await expect(page.getByTestId("swap")).toBeDisabled();
   await expect(page.getByTestId("unbind")).toBeDisabled();
 });
+
+/**
+ * Waits until the page's script runs: a click before that does nothing, and a
+ * key held before that is never heard.
+ */
+async function hydrated(page: Page) {
+  await expect(async () => {
+    await page.getByTestId("layer-ctrl").click();
+    await expect(page.getByTestId("layer-ctrl")).toHaveAttribute("aria-pressed", "true", { timeout: 500 });
+  }).toPass();
+  await page.getByTestId("layer-none").click();
+  await expect(page.getByTestId("layer-none")).toHaveAttribute("aria-pressed", "true");
+}
+
+test("holding Shift, Ctrl or Alt shows that layer; letting go restores the chosen one", async ({ page }) => {
+  await page.goto(REAL);
+  const pressed = (id: string) => expect(page.getByTestId(`layer-${id}`)).toHaveAttribute("aria-pressed", "true");
+  await hydrated(page);
+  for (const [key, id] of [["Shift", "shift"], ["Control", "ctrl"], ["Alt", "alt"]] as const) {
+    await page.keyboard.down(key);
+    await pressed(id);
+    await page.keyboard.up(key);
+    await pressed("none");
+  }
+  await page.getByTestId("layer-ctrl").click();
+  await page.keyboard.down("Alt");
+  await pressed("alt");
+  await expect(page.getByTestId("key-ALT-I")).toBeVisible();
+  await page.keyboard.up("Alt");
+  await pressed("ctrl");
+
+  // Two modifiers, and a modifier used in a shortcut, leave the chosen layer.
+  await page.keyboard.down("Shift");
+  await page.keyboard.down("Alt");
+  await pressed("ctrl");
+  await page.keyboard.up("Alt");
+  await pressed("shift");
+  await page.keyboard.press("a");
+  await pressed("ctrl");
+  await page.keyboard.up("Shift");
+
+  // The release is never heard after the window loses focus.
+  await page.keyboard.down("Shift");
+  await pressed("shift");
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await pressed("ctrl");
+  await page.keyboard.up("Shift");
+});
+
+test("typing in a field leaves the layer alone", async ({ page }) => {
+  await page.goto(REAL);
+  await hydrated(page);
+  await page.evaluate(() => {
+    const input = document.createElement("input");
+    input.id = "typing-probe";
+    document.querySelector("main")?.prepend(input);
+  });
+  await page.locator("#typing-probe").focus();
+  await page.keyboard.down("Shift");
+  await expect(page.getByTestId("layer-none")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("A");
+  await page.keyboard.up("Shift");
+  await expect(page.locator("#typing-probe")).toHaveValue("A");
+});
+
+test("Keybinds sits under Characters, not in the top row", async ({ page }) => {
+  await page.goto("/c/sandgraal-rizzen");
+  await expect(page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Keybinds" })).toHaveCount(0);
+  const tabs = page.getByTestId("section-tabs");
+  await tabs.getByRole("link", { name: "Keybinds" }).click();
+  await expect(tabs.locator('[aria-current="page"]')).toHaveText("Keybinds");
+  await page.goto("/c/sandgraal-rizzen/keybinds/sheet");
+  await expect(tabs.locator('[aria-current="page"]')).toHaveText("Keybinds");
+});

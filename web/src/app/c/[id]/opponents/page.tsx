@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { SignInButton } from "@/components/account/SignIn";
 import { OpponentBook } from "@/components/opponents/OpponentBook";
 import { characterName } from "@/components/practice/Subhead";
+import { PageBanner } from "@/components/Scenery";
 import { getOpponentBook } from "@/lib/opponents";
 
 import "../../character.css";
@@ -30,6 +31,7 @@ export default async function OpponentsPage({ params }: { params: Promise<{ id: 
 
   return (
     <div data-testid="opponents-page">
+      <PageBanner name="rune-hall" />
       <header className="page-head sub-head">
         <p className="private-note" data-testid="private-note">
           <span aria-hidden="true">🔒</span> Only you see this page.

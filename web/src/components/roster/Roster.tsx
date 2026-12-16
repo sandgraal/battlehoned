@@ -2,7 +2,8 @@ import Link from "next/link";
 
 import { SignInButton } from "@/components/account/SignIn";
 import { classStyle } from "@/components/character/Banner";
-import { PlanAction } from "@/components/ui/PlanAction";
+import { Advanced } from "@/components/roster/Advanced";
+import { LabAddonLink } from "@/components/ui/LabAddonLink";
 import { SyncedAt } from "@/components/ui/SyncedAt";
 import { formatDate } from "@/lib/format";
 import type { Gains, ListedCard, Named, RosterResult, SyncedCard } from "@/lib/roster";
@@ -45,21 +46,6 @@ function Since({ gains }: { gains: Gains | null }) {
   );
 }
 
-function InstallAddon() {
-  return (
-    <details className={styles.install}>
-      <summary>Install the lab-addon</summary>
-      <p className="muted">It records your character for the next sync. Close the game first.</p>
-      <PlanAction
-        kind="addon_lab"
-        body={{ action: "install" }}
-        words={["uv", "run", "wowlab", "addon", "install", "lab"]}
-        label="Install the lab-addon"
-      />
-    </details>
-  );
-}
-
 function Card({ card }: { card: SyncedCard }) {
   return (
     <li className={`panel ${styles.card}`} style={classStyle(card.classToken)} data-testid="roster-card">
@@ -89,7 +75,6 @@ function Card({ card }: { card: SyncedCard }) {
         <p className="muted">Some of this character could not be read. Update wowlab on your computer and sync again.</p>
       ) : null}
       <SyncedAt at={card.syncedAt} />
-      <InstallAddon />
     </li>
   );
 }
@@ -103,6 +88,7 @@ function Waiting({ card }: { card: ListedCard }) {
       <p>
         <Link href="/me">Make a login code and follow the steps</Link>
       </p>
+      <LabAddonLink />
     </li>
   );
 }
@@ -133,6 +119,7 @@ export function Roster({ result }: { result: RosterResult }) {
           No character is synced yet. <Link href="/me">Make a login code and follow the steps</Link> on your computer.
         </p>
       ) : null}
+      {synced.length === 0 && !listed?.length ? <LabAddonLink /> : null}
       <ul className={styles.grid}>
         {synced.map((card) => (
           <Card key={card.id} card={card} />
@@ -141,6 +128,7 @@ export function Roster({ result }: { result: RosterResult }) {
           <Waiting key={`${card.region}/${card.name}`} card={card} />
         ))}
       </ul>
+      <Advanced />
     </>
   );
 }

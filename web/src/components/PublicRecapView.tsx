@@ -1,4 +1,5 @@
 import { ResultTag } from "@/components/ResultTag";
+import { MatchScene } from "@/components/Scenery";
 import { StatusBadge } from "@/components/StatusBadge";
 import {
   className,
@@ -20,6 +21,8 @@ function subtitle(recap: PublicRecap): string {
     .join(" ");
   return [
     who || null,
+    // A match sent without its level says so; it is never worked out from the character's.
+    player.level === null ? "level unknown" : null,
     player.faction,
     recap.bracket !== null ? `bracket ${recap.bracket}` : null,
     formatDuration(recap.duration_s),
@@ -39,6 +42,7 @@ export function PublicRecapView({ recap }: { recap: PublicRecap }) {
   return (
     <article className="recap" data-testid="public-recap">
       <header className={`recap-head result-bg-${recap.result}`}>
+        <MatchScene map={recap.map} result={recap.result} />
         <div className="recap-head-top">
           <StatusBadge status={recap.status} />
           <span className="muted">{formatDate(recap.started_at)}</span>

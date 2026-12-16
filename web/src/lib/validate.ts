@@ -223,7 +223,8 @@ export function publicRecapFromRow(v: unknown, where = "recap"): PublicRecap {
       realm: claimed ? optStr(o, "character_realm", where) : null,
       class: classToken(optStr(o, "character_class", where)),
       faction: null,
-      level: optNum(o, "character_level", where) ?? optNum(o, "level", where),
+      // The match's own level only: the character's level now is not the level then.
+      level: optNum(o, "level", where),
     },
     stats: {
       damage: num(o, "damage", where),

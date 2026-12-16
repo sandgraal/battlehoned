@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { ResultTag } from "@/components/ResultTag";
+import { MatchScene } from "@/components/Scenery";
 import { StatusBadge } from "@/components/StatusBadge";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { LocalCommand } from "@/components/ui/LocalCommand";
 import { Panel } from "@/components/ui/Panel";
+import { SyncSteps } from "@/components/ui/SyncSteps";
 import { formatDate, formatDuration, formatNumber } from "@/lib/format";
 import type { LiveRecap } from "@/lib/live";
 import { length } from "@/lib/practice-segments";
@@ -71,11 +73,17 @@ function SyncedMatch({ match }: { match: LiveRecap | null }) {
   return (
     <Panel title="Newest synced match">
       {match === null ? (
-        <p className="muted" data-testid="live-no-match">
-          No match has synced yet. A recap appears here soon after the companion sends it.
-        </p>
+        <>
+          <p className="muted" data-testid="live-no-match">
+            No match has synced yet. A recap appears here soon after the companion sends it.
+          </p>
+          <SyncSteps scope="matches" subject="A synced match" />
+        </>
       ) : (
         <div data-testid="live-match" data-status={match.status}>
+          <span className="live-scene">
+            <MatchScene map={match.map} result={match.result} small />
+          </span>
           <p>
             <ResultTag result={match.result} /> <Link href={`/r/${encodeURIComponent(match.id)}`}>{visible(match.map)}</Link>{" "}
             <StatusBadge status={match.status} />
@@ -208,7 +216,7 @@ function Recap({ recap }: { recap: RecapView }) {
   return (
     <Panel title="Latest match in your combat log" synced={recap.kind === "ok" ? recap.synced_at : null}>
       {recap.kind !== "ok" ? (
-        <EmptyReport words={["wowlab", "live", "recap"]} label="Latest match" unreadable={recap.kind === "unreadable"} />
+        <EmptyReport words={["wowlab", "live", "recap"]} label="Latest match" scope="reports" unreadable={recap.kind === "unreadable"} />
       ) : recap.match ? (
         <LogMatch match={recap.match} />
       ) : (

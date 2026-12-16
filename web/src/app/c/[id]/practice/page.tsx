@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { SignedOut } from "@/components/character/SignedOut";
 import { PlanSetupProvider } from "@/components/PlanSetup";
+import { PageBanner } from "@/components/Scenery";
 import { GoalEditor } from "@/components/practice/GoalEditor";
 import { Segments } from "@/components/practice/Segments";
 import { Goals, PracticePanel, Season, Trends } from "@/components/practice/Views";
@@ -57,6 +58,7 @@ export default async function PracticePage({ params }: Props) {
   return (
     <PlanSetupProvider setup={await planSetup()}>
       <div className="practice-page" data-testid="practice-page">
+        <PageBanner name="rune-hall" />
         <Subhead id={id} title="Practice" name={name} current="practice" demo={isDemo()} />
 
         <Panel id="segments" title="Segments" synced={loaded?.synced_at ?? null} className="report-panel">

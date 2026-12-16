@@ -133,6 +133,8 @@ test("panels whose report is not synced say so", async ({ page }) => {
   await expect(page.getByTestId("synced-char-gear").first()).toContainText("Synced");
   for (const kind of ["char-twink", "talents-char", "char-spells", "char-simc", "char-history"]) {
     await expect(page.getByTestId(`not-synced-${kind}`)).toContainText("Not synced yet");
+    await expect(page.getByTestId(`not-synced-${kind}`)).toContainText("the reports scope");
+    await expect(page.getByTestId(`not-synced-${kind}`)).toContainText("asks for a yes");
     await expect(page.getByTestId(`synced-${kind}`)).toHaveCount(0);
   }
   // Without the twink report the paperdoll claims no gap.
@@ -240,4 +242,17 @@ test("a same-item upgrade shows in the Timeline and the codex; a gear report wit
   expect(codex?.status()).toBe(200);
   await expect(page.getByTestId("codex")).toContainText("Feet: Spidersilk Boots, item level 25 → 30");
   expect(problems).toEqual([]);
+});
+
+test("the Profiles row and the Tools row are on separate lines", async ({ page }) => {
+  await stubIcons(page);
+  for (const width of [360, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(FULL);
+    const links = page.getByTestId("char-links");
+    const profiles = await links.getByRole("group", { name: "Profiles" }).boundingBox();
+    const tools = await links.getByRole("group", { name: "Tools" }).boundingBox();
+    if (!profiles || !tools) throw new Error(`no box at ${width}px`);
+    expect(tools.y, `${width}px`).toBeGreaterThanOrEqual(profiles.y + profiles.height);
+  }
 });

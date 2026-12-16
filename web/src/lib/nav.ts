@@ -1,9 +1,11 @@
 /**
- * The header's sections: `wowlab ui`'s six (Characters, Keybinds, Addons,
- * Backups, Live, Advanced), each with its own row of tabs, and the site's
- * pages under them (M27-02). Every page a later ticket fills is already
- * listed here, so a ticket adds its page and no line in this file.
+ * The header's sections: Characters, Addons, Backups, Live and Advanced, each
+ * with its own row of tabs, and the site's pages under them (M27-02). A
+ * character's keybinds are one of the Characters tabs.
+ * Every page a later ticket fills is already listed here, so a ticket adds its page and no line in this file.
  */
+
+import { SHOW_ECONOMY } from "./features";
 
 export interface Tab {
   href: string;
@@ -11,7 +13,7 @@ export interface Tab {
 }
 
 export interface Section {
-  key: "characters" | "keybinds" | "addons" | "backups" | "live" | "advanced";
+  key: "characters" | "addons" | "backups" | "live" | "advanced";
   label: string;
   /** Where the header's link goes. */
   href: string;
@@ -43,13 +45,11 @@ export function currentCharacter(path: string, state: ShellState): string | null
 
 /**
  * The sections for a path and a visitor. With no character to show (signed
- * out, with a database), the pages about one character are left out and
- * Keybinds leads to the roster.
+ * out, with a database), the pages about one character are left out.
  */
 export function sections(path: string, state: ShellState): Section[] {
   const id = currentCharacter(path, state);
   const of = (page: string, label: string): Tab[] => (id ? [{ href: `/c/${id}${page}`, label }] : []);
-  const keys = id ? `/c/${id}/keybinds` : "/characters";
   return [
     {
       key: "characters",
@@ -58,6 +58,7 @@ export function sections(path: string, state: ShellState): Section[] {
       tabs: [
         { href: "/characters", label: "My characters" },
         ...of("", "Character"),
+        ...of("/keybinds", "Keybinds"),
         { href: "/me", label: "Matches" },
         ...of("/opponents", "Opponents"),
         ...of("/readiness", "Readiness"),
@@ -67,11 +68,10 @@ export function sections(path: string, state: ShellState): Section[] {
         ...of("/practice", "Practice"),
         { href: "/lookup", label: "Look up" },
         { href: "/lookup/items", label: "Items" },
-        { href: "/economy", label: "Economy" },
+        ...(SHOW_ECONOMY ? [{ href: "/economy", label: "Economy" }] : []),
         { href: "/crew", label: "Crew" },
       ],
     },
-    { key: "keybinds", label: "Keybinds", href: keys, tabs: [] },
     {
       key: "addons",
       label: "Addons",
@@ -105,7 +105,6 @@ export function sections(path: string, state: ShellState): Section[] {
 
 /** The section a path is in, or null (the home page, a shared recap). */
 export function sectionOf(path: string): Section["key"] | null {
-  if (/^\/c\/[^/]+\/keybinds(\/|$)/.test(path)) return "keybinds";
   if (/^\/c\/[^/]+\/state(\/|$)/.test(path)) return "backups";
   const first = path.split("/")[1] ?? "";
   if (["c", "characters", "me", "lookup", "economy", "crew"].includes(first)) return "characters";

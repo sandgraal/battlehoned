@@ -539,7 +539,7 @@ blizzard_app = typer.Typer(
 app.add_typer(
     blizzard_app,
     name="blizzard",
-    short_help="Public character profiles from Blizzard's API (your own API client).",
+    short_help="Public character profiles from Blizzard's API (own API client).",
 )
 art_app = typer.Typer(
     help="The pictures wowlab ui shows for a character: background, hero banner, logo, crest, "
@@ -676,6 +676,7 @@ _PART_NAMES = (
     "_cmd_ui",
     "_cmd_recap",
     "_cmd_sync",
+    "_cmd_companion",
 )
 # The modules to import before a root command or group is looked up (M15-22):
 # every module that registers that command, or a command of that group.
@@ -729,6 +730,7 @@ _COMMAND_MODULES: dict[str, tuple[str, ...]] = {
     "market": ("_cmd_market",),
     "mcp": ("_cmd_mcp",),
     "sync": ("_cmd_sync",),
+    "companion": ("_cmd_companion",),
 }
 
 

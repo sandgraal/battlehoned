@@ -129,6 +129,11 @@ class SyncNotLoggedInError(SyncError):
     """This computer is not logged in: nothing was sent."""
 
 
+class SyncNotShownError(SyncError):
+    """The login's first packet has not been shown to the player (`wowlab
+    sync --show`); a caller that cannot show it must not send."""
+
+
 class SyncAuthError(SyncError):
     """The site refused the invite code, the device token or the key."""
 
@@ -553,6 +558,9 @@ class SentItem(_Model):
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     status: Literal["provisional", "final"] | None = None
     sent_at: str
+    level_unknown: bool = False
+    """A match the site has been given no level for. False in a state kept
+    before M26-42, when every match sent had its level."""
 
 
 class RecapLink(_Model):
@@ -596,6 +604,9 @@ class SyncState(_Model):
     version: Literal[2] = 2
     paused: bool = False
     shown: bool = False
+    crew_shown: list[tuple[str, str]] = Field(default_factory=list)
+    """The `(flavor, account)` crew books whose items were in a packet shown
+    and sent, apart from `shown`: a book not in it is shown before it goes."""
     requests: bool = False
     """Whether the site's read requests are answered (M27-23): off until the
     player runs `wowlab sync requests on` here."""
@@ -628,13 +639,52 @@ class SyncState(_Model):
         `dest` (a device token's address)."""
         sent = dict(self.sent.get(dest, {}))
         for item in items:
-            status = item.status if isinstance(item, syncpacket.MatchSummary) else None
-            sent[item_key(item)] = SentItem(sha256=item_sha256(item), status=status, sent_at=at)
+            status: Literal["provisional", "final"] | None = None
+            level_unknown = False
+            if isinstance(item, syncpacket.MatchSummary):
+                status = item.status
+                was = sent.get(item_key(item))
+                # A level once sent stays on the site, so it stays known here.
+                level_unknown = item.level is None and (was is None or was.level_unknown)
+            sent[item_key(item)] = SentItem(
+                sha256=item_sha256(item),
+                status=status,
+                sent_at=at,
+                level_unknown=level_unknown,
+            )
         if len(sent) > _MAX_SENT:
             order = sorted(sent, key=lambda k: sent[k].sent_at)
             for key in order[: len(sent) - _MAX_SENT]:
                 del sent[key]
         return self.model_copy(update={"sent": self.sent | {dest: sent}})
+
+    def crew_sent_of(self, ref: syncpacket.CharacterRef, dest: str | None = None) -> list[str]:
+        """The keys of the crew items remembered as sent for the character
+        `ref` (at `dest`, or at any site)."""
+        who = [ref.region, ref.realm, ref.name]
+        found: list[str] = []
+        for site, items in self.sent.items():
+            if dest is not None and site != dest:
+                continue
+            for key in items:
+                if key.startswith("crew:"):
+                    try:
+                        if json.loads(key[5:])[:3] == who:
+                            found.append(key)
+                    except ValueError:
+                        continue
+        return found
+
+    def without_crew_of(self, ref: syncpacket.CharacterRef, dest: str) -> SyncState:
+        """This state with the character's crew items forgotten as sent to
+        `dest`, so the next sync sends them again: a page 1 of the crew list
+        deletes the character's other crew rows on the site, and this
+        computer's later items must come back."""
+        drop = set(self.crew_sent_of(ref, dest))
+        if not drop:
+            return self
+        kept = {k: v for k, v in self.sent.get(dest, {}).items() if k not in drop}
+        return self.model_copy(update={"sent": self.sent | {dest: kept}})
 
     def without_sent(self, dest: str) -> SyncState:
         """This state with nothing remembered as sent to the site at `dest`."""
@@ -643,14 +693,15 @@ class SyncState(_Model):
     def is_new(self, item: syncpacket.SyncItem, dest: str | None) -> bool:
         """Whether `item` differs from what the site at `dest` last accepted
         under its key (every item is new when `dest` is None). A provisional
-        match is never new once its final one was sent."""
+        match is never new once its final one was sent, and neither is that
+        match read again with its level no longer known."""
         was = self.sent.get(dest, {}).get(item_key(item)) if dest is not None else None
         if was is None:
             return True
         if (
             isinstance(item, syncpacket.MatchSummary)
-            and item.status == "provisional"
             and was.status == "final"
+            and (item.status == "provisional" or (item.level is None and not was.level_unknown))
         ):
             return False
         return was.sha256 != item_sha256(item)
@@ -755,6 +806,11 @@ def _scopes_needed(item: syncpacket.SyncItem) -> set[syncpacket.Scope]:
     if item.binds is not None:
         needed.add("binds_macros")
     return needed
+
+
+def scopes_needed(item: syncpacket.SyncItem) -> set[syncpacket.Scope]:
+    """The scopes an item needs its character opted into."""
+    return _scopes_needed(item)
 
 
 def packets_of(

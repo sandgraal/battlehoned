@@ -104,6 +104,7 @@ python_version = "3.12"
 files = [
   "lab/core/src",
   "scripts/lab_capture.py",
+  "scripts/blizzard_capture.py",
   "scripts/wago_subset.py",
   "scripts/gen_command_reference.py",
   "scripts/check_wiki.py",

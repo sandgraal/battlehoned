@@ -962,3 +962,182 @@ main.wrap {
     border: 0;
   }
 }
+
+/* The home page: icons and pictures, few words. Text sits beside art, never on it. */
+.home-icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--gold);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 16px;
+  list-style: none;
+}
+
+.chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.9rem;
+}
+
+.chips .home-icon {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.step-cards,
+.points {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.step-cards {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.step-cards li {
+  text-align: center;
+}
+
+.step-cards .home-icon {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+
+.step-cards h3,
+.points h3 {
+  margin: 6px 0 4px;
+  font-size: 1rem;
+}
+
+.step-cards p,
+.points p {
+  margin: 0;
+}
+
+.feature {
+  display: grid;
+  gap: 16px;
+  align-items: center;
+}
+
+.feature > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+}
+
+.points {
+  display: grid;
+  gap: 18px;
+}
+
+.points li {
+  display: flex;
+  gap: 14px;
+}
+
+.points h3 {
+  margin-top: 0;
+}
+
+@media (min-width: 760px) {
+  .feature {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .feature-flip > img {
+    order: 2;
+  }
+}
+
+/* ─── page banners and match pictures (public/art/README.md) ─────────── */
+
+.page-banner {
+  margin: 0 0 16px;
+}
+
+.match-scene {
+  display: block;
+  position: relative;
+}
+
+.match-scene img {
+  display: block;
+  height: auto;
+}
+
+.match-scene-field {
+  width: 100%;
+  aspect-ratio: 21 / 9;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+
+.match-scene-result {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 24%;
+  border: 2px solid var(--line-gold);
+  border-radius: var(--radius-sm);
+}
+
+.recap-head .match-scene {
+  margin-bottom: 14px;
+}
+
+.match-scene-small {
+  width: 128px;
+  flex: none;
+}
+
+.match-scene-small .match-scene-field {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+}
+
+.match-scene-small .match-scene-result {
+  right: 3px;
+  bottom: 3px;
+  width: 44%;
+  border-width: 1px;
+}
+
+.match-link.with-scene {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.match-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.live-scene {
+  float: right;
+  margin: 0 0 8px 12px;
+}
+
+@media (max-width: 640px) {
+  .match-scene-small {
+    width: 88px;
+  }
+}

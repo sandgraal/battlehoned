@@ -16,15 +16,16 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import typer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _crew_build import ACCOUNT, FLAVOR, KEY_A, KEY_B, KEY_C, NOTE, book, match, player
+from _crew_build import ACCOUNT, FLAVOR, KEY_A, KEY_B, KEY_C, KEY_D, NOTE, book, match, player
 from test_bnet import no_network  # noqa: F401  (autouse: every socket refused)
 from test_crewdb import make  # noqa: F401 - the fixture
 
-from wowlab_core import crewdb, crewsync, redact, sync, syncpacket, syncplan
+from wowlab_core import cli, crewdb, crewsync, redact, sync, syncpacket, syncplan
 
 REF = syncpacket.CharacterRef(region="us", realm="Constructedrealm", name="Constructeda")
 
@@ -87,9 +88,12 @@ def test_reading_goes_through_the_read_only_open(
     assert env.db_sha() == before
 
 
-def test_no_database_sends_nothing(make: Any) -> None:
+def test_no_database_sends_nothing_unless_this_computer_sent_a_book(make: Any) -> None:
     make(_book())
+    # A computer that never had a book cannot empty another computer's.
     assert crewsync.build(FLAVOR, ACCOUNT) == []
+    ((kind, subject, body),) = crewsync.build(FLAVOR, ACCOUNT, emptied=True)
+    assert (kind, subject, body["players"]) == ("crew list", "1", [])
 
 
 def test_matches_kind(make: Any) -> None:
@@ -203,3 +207,126 @@ def test_crew_plan_kinds(kind: str, body: dict[str, Any], ok: bool) -> None:
     else:
         with pytest.raises(syncplan.PlanError):
             syncplan.parse_plan(raw(kind, body))
+
+
+def test_page_one_names_every_item_of_the_book(make: Any) -> None:
+    bodies = _built(make)
+    page = next(b for k, s_, b in bodies if k == "crew list" and s_ == "1")
+    named = {(r["kind"], r["subject"]) for r in page["keep"]}
+    assert named == {(k, s_) for k, s_, _ in bodies}
+    assert all(not b["keep"] for k, s_, b in bodies if k == "crew list" and s_ != "1")
+
+
+def test_forget_all_still_sends_an_empty_page_one_so_the_site_clears(make: Any) -> None:
+    env = make(_book())
+    env.sync()
+    crewdb.forget(FLAVOR, ACCOUNT, None)
+    assert crewsync.build(FLAVOR, ACCOUNT) == []
+    (item,) = crewsync.build(FLAVOR, ACCOUNT, emptied=True)
+    assert item[:2] == ("crew list", "1")
+    assert item[2]["players"] == [] and item[2]["keep"] == [{"kind": "crew list", "subject": "1"}]
+
+
+def test_a_forgotten_player_leaves_keep_and_the_list(make: Any) -> None:
+    env = make(_book())
+    env.sync()
+    assert crewdb.forget(FLAVOR, ACCOUNT, [KEY_A]) == 1
+    bodies = crewsync.build(FLAVOR, ACCOUNT)
+    page = next(b for k, _, b in bodies if k == "crew list")
+    assert KEY_A not in {p["key"] for p in page["players"]}
+    assert {"kind": "crew show", "subject": KEY_A} not in page["keep"]
+    assert KEY_A not in {s_ for k, s_, _ in bodies if k == "crew show"}
+
+
+def test_a_subject_must_be_what_the_body_names(make: Any) -> None:
+    bodies = _built(make)
+    root = "/constructed/install"
+    kind, _, body = next(b for b in bodies if b[0] == "crew show")
+    with pytest.raises(ValueError, match="subject"):
+        syncpacket.make_crew_item(kind, "someone@example.invalid", REF, body, install_root=root)
+    kind, _, body = next(b for b in bodies if b[0] == "crew list")
+    with pytest.raises(ValueError, match="subject"):
+        syncpacket.make_crew_item(kind, "2", REF, body, install_root=root)
+
+
+def test_a_row_the_models_refuse_is_skipped_not_raised(
+    make: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = make(_book())
+    env.sync()
+    real = crewsync.player_of
+
+    def refuse_one(row: Any) -> Any:
+        if row.key == KEY_B:
+            return crewsync.CrewPlayer.model_validate({"key": ""})
+        return real(row)
+
+    monkeypatch.setattr(crewsync, "player_of", refuse_one)
+    skipped: list[str] = []
+    bodies = crewsync.build(FLAVOR, ACCOUNT, skipped=skipped)
+    assert skipped and bodies
+    page = next(b for k, _, b in bodies if k == "crew list")
+    assert KEY_B not in {p["key"] for p in page["players"]}
+
+
+def test_a_note_of_two_thousand_bytes_is_counted_in_bytes() -> None:
+    from test_syncplan import raw
+
+    ok = {"player": KEY_A, "text": "a" * 2000}
+    syncplan.parse_plan(raw("crew_note", ok))
+    too_long = {"player": KEY_A, "text": "é" * 1001}  # 1,001 characters, 2,002 bytes
+    with pytest.raises(syncplan.PlanError):
+        syncplan.parse_plan(raw("crew_note", too_long))
+    with pytest.raises(syncplan.PlanError):
+        syncplan.parse_plan(raw("crew_rate", {"player": "é" * 129, "rating": "good"}))
+
+
+def test_a_page_one_makes_this_computer_send_its_crew_items_again(make: Any) -> None:
+    bodies = _built(make)
+    items = [
+        syncpacket.make_crew_item(k, s_, REF, b, install_root="/constructed/install")
+        for k, s_, b in bodies
+    ]
+    other = syncpacket.CharacterRef(region="us", realm="Constructedrealm", name="Constructedb")
+    state = sync.SyncState().with_sent(items, "2026-12-15T12:00:00+00:00", "https://site.invalid")
+    assert len(state.crew_sent_of(REF)) == len(items) and state.crew_sent_of(other) == []
+    again = state.without_crew_of(REF, "https://site.invalid")
+    assert again.crew_sent_of(REF) == []
+    assert all(again.is_new(i, "https://site.invalid") for i in items)
+    # Another site's memory and another character's are left alone.
+    assert state.without_crew_of(other, "https://site.invalid") == state
+
+
+@pytest.mark.parametrize(
+    ("kind", "body"),
+    [
+        ("crew_rate", {"player": KEY_A, "rating": "good"}),
+        ("crew_note", {"player": KEY_A, "text": "a note"}),
+        ("crew_forget", {"player": None, "all": True}),
+        ("crew_send", {}),
+        ("crew_sync", {}),
+    ],
+)
+def test_a_crew_plan_answered_no_runs_nothing(
+    make: Any, monkeypatch: pytest.MonkeyPatch, kind: str, body: dict[str, Any]
+) -> None:
+    """`crew sync` asks nothing for a book that is not held, and every crew
+    command writes the database before its own question: the plan asks first."""
+    from test_syncplan import raw
+
+    env = make(_book())
+    env.sync()
+    env.save(book({KEY_A: player(rating="bad"), KEY_D: player()}))  # something new to sync
+    before, live = env.db_sha(), env.data()
+    asked: list[str] = []
+
+    def no(question: str, yes: bool) -> None:
+        asked.append(question)
+        raise typer.Exit(1)
+
+    monkeypatch.setattr(cli._cmd_sync, "_confirm", no)
+    plan = syncplan.parse_plan(raw(kind, body))
+    with pytest.raises(typer.Exit):
+        cli._cmd_sync._run_plan(plan, account=None, root=env.root, flavor=FLAVOR)
+    assert asked == ["Apply this plan?"]
+    assert env.db_sha() == before and env.data() == live

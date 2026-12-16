@@ -4,8 +4,10 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { classByToken, classIconUrl, iconUrl, raceByToken, raceIconUrl } from "@/lib/gamenames";
+import { heldLayer } from "@/lib/keybinds";
 import { sectionOf, sections, SIGNED_OUT, switchCharacter, type ShellState } from "@/lib/nav";
 import { isLivePlanKind } from "@/lib/plans";
+import { needsAddon } from "@/lib/syncwords";
 
 const APP = new URL("../../src/app/", import.meta.url);
 const player: ShellState = { signedIn: true, characters: [{ id: "abc", label: "One Two" }] };
@@ -16,9 +18,9 @@ function pageFile(href: string): string {
 }
 
 describe("the header's sections", () => {
-  it("are the app's six, in its order", () => {
+  it("are these five, in order", () => {
     expect(sections("/", SIGNED_OUT).map((s) => s.label)).toEqual([
-      "Characters", "Keybinds", "Addons", "Backups", "Live", "Advanced",
+      "Characters", "Addons", "Backups", "Live", "Advanced",
     ]);
   });
 
@@ -28,13 +30,20 @@ describe("the header's sections", () => {
     }
   });
 
+  it("keeps a character's keybinds among the Characters tabs and links Economy nowhere", () => {
+    const all = sections("/", player);
+    const characters = all.find((x) => x.key === "characters");
+    expect(characters?.tabs.map((t) => t.href)).toContain("/c/abc/keybinds");
+    expect(all.flatMap((x) => [x.href, ...x.tabs.map((t) => t.href)])).not.toContain("/economy");
+  });
+
   it("leaves out one character's pages when there is none to show", () => {
     const hrefs = sections("/", SIGNED_OUT).flatMap((s) => [s.href, ...s.tabs.map((t) => t.href)]);
     expect(hrefs.filter((h) => h.startsWith("/c/"))).toEqual([]);
   });
 
   it("knows the section and keeps the page on a character switch", () => {
-    expect(sectionOf("/c/a/keybinds/sheet")).toBe("keybinds");
+    expect(sectionOf("/c/a/keybinds/sheet")).toBe("characters");
     expect(sectionOf("/c/a/state")).toBe("backups");
     expect(sectionOf("/c/a/looks")).toBe("characters");
     expect(sectionOf("/sync")).toBe("advanced");
@@ -64,14 +73,42 @@ describe("names and icons", () => {
 });
 
 describe("plan kinds", () => {
-  it("has the three the database takes, the data-folder kinds M27-10 added and the install kinds M27-18 added; another is not live", () => {
+  it("has the three the database takes, the data-folder kinds M27-10 added, the install kinds M27-18 added and the crew kinds M27-27 added; another is not live", () => {
     for (const kind of ["proposal", "addons", "profile"]) expect(isLivePlanKind(kind)).toBe(true);
     expect(isLivePlanKind("note")).toBe(true);
     expect(isLivePlanKind("sv_merge")).toBe(true);
-    // The crew kinds came with M27-27.
     for (const kind of ["crew_rate", "crew_note", "crew_forget", "crew_send", "crew_sync"]) {
       expect(isLivePlanKind(kind)).toBe(true);
     }
-    expect(isLivePlanKind("crew_nothing")).toBe(false);
+    // No database kind: never live.
+    expect(isLivePlanKind("crew_export")).toBe(false);
+    expect(isLivePlanKind("bag_sort")).toBe(false);
+  });
+});
+
+describe("the modifier a player holds", () => {
+  const keys = (on: Partial<Record<"shiftKey" | "ctrlKey" | "altKey" | "metaKey", boolean>>) =>
+    heldLayer({ shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, ...on });
+
+  it("is a layer for Shift, Ctrl or Alt alone", () => {
+    expect(keys({ shiftKey: true })).toBe("shift");
+    expect(keys({ ctrlKey: true })).toBe("ctrl");
+    expect(keys({ altKey: true })).toBe("alt");
+  });
+
+  it("is none for no modifier, two of them (also AltGr) or Meta", () => {
+    expect(keys({})).toBeNull();
+    expect(keys({ ctrlKey: true, altKey: true })).toBeNull();
+    expect(keys({ ctrlKey: true, shiftKey: true })).toBeNull();
+    expect(keys({ metaKey: true, shiftKey: true })).toBeNull();
+  });
+});
+
+describe("what needs the lab-addon", () => {
+  it("is told from the command", () => {
+    expect(needsAddon("char gear")).toBe(true);
+    expect(needsAddon(["uv", "run", "wowlab", "talents", "char", "--fetch"])).toBe(true);
+    expect(needsAddon(["wowlab", "char", "binds"])).toBe(false);
+    expect(needsAddon("macros list")).toBe(false);
   });
 });

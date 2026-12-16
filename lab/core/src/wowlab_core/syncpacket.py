@@ -470,6 +470,8 @@ class MatchSummary(_Model):
     map_id: GameId | None = None
     kind: MatchKind
     bracket: Bracket | None = None
+    # None is a level that is not known (M26-42): a match from before the
+    # lab-addon's last save, sent as such and never guessed.
     level: Annotated[int, Field(ge=1, le=100)] | None = None
     # M26-06: `level` is the character's level at its last save, which came
     # before the match ended (a provisional recap while the client runs);
@@ -494,8 +496,6 @@ class MatchSummary(_Model):
         expected = make_match_id(self.character, self.map_name, self.started_at)
         if self.match_id != expected:
             raise ValueError("match_id is not the hash of character, map_name and started_at")
-        if self.bracket is None and self.level is None:
-            raise ValueError("a match needs a bracket or a level")
         return self
 
 
@@ -1079,8 +1079,31 @@ def _opted_kept(body: dict[str, Any], opted_in: Collection[tuple[str, str, str]]
     return {**body, "kept": kept, "gear": None, "gear_absent": None, "history": None}
 
 
+def _trim_addons_list(body: dict[str, Any]) -> dict[str, Any]:
+    """`addons list` without each TOC's parsed `document` (every line of every
+    TOC file: 1.2 MiB for the owner's 51 addons, over `MAX_REPORT_BYTES`
+    alone, M26-38), when the body is over the cap. The site's Addons page reads the report's `sources` and
+    `sizes` and takes each addon's TOC facts from `addons check`; `document`
+    is nullable in the report's model."""
+    addons = body.get("addons")
+    if not isinstance(addons, list) or body_bytes(body) <= MAX_REPORT_BYTES:
+        return body
+    cut: list[Any] = []
+    for addon in addons:
+        tocs = addon.get("tocs") if isinstance(addon, dict) else None
+        if isinstance(tocs, list):
+            addon = {
+                **addon,
+                "tocs": [{**t, "document": None} if isinstance(t, dict) else t for t in tocs],
+            }
+        cut.append(addon)
+    return {**body, "addons": cut}
+
+
 def _trim(kind: str, body: dict[str, Any]) -> dict[str, Any]:
     """`body` without what a report of `kind` never carries (`ReportKind`)."""
+    if kind == "addons list":
+        return _trim_addons_list(body)
     if kind == "mcp log":
         return _trim_mcp_log(body)
     if kind == "install show":
@@ -1298,7 +1321,7 @@ class CrewItem(_Model):
 
     type: Literal["crew"] = "crew"
     kind: CrewKind
-    subject: Annotated[str, StringConstraints(max_length=160)]
+    subject: Annotated[str, StringConstraints(max_length=256)]
     character: CharacterRef
     schema_version: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{16}$")]
     synced_at: AwareDatetime
@@ -1313,6 +1336,20 @@ class CrewItem(_Model):
         if (self.kind in ("crew list", "crew show")) == (self.subject == ""):
             raise ValueError(f"{self.kind!r} has {'a' if self.subject == '' else 'no'} subject")
         _check_body(self.kind, self.body, crewsync.crew_model(self.kind))
+        # The subject is scanned with the body: it must be what the cleaned
+        # body names, so it holds nothing the body's scan did not see.
+        if self.kind == "crew list":
+            named = str(self.body.get("page"))
+            if self.subject != named:
+                raise ValueError("the subject is not the page the body is")
+            if self.subject != "1" and self.body.get("keep"):
+                raise ValueError("only page 1 names the items of the book")
+            if self.subject == "1" and not self.body.get("keep"):
+                raise ValueError("page 1 names the items of the book")
+        elif self.kind == "crew show":
+            player = self.body.get("player")
+            if not isinstance(player, dict) or self.subject != player.get("key"):
+                raise ValueError("the subject is not the player the body is")
         return self
 
 

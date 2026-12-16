@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { loadSyncData, type SyncClient } from "@/components/sync/data";
 import { Devices, Doctor, McpLog, SyncLog } from "@/components/sync/Panels";
 import { handleRevoke, type RevokeClient } from "@/components/sync/revoke";
-import { doctorFits, doctorView, mcpFits, mcpView, sentWords } from "@/components/sync/views";
+import { doctorFits, doctorView, mcpFits, mcpView, scopeWords, sentWords } from "@/components/sync/views";
 
 import doctorRow from "../../fixtures/reports/doctor.json";
 
@@ -128,8 +128,10 @@ describe("removing a computer", () => {
 describe("reports and words", () => {
   it("counts what one send carried", () => {
     const entry = { id: 1, device_id: null, received_at: "", scopes: [], packet_bytes: 0 };
-    expect(sentWords({ ...entry, matches: 2, characters: 1, reports: 0 })).toBe("2 matches, 1 character");
-    expect(sentWords({ ...entry, matches: 0, characters: 0, reports: 0 })).toBe("Nothing new");
+    expect(sentWords({ ...entry, matches: 2, characters: 1, reports: 0, crew: 0 })).toBe("2 matches, 1 character");
+    expect(sentWords({ ...entry, matches: 0, characters: 0, reports: 0, crew: 0 })).toBe("Nothing new");
+    expect(sentWords({ ...entry, matches: 0, characters: 0, reports: 0, crew: 340 })).toBe("340 crew book items");
+    expect(scopeWords(["crew"])).toBe("your crew book");
   });
 
   it("shows the doctor fixture's setup", () => {

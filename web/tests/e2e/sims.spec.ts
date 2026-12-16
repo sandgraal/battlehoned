@@ -61,6 +61,6 @@ test("with nothing synced, each panel names its command", async ({ page }) => {
     ["#wowsims", "wowlab char sim-export"],
     ["#assistant", "wowlab char advise"],
   ] as const) {
-    await expect(page.locator(panel).getByTestId("empty-report").getByTestId("local-command-text")).toHaveText(command);
+    await expect(page.locator(panel).getByTestId("empty-report").getByTestId("local-command-text").first()).toHaveText(command);
   }
 });
