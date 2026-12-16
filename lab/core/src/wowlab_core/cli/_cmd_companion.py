@@ -162,7 +162,7 @@ def _plans_pass(
             _select_flavor(inst, flavor)
         if _plans_blocked(inst) is not None:
             return companion.PassResult()
-        tally = _take_plans(site, token, inst, account=account, root=root, flavor=flavor, seen=seen)
+        tally = _take_plans(site, token, account=account, root=root, flavor=flavor, seen=seen)
     except (sync.SyncNotLoggedInError, sync.SyncAuthError) as exc:
         return companion.PassResult(message="Stopped: {}", values=(exc,), stop=True)
     except sync.SyncUnavailableError as exc:

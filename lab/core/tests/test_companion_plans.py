@@ -265,3 +265,17 @@ def test_the_command_runs_the_plans_pass(
     assert done.exit_code == 0, (done.stdout, done.stderr)
     assert site.marks == [(plan["id"], "applied")]
     assert "Plans from the site: 1 applied, 0 refused." in done.stderr
+
+
+def test_while_a_hand_run_sync_apply_takes_plans_the_companion_takes_none(
+    site: Site, flavor: Path
+) -> None:
+    """One process takes plans at a time on this computer (constructed: the
+    lock is held here as another process would hold it)."""
+    site.plans = [_addons_plan()]
+    with sync.plans_lock() as held:
+        assert held
+        result = _pass()
+    assert result.message is None and not result.stop and not result.retry
+    assert site.requests == []
+    assert guard.history() == ()

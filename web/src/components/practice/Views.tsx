@@ -481,9 +481,9 @@ export function Backups({ view }: { view: BackupsView }) {
         </section>
       ) : null}
       <p className="small muted">
-        Restoring runs on your computer, never from this page: close the game, run the command in a terminal, and
-        read the plan it shows before you say yes. It takes a snapshot first, and <code>wowlab undo</code> takes
-        the restore back.
+        Restoring runs on your computer. Apply on my PC has it done there as soon as the game is closed, without
+        asking again; the command, run in a terminal with the game closed, shows the plan and asks first. Either way
+        it takes a snapshot first, and <code>wowlab undo</code> takes the restore back.
       </p>
     </div>
   );

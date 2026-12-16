@@ -1211,11 +1211,22 @@ def _note(message: str, *values: object) -> None:
     typer.echo("".join(out), err=True)
 
 
+_FAILURES: contextvars.ContextVar[list[BaseException] | None] = contextvars.ContextVar(
+    "_FAILURES", default=None
+)
+"""While set, `_fail` appends the error it reports: `sync apply` reads it to
+tell the write gate's refusal because the game is running (a plan that
+waits) from a plan's own failure (a plan refused), M28-04."""
+
+
 def _fail(message: str, code: int, exc: BaseException | None = None) -> NoReturn:
     """The error `message` as one line on stderr: it holds values (paths,
     folder names) the library or this module put in it, so every line
     break in it is escaped. The notes `exc` carries (`add_note`, such as
     the write gate's "the rollback did not finish") follow, one line each."""
+    seen = _FAILURES.get()
+    if seen is not None and exc is not None:
+        seen.append(exc)
     _note("wowlab: {}", message)
     for extra in getattr(exc, "__notes__", ()):
         _note("{}", extra)

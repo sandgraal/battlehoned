@@ -212,7 +212,7 @@ export async function postPlan(plan: Plan, send: typeof fetch = fetch): Promise<
 export function queueWords(result: QueueResult): string {
   switch (result.kind) {
     case "queued":
-      return `Queued. The companion applies it on your computer as soon as the game is closed, taking a snapshot first so wowlab undo can reverse it. Without the companion, run wowlab sync apply within ${PLAN_HOURS} hours.`;
+      return `Queued. The companion applies it on your computer as soon as the game is closed. A change to your game folder gets a snapshot first, so wowlab undo can reverse it. Without the companion, run wowlab sync apply within ${PLAN_HOURS} hours.`;
     case "signed-out":
       return "Your sign-in expired, so nothing was queued. Reload this page and sign in again.";
     case "no-device":

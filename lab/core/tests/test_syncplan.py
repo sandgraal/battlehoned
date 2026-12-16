@@ -326,7 +326,7 @@ def test_mark_plan() -> None:
     assert json.loads(request.body)["snapshot_id"] == snap
     with pytest.raises(ValueError, match="snapshot id"):
         sync.mark_plan(site(), token(), plan_id, "applied", snapshot="../x", send=send)
-    with pytest.raises(sync.SyncRejectedError, match="no longer pending"):
+    with pytest.raises(sync.SyncRejectedError, match="no longer claimed"):
         sync.mark_plan(
             site(),
             token(),

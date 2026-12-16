@@ -37,14 +37,16 @@ offline. Nothing here reads a game install.
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import json
 import os
 import re
 import stat
+import sys
 import urllib.parse
 import uuid
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Final, Literal, override
@@ -168,6 +170,7 @@ _FOLDER = "sync"
 _SITE = "site.json"
 _DEVICE = "device.json"
 _STATE = "state.json"
+_PLANS_LOCK = "plans.lock"
 _WHAT = "wowlab's sync settings"
 _O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
 _O_BINARY = getattr(os, "O_BINARY", 0)
@@ -1090,6 +1093,107 @@ def pending_plans(site: Site, token: DeviceToken, *, send: Send | None = None) -
     return plans
 
 
+def claim_plan(
+    site: Site, token: DeviceToken, plan_id: str, *, send: Send | None = None
+) -> object | None:
+    """Claim one pending plan for this computer (`plans_claim`, M28-04): the
+    plan as the site holds it, to this computer alone, or None when it is
+    not there to take (another of the player's computers claimed it, it was
+    decided or deleted, or it expired). Only a claimed plan may be applied
+    and marked, so two computers never both apply one plan."""
+    _token_for(site, token, "no plan was claimed")
+    checked = str(uuid.UUID(plan_id))
+    try:
+        answer = _call(
+            site, "plans_claim", {"device_token": token.secret(), "plan_id": checked}, send
+        )
+    except SyncAuthError:
+        raise SyncAuthError(_REVOKED) from None
+    if answer is None:
+        return None
+    if not isinstance(answer, dict):
+        raise SyncUnavailableError("the site's claimed plan was not one wowlab reads")
+    return answer
+
+
+def release_plan(site: Site, token: DeviceToken, plan_id: str, *, send: Send | None = None) -> bool:
+    """Give back a plan this computer claimed and cannot run yet
+    (`plans_release`): it is pending again, for any of the player's
+    computers. True when it was this computer's claimed plan."""
+    _token_for(site, token, "the plan was not given back")
+    checked = str(uuid.UUID(plan_id))
+    try:
+        answer = _call(
+            site, "plans_release", {"device_token": token.secret(), "plan_id": checked}, send
+        )
+    except SyncAuthError:
+        raise SyncAuthError(_REVOKED) from None
+    if not isinstance(answer, bool):
+        raise SyncUnavailableError("the site's answer to the release was not one wowlab reads")
+    return answer
+
+
+def plans_lock_path() -> Path:
+    """`<user data dir>/wowlab/sync/plans.lock`: held while plans are taken."""
+    return platformdirs.user_data_path("wowlab") / _FOLDER / _PLANS_LOCK
+
+
+@contextlib.contextmanager
+def plans_lock() -> Iterator[bool]:
+    """Hold this computer's plans lock while plans are taken, so two wowlab
+    processes (the companion and a hand-run `sync apply`) never both take a
+    plan. Yields False, holding nothing, when another process holds it: the
+    caller takes no plan then. An advisory lock on `plans_lock_path()`,
+    released when the process ends however it ends."""
+    path = plans_lock_path()
+    _refuse_place(path.parent)
+    make_private_dirs(path.parent)
+    fd = os.open(
+        path,
+        os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0),
+        0o600,
+    )
+    try:
+        if not _try_lock(fd):
+            yield False
+            return
+        try:
+            yield True
+        finally:
+            _unlock(fd)
+    finally:
+        os.close(fd)
+
+
+if sys.platform == "win32":
+    import msvcrt
+
+    def _try_lock(fd: int) -> bool:
+        os.lseek(fd, 0, os.SEEK_SET)
+        try:
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        except OSError:
+            return False
+        return True
+
+    def _unlock(fd: int) -> None:
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+
+else:
+    import fcntl
+
+    def _try_lock(fd: int) -> bool:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return False
+        return True
+
+    def _unlock(fd: int) -> None:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+
+
 def mark_plan(
     site: Site,
     token: DeviceToken,
@@ -1121,8 +1225,8 @@ def mark_plan(
         raise SyncAuthError(_REVOKED) from None
     except SyncRejectedError:
         raise SyncRejectedError(
-            "the site did not take the mark: the plan is no longer pending there, or is not "
-            "this account's"
+            "the site did not take the mark: the plan is no longer claimed by this computer "
+            "there, or is not this account's"
         ) from None
     if answer != outcome:
         raise SyncUnavailableError("the site's answer to the mark was not one wowlab reads")

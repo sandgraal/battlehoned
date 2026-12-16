@@ -132,7 +132,9 @@ def page_of(plans: list[dict[str, Any]], after: str | None) -> dict[str, Any]:
 
 
 class Site:
-    """A constructed stand-in for `plans_pending` and `plan_mark`."""
+    """A constructed stand-in for `plans_pending`, `plans_claim`,
+    `plans_release` and `plan_mark` (M28-04: a plan is claimed by one device,
+    and only that device marks it; a claimed plan is no longer listed)."""
 
     def __init__(self) -> None:
         self.requests: list[dict[str, Any]] = []
@@ -141,6 +143,9 @@ class Site:
         self.snapshots: dict[str, str] = {}
         self.tokens = {TOKEN}
         self.marks_down = 0  # this many marks answer 503 first (constructed outage)
+        self.claimed: dict[str, str] = {}  # plan id -> the token that claimed it
+        self.claims: list[str] = []
+        self.releases: list[str] = []
 
     @staticmethod
     def _error(status: int, code: str, message: str) -> httpsget.Reply:
@@ -158,9 +163,21 @@ class Site:
         if body.get("device_token") not in self.tokens:
             return self._error(403, "28000", "invalid device token")
         if function == "plans_pending":
-            return httpsget.Reply(
-                200, json.dumps(page_of(self.plans, body.get("after_id"))).encode()
-            )
+            listed = [p for p in self.plans if p["id"] not in self.claimed]
+            return httpsget.Reply(200, json.dumps(page_of(listed, body.get("after_id"))).encode())
+        if function == "plans_claim":
+            self.claims.append(body["plan_id"])
+            found = [p for p in self.plans if p["id"] == body["plan_id"]]
+            if not found or body["plan_id"] in self.claimed:
+                return httpsget.Reply(200, b"null")
+            self.claimed[body["plan_id"]] = body["device_token"]
+            return httpsget.Reply(200, json.dumps(found[0]).encode())
+        if function == "plans_release":
+            self.releases.append(body["plan_id"])
+            mine = self.claimed.get(body["plan_id"]) == body["device_token"]
+            if mine:
+                del self.claimed[body["plan_id"]]
+            return httpsget.Reply(200, json.dumps(mine).encode())
         if function == "plan_mark":
             if self.marks_down:
                 self.marks_down -= 1
@@ -168,6 +185,9 @@ class Site:
             ids = {p["id"] for p in self.plans}
             if body["plan_id"] not in ids:
                 return self._error(404, "P0002", "no such plan")
+            if self.claimed.get(body["plan_id"]) != body["device_token"]:
+                return self._error(400, "22023", "plan is not claimed by this device")
+            del self.claimed[body["plan_id"]]
             self.marks.append((body["plan_id"], body["outcome"]))
             if "snapshot_id" in body:
                 self.snapshots[body["plan_id"]] = body["snapshot_id"]
@@ -287,7 +307,7 @@ def test_it_applies_unasked_through_guard_marks_it_with_its_snapshot_and_undo_re
     assert site.snapshots == {plan["id"]: record.snapshot_id}
     assert f"Applied. A snapshot ({record.snapshot_id}) was taken first" in done.stdout
     assert "Plans: 1 applied, 0 refused, 0 left waiting." in done.stdout
-    assert [r["function"] for r in site.requests] == ["plans_pending", "plan_mark"]
+    assert [r["function"] for r in site.requests] == ["plans_pending", "plans_claim", "plan_mark"]
     assert no_listening == []
     undone = run("undo", "--yes")
     assert undone.exit_code == 0, (undone.stdout, undone.stderr)
@@ -591,6 +611,7 @@ def test_a_plan_whose_write_meets_a_client_just_started_waits(
     done = run("sync", "apply")
     assert done.exit_code == 0, (done.stdout, done.stderr)
     assert site.marks == []
+    assert site.releases == [plan["id"]]  # given back, for any computer
     assert "1 left waiting" in done.stdout
     assert b"Necrosis: disabled" in (flavor / CHAR_ADDONS).read_bytes()
     # Closed again, it applies.
@@ -679,3 +700,77 @@ def test_a_plan_that_expires_just_before_its_write_writes_nothing(
     assert guard.history() == ()
     assert site.marks == []
     assert "1 left waiting" in done.stdout
+
+
+# ─── one plan, one computer (M28-04 review) ──────────────────────────────────
+
+
+def test_a_plan_another_computer_claimed_is_not_applied_here(site: Site, flavor: Path) -> None:
+    """Two computers of one player: the one that claims a plan first applies
+    it; this one skips it, writes nothing and marks nothing."""
+    before = tree(flavor)
+    plan = _addons_plan_for_claims()
+    site.plans = [plan]
+    site.claimed[plan["id"]] = "wld_" + "ef" * 32  # constructed: the other computer's token
+    done = run("sync", "apply")
+    assert done.exit_code == 0, (done.stdout, done.stderr)
+    assert tree(flavor) == before
+    assert guard.history() == ()
+    assert site.marks == []
+
+
+def test_the_site_hands_the_plan_to_one_claim_only(site: Site, flavor: Path) -> None:
+    """The body applied is the one the claim returned: listed, then claimed
+    by another computer before this one asks, it is not applied here."""
+    plan = _addons_plan_for_claims()
+    site.plans = [plan]
+    original = Site.__call__
+
+    def claimed_elsewhere_first(self: Site, request: Any) -> Any:
+        if request.url.endswith("/plans_claim"):
+            self.claimed.setdefault(plan["id"], "wld_" + "ef" * 32)
+        return original(self, request)
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(Site, "__call__", claimed_elsewhere_first)
+        done = run("sync", "apply")
+    assert done.exit_code == 0, (done.stdout, done.stderr)
+    assert guard.history() == ()
+    assert site.marks == []
+
+
+def test_a_second_wowlab_on_this_computer_takes_no_plan(site: Site, flavor: Path) -> None:
+    """While another process holds this computer's plans lock (the companion,
+    say), `sync apply` fetches nothing."""
+    plan = _addons_plan_for_claims()
+    site.plans = [plan]
+    with sync.plans_lock() as held:
+        assert held
+        done = run("sync", "apply")
+    assert done.exit_code == 0, (done.stdout, done.stderr)
+    assert "is applying plans now; nothing was fetched" in done.stdout
+    assert site.requests == []
+    done = run("sync", "apply")
+    assert site.marks == [(plan["id"], "applied")], (done.stdout, done.stderr)
+
+
+def test_a_logout_during_a_batch_stops_it(
+    site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first, second = _addons_plan_for_claims(), proposal_plan()
+    site.plans = [first, second]
+
+    def logged_out_meanwhile(question: str) -> None:
+        sync.clear_device()
+
+    monkeypatch.setattr(cli, "_plan_yes", logged_out_meanwhile)
+    done = run("sync", "apply")
+    assert done.exit_code != 0
+    assert "logged out while plans were applied" in done.stderr
+    (record,) = guard.history()  # the first plan only
+    assert record.label.startswith("addons enable")
+    assert second["id"] not in site.claimed
+
+
+def _addons_plan_for_claims() -> dict[str, Any]:
+    return make_plan("addons", {"character": SPEC, "addon": "Necrosis", "state": "enabled"})

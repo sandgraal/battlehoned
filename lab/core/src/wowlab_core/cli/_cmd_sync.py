@@ -95,6 +95,7 @@ from wowlab_core.cli._common import (
     _CONFIRM_ANSWERS,
     _CONFIRM_AUTO,
     _CONFIRM_RECHECK,
+    _FAILURES,
     EXIT_REFUSED,
     EXIT_USAGE,
     AccountOpt,
@@ -2330,9 +2331,12 @@ def _apply_plan(
     when it wrote into the install: `applied` when a write it made was
     committed (or it ran through with nothing to write, the files already
     saying what it asks); `waiting` when it expired just before its write
-    (the site marks it expired); `refused` otherwise: it failed, or its
+    (the site marks it expired), or the write gate refused it because the
+    game is running (or cannot be told), which only the game closing
+    changes; `refused` otherwise: it failed for a reason of its own, or its
     write was rolled back."""
     answers: list[bool | None] = []
+    failures: list[BaseException] = []
     before = _journal(store)
 
     def still_open() -> str | None:
@@ -2345,17 +2349,20 @@ def _apply_plan(
     reset_recheck = _CONFIRM_RECHECK.set(still_open)
     # Looked up at each call, so a test's replacement is the one called.
     reset_auto = _CONFIRM_AUTO.set(lambda question: _plan_yes(question))
+    reset_failures = _FAILURES.set(failures)
     failed = False
     try:
         _handled(_run_plan)(plan, account=account, root=root, flavor=flavor)
     except typer.Exit:
         failed = True
     finally:
+        _FAILURES.reset(reset_failures)
         _CONFIRM_AUTO.reset(reset_auto)
         _CONFIRM_RECHECK.reset(reset_recheck)
         _CONFIRM_ANSWERS.reset(reset)
     if None in answers:
         return "waiting", None
+    game_running = any(isinstance(e, guard.ClientRunningError) for e in failures)
     if (
         plan.kind in syncplan.DATA_KINDS
         or plan.kind == "addons_pin"
@@ -2364,7 +2371,9 @@ def _apply_plan(
         # Only wowlab's own data folder changes, or (a crew change on a
         # player only the database keeps, or a send that would write the same
         # bytes) no journal record says it was written: no failure does.
-        return ("refused" if failed else "applied"), None
+        if failed:
+            return ("waiting" if game_running else "refused"), None
+        return "applied", None
     after = _journal(store)
     if before is not None and after is not None:
         known = {r.id for r in before}
@@ -2373,7 +2382,11 @@ def _apply_plan(
         committed = [r for r in after if r.id not in known and r.state == "committed"]
         if committed:
             return "applied", committed[-1].snapshot_id
-    return ("refused" if failed else "applied"), None
+    if failed:
+        # Only the write gate's refusal for the running game waits for it
+        # to close; any other failure is the plan's own, and final.
+        return ("waiting" if game_running else "refused"), None
+    return "applied", None
 
 
 _PLAN_EXPIRED_DURING = (
@@ -2406,13 +2419,16 @@ def _refuse_unless_closed(inst: install.Install) -> None:
 
 def _tell_site(site: sync.Site, token: sync.DeviceToken, row: sync.PlanDone) -> None:
     """Tell the site what came of a plan, once: kept as told when the site
-    took it, or no longer holds it pending (it expired, or was deleted
-    there); kept untold, and told at the next fetch, when the site could not
-    be reached."""
+    took it, or no longer holds it claimed by this computer (it expired, or
+    was deleted there); kept untold, and told at the next fetch, when the
+    site could not be reached. A refused device token is raised: the site no
+    longer takes this computer, so nothing more is applied."""
     if row.step == "applying" or row.marked:
         return
     try:
         sync.mark_plan(site, token, row.id, row.step, snapshot=row.snapshot)
+    except sync.SyncAuthError:
+        raise
     except sync.SyncRejectedError:
         pass
     except sync.SyncError as exc:
@@ -2440,10 +2456,41 @@ def _settle(
     _tell_site(site, token, row)
 
 
+def _give_back(site: sync.Site, token: sync.DeviceToken, plan_id: str) -> None:
+    """Give a claimed plan back to the site, to wait there for any of the
+    player's computers; a site that cannot be reached keeps it claimed by
+    this computer until it expires."""
+    try:
+        sync.release_plan(site, token, plan_id)
+    except sync.SyncAuthError:
+        raise
+    except sync.SyncError as exc:
+        _note("The plan was not given back to the site: {}", str(exc))
+
+
+_PLAN_LOGGED_OUT = (
+    "this computer was logged out while plans were applied, so the rest were not applied; "
+    "they wait on the site"
+)
+_PLAN_BUSY = (
+    "Another wowlab on this computer (the companion, or another `wowlab sync apply`) is "
+    "applying plans now; nothing was fetched."
+)
+
+
+def _still_logged_in(token: sync.DeviceToken) -> None:
+    """Refuse to go on when this computer's login changed since the plans
+    were fetched (`sync logout`, or a new `sync login`)."""
+    now = sync.read_device()
+    if now is None or (now.url, now.secret()) != (token.url, token.secret()):
+        raise sync.SyncNotLoggedInError(_PLAN_LOGGED_OUT)
+
+
 class _PlanTally:
     """What one fetch of plans came to."""
 
     def __init__(self) -> None:
+        self.busy = False
         self.fetched = 0
         self.applied = 0
         self.refused = 0
@@ -2453,7 +2500,6 @@ class _PlanTally:
 def _take_plans(
     site: sync.Site,
     token: sync.DeviceToken,
-    inst: install.Install,
     *,
     account: str | None,
     root: Path | None,
@@ -2462,87 +2508,136 @@ def _take_plans(
 ) -> _PlanTally:
     """Fetch the pending plans and apply each one, no question asked (the
     button pressed on the site is the yes, ADR-0054); the caller has checked
-    the login, Pause and that the game is closed. Every applied or refused
-    plan is printed and told to the site once, with its snapshot when it
-    wrote into the install. A plan this computer took up before is never run
-    again (its outcome is told again if the site was not told). A plan left
-    waiting for this computer's clock or wowlab version, or one past its
-    expiry, is printed once per id in `seen` (the companion keeps one set
-    for its whole run). Pause taken while this runs holds the rest."""
+    the login, Pause and that the game is closed.
+
+    Only one wowlab process on this computer takes plans at a time
+    (`sync.plans_lock`; another finds it `busy`). Each plan is first claimed
+    on the site, so only one of the player's computers applies it; a plan
+    another computer claimed is skipped. Every applied or refused plan is
+    printed and told to the site once, with its snapshot when it wrote into
+    the install, and kept here so it never runs again (an outcome the site
+    was not told is told at the next fetch). A plan that must wait (the
+    write gate refused it because the game is running, or this computer's
+    clock or wowlab version) is given back. One left waiting for the clock or
+    version, or past its expiry, is printed once per id in `seen` (the
+    companion keeps one set for its whole run). Pause taken while this runs
+    holds the rest; a logout, or the site refusing this computer's token,
+    stops it."""
     tally = _PlanTally()
-    entries = sync.pending_plans(site, token)[: syncplan.MAX_PLANS]
-    tally.fetched = len(entries)
-    store = snapshot.SnapshotStore()
-    total = len(entries)
-    for number, entry in enumerate(entries, 1):
-        state = sync.read_state()
-        if state.paused:
-            tally.waiting += total - number + 1
-            _say(_PLAN_PAUSED)
-            break
-        plan_id = syncplan.plan_id_of(entry)
-        done = state.plan_done(plan_id) if plan_id is not None else None
-        if done is not None:
-            _tell_site(site, token, done)
-            continue
-        try:
-            plan = syncplan.parse_plan(entry)
-        except syncplan.PlanError as exc:
-            if exc.waiting:
-                # This computer's clock or wowlab version: it waits.
-                tally.waiting += 1
-                if plan_id is None or plan_id not in seen:
-                    _say("")
-                    _say(f"Plan {number} of {total}: not applied, because {exc}.")
-                    _say(_PLAN_WAITING)
-                    if plan_id is not None:
-                        seen.add(plan_id)
-                continue
-            tally.refused += 1
-            _say("")
-            _say(f"Plan {number} of {total}: refused, because {exc}. Nothing of it was applied.")
-            if plan_id is not None:
-                _settle(site, token, plan_id, "refused")
-            continue
-        if syncplan.expired(plan):
-            # The site marks it expired itself.
-            tally.refused += 1
-            if plan.id not in seen:
-                seen.add(plan.id)
-                _say("")
-                _say(
-                    f"Plan {number} of {total}: refused, because it expired at "
-                    f"{_local_time_of(plan.expires_at)}. Nothing of it was applied; queue it "
-                    "again on the site to apply it."
-                )
-            continue
-        _say("")
-        _say(
-            f"Plan {number} of {total}, queued on {site.host} at "
-            f"{_local_time_of(plan.created_at)}: {syncplan.summary(plan)}."
-        )
-        # Kept before it runs, so no second run (another `sync apply`, the
-        # companion) runs it too, nor a later fetch after a crash.
-        _settle(site, token, plan.id, "applying")
-        outcome, snap = _apply_plan(plan, store, account=account, root=root, flavor=flavor)
-        if outcome == "refused" and _plans_blocked(inst) is not None:
-            outcome = "waiting"  # the game started while it ran: it waits for it to close
-        if outcome == "waiting":
-            sync.save_state(sync.read_state().without_plan(plan.id))
-            tally.waiting += 1
-            _say(_PLAN_WAITING)
-            continue
-        if outcome == "applied":
-            tally.applied += 1
-            if snap is not None:
-                _say(f"  Applied. A snapshot ({snap}) was taken first: `wowlab undo` reverses it.")
-            else:
-                _say("  Applied.")
-        else:
-            tally.refused += 1
-            _say("  Refused: nothing of it was applied. The site is told; queue it again to retry.")
-        _settle(site, token, plan.id, outcome, snap)
+    with sync.plans_lock() as held:
+        if not held:
+            tally.busy = True
+            return tally
+        for row in sync.read_state().plans:
+            _tell_site(site, token, row)
+        entries = sync.pending_plans(site, token)[: syncplan.MAX_PLANS]
+        tally.fetched = len(entries)
+        store = snapshot.SnapshotStore()
+        total = len(entries)
+        for number, entry in enumerate(entries, 1):
+            state = sync.read_state()
+            if state.paused:
+                tally.waiting += total - number + 1
+                _say(_PLAN_PAUSED)
+                break
+            _still_logged_in(token)
+            _take_one(
+                site,
+                token,
+                entry,
+                f"Plan {number} of {total}",
+                store,
+                tally,
+                account=account,
+                root=root,
+                flavor=flavor,
+                seen=seen,
+            )
     return tally
+
+
+def _take_one(
+    site: sync.Site,
+    token: sync.DeviceToken,
+    entry: object,
+    name: str,
+    store: snapshot.SnapshotStore,
+    tally: _PlanTally,
+    *,
+    account: str | None,
+    root: Path | None,
+    flavor: str | None,
+    seen: set[str],
+) -> None:
+    """Claim, check, apply and report one listed plan (`_take_plans`)."""
+    plan_id = syncplan.plan_id_of(entry)
+    if plan_id is None:
+        # Not one the site can claim or be told about: refused here alone.
+        tally.refused += 1
+        _say("")
+        _say(f"{name}: refused, because its id is not one wowlab reads. Nothing of it was applied.")
+        return
+    if sync.read_state().plan_done(plan_id) is not None:
+        return
+    claimed = sync.claim_plan(site, token, plan_id)
+    if claimed is None:
+        return  # another of the player's computers has it, or it is gone
+    try:
+        if syncplan.plan_id_of(claimed) != plan_id:
+            raise syncplan.PlanError("the site's claimed plan is another plan")
+        plan = syncplan.parse_plan(claimed)
+    except syncplan.PlanError as exc:
+        if exc.waiting:
+            # This computer's clock or wowlab version: it waits.
+            tally.waiting += 1
+            _give_back(site, token, plan_id)
+            if plan_id not in seen:
+                seen.add(plan_id)
+                _say("")
+                _say(f"{name}: not applied, because {exc}.")
+                _say(_PLAN_WAITING)
+            return
+        tally.refused += 1
+        _say("")
+        _say(f"{name}: refused, because {exc}. Nothing of it was applied.")
+        _settle(site, token, plan_id, "refused")
+        return
+    if syncplan.expired(plan):
+        # By this computer's clock; the site marks it expired itself.
+        tally.refused += 1
+        _give_back(site, token, plan.id)
+        if plan.id not in seen:
+            seen.add(plan.id)
+            _say("")
+            _say(
+                f"{name}: refused, because it expired at {_local_time_of(plan.expires_at)}. "
+                "Nothing of it was applied; queue it again on the site to apply it."
+            )
+        return
+    _say("")
+    _say(
+        f"{name}, queued on {site.host} at {_local_time_of(plan.created_at)}: "
+        f"{syncplan.summary(plan)}."
+    )
+    # Kept before it runs, so no later fetch runs it again, after a crash too.
+    _settle(site, token, plan.id, "applying")
+    outcome, snap = _apply_plan(plan, store, account=account, root=root, flavor=flavor)
+    if outcome == "waiting":
+        sync.save_state(sync.read_state().without_plan(plan.id))
+        _give_back(site, token, plan.id)
+        tally.waiting += 1
+        _say(_PLAN_WAITING)
+        return
+    if outcome == "applied":
+        tally.applied += 1
+        if snap is not None:
+            _say(f"  Applied. A snapshot ({snap}) was taken first: `wowlab undo` reverses it.")
+        else:
+            _say("  Applied.")
+    else:
+        tally.refused += 1
+        _say("  Refused: nothing of it was applied. The site is told; queue it again to retry.")
+    _settle(site, token, plan.id, outcome, snap)
 
 
 @sync_app.command("apply", short_help="Apply the plans queued on the site now.")
@@ -2554,9 +2649,9 @@ def sync_apply(
 ) -> None:
     """Fetch the plans you queued on the site with Apply on my PC and apply
     them now, without asking: the button you pressed on the site is your
-    yes. `wowlab companion` does the same by itself as soon as it can. Asks
-    the site with one outgoing request; nothing on this computer listens for
-    the site.
+    yes. `wowlab companion` does the same by itself as soon as it can. It
+    asks the site with outgoing requests only; nothing on this computer
+    listens for the site.
 
     Each plan shows its whole change, as the local command for it does
     (`binds coach --apply` for key bindings and macros, `addons
@@ -2566,7 +2661,9 @@ def sync_apply(
     snapshot is taken first, and `wowlab undo` reverses it. A plan past its
     24 hours, or one wowlab cannot read, is refused. The site is told each
     plan was applied, with its snapshot, or refused; a refused plan is not
-    tried again, and no plan is applied twice. While sending is paused
+    tried again, and no plan is applied twice: each is claimed first, so
+    one another of your computers took is left to it, and only one wowlab
+    on this computer takes plans at a time. While sending is paused
     (`wowlab sync pause`) plans wait on the site.
 
     Other plans change only wowlab's own data folder, never the game
@@ -2604,7 +2701,10 @@ def sync_apply(
         # A folder the install does not have is refused before any fetch.
         _select_flavor(inst, flavor)
     _refuse_unless_closed(inst)
-    tally = _take_plans(site, token, inst, account=account, root=root, flavor=flavor, seen=set())
+    tally = _take_plans(site, token, account=account, root=root, flavor=flavor, seen=set())
+    if tally.busy:
+        _say(_PLAN_BUSY)
+        return
     if not tally.fetched:
         _say(f"No plans are waiting on {site.host}.")
         return
