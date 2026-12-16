@@ -408,7 +408,7 @@ def test_bidi_check_constructed_controls(tmp_path: Path) -> None:
     assert _scanned(icons + "icons.toml")
     assert _scanned(icons + "NOTICE")
     assert _scanned(icons + "planted.png")
-    assert len(WEB_BINARIES) == 12
+    assert len(WEB_BINARIES) == 34
     assert not _scanned("web/public/art/dragon-keep.webp")
     assert not _scanned("web/public/fonts/inter-latin.woff2")
     assert _scanned("web/public/fonts/OFL-Inter.txt")
