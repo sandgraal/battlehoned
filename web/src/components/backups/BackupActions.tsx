@@ -136,12 +136,14 @@ export function UndoLast({
   );
 }
 
-/** Restore…: a snapshot, and its paths from its own listing. */
+/**
+ * Some files of a snapshot, picked from its own listing. All of a snapshot is
+ * the Restore button on its own row, so this form never builds that plan.
+ */
 export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
   const setup = usePlanSetup();
   const [id, setId] = useState("");
   const [text, setText] = useState("");
-  const [whole, setWhole] = useState(true);
   const [filter, setFilter] = useState("");
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const read = useMemo(
@@ -150,13 +152,13 @@ export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
   );
   const listing: Listing | null = read?.ok ? read.listing : null;
   const picked = listing ? listing.paths.filter((p) => chosen.has(p)) : [];
-  const plan = id ? restorePlan(id, listing, whole ? null : picked) : null;
+  const plan = id ? restorePlan(id, listing, picked) : null;
   const words = id
     ? [
         ...WOWLAB,
         "snap",
         "restore",
-        ...(whole ? [] : picked.map((p) => `--paths=${p}`)),
+        ...picked.map((p) => `--paths=${p}`),
         "--",
         id,
       ]
@@ -180,7 +182,7 @@ export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
       aria-labelledby="restore-title"
       data-testid="restore-form"
     >
-      <h2 id="restore-title">Restore…</h2>
+      <h2 id="restore-title">Restore some files</h2>
       {snapshots.length === 0 ? (
         <p className="muted">No snapshots to restore from.</p>
       ) : (
@@ -194,7 +196,6 @@ export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
                 setId(e.target.value);
                 setText("");
                 setChosen(new Set());
-                setWhole(true);
               }}
             >
               <option value="">Choose one</option>
@@ -207,106 +208,77 @@ export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
           </label>
           {id ? (
             <>
-              <fieldset className="small">
-                <legend>What to put back</legend>
-                <label>
-                  <input
-                    type="radio"
-                    name="restore-what"
-                    checked={whole}
-                    data-testid="restore-whole"
-                    onChange={() => {
-                      setWhole(true);
-                    }}
-                  />{" "}
-                  All of it
-                </label>{" "}
-                <label>
-                  <input
-                    type="radio"
-                    name="restore-what"
-                    checked={!whole}
-                    data-testid="restore-some"
-                    onChange={() => {
-                      setWhole(false);
-                    }}
-                  />{" "}
-                  Only some paths
-                </label>
-              </fieldset>
-              {!whole ? (
-                <div data-testid="restore-paths">
-                  <p className="small muted">
-                    The site does not hold a snapshot&apos;s file list. Run{" "}
-                    <code>wowlab snap show --json -- {id}</code> on your
-                    computer and paste what it prints; only the paths in that
-                    listing can be picked.
+              <div data-testid="restore-paths">
+                <p className="small muted">
+                  The site does not hold a snapshot&apos;s file list. Run{" "}
+                  <code>wowlab snap show --json -- {id}</code> on your
+                  computer and paste what it prints; only the paths in that
+                  listing can be picked.
+                </p>
+                <textarea
+                  rows={4}
+                  value={text}
+                  spellCheck={false}
+                  maxLength={MAX_LISTING_CHARS}
+                  data-testid="restore-listing"
+                  aria-label="The snapshot's listing"
+                  onChange={(e) => {
+                    setText(e.target.value);
+                    setChosen(new Set());
+                  }}
+                />
+                {read && !read.ok ? (
+                  <p
+                    className="small"
+                    role="alert"
+                    data-testid="restore-listing-bad"
+                  >
+                    {read.why}
                   </p>
-                  <textarea
-                    rows={4}
-                    value={text}
-                    spellCheck={false}
-                    maxLength={MAX_LISTING_CHARS}
-                    data-testid="restore-listing"
-                    aria-label="The snapshot's listing"
-                    onChange={(e) => {
-                      setText(e.target.value);
-                      setChosen(new Set());
-                    }}
-                  />
-                  {read && !read.ok ? (
+                ) : null}
+                {listing ? (
+                  <>
                     <p
-                      className="small"
-                      role="alert"
-                      data-testid="restore-listing-bad"
+                      className="small muted"
+                      data-testid="restore-listing-said"
                     >
-                      {read.why}
+                      {listing.paths.length} files in the listing
+                      {listing.skipped
+                        ? `; ${listing.skipped} entries (links or unusable paths) cannot be picked`
+                        : ""}
+                      . Pick at most {MAX_RESTORE_PATHS}. {picked.length}{" "}
+                      picked.
                     </p>
-                  ) : null}
-                  {listing ? (
-                    <>
-                      <p
-                        className="small muted"
-                        data-testid="restore-listing-said"
-                      >
-                        {listing.paths.length} files in the listing
-                        {listing.skipped
-                          ? `; ${listing.skipped} entries (links or unusable paths) cannot be picked`
-                          : ""}
-                        . Pick at most {MAX_RESTORE_PATHS}. {picked.length}{" "}
-                        picked.
-                      </p>
-                      <input
-                        type="search"
-                        value={filter}
-                        placeholder="Filter the list"
-                        aria-label="Filter the listing"
-                        data-testid="restore-filter"
-                        onChange={(e) => {
-                          setFilter(e.target.value);
-                        }}
-                      />
-                      <ul className="small" data-testid="restore-path-list">
-                        {shown.map((p) => (
-                          <li key={p}>
-                            <label>
-                              <input
-                                type="checkbox"
-                                checked={chosen.has(p)}
-                                data-testid="restore-path"
-                                onChange={() => {
-                                  toggle(p);
-                                }}
-                              />{" "}
-                              <span className="mono">{p}</span>
-                            </label>
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  ) : null}
-                </div>
-              ) : null}
+                    <input
+                      type="search"
+                      value={filter}
+                      placeholder="Filter the list"
+                      aria-label="Filter the listing"
+                      data-testid="restore-filter"
+                      onChange={(e) => {
+                        setFilter(e.target.value);
+                      }}
+                    />
+                    <ul className="small" data-testid="restore-path-list">
+                      {shown.map((p) => (
+                        <li key={p}>
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={chosen.has(p)}
+                              data-testid="restore-path"
+                              onChange={() => {
+                                toggle(p);
+                              }}
+                            />{" "}
+                            <span className="mono">{p}</span>
+                          </label>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : null}
+              </div>
               {plan ? (
                 <PlanAction
                   key={planKey(plan)}
