@@ -1284,18 +1284,14 @@ The owner's answers on 2026-12-15: the tray must work on macOS and Windows toget
 
 ---
 
-## ADR-0054 — Update and Restore pressed on the site are applied by the companion without a second confirmation
+## ADR-0054 — Changes queued on the site are applied by the companion without a second confirmation
 
-**Status:** Proposed (2026-12-15)
+**Status:** Accepted (2026-12-15; owner decision, the status edit was made by the conductor on the owner's explicit instruction)
 
-**Context:** ADR-0050's amendment of 2026-12-14 (decision 9) says a plan queued on the site never applies without a confirmation on the player's machine. The owner, reviewing the site on 2026-12-15, wants working buttons for addon updates and backup restores, and answered: "when you click Update or Restore on the site the companion should just do it (backing up first)". This removes the one check that does not depend on the site: whoever can act as the player on the site (a stolen session, a fault or compromise of the site) could change files on their computer.
+**Context:** ADR-0050's amendment of 2026-12-14 (decision 9) says a plan queued on the site never applies without a confirmation on the player's machine. The owner, reviewing the site on 2026-12-15, wants working buttons. First: "when you click Update or Restore on the site the companion should just do it (backing up first)". Then, told that this breaks the standing rule that nothing from the site changes their computer without approval there: "get rid of that standing rule. i want to make this easy and efficient and not have stupid guardrails that do nothing".
 
-**Decision:** For two plan kinds only, updating an installed addon and restoring a backup, `wowlab companion` applies a pending plan without asking, through `guard` as before: the client closed, allowlisted paths, a snapshot first, journaled, atomic, undoable. Proposed safeguards, for the owner to accept or change with this ADR:
-1. **Off by default.** Each computer turns it on once, in a terminal (`wowlab companion auto on`), and can turn it off. Without that, the plan waits for `wowlab sync apply` as today.
-2. **Fixed actions only.** The plan names an installed addon or a snapshot this computer already holds. It never carries file contents, a path or a download address from the site: an update comes from the source the local tool already knows for that addon.
-3. **Visible.** Every applied plan is printed by the companion, reported back to the site, and listed with its snapshot for undo.
-4. **Every other plan kind** (binds, macros, addon settings, profiles, proposals, the crew book) still asks, as today.
+**Decision:** Pressing a button on the site is the player's approval, for every plan kind. `wowlab companion` applies each pending plan as soon as it can, and `wowlab sync apply` applies pending plans without asking. There is no per-computer opt-in. A plan still goes through `guard` as L2 requires: the client closed, allowlisted paths, a snapshot first, journaled, atomic, undoable. A plan that cannot run yet (the client is running) waits. Each applied or refused plan is printed, reported back to the site, and shown there with its snapshot so it can be undone. The site still never writes to a machine itself, and nothing on the machine listens for it.
 
-**Supersedes:** in part, ADR-0050's amendment of 2026-12-14 on decision 9, for these two kinds.
+**Supersedes:** ADR-0050's amendment of 2026-12-14 on decision 9, in the parts that require a confirmation on the player's machine.
 
-**Consequences:** The buttons work from the site while the companion runs and the game is closed; a running game leaves the plan pending. An account takeover on the site can, on a computer that opted in, update an addon from its known source or roll files back to an earlier snapshot, which a further snapshot lets the player undo. It cannot write content of the attacker's choosing. Site sign-in and plan queueing now need security review as a write path.
+**Consequences:** One click is enough while the companion runs. The confirmation was the one check that did not depend on the site: without it, someone who can act as the player on the site (a stolen session, a fault or compromise of the site) can change what a plan can change on their computer, including macro text, key bindings and addon settings, not only roll back or update. The owner accepted removing it; the snapshot lets a change be undone. Site sign-in and plan queueing are now a write path and get security review. Start-at-login (ADR-0053) matters more, since plans wait while no companion runs.
