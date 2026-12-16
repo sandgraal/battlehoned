@@ -27,7 +27,7 @@ from test_cli_sync import (  # noqa: F401  (autouse fixtures)
 from wowlab_core import sync
 from wowlab_core.cli import _cmd_sync
 
-# The same vector is in web/tests/unit/login-code.test.tsx.
+# The site's unit test of its setup line holds the same vector.
 VECTOR_URL = "https://abcdefgh.supabase.co"
 VECTOR_KEY = "sb_publishable_" + "constructed_key_1"  # built: the secret scan
 VECTOR_CODE = "wli_" + "ab" * 32
