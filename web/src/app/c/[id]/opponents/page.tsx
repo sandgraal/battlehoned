@@ -6,10 +6,13 @@ import { SignInButton } from "@/components/account/SignIn";
 import { Enemies } from "@/components/matches/Enemies";
 import { OpponentBook } from "@/components/opponents/OpponentBook";
 import { Season } from "@/components/practice/Views";
+import { PlanSetupProvider } from "@/components/PlanSetup";
 import { characterName } from "@/components/practice/Subhead";
 import { PageBanner } from "@/components/Scenery";
+import { attempt } from "@/lib/character";
 import { getMatchBook } from "@/lib/matchbook";
 import { getOpponentBook } from "@/lib/opponents";
+import { planSetup } from "@/lib/player";
 import { seasonView } from "@/lib/season";
 
 import "../../character.css";
@@ -34,6 +37,7 @@ export default async function OpponentsPage({ params }: { params: Promise<{ id: 
   }
   const name = await characterName(id);
   const matches = await getMatchBook(id);
+  const season = matches.kind === "ok" ? attempt(() => seasonView(matches.matches)) : null;
 
   return (
     <div data-testid="opponents-page">
@@ -53,13 +57,13 @@ export default async function OpponentsPage({ params }: { params: Promise<{ id: 
         </nav>
       </header>
       {matches.kind === "ok" ? (
-        <>
+        <PlanSetupProvider setup={await planSetup()}>
           <section id="season" className="panel" aria-labelledby="season-title" data-testid="panel-season">
             <h2 id="season-title">Season</h2>
-            <Season view={seasonView(matches.matches)} />
+            {season?.ok ? <Season view={season.value} /> : <p className="muted">The synced matches could not be read.</p>}
           </section>
           <Enemies id={id} matches={matches.matches} deaths={matches.deaths} />
-        </>
+        </PlanSetupProvider>
       ) : null}
       <OpponentBook {...result} />
     </div>

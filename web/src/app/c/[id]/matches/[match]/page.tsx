@@ -4,11 +4,13 @@ import { notFound } from "next/navigation";
 
 import { RivalNote } from "@/components/matches/RivalNote";
 import { matchHref, MatchesSignedOut, rivalKey } from "@/components/matches/shared";
+import { PlanSetupProvider } from "@/components/PlanSetup";
 import { ResultTag } from "@/components/ResultTag";
 import { MatchScene } from "@/components/Scenery";
 import { StatusBadge } from "@/components/StatusBadge";
 import { classColor, className, formatDate, formatDuration, formatNumber } from "@/lib/format";
 import { getMatchBook } from "@/lib/matchbook";
+import { planSetup } from "@/lib/player";
 import { visible } from "@/lib/safetext";
 import type { MatchSummary, PlayerStats } from "@/lib/types";
 
@@ -121,11 +123,13 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
             </ol>
           )}
           {nemesis ? (
-            <RivalNote
-              key={m.match_id}
-              player={rivalKey(nemesis)}
-              draft={`Killed me ${nemesis.deaths}x in ${m.map}${spell ? `, with ${spell}` : ""}.`}
-            />
+            <PlanSetupProvider setup={await planSetup()}>
+              <RivalNote
+                key={m.match_id}
+                player={rivalKey(nemesis)}
+                draft={`Killed me ${nemesis.deaths}x in ${m.map}${spell ? `, with ${spell}` : ""}.`}
+              />
+            </PlanSetupProvider>
           ) : null}
         </section>
 
