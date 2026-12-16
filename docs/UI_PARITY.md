@@ -173,6 +173,7 @@ it), *refused* (with the reason), or *not offered*.
 | `sync requests` | `SWITCH`, `--json` | Command line only: answering the site's read requests is turned on in a terminal only |
 | `sync log` | `--last`, `--json` (always given) | Commands form only: syncing with the companion site has no panel; wowlab ui gets fixes only |
 | `sync apply` | `--account`, `--root`, `--flavor` | Command line only: a plan from the site is confirmed in a terminal, not from a page |
+| `sync setup` | `CODE`, `--account`, `--root`, `--flavor` | Command line only: setting up syncing asks for a login code in a terminal only |
 
 ## Controls
 
