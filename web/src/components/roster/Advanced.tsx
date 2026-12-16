@@ -13,15 +13,26 @@ import styles from "./roster.module.css";
 export function Advanced() {
   const box = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    const open = () => {
-      if (window.location.hash !== "#lab-addon" || !box.current) return;
+    const show = () => {
+      if (!box.current) return;
       box.current.open = true;
       box.current.scrollIntoView();
     };
-    open();
-    window.addEventListener("hashchange", open);
+    const fromHash = () => {
+      if (window.location.hash === "#lab-addon") show();
+    };
+    // A link on this page: Next moves there with pushState, which fires no
+    // hashchange, so the click itself opens the section.
+    const fromClick = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (e.target instanceof Element && e.target.closest('a[href$="#lab-addon"]')) show();
+    };
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    document.addEventListener("click", fromClick);
     return () => {
-      window.removeEventListener("hashchange", open);
+      window.removeEventListener("hashchange", fromHash);
+      document.removeEventListener("click", fromClick);
     };
   }, []);
   return (

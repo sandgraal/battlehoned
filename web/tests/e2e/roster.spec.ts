@@ -72,3 +72,23 @@ test("the card leads to the character, and nothing overflows", async ({ page }) 
   await page.getByTestId("roster-card").first().getByRole("link", { name: "Sandgraal" }).click();
   await expect(page).toHaveURL(/\/c\/sandgraal-rizzen$/);
 });
+
+test("the How to install it link on this same page opens the Advanced section, every time", async ({ page }) => {
+  const advanced = page.getByTestId("roster-advanced");
+  const command = advanced.getByTestId("local-command-text");
+  const link = page.getByTestId("roster-listed").getByRole("link", { name: "How to install it" });
+  // Hydrated: the link moves without loading the page again.
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(() => {
+    (window as { kept?: boolean }).kept = true;
+  });
+  await link.click();
+  await expect(page).toHaveURL(/\/characters#lab-addon$/);
+  await expect(command).toBeVisible();
+  // Closed again with the address unchanged: the link still opens it.
+  await advanced.locator("summary").click();
+  await expect(command).toBeHidden();
+  await link.click();
+  await expect(command).toBeVisible();
+  expect(await page.evaluate(() => (window as { kept?: boolean }).kept)).toBe(true);
+});

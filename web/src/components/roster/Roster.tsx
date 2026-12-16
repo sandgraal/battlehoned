@@ -88,6 +88,7 @@ function Waiting({ card }: { card: ListedCard }) {
       <p>
         <Link href="/me">Make a login code and follow the steps</Link>
       </p>
+      <LabAddonLink />
     </li>
   );
 }
@@ -118,7 +119,7 @@ export function Roster({ result }: { result: RosterResult }) {
           No character is synced yet. <Link href="/me">Make a login code and follow the steps</Link> on your computer.
         </p>
       ) : null}
-      {synced.length === 0 ? <LabAddonLink /> : null}
+      {synced.length === 0 && !listed?.length ? <LabAddonLink /> : null}
       <ul className={styles.grid}>
         {synced.map((card) => (
           <Card key={card.id} card={card} />

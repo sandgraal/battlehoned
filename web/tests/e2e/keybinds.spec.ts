@@ -275,10 +275,23 @@ test("a key bound to a command that is not synced is never swapped or unbound", 
   await expect(page.getByTestId("unbind")).toBeDisabled();
 });
 
+/**
+ * Waits until the page's script runs: a click before that does nothing, and a
+ * key held before that is never heard.
+ */
+async function hydrated(page: Page) {
+  await expect(async () => {
+    await page.getByTestId("layer-ctrl").click();
+    await expect(page.getByTestId("layer-ctrl")).toHaveAttribute("aria-pressed", "true", { timeout: 500 });
+  }).toPass();
+  await page.getByTestId("layer-none").click();
+  await expect(page.getByTestId("layer-none")).toHaveAttribute("aria-pressed", "true");
+}
+
 test("holding Shift, Ctrl or Alt shows that layer; letting go restores the chosen one", async ({ page }) => {
   await page.goto(REAL);
   const pressed = (id: string) => expect(page.getByTestId(`layer-${id}`)).toHaveAttribute("aria-pressed", "true");
-  await pressed("none");
+  await hydrated(page);
   for (const [key, id] of [["Shift", "shift"], ["Control", "ctrl"], ["Alt", "alt"]] as const) {
     await page.keyboard.down(key);
     await pressed(id);
@@ -312,7 +325,7 @@ test("holding Shift, Ctrl or Alt shows that layer; letting go restores the chose
 
 test("typing in a field leaves the layer alone", async ({ page }) => {
   await page.goto(REAL);
-  await page.getByTestId("layer-none").click();
+  await hydrated(page);
   await page.evaluate(() => {
     const input = document.createElement("input");
     input.id = "typing-probe";
