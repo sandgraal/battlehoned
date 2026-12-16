@@ -21,6 +21,17 @@ dependencies = [
   "platformdirs>=4.3,<5",
 ]
 
+# The companion's tray icon (M26-40, ADR-0053), optional: macOS and Windows.
+# pystray is LGPL-3.0, installed separately and unmodified; nothing of it
+# ships in this package. pyobjc-framework-Quartz is what pystray declares for
+# macOS. Linux keeps the headless companion, so the markers leave it out.
+[project.optional-dependencies]
+tray = [
+  "pystray>=0.19.5,<1; sys_platform == 'darwin' or sys_platform == 'win32'",
+  "Pillow>=11,<14; sys_platform == 'darwin' or sys_platform == 'win32'",
+  "pyobjc-framework-Quartz>=11,<14; sys_platform == 'darwin'",
+]
+
 [project.scripts]
 wowlab = "wowlab_core.cli:app"
 

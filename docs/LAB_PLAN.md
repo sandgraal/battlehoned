@@ -159,7 +159,10 @@ Package `wowlab_core`, source at `lab/core/src/wowlab_core/`, tests at
 anything that crosses a module boundary, `pathlib` everywhere. Runtime
 dependencies are limited to: `pydantic`, `typer`, `httpx`, `platformdirs`,
 `psutil`. Adding one needs a line in the PR body saying why the standard
-library does not do.
+library does not do. One optional extra, `wowlab[tray]` (ADR-0053), adds
+`pystray`, `Pillow` and, on macOS, `pyobjc-framework-Quartz` for the
+companion's tray icon on macOS and Windows; only `wowlab_core.tray` imports
+them, and only when asked.
 
 ### 6.1 `install` — discovery (M10-05)
 
