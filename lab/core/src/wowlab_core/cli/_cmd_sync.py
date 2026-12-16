@@ -1411,6 +1411,13 @@ def _packet_lines(packets: list[syncpacket.SyncPacket]) -> None:
             packet.model_dump(mode="json"), indent=2, ensure_ascii=False
         ).splitlines():
             _say(line)
+        for item in packet.items:
+            if isinstance(item, syncpacket.MatchSummary) and item.level is None:
+                _say(
+                    f"Level unknown: the match on {item.map_name} at "
+                    f"{item.started_at.isoformat()} is sent with no level; "
+                    "none was guessed."
+                )
 
 
 def _still_opted_in(

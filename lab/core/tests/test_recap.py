@@ -500,15 +500,26 @@ def _shift_header(seconds: int) -> str:
     return stamp(seconds) + HEADER[HEADER.index("  ") :]
 
 
-def test_constructed_a_match_in_an_older_log_gets_no_level(tmp_path: Path) -> None:
+def test_constructed_a_match_in_an_older_log_is_sent_with_its_level_unknown(
+    tmp_path: Path,
+) -> None:
+    """M26-42 (was: no summary, "another session"): the level at the time is
+    not known, so the summary carries none; it is never taken from the record."""
     older = _write(tmp_path, "WoWCombatLog-040126_021630.txt", log(*_match_lines()))
     newer = _write(tmp_path, "WoWCombatLog-040126_031630.txt", log())
     (m,) = recap.matches(
         [older, newer], OWNERS, is_pvp=_wsg, characters={OWNER_GUID: ME}, region="us"
     )
-    assert m.summary is None and m.summary_words is not None
-    assert "another session" in m.summary_words
-    assert m.player.damage > 0, "the figures are there; only the summary is not"
+    assert m.summary is not None and m.summary_words is None
+    assert m.summary.level is None and m.summary.bracket is None
+    assert m.summary.level_as_of_last_save is False
+    assert m.player.damage > 0
+
+
+def test_constructed_a_current_session_match_keeps_its_known_level(tmp_path: Path) -> None:
+    path = _write(tmp_path, "WoWCombatLog-040126_021630.txt", log(*_match_lines()))
+    (m,) = recap.matches([path], OWNERS, is_pvp=_wsg, characters={OWNER_GUID: ME}, region="us")
+    assert m.summary is not None and m.summary.level == 29
 
 
 def test_constructed_a_provisional_match_syncs_with_the_last_saves_level(
