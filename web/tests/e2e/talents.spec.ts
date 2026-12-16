@@ -17,7 +17,7 @@ test.beforeEach(async ({ page, baseURL }) => {
 
 test("the tree is drawn, edited, compared and turned into a command", async ({ page }) => {
   await page.goto(`/c/${ID}/talents`);
-  await expect(page.getByTestId("talent-tree")).toHaveCount(3);
+  await expect(page.getByTestId("talent-tree").filter({ visible: true })).toHaveCount(3);
   await expect(page.getByTestId("talent-spent")).toContainText("21 of 51");
   await expect(page.getByTestId("talent-same")).toBeVisible();
 

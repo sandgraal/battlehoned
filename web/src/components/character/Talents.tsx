@@ -11,7 +11,18 @@ function initials(name: string): string {
     .join("");
 }
 
-export function Talents({ view }: { view: TalentsView }) {
+function SavedTrees({ folded, children }: { folded: boolean; children: React.ReactNode }) {
+  if (!folded) return children;
+  return (
+    <details className="notes" data-testid="saved-trees">
+      <summary>The trees as saved, with spell links</summary>
+      {children}
+    </details>
+  );
+}
+
+/** `trees: "folded"` when the planner beside it already draws them. */
+export function Talents({ view, trees = "open" }: { view: TalentsView; trees?: "open" | "folded" }) {
   return (
     <div className="talents" data-testid="talents">
       <div className="talent-top">
@@ -41,6 +52,7 @@ export function Talents({ view }: { view: TalentsView }) {
           ) : null}
         </p>
       ) : (
+        <SavedTrees folded={trees === "folded"}>
         <div className="talent-trees">
           {view.trees.map((t) => (
             <figure key={t.label} className="talent-tree" data-testid="talent-tree">
@@ -92,6 +104,7 @@ export function Talents({ view }: { view: TalentsView }) {
             </figure>
           ))}
         </div>
+        </SavedTrees>
       )}
 
       {view.loadout && view.loadoutShown ? (

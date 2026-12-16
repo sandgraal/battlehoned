@@ -3,33 +3,30 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { CharacterBanner, classStyle } from "@/components/character/Banner";
-import { Paperdoll, TwinkGaps } from "@/components/character/Gear";
-import { Simc, Timeline, Today } from "@/components/character/Panels";
-import { ReportPanel } from "@/components/character/ReportPanel";
+import { Fold } from "@/components/character/Fold";
+import { GearBoard } from "@/components/character/Gear";
+import { Today } from "@/components/character/Panels";
+import { NotSynced, ReportPanel, SyncedLine } from "@/components/character/ReportPanel";
 import { SignedOut } from "@/components/character/SignedOut";
 import { ArtSlot, bannerArt, loadArt } from "@/components/character/slots/Art";
 import { AssistantSlot } from "@/components/character/slots/Assistant";
 import { BnetSlot } from "@/components/character/slots/Bnet";
 import { Model3dSlot } from "@/components/character/slots/Model3d";
-import { SimsSlot } from "@/components/character/slots/Sims";
 import { TodaySlot } from "@/components/character/slots/Today";
 import { Spells } from "@/components/character/Spells";
-import { Talents } from "@/components/character/Talents";
 import {
   attempt,
   banner,
   paperdoll,
-  simcView,
   siteButtons,
   spellsView,
-  talentsView,
-  timelineView,
   todayView,
   twinkView,
 } from "@/lib/character";
 import { getCharacter, isDemo } from "@/lib/characters";
 import { characterSpec } from "@/lib/keybinds";
 import type { PageKind } from "@/lib/reports";
+import { classBackdrop } from "@/lib/scenery";
 
 import "../character.css";
 
@@ -78,11 +75,7 @@ export default async function CharacterPage({ params }: Props) {
   const doll = view("char gear", gear, () => (gear ? paperdoll(gear, usable) : null));
   const buttons = view("char gear", gear, () => (gear ? siteButtons(gear, usable) : null));
   const today = view("char gear", gear, () => (gear ? todayView(gear) : null));
-  const talentsV = view("talents char", talents, () => (talents ? talentsView(talents, b ? gear : null) : null));
   const spellsOk = view("char spells", spells, () => (spells ? spellsView(spells) : null));
-  const simcV = view("char simc", simc, () => (simc ? simcView(simc) : null));
-  const timelineV = view("char history", history, () => (history ? timelineView(history) : null));
-
   const gearOk = !unreadable.has("char gear");
   // What the commands' --character takes: the reports' own "<Realm folder>/<Character>" (the CLI needs it
   // when two realms hold the same name, and the site cannot tell), else the gear report's folder name.
@@ -111,18 +104,19 @@ export default async function CharacterPage({ params }: Props) {
         <ReportPanel id="banner" title="Character" kind="char gear" character={folder} synced={synced("char gear")} unreadable={bad("char gear")} />
       )}
 
-      <ArtSlot characterId={id} art={art} />
-
-      <nav className="char-jump" aria-label="On this page">
-        <a href="#gear">Gear</a>
-        <a href="#twink">Twink gaps</a>
+      <nav className="char-jump" aria-label="This character's pages">
         <Link href={`/c/${id}/readiness`} data-testid="readiness-link">
           Bracket readiness
         </Link>
-        <a href="#talents">Talents</a>
-        <a href="#spells">Spells</a>
-        <a href="#timeline">Timeline</a>
-        <a href="#simc">SimulationCraft</a>
+        <Link href={`/c/${id}/talents`} data-testid="talents-link">
+          Talents
+        </Link>
+        <Link href={`/c/${id}/timeline`} data-testid="timeline-link">
+          Timeline
+        </Link>
+        <Link href={`/c/${id}/simc`} data-testid="simc-link">
+          SimulationCraft
+        </Link>
         <Link href={`/c/${id}/keybinds`} data-testid="keybinds-link">
           Keybinds
         </Link>
@@ -137,42 +131,52 @@ export default async function CharacterPage({ params }: Props) {
         </Link>
       </nav>
 
-      <div className="char-grid">
-        <ReportPanel id="gear" title="Gear" kind="char gear" character={folder} synced={synced("char gear")} unreadable={bad("char gear")} className="panel-gear">
-          {doll && b ? <Paperdoll doll={doll} banner={b} /> : null}
-        </ReportPanel>
-        <ReportPanel id="today" title="Today" kind="char gear" character={folder} synced={synced("char gear")} unreadable={bad("char gear")} className="panel-today">
-          {today ? <Today view={today} /> : null}
-        </ReportPanel>
+      <section id="gear" className="panel report-panel panel-gear" aria-labelledby="gear-title" data-testid="panel-char-gear">
+        <header className="report-head">
+          <h2 id="gear-title">Gear</h2>
+        </header>
+        {gearOk && synced("char gear") !== null ? (
+          <SyncedLine synced={synced("char gear")} kind="char gear" />
+        ) : (
+          <NotSynced kind="char gear" unreadable={bad("char gear")} character={folder} />
+        )}
+        <GearBoard
+          doll={gearOk ? doll : null}
+          banner={gearOk ? b : null}
+          model={<Model3dSlot art={classBackdrop(gearOk ? (b?.classToken ?? null) : null)} />}
+          view={twinkV}
+          character={folder}
+          twinkStatus={
+            twinkV && synced("char twink") !== null ? (
+              <SyncedLine synced={synced("char twink")} kind="char twink" />
+            ) : (
+              <NotSynced kind="char twink" unreadable={bad("char twink")} character={folder} />
+            )
+          }
+        />
+      </section>
+
+      <div className="char-more">
+        <Fold id="more-today" title="Today: note, professions, bags" flag={today?.bags?.nearlyFull ? "Bags nearly full" : null}>
+          <ReportPanel id="today" title="Today" kind="char gear" character={folder} synced={synced("char gear")} unreadable={bad("char gear")}>
+            {today ? <Today view={today} /> : null}
+          </ReportPanel>
+          <TodaySlot characterId={id} />
+        </Fold>
+        <Fold id="more-spells" title="Spells" single>
+          <ReportPanel id="spells" title="Spells" kind="char spells" character={folder} synced={synced("char spells")} unreadable={bad("char spells")}>
+            {spells && spellsOk ? <Spells report={spells} /> : null}
+          </ReportPanel>
+        </Fold>
+        <Fold id="more-bnet" title="Compare with Blizzard" single>
+          <BnetSlot characterId={id} />
+        </Fold>
+        <Fold id="more-assistant" title="Ask an assistant" single>
+          <AssistantSlot characterId={id} />
+        </Fold>
+        {/* The pictures panel is a disclosure of its own. */}
+        <ArtSlot characterId={id} art={art} />
       </div>
-
-      <TodaySlot characterId={id} />
-      <BnetSlot characterId={id} />
-      <Model3dSlot characterId={id} />
-
-      <ReportPanel id="twink" title="Twink gaps" kind="char twink" character={folder} synced={synced("char twink")} unreadable={bad("char twink")}>
-        {twinkV ? <TwinkGaps view={twinkV} /> : null}
-      </ReportPanel>
-
-      <ReportPanel id="talents" title="Talents" kind="talents char" character={folder} synced={synced("talents char")} unreadable={bad("talents char")}>
-        {talentsV ? <Talents view={talentsV} /> : null}
-      </ReportPanel>
-
-      <ReportPanel id="spells" title="Spells" kind="char spells" character={folder} synced={synced("char spells")} unreadable={bad("char spells")}>
-        {spells && spellsOk ? <Spells report={spells} /> : null}
-      </ReportPanel>
-
-      <div className="char-grid char-grid-even">
-        <ReportPanel id="timeline" title="Timeline" kind="char history" character={folder} synced={synced("char history")} unreadable={bad("char history")}>
-          {timelineV ? <Timeline view={timelineV} /> : null}
-        </ReportPanel>
-        <ReportPanel id="simc" title="SimulationCraft" kind="char simc" character={folder} synced={synced("char simc")} unreadable={bad("char simc")}>
-          {simcV ? <Simc view={simcV} /> : null}
-        </ReportPanel>
-      </div>
-
-      <SimsSlot characterId={id} />
-      <AssistantSlot characterId={id} />
 
       <p className="muted small char-foot">
         Everything here is what the game saved at the character&apos;s last logout or /reload, read on
