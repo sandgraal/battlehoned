@@ -9,6 +9,7 @@ import { Workbench } from "@/components/keybinds/Workbench";
 import { attempt, banner } from "@/lib/character";
 import { getCharacter, getKeySources, isDemo } from "@/lib/characters";
 import { planSetup } from "@/lib/player";
+import { assistantText, fixFirst, keyLabels, learnedSpells, macroAdvice, macroIdeas, oldRanks, type MacroAdvice } from "@/lib/advice";
 import { characterFolder, characterSpec, coachView, keyRows, macroCheckView, macroViews, unusedView } from "@/lib/keybinds";
 import type { PageKind } from "@/lib/reports";
 import { visible } from "@/lib/safetext";
@@ -58,7 +59,10 @@ export default async function KeybindsPage({ params }: Props) {
   const gear = reports["char gear"]?.body ?? null;
 
   const coachV = view("binds coach", () => (coach ? coachView(coach) : null));
-  const keys = view("binds list", () => (binds ? [...keyRows(binds, coachV ? coach : null).values()] : null));
+  const spellsBody = reports["char spells"]?.body ?? null;
+  const labels = view("char spells", () => keyLabels(spellsBody)) ?? undefined;
+  const learned = (spellsBody ? view("char spells", () => learnedSpells(spellsBody)) : null) ?? [];
+  const keys = view("binds list", () => (binds ? [...keyRows(binds, coachV ? coach : null, labels).values()] : null));
   const macros = view("macros list", () => (list ? macroViews(list, check) : null));
   const checkV = view("macros check", () => (check ? macroCheckView(check) : null));
   const unused = view("macros check", () => (check ? unusedView(check) : null));
@@ -66,6 +70,19 @@ export default async function KeybindsPage({ params }: Props) {
   const folder = characterFolder(binds, list, coach, check);
   const sources = await getKeySources(id);
   const name = b ? b.name : folder ? visible(folder) : "This character";
+
+  const who = b ? `level ${b.level ?? "?"} ${b.className ?? "character"}` : null;
+  const judged = (macros ?? []).map((macro) => ({ macro, advice: macroAdvice(macro, learned, checkV !== null) }));
+  const verdicts: Record<string, MacroAdvice> = {};
+  const assistant: Record<string, string> = {};
+  for (const { macro, advice } of judged) {
+    const at = `${macro.scope}:${macro.id}`;
+    verdicts[at] = advice;
+    const text = assistantText(macro, advice, learned, who);
+    if (text !== null) assistant[at] = text;
+  }
+  const advice = fixFirst(coachV, judged, oldRanks(learned));
+  const ideas = macros && coachV && !coachV.warning ? macroIdeas(macros, learned, coach) : null;
 
   const synced: Partial<Record<PageKind, string | null>> = {};
   for (const k of ["binds list", "binds coach", "macros list", "macros check"] as const) {
@@ -91,12 +108,10 @@ export default async function KeybindsPage({ params }: Props) {
         </p>
       </header>
       <nav className="char-jump" aria-label="On this page">
+        <a href="#advice">Fix first</a>
         <a href="#keys">Keys</a>
         <a href="#changes">Your changes</a>
-        <a href="#coach">Coach</a>
         <a href="#macros">Macros</a>
-        <a href="#macro-check">Macro check</a>
-        <a href="#no-bar">On no bar</a>
         <Link href={`/c/${id}/keybinds/sheet`}>Cheat sheet</Link>
       </nav>
       <Workbench
@@ -109,6 +124,10 @@ export default async function KeybindsPage({ params }: Props) {
         check={checkV}
         coach={coachV}
         unused={unused}
+        advice={advice}
+        macroAdvice={verdicts}
+        assistant={assistant}
+        ideas={ideas}
         synced={synced}
         unreadable={[...unreadable]}
         sheetHref={`/c/${id}/keybinds/sheet`}

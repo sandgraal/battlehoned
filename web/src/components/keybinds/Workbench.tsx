@@ -6,7 +6,8 @@ import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
 import { CopyButton } from "@/components/character/CopyButton";
 import { ShellSwitch, useShell } from "@/components/shell/ShellSwitch";
 import { LabAddonLink } from "@/components/ui/LabAddonLink";
-import { ReportPanel } from "@/components/character/ReportPanel";
+import { NotSynced, ReportPanel, SyncedLine } from "@/components/character/ReportPanel";
+import { Fold } from "@/components/character/Fold";
 import {
   bindableCommand,
   commandWords,
@@ -26,6 +27,7 @@ import {
   type MacroView,
   type UnusedView,
 } from "@/lib/keybinds";
+import { commandWithContent, type Advice, type MacroAdvice, type MacroIdea } from "@/lib/advice";
 import {
   applyCommands,
   commandUnknown,
@@ -61,6 +63,13 @@ export interface WorkbenchProps {
   check: MacroCheckView | null;
   coach: CoachView | null;
   unused: UnusedView | null;
+  /** What to deal with first (M28-07). */
+  advice: Advice[];
+  /** Each macro's verdict, by `scope:id`. */
+  macroAdvice: Record<string, MacroAdvice>;
+  /** The text "Ask an assistant" copies, by `scope:id`. */
+  assistant: Record<string, string>;
+  ideas: { condition: string; ideas: MacroIdea[] } | null;
   synced: Partial<Record<PageKind, string | null>>;
   unreadable: PageKind[];
   sheetHref: string;
@@ -123,7 +132,9 @@ export function Workbench(props: WorkbenchProps) {
 
   return (
     <>
-      <ReportPanel id="keys" title="Keys" kind="binds list" character={props.characterSpec ?? props.character} synced={synced("binds list")} unreadable={bad("binds list")}>
+      <AdvicePanel advice={props.advice} warning={props.coach?.warning ?? null} changes={changes} setChanges={setChanges} />
+
+      <ReportPanel id="keys" title="Your keys" kind="binds list" character={props.characterSpec ?? props.character} synced={synced("binds list")} unreadable={bad("binds list")}>
         {props.keys ? <KeyMap rows={rows} notes={props.bindNotes} sheetHref={props.sheetHref} changes={changes} setChanges={setChanges} /> : null}
       </ReportPanel>
 
@@ -135,22 +146,33 @@ export function Workbench(props: WorkbenchProps) {
         setChanges={setChanges}
       />
 
-      <ReportPanel id="coach" title="What the coach found" kind="binds coach" character={props.characterSpec ?? props.character} synced={synced("binds coach")} unreadable={bad("binds coach")}>
-        {props.coach ? <Coach view={props.coach} changes={changes} setChanges={setChanges} /> : null}
-      </ReportPanel>
-
       <ReportPanel id="macros" title="Macros" kind="macros list" character={props.characterSpec ?? props.character} synced={synced("macros list")} unreadable={bad("macros list")}>
-        {props.macros ? <Macros macros={props.macros} changes={changes} setChanges={setChanges} /> : null}
+        {props.macros ? (
+          <Macros macros={props.macros} verdicts={props.macroAdvice} assistant={props.assistant} ideas={props.ideas} changes={changes} setChanges={setChanges} />
+        ) : null}
       </ReportPanel>
+      <section id="macro-check" aria-label="Macro check">
+        {props.check ? (
+          <>
+            <SyncedLine synced={synced("macros check")} kind="macros check" />
+            <MacroCheck view={props.check} unused={props.unused} />
+          </>
+        ) : (
+          <NotSynced kind="macros check" unreadable={bad("macros check")} character={props.characterSpec ?? props.character} />
+        )}
+      </section>
 
-      <div className="char-grid char-grid-even">
-        <ReportPanel id="macro-check" title="Macro check" kind="macros check" character={props.characterSpec ?? props.character} synced={synced("macros check")} unreadable={bad("macros check")}>
-          {props.check ? <MacroCheck view={props.check} /> : null}
+      {props.coach ? (
+        <Fold id="coach" title="Everything the key coach found" single>
+          <ReportPanel id="coach-report" title="What the coach found" kind="binds coach" character={props.characterSpec ?? props.character} synced={synced("binds coach")}>
+            <Coach view={props.coach} changes={changes} setChanges={setChanges} />
+          </ReportPanel>
+        </Fold>
+      ) : (
+        <ReportPanel id="coach" title="What the coach found" kind="binds coach" character={props.characterSpec ?? props.character} synced={synced("binds coach")} unreadable={bad("binds coach")}>
+          {null}
         </ReportPanel>
-        <ReportPanel id="no-bar" title="Macros on no action bar" kind="macros check" character={props.characterSpec ?? props.character} synced={synced("macros check")} unreadable={bad("macros check")}>
-          {props.unused ? <Unused view={props.unused} changes={changes} setChanges={setChanges} /> : null}
-        </ReportPanel>
-      </div>
+      )}
 
       {changes.length ? (
         <a className="kb-float no-print" href="#changes" data-testid="changes-float">
@@ -162,6 +184,61 @@ export function Workbench(props: WorkbenchProps) {
 }
 
 type Edit = { changes: Change[]; setChanges: (c: Change[]) => void };
+
+// ─── fix these first ────────────────────────────────────────────────────────
+
+const SHOWN_FIRST = 5;
+
+function AdvicePanel({ advice, warning, changes, setChanges }: { advice: Advice[]; warning: string | null } & Edit) {
+  const item = (a: Advice) => (
+    <li key={a.id} className="coach-item" data-testid="advice-item">
+      <p className="coach-title">
+        <strong>{a.title}</strong>
+      </p>
+      <p className="small">{a.why}</p>
+      {a.fix?.usable ? (
+        <p className="coach-fix small">
+          <span>Fix: {a.fix.words}</span>{" "}
+          <button
+            type="button"
+            className="button button-small"
+            data-testid="advice-fix"
+            disabled={fixAdded(changes, a.fix)}
+            onClick={() => {
+              let next = changes;
+              for (const f of a.fix?.changes ?? []) next = withChange(next, f);
+              setChanges(next);
+            }}
+          >
+            {fixAdded(changes, a.fix) ? "Added" : "Add to my changes"}
+          </button>
+        </p>
+      ) : a.href ? (
+        <p className="small">
+          <a href={a.href}>Look at it</a>
+        </p>
+      ) : null}
+    </li>
+  );
+  const rest = advice.slice(SHOWN_FIRST);
+  return (
+    <section id="advice" className="panel" aria-labelledby="advice-title" data-testid="advice">
+      <h2 id="advice-title">Fix these first</h2>
+      {warning ? <p className="note small">{warning}</p> : null}
+      {advice.length === 0 ? (
+        <p className="muted">Nothing to fix in what was synced.</p>
+      ) : (
+        <ul className="coach-list">{advice.slice(0, SHOWN_FIRST).map(item)}</ul>
+      )}
+      {rest.length ? (
+        <details data-testid="advice-more">
+          <summary>{words(rest.length, "more thing", "more things")}</summary>
+          <ul className="coach-list">{rest.map(item)}</ul>
+        </details>
+      ) : null}
+    </section>
+  );
+}
 
 // ─── the keyboard map ────────────────────────────────────────────────────────
 
@@ -471,6 +548,11 @@ function KeyDetail({
     for (const r of rows.values()) if (r.command && bindableCommand(r.command)) all.add(r.command);
     return [...all].sort();
   }, [rows]);
+  const holds = useMemo(() => {
+    const out = new Map<string, string>();
+    for (const r of rows.values()) if (r.command && r.what) out.set(r.command, r.what);
+    return out;
+  }, [rows]);
   const [target, setTarget] = useState<string>("");
   const change = keyChange(changes, keyName);
   const current = effectiveCommand(row?.command ?? null, changes, keyName);
@@ -539,7 +621,7 @@ function KeyDetail({
               <option value="">a command…</option>
               {commands.map((c) => (
                 <option key={c} value={c}>
-                  {commandWords(c)}
+                  {commandWithContent(c, holds.get(c))}
                 </option>
               ))}
             </select>
@@ -700,9 +782,35 @@ function macroChange(changes: Change[], m: { scope: Scope; id: string }): Change
   );
 }
 
-function Macros({ macros, changes, setChanges }: { macros: MacroView[] } & Edit) {
+const VERDICT: Record<MacroAdvice["level"], string> = {
+  broken: "may not work",
+  better: "could be better",
+  fine: "looks fine",
+  unchecked: "not checked",
+};
+const ORDER: MacroAdvice["level"][] = ["broken", "better", "unchecked", "fine"];
+
+function Macros({
+  macros,
+  verdicts,
+  assistant,
+  ideas,
+  changes,
+  setChanges,
+}: {
+  macros: MacroView[];
+  verdicts: Record<string, MacroAdvice>;
+  assistant: Record<string, string>;
+  ideas: { condition: string; ideas: MacroIdea[] } | null;
+} & Edit) {
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const levelOf = (m: MacroView) => verdicts[`${m.scope}:${m.id}`]?.level ?? "unchecked";
+  const flagged = macros.filter((m) => levelOf(m) === "broken" || levelOf(m) === "better").length;
+  const [all, setAll] = useState(false);
+  const shown = [...macros]
+    .sort((a, b) => ORDER.indexOf(levelOf(a)) - ORDER.indexOf(levelOf(b)))
+    .filter((m) => all || !flagged || levelOf(m) !== "fine" || macroChange(changes, m) !== null);
   const added = changes.filter((c): c is Extract<Change, { op: "macro add" }> => c.op === "macro add");
   const account = macros.filter((m) => m.scope === "account").length;
   return (
@@ -710,9 +818,22 @@ function Macros({ macros, changes, setChanges }: { macros: MacroView[] } & Edit)
       <p>
         <strong>{words(macros.length - account, "character macro")}</strong> · <strong>{words(account, "account macro")}</strong>
       </p>
+      {flagged ? (
+        <div className="seg" role="group" aria-label="Which macros">
+          <button type="button" className="seg-btn" aria-pressed={!all} data-testid="macros-flagged" onClick={() => { setAll(false); }}>
+            Needs a look <span className="seg-n">{flagged}</span>
+          </button>
+          <button type="button" className="seg-btn" aria-pressed={all} data-testid="macros-all" onClick={() => { setAll(true); }}>
+            All <span className="seg-n">{macros.length}</span>
+          </button>
+        </div>
+      ) : null}
       <ul className="macro-list">
-        {macros.map((m) => {
+        {shown.map((m) => {
           const at = `${m.scope}:${m.id}`;
+          const verdict = verdicts[at];
+          const ask = assistant[at];
+          const suggestion = verdict?.suggestion ?? null;
           const change = macroChange(changes, m);
           const isEditing = editing === at;
           const len = isEditing ? bodyLength(draft).characters : m.characters;
@@ -748,14 +869,42 @@ function Macros({ macros, changes, setChanges }: { macros: MacroView[] } & Edit)
               <p className={`small ${len !== null && len > LENGTH_LIMIT ? "warn" : "muted"}`} data-testid="macro-length">
                 {len ?? "?"} of {LENGTH_LIMIT} characters{m.complete ? "" : " · the file ended inside this macro"}
               </p>
-              {m.findings.length ? (
-                <ul className="macro-findings small">
-                  {m.findings.map((f, i) => (
-                    <li key={i}>
-                      <span className="mono">{f.rule}</span>: {f.detail}
-                    </li>
-                  ))}
-                </ul>
+              {verdict && verdict.level !== "unchecked" ? (
+                <p className={`small macro-verdict verdict-${verdict.level}`} data-testid="macro-verdict">
+                  {VERDICT[verdict.level]}
+                </p>
+              ) : null}
+              {verdict?.problems.length ? (
+                <>
+                  <ul className="macro-findings small">
+                    {verdict.problems.map((p, i) => (
+                      <li key={i}>{p.words}</li>
+                    ))}
+                  </ul>
+                  <details className="small muted">
+                    <summary>Why</summary>
+                    <ul>
+                      {verdict.problems.map((p, i) => (
+                        <li key={i}>{p.detail}</li>
+                      ))}
+                    </ul>
+                  </details>
+                </>
+              ) : null}
+              {suggestion && !isEditing ? (
+                <p className="small">
+                  <button
+                    type="button"
+                    className="button button-small"
+                    data-testid="macro-suggestion"
+                    disabled={change !== null}
+                    onClick={() => {
+                      setChanges(withChange(changes, { op: "macro set", scope: m.scope, id: m.id, body: suggestion.body, name: m.name }));
+                    }}
+                  >
+                    Fix it: {suggestion.words}
+                  </button>
+                </p>
               ) : null}
               {change ? (
                 <p className="kb-your-change small" data-testid="macro-change">
@@ -819,6 +968,7 @@ function Macros({ macros, changes, setChanges }: { macros: MacroView[] } & Edit)
                       // A line feed inside one of its lines makes it unsafe: then even the line breaks are refused.
                       <CopyButton text={m.body} allowNewlines={m.safe} testId="macro-copy" />
                     ) : null}
+                    {ask ? <CopyButton text={ask} label="Ask an assistant" allowNewlines testId="macro-ask" /> : null}
                     {m.addressable ? (
                       <button
                         type="button"
@@ -858,6 +1008,44 @@ function Macros({ macros, changes, setChanges }: { macros: MacroView[] } & Edit)
           </li>
         ))}
       </ul>
+      {ideas?.ideas.length ? (
+        <div data-testid="macro-ideas">
+          <h3>Macros you could add</h3>
+          <p className="muted small">
+            Your macros use <code>{ideas.condition}</code>. You cast these often and no macro names them. Add one only for a
+            spell you cast on a target, then drag it to a bar in the game.
+          </p>
+          <ul className="no-bar-list">
+            {ideas.ideas.map((i) => {
+              const held = added.some((c) => c.name === i.name && c.body === i.body);
+              return (
+                <li key={i.name}>
+                  <span>
+                    {i.nameShown} <span className="muted small">({words(i.casts, "cast")})</span>
+                  </span>
+                  <button
+                    type="button"
+                    className="button button-ghost button-small"
+                    data-testid="macro-idea"
+                    disabled={held}
+                    onClick={() => {
+                      setChanges([...changes, { op: "macro add", scope: "character", name: i.name, body: i.body }]);
+                    }}
+                  >
+                    {held ? "Added" : "Add"}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
+      {Object.keys(assistant).length ? (
+        <p className="muted small">
+          “Ask an assistant” copies the macro, what was found and your spell list. Paste it into the assistant you use, then
+          put its answer in with Edit.
+        </p>
+      ) : null}
       <NewMacro changes={changes} setChanges={setChanges} />
     </div>
   );
@@ -927,114 +1115,40 @@ function NewMacro({ changes, setChanges }: Edit) {
   );
 }
 
-function MacroCheck({ view }: { view: MacroCheckView }) {
+/** What the check covered and could not judge; each finding sits on its macro above. */
+function MacroCheck({ view, unused }: { view: MacroCheckView; unused: UnusedView | null }) {
+  const cannot = [...view.cannotJudge];
   return (
-    <div data-testid="macro-check">
-      <p>
-        <strong data-testid="macro-check-count">{words(view.total, "finding")}</strong> in{" "}
+    <details className="small muted" data-testid="macro-check">
+      <summary>
+        Macro check: <span data-testid="macro-check-count">{words(view.total, "finding")}</span> in{" "}
         {words(view.findings.length, "macro")}
-      </p>
+      </summary>
       {view.recordError ? <p className="warn">{view.recordError}</p> : null}
-      {view.recordError ? <LabAddonLink /> : null}
-      <ul className="check-list">
-        {view.findings.map((g) => (
-          <li key={`${g.scope}:${g.id}`}>
-            <p>
-              <span className={`badge badge-${g.scope}`}>{g.scope}</span>{" "}
-              <strong>{g.name.trim() ? g.name : <span className="muted">(no name)</span>}</strong>{" "}
-              <span className="muted small mono">{g.id}</span>
-            </p>
-            <ul className="small">
-              {g.items.map((f, i) => (
-                <li key={i}>
-                  <span className="mono">{f.rule}</span>
-                  {f.line !== null ? <span className="muted"> (line {f.line})</span> : null}: {f.detail}
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ul>
-      {view.cannotJudge.length ? (
+      {view.recordError || unused?.cannotJudge.length ? <LabAddonLink /> : null}
+      {unused && unused.atLeast !== null && !unused.macros.length ? (
+        <p>
+          At least <strong data-testid="no-bar-at-least">{unused.atLeast}</strong> macros are on no action bar, but the
+          check cannot say which.
+        </p>
+      ) : null}
+      {cannot.length ? (
         <>
-          <h3>Could not judge</h3>
-          <ul className="small" data-testid="macro-cannot-judge">
-            {view.cannotJudge.map((c, i) => (
+          <p>Could not judge:</p>
+          <ul data-testid="macro-cannot-judge">
+            {cannot.map((c, i) => (
               <li key={i}>{c}</li>
             ))}
           </ul>
         </>
       ) : null}
-      <details className="small muted">
-        <summary>How the check counts</summary>
-        <p>Length: {view.lengthUnit}.</p>
-        <ul>
-          {view.notes.map((n, i) => (
-            <li key={i}>{n}</li>
-          ))}
-        </ul>
-      </details>
-    </div>
-  );
-}
-
-function Unused({ view, changes, setChanges }: { view: UnusedView } & Edit) {
-  return (
-    <div data-testid="no-bar">
-      {view.macros.length ? (
-        <>
-          <p>
-            <strong data-testid="no-bar-count">{words(view.macros.length, "macro")}</strong> on no action button the
-            lab-addon recorded. One that another macro, a key or an addon runs is still in use: check before you remove it.
-          </p>
-          <ul className="no-bar-list">
-            {view.macros.map((m) => {
-              const change = macroChange(changes, m);
-              return (
-                <li key={`${m.scope}:${m.id}`} data-testid="no-bar-macro">
-                  <span>
-                    {m.scope === "account" ? "Account" : "Character"} macro “{m.nameShown}”
-                  </span>
-                  {m.scope === "account" ? (
-                    <span className="small muted"> An account macro is shared by every character; only this one&apos;s bars were checked.</span>
-                  ) : m.addressable ? (
-                    <button
-                      type="button"
-                      className="button button-ghost button-small"
-                      disabled={change?.op === "macro remove"}
-                      data-testid="no-bar-remove"
-                      onClick={() => {
-                        setChanges(withChange(changes, { op: "macro remove", scope: m.scope, id: m.id, name: m.name }));
-                      }}
-                    >
-                      {change?.op === "macro remove" ? "Removal added" : "Remove"}
-                    </button>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      ) : (
-        <p className="muted">
-          {view.cannotJudge.length ? "" : "Every macro is on an action bar."}
-          {view.atLeast !== null ? (
-            <>
-              At least <strong data-testid="no-bar-at-least">{view.atLeast}</strong> macros are on no action bar, but the check
-              cannot say which.
-            </>
-          ) : null}
-        </p>
-      )}
-      {view.cannotJudge.length ? (
-        <ul className="small muted">
-          {view.cannotJudge.map((c, i) => (
-            <li key={i}>{c}</li>
-          ))}
-        </ul>
-      ) : null}
-      {view.cannotJudge.length ? <LabAddonLink /> : null}
-    </div>
+      <p>Length: {view.lengthUnit}.</p>
+      <ul>
+        {view.notes.map((n, i) => (
+          <li key={i}>{n}</li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

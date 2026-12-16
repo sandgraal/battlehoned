@@ -18,6 +18,7 @@ import { Simc, Timeline, Today } from "@/components/character/Panels";
 import { Spells } from "@/components/character/Spells";
 import { Talents } from "@/components/character/Talents";
 import { Workbench } from "@/components/keybinds/Workbench";
+import { fixFirst, macroAdvice, macroIdeas } from "@/lib/advice";
 import {
   banner,
   paperdoll,
@@ -77,8 +78,15 @@ function keybinds(
 ): ReactElement {
   const rows = keyRows(binds, coach);
   cheatSheet(rows);
+  const macros = macroViews(list, check);
+  const judged = macros.map((macro) => ({ macro, advice: macroAdvice(macro, [], true) }));
+  macroIdeas(macros, [], coach);
   return (
     <Workbench
+      advice={fixFirst(coachView(coach), judged, [])}
+      macroAdvice={Object.fromEntries(judged.map((j) => [`${j.macro.scope}:${j.macro.id}`, j.advice]))}
+      assistant={{}}
+      ideas={null}
       character="Sandgraal-Rizzen"
       characterSpec="1/Sandgraal-Rizzen"
       sources={[{ id: "other", folder: "Other-Rizzen", bindings: [{ key: "Q", action: "JUMP" }] }]}

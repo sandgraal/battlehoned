@@ -573,3 +573,12 @@
   width: 7em;
   text-align: left;
 }
+
+.macro-verdict {
+  font-weight: 700;
+  margin-block: 0.25rem;
+}
+
+.verdict-broken {
+  color: var(--loss);
+}

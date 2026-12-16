@@ -49,10 +49,11 @@ test("the real reports draw every panel", async ({ page }, info) => {
     await expect(page.getByTestId(`synced-${kind}`).first()).toContainText("Synced");
     await expect(page.getByTestId(`not-synced-${kind}`)).toHaveCount(0);
   }
-  // binds list's Q, and the coach's spell on 1 (a default key the file leaves out).
-  await expect(page.getByTestId("key-Q")).toContainText("Action Bar 2 (bottom left) button 1");
+  // binds list's Q, named by what the spellbook record puts on it, and the
+  // spell on 1 (a default key the file leaves out).
+  await expect(page.getByTestId("key-Q")).toContainText("Curse of Exhaustion");
   await expect(page.getByTestId("key-1")).toContainText("Corruption");
-  await expect(page.getByTestId("key-BUTTON3")).toContainText("Action Bar 2 (bottom left) button 2");
+  await expect(page.getByTestId("key-BUTTON3")).toContainText("Drain Life");
   await expect(page.getByTestId("key-NUMPADPLUS")).toHaveClass(/kind-cleared/);
   await page.getByTestId("layer-alt").click();
   await expect(page.getByTestId("key-ALT-I")).toContainText("ITEMTREE_OPEN");
@@ -61,6 +62,7 @@ test("the real reports draw every panel", async ({ page }, info) => {
   await expect(page.getByTestId("coach-warning")).toContainText("may be about another character");
   await expect(page.getByTestId("coach-cannot-judge")).toContainText("bound-never-cast");
   // 29 character macros; the check's 33 findings; at least 26 on no bar.
+  await page.getByTestId("macros-all").click();
   await expect(page.getByTestId("macro")).toHaveCount(29);
   await expect(page.getByTestId("macro-check-count")).toHaveText("33 findings");
   await expect(page.getByTestId("no-bar-at-least")).toHaveText("26");
@@ -101,6 +103,7 @@ test("modifier layers, mouse buttons and each key's action", async ({ page }) =>
 
 test("the coach's findings, each fix added to the changes", async ({ page }, info) => {
   await page.goto(BUILT);
+  await page.getByTestId("coach").locator("summary").first().click();
   await expect(page.getByTestId("coach-count")).toHaveText("7 findings");
   for (const s of ["duplicate-keys", "movement-conflicts", "modifier-overload", "bound-never-cast"]) {
     await expect(page.getByTestId(`coach-${s}`).getByTestId("coach-item")).toHaveCount(1);
@@ -158,6 +161,9 @@ test("bind, unbind and swap build a proposal file to download", async ({ page },
 
 test("macro edits, a new macro and a removal from the no-bar list", async ({ page }, info) => {
   await page.goto(BUILT);
+  // The ones that need a look first; the rest on request.
+  await expect(page.getByTestId("macro")).toHaveCount(5);
+  await page.getByTestId("macros-all").click();
   await expect(page.getByTestId("macro")).toHaveCount(7);
   const fear = page.getByTestId("macro").filter({ hasText: "Fear" }).first();
   await fear.getByTestId("macro-edit").click();
@@ -167,8 +173,7 @@ test("macro edits, a new macro and a removal from the no-bar list", async ({ pag
   await expect(fear.getByTestId("macro-body")).toHaveText("#showtooltip Fear\n/cast Fear");
   await expect(page.getByTestId("macro").filter({ hasText: "Portal" }).getByTestId("macro-length")).toHaveClass(/warn/);
 
-  await expect(page.getByTestId("no-bar-macro")).toHaveCount(3);
-  await page.getByTestId("no-bar-macro").filter({ hasText: "Dance" }).getByTestId("no-bar-remove").click();
+  await page.getByTestId("macro").filter({ hasText: "Dance" }).getByTestId("macro-remove").click();
 
   await page.getByTestId("macro-add-form").locator("summary").click();
   await page.getByTestId("macro-add-name").fill("Bolt");
@@ -189,8 +194,25 @@ test("macro edits, a new macro and a removal from the no-bar list", async ({ pag
   await shot(page, "macros", info.project.name);
 });
 
+test("what to fix first, and each macro's fix and assistant copy", async ({ page }, info) => {
+  await page.goto(BUILT);
+  const first = page.getByTestId("advice-item").first();
+  await expect(first).toContainText("Drain Life has no key");
+  await first.getByTestId("advice-fix").click();
+  await expect(page.getByTestId("change")).toHaveCount(1);
+  const pet = page.getByTestId("macro").filter({ hasText: "Pet attack" });
+  await expect(pet.getByTestId("macro-verdict")).toHaveText("could be better");
+  await expect(pet.getByTestId("macro-ask")).toBeEnabled();
+  await pet.getByTestId("macro-suggestion").click();
+  await expect(pet.getByTestId("macro-body")).toHaveText("#showtooltip\n/petattack");
+  await expect(page.getByTestId("change")).toHaveCount(2);
+  await expectNoHorizontalScroll(page);
+  await shot(page, "advice", info.project.name);
+});
+
 test("an over-long macro is refused before the file is offered", async ({ page }) => {
   await page.goto(BUILT);
+  await page.getByTestId("macros-all").click();
   const dance = page.getByTestId("macro").filter({ hasText: "Dance" }).first();
   await dance.getByTestId("macro-edit").click();
   await dance.getByTestId("macro-textarea").fill("/dance\n" + "x".repeat(260));
