@@ -74,3 +74,19 @@ describe.each([
     expect(parseInt(value("--scrim").slice(7, 9), 16) / 255).toBeGreaterThanOrEqual(0.92);
   });
 });
+
+// The character header over a picture: its own dark tokens, on the lightest
+// stop of its shade over a white pixel.
+describe("the pictured character header", () => {
+  const sheet = readFileSync(new URL("../../src/app/c/character.css", import.meta.url), "utf8");
+  const block = tokens(sheet.slice(sheet.indexOf(".char-hero-pictured {")).split("}")[0] ?? "");
+  const shade = sheet.slice(sheet.indexOf(".char-hero-shade {")).split("}")[0] ?? "";
+  const alphas = [...shade.matchAll(/\/ (0\.\d+)\)/g)].map((m) => Number(m[1]));
+  const least = Math.min(...alphas);
+  const ground = [8, 8, 12].map((c) => c * least + 255 * (1 - least)) as Rgb;
+
+  it.each(["--text", "--muted", "--faint", "--accent", "--win", "--link"])("%s reads", (token) => {
+    expect(alphas).toHaveLength(3);
+    expect(contrast(rgb(block[token] ?? ""), ground)).toBeGreaterThanOrEqual(4.5);
+  });
+});

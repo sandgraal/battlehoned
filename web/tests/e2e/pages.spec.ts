@@ -89,6 +89,21 @@ test("the landing page says what it does and how to connect", async ({ page }) =
   await expect(page.getByTestId("public-recap")).toBeVisible();
 });
 
+test("the landing page's pictures load and are described, with no sideways scroll", async ({ page }, info) => {
+  await page.goto("/");
+  const pictures = page.locator(".landing img");
+  await expect(pictures).toHaveCount(3);
+  for (const picture of await pictures.all()) {
+    await picture.scrollIntoViewIfNeeded();
+    await expect(picture).toHaveAttribute("alt", /\S{3}/);
+    await expect.poll(() => picture.evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  }
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+  const shots = process.env.WEB_SHOTS_DIR;
+  if (shots) await page.screenshot({ path: `${shots}/m28-01-home-${info.project.name}.png`, fullPage: true });
+});
+
 test("a final recap shows the final badge and the player's figures", async ({ page }) => {
   await page.goto(`/r/${finalMatch.match_id}`);
   await expect(page.getByTestId("status-badge")).toHaveAttribute("data-status", "final");
@@ -150,4 +165,18 @@ test("a recap's share link uses the serving host, not a hard-coded one", async (
   await expect(page.getByTestId("share-url")).toHaveValue(`${baseURL ?? ""}/r/${finalMatch.match_id}`);
   const og = page.locator('meta[property="og:url"]');
   await expect(og).toHaveAttribute("content", `${baseURL ?? ""}/r/${finalMatch.match_id}`);
+});
+
+test("the new art is there, chosen by class, battleground and result", async ({ page }) => {
+  await page.goto("/me");
+  await expect(page.getByTestId("match-list").getByTestId("match-scene").first().locator("img").first()).toHaveAttribute(
+    "src",
+    /\/art\/field-(flag|resources)-small\.webp/,
+  );
+  await page.getByTestId("match-list").getByRole("link").first().click();
+  const scene = page.getByTestId("public-recap").getByTestId("match-scene");
+  await expect(scene.locator(".match-scene-field")).toHaveAttribute("src", /\/art\/field-(flag|resources)\.webp/);
+  await expect(scene.locator(".match-scene-field")).toHaveJSProperty("complete", true);
+  await page.goto("/characters");
+  await expect(page.getByRole("img", { name: /throne room/ })).toBeVisible();
 });

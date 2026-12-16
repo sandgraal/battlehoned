@@ -127,9 +127,12 @@ export function ArtManager({
 
   return (
     <section className="panel art-manager" id="art" data-testid="art-manager" aria-labelledby="art-title">
-      <h2 id="art-title" className="panel-title">
-        Your pictures
-      </h2>
+      <details className="art-disclosure">
+        <summary data-testid="art-toggle">
+          <h2 id="art-title" className="panel-title">
+            Your pictures
+          </h2>
+        </summary>
       <p className="muted small" data-testid="art-note">
         Only you see these. The site re-encodes each picture and removes its camera and location data. PNG, JPEG or WebP,
         up to 3 MiB.
@@ -260,6 +263,7 @@ export function ArtManager({
           ))}
         </ul>
       ) : null}
+      </details>
     </section>
   );
 }

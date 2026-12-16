@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 
 import { formatDate } from "@/lib/format";
+import { LabAddonLink } from "@/components/ui/LabAddonLink";
 import { SyncSteps } from "@/components/ui/SyncSteps";
-import { needsTables } from "@/lib/syncwords";
+import { needsAddon, needsTables } from "@/lib/syncwords";
 import { kindSlug, type PageKind } from "@/lib/reports";
 
 /** The command a kind is the `--json` report of: the kind is the command's words. */
@@ -48,6 +49,7 @@ export function NotSynced({
             what it reads.
           </p>
           <SyncSteps scope="reports" character={character} subject="The report" tables={needsTables(kind)} />
+          {needsAddon(kind) ? <LabAddonLink /> : null}
         </>
       )}
     </div>

@@ -232,6 +232,9 @@ test("the character page links to its practice and desired state", async ({ page
   await page.getByRole("link", { name: "Desired state" }).click();
   await expect(page).toHaveURL(/\/c\/sandgraal-rizzen\/state$/);
   await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Characters" }).click();
-  await page.getByRole("navigation", { name: "Characters pages" }).getByRole("link", { name: "Economy" }).click();
-  await expect(page).toHaveURL(/\/economy$/);
+  // Economy is hidden for now: no tab links it.
+  const tabs = page.getByRole("navigation", { name: "Characters pages" });
+  await expect(tabs.getByRole("link", { name: "Matches" })).toBeVisible();
+  await expect(tabs.getByRole("link", { name: "Economy" })).toHaveCount(0);
+  await expect(page.locator('a[href^="/economy"]')).toHaveCount(0);
 });

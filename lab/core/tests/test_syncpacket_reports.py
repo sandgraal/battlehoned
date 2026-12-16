@@ -308,6 +308,22 @@ def test_constructed_nul_is_refused_and_replaced(where: str, player: Player) -> 
     assert "\x00" not in text and "constructed\ufffd" in text
 
 
+def test_addons_list_over_the_cap_loses_only_the_toc_documents_constructed() -> None:
+    """M26-38: the owner's real `addons list` was 2 MiB (every line of every
+    TOC), so the whole report was left out of a sync. The synced copy drops
+    each TOC's `document`; the rest, which the Addons page reads, stays."""
+    body = fixture("addons list")
+    line = body["addons"][0]["tocs"][0]["document"]["lines"][0]
+    for toc in body["addons"][0]["tocs"]:
+        toc["document"]["lines"] = [line] * 3000
+    assert syncpacket.body_bytes(body) > MAX_REPORT_BYTES
+    item = make_report_item("addons list", ME, body, install_root="/nowhere")
+    assert syncpacket.body_bytes(item.body) <= MAX_REPORT_BYTES
+    assert item.body["sources"] == body["sources"] and item.body["sizes"] == body["sizes"]
+    assert [a["name"] for a in item.body["addons"]] == [a["name"] for a in body["addons"]]
+    assert all(t["document"] is None for a in item.body["addons"] for t in a["tocs"])
+
+
 @pytest.mark.parametrize("number", [float("nan"), float("inf"), float("-inf")])
 def test_constructed_number_that_is_not_finite_is_refused(number: float) -> None:
     body = fixture("char pvp")

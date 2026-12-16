@@ -44,10 +44,19 @@ test("the gains are char history's last save against the one before", async ({ p
 });
 
 test("the lab-addon install is the local command until the site can queue it", async ({ page }) => {
-  const card = page.getByTestId("roster-card").first();
-  await card.locator("summary").click();
-  await expect(card.getByTestId("local-command-text")).toHaveText(/uv run wowlab addon install lab$/);
-  await expect(card.getByTestId("apply-on-pc")).toHaveCount(0);
+  const advanced = page.getByTestId("roster-advanced");
+  await expect(advanced.getByTestId("local-command-text")).toBeHidden();
+  await advanced.locator("summary").click();
+  await expect(advanced.getByTestId("local-command-text")).toHaveText(/uv run wowlab addon install lab$/);
+  await expect(advanced.getByTestId("apply-on-pc")).toHaveCount(0);
+  await expect(page.getByTestId("roster-card").first()).not.toContainText("lab-addon");
+});
+
+test("a link to the lab-addon opens the Advanced section", async ({ page }) => {
+  await page.goto("/c/sandgraal-rizzen/model");
+  await page.getByTestId("lab-addon-link").getByRole("link", { name: "How to install it" }).click();
+  await expect(page).toHaveURL(/\/characters#lab-addon$/);
+  await expect(page.getByTestId("roster-advanced").getByTestId("local-command-text")).toBeVisible();
 });
 
 test("a listed character not synced yet leads to the login-code steps", async ({ page }) => {
@@ -62,4 +71,24 @@ test("the card leads to the character, and nothing overflows", async ({ page }) 
   expect(overflow).toBeLessThanOrEqual(1);
   await page.getByTestId("roster-card").first().getByRole("link", { name: "Sandgraal" }).click();
   await expect(page).toHaveURL(/\/c\/sandgraal-rizzen$/);
+});
+
+test("the How to install it link on this same page opens the Advanced section, every time", async ({ page }) => {
+  const advanced = page.getByTestId("roster-advanced");
+  const command = advanced.getByTestId("local-command-text");
+  const link = page.getByTestId("roster-listed").getByRole("link", { name: "How to install it" });
+  // Hydrated: the link moves without loading the page again.
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(() => {
+    (window as { kept?: boolean }).kept = true;
+  });
+  await link.click();
+  await expect(page).toHaveURL(/\/characters#lab-addon$/);
+  await expect(command).toBeVisible();
+  // Closed again with the address unchanged: the link still opens it.
+  await advanced.locator("summary").click();
+  await expect(command).toBeHidden();
+  await link.click();
+  await expect(command).toBeVisible();
+  expect(await page.evaluate(() => (window as { kept?: boolean }).kept)).toBe(true);
 });

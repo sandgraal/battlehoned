@@ -5,11 +5,13 @@ import { useEffect, useMemo, useState } from "react";
 import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
 import { CopyButton } from "@/components/character/CopyButton";
 import { ShellSwitch, useShell } from "@/components/shell/ShellSwitch";
+import { LabAddonLink } from "@/components/ui/LabAddonLink";
 import { ReportPanel } from "@/components/character/ReportPanel";
 import {
   bindableCommand,
   commandWords,
   fullKey,
+  heldLayer,
   KEY_GROUPS,
   KIND_WORDS,
   LAYERS,
@@ -163,6 +165,50 @@ type Edit = { changes: Change[]; setChanges: (c: Change[]) => void };
 
 // ─── the keyboard map ────────────────────────────────────────────────────────
 
+const MODIFIER_KEYS: ReadonlySet<string> = new Set(["Shift", "Control", "Alt", "AltGraph", "Meta"]);
+/** Keys that move to or press a key of the drawing: they leave the held layer up. */
+const USE_KEYS: ReadonlySet<string> = new Set(["Tab", "Enter", " "]);
+const TYPING =
+  'input:not([type="radio"]):not([type="checkbox"]):not([type="button"]), textarea, select, [contenteditable]:not([contenteditable="false"])';
+
+/**
+ * The layer of the modifier the player is holding on their own keyboard, or
+ * null. It only listens: nothing is prevented, so typing and the browser's
+ * shortcuts work as before.
+ */
+function useHeldLayer(): LayerId | null {
+  const [held, setHeld] = useState<LayerId | null>(null);
+  useEffect(() => {
+    const typing = (e: Event) => e.target instanceof Element && e.target.closest(TYPING) !== null;
+    const down = (e: KeyboardEvent) => {
+      if (typing(e)) setHeld(null);
+      else if (MODIFIER_KEYS.has(e.key)) setHeld(heldLayer(e));
+      // Another key with a modifier is a shortcut: back to the chosen layer.
+      else if (!USE_KEYS.has(e.key)) setHeld(null);
+    };
+    const up = (e: KeyboardEvent) => {
+      if (MODIFIER_KEYS.has(e.key)) setHeld(typing(e) ? null : heldLayer(e));
+    };
+    // A release the page never hears (another window, a menu) must not stick.
+    const drop = () => {
+      setHeld(null);
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", drop);
+    window.addEventListener("contextmenu", drop);
+    document.addEventListener("visibilitychange", drop);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", drop);
+      window.removeEventListener("contextmenu", drop);
+      document.removeEventListener("visibilitychange", drop);
+    };
+  }, []);
+  return held;
+}
+
 function KeyMap({
   rows,
   notes,
@@ -170,7 +216,9 @@ function KeyMap({
   changes,
   setChanges,
 }: { rows: Map<string, KeyRow>; notes: string[]; sheetHref: string } & Edit) {
-  const [layer, setLayer] = useState<LayerId>("none");
+  const [chosen, setLayer] = useState<LayerId>("none");
+  const held = useHeldLayer();
+  const layer = held ?? chosen;
   const [selected, setSelected] = useState<string | null>(null);
   const [swapFrom, setSwapFrom] = useState<string | null>(null);
   const [said, setSaid] = useState<string>("");
@@ -230,6 +278,7 @@ function KeyMap({
           </button>
         ))}
       </div>
+      <p className="muted small kb-hold">Hold Shift, Ctrl or Alt on your keyboard to see that layer.</p>
       <Legend />
       {swapFrom !== null ? (
         <p className="kb-swap-say" role="status" data-testid="swap-say">
@@ -567,6 +616,7 @@ function Coach({ view, changes, setChanges }: { view: CoachView } & Edit) {
         </p>
       ) : null}
       {view.recordError ? <p className="warn">{view.recordError}</p> : null}
+      {view.recordError ? <LabAddonLink /> : null}
       {view.sections.map((s) => (
         <section key={s.id} className="coach-section" data-testid={`coach-${s.id}`}>
           <h3>
@@ -885,6 +935,7 @@ function MacroCheck({ view }: { view: MacroCheckView }) {
         {words(view.findings.length, "macro")}
       </p>
       {view.recordError ? <p className="warn">{view.recordError}</p> : null}
+      {view.recordError ? <LabAddonLink /> : null}
       <ul className="check-list">
         {view.findings.map((g) => (
           <li key={`${g.scope}:${g.id}`}>
@@ -982,6 +1033,7 @@ function Unused({ view, changes, setChanges }: { view: UnusedView } & Edit) {
           ))}
         </ul>
       ) : null}
+      {view.cannotJudge.length ? <LabAddonLink /> : null}
     </div>
   );
 }

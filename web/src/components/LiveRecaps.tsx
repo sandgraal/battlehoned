@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useReducer, useState } from "react";
 
 import { ResultTag } from "@/components/ResultTag";
+import { MatchScene } from "@/components/Scenery";
 import { StatusBadge } from "@/components/StatusBadge";
 import { classColor, formatDate, formatDuration, formatNumber } from "@/lib/format";
 import {
@@ -56,21 +57,24 @@ function useLive(setup: LiveSetup, onRows: (rows: unknown[]) => void, setState: 
 function MatchRow({ r }: { r: LiveRecap }) {
   return (
     <li data-testid="recent-recap" data-match={r.match_id} data-status={r.status}>
-      <Link href={`/r/${encodeURIComponent(r.id)}`} className="match-link">
-        <span className="match-main">
-          <ResultTag result={r.result} />
-          <span>{visible(r.map)}</span>
-          <StatusBadge status={r.status} />
-        </span>
-        <span className="match-meta muted">
-          {r.player !== null ? (
-            <>
-              <span className={r.player.class ? classColor(r.player.class) : undefined}>{visible(r.player.name)}</span> ·{" "}
-            </>
-          ) : null}
-          {r.bracket !== null ? `${visible(r.bracket)} · ` : ""}
-          {formatDuration(r.duration_s)} · {formatNumber(r.stats.damage)} dmg ·{" "}
-          {r.stats.killing_blows} KB · {r.stats.deaths} deaths · {formatDate(r.started_at)}
+      <Link href={`/r/${encodeURIComponent(r.id)}`} className="match-link with-scene">
+        <MatchScene map={r.map} result={r.result} small />
+        <span className="match-text">
+          <span className="match-main">
+            <ResultTag result={r.result} />
+            <span>{visible(r.map)}</span>
+            <StatusBadge status={r.status} />
+          </span>
+          <span className="match-meta muted">
+            {r.player !== null ? (
+              <>
+                <span className={r.player.class ? classColor(r.player.class) : undefined}>{visible(r.player.name)}</span> ·{" "}
+              </>
+            ) : null}
+            {r.bracket !== null ? `${visible(r.bracket)} · ` : ""}
+            {formatDuration(r.duration_s)} · {formatNumber(r.stats.damage)} dmg ·{" "}
+            {r.stats.killing_blows} KB · {r.stats.deaths} deaths · {formatDate(r.started_at)}
+          </span>
         </span>
       </Link>
     </li>

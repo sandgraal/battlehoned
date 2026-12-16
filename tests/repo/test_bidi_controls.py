@@ -61,7 +61,7 @@ by lab/core/tests/test_ui_site_icons.py, which also fails on any other file
 in their folder. Their provenance table and NOTICE beside them are scanned.
 
 The web app's binary files (`WEB_BINARIES`, M27-02) are left out the same way,
-by exact path: the owner's two pictures and the site's copies of the eight
+by exact path: the owner's pictures and the site's copies of the eight
 fonts, held to their bytes by web/tests/unit/assets.test.ts, which also fails
 on any other file in their two folders.
 """
@@ -130,11 +130,39 @@ SITE_ICONS = frozenset(
         "wowforeverbuilds.png",
     )
 )
-# The web app's binary files (M27-02): the owner's two pictures and the
+# The web app's binary files (M27-02): the owner's pictures and the
 # same eight fonts as above, each held to its bytes by
 # web/tests/unit/assets.test.ts. Only these exact paths.
 WEB_BINARIES = frozenset(
-    "web/public/art/" + name for name in ("dragon-keep.webp", "warlock-voidwalker.webp")
+    "web/public/art/" + name
+    for name in (
+        "dragon-keep.webp",
+        "rune-gateway.webp",
+        "frozen-fortresses.webp",
+        "cliff-citadel.webp",
+        "throne-room.webp",
+        "rune-hall.webp",
+        "class-warrior.webp",
+        "class-paladin.webp",
+        "class-hunter.webp",
+        "class-rogue.webp",
+        "class-priest.webp",
+        "class-shaman.webp",
+        "class-mage.webp",
+        "class-warlock.webp",
+        "class-druid.webp",
+        "field-flag.webp",
+        "field-flag-small.webp",
+        "field-resources.webp",
+        "field-resources-small.webp",
+        "field-valley.webp",
+        "field-valley-small.webp",
+        "field-unknown.webp",
+        "field-unknown-small.webp",
+        "result-victory.webp",
+        "result-defeat.webp",
+        "result-draw.webp",
+    )
 ) | frozenset("web/public/fonts/" + Path(name).name for name in PINNED_FONTS)
 # The git index mode of a symlink, whose blob is the link's target text.
 SYMLINK = b"120000"
@@ -380,7 +408,7 @@ def test_bidi_check_constructed_controls(tmp_path: Path) -> None:
     assert _scanned(icons + "icons.toml")
     assert _scanned(icons + "NOTICE")
     assert _scanned(icons + "planted.png")
-    assert len(WEB_BINARIES) == 10
+    assert len(WEB_BINARIES) == 34
     assert not _scanned("web/public/art/dragon-keep.webp")
     assert not _scanned("web/public/fonts/inter-latin.woff2")
     assert _scanned("web/public/fonts/OFL-Inter.txt")
