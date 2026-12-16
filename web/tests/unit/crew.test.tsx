@@ -43,7 +43,7 @@ import { NothingSynced } from "@/components/crew/CrewHead";
 const DEMO = { env: {} };
 const ENV = { NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x" };
 const CHAR = "11111111-2222-3333-4444-555555555555";
-const BIDI = "‮";
+const BIDI = "\u202e";
 
 /** Constructed: the n-th player of a made-up book. */
 function raw(n: number, over: Record<string, unknown> = {}): Record<string, unknown> {
