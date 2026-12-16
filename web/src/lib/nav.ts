@@ -68,8 +68,6 @@ export function sections(path: string, state: ShellState): Section[] {
         ...of("/simc", "SimulationCraft"),
         ...of("/looks", "Looks"),
         ...of("/practice", "Practice"),
-        { href: "/lookup", label: "Look up" },
-        { href: "/lookup/items", label: "Items" },
         ...(SHOW_ECONOMY ? [{ href: "/economy", label: "Economy" }] : []),
         { href: "/crew", label: "Crew" },
       ],

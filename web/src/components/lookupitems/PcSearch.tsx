@@ -17,9 +17,9 @@ export const KINDS: readonly (readonly [string, string])[] = [["", "Anything"], 
  * Items, NPCs, quests and objects, searched in the game data your own computer has
  * already cached (a `lookup` read request; nothing is downloaded there).
  */
-export function PcSearch({ flavors = [] }: { flavors?: readonly string[] }) {
+export function PcSearch({ flavors = [], initial = "" }: { flavors?: readonly string[]; initial?: string }) {
   const { progress, ask, retry } = useReadRequest();
-  const [words, setWords] = useState("");
+  const [words, setWords] = useState(initial);
   const [kind, setKind] = useState("");
   const [flavor, setFlavor] = useState("");
   const [problem, setProblem] = useState<string | null>(null);

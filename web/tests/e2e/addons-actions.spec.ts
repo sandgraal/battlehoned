@@ -11,6 +11,7 @@ test.use({ storageState: POSIX_KEPT });
 
 test("an update's Pin comes with its Unpin command", async ({ page }) => {
   await page.goto("/addons");
+  await page.getByTestId("addon-views-updates").click();
   const updates = page.getByTestId("section-updates");
   const pin = updates.getByText(/^Pin .* at its version instead$/).first();
   await expect(pin).toBeVisible();

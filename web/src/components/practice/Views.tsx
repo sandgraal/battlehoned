@@ -1,12 +1,10 @@
 import type { ReactNode } from "react";
 
-import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
-import { CopyButton } from "@/components/character/CopyButton";
-import { ShellCopyLine } from "@/components/shell/ShellCopy";
+import { BackupList } from "@/components/backups/BackupList";
 import { ShellSwitch } from "@/components/shell/ShellSwitch";
 import { SyncSteps } from "@/components/ui/SyncSteps";
 import { formatDate, formatRate } from "@/lib/format";
-import { profilePlan } from "@/lib/plans";
+import type { PlanRecord } from "@/lib/planstate";
 import type { BackupsView, MarketView, StateView, TrendsView } from "@/lib/practice";
 import { whenShown } from "@/lib/practice";
 import { practiceSlug, type PracticeKind } from "@/lib/practice-reports";
@@ -427,7 +425,7 @@ export function DesiredState({ view }: { view: StateView }) {
 
 // ─── backups ─────────────────────────────────────────────────────────────────
 
-export function Backups({ view }: { view: BackupsView }) {
+export function Backups({ view, plans = [] }: { view: BackupsView; plans?: PlanRecord[] }) {
   return (
     <div data-testid="backups">
       {view.snapshots.length ? <ShellSwitch /> : null}
@@ -437,36 +435,7 @@ export function Backups({ view }: { view: BackupsView }) {
           makes.
         </p>
       ) : (
-        <ol className="snap-list">
-          {view.snapshots.map((s, i) => (
-            <li key={s.key} className="snap" data-testid="snapshot">
-              <div className="snap-head">
-                <strong>{s.label || "No label"}</strong>
-                <span className="muted small">{whenShown(s.created)}</span>
-              </div>
-              <p className="small muted snap-meta">
-                <span className="mono">{s.idShown}</span> · {s.flavor} · {s.files}, {s.size}
-                {s.clientRunning ? " · taken while the game ran, so it may hold the save from before" : ""}
-              </p>
-              <div className="snap-cmd">
-                <ShellCopyLine forms={s.restoreForms} codeTestId={`restore-${i}`} copyTestId={`copy-restore-${i}`} />
-              </div>
-              {s.profile && s.profileApply ? (
-                <div className="snap-cmd" data-testid={`profile-${i}`}>
-                  <code className="mono">{s.profileApply}</code>
-                  <CopyButton text={s.profileApply} label="Copy" testId={`copy-profile-${i}`} />
-                  <ApplyOnMyPc plan={profilePlan(s.profile)} testId={`apply-profile-${i}`} />
-                </div>
-              ) : null}
-              <details className="snap-more">
-                <summary>See what it holds first</summary>
-                <div className="snap-cmd">
-                  <ShellCopyLine forms={s.showForms} copyTestId={`copy-show-${i}`} />
-                </div>
-              </details>
-            </li>
-          ))}
-        </ol>
+        <BackupList view={view} plans={plans} />
       )}
       {view.damaged.length ? (
         <section aria-labelledby="damaged-title" data-testid="backups-damaged">
@@ -481,9 +450,9 @@ export function Backups({ view }: { view: BackupsView }) {
         </section>
       ) : null}
       <p className="small muted">
-        Restoring runs on your computer, never from this page: close the game, run the command in a terminal, and
-        read the plan it shows before you say yes. It takes a snapshot first, and <code>wowlab undo</code> takes
-        the restore back.
+        Restore puts a backup back once the companion is running and the game is closed; it takes a snapshot first,
+        and <code>wowlab undo</code> takes the restore back. The command does the same from a terminal, and shows its
+        plan first.
       </p>
     </div>
   );
