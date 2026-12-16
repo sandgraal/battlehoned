@@ -57,6 +57,7 @@ import threading
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 from typing import IO, Annotated, Literal, get_args
 
@@ -790,43 +791,80 @@ def _own_unit_name(lay: layout.Layout, guid: str | None, second_names: bool) -> 
     the GUID itself is only matched, never returned."""
     if not guid:
         return None
-    return _own_unit_names(lay, {guid}, second_names).get(guid)
-
-
-def _own_unit_names(lay: layout.Layout, guids: set[str], second_names: bool) -> dict[str, str]:
-    """`_own_unit_name` for several GUIDs in one pass over the logs."""
-    found: dict[str, str] = {}
     folder = _logs_dir(lay)
-    if folder is None or not guids:
-        return found
+    if folder is None:
+        return None
     try:
         logs = list(reversed(combatlog.find_logs(folder)))[:_UNIT_NAME_LOGS]
     except OSError:
-        return found
+        return None
     for log in logs:
         try:
             for n, entry in enumerate(combatlog.read_log(log)):
                 if n >= _UNIT_NAME_LINES:
                     break
-                if not isinstance(entry, combatlog.Record):
+                if not isinstance(entry, combatlog.Record) or guid not in entry.raw:
                     continue
-                wanted = {g for g in guids - found.keys() if g in entry.raw}
-                if not wanted:
-                    continue
-                fields = entry.fields
-                for i, field in enumerate(fields[:-1]):
-                    named = fields[i + 1]
-                    if not isinstance(field, str) or field not in wanted:
-                        continue
-                    if not isinstance(named, combatlog.Quoted):
-                        continue
-                    if worldpvp.unit_parts(named.text, second_names=second_names).realm:
-                        found.setdefault(field, named.text)
-                if found.keys() >= guids:
-                    return found
+                named = _named_after(entry, {guid}, second_names)
+                if named:
+                    return named[0][1]
         except OSError:
             continue
-    return found
+    return None
+
+
+def _named_after(
+    entry: combatlog.Record, guids: set[str], second_names: bool
+) -> list[tuple[str, str]]:
+    """(GUID, unit name with a realm) for each of `guids` a line names."""
+    out: list[tuple[str, str]] = []
+    for field, named in pairwise(entry.fields):
+        if (
+            isinstance(field, str)
+            and field in guids
+            and isinstance(named, combatlog.Quoted)
+            and worldpvp.unit_parts(named.text, second_names=second_names).realm
+        ):
+            out.append((field, named.text))
+    return out
+
+
+def _last_unit_names(
+    lay: layout.Layout, guids: set[str], second_names: bool
+) -> tuple[dict[str, tuple[tuple[int, int], str]], bool]:
+    """For each GUID the newest logs name: (its latest line's place, its unit
+    name there). A later place compares greater: the log file's age rank
+    (`find_logs` order), then the byte offset. Second value: whether places
+    can be compared, False when a log was cut at the line limit (a later line
+    may be unread)."""
+    found: dict[str, tuple[tuple[int, int], str]] = {}
+    ordered = True
+    folder = _logs_dir(lay)
+    if folder is None or not guids:
+        return found, ordered
+    try:
+        logs = list(reversed(combatlog.find_logs(folder)))[:_UNIT_NAME_LOGS]
+    except OSError:
+        return found, ordered
+    for age, log in enumerate(logs):
+        wanted = guids - found.keys()
+        if not wanted:
+            break
+        try:
+            for n, entry in enumerate(combatlog.read_log(log)):
+                if n >= _UNIT_NAME_LINES:
+                    ordered = False
+                    break
+                if not isinstance(entry, combatlog.Record):
+                    continue
+                here = {g for g in wanted if g in entry.raw}
+                if not here:
+                    continue
+                for guid, name in _named_after(entry, here, second_names):
+                    found[guid] = ((-age, entry.offset), name)
+        except OSError:
+            ordered = False
+    return found, ordered
 
 
 def _identity_name(record: labaddon.CharDB, second_names: bool) -> str | None:
@@ -955,19 +993,22 @@ def _sibling_realm(
 ) -> tuple[str | None, str | None, str | None]:
     """A realm for a character whose record holds none and no log names
     (M26-38), from the other characters under the same realm folder of the
-    same account. Returns (realm, sibling folder, None), or (None, None,
+    same account. Returns (realm, where it came from, None), or (None, None,
     why); all None when no sibling has one.
 
-    That one folder is one realm is assumed, [verify]: the digits folder is
-    probably the realm's numeric id (`docs/GLOSSARY.md`, Second name
-    (Forever)); on Forever the log's value is the ruleset. A sibling whose
-    GUID's server digits differ from `guid`'s is ignored [verify].
+    The owner's statement (2026-12-15, not checked against the client): a
+    Forever player is on one realm type, and changing it changes every
+    character (`docs/GLOSSARY.md`, Ruleset). The log writes that type where
+    retail writes the realm. That one WTF folder is one realm is otherwise
+    assumed, [verify]. A sibling whose GUID's server digits differ from
+    `guid`'s is ignored [verify].
 
     A sibling's realm is its combat log unit name's (for its record's own
-    GUID), else its record's. A record may hold another kind of string than
-    the log (a realm name against Forever's ruleset) and the log's is what a
-    logged character is filed under, so when any sibling has a log value only
-    log values are used. Those used must all agree. Nothing else is guessed
+    GUID), else its record's; a record may hold another kind of string, so
+    when any sibling has a log value only log values are used. When log
+    values differ on a flavor with second names (Forever), the type was
+    changed: the latest log line's is the current one, taken if the lines can
+    be ordered. Every other disagreement takes none. Nothing else is guessed
     from (L6). The region is not taken: it comes from Config.wtf or the crew
     book as for every character."""
     siblings: dict[str, list[layout.SavedVariablesFile]] = {}
@@ -991,28 +1032,37 @@ def _sibling_realm(
         if server is not None and digits is not None and digits != server:
             continue
         held[folder] = (other, _sync_identity_realm(record))
-    named = _own_unit_names(lay, {g for g, _ in held.values() if g}, second_names)
-    logged: dict[str, str] = {}
+    named, ordered = _last_unit_names(lay, {g for g, _ in held.values() if g}, second_names)
+    logged: dict[str, tuple[tuple[int, int], str]] = {}  # folder -> (place, realm)
     recorded: dict[str, str] = {}
     for folder, (other, own) in held.items():
-        unit = named.get(other) if other else None
+        place, unit = named.get(other or "", ((0, 0), ""))
         realm = worldpvp.unit_parts(unit, second_names=second_names).realm if unit else None
         if realm:
-            logged[folder] = realm
+            logged[folder] = (place, realm)
         elif own is not None:
             recorded[folder] = own
-    found = logged or recorded
-    if not found:
+    values = {r for _, r in logged.values()} if logged else set(recorded.values())
+    if not values:
         return None, None, None
-    if len(set(found.values())) > 1:
+    newer = ""
+    if len(values) == 1:
+        first = min(logged or recorded)
+    elif logged and second_names and ordered:
+        first = max(sorted(logged), key=lambda name: logged[name][0])
+        newer = "; the others differ, and this is the latest combat log line's"
+    else:
         return (
             None,
             None,
             f"the records or combat logs of the characters in WTF folder {target.realm_folder} "
             "name different realms, so none was taken",
         )
-    first = min(found)
-    return found[first], first, None
+    if logged:
+        realm, source = logged[first][1], f"{first}'s combat log line"
+    else:
+        realm, source = recorded[first], f"{first}'s record"
+    return realm, source + newer, None
 
 
 # The report kinds a sync runs: a sync makes no request but the site's.
@@ -1319,11 +1369,16 @@ def _sync_items(
                 if not isinstance(retry, str):
                     made = retry
                     if remarks is not None:
+                        why_one = (
+                            "A Forever player is on one realm type for all characters, as "
+                            "wowlab's owner states it (not checked against the game)."
+                            if second
+                            else "wowlab assumes that folder is one realm."
+                        )
                         remarks.append(
                             f"{row.character}: no realm in its record or the combat logs read; "
                             f'using "{sib}", taken from {source} in the same WTF folder '
-                            f"({target.realm_folder}). wowlab assumes that folder is one realm; "
-                            "this is not confirmed."
+                            f"({target.realm_folder}). {why_one}"
                         )
             elif refused is not None:
                 made = f"{made} ({refused})"

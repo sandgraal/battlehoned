@@ -754,12 +754,15 @@ def _sibling_with_realm(
     lua.write_text("".join(lines), encoding="utf-8")
 
 
-def _assert_told(report: dict[str, Any], sibling: str, realm: str = "Roleplay PvP") -> None:
-    said = (
-        f'using "{realm}", taken from {sibling} in the same WTF folder (1). wowlab assumes '
-        "that folder is one realm; this is not confirmed."
-    )
-    assert any(said in n for n in report["notes"])
+def _assert_told(
+    report: dict[str, Any],
+    sibling: str,
+    realm: str = "Roleplay PvP",
+    *,
+    source: str = "record",
+) -> None:
+    said = f'using "{realm}", taken from {sibling}\'s {source}'
+    assert any(said in n and "as wowlab's owner states it" in n for n in report["notes"])
     assert not any(said in n for n in report["skipped"])
 
 
@@ -801,7 +804,7 @@ def test_a_siblings_log_realm_is_preferred_to_a_records_constructed(site: Site, 
     done = run("scopes", "--character", other, "--on", "gear_talents")
     assert done.exit_code == 0, done.output
     report = json.loads(run("--dry-run", "--json").stdout)
-    _assert_told(report, "Sandgraal-Rizzen")
+    _assert_told(report, "Sandgraal-Rizzen", source="combat log line")
 
 
 def test_a_record_with_no_realm_takes_its_siblings_constructed(site: Site, root: Path) -> None:
@@ -817,7 +820,7 @@ def test_a_record_with_no_realm_takes_its_siblings_constructed(site: Site, root:
     assert {i["character"]["realm"] for i in packet["items"]} == {"Roleplay PvP"}
     _assert_told(report, "Sandgraal-Other")
     text = run("--dry-run").stdout
-    assert "wowlab assumes that folder is one realm" in " ".join(text.split())
+    assert "as wowlab's owner states it" in " ".join(text.split())
 
 
 def test_siblings_that_disagree_give_no_realm_constructed(site: Site, root: Path) -> None:
@@ -848,7 +851,37 @@ def test_a_siblings_realm_can_come_from_the_log_constructed(site: Site, root: Pa
     report = json.loads(run("--dry-run", "--json").stdout)
     (packet,) = report["packets"]
     assert {i["character"]["realm"] for i in packet["items"]} == {"Roleplay PvP"}
-    _assert_told(report, "Sandgraal-Rizzen")
+    _assert_told(report, "Sandgraal-Rizzen", source="combat log line")
+
+
+def _add_log_line(root: Path, guid: str, unit: str, *, newer: bool) -> None:
+    """Constructed: a line naming `guid` as `unit` in a log of its own, newer
+    or older than the capture's by modification time."""
+    logs = root / FOREVER / "Logs"
+    stamps = [p.stat().st_mtime for p in logs.glob("WoWCombatLog*.txt")]
+    log = logs / "WoWCombatLog-010127_000000.txt"
+    log.write_bytes(f'1/1/2027 10:00:00.000  SPELL_CAST_SUCCESS,{guid},"{unit}",0x511\r\n'.encode())
+    when = max(stamps) + 60 if newer else min(stamps) - 60
+    os.utime(log, (when, when))
+
+
+@pytest.mark.parametrize(("newer", "realm"), [(True, "Normal"), (False, "Roleplay PvP")])
+def test_siblings_log_values_that_differ_give_the_latest_lines_constructed(
+    site: Site, root: Path, newer: bool, realm: str
+) -> None:
+    """The owner: changing realm type changes every character, so the latest
+    line holds the current one."""
+    other = _second_character(root)
+    third = "Player-9999-00000003"
+    _sibling_with_realm(root, "Sandgraal-Third", None, guid=third)
+    _add_log_line(root, third, "Sandgraal-Third-Normal-US", newer=newer)
+    done = run("scopes", "--character", other, "--on", "gear_talents")
+    assert done.exit_code == 0, done.output
+    report = json.loads(run("--dry-run", "--json").stdout)
+    who = "Sandgraal-Third" if newer else "Sandgraal-Rizzen"
+    _assert_told(report, who, realm, source="combat log line")
+    (packet,) = report["packets"]
+    assert {i["character"]["realm"] for i in packet["items"]} == {realm}
 
 
 def test_the_matches_are_recaps_own_constructed(site: Site) -> None:
