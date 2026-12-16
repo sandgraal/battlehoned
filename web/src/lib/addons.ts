@@ -10,6 +10,7 @@
  * run on the player's own computer.
  */
 
+import { sourceLinks, type SourceLink } from "./addonlinks";
 import { addonsPlan, type Plan } from "./plans";
 import type {
   CheckedAddon,
@@ -447,6 +448,8 @@ export function githubPage(url: unknown): string | null {
 
 export interface UpdateView {
   folders: string[];
+  /** The folders as the report names them: what a plan carries. */
+  raw: string[];
   installed: string;
   state: string;
   words: string;
@@ -488,6 +491,7 @@ export function updateView(check: UpdateCheck, flavor: string): UpdateView {
   }
   return {
     folders,
+    raw: rawFolders,
     installed: texts(check.installed).map(visible).join(", "),
     state,
     words: updateWords(state),
@@ -511,6 +515,8 @@ export function updateView(check: UpdateCheck, flavor: string): UpdateView {
 
 export interface AddonRow {
   name: string;
+  /** Where to read about it or get it, best first. */
+  links: SourceLink[];
   title: string | null;
   path: string;
   version: string | null;
@@ -1211,6 +1217,19 @@ function scanNotes(notes: string[]): { noApi: string | null; flags: string | nul
   return { noApi: notes.length > 3 ? (notes[0] ?? null) : null, flags: flags ?? null, limits: limits ?? null, api: api ?? null };
 }
 
+/** The `## X-…` fields of an addon's TOC files, as `addons list` read them. */
+function tocFields(r: FlavorReports, name: string): [string, string][] {
+  const listed = objects(r.list?.addons).find((a) => a.name === name);
+  return objects(listed?.tocs).flatMap((toc) =>
+    objects(toc.document?.lines).flatMap((entry): [string, string][] => {
+      const line = entry as { kind?: unknown; key?: unknown; value?: unknown };
+      const key = str(line.key);
+      const value = str(line.value);
+      return line.kind === "directive" && key && value ? [[key, value]] : [];
+    }),
+  );
+}
+
 /** `now` stamps the backup names, as the local page stamps them at the click. */
 export function flavorView(r: FlavorReports, now: Date = new Date()): FlavorView {
   const stamp = backupStamp(now);
@@ -1249,6 +1268,7 @@ export function flavorView(r: FlavorReports, now: Date = new Date()): FlavorView
       }
       return {
         name: visible(name),
+        links: sourceLinks(name, tocFields(r, name), update?.repoUrl ?? null),
         title: addonTitle(addon),
         path: visible(String(addon.path)),
         version: addonVersion(addon),

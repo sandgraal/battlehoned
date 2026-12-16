@@ -60,6 +60,28 @@ function useShown() {
   return row;
 }
 
+/** "/" or Ctrl/Cmd+K opens the search, unless the key is being typed somewhere or bound on the keybinds pages. */
+function useSearchKey(path: string, open: (href: string) => void) {
+  useEffect(() => {
+    if (path.includes("/keybinds")) return;
+    function onKey(e: KeyboardEvent) {
+      const slash = e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey;
+      const palette = e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey) && !e.altKey;
+      if (e.defaultPrevented || (!slash && !palette)) return;
+      const on = e.target as HTMLElement | null;
+      if (on && (on.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(on.tagName))) return;
+      e.preventDefault();
+      const box = document.querySelector<HTMLInputElement>('[data-testid="search-input"]');
+      if (box) box.focus();
+      else open("/search");
+    }
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [path, open]);
+}
+
 /**
  * The header's sections, as `wowlab ui` draws its own: one row that scrolls
  * sideways, then the character picker and the account link.
@@ -71,6 +93,9 @@ export function SiteNav() {
   const row = useShown();
   const open = sectionOf(path);
   const current = currentCharacter(path, state);
+  useSearchKey(path, (href) => {
+    router.push(href);
+  });
   return (
     <>
       <nav ref={row} className="sections" aria-label="Site">
@@ -81,6 +106,9 @@ export function SiteNav() {
         ))}
       </nav>
       <div className="header-end">
+        <Link href="/search" className="search-link" aria-current={path === "/search" ? "page" : undefined} data-testid="search-link">
+          Search <kbd aria-hidden="true">/</kbd>
+        </Link>
         {state.characters.length > 0 ? (
           <label className="switcher">
             <span className="unseen">Character</span>

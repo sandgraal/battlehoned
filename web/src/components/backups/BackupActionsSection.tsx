@@ -8,31 +8,42 @@ import {
 } from "./BackupActions";
 import { CommandLineOnly, ProfileList, VerifyStatus } from "./Status";
 
-/** What the Backups page can do (M27-20): every change is a plan or a command, never a write from the site. */
+type Verify = { body: VerifyReport; syncedAt: string | null } | null;
+
+/** The two things done most, at the top: a backup now, and the last change taken back. */
+export function BackupNow({ last }: { last: { id: string; label: string; state: string } | null }) {
+  return (
+    <div className="backup-now">
+      <TakeBackup />
+      <UndoLast last={last} />
+    </div>
+  );
+}
+
+/** The rest of what the Backups page can do (M27-20), folded away: every change is a plan or a command. */
 export function BackupActionsSection({
   snapshots,
-  last,
   verify,
   profiles,
   commandOnly,
 }: {
   snapshots: SnapshotChoice[];
-  last: { id: string; label: string; state: string } | null;
-  verify: { body: VerifyReport; syncedAt: string | null } | null;
+  verify: Verify;
   profiles: ProfileListReport | null;
   commandOnly: { command: string; why: string }[];
 }) {
   return (
     <div data-testid="backup-actions">
-      <TakeBackup />
-      <RestoreForm snapshots={snapshots} />
-      <UndoLast last={last} />
-      <VerifyStatus
-        verify={verify?.body ?? null}
-        syncedAt={verify?.syncedAt ?? null}
-      />
-      <ProfileList list={profiles} />
-      <CommandLineOnly items={commandOnly} />
+      <details className="backup-fold" data-testid="fold-partial">
+        <summary>Restore only some files</summary>
+        <RestoreForm snapshots={snapshots} />
+      </details>
+      <details className="backup-fold" data-testid="fold-health">
+        <summary>Store check, saved profiles and command-line tools</summary>
+        <VerifyStatus verify={verify?.body ?? null} syncedAt={verify?.syncedAt ?? null} />
+        <ProfileList list={profiles} />
+        <CommandLineOnly items={commandOnly} />
+      </details>
     </div>
   );
 }

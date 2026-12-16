@@ -23,6 +23,7 @@ test("shows the verify status, the profiles and the command-line-only commands",
   page,
 }) => {
   await page.goto("/backups");
+  await page.getByTestId("fold-health").locator("> summary").click();
   await expect(page.getByTestId("verify-ok")).toContainText(
     "27 objects, 2 manifests",
   );
@@ -61,6 +62,7 @@ test("restore offers only the paths in the pasted listing", async ({
   page,
 }) => {
   await page.goto("/backups");
+  await page.getByTestId("fold-partial").locator("> summary").click();
   const form = page.getByTestId("restore-form");
   await form.getByTestId("restore-snapshot").selectOption(ID);
   await expect(form.getByTestId("local-command-text").first()).toContainText(
@@ -102,6 +104,7 @@ test("changing the snapshot clears the listing and the picks", async ({
   page,
 }) => {
   await page.goto("/backups");
+  await page.getByTestId("fold-partial").locator("> summary").click();
   const form = page.getByTestId("restore-form");
   await form.getByTestId("restore-snapshot").selectOption(ID);
   await form.getByTestId("restore-some").check();

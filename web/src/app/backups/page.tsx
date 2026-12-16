@@ -10,7 +10,9 @@ import { backupsView, whenShown } from "@/lib/practice";
 import { visible } from "@/lib/safetext";
 import { getPlayerPractice } from "@/lib/practice-reports";
 import { findCommand } from "@/lib/cliform";
-import { BackupActionsSection } from "@/components/backups/BackupActionsSection";
+import { recentPlans } from "@/lib/planstate-server";
+import { PlanStateNote } from "@/components/ui/PlanStateNote";
+import { BackupActionsSection, BackupNow } from "@/components/backups/BackupActionsSection";
 
 import { getBackupExtras } from "./data";
 
@@ -21,7 +23,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Backups" };
 
-/** The local Backups section, read only: every snapshot and the command that restores it. */
+/** Backups: back up, undo and restore from here (a queued plan), or by the command beside each. */
 export default async function BackupsPage() {
   const result = await getPlayerPractice();
   if (result.kind !== "ok") {
@@ -42,6 +44,8 @@ export default async function BackupsPage() {
   const view = mapped?.ok ? mapped.value : null;
 
   const extras = await getBackupExtras();
+  const [setup, plans] = [await planSetup(), await recentPlans()];
+  const newest = view?.snapshots[0] ?? null;
   const lastTx = doctor?.body.store.last_transaction ?? null;
   const last =
     lastTx && lastTx.state === "committed" ? { id: lastTx.id, label: visible(lastTx.label), state: "done" } : null;
@@ -59,21 +63,31 @@ export default async function BackupsPage() {
           {isDemo() ? " In this preview it shows snapshots wowlab took of a test install." : null}
         </p>
         <h1>Backups</h1>
-        <p className="muted">
-          The snapshots wowlab keeps on your computer. This page lists them; restoring one happens on your
-          computer.
+        <p className="backup-status" data-testid="backup-status">
+          {newest ? (
+            <>
+              Last backup <strong>{whenShown(newest.created)}</strong> ({newest.label || "no label"}).{" "}
+              {view?.snapshots.length} kept on your computer.
+            </>
+          ) : (
+            "The backups wowlab keeps on your computer."
+          )}
         </p>
+        <PlanStateNote plan={plans.find((p) => p.kind === "snap_create" || p.kind === "undo")} />
       </header>
+      <PlanSetupProvider setup={setup}>
+        <BackupNow last={last} />
+      </PlanSetupProvider>
       <PracticePanel
         id="snapshots"
-        title="Snapshots"
+        title="Your backups"
         kind="snap list"
         synced={unreadable.has("snap list") ? null : (snap?.synced_at ?? null)}
         unreadable={unreadable.has("snap list")}
       >
         {view ? (
-          <PlanSetupProvider setup={await planSetup()}>
-            <Backups view={view} />
+          <PlanSetupProvider setup={setup}>
+            <Backups view={view} plans={plans} />
           </PlanSetupProvider>
         ) : null}
       </PracticePanel>
@@ -83,10 +97,9 @@ export default async function BackupsPage() {
           <Store store={view.store} />
         </section>
       ) : null}
-      <PlanSetupProvider setup={await planSetup()}>
+      <PlanSetupProvider setup={setup}>
         <BackupActionsSection
           snapshots={(view?.snapshots ?? []).map((x) => ({ id: x.id, label: x.label, when: whenShown(x.created) }))}
-          last={last}
           verify={extras.verify}
           profiles={extras.profiles}
           commandOnly={commandOnly}

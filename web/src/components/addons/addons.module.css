@@ -9,22 +9,6 @@
   max-width: 70ch;
 }
 
-.flavorBlock + .flavorBlock {
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px dashed var(--line);
-}
-
-.flavorHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 10px;
-  margin: 0 0 10px;
-  font-family: var(--sans);
-  font-size: 0.95rem;
-}
-
 .flavor {
   font-family: var(--mono);
   font-size: 0.85rem;
@@ -50,71 +34,12 @@
   font-size: 0.85em;
 }
 
-.jump {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 16px;
-}
-
-.jump a {
-  font-size: 0.85rem;
-  text-decoration: none;
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--text);
-}
-
-.jump a:hover {
-  border-color: var(--gold);
-  color: var(--gold-2);
-}
-
 /* ─── the table ─── */
-
-.scroll {
-  width: 100%;
-}
-
-.table td,
-.table th {
-  vertical-align: top;
-}
-
-.table tbody tr:hover {
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.table .nameCell {
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 0.95rem;
-  color: var(--text);
-  min-width: 9em;
-}
 
 .name {
   display: block;
   font-weight: 600;
   overflow-wrap: anywhere;
-}
-
-.subtitle {
-  display: block;
-  color: var(--muted);
-  font-weight: 400;
-  font-size: 0.8rem;
-}
-
-.right {
-  text-align: right;
-  white-space: nowrap;
-}
-
-.statusCell {
-  min-width: 12em;
 }
 
 .chips {
@@ -211,21 +136,8 @@
   font-size: 0.8rem;
 }
 
-.actionsCell {
-  min-width: 8em;
-}
-
 .below {
   margin: 10px 0 0;
-}
-
-.unseen {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 .toolbar {
@@ -540,68 +452,129 @@
 /* ─── a phone: each row a card ─── */
 
 @media (max-width: 760px) {
-  .table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .table,
-  .table tbody,
-  .table tr,
-  .table td,
-  .table th {
-    display: block;
-    width: 100%;
-  }
-
-  .table tr {
-    border: 1px solid var(--line);
-    border-radius: 9px;
-    margin: 0 0 10px;
-    padding: 6px 10px;
-    background: var(--tint);
-  }
-
-  .table td,
-  .table th {
-    border-bottom: 0;
-    padding: 5px 0;
-  }
-
-  .table td {
-    display: grid;
-    grid-template-columns: 7.5em 1fr;
-    gap: 8px;
-  }
-
-  .table td::before {
-    content: attr(data-label);
-    color: var(--muted);
-    font: 600 0.72rem var(--sans);
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    padding-top: 2px;
-  }
-
-  .table .right {
-    text-align: left;
-  }
-
-  .table td.actionsCell {
-    grid-template-columns: 1fr;
-    gap: 2px;
-  }
-
-  .table .nameCell {
-    border-bottom: 1px solid var(--line) !important;
-    padding-bottom: 8px !important;
-    margin-bottom: 4px;
-  }
 
   .fold[open] {
     min-width: 0;
+  }
+}
+
+/* ─── the list and one addon's detail (M28-08) ─── */
+
+.listBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-row);
+  background: var(--tint);
+}
+
+.row[hidden] {
+  display: none;
+}
+
+.row[data-selected="true"] {
+  border-color: var(--gold);
+}
+
+.pick {
+  flex: 1 1 12rem;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.detailPane {
+  position: sticky;
+  top: calc(var(--header-h) + 10px);
+  max-height: calc(100vh - var(--header-h) - 20px);
+  overflow: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  overflow-wrap: anywhere;
+}
+
+.detailName {
+  margin: 0;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.updateBox {
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-gold);
+  border-radius: var(--radius-row);
+}
+
+.problems {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.back {
+  display: none;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 760px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .detailPane {
+    position: static;
+    max-height: none;
+  }
+
+  .split[data-open="false"] .detailPane,
+  .split[data-open="true"] .listPane {
+    display: none;
+  }
+
+  .back {
+    display: inline-block;
   }
 }

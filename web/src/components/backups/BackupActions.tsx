@@ -79,7 +79,7 @@ export function TakeBackup() {
           kind="snap_create"
           body={plan.body}
           words={words}
-          label="Take a backup"
+          label="Back up now"
           setup={setup}
         />
       )}

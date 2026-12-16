@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { POSIX_KEPT } from "./shell";
 
@@ -29,40 +29,57 @@ test("renders under the CSP with noindex, the demo banner, and no horizontal scr
   expect(errors).toEqual([]);
 });
 
-test("has one table per game folder, with the local page's columns", async ({ page }) => {
+/** Opens one addon's detail in the game folder shown, on a phone too. */
+async function pick(page: Page, name: string, part?: "problems" | "errors" | "commands") {
+  await page.locator(`[data-testid="addon-row"][data-addon="${name}"]:visible`).getByRole("button", { name }).first().click();
+  const detail = page.locator(`[data-testid="addon-detail"][data-addon="${name}"]:visible`);
+  if (part) await detail.getByTestId(`detail-tabs-${part}`).click();
+  return detail;
+}
+
+const beta = (page: Page) => page.getByTestId("folder-tabs-_classic_beta_").click();
+const view = (page: Page, key: string) => page.getByTestId(`addon-views-${key}`).click();
+
+test("lists one game folder's addons at a time, and one addon's detail", async ({ page }) => {
   const blocks = page.getByTestId("addons-table-block");
   await expect(blocks).toHaveCount(2);
-  await expect(blocks.nth(0)).toHaveAttribute("data-flavor", "_forever_");
-  await expect(blocks.nth(1)).toHaveAttribute("data-flavor", "_classic_beta_");
+  await expect(blocks.nth(0)).toBeVisible();
+  await expect(blocks.nth(1)).toBeHidden();
   await expect(blocks.nth(0).getByTestId("addon-row")).toHaveCount(4);
   await expect(blocks.nth(1).getByTestId("addon-row")).toHaveCount(3);
-  const headers = blocks.nth(0).locator("thead th");
-  await expect(headers).toHaveText(["Name", "Version", "Source", "Status", "Size", "Last changed", "Actions"]);
 
-  const auctionator = page.locator('[data-addon="Auctionator"]');
-  await expect(auctionator.locator('[data-label="Version"]')).toHaveText("346");
-  await expect(auctionator.locator('[data-label="Size"]')).toHaveText("2.5 KB");
-  await expect(auctionator.locator('[data-label="Last changed"]')).toHaveText(/\d{4}$/);
-  await expect(auctionator.locator('[data-chip="ok"]')).toHaveText("OK");
+  await expect(page.locator('[data-testid="addon-row"][data-addon="Auctionator"] [data-chip="ok"]')).toHaveText("OK");
+  const auctionator = await pick(page, "Auctionator");
+  await expect(auctionator.getByTestId("detail-overview")).toContainText("346");
+  await expect(auctionator.getByTestId("detail-overview")).toContainText("2.5 KB");
 });
 
-test("shows status chips, the scan's findings and an available update", async ({ page }) => {
-  const beta = page.locator('[data-testid="addons-table-block"][data-flavor="_classic_beta_"]');
-  const brawlers = beta.locator('[data-addon="DBM-Brawlers"]');
-  await expect(brawlers.locator("[data-chip]")).toHaveText([
-    "Missing dependency",
-    "Made for another version",
-    "1 kind of flag",
-  ]);
-  await brawlers.getByText("What the scan flagged").click();
+test("links each addon to where it comes from, GitHub first", async ({ page }) => {
+  await beta(page);
+  const questie = await pick(page, "Questie");
+  const links = questie.getByTestId("source-links").getByRole("link");
+  await expect(links.first()).toHaveAttribute("data-site", "github");
+  await expect(links.first()).toHaveAttribute("href", "https://github.com/Questie/Questie");
+});
+
+test("finds addons, and shows what is wrong with one", async ({ page }) => {
+  await beta(page);
+  await page.locator('[data-testid="addon-find"]:visible').fill("brawl");
+  const rows = page.locator('[data-testid="addon-row"]:visible');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.locator("[data-chip]")).toHaveText(["Missing dependency", "Made for another version", "1 kind of flag"]);
+  const brawlers = await pick(page, "DBM-Brawlers", "problems");
   await expect(brawlers.getByTestId("scan-detail")).toContainText("TOC names a missing file: DBM-Brawlers.toc:");
-  await expect(beta.locator('[data-addon="Questie"] [data-chip="update"]')).toHaveText("Update available");
-  await expect(page.getByTestId("scan-said").first()).toContainText("Scanned: 4 addons, 4 with flags.");
+});
+
+test("filters to the addons with an update", async ({ page }) => {
+  await beta(page);
+  await page.locator('[data-testid="addon-filter-updates"]:visible').click();
+  await expect(page.locator('[data-testid="addon-row"]:visible [data-chip="update"]').first()).toHaveText("Update available");
 });
 
 test("gives each change as the exact local command, with a Copy button", async ({ page, context, browserName }) => {
-  const questie = page.locator('[data-flavor="_forever_"] [data-addon="Questie"]');
-  await questie.getByText("Commands", { exact: true }).click();
+  const questie = await pick(page, "Questie", "commands");
   const commands = questie.getByTestId("local-command");
   await expect(commands.first()).toBeVisible();
   const texts = await commands.locator("code").allTextContents();
@@ -83,25 +100,31 @@ test("gives each change as the exact local command, with a Copy button", async (
       "uv run wowlab addons update --flavor=_forever_ -- Questie",
     );
   }
-  // The folder's own commands: update all, backup and restore.
-  await page.getByText("Commands for every addon in _forever_").click();
-  await expect(page.getByTestId("addons-table-block").first().getByTestId("local-command").first()).toContainText(
+});
+
+test("keeps the folder's own commands: update all, backup and restore", async ({ page }) => {
+  const summary = page.getByText("Commands for every addon in _forever_");
+  await summary.click();
+  await expect(page.locator("details", { has: summary }).getByTestId("local-command").first()).toContainText(
     "uv run wowlab addons update --all --flavor=_forever_",
   );
 });
 
 test("lists the issues with what each means and how to fix it", async ({ page }) => {
+  await view(page, "issues");
   const issues = page.getByTestId("section-issues");
-  await expect(issues.getByTestId("issues-summary")).toHaveText([
+  await expect(issues.getByTestId("issues-summary").first()).toHaveText(
     "3 of 4 addons are current for this game version; 1 could not be checked.",
-    "1 of 3 addons are current for this game version.",
-  ]);
+  );
+  await beta(page);
+  await expect(issues.getByTestId("issues-summary").nth(1)).toHaveText("1 of 3 addons are current for this game version.");
   const late = issues.getByTestId("issue-late").first();
   await expect(late.getByRole("heading")).toContainText("Made for another game version");
   await expect(late).toContainText("What it means");
   await expect(late.getByTestId("local-command")).toContainText(
     "uv run wowlab cvar set --flavor=_classic_beta_ -- checkAddonVersion 0",
   );
+  await page.getByTestId("folder-tabs-_forever_").click();
   const orphans = issues.getByTestId("issue-orphans").first();
   await expect(orphans).toContainText("GodMacro.lua");
   await expect(orphans.getByTestId("local-command").last()).toContainText(
@@ -112,9 +135,12 @@ test("lists the issues with what each means and how to fix it", async ({ page })
 });
 
 test("shows update availability from GitHub releases, linked", async ({ page }) => {
+  await view(page, "updates");
+  await beta(page);
   const updates = page.getByTestId("section-updates");
   const available = updates.locator('[data-testid="update-item"][data-state="differs"]');
   await expect(available).toHaveCount(2);
+  await page.getByTestId("folder-tabs-_forever_").click();
   const link = available.first().getByRole("link", { name: "v12.16.0+v1.1.7" });
   await expect(link).toHaveAttribute(
     "href",
@@ -125,26 +151,32 @@ test("shows update availability from GitHub releases, linked", async ({ page }) 
 });
 
 test("shows the errors and resource use panel and the crashes", async ({ page }) => {
+  await view(page, "runtime");
   const runtime = page.getByTestId("section-runtime");
   await expect(runtime.getByRole("heading", { name: "Errors and resource use" })).toBeVisible();
   await expect(runtime.getByTestId("error-group").first()).toContainText("WeakAuras");
   await expect(runtime.getByTestId("error-group").first()).toContainText("WeakAuras.lua:123");
   await expect(runtime.getByTestId("usage-row")).toHaveText([/Details/, /WeakAuras/, /WowLab/]);
+  await beta(page);
   await expect(runtime).toContainText("No character's saved data holds addon errors yet");
+  await page.getByTestId("folder-tabs-_forever_").click();
+  await view(page, "crashes");
   const crashes = page.getByTestId("section-crashes");
   await expect(crashes.getByTestId("crash-item")).toHaveCount(2);
   await expect(crashes.getByTestId("crash-item").first()).toContainText("SIGTERM [HANG]: Terminated, process 43169");
+  await beta(page);
   await expect(crashes).toContainText("No Errors folder.");
 });
 
 test("never offers a control that writes from the site", async ({ page }) => {
   // Every button on the page copies a command; no form posts anything.
   await expect(page.locator("form")).toHaveCount(0);
-  const buttons = await page.locator("main button").allTextContents();
-  for (const b of buttons) expect(b).toBe("Copy");
+  // The other buttons only switch what is shown.
+  for (const id of ["update-now", "update-these", "update-all"]) await expect(page.getByTestId(id)).toHaveCount(0);
   // Apply on my PC queues a plan only for a signed-in player (M26-16).
   await expect(page.getByTestId("apply-on-pc")).toHaveCount(0);
   await expect(page.getByTestId("local-only")).toContainText("This site never writes to your game folder.");
+  await page.getByTestId("local-only").locator("summary").click();
   await expect(page.getByTestId("local-only")).toContainText("Pick the shell you paste into");
 });
 
@@ -155,8 +187,8 @@ test("with no clipboard, Copy selects the command alone, never the prompt", asyn
       value: { writeText: () => Promise.reject(new Error("no clipboard")) },
     });
   });
-  const questie = page.locator('[data-flavor="_forever_"] [data-addon="Questie"]');
-  await questie.getByText("Commands", { exact: true }).click();
+  await page.getByTestId("local-only").locator("summary").click();
+  const questie = await pick(page, "Questie", "commands");
   const second = questie.getByTestId("local-command").nth(1);
   for (const [shell, want] of [
     ["posix", "uv run wowlab addons update --flavor=_forever_ -- Questie"],
@@ -173,8 +205,8 @@ test("with no clipboard, Copy selects the command alone, never the prompt", asyn
 });
 
 test("the shell switch gives every command in its PowerShell form", async ({ page, context, browserName }) => {
-  const questie = page.locator('[data-flavor="_forever_"] [data-addon="Questie"]');
-  await questie.getByText("Commands", { exact: true }).click();
+  await page.getByTestId("local-only").locator("summary").click();
+  const questie = await pick(page, "Questie", "commands");
   const commands = questie.getByTestId("local-command");
   await page.getByTestId("shell-powershell").first().check();
   await expect(commands.first()).toHaveAttribute("data-shell", "powershell");
