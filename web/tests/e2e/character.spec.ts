@@ -141,6 +141,9 @@ test("spells filter by key and no key", async ({ page }) => {
   await stubIcons(page);
   await page.goto(FULL);
   await page.getByTestId("more-spells").locator("summary").first().click();
+  await expect(page.getByTestId("spell-advice")).toContainText("Spells with no key");
+  await expect(page.getByTestId("killed-by")).toContainText("of 15 deaths");
+  await page.getByTestId("spellbook").locator("summary").click();
   const spells = page.getByTestId("spells").getByTestId("spell");
   await expect(spells).toHaveCount(64);
   await page.getByTestId("spells-filter-no-key").click();

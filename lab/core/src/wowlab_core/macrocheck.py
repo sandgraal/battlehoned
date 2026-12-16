@@ -66,6 +66,15 @@ The rules:
   lines are not slash commands and are not read by this rule. The game-mode
   filter of the client's slash-command code is not applied **[verify]**
   (M22-18).
+- `lower-rank`: a spell named with a rank in parentheses, `Name(Rank 1)`,
+  while the spellbook record holds a higher number after the same word for
+  the same whole name. Judged only with a complete spellbook record.
+
+Two things are worked out for a reader that does not parse macros (the site,
+M28-07), neither applied by `macros fix`: `suggestions`, a macro's whole new
+text with each lower rank raised and a `fixable` directive moved to the top;
+and `mouseover`, the `@mouseover` condition most `/cast` macros share, when at
+least `MOUSEOVER_SHARED` do.
 
 A record section whose own probes say values were dropped (a call raised, a
 value was secret or untestable, a needed function was missing) or that holds
@@ -91,6 +100,7 @@ __all__ = [
     "GET_RECORD",
     "LENGTH_LIMIT",
     "LENGTH_UNIT",
+    "MOUSEOVER_SHARED",
     "NO_RECORD",
     "RULES",
     "CannotJudge",
@@ -99,8 +109,10 @@ __all__ = [
     "Finding",
     "MacroRef",
     "MacroScope",
+    "Mouseover",
     "Rule",
     "SourceMacro",
+    "Suggestion",
     "body_text",
     "check",
     "first_line_directives",
@@ -122,6 +134,7 @@ Rule = Literal[
     "unbalanced-brackets",
     "showtooltip-not-first",
     "unknown-command",
+    "lower-rank",
 ]
 RULES: tuple[Rule, ...] = (
     "length",
@@ -132,7 +145,9 @@ RULES: tuple[Rule, ...] = (
     "unbalanced-brackets",
     "showtooltip-not-first",
     "unknown-command",
+    "lower-rank",
 )
+MOUSEOVER_SHARED = 3
 MacroScope = Literal["account", "character"]
 
 # Commands whose text is free (chat, emotes, scripts): their brackets mean
@@ -196,6 +211,8 @@ _RESET = re.compile(r"reset=\S*\s*", re.IGNORECASE)
 # `Rang 3`), or empty.
 _SUFFIX = re.compile(r"(.*)\(([^()]*)\)\s*", re.DOTALL)
 _NOT_A_NAME = re.compile(r"\d+(?:\s+\d+)?|item:\S*", re.IGNORECASE)
+# A numbered rank, or a numbered subtext: the word, then the number.
+_NUMBERED = re.compile(r"\s*(\D*?)(\s*)(\d{1,3})\s*")
 
 GET_RECORD = (
     "install the lab-addon with the client closed (wowlab addon install lab), log in on "
@@ -273,6 +290,23 @@ class CannotJudge(_Model):
     reason: str
 
 
+class Suggestion(_Model):
+    """A whole new text for one macro, made from `current`. A reader offers it
+    only while the macro's text is still `current`."""
+
+    macro: MacroRef
+    current: str
+    body: str
+    changes: list[str]  # what it mends, in words
+
+
+class Mouseover(_Model):
+    """The `@mouseover` condition the most macros' `/cast` lines open with."""
+
+    condition: str
+    macros: int
+
+
 class CheckResult(_Model):
     macros: list[CheckedMacro]
     findings: list[Finding]
@@ -282,6 +316,8 @@ class CheckResult(_Model):
     on_no_bar_at_least: int | None
     # Macros whose name is empty or spaces only: left out of duplicate-name.
     blank_names: int
+    suggestions: list[Suggestion] = []
+    mouseover: Mouseover | None = None
 
 
 def body_text(macro: Macro) -> str:
@@ -318,22 +354,35 @@ def spell_names(line: str) -> list[str]:
     """The spell names a body line names, as written (conditions, `!` and
     `reset=` taken off); empty for a line that names none or whose
     brackets do not pair up (that is its own rule)."""
-    parsed = _command(line)
-    if parsed is None or parsed[0] not in _SPELL_COMMANDS:
+    return [line[start:end] for start, end in _name_spans(line)]
+
+
+def _name_spans(line: str) -> list[tuple[int, int]]:
+    """Where in `line` each of its `spell_names` is."""
+    match = _COMMAND.fullmatch(line)
+    if match is None:
         return []
-    command, rest = parsed
-    if not _balanced(rest):
+    command, rest = match.group(1).casefold(), match.group(2)
+    if command not in _SPELL_COMMANDS or not _balanced(rest):
         return []
-    names: list[str] = []
+    spans: list[tuple[int, int]] = []
+    at = match.start(2)
     for clause in rest.split(";"):
         text = _after(_CONDITIONS, clause)
-        listed = command in _LIST_COMMANDS
-        parts = _after(_RESET, text.lstrip()).split(",") if listed else [text]
+        start = at + len(clause) - len(text)
+        parts = [text]
+        if command in _LIST_COMMANDS:
+            listed = _after(_RESET, text.lstrip())
+            start += len(text) - len(listed)
+            parts = listed.split(",")
         for part in parts:
             name = part.strip().lstrip("!").strip()
             if name and _NOT_A_NAME.fullmatch(name) is None:
-                names.append(name)
-    return names
+                first = start + part.find(name)
+                spans.append((first, first + len(name)))
+            start += len(part) + 1
+        at += len(clause) + 1
+    return spans
 
 
 def _balanced(text: str) -> bool:
@@ -437,6 +486,121 @@ def _actionbars(record: labaddon.CharDB | None, no_record: str) -> labaddon.Acti
 
 
 # ─── the rules ───────────────────────────────────────────────────────────────
+
+
+def _highest_ranks(book: labaddon.Spellbook) -> dict[tuple[str, str], tuple[int, str]]:
+    """The highest learned rank by (name, the subtext's word), with that subtext."""
+    future = (book.item_types or {}).get("FutureSpell")
+    top: dict[tuple[str, str], tuple[int, str]] = {}
+    for item in book.list_:
+        if item.spell_name is None or (future is not None and item.type == future):
+            continue
+        match = _NUMBERED.fullmatch(item.subtext or "")
+        if match is None or not match.group(1):
+            continue
+        key = (item.spell_name.casefold(), match.group(1).casefold())
+        rank = int(match.group(3))
+        if rank > top.get(key, (0, ""))[0]:
+            top[key] = (rank, (item.subtext or "").strip())
+    return top
+
+
+def _raise_ranks(
+    line: str, top: dict[tuple[str, str], tuple[int, str]]
+) -> tuple[str, list[tuple[str, int, int]]]:
+    """`line` with each lower rank it names raised to the highest, and each
+    one raised as (name, rank named, highest rank)."""
+    raised: list[tuple[str, int, int]] = []
+    for start, end in reversed(_name_spans(line)):
+        suffix = _SUFFIX.fullmatch(line[start:end])
+        if suffix is None:
+            continue
+        named = _NUMBERED.fullmatch(suffix.group(2))
+        if named is None:
+            continue
+        base = suffix.group(1).strip()
+        best = top.get((base.casefold(), named.group(1).casefold()))
+        rank = int(named.group(3))
+        if best is None or rank >= best[0]:
+            continue
+        open_ = start + suffix.start(2)
+        line = line[:open_] + best[1] + line[open_ + len(suffix.group(2)) :]
+        raised.insert(0, (base, rank, best[0]))
+    return line, raised
+
+
+def _check_ranks(
+    macros: Sequence[SourceMacro], book: labaddon.Spellbook, findings: list[Finding]
+) -> None:
+    top = _highest_ranks(book)
+    for m in macros:
+        for k, text in enumerate(m.macro.body_lines):
+            for name, rank, best in _raise_ranks(text, top)[1]:
+                findings.append(
+                    Finding(
+                        rule="lower-rank",
+                        macro=_ref(m),
+                        name=m.macro.name,
+                        line=_body_line(m, k),
+                        detail=(
+                            f"body line {k + 1}: {name!r} rank {rank} is named, and the "
+                            f"spellbook record holds rank {best}; keep it if the lower rank "
+                            "is on purpose"
+                        ),
+                    )
+                )
+
+
+def _suggestions(
+    macros: Sequence[SourceMacro], findings: Sequence[Finding], book: labaddon.Spellbook | str
+) -> list[Suggestion]:
+    top = {} if isinstance(book, str) else _highest_ranks(book)
+    movable = {
+        (f.macro.scope, f.macro.line)
+        for f in findings
+        if f.rule == "showtooltip-not-first" and f.fixable
+    }
+    out: list[Suggestion] = []
+    for m in macros:
+        if not m.macro.complete:
+            continue
+        lines: list[str] = []
+        changes: list[str] = []
+        for text in m.macro.body_lines:
+            line, raised = _raise_ranks(text, top)
+            lines.append(line)
+            if raised and not changes:
+                changes.append("use the highest rank you know")
+        if (m.scope, m.macro.header_index + 1) in movable:
+            (k,) = first_line_directives(m.macro)
+            lines.insert(0, lines.pop(k))
+            changes.append("move #showtooltip to the first line")
+        body = "\n".join(lines)
+        if changes and len(body) <= LENGTH_LIMIT:
+            out.append(
+                Suggestion(macro=_ref(m), current=body_text(m.macro), body=body, changes=changes)
+            )
+    return out
+
+
+def _mouseover(macros: Sequence[SourceMacro]) -> Mouseover | None:
+    shared: dict[str, int] = {}
+    for m in macros:
+        for text in m.macro.body_lines:
+            parsed = _command(text)
+            if parsed is None or parsed[0] != "/cast" or not _balanced(parsed[1]):
+                continue
+            conditions = _CONDITIONS.match(parsed[1])
+            condition = conditions.group().strip() if conditions else ""
+            if "@mouseover" in condition.casefold():
+                shared[condition] = shared.get(condition, 0) + 1
+                break
+    if not shared:
+        return None
+    condition = max(shared, key=shared.__getitem__)
+    if shared[condition] < MOUSEOVER_SHARED:
+        return None
+    return Mouseover(condition=condition, macros=shared[condition])
 
 
 def _rank_words(name: str, book: labaddon.Spellbook) -> str:
@@ -908,6 +1072,7 @@ def check(
         unjudged.append(CannotJudge(rule="spell-not-in-spellbook", reason=book))
     else:
         _check_spells(macros, book, findings, unjudged)
+        _check_ranks(macros, book, findings)
     bars = _actionbars(record, no_record)
     at_least: int | None = None
     if isinstance(bars, str):
@@ -943,4 +1108,6 @@ def check(
         cannot_judge=unjudged,
         on_no_bar_at_least=at_least,
         blank_names=sum(1 for m in macros if not m.macro.name.strip()),
+        suggestions=_suggestions(macros, findings, book),
+        mouseover=_mouseover(macros),
     )

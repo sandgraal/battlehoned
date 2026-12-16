@@ -58,12 +58,12 @@ export const REPORT_SCHEMA_VERSIONS = {
   "char history": "8535dc02dd58005d",
   "char twink": "2fb32831dd97464f",
   "char binds": "0c05ca14600d74fb",
-  "char macros": "2f3dfdacad738b9d",
+  "char macros": "3c14fae819887763",
   "talents char": "2f2ad3e802be2a8a",
   "binds list": "a38fc490fc1274cc",
   "binds coach": "92cd0e4dbad43651",
   "macros list": "387d48df94bc7e47",
-  "macros check": "658fae47d46a0112",
+  "macros check": "2471290e7addce1c",
   "addons list": "ba9f5072f0c851a2",
   "addons check": "11521adc3e7d2854",
   "addons scan": "114989166da77fec",
@@ -1890,7 +1890,7 @@ export interface FileLine {
  * first macro of a duplicate pair.
  */
 export interface Finding {
-  rule: "length" | "spell-not-in-spellbook" | "not-on-action-bar" | "duplicate-name" | "duplicate-body" | "unbalanced-brackets" | "showtooltip-not-first" | "unknown-command";
+  rule: "length" | "spell-not-in-spellbook" | "not-on-action-bar" | "duplicate-name" | "duplicate-body" | "unbalanced-brackets" | "showtooltip-not-first" | "unknown-command" | "lower-rank";
   macro: MacroRef;
   name: string;
   line: number;
@@ -2630,6 +2630,8 @@ export interface MacrosCheckReport {
   on_no_bar_at_least: number | null;
   blank_names: number;
   notes: string[];
+  suggestions: Suggestion[];
+  mouseover: Mouseover | null;
 }
 
 export interface MacrosFile {
@@ -2877,6 +2879,12 @@ export interface ModifierOverload {
 }
 
 export type Mounts = unknown;
+
+/** The `@mouseover` condition the most macros' `/cast` lines open with. */
+export interface Mouseover {
+  condition: string;
+  macros: number;
+}
 
 /**
  * M25-44: an action button on a modifier with a key that moves the
@@ -3753,6 +3761,17 @@ export interface SubtreeScan {
   bytes: number;
 }
 
+/**
+ * A whole new text for one macro, made from `current`. A reader offers it
+ * only while the macro's text is still `current`.
+ */
+export interface Suggestion {
+  macro: MacroRef;
+  current: string;
+  body: string;
+  changes: string[];
+}
+
 /** `wowlab sv list --json`. */
 export interface SvListReport {
   flavor_folder: string;
@@ -4285,7 +4304,7 @@ export type wowlab_core__labaddon__GearAverage = unknown;
  * to one line of one macro.
  */
 export interface wowlab_core__macrocheck__CannotJudge {
-  rule: "length" | "spell-not-in-spellbook" | "not-on-action-bar" | "duplicate-name" | "duplicate-body" | "unbalanced-brackets" | "showtooltip-not-first" | "unknown-command";
+  rule: "length" | "spell-not-in-spellbook" | "not-on-action-bar" | "duplicate-name" | "duplicate-body" | "unbalanced-brackets" | "showtooltip-not-first" | "unknown-command" | "lower-rank";
   macro: MacroRef | null;
   name: string | null;
   line: number | null;
