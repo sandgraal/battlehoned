@@ -6,12 +6,17 @@ import { SignedOut } from "@/components/character/SignedOut";
 import { SubPage } from "@/components/character/SubPage";
 import { Talents } from "@/components/character/Talents";
 import { PlanSetupProvider } from "@/components/PlanSetup";
+import { PurposeGuide, type PurposeFacts } from "@/components/talents/PurposeGuide";
 import { TalentPlanner } from "@/components/talents/TalentPlanner";
 import { EmptyReport } from "@/components/ui/EmptyReport";
-import { attempt, banner, talentsView } from "@/lib/character";
+import { attempt, banner, talentsView, type TalentsView } from "@/lib/character";
+import { dataSource } from "@/lib/data";
+import { className } from "@/lib/format";
 import { characterSpec } from "@/lib/keybinds";
 import { planSetup } from "@/lib/player";
 import { getCharacterReports } from "@/lib/reportstore";
+import { visible } from "@/lib/safetext";
+import { classMatchups } from "@/lib/season";
 import { isTalentsList, readTree, recordedPicks, savedPlans } from "@/lib/talentplan";
 
 import "../../character.css";
@@ -22,6 +27,36 @@ export const metadata: Metadata = { title: "Talents" };
 
 interface Props {
   params: Promise<{ id: string }>;
+}
+
+/** This character's battleground figures, class counts only; null with none to read. */
+async function pvpFacts(id: string): Promise<PurposeFacts["pvp"]> {
+  try {
+    const got = await dataSource().getHistory(id);
+    if (got.kind !== "ok") return null;
+    const counted = got.history.matches.filter((m) => m.status === "final");
+    if (!counted.length) return null;
+    return {
+      matches: counted.length,
+      wins: counted.filter((m) => m.result === "win").length,
+      deaths: counted.reduce((n, m) => n + m.stats.deaths, 0),
+      faced: classMatchups(counted)
+        .slice(0, 3)
+        .map((c) => ({ name: className(c.class), matches: c.matches })),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function purposeFacts(id: string, view: TalentsView | null, plans: string[]): Promise<PurposeFacts> {
+  return {
+    spent: view?.spent ?? null,
+    pool: view?.pool ?? null,
+    trees: view?.trees.map((t) => ({ label: t.label, spent: t.spent })) ?? [],
+    plans,
+    pvp: await pvpFacts(id),
+  };
 }
 
 /** The character's class tree, the saved plans over it, and a plan to save (M27-17). */
@@ -45,8 +80,15 @@ export default async function TalentsPage({ params }: Props) {
   const who = b?.ok ? b.value : null;
   const saved = character.report ? attempt(() => talentsView(character.report, who ? gear : null)) : null;
 
+  const facts = await purposeFacts(
+    id,
+    saved?.ok ? saved.value : null,
+    savedPlans(list.report).map((p) => visible(p.name)),
+  );
+
   return (
     <SubPage id={id} title="Talents" name={who?.name} classToken={who?.classToken} testId="talents-page">
+      <PurposeGuide facts={facts} simcHref={`/c/${id}/simc`} />
       {saved?.ok ? (
         <ReportPanel
           id="talents"
