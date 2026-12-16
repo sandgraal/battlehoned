@@ -61,7 +61,10 @@ test("the character page draws every panel from its synced report", async ({ pag
   await expect(page.getByTestId("demo-banner")).toBeVisible();
 
   // Every panel says when its report was synced; none says it is missing.
-  for (const kind of ["char-gear", "char-twink", "talents-char", "char-spells", "char-simc", "char-history"]) {
+  await page.getByTestId("more-today").locator("summary").first().click();
+  await page.getByTestId("more-spells").locator("summary").first().click();
+  await page.getByTestId("plan-twink").click();
+  for (const kind of ["char-gear", "char-twink", "char-spells"]) {
     await expect(page.getByTestId(`panel-${kind}`).first()).toBeVisible();
     await expect(page.getByTestId(`synced-${kind}`).first()).toContainText("Synced");
     await expect(page.getByTestId(`not-synced-${kind}`)).toHaveCount(0);
@@ -82,15 +85,16 @@ test("the character page draws every panel from its synced report", async ({ pag
   expect(asked.length).toBeGreaterThan(0);
   expect(asked.every((u) => u.startsWith("https://wow.zamimg.com/images/wow/icons/large/"))).toBe(true);
 
-  // Twink gaps, talents, Today, the timeline and the links.
+  // Twink gaps in place: a slot shows its suggestions; Today is behind its summary.
   await expect(page.getByTestId("twink")).toContainText("7 slots");
   await page.getByTestId("gap-17").click();
-  await expect(page).toHaveURL(/#twink-slot-17$/);
-  await expect(page.getByTestId("talent-tree")).toHaveCount(3);
-  await expect(page.getByTestId("loadout")).toHaveText("CIdBa0K/6fjlwoPQnhZ43PxtUAAAAAAgZmLwcBMzFcB");
+  await expect(page.getByTestId("slot-suggestions")).toContainText("Off Hand: suggestions");
+  await expect(page.getByTestId("pick-17")).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByTestId("slot-suggestions")).toHaveCount(0);
+  await expect(page.getByTestId("pick-17")).toBeFocused();
   await expect(page.getByTestId("note")).toContainText("Level 30 now");
   await expect(page.getByTestId("bags")).toContainText("Bags nearly full: 1 of 20 slots free in general bags");
-  await expect(page.getByTestId("timeline-entry")).toHaveCount(2);
   await expect(page.getByTestId("char-links").getByRole("link", { name: /Armory/ })).toHaveAttribute(
     "href",
     /^https:\/\/worldofwarcraft\.blizzard\.com\//,
@@ -100,9 +104,43 @@ test("the character page draws every panel from its synced report", async ({ pag
   await expectNoHorizontalScroll(page);
 });
 
+test("talents, the timeline and SimulationCraft have pages of their own", async ({ page }) => {
+  await stubIcons(page);
+  const problems = watch(page);
+  await page.goto(FULL);
+  await page.getByTestId("talents-link").click();
+  await expect(page).toHaveURL(/\/talents$/);
+  await expect(page.getByTestId("synced-talents-char")).toContainText("Synced");
+  await expect(page.getByTestId("loadout")).toHaveText("CIdBa0K/6fjlwoPQnhZ43PxtUAAAAAAgZmLwcBMzFcB");
+  await expectNoHorizontalScroll(page);
+  await page.goto(FULL);
+  await page.getByTestId("timeline-link").click();
+  await expect(page.getByTestId("synced-char-history")).toContainText("Synced");
+  await expect(page.getByTestId("timeline-entry")).toHaveCount(2);
+  await expectNoHorizontalScroll(page);
+  await page.goto(FULL);
+  await page.getByTestId("simc-link").click();
+  await expect(page.getByTestId("synced-char-simc")).toContainText("Synced");
+  await expect(page.getByTestId("simc-text")).toContainText('warlock="Sandgraal"');
+  await expectNoHorizontalScroll(page);
+  expect(problems).toEqual([]);
+});
+
+test("another bracket is a command for the player's computer, and the plan can be left", async ({ page }) => {
+  await stubIcons(page);
+  await page.goto(`${FULL}#twink`);
+  await expect(page.getByTestId("bracket-choice")).toBeVisible();
+  await page.getByTestId("bracket-choice").getByLabel("29").check();
+  await expect(page.getByTestId("bracket-command")).toContainText(/wowlab char twink --bracket '?29'?/);
+  await page.getByTestId("plan-twink").click();
+  await expect(page.getByTestId("bracket-choice")).toBeHidden();
+  await expect(page.locator(".gap-chip:visible")).toHaveCount(0);
+});
+
 test("spells filter by key and no key", async ({ page }) => {
   await stubIcons(page);
   await page.goto(FULL);
+  await page.getByTestId("more-spells").locator("summary").first().click();
   const spells = page.getByTestId("spells").getByTestId("spell");
   await expect(spells).toHaveCount(64);
   await page.getByTestId("spells-filter-no-key").click();
@@ -118,7 +156,7 @@ test("spells filter by key and no key", async ({ page }) => {
 test("the SimulationCraft text copies", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await stubIcons(page);
-  await page.goto(FULL);
+  await page.goto(`${FULL}/simc`);
   await expect(page.getByTestId("simc-text")).toContainText('warlock="Sandgraal"');
   await page.getByTestId("simc-copy").click();
   await expect(page.getByTestId("simc-copy")).toHaveText("Copied");
@@ -131,12 +169,22 @@ test("panels whose report is not synced say so", async ({ page }) => {
   await page.goto(FIRST_SYNC);
   await expect(page.getByTestId("char-name")).toHaveText("Sandgraal Rizzen");
   await expect(page.getByTestId("synced-char-gear").first()).toContainText("Synced");
-  for (const kind of ["char-twink", "talents-char", "char-spells", "char-simc", "char-history"]) {
+  for (const kind of ["char-twink", "char-spells"]) {
     await expect(page.getByTestId(`not-synced-${kind}`)).toContainText("Not synced yet");
     await expect(page.getByTestId(`not-synced-${kind}`)).toContainText("the reports scope");
     await expect(page.getByTestId(`not-synced-${kind}`)).toContainText("asks for a yes");
     await expect(page.getByTestId(`synced-${kind}`)).toHaveCount(0);
   }
+  for (const [path, kind] of [["simc", "char-simc"], ["timeline", "char-history"]] as const) {
+    await page.goto(`${FIRST_SYNC}/${path}`);
+    await expect(page.getByTestId(`not-synced-${kind}`)).toContainText("Not synced yet");
+    await expect(page.getByTestId(`not-synced-${kind}`)).toContainText("the reports scope");
+    await expect(page.getByTestId(`not-synced-${kind}`)).toContainText("asks for a yes");
+    await expect(page.getByTestId(`synced-${kind}`)).toHaveCount(0);
+  }
+  await page.goto(`${FIRST_SYNC}/talents`);
+  await expect(page.getByTestId("empty-report").first()).toContainText("Not synced yet");
+  await page.goto(FIRST_SYNC);
   // Without the twink report the paperdoll claims no gap.
   await expect(page.locator(".gap-chip")).toHaveCount(0);
   await expectNoHorizontalScroll(page);
@@ -185,12 +233,17 @@ test("M26-11's report rows draw, every panel synced", async ({ page }) => {
   const res = await page.goto(M2611);
   expect(res?.status()).toBe(200);
   await expect(page.getByTestId("char-banner")).toContainText("Level 13");
-  for (const kind of ["char-gear", "char-twink", "talents-char", "char-spells", "char-simc", "char-history"]) {
+  for (const kind of ["char-gear", "char-twink", "char-spells"]) {
     await expect(page.getByTestId(`synced-${kind}`).first()).toContainText("Synced");
   }
-  await expect(page.getByTestId("simc-left-out")).toContainText("Left out: name: the record holds none");
   await expect(page.getByTestId("twink")).toContainText("19");
   await expect(page.getByTestId("bags")).toContainText("Syndicator");
+  await page.goto(`${M2611}/simc`);
+  await expect(page.getByTestId("simc-left-out")).toContainText("Left out: name: the record holds none");
+  for (const [path, kind] of [["talents", "talents-char"], ["timeline", "char-history"]] as const) {
+    await page.goto(`${M2611}/${path}`);
+    await expect(page.getByTestId(`synced-${kind}`)).toContainText("Synced");
+  }
   expect(problems).toEqual([]);
 });
 
@@ -201,14 +254,18 @@ test("control and format characters are shown as codes, and never copied", async
   await expect(page.getByTestId("slot-1")).toContainText(`Hat ${code}`);
   await expect(page.getByTestId("note")).toContainText(`Note ${code}`);
   await expect(page.getByTestId("char-links")).toContainText(`Armory ${code}`);
-  await expect(page.getByTestId("simc-text")).toContainText("# a⟨U+202E⟩b⟨U+0007⟩⟨U+000D⟩");
-  await expect(page.getByTestId("loadout")).toHaveText("CIdBa0K⟨U+202E⟩/6fj");
+
   // Nothing on the page applies the override: no raw U+202E in its text.
   const text = await page.locator("main").innerText();
   expect(text).not.toMatch(/[\u202e\u0007]/);
   // Copy is refused, and says why.
+  await page.goto(`${HOSTILE}/simc`);
+  await expect(page.getByTestId("simc-text")).toContainText("# a⟨U+202E⟩b⟨U+0007⟩⟨U+000D⟩");
+  expect(await page.locator("main").innerText()).not.toMatch(/[\u202e\u0007]/);
   await expect(page.getByTestId("simc-copy")).toBeDisabled();
   await expect(page.getByTestId("simc-copy-refused")).toContainText("U+202E");
+  await page.goto(`${HOSTILE}/talents`);
+  await expect(page.getByTestId("loadout")).toHaveText("CIdBa0K⟨U+202E⟩/6fj");
   await expect(page.getByTestId("loadout-copy")).toBeDisabled();
   await expect(page.getByTestId("loadout-copy-refused")).toContainText("U+202E");
 });
@@ -219,6 +276,7 @@ test("a damaged report says it could not be read, and the page still renders", a
   const res = await page.goto(DAMAGED);
   expect(res?.status()).toBe(200);
   await expect(page.getByTestId("not-synced-char-gear").first()).toContainText("This report could not be read");
+  await page.goto(`${DAMAGED}/simc`);
   await expect(page.getByTestId("synced-char-simc")).toContainText("Synced");
   const codex = await page.goto(`${DAMAGED}/codex`);
   expect(codex?.status()).toBe(200);
@@ -235,6 +293,7 @@ test("a same-item upgrade shows in the Timeline and the codex; a gear report wit
   expect(res?.status()).toBe(200);
   await expect(page.getByTestId("char-name")).toHaveText("Sandgraal Rizzen");
   await expect(page.getByTestId("synced-char-gear").first()).toContainText("Synced");
+  await page.goto("/c/constructed-edge-cases/timeline");
   await expect(page.getByTestId("timeline-entry").first()).toContainText(
     "Feet: Spidersilk Boots, item level 25 → 30",
   );

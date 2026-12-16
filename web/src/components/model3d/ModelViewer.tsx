@@ -19,7 +19,7 @@ type State =
  * character. Everything happens in this browser: the files are not uploaded,
  * stored or sent.
  */
-export function ModelViewer() {
+export function ModelViewer({ art = null }: { art?: string | null }) {
   const [found, setFound] = useState<Model[]>([]);
   const [chosen, setChosen] = useState<Model | null>(null);
   const [state, setState] = useState<State>({ kind: "empty" });
@@ -73,42 +73,6 @@ export function ModelViewer() {
 
   return (
     <div className={styles.viewer}>
-      <div className={styles.picks}>
-        <label className={styles.pick}>
-          <span>Pick the folder</span>
-          {/* React has no typed prop for a folder pick. */}
-          <input type="file" data-testid="pick-folder" onChange={pick} {...{ webkitdirectory: "" }} />
-        </label>
-        <label className={styles.pick}>
-          <span>Or pick the files (.glb, .png, .json)</span>
-          <input type="file" data-testid="pick-files" multiple accept=".glb,.png,.json" onChange={pick} />
-        </label>
-      </div>
-      <p className="muted small">Your files stay in this browser. Nothing is uploaded, stored or sent.</p>
-
-      {found.length > 1 && chosen ? (
-        <label className={styles.which}>
-          Character{" "}
-          <select
-            data-testid="model-choice"
-            value={chosen.key}
-            onChange={(event) => {
-              const next = found.find((m) => m.key === event.target.value) ?? null;
-              // The effect only runs for another model, so "loading" would never end.
-              if (next === chosen) return;
-              setState({ kind: "loading" });
-              setChosen(next);
-            }}
-          >
-            {found.map((m) => (
-              <option key={m.key} value={m.key}>
-                {visible(m.key.replace(/^\//, "").replace(/\.glb$/i, "").split("/").slice(-2).join("/"))}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-
       {state.kind === "loading" ? (
         <p role="status" className="muted">
           Drawing…
@@ -148,6 +112,50 @@ export function ModelViewer() {
           ))}
         </div>
       ) : null}
+      {found.length > 1 && chosen ? (
+        <label className={styles.which}>
+          Character{" "}
+          <select
+            data-testid="model-choice"
+            value={chosen.key}
+            onChange={(event) => {
+              const next = found.find((m) => m.key === event.target.value) ?? null;
+              // The effect only runs for another model, so "loading" would never end.
+              if (next === chosen) return;
+              setState({ kind: "loading" });
+              setChosen(next);
+            }}
+          >
+            {found.map((m) => (
+              <option key={m.key} value={m.key}>
+                {visible(m.key.replace(/^\//, "").replace(/\.glb$/i, "").split("/").slice(-2).join("/"))}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+
+      {state.kind === "empty" || state.kind === "failed" ? (
+        <div className={styles.placeholder} data-testid="model-placeholder">
+          {art ? (
+            // eslint-disable-next-line @next/next/no-img-element -- the site's own class picture
+            <img src={art} alt="" />
+          ) : null}
+          <p>Your character in 3D</p>
+        </div>
+      ) : null}
+      <div className={styles.picks}>
+        <label className={`button ${styles.pick}`}>
+          <span>Choose your model folder</span>
+          {/* React has no typed prop for a folder pick. */}
+          <input type="file" className={styles.hidden} data-testid="pick-folder" onChange={pick} {...{ webkitdirectory: "" }} />
+        </label>
+        <label className={styles.files}>
+          <span>or pick the files (.glb, .png, .json)</span>
+          <input type="file" className={styles.hidden} data-testid="pick-files" multiple accept=".glb,.png,.json" onChange={pick} />
+        </label>
+      </div>
+      <p className="muted small">Your files stay in this browser. Nothing is uploaded, stored or sent.</p>
     </div>
   );
 }

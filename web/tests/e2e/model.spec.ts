@@ -8,7 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
 // writes it (one .glb with its PNG inside, the same PNG beside it, a facts
 // .json). No game data.
 
-const MODEL_PAGE = "/c/sandgraal-rizzen/model";
+const MODEL_PAGE = "/c/sandgraal-rizzen";
 
 /** A 4×4 PNG, red on the left and green on the right. */
 function png(): Buffer {
@@ -127,6 +127,11 @@ async function open(page: Page): Promise<string[]> {
   });
   await page.goto(MODEL_PAGE);
   await page.waitForLoadState("networkidle");
+  // The gear's icons load as they scroll near: let them, so what is counted below is the viewer's.
+  await page.evaluate(() => {
+    for (const img of document.images) img.loading = "eager";
+  });
+  await page.waitForLoadState("networkidle");
   const sent: string[] = [];
   page.context().on("request", (request) => {
     if (!/^(blob|data):/.test(request.url())) sent.push(`${request.method()} ${request.url()}`);
@@ -145,7 +150,7 @@ test("a picked folder is drawn, turns and zooms, and nothing is requested", asyn
   writeFileSync(`${folder}/Tester.json`, FACTS);
 
   const sent = await open(page);
-  await expect(page.getByTestId("local-command-text")).toContainText("wowlab char model");
+  await expect(page.getByTestId("model-panel").getByTestId("local-command-text")).toContainText("wowlab char model");
   await page.getByTestId("pick-folder").setInputFiles(folder);
 
   await expect(stage(page)).toHaveAttribute("data-state", "shown");
@@ -226,9 +231,11 @@ test("a picture that cannot be read is said, and the model is still drawn", asyn
   expect(sent).toEqual([]);
 });
 
-test("the character page leads to the viewer", async ({ page }) => {
-  await page.goto("/c/sandgraal-rizzen");
-  await page.getByTestId("model-link").click();
+test("the viewer is in the middle of the gear, and its old address leads there", async ({ page }) => {
+  await page.goto(`${MODEL_PAGE}/model`);
   await expect(page).toHaveURL(new RegExp(`${MODEL_PAGE}$`));
-  await expect(page.getByRole("heading", { level: 1, name: "3D model" })).toBeVisible();
+  await expect(page.getByTestId("paperdoll").getByTestId("model-placeholder")).toBeVisible();
+  // The one button is reachable by keyboard.
+  await page.getByTestId("pick-folder").focus();
+  await expect(page.getByTestId("pick-folder")).toBeFocused();
 });

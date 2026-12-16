@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ReportPanel } from "@/components/character/ReportPanel";
 import { SignedOut } from "@/components/character/SignedOut";
+import { SubPage } from "@/components/character/SubPage";
+import { Talents } from "@/components/character/Talents";
 import { PlanSetupProvider } from "@/components/PlanSetup";
 import { TalentPlanner } from "@/components/talents/TalentPlanner";
 import { EmptyReport } from "@/components/ui/EmptyReport";
-import { SyncedAt } from "@/components/ui/SyncedAt";
-import { attempt } from "@/lib/character";
+import { attempt, banner, talentsView } from "@/lib/character";
+import { characterSpec } from "@/lib/keybinds";
 import { planSetup } from "@/lib/player";
 import { getCharacterReports } from "@/lib/reportstore";
 import { isTalentsList, readTree, recordedPicks, savedPlans } from "@/lib/talentplan";
@@ -25,7 +27,7 @@ interface Props {
 /** The character's class tree, the saved plans over it, and a plan to save (M27-17). */
 export default async function TalentsPage({ params }: Props) {
   const { id } = await params;
-  const result = await getCharacterReports(id, ["talents char", "talents list"], {
+  const result = await getCharacterReports(id, ["talents char", "talents list", "char gear"], {
     checks: { "talents list": isTalentsList },
   });
   if (result.kind === "not-found") notFound();
@@ -38,17 +40,24 @@ export default async function TalentsPage({ params }: Props) {
     : null;
   const tree = mapped?.ok ? mapped.value.tree : null;
   const unreadable = character.unreadable || (mapped !== null && !mapped.ok);
+  const gear = result.reports["char gear"].report;
+  const b = gear ? attempt(() => banner(gear)) : null;
+  const who = b?.ok ? b.value : null;
+  const saved = character.report ? attempt(() => talentsView(character.report, who ? gear : null)) : null;
 
   return (
-    <div data-testid="talents-page">
-      <div className="page-head">
-        <h1>Talents</h1>
-        <p>
-          <Link href={`/c/${id}`}>Back to the character</Link>
-        </p>
-        <SyncedAt at={character.synced_at} />
-      </div>
-
+    <SubPage id={id} title="Talents" name={who?.name} classToken={who?.classToken} testId="talents-page">
+      {saved?.ok ? (
+        <ReportPanel
+          id="talents"
+          title="As saved in the game"
+          kind="talents char"
+          character={characterSpec(gear, character.report) ?? who?.folder ?? null}
+          synced={character.synced_at}
+        >
+          <Talents view={saved.value} trees={tree ? "folded" : "open"} />
+        </ReportPanel>
+      ) : null}
       {tree && mapped?.ok ? (
         <PlanSetupProvider setup={await planSetup()}>
           <TalentPlanner tree={tree} recorded={mapped.value.recorded} plans={savedPlans(list.report)} />
@@ -72,6 +81,6 @@ export default async function TalentsPage({ params }: Props) {
           />
         </>
       )}
-    </div>
+    </SubPage>
   );
 }

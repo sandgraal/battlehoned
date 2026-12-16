@@ -97,7 +97,7 @@ describe("readFacts", () => {
 });
 
 describe("the viewer sends and keeps nothing", () => {
-  const sources = ["../../src/components/model3d", "../../src/app/c/[id]/model"].flatMap((folder) => {
+  const sources = ["../../src/components/model3d"].flatMap((folder) => {
     const dir = fileURLToPath(new URL(`${folder}/`, import.meta.url));
     return readdirSync(dir)
       .filter((name) => /\.tsx?$/.test(name))

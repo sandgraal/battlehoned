@@ -64,7 +64,7 @@ describe("saved looks", () => {
     expect(html).toContain("constructed-look");
     expect(html).toContain("Human (1)");
     expect(html).toContain("Warrior (1)");
-    expect(html).toContain('href="/c/x/model"');
+    expect(html).toContain('href="/c/x#model"');
     expect(html).not.toContain("<img");
   });
 

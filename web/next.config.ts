@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // lib/reportstore reads this folder in demo mode, so it ships with the server.
   outputFileTracingIncludes: { "/**": ["./fixtures/reports/*.json"] },
+  // The 3D viewer is in the centre of the character page (M28-03).
+  redirects() {
+    return Promise.resolve([{ source: "/c/:id/model", destination: "/c/:id", permanent: false }]);
+  },
   headers() {
     const dev = process.env.NODE_ENV === "development";
     return Promise.resolve([
