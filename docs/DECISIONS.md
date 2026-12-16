@@ -1281,3 +1281,21 @@ The owner's answers on 2026-12-15: the tray must work on macOS and Windows toget
 - On acceptance: ADR-0050 decision 9 gets a dated amendment (the launcher is `uv tool install` and an optional tray, not PyInstaller), the M26-30 ticket text "(a `wowlab companion` command, a PyInstaller-free launcher, or a new ADR)" is aligned, ADR-0030 gains an "Amended by" line and its list gains "`pystray` and `Pillow`, optional, under ADR-0053"; `AGENTS.md` "Conventions" and `.claude/rules/lab.md` name them as they name ADR-0034 and ADR-0035; `docs/LAB_PLAN.md` §6 lists the optional extra; the M26-30 tray and login tickets are filed (by the conductor, from this ADR).
 - The licence fit of `pystray` (LGPL-3.0) with this Apache-2.0 repository stays **[verify]**: the ticket that adds the extra checks it before the dependency lands, and reports to the owner if it does not fit.
 - The tray and login entry are built under tickets the conductor files from this ADR; the headless companion works as merged.
+
+---
+
+## ADR-0054 — Update and Restore pressed on the site are applied by the companion without a second confirmation
+
+**Status:** Proposed (2026-12-15)
+
+**Context:** ADR-0050's amendment of 2026-12-14 (decision 9) says a plan queued on the site never applies without a confirmation on the player's machine. The owner, reviewing the site on 2026-12-15, wants working buttons for addon updates and backup restores, and answered: "when you click Update or Restore on the site the companion should just do it (backing up first)". This removes the one check that does not depend on the site: whoever can act as the player on the site (a stolen session, a fault or compromise of the site) could change files on their computer.
+
+**Decision:** For two plan kinds only, updating an installed addon and restoring a backup, `wowlab companion` applies a pending plan without asking, through `guard` as before: the client closed, allowlisted paths, a snapshot first, journaled, atomic, undoable. Proposed safeguards, for the owner to accept or change with this ADR:
+1. **Off by default.** Each computer turns it on once, in a terminal (`wowlab companion auto on`), and can turn it off. Without that, the plan waits for `wowlab sync apply` as today.
+2. **Fixed actions only.** The plan names an installed addon or a snapshot this computer already holds. It never carries file contents, a path or a download address from the site: an update comes from the source the local tool already knows for that addon.
+3. **Visible.** Every applied plan is printed by the companion, reported back to the site, and listed with its snapshot for undo.
+4. **Every other plan kind** (binds, macros, addon settings, profiles, proposals, the crew book) still asks, as today.
+
+**Supersedes:** in part, ADR-0050's amendment of 2026-12-14 on decision 9, for these two kinds.
+
+**Consequences:** The buttons work from the site while the companion runs and the game is closed; a running game leaves the plan pending. An account takeover on the site can, on a computer that opted in, update an addon from its known source or roll files back to an earlier snapshot, which a further snapshot lets the player undo. It cannot write content of the attacker's choosing. Site sign-in and plan queueing now need security review as a write path.
