@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { ResultTag } from "@/components/ResultTag";
+import { MatchScene } from "@/components/Scenery";
 import { StatusBadge } from "@/components/StatusBadge";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { LocalCommand } from "@/components/ui/LocalCommand";
@@ -80,6 +81,9 @@ function SyncedMatch({ match }: { match: LiveRecap | null }) {
         </>
       ) : (
         <div data-testid="live-match" data-status={match.status}>
+          <span className="live-scene">
+            <MatchScene map={match.map} result={match.result} small />
+          </span>
           <p>
             <ResultTag result={match.result} /> <Link href={`/r/${encodeURIComponent(match.id)}`}>{visible(match.map)}</Link>{" "}
             <StatusBadge status={match.status} />

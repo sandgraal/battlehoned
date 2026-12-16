@@ -166,3 +166,17 @@ test("a recap's share link uses the serving host, not a hard-coded one", async (
   const og = page.locator('meta[property="og:url"]');
   await expect(og).toHaveAttribute("content", `${baseURL ?? ""}/r/${finalMatch.match_id}`);
 });
+
+test("the new art is there, chosen by class, battleground and result", async ({ page }) => {
+  await page.goto("/me");
+  await expect(page.getByTestId("match-list").getByTestId("match-scene").first().locator("img").first()).toHaveAttribute(
+    "src",
+    /\/art\/field-(flag|resources)-small\.webp/,
+  );
+  await page.getByTestId("match-list").getByRole("link").first().click();
+  const scene = page.getByTestId("public-recap").getByTestId("match-scene");
+  await expect(scene.locator(".match-scene-field")).toHaveAttribute("src", /\/art\/field-(flag|resources)\.webp/);
+  await expect(scene.locator(".match-scene-field")).toHaveJSProperty("complete", true);
+  await page.goto("/characters");
+  await expect(page.getByRole("img", { name: /throne room/ })).toBeVisible();
+});

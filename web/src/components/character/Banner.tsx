@@ -1,6 +1,7 @@
 import type { Banner as BannerData, SiteButton } from "@/lib/character";
 import { siteMark } from "@/lib/character";
 import { formatDate } from "@/lib/format";
+import { classBackdrop } from "@/lib/scenery";
 
 const CLASS_HEX: Record<string, string> = {
   WARRIOR: "#c69b6d",
@@ -70,12 +71,26 @@ export function CharacterBanner({
   /** The player's own pinned `background` picture (a signed URL); the class colour when null. */
   art?: string | null;
 }) {
+  // The player's own picture wins; else the class's, and a class with none keeps the colour.
+  const backdrop = art ?? classBackdrop(banner.classToken);
   return (
-    <section className="char-hero" style={classStyle(banner.classToken)} aria-label="The character" data-testid="char-banner">
-      {art ? (
+    <section
+      className={backdrop ? "char-hero char-hero-pictured" : "char-hero"}
+      style={classStyle(banner.classToken)}
+      aria-label="The character"
+      data-testid="char-banner"
+    >
+      {backdrop ? (
         <>
-          {/* eslint-disable-next-line @next/next/no-img-element -- a signed storage URL */}
-          <img className="char-hero-photo" src={art} alt="" data-testid="art-banner" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- a signed storage URL, or the site's own file */}
+          <img
+            className="char-hero-photo"
+            src={backdrop}
+            alt=""
+            width={art ? undefined : 1600}
+            height={art ? undefined : 686}
+            data-testid={art ? "art-banner" : "class-backdrop"}
+          />
           <div className="char-hero-shade" aria-hidden="true" />
         </>
       ) : null}

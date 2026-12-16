@@ -1,4 +1,5 @@
 import { ResultTag } from "@/components/ResultTag";
+import { MatchScene } from "@/components/Scenery";
 import { StatusBadge } from "@/components/StatusBadge";
 import {
   className,
@@ -41,6 +42,7 @@ export function PublicRecapView({ recap }: { recap: PublicRecap }) {
   return (
     <article className="recap" data-testid="public-recap">
       <header className={`recap-head result-bg-${recap.result}`}>
+        <MatchScene map={recap.map} result={recap.result} />
         <div className="recap-head-top">
           <StatusBadge status={recap.status} />
           <span className="muted">{formatDate(recap.started_at)}</span>
