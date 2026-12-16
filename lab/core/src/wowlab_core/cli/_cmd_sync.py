@@ -2603,8 +2603,10 @@ def _take_one(
         _settle(site, token, plan_id, "refused")
         return
     if syncplan.expired(plan):
-        # By this computer's clock; the site marks it expired itself.
-        tally.refused += 1
+        # By this computer's clock; the site marks it expired itself. Given
+        # back, so it is counted as waiting there, not as refused here: the
+        # companion would otherwise report it refused at every pass.
+        tally.waiting += 1
         _give_back(site, token, plan.id)
         if plan.id not in seen:
             seen.add(plan.id)

@@ -250,6 +250,30 @@ def test_an_expired_plan_is_never_applied(site: Site, flavor: Path) -> None:
     assert site.marks == []  # the site marks it expired itself
 
 
+def test_a_plan_expired_by_this_clock_is_given_back_and_not_reported_each_pass(
+    site: Site, flavor: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The site still lists it (its clock is behind this one): each pass
+    claims it and gives it back, prints it once, and reports no refusal, so
+    the companion does not say "1 refused" every 30 seconds (constructed)."""
+    from datetime import UTC, datetime, timedelta
+
+    gone = datetime.now(UTC) - timedelta(hours=25)
+    plan = _addons_plan() | {
+        "created_at": gone.isoformat(),
+        "expires_at": (gone + timedelta(hours=24)).isoformat(),
+    }
+    site.plans = [plan]
+    seen: set[str] = set()
+    results = [_pass(seen) for _ in range(3)]
+    assert all(r.message is None and not r.stop and not r.retry for r in results)
+    assert capsys.readouterr().out.count("expired at") == 1
+    assert site.releases == [plan["id"]] * 3
+    assert site.claimed == {}
+    assert site.marks == []
+    assert guard.history() == ()
+
+
 def test_the_command_runs_the_plans_pass(
     site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
