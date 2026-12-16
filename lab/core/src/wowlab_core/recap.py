@@ -101,8 +101,8 @@ before (the client is still running, or the match came after the last
 save), it is the level as of that save, and the summary says so
 (`MatchSummary.level_as_of_last_save`); the final recap after the next save
 replaces it in place. A twink is locked out of experience, so this is
-usually exact. A match in an older log gets no level, and no summary, and
-says why.
+usually exact. A match in an older log is sent with no level, marked
+unknown (M26-42): never guessed from the record's current level.
 
 **Bounds.** The newest `MAX_LOGS` logs are read, newest first, within
 `MAX_BYTES` in all (a log past the budget is named in `notes`); a match keeps
@@ -549,6 +549,15 @@ def _owner(
     return None
 
 
+def _seen(guid: str, tally: _Tally, scans: Sequence[worldpvp.WorldScan]) -> bool:
+    """Whether the match's own lines show `guid`, rather than `_owner`
+    having taken it as the only character there is."""
+    up = guid.upper()
+    if any(up in found for found in (tally.names, tally.damage, tally.healing)):
+        return True
+    return any(k.owner_guid.upper() == up for scan in scans for k in scan.battleground)
+
+
 def _class(token: str | None) -> str | None:
     return token if token is not None and _CLASS_TOKEN.fullmatch(token) else None
 
@@ -702,16 +711,19 @@ def recap_segment(
         )
         level = who.level if who is not None else None
         saved = who.saved_at if who is not None else None
+        # The level at the time is known only for a match of the current or
+        # last session; any other match is sent with no level, marked unknown
+        # (M26-42), and only when its own lines show that character played it.
+        at_time = seg.newest and saved is not None
         if isinstance(ref, str):
             words = ref
-        elif not seg.newest or saved is None:
-            words = (
-                "the character's level at the time is not known: the lab-addon's last save "
-                "is from another session"
-            )
-        elif level is None or not 1 <= level <= 100:
+        elif not at_time and not _seen(guid, tally, scans):
+            words = "the log does not show which of your characters played it"
+        elif seg.newest and saved is not None and (level is None or not 1 <= level <= 100):
             words = "the character's level is not known: the lab-addon's record holds none"
         else:
+            # Never guessed from the record's current level.
+            level = level if at_time else None
             started = datetime.fromtimestamp(seg.start, tz=UTC)
             map_id = next((i for i in seg.map_ids if i >= 1), None)
             try:
@@ -722,7 +734,7 @@ def recap_segment(
                     map_id=map_id,
                     kind=kind,
                     level=level,
-                    level_as_of_last_save=saved < end,
+                    level_as_of_last_save=at_time and saved is not None and saved < end,
                     started_at=started,
                     duration_seconds=duration,
                     result=result,

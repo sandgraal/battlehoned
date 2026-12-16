@@ -464,6 +464,8 @@ class MatchSummary(_Model):
     map_id: GameId | None = None
     kind: MatchKind
     bracket: Bracket | None = None
+    # None is a level that is not known (M26-42): a match from before the
+    # lab-addon's last save, sent as such and never guessed.
     level: Annotated[int, Field(ge=1, le=100)] | None = None
     # M26-06: `level` is the character's level at its last save, which came
     # before the match ended (a provisional recap while the client runs);
@@ -488,8 +490,6 @@ class MatchSummary(_Model):
         expected = make_match_id(self.character, self.map_name, self.started_at)
         if self.match_id != expected:
             raise ValueError("match_id is not the hash of character, map_name and started_at")
-        if self.bracket is None and self.level is None:
-            raise ValueError("a match needs a bracket or a level")
         return self
 
 

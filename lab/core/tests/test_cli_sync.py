@@ -1184,3 +1184,19 @@ def test_too_large_and_timed_out_reports_are_named(reports: dict[str, Any]) -> N
     report = json.loads(run("--dry-run", "--json").stdout)
     (note,) = [s for s in report["skipped"] if "reports were not sent" in s]
     assert "doctor (too large)" in note and "snap list (did not finish in time)" in note
+
+
+def test_constructed_the_shown_packet_says_level_unknown(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """M26-42: a match sent with no level is named in what the player is shown."""
+    from test_syncpacket import constructed_match, constructed_packet
+
+    from wowlab_core.cli import _cmd_sync
+
+    for over, expected in (({}, False), ({"bracket": None, "level": None}, True)):
+        packet = syncpacket.SyncPacket.model_validate(
+            constructed_packet(items=[constructed_match(**over)], scopes=["matches"])
+        )
+        _cmd_sync._packet_lines([packet])
+        assert ("Level unknown:" in capsys.readouterr().out) is expected

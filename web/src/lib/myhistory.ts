@@ -63,14 +63,15 @@ function classes(v: unknown): ClassRecord[] {
 }
 
 /** One row as the history's summary, or null when it is not the shape (dropped, never guessed at). */
-function summaryOf(row: unknown, characters: Map<string, Obj>): { summary: MatchSummary; shareId: string } | null {
+export function summaryOf(row: unknown, characters: Map<string, Obj>): { summary: MatchSummary; shareId: string } | null {
   const recap = liveRecapFromRow(row);
   if (recap === null) return null;
   const raw = obj(row);
   const character = characters.get(text(raw.character_id) ?? "");
   const name = text(character?.name);
   if (!character || name === null) return null;
-  const level = count(raw.level) ?? count(character.level);
+  // The match's own level; null (unknown) is never filled in from the character's.
+  const level = count(raw.level);
   return {
     shareId: recap.id,
     summary: {
@@ -78,7 +79,7 @@ function summaryOf(row: unknown, characters: Map<string, Obj>): { summary: Match
       match_id: recap.match_id,
       status: recap.status,
       map: recap.map,
-      bracket: recap.bracket ?? (count(raw.level) !== null ? `Level ${String(raw.level)}` : "Unknown"),
+      bracket: recap.bracket ?? (count(raw.level) !== null ? `Level ${String(raw.level)}` : "Bracket unknown"),
       result: recap.result,
       started_at: recap.started_at,
       duration_s: recap.duration_s,
