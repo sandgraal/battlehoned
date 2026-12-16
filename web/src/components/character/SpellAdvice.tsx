@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { killedBy, oldRanks, learnedSpells, unboundSpells, type Death } from "@/lib/advice";
 import { attempt } from "@/lib/character";
-import { dataSource } from "@/lib/data";
+import { getMatchBook } from "@/lib/matchbook";
 import type { BindsCoachReport, CharSpellsReport } from "@/lib/reports";
 
 const SHOWN = 8;
@@ -10,8 +10,8 @@ const SHOWN = 8;
 /** What killed this character in its synced matches; nothing when none can be read. */
 async function deaths(characterId: string): Promise<{ total: number; top: Death[] } | null> {
   try {
-    const history = await dataSource().getHistory(characterId);
-    return history.kind === "ok" ? killedBy(history.history.matches) : null;
+    const book = await getMatchBook(characterId);
+    return book.kind === "ok" ? killedBy(Object.values(book.deaths).flat()) : null;
   } catch {
     return null;
   }

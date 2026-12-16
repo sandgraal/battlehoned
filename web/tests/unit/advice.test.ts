@@ -55,8 +55,8 @@ describe("spell advice", () => {
   });
 
   it("counts what killed you", () => {
-    const m = { killed_by: [{ ability: "Ambush" }, { ability: "Ambush" }, { ability: "" }] };
-    expect(killedBy([m])).toEqual({ total: 3, top: [{ ability: "Ambush", count: 2 }, { ability: "an attack the log did not name", count: 1 }] });
+    const deaths = [{ spell: "Ambush" }, { spell: "Ambush" }, { spell: null }];
+    expect(killedBy(deaths)).toEqual({ total: 3, top: [{ ability: "Ambush", count: 2 }, { ability: "an attack the log did not name", count: 1 }] });
   });
 });
 

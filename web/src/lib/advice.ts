@@ -372,16 +372,12 @@ export interface Death {
 }
 
 /** What killed you most across your synced matches. */
-export function killedBy(matches: { killed_by: { ability: string }[] }[]): { total: number; top: Death[] } {
+export function killedBy(deaths: { spell: string | null }[]): { total: number; top: Death[] } {
   const counts = new Map<string, number>();
-  let total = 0;
-  for (const m of matches) {
-    for (const d of m.killed_by) {
-      const ability = d.ability ? visible(d.ability) : "an attack the log did not name";
-      counts.set(ability, (counts.get(ability) ?? 0) + 1);
-      total += 1;
-    }
+  for (const d of deaths) {
+    const ability = d.spell ? visible(d.spell) : "an attack the log did not name";
+    counts.set(ability, (counts.get(ability) ?? 0) + 1);
   }
   const top = [...counts].map(([ability, count]) => ({ ability, count }));
-  return { total, top: top.sort((a, b) => b.count - a.count || a.ability.localeCompare(b.ability)).slice(0, 5) };
+  return { total: deaths.length, top: top.sort((a, b) => b.count - a.count || a.ability.localeCompare(b.ability)).slice(0, 5) };
 }
