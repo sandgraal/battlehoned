@@ -68,6 +68,23 @@ describe("macro advice", () => {
     expect(assistantText(macro("x", { safe: false }), macroAdvice(macro("x"), spells, true), spells, null)).toBeNull();
   });
 
+  it("never reads a spell's name inside a longer one", () => {
+    const known = learnedSpells({
+      spells: [
+        spell(1, "Heal", { subtext: "Rank 4" }),
+        spell(2, "Healing Wave", { subtext: "Rank 5" }),
+        spell(3, "Greater Heal", { subtext: "Rank 1" }),
+        spell(4, "Flash Heal", { subtext: "Rank 1" }),
+        spell(5, "Lesser Healing Wave", { subtext: "Rank 1" }),
+      ],
+    } as unknown as CharSpellsReport);
+    for (const name of ["Greater Heal", "Flash Heal", "Lesser Healing Wave"]) {
+      expect(macroAdvice(macro(`/cast [@target] ${name}(Rank 1)`), known, true).suggestion).toBeNull();
+    }
+    const got = macroAdvice(macro("/castsequence reset=3 Heal(Rank 1), !Heal(Rank 2)\n/cast [help]Heal(Rank 1); Healing Wave(Rank 1)"), known, true);
+    expect(got.suggestion?.body).toBe("/castsequence reset=3 Heal(Rank 4), !Heal(Rank 4)\n/cast [help]Heal(Rank 4); Healing Wave(Rank 5)");
+  });
+
   it("says broken before better, and copies the context for an assistant", () => {
     const m = macro("/cast Nothing", {
       findings: [

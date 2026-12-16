@@ -969,7 +969,8 @@ function Macros({
                       <CopyButton text={m.body} allowNewlines={m.safe} testId="macro-copy" />
                     ) : null}
                     {ask ? <CopyButton text={ask} label="Ask an assistant" allowNewlines testId="macro-ask" /> : null}
-                    {m.addressable ? (
+                    {/* Another character may have an account macro on a bar: "on none of these" is no reason to remove it. */}
+                    {m.addressable && !(m.scope === "account" && m.onNoBar) ? (
                       <button
                         type="button"
                         className="button button-ghost button-small"

@@ -168,6 +168,12 @@ const RULES: Record<string, { level: "broken" | "better"; words: string }> = {
 
 const SPELL_LINE = /^\s*(\/(cast|castsequence|castrandom)\b|#show(tooltip)?\b)/i;
 const SHOW_LINE = /^#show(tooltip)?(\s|$)/i;
+/**
+ * Where a spell's name starts in such a line: after the command, a condition, a
+ * separator, `!` or `reset=`. Never after a plain space, which would find
+ * "Heal" inside "Greater Heal".
+ */
+const NAME_START = String.raw`(^\s*(?:/(?:cast|castsequence|castrandom)|#show(?:tooltip)?)\s+|[\];,!]\s*|\breset=\S*\s+)`;
 
 export function macroAdvice(macro: MacroView, spells: Learned[], checked: boolean): MacroAdvice {
   const problems: MacroProblem[] = [];
@@ -190,7 +196,9 @@ export function macroAdvice(macro: MacroView, spells: Learned[], checked: boolea
     const words =
       f.rule === "spell-not-in-spellbook" && missing.size
         ? `Your spellbook does not have ${[...missing].join(", ")}.`
-        : (rule?.words ?? f.rule);
+        : f.rule === "not-on-action-bar" && macro.scope === "account"
+          ? "It is on none of this character's action bars. It is shared by every character; only this one's bars were checked."
+          : (rule?.words ?? f.rule);
     add(rule?.level ?? "better", words, f.detail);
   }
 
@@ -199,7 +207,7 @@ export function macroAdvice(macro: MacroView, spells: Learned[], checked: boolea
   // Rule: a macro that asks for "Name(Rank N)" while a higher rank is learned.
   for (const s of highestRanks(spells).values()) {
     if (s.rankWord === null || s.rank === null) continue;
-    const named = new RegExp(`(^|[\\s\\];,!])(${escape(s.name)})\\(\\s*${escape(s.rankWord)}\\s*(\\d{1,3})\\s*\\)`, "gi");
+    const named = new RegExp(`${NAME_START}(${escape(s.name)})\\(\\s*${escape(s.rankWord)}\\s*(\\d{1,3})\\s*\\)`, "gi");
     lines = lines.map((line) => {
       if (!SPELL_LINE.test(line)) return line;
       return line.replace(named, (all: string, lead: string, name: string, rank: string) => {

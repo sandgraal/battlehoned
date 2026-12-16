@@ -165,6 +165,9 @@ test("macro edits, a new macro and a removal from the no-bar list", async ({ pag
   await expect(page.getByTestId("macro")).toHaveCount(5);
   await page.getByTestId("macros-all").click();
   await expect(page.getByTestId("macro")).toHaveCount(7);
+  const wave = page.getByTestId("macro").filter({ hasText: "Wave" });
+  await expect(wave).toContainText("shared by every character; only this one's bars were checked");
+  await expect(wave.getByTestId("macro-remove")).toHaveCount(0);
   const fear = page.getByTestId("macro").filter({ hasText: "Fear" }).first();
   await fear.getByTestId("macro-edit").click();
   await fear.getByTestId("macro-textarea").fill("#showtooltip Fear\n/cast Fear");
