@@ -774,6 +774,7 @@ def test_definer_functions_pin_search_path(pg: Postgres) -> None:
         " order by proname;"
     ).splitlines()
     assert rows == [
+        '_plans_end_claims_of_device:search_path=""',
         'art_orphans:search_path=""',
         'claim_characters:search_path=""',
         'create_invite:search_path=""',

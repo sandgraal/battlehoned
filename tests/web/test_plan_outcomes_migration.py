@@ -195,3 +195,55 @@ def test_a_player_cannot_set_the_status_device_or_snapshot(
             f"update public.plans set {change} where id = '{plan}';", **me
         )
     assert _row(pg, plan) == "pending - false false"
+
+
+# ─── removing a computer that holds a claim (#952 review, 20261216130000) ────
+
+
+def test_removing_a_computer_that_holds_a_claim_succeeds_and_ends_the_plan(
+    pg: Postgres,
+) -> None:
+    """The site's Remove deletes the device row in the player's own session.
+    With a claimed plan it must still succeed (so the token stops working),
+    and the plan is ended as refused, never handed to another computer that
+    could repeat a change the removed one may have half made."""
+    a, token_a = _player(pg)
+    token_a2 = _login(pg, a)
+    plan = _queue(pg, a, "profile", PROFILE)
+    assert _claim(pg, token_a, plan) is not None
+    me = {"role": "authenticated", "uid": a}
+    device = pg.value(f"select device_id from public.plans where id = '{plan}';")
+    pg.run(f"delete from public.devices where id = '{device}';", **me)
+    assert pg.value(f"select count(*) from public.devices where id = '{device}';") == "0"
+    assert "invalid device token" in pg.fails(
+        f"select public.plans_pending({_q(token_a)});", role="anon"
+    )
+    assert _row(pg, plan) == "refused - true false"
+    assert _claim(pg, token_a2, plan) is None
+    assert all(p["id"] != plan for p in _pending(pg, token_a2))
+
+
+def test_revoking_a_computer_in_place_ends_its_claims_and_leaves_others(
+    pg: Postgres,
+) -> None:
+    a, token_a = _player(pg)
+    token_a2 = _login(pg, a)
+    held = _queue(pg, a, "profile", PROFILE)
+    other = _queue(pg, a, "profile", PROFILE)
+    _claim(pg, token_a, held)
+    _claim(pg, token_a2, other)
+    device = pg.value(f"select device_id from public.plans where id = '{held}';")
+    pg.run(f"update public.devices set revoked_at = now() where id = '{device}';")
+    assert _row(pg, held) == "refused - true true"
+    assert _row(pg, other) == "claimed - false true"
+    assert _mark(pg, token_a2, other, "applied") == "applied"
+
+
+def test_deleting_a_device_with_only_decided_plans_keeps_them(pg: Postgres) -> None:
+    a, token_a = _player(pg)
+    plan = _queue(pg, a, "profile", PROFILE)
+    _claim(pg, token_a, plan)
+    _mark(pg, token_a, plan, "applied", SNAP)
+    device = pg.value(f"select device_id from public.plans where id = '{plan}';")
+    pg.run(f"delete from public.devices where id = '{device}';", role="authenticated", uid=a)
+    assert _row(pg, plan) == f"applied {SNAP} true false"
