@@ -1,3 +1,4 @@
+import { Status } from "@/components/Art";
 import { ItemIcon } from "@/components/character/ItemIcon";
 import { dash, oneDecimal, sentence } from "@/lib/character";
 import type { Gate, ReadinessItem, ReadinessSlot, ReadinessView } from "@/lib/readiness";
@@ -60,8 +61,18 @@ function GateLine({ gate }: { gate: Gate | null }) {
 }
 
 function Verdict({ s }: { s: ReadinessSlot }) {
-  if (s.verdict === "upgrade" && s.gap !== null) return <span className="gap-chip">{gapLabel(s.gap)}</span>;
-  if (s.verdict === "best") return <span className="best-chip">At its best</span>;
+  if (s.verdict === "upgrade" && s.gap !== null) return (
+    <span className="gap-chip">
+      <Status kind="warning" size={14} />
+      {gapLabel(s.gap)}
+    </span>
+  );
+  if (s.verdict === "best") return (
+    <span className="best-chip">
+      <Status kind="good" size={14} />
+      At its best
+    </span>
+  );
   if (s.verdict === "none") return <span className="muted small">No item listed</span>;
   return <span className="muted small">Not scored</span>;
 }

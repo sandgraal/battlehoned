@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { EmptyArt } from "@/components/Art";
 import { SignInButton } from "@/components/account/SignIn";
 import { classStyle } from "@/components/character/Banner";
 import { Advanced } from "@/components/roster/Advanced";
@@ -114,6 +115,7 @@ export function Roster({ result }: { result: RosterResult }) {
           The characters Blizzard listed could not be read. Reload in a minute.
         </p>
       ) : null}
+      {synced.length === 0 ? <EmptyArt name="characters" /> : null}
       {synced.length === 0 ? (
         <p data-testid="roster-none">
           No character is synced yet. <Link href="/me">Make a login code and follow the steps</Link> on your computer.

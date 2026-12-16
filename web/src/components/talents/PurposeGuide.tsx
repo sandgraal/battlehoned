@@ -22,12 +22,11 @@ export interface PurposeFacts {
 
 type Goal = "pvp" | "solo" | "dungeon" | "raid";
 
-const GOALS: { id: Goal; label: string; plan: RegExp; icon: string }[] = [
-  // Each icon is drawn here: a path on a 24 by 24 canvas.
-  { id: "pvp", label: "PvP", plan: /pvp|bg|arena|twink/i, icon: "M4 4l12 12m-2 3 5-5m-1 2 3 3M20 4 8 16m2 3-5-5m1 2-3 3" },
-  { id: "solo", label: "Solo", plan: /solo|level|farm|quest/i, icon: "M12 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zM5 20c0-4 3-6 7-6s7 2 7 6" },
-  { id: "dungeon", label: "Dungeon", plan: /dungeon|group|heroic|tank|heal/i, icon: "M4 21V11a8 8 0 0 1 16 0v10M9 21v-6a3 3 0 0 1 6 0v6M2 21h20" },
-  { id: "raid", label: "Raid", plan: /raid|boss/i, icon: "M3 18 4 7l5 5 3-8 3 8 5-5 1 11zM4 21h16" },
+const GOALS: { id: Goal; label: string; plan: RegExp }[] = [
+  { id: "pvp", label: "PvP", plan: /pvp|bg|arena|twink/i },
+  { id: "solo", label: "Solo", plan: /solo|level|farm|quest/i },
+  { id: "dungeon", label: "Dungeon", plan: /dungeon|group|heroic|tank|heal/i },
+  { id: "raid", label: "Raid", plan: /raid|boss/i },
 ];
 
 /** Advice that is not drawn from anything wowlab synced, and says so. */
@@ -90,9 +89,8 @@ export function PurposeGuide({ facts, simcHref }: { facts: PurposeFacts; simcHre
               }
             }}
           >
-            <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
-              <path d={g.icon} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            {/* eslint-disable-next-line @next/next/no-img-element -- the site's own picture */}
+            <img className="art-icon" src={`/art/goal-${g.id}.webp`} alt="" width={32} height={32} decoding="async" />
             {g.label}
           </button>
         ))}

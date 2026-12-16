@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { Status } from "@/components/Art";
 import { BackupList } from "@/components/backups/BackupList";
 import { ShellSwitch } from "@/components/shell/ShellSwitch";
 import { SyncSteps } from "@/components/ui/SyncSteps";
@@ -364,7 +365,10 @@ export function DesiredState({ view }: { view: StateView }) {
   return (
     <div data-testid="state">
       <div className={`status-card status-${view.tone}`} data-testid="state-status">
-        <p className="status-title">{view.title}</p>
+        <p className="status-title">
+          <Status kind={view.tone === "ok" ? "good" : "warning"} size={22} />
+          {view.title}
+        </p>
         {view.detail.map((d, i) => (
           <p key={i} className="small">
             {d}

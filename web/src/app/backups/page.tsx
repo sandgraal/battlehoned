@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { PageBanner } from "@/components/Scenery";
 import { PlanSetupProvider } from "@/components/PlanSetup";
 import { Backups, PracticePanel, Store } from "@/components/practice/Views";
 import { attempt } from "@/lib/character";
@@ -57,6 +58,7 @@ export default async function BackupsPage() {
   }));
   return (
     <div className="practice-page" data-testid="backups-page">
+      <PageBanner name="banner-backups" />
       <header className="page-head">
         <p className="private-note" data-testid="private-note">
           <span aria-hidden="true">🔒</span> Only you see this page.

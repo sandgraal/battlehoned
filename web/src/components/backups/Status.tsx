@@ -1,3 +1,4 @@
+import { Status } from "@/components/Art";
 import type { ProfileListReport, VerifyReport } from "@/generated/reports";
 
 import { SyncSteps } from "@/components/ui/SyncSteps";
@@ -33,12 +34,14 @@ export function VerifyStatus({
             verify.invalid_manifests.length ===
           0 ? (
             <p data-testid="verify-ok">
+              <Status kind="good" />
               Every stored object and manifest checked out:{" "}
               {verify.objects_checked} objects, {verify.manifests_checked}{" "}
               manifests.
             </p>
           ) : (
             <p className="warn" data-testid="verify-bad">
+              <Status kind="problem" />
               Problems: {verify.corrupt_objects.length} damaged objects,{" "}
               {verify.missing_objects.length} missing objects,{" "}
               {verify.invalid_manifests.length} unreadable manifests. Run{" "}

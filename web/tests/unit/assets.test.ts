@@ -33,7 +33,67 @@ const ART = {
   "result-victory.webp": "0b3e285f54d97cecd26f24b737c25217f2cffd2696afa69d6be83be195427441",
   "result-defeat.webp": "8a3821ec52f10b138085073b9ab75b2ec2a767f8dbadb767d21a0ee165e4ff96",
   "result-draw.webp": "a0c6cb028a851bf896e35a1101188af78a60b6246455f6d64636b891604a07b1",
+  "banner-addons.webp": "73d7a8981608bba0cd604c3a463dd72ba8ee081220f56bcbbd169a16b1ae56f8",
+  "banner-backups.webp": "2dae9b68d108d2b9760a2f5d606cec4cbb49232b2d85a672b7b44f7df5c57b8b",
+  "banner-crew.webp": "75beef9abab0d4ae8a302d75cc7d3379cf10a17032a8eae3b8e9d158af393367",
+  "banner-readiness.webp": "ffb80c6ffca57ac15682f16309a83a64176b0d749604769cbeffdc3101d68aa4",
+  "banner-search.webp": "e2bcf6b62d32e3c61f9b8c7415ace9fab1e72bfc58d65bbd8031108f4915b1c0",
+  "banner-simulation.webp": "92fcdcbcdb65a0566cc80567e6a8e30bea1cc3c7a6429005f02d4ac338ece2ad",
+  "banner-talents.webp": "5f7de60417ec574ed455271df07a750ccae1c51b47d5a988125701b52017fb5e",
+  "banner-timeline.webp": "cadad6246f8e20e52def70f1aeb51cde62a1940e49923949b67a8d907f6f3c57",
+  "emblem.webp": "e49bad05232c9b24265db8515d7144e9490ef610b65d4d6c59d440af965a324e",
+  "empty-addons.webp": "8312fa12a04350a19de3d46bb6d453f96d8beed66cb30c432e968dc6c724f706",
+  "empty-characters.webp": "fd0cbc0dc57906fccb7a939c2103b3147ac6e2bc4682f29530d5848b2a941fcb",
+  "empty-crew.webp": "11697c7ec7af22dc89c42b6ba9c14724c452408effb0c5dcedcac900e82f16f0",
+  "empty-gear.webp": "1b2bed93df8cef6f87cf2417cc366a609519a71f2bffce3a78cd8baba32c7cf0",
+  "empty-matches.webp": "0a93c45aba5816e1f2fe1890cfc4a4da35cd365645f27678ecf4dbb62522ee00",
+  "empty-offline.webp": "dabe1027b7a5975a54f84d3e985acc0df978b0390a7ba1eaf3f27b4e8544e236",
+  "empty-timeline.webp": "2e39ab99c95ed62a3e4eb4ebf8a6f45cc058aa7e2b4841a11aa5ac2550e7b0e8",
+  "error-404.webp": "0012e28d624ec16ef6797005202cd3698c42746dec89aee18aef4f85785735f7",
+  "goal-dungeon.webp": "6932511ec4a17920d69ac027157be24386858d803a31e25dfd544e67ff57a502",
+  "goal-pvp.webp": "989d3e91ecc651a09e3c09171e9febf5cd6d09f935eae8d4df23fd0ae809f039",
+  "goal-raid.webp": "61a9fec2569ea99b6d49ed4f781013b48ef78180d19fd7408838ae9fc8850346",
+  "goal-solo.webp": "9fbaa9dc24dd77a4ed600e5979668c30f63a00df81fdccf31efde23afb1c8580",
+  "icon-addons.webp": "f4b2c5aa2fc0949f1e1b17b4696c2e4e62a7631355a82f629a927c814d1e6354",
+  "icon-backups.webp": "fafd4f44622afddc30a1d9677f3511236cdcb7d8fc14f1a5d2e40e79dce621ce",
+  "icon-character.webp": "71e10e70126f8c9431ee3a6a9f5acc62871212461a807ff34adf4adadba84698",
+  "icon-crew.webp": "e9e5e77a5aa2318c16190c927e7dec9b8ec058cbd608bcd38db64dc897f30bc1",
+  "icon-gear.webp": "c5723da0e963b0d50d54f1fcab816e5b1a36bd6d73e618dc084d51212fdecab6",
+  "icon-binds.webp": "927d87b58135de5a5b957239f828d22afd23a974851f38e4214005607a08cb64",
+  "icon-live.webp": "3a9206ea0900d0b063a5cbf0222d161312b41bab4b966f0b0798ee15b6a14abd",
+  "icon-opponents.webp": "321ca299361e4071290adf9eebd0691a923ce0f9238d1efc2245862decf28cae",
+  "icon-practice.webp": "d5ee097b3e1db1def740fe56ab2b2cfe97cd17b1fd47c2b60f49abb8d7723dc9",
+  "icon-privacy.webp": "e06c2ab9ab5b631b3ac70b6dc80a42e149698da45140b0536c36c18b0efc1810",
+  "icon-readiness.webp": "1bad4e9af7275e75925adabb9fe68e6f42f686ec9ed8618b43196790f3e7ae98",
+  "icon-search.webp": "30e73f724cd596c6d154ba93fd28b137b32637e5aa785cb5d5e9cdcbe96c2434",
+  "icon-setup.webp": "ce7e649b50ef2f28320e611d4caddfd17f581140cd59e914b4d9e08bc72650c0",
+  "icon-simulation.webp": "4c4264202ff474d21bc808dc92538db51dfc1d34b84b077d45f8152e66ee7ecf",
+  "icon-spells.webp": "42ad99216585c47d8265ac1f26cee9f54cb597b178af03e7b57256eedac6685e",
+  "icon-talents.webp": "120119c710bbce0d8132e10480048676a31c61ebb5bfd9fcebe744cdf3340e58",
+  "icon-timeline.webp": "7d1534548f8e2512db78df41dce45bf3cff5286cb71acc0a0659249b35c77fb2",
+  "status-good.webp": "1a831689188ab51e69f0ef262ff6e7828db9d275eeca79cb6dd1347e2dc77105",
+  "status-problem.webp": "916ec31a247428e7532fd142e3810f9c66f0d6a22292dd51f38233ad832d7133",
+  "status-warning.webp": "a1aed932dfccee9b07750f13d22fbfa2c190fa2a00df6071530e8015b992d662",
 };
+
+/** The sliced icons keep their tile's clear corners. */
+const WITH_ALPHA = new Set([
+  "icon-addons.webp",
+  "icon-backups.webp",
+  "icon-character.webp",
+  "icon-crew.webp",
+  "icon-gear.webp",
+  "icon-binds.webp",
+  "icon-live.webp",
+  "icon-opponents.webp",
+  "icon-practice.webp",
+  "icon-readiness.webp",
+  "icon-search.webp",
+  "icon-simulation.webp",
+  "icon-spells.webp",
+  "icon-talents.webp",
+  "icon-timeline.webp",
+]);
 
 const PUBLIC = new URL("../../public/", import.meta.url);
 const LAB_FONTS = new URL("../../../lab/core/src/wowlab_core/ui/templates/fonts/", import.meta.url);
@@ -58,7 +118,20 @@ describe("the site's pictures", () => {
     const data = readFileSync(new URL(`art/${name}`, PUBLIC));
     expect(createHash("sha256").update(data).digest("hex")).toBe(digest);
     expect(data.length).toBeLessThan(400 * 1024);
-    expect(chunks(data)).toEqual(["VP8 "]);
+    expect(chunks(data)).toEqual(WITH_ALPHA.has(name) ? ["VP8X", "ALPH", "VP8 "] : ["VP8 "]);
+  });
+});
+
+describe("the site's mark and share picture", () => {
+  it.each([
+    ["icon.png", "3541ad67da38aa35ad7da38d3f8c1986e6cb12c34f525f5dcd6fc04bb2a44214"],
+    ["opengraph-image.jpg", "469bc9da33bce4df0d034fda72a1c14980806039c1075c93b53db8f9c6fe7637"],
+  ])("%s is as made, small, and carries no metadata", (name, digest) => {
+    const data = readFileSync(new URL(`../../src/app/${name}`, import.meta.url));
+    expect(createHash("sha256").update(data).digest("hex")).toBe(digest);
+    expect(data.length).toBeLessThan(200 * 1024);
+    // PNG text and EXIF chunks, and the JPEG EXIF segment.
+    expect(data.toString("latin1")).not.toMatch(/tEXt|iTXt|eXIf|Exif\0|ns\.adobe\.com/);
   });
 });
 

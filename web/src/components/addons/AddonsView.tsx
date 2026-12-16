@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/Scenery";
 import type { FlavorView } from "@/lib/addons";
 import { fromIso } from "@/lib/addons";
 import type { PlanRecord } from "@/lib/planstate";
@@ -29,6 +30,7 @@ export function AddonsView({
   return (
     <PlanScope single={flavors.length <= 1}>
       <div data-testid="addons-page">
+        <PageBanner name="banner-addons" />
         <header className="page-head">
           <p className="eyebrow">Your computer · Interface/AddOns</p>
           <h1>Addons</h1>

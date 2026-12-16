@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { EmptyArt } from "@/components/Art";
 import { Timeline } from "@/components/character/Panels";
 import { ReportPanel } from "@/components/character/ReportPanel";
 import { SignedOut } from "@/components/character/SignedOut";
@@ -84,7 +85,8 @@ export default async function TimelinePage({ params }: { params: Promise<{ id: s
   const then = history && view ? attempt(() => thenViews(history.body, who ? gear : null)) : null;
 
   return (
-    <SubPage id={id} title="Timeline" name={who?.name} classToken={who?.classToken} testId="timeline-page">
+    <SubPage id={id} title="Timeline" name={who?.name} classToken={who?.classToken} testId="timeline-page" picture="banner-timeline">
+      {view ? null : <EmptyArt name="timeline" />}
       <ReportPanel
         id="timeline"
         title="Your story so far"

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { EmptyArt } from "@/components/Art";
 import { ResultTag } from "@/components/ResultTag";
 import { MatchScene } from "@/components/Scenery";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -74,6 +75,7 @@ function SyncedMatch({ match }: { match: LiveRecap | null }) {
     <Panel title="Newest synced match">
       {match === null ? (
         <>
+          <EmptyArt name="offline" />
           <p className="muted" data-testid="live-no-match">
             No match has synced yet. A recap appears here soon after the companion sends it.
           </p>

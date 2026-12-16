@@ -87,7 +87,7 @@ export default async function TalentsPage({ params }: Props) {
   );
 
   return (
-    <SubPage id={id} title="Talents" name={who?.name} classToken={who?.classToken} testId="talents-page">
+    <SubPage id={id} title="Talents" name={who?.name} classToken={who?.classToken} testId="talents-page" picture="banner-talents">
       <PurposeGuide facts={facts} simcHref={`/c/${id}/simc`} />
       {saved?.ok ? (
         <ReportPanel

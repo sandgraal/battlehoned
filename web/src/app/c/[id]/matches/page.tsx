@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { EmptyArt } from "@/components/Art";
 import { MatchCard, MatchesSignedOut } from "@/components/matches/shared";
 import { characterName } from "@/components/practice/Subhead";
 import { PageBanner } from "@/components/Scenery";
@@ -74,6 +75,7 @@ export default async function MatchesPage({ params, searchParams }: Props) {
 
       {!last ? (
         <section className="panel" data-testid="no-matches">
+          <EmptyArt name="matches" />
           <p className="muted">No battlegrounds synced for this character yet.</p>
           <SyncSteps scope="matches" subject="Your history" />
         </section>
