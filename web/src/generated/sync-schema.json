@@ -188,6 +188,65 @@
       "title": "ClassRecord",
       "type": "object"
     },
+    "CrewItem": {
+      "additionalProperties": false,
+      "description": "One part of the player's crew book, under the `crew` scope (M27-27;\nADR-0050, amendment of 2026-12-14), private to its uploader. `subject`\ntells apart the items of one kind: a `crew list` page number or a\n`crew show` player's key, empty for the others. Build one with\n`make_crew_item`.",
+      "properties": {
+        "type": {
+          "const": "crew",
+          "default": "crew",
+          "title": "Type",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "crew list",
+            "crew show",
+            "crew matches",
+            "crew prices",
+            "spy list"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "subject": {
+          "maxLength": 256,
+          "title": "Subject",
+          "type": "string"
+        },
+        "character": {
+          "$ref": "#/$defs/CharacterRef"
+        },
+        "schema_version": {
+          "pattern": "^[0-9a-f]{16}$",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "synced_at": {
+          "format": "date-time",
+          "title": "Synced At",
+          "type": "string"
+        },
+        "body": {
+          "additionalProperties": true,
+          "title": "Body",
+          "type": "object",
+          "x-private": true,
+          "x-report-body": true
+        }
+      },
+      "required": [
+        "type",
+        "kind",
+        "subject",
+        "character",
+        "schema_version",
+        "synced_at",
+        "body"
+      ],
+      "title": "CrewItem",
+      "type": "object"
+    },
     "GearItem": {
       "additionalProperties": false,
       "description": "One equipped item: its id, its enchant and its gems.",
@@ -707,11 +766,12 @@
           "matches",
           "gear_talents",
           "binds_macros",
-          "reports"
+          "reports",
+          "crew"
         ],
         "type": "string"
       },
-      "maxItems": 4,
+      "maxItems": 5,
       "minItems": 1,
       "title": "Scopes",
       "type": "array"
@@ -721,6 +781,7 @@
         "discriminator": {
           "mapping": {
             "character": "#/$defs/CharacterSnapshot",
+            "crew": "#/$defs/CrewItem",
             "match": "#/$defs/MatchSummary",
             "report": "#/$defs/ReportItem"
           },
@@ -735,6 +796,9 @@
           },
           {
             "$ref": "#/$defs/ReportItem"
+          },
+          {
+            "$ref": "#/$defs/CrewItem"
           }
         ]
       },

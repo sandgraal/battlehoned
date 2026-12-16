@@ -18,6 +18,7 @@ export interface SyncEntry {
   matches: number;
   characters: number;
   reports: number;
+  crew: number;
   packet_bytes: number;
 }
 
@@ -26,7 +27,7 @@ export interface SyncEntry {
  * token, or its hash, is ever read by this site.
  */
 export const DEVICE_COLUMNS = "id, created_at, last_seen_at, revoked_at";
-export const LOG_COLUMNS = "id, device_id, received_at, scopes, matches, characters, reports, packet_bytes";
+export const LOG_COLUMNS = "id, device_id, received_at, scopes, matches, characters, reports, crew, packet_bytes";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -68,6 +69,7 @@ export function syncRows(rows: unknown[]): SyncEntry[] {
             matches: count(r.matches),
             characters: count(r.characters),
             reports: count(r.reports),
+            crew: count(r.crew),
             packet_bytes: count(r.packet_bytes),
           },
         ]

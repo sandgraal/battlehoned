@@ -24,6 +24,7 @@ export const DEMO_LOG = [
     matches: 0,
     characters: 0,
     reports: 12,
+    crew: 0,
     packet_bytes: 48_210,
   },
   {
@@ -34,6 +35,7 @@ export const DEMO_LOG = [
     matches: 3,
     characters: 1,
     reports: 0,
+    crew: 0,
     packet_bytes: 9_114,
   },
 ];

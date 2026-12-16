@@ -26,7 +26,7 @@ import re
 import shutil
 import stat
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, get_args
@@ -57,6 +57,9 @@ runner = CliRunner()
 
 class Site:
     """A constructed stand-in for the site's two RPC functions."""
+
+    on_crew: Callable[[], None] | None = None
+    """Constructed: what happens on the player's computer while a crew packet is out."""
 
     def __init__(self) -> None:
         self.requests: list[dict[str, Any]] = []
@@ -113,6 +116,13 @@ class Site:
                 return self._error(401, "42501", "a reports packet has the reports scope alone")
             packet = syncpacket.SyncPacket.model_validate(body["packet"])
             return httpsget.Reply(200, json.dumps({"reports": len(packet.items)}).encode())
+        if function == "sync_crew":
+            if body.get("device_token") not in self.tokens:
+                return self._error(403, "28000", "invalid device token")
+            packet = syncpacket.SyncPacket.model_validate(body["packet"])
+            if self.on_crew is not None:
+                self.on_crew()
+            return httpsget.Reply(200, json.dumps({"crew": len(packet.items)}).encode())
         return self._error(404, "PGRST202", "Could not find the function")
 
 
@@ -503,7 +513,9 @@ def test_json_without_yes_refuses_a_packet_it_has_not_shown_constructed(site: Si
     assert done.exit_code == 0, done.output
     report = json.loads(done.stdout)
     assert report["sent"] is True and report["packets"] is not None
-    assert report["results"] == [{"matches": 0, "characters": 1, "reports": 0, "recaps": []}]
+    assert report["results"] == [
+        {"matches": 0, "characters": 1, "reports": 0, "crew": 0, "recaps": []}
+    ]
 
 
 def test_a_scope_not_opted_in_is_never_sent_constructed(
@@ -1365,6 +1377,208 @@ def test_too_large_and_timed_out_reports_are_named(reports: dict[str, Any]) -> N
     report = json.loads(run("--dry-run", "--json").stdout)
     (note,) = [s for s in report["skipped"] if "reports were not sent" in s]
     assert "doctor (too large)" in note and "snap list (did not finish in time)" in note
+
+
+_CREW_REF = syncpacket.CharacterRef(region="us", realm="Constructedrealm", name="Constructeda")
+
+
+def _crew_bodies() -> list[tuple[str, str, dict[str, Any]]]:
+    """Constructed: a book of no players, as `crewsync.build` returns it."""
+    from wowlab_core import crewsync
+
+    page = crewsync.CrewListBody(
+        page=1,
+        pages=1,
+        total=0,
+        cut=0,
+        players=[],
+        keep=[crewsync.CrewRef(kind="crew list", subject="1")],
+    ).model_dump(mode="json")
+    return [("crew list", "1", page)]
+
+
+def _sent(site: Site, function: str) -> int:
+    return [r["url"].rsplit("/", 1)[-1] for r in site.requests].count(function)
+
+
+def test_a_book_empty_in_the_shown_run_is_shown_before_it_goes_constructed(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from wowlab_core import crewsync
+
+    login()
+    opt_in("--on", "gear-talents", "--on", "crew")
+    book: list[tuple[str, str, dict[str, Any]]] = []
+    monkeypatch.setattr(crewsync, "build", lambda *a, **k: list(book))
+    first = run("--yes", "--json")
+    assert first.exit_code == 0, first.output
+    state = sync.read_state()
+    assert state.shown is True and state.crew_shown == []  # nothing of the book was seen
+    # The companion's matches go on: it never carries the book.
+    run_companion = cli._cmd_companion._one_pass(None, None)
+    assert not run_companion.stop
+    book.extend(_crew_bodies())
+    refused = run("--json")
+    assert refused.exit_code == 2 and "whole packet" in refused.output
+    assert _sent(site, "sync_crew") == 0
+    second = run(stdin="y\n")
+    assert second.exit_code == 0, second.output
+    assert '"kind": "crew list"' in second.output  # printed before it went
+    assert _sent(site, "sync_crew") == 1
+    assert len(sync.read_state().crew_shown) == 1
+
+
+def test_crew_turned_on_during_a_send_is_shown_next_time_constructed(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from wowlab_core import crewsync
+
+    login()
+    opt_in("--on", "gear-talents")
+    monkeypatch.setattr(crewsync, "build", lambda *a, **k: _crew_bodies())
+    real = sync.ingest
+
+    def turn_on(*a: Any, **k: Any) -> Any:
+        state = sync.read_state()
+        (row,) = state.characters
+        sync.save_state(state.with_scopes(row.model_copy(update={"scopes": [*row.scopes, "crew"]})))
+        monkeypatch.setattr(sync, "ingest", real)
+        return real(*a, **k)
+
+    monkeypatch.setattr(sync, "ingest", turn_on)
+    assert run("--yes").exit_code == 0
+    assert _sent(site, "sync_crew") == 0 and sync.read_state().crew_shown == []
+    refused = run("--json")
+    assert refused.exit_code == 2 and _sent(site, "sync_crew") == 0
+
+
+def test_a_crew_book_left_out_by_flavor_is_not_counted_as_shown_constructed(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from wowlab_core import crewsync
+
+    login()
+    opt_in("--on", "gear-talents")
+    state = sync.read_state()
+    (row,) = state.characters
+    # Constructed: a second flavor's character, opted into crew.
+    other = row.model_copy(update={"flavor": "_constructed_", "scopes": ["crew"]})
+    sync.save_state(state.with_scopes(other))
+    monkeypatch.setattr(crewsync, "build", lambda *a, **k: _crew_bodies())
+    done = run("--flavor", FOREVER, "--yes")
+    assert done.exit_code == 0, done.output
+    state = sync.read_state()
+    assert state.shown is True and state.crew_shown == []
+
+
+def test_crew_turned_on_for_a_second_character_during_a_send_constructed(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from wowlab_core import crewsync
+
+    login()
+    opt_in("--on", "crew")
+    (row,) = sync.read_state().characters
+    book = (row.flavor, row.account)
+    # Constructed: this account's book was shown before, so the run asks nothing.
+    sync.save_state(sync.read_state().model_copy(update={"shown": True, "crew_shown": [book]}))
+    matches = crewsync.CrewMatchesBody(total=0, cut=0, matches=[]).model_dump(mode="json")
+    bodies = [*_crew_bodies(), ("crew matches", "", matches)]
+    monkeypatch.setattr(crewsync, "build", lambda *a, **k: list(bodies))
+    monkeypatch.setattr(syncpacket, "MAX_ITEMS", 1)  # one item a packet
+
+    def second_character_turns_crew_on() -> None:
+        # What `sync scopes --on crew` leaves for another character of the account.
+        state = sync.read_state()
+        other = row.model_copy(update={"character": "Constructed/Second"})
+        sync.save_state(state.with_scopes(other).model_copy(update={"crew_shown": []}))
+
+    site.on_crew = second_character_turns_crew_on
+    done = run("--yes")
+    assert done.exit_code == 0, done.output
+    assert _sent(site, "sync_crew") == 1  # nothing more: the book is shown again first
+    assert "crew scope was turned on" in done.output
+    state = sync.read_state()
+    assert state.crew_shown == [] and len(state.characters) == 2
+    refused = run("--json")
+    assert refused.exit_code == 2 and _sent(site, "sync_crew") == 1
+
+
+def test_an_empty_book_is_sent_only_for_what_this_site_was_sent_constructed(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from wowlab_core import crewsync
+
+    login()
+    opt_in("--on", "crew")
+    asked: list[bool] = []
+
+    def build(*a: Any, **k: Any) -> list[Any]:
+        asked.append(k["emptied"])
+        return _crew_bodies()
+
+    monkeypatch.setattr(crewsync, "build", build)
+    assert run("--yes").exit_code == 0  # the book goes to this site
+    assert run("--yes").exit_code == 0
+    assert asked == [False, True]
+    # Constructed: the same memory, but under another site's address.
+    state = sync.read_state()
+    ((_, items),) = state.sent.items()
+    sync.save_state(state.model_copy(update={"sent": {"https://other.invalid": items}}))
+    assert run("--yes").exit_code == 0
+    assert asked == [False, True, False]
+
+
+def test_turning_crew_on_again_shows_the_book_again_constructed() -> None:
+    opt_in("--on", "crew")
+    (row,) = sync.read_state().characters
+    book = (row.flavor, row.account)
+    sync.save_state(sync.read_state().model_copy(update={"shown": True, "crew_shown": [book]}))
+    opt_in("--on", "crew", "--on", "matches")
+    assert sync.read_state().crew_shown == [book]  # already on: nothing new
+    opt_in("--off", "crew")
+    opt_in("--on", "crew")
+    assert sync.read_state().crew_shown == []
+    assert sync.read_state().shown is True  # the companion's matches go on
+
+
+def test_crew_turned_off_between_two_crew_packets_sends_nothing_more_constructed(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from wowlab_core import crewsync
+
+    login()
+    opt_in("--on", "crew")
+    ref = syncpacket.CharacterRef(region="us", realm="Constructedrealm", name="Constructeda")
+    page = crewsync.CrewListBody(
+        page=1,
+        pages=1,
+        total=0,
+        cut=0,
+        players=[],
+        keep=[crewsync.CrewRef(kind="crew list", subject="1")],
+    ).model_dump(mode="json")
+    matches = crewsync.CrewMatchesBody(total=0, cut=0, matches=[]).model_dump(mode="json")
+    items = [
+        syncpacket.make_crew_item(kind, subject, ref, body, install_root="/constructed/install")
+        for kind, subject, body in (("crew list", "1", page), ("crew matches", "", matches))
+    ]
+    monkeypatch.setattr(cli, "_sync_items", lambda *a, **k: (list(items), []))
+    monkeypatch.setattr(syncpacket, "MAX_ITEMS", 1)  # one item a packet
+
+    def turn_off() -> None:
+        state = sync.read_state()
+        (row,) = state.characters
+        sync.save_state(state.with_scopes(row.model_copy(update={"scopes": ["matches"]})))
+
+    site.on_crew = turn_off
+    done = run("--yes")
+    assert done.exit_code == 0, done.output
+    assert [r["url"].rsplit("/", 1)[-1] for r in site.requests].count("sync_crew") == 1
+    state = sync.read_state()
+    (row,) = state.characters
+    assert row.scopes == ["matches"]  # the opt-out stays on disk
+    assert len(state.crew_sent_of(ref)) == 1
 
 
 def test_constructed_the_shown_packet_says_level_unknown(

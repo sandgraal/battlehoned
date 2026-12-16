@@ -20,7 +20,9 @@ from test_cli_sync import (  # noqa: F401  (autouse fixtures)
     _second_character,
     configure,
     ingests,
+    login,
     matches,
+    opt_in,
     report_calls,
     reports,
     root,
@@ -329,3 +331,24 @@ def test_setup_takes_the_flavor_in_any_case_constructed(
     assert done.exit_code == 0, done.output
     assert [r.flavor for r in sync.read_state().characters] == [FOREVER]
     assert len(ingests(site)) == 1
+
+
+def test_setup_never_sends_the_crew_book_constructed(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A character opted into `crew` before: setup sends no crew packet and
+    counts nothing as shown, so `wowlab sync` still shows the book first."""
+    from wowlab_core import crewsync
+
+    built: list[str] = []
+    monkeypatch.setattr(crewsync, "build", lambda *a, **k: built.append("crew") or [])
+    login()
+    opt_in("--on", "gear-talents", "--on", "crew")
+    done = run("setup", stdin="\ny\n")
+    assert done.exit_code == 0, done.output
+    assert built == []
+    assert [r for r in site.requests if r["url"].endswith("sync_crew")] == []
+    state = sync.read_state()
+    assert state.crew_shown == []
+    (row,) = state.characters
+    assert "crew" in row.scopes  # the opt-in stays

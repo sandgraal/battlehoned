@@ -1511,6 +1511,113 @@ export interface CrewDatabaseSummary {
 }
 
 /**
+ * One fight a record is added up from (`nemesis.Fight`), without its
+ * combat-log line ids.
+ */
+export interface CrewFight {
+  source: "match" | "world" | "battleground" | "spy";
+  at: number;
+  place: string | null;
+  kills: number;
+  deaths: number;
+  team: "win" | "loss" | null;
+}
+
+/**
+ * `crew list`, page `page` of `pages`: `players` newest-seen first of the
+ * `total` the database keeps; `cut` counts the players past the last page
+ * that fit, left out. Page 1 also holds `keep`, every item the book makes
+ * now: the site deletes the character's crew rows that are not in it, so a
+ * forgotten player, or a shorter book, leaves nothing behind (ADR-0036
+ * term 5). Other pages hold none.
+ */
+export interface CrewListBody {
+  page: number;
+  pages: number;
+  total: number;
+  cut: number;
+  players: CrewPlayer[];
+  keep: CrewRef[];
+}
+
+/**
+ * One match the database keeps: when, where, the kind, whether your side
+ * won, and the keys on each side.
+ */
+export interface CrewMatch {
+  at: number;
+  map: string | null;
+  kind: "bg" | "arena" | "shuffle";
+  won: boolean | null;
+  team: string[];
+  foes: string[];
+}
+
+/** `crew matches`, newest first; `cut` counts the older ones left out. */
+export interface CrewMatchesBody {
+  total: number;
+  cut: number;
+  matches: CrewMatch[];
+}
+
+/**
+ * One player the crew database keeps: the key as stored, their names,
+ * what the game gave of them, the player's own rating and note, and the
+ * record against them. The rating and the note are the player's own words
+ * (`note` at most 2,000 characters).
+ */
+export interface CrewPlayer {
+  key: string;
+  game_name: string;
+  first_name: string;
+  second_name: string | null;
+  realm: string | null;
+  class_token: string | null;
+  level: number | null;
+  role: string | null;
+  guild: string | null;
+  met: number | null;
+  first: number | null;
+  last: number | null;
+  rating: "good" | "bad" | null;
+  note: string | null;
+  in_game_list: boolean;
+  allied: number;
+  faced: number;
+  allied_won: number;
+  faced_won: number;
+  pvp_last: number | null;
+  world_faced: number;
+  world_allied: number;
+  world_kills: number;
+  world_deaths: number;
+  record: NemesisRecord | null;
+  spy: CrewSpyRow | null;
+}
+
+/**
+ * A price a Trade line asked (or, when it buys, offered) for one item:
+ * never the line's text.
+ */
+export interface CrewPriceRow {
+  item_id: number;
+  item_name: string;
+  copper: number | null;
+  written: string | null;
+  side: "sell" | "buy" | null;
+  who: string;
+  last_at: number;
+  times: number;
+}
+
+/** `crew prices`, newest line first; `cut` counts the older rows left out. */
+export interface CrewPricesBody {
+  lines_kept: number;
+  cut: number;
+  rows: CrewPriceRow[];
+}
+
+/**
  * One value of a crew book's scoreboard probe block, as `crewbook`
  * gives it (`crewbook.ProbeItem`): a name from fixed lists, with `?` for
  * anything else, and a whole number, true or false, one of Lua's type
@@ -1520,6 +1627,40 @@ export interface CrewDatabaseSummary {
 export interface CrewProbeItem {
   name: string;
   value: boolean | number | "nil" | "boolean" | "number" | "string" | "table" | "function" | "userdata" | "thread" | "?";
+}
+
+/** One item of the book as it stands: its kind and subject. */
+export interface CrewRef {
+  kind: "crew list" | "crew show" | "crew matches" | "crew prices" | "spy list";
+  subject: string;
+}
+
+/**
+ * `crew show`: one player and their fights, newest first; `fights_cut`
+ * counts the older ones left out.
+ */
+export interface CrewShowBody {
+  player: CrewPlayer;
+  fights: CrewFight[];
+  fights_cut: number;
+}
+
+/**
+ * What the Spy addon kept of one player (`crewdb.CrewSpy`), without the
+ * character it was seen by.
+ */
+export interface CrewSpyRow {
+  last_seen: number | null;
+  zone: string | null;
+  sub_zone: string | null;
+  level: number | null;
+  class_token: string | null;
+  guild: string | null;
+  is_enemy: boolean | null;
+  sightings: number;
+  kos: boolean;
+  wins: number;
+  losses: number;
 }
 
 export type Currencies = unknown;
@@ -2899,6 +3040,16 @@ export interface OverlayTable {
   left_alone: number;
 }
 
+/**
+ * Killing blows between the two of you: yours on them (`kills`),
+ * theirs on you (`deaths`), and whether they are your nemesis.
+ */
+export interface Personal {
+  kills: number;
+  deaths: number;
+  nemesis: boolean;
+}
+
 export type Pets = unknown;
 
 /**
@@ -3194,6 +3345,23 @@ export interface PvpMatchTally {
   won: number;
   lost: number;
   no_winner: number;
+}
+
+/**
+ * One player's record against you, for a player with at least one
+ * fight (a player with none has no record: None, `null` in JSON): the
+ * fights, the start of the first and of the latest (`first`, `last`), how many fights
+ * each source gave (`sources`, by source name: `match`, `world`, `battleground`,
+ * `spy`), and the
+ * two parts, `personal` and `team`, kept apart.
+ */
+export interface NemesisRecord {
+  fights: number;
+  first: number | null;
+  last: number | null;
+  sources: Record<string, number>;
+  personal: Personal;
+  team: Team;
 }
 
 /** One record, and how it stands against this flavor's addon folders. */
@@ -3508,6 +3676,16 @@ export type SpellbookLine = unknown;
 
 export type SpellbookV5 = unknown;
 
+/**
+ * `spy list`: the players Spy saw, latest sighting first; `cut` counts
+ * the older ones left out.
+ */
+export interface SpyListBody {
+  total: number;
+  cut: number;
+  players: CrewPlayer[];
+}
+
 /** One desired-state file and how the install differs from it. */
 export interface StateFilePlan {
   file: string;
@@ -3796,6 +3974,16 @@ export interface TalentsTreeReport {
   edges: Edge[];
   gates: TalentTreeGate[];
   notes: string[];
+}
+
+/**
+ * The matches you played against them that had a winner: your side's
+ * wins and losses against theirs, and whether they are a rival team.
+ */
+export interface Team {
+  wins: number;
+  losses: number;
+  rival: boolean;
 }
 
 /**
@@ -4162,3 +4350,31 @@ export interface ReportBodies {
 }
 
 export type ReportBody = ReportBodies[ReportKind];
+
+/** The kinds of the crew scope (private to the player on the site). */
+export const CREW_KINDS = [
+  "crew list",
+  "crew show",
+  "crew matches",
+  "crew prices",
+  "spy list",
+] as const;
+
+export type CrewKind = (typeof CREW_KINDS)[number];
+
+/** The crew body shape these types were generated for (CrewItem.schema_version). */
+export const CREW_SCHEMA_VERSIONS = {
+  "crew list": "f7d793602e3b40f2",
+  "crew show": "30c08ff0607942f9",
+  "crew matches": "3a352bbdf4f23a44",
+  "crew prices": "4c8468c79d58b239",
+  "spy list": "b751533dfdfddce8",
+} as const;
+
+export interface CrewBodies {
+  "crew list": CrewListBody;
+  "crew show": CrewShowBody;
+  "crew matches": CrewMatchesBody;
+  "crew prices": CrewPricesBody;
+  "spy list": SpyListBody;
+}
