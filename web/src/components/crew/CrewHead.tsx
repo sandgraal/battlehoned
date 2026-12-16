@@ -3,7 +3,11 @@ import Link from "next/link";
 import { SyncedAt } from "@/components/ui/SyncedAt";
 import { SyncSteps } from "@/components/ui/SyncSteps";
 
+import type { Owners } from "@/lib/crew";
 import { isDemo } from "@/lib/characters";
+import { visible } from "@/lib/safetext";
+
+import { bookSearch } from "./crew";
 
 import styles from "./crew.module.css";
 
@@ -14,7 +18,20 @@ const TABS = [
 ] as const;
 
 /** The heading and tabs every crew page opens with. */
-export function CrewHead({ title, synced, back }: { title: string; synced?: string | null; back?: boolean }) {
+export function CrewHead({
+  title,
+  synced,
+  back,
+  owners,
+  book = "",
+}: {
+  title: string;
+  synced?: string | null;
+  back?: boolean;
+  owners: Owners;
+  /** The `book` of the address, carried by every link. */
+  book?: string;
+}) {
   const demo = isDemo();
   return (
     <header className="page-head sub-head">
@@ -25,14 +42,36 @@ export function CrewHead({ title, synced, back }: { title: string; synced?: stri
       <h1>{title}</h1>
       <nav className={styles.nav} aria-label="Crew pages" data-testid="crew-tabs">
         {TABS.map(([href, label]) => (
-          <Link key={href} href={href}>
+          <Link key={href} href={`${href}${bookSearch(book)}`}>
             {label}
           </Link>
         ))}
       </nav>
       {back ? (
         <p>
-          <Link href="/crew">Back to the crew book</Link>
+          <Link href={`/crew${bookSearch(book)}`}>Back to the crew book</Link>
+        </p>
+      ) : null}
+      {owners.shown ? (
+        <p className="small" data-testid="crew-owner">
+          This is the crew book synced with {visible(owners.shown.name)}
+          {owners.shown.realm ? ` (${visible(owners.shown.realm)})` : ""}. One book is shown at a time.
+          {owners.all.length > 1 ? (
+            <span data-testid="crew-books">
+              {" "}
+              Another:{" "}
+              {owners.all
+                .filter((o) => o.id !== owners.shown?.id)
+                .map((o) => (
+                  <Link key={o.id} href={`/crew${bookSearch(o.id)}`}>
+                    {visible(o.name)}
+                    {o.realm ? ` (${visible(o.realm)})` : ""}{" "}
+                  </Link>
+                ))}
+              A change is applied to the game account `wowlab sync apply` uses on your PC (its --account option picks
+              one).
+            </span>
+          ) : null}
         </p>
       ) : null}
       {synced !== undefined ? <SyncedAt at={synced} /> : null}

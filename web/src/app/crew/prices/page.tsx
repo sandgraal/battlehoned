@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { coin, isoOf } from "@/components/crew/crew";
+import { bookOfQuery, coin, isoOf } from "@/components/crew/crew";
 import { CrewHead, CrewSignedOut, NothingSynced } from "@/components/crew/CrewHead";
 import { getPrices } from "@/lib/crew";
 import { formatDate } from "@/lib/format";
@@ -13,13 +13,18 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Trade prices" };
 
 /** The prices asked in the Trade channel, never a line's text. */
-export default async function PricesPage() {
-  const got = await getPrices();
+export default async function PricesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const book = bookOfQuery(await searchParams);
+  const got = await getPrices({}, book);
   if (got.kind === "signed-out") return <CrewSignedOut />;
   const prices = got.value;
   return (
     <div data-testid="crew-prices-page">
-      <CrewHead title="Trade prices" synced={prices?.syncedAt ?? null} />
+      <CrewHead title="Trade prices" synced={prices?.syncedAt ?? null} owners={got.owners} book={book} />
       {prices === null ? (
         <NothingSynced what="trade prices" />
       ) : (

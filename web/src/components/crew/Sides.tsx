@@ -26,7 +26,7 @@ export function Sides({ cards, query }: { cards: SideCard[]; query: CrewQuery })
             <ol className={styles.top}>
               {c.top.map((p) => (
                 <li key={p.key}>
-                  <Link href={playerHref(p.key)}>{visible(p.name)}</Link>{" "}
+                  <Link href={playerHref(p.key, query.book)}>{visible(p.name)}</Link>{" "}
                   <span className="muted">
                     {c.side === "enemies" ? `${timesAgainst(p)} fights` : `${timesWith(p)} times`}
                   </span>

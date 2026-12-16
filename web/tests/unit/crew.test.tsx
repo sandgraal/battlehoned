@@ -23,6 +23,7 @@ import {
   notePlan,
   PAGE_ROWS,
   pageOf,
+  playerHref,
   parseQuery,
   queryString,
   ratePlan,
@@ -177,6 +178,7 @@ describe("a book of 500 players", () => {
       cls: "",
       sort: "last",
       page: 1,
+      book: "",
     });
     const q = parseQuery({ q: " ab ", side: "enemies", page: "3", sort: "name" });
     expect(queryString(q)).toBe("?q=ab&side=enemies&sort=name&page=3");
@@ -242,8 +244,11 @@ describe("the plans", () => {
     for (const [kind, body] of made) expect(readPlan({ kind, body })).not.toBeNull();
     expect(readPlan({ kind: "crew_forget", body: FORGET_ALL.body })).not.toBeNull();
     expect(FORGET_ALL.body).toEqual({ player: null, all: true });
-    expect(ratePlan("A-B", "good")?.words).toEqual(["uv", "run", "wowlab", "crew", "rate", "A-B", "good"]);
+    expect(ratePlan("A-B", "good")?.words).toEqual(["uv", "run", "wowlab", "crew", "rate", "--", "A-B", "good"]);
     expect(ratePlan("A-B", null)?.words.at(-1)).toBe("none");
+    // A name or a note that starts with a dash is never read as an option.
+    expect(notePlan("-A-B", "--yes")?.words).toEqual(["uv", "run", "wowlab", "crew", "note", "--", "-A-B", "--yes"]);
+    expect(forgetPlan("--all-B")?.words).toEqual(["uv", "run", "wowlab", "crew", "forget", "--", "--all-B"]);
   });
 
   it("refuses what syncplan would", () => {
@@ -252,7 +257,10 @@ describe("the plans", () => {
     expect(forgetPlan("é".repeat(128))).not.toBeNull();
     expect(forgetPlan("é".repeat(129))).toBeNull();
     expect(noteProblem("a|b")).toMatch(/\|/);
-    expect(noteProblem("x".repeat(2001))).toMatch(/2000/);
+    expect(noteProblem("x".repeat(2000))).toBeNull();
+    expect(noteProblem("x".repeat(2001))).toMatch(/2000 bytes/);
+    expect(noteProblem("é".repeat(1000))).toBeNull();
+    expect(noteProblem("é".repeat(1001))).toMatch(/2000 bytes/);
     expect(noteProblem("tab\there")).not.toBeNull();
     expect(noteProblem("fine")).toBeNull();
     expect(notePlan("A-B", "a|b")).toBeNull();
@@ -267,7 +275,9 @@ describe("the buttons", () => {
   it("says which plans change the game folder and which do not", () => {
     const html = render(<BookActions />);
     expect(html).toMatch(/Changes only wowlab&#x27;s own data folder/);
-    expect(html).toMatch(/Changes your game folder/);
+    expect(html).toMatch(/your game folder/);
+    expect(html).toContain("takes them out again");
+    expect(html).not.toMatch(/asks first|confirm|say yes/i);
     expect(html).toContain("Sync the crew database");
     expect(html).toContain("Send the records to the game");
     // Forget every player waits for a tick box.
@@ -279,6 +289,8 @@ describe("the buttons", () => {
     expect(none).toContain("Rate good");
     expect(none).toContain("Rate bad");
     expect(none).toContain("Forget this player");
+    expect(none).toContain("only the crew database is changed, and that cannot be undone");
+    expect(none).not.toMatch(/asks first|confirm|say yes/i);
     expect(none).not.toContain("Take the rating away");
     expect(none).not.toContain("Take the note away");
     const rated = render(<PlayerActions keyName="A-B" rating="good" note="x" />);
@@ -333,7 +345,7 @@ function client(tables: Tables, log: string[]): CrewClient {
   });
   return {
     auth: { getUser: () => Promise.resolve({ error: null }) },
-    from: (table) => {
+    from: (table: string) => {
       log.push(`from ${table}`);
       return { select: () => query(tables[table] ?? []) };
     },
@@ -351,7 +363,7 @@ describe("the loader", () => {
     expect(got.kind).toBe("ok");
     if (got.kind !== "ok") return;
     expect(got.value?.players).toHaveLength(500);
-    expect(new Set(log.filter((l) => l.startsWith("from")))).toEqual(new Set(["from crew_reports"]));
+    expect(new Set(log.filter((l) => l.startsWith("from")))).toEqual(new Set(["from crew_reports", "from characters"]));
     expect(log).toContain("eq subject=1");
     expect(log).toContain(`eq character_id=${CHAR}`);
     expect(log).toContain("in subject=2,3,4,5");
@@ -364,6 +376,33 @@ describe("the loader", () => {
     expect(got.kind === "ok" && got.value.show).toBeNull();
   });
 
+  it("names whose book is shown, and shows another of the player's own when asked", async () => {
+    const other = "99999999-2222-3333-4444-555555555555";
+    const tables = {
+      crew_reports: [
+        ...rows,
+        { character_id: other, kind: "crew list", subject: "1", synced_at: "2026-12-01T00:00:00Z", body: { page: 1, pages: 1, total: 1, cut: 0, players: [raw(999)] } },
+      ],
+      characters: [
+        { id: CHAR, name: "Main", realm: "Realm" },
+        { id: other, name: "Alt", realm: "Realm" },
+      ],
+    };
+    const by = await getBook(deps(client(tables, [])));
+    expect(by.kind === "ok" && by.owners.shown?.name).toBe("Main");
+    expect(by.kind === "ok" && by.owners.all.map((o) => o.name)).toEqual(["Main", "Alt"]);
+    const alt = await getBook(deps(client(tables, [])), other);
+    expect(alt.kind === "ok" && alt.owners.shown?.name).toBe("Alt");
+    expect(alt.kind === "ok" && alt.value?.players.map((p) => p.name)).toEqual(["Constructed999"]);
+    // An id that is not one of theirs falls back to the newest.
+    const none = await getBook(deps(client(tables, [])), "00000000-0000-0000-0000-000000000000");
+    expect(none.kind === "ok" && none.owners.shown?.name).toBe("Main");
+    expect(parseQuery({ book: other }).book).toBe(other);
+    expect(parseQuery({ book: "../x" }).book).toBe("");
+    expect(queryString(parseQuery({ book: other, page: "2" }))).toBe(`?book=${other}&page=2`);
+    expect(playerHref("A-B", other)).toBe(`/crew/player/A-B?book=${other}`);
+  });
+
   it("is signed out without a session, and reads nothing", async () => {
     const log: string[] = [];
     expect(await getBook({ ...deps(client({}, log)), accessToken: () => Promise.resolve(undefined) })).toEqual({ kind: "signed-out" });
@@ -372,8 +411,8 @@ describe("the loader", () => {
   });
 
   it("is empty, not an error, when nothing is synced", async () => {
-    expect(await getBook(deps(client({ crew_reports: [] }, [])))).toEqual({ kind: "ok", value: null });
-    expect(await getSpy(deps(client({ crew_reports: [] }, [])))).toEqual({ kind: "ok", value: null });
+    expect(await getBook(deps(client({ crew_reports: [] }, [])))).toMatchObject({ kind: "ok", value: null, owners: { shown: null, all: [] } });
+    expect(await getSpy(deps(client({ crew_reports: [] }, [])))).toMatchObject({ kind: "ok", value: null, owners: { shown: null, all: [] } });
   });
 
   it("falls back to the list's row for a player with no crew show", async () => {

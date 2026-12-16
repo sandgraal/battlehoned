@@ -19,9 +19,16 @@ import {
 } from "./crew";
 import styles from "./crew.module.css";
 
-/** Said beside every button that changes the game folder (all but `crew sync`). */
-export const GAME_FOLDER_WORDS =
-  "Changes your game folder (the lab-addon's saved data and wowlab's crew database) when you apply it on your PC, with the game closed. A snapshot is taken first and `wowlab undo` puts it back.";
+// What each plan changes, as `wowlab crew <command> --help` says it. No words
+// about a confirmation: how a plan is approved is the sync's to say (ADR-0054).
+
+/** Rate, note and forget one player. */
+export const EDIT_WORDS =
+  "Applied on your PC with the game closed. It changes the lab-addon's saved data in your game folder and wowlab's crew database (in wowlab's own data folder); a snapshot is taken first and `wowlab undo` puts the game file back. For a player the game's list no longer holds, only the crew database is changed, and that cannot be undone.";
+export const SEND_WORDS =
+  "Applied on your PC with the game closed. It writes the records into the lab-addon's saved data in your game folder; a snapshot is taken first and `wowlab undo` takes them out again.";
+export const FORGET_ALL_WORDS =
+  "Removes every player, ratings and notes included. Players the game's list holds are removed from your game folder after a snapshot, which `wowlab undo` restores. Players that only wowlab's crew database still holds are gone for good: that cannot be undone.";
 export const DATA_FOLDER_WORDS =
   "Changes only wowlab's own data folder (its crew database), not the game folder.";
 
@@ -47,14 +54,14 @@ export function BookActions() {
       <div>
         <h3>Send each player&apos;s record to the game</h3>
         <p className="small muted" data-testid="crew-words-game">
-          {GAME_FOLDER_WORDS}
+          {SEND_WORDS}
         </p>
         <One kind="crew_send" asked={SEND} label="Send the records to the game" />
       </div>
       <details>
         <summary>Forget every player</summary>
         <p className={`small ${styles.warn}`}>
-          Removes every player from the crew book, ratings and notes included. {GAME_FOLDER_WORDS}
+          {FORGET_ALL_WORDS}
         </p>
         <label className="small">
           <input type="checkbox" checked={confirm} onChange={(e) => { setConfirm(e.target.checked); }} data-testid="crew-forget-all-sure" /> I
@@ -73,7 +80,7 @@ export function PlayerActions({ keyName, rating, note }: { keyName: string; rati
   return (
     <div className={styles.actions} data-testid="crew-player-actions">
       <p className="small muted" data-testid="crew-words-game">
-        {GAME_FOLDER_WORDS}
+        {EDIT_WORDS}
       </p>
       <div className={styles.row}>
         <strong>Rating{rating ? `: ${rating}` : ""}</strong>
@@ -83,7 +90,7 @@ export function PlayerActions({ keyName, rating, note }: { keyName: string; rati
       </div>
       <div>
         <label className={styles.field}>
-          Note (one line, at most 2,000 characters, no | character)
+          Note (one line, at most 2,000 bytes: an accented letter counts as two or more; no | character)
           <textarea
             rows={2}
             maxLength={2000}

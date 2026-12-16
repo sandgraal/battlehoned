@@ -17,7 +17,15 @@ export function ratingWord(r: CrewRow["rating"]): string {
 }
 
 /** The crew book's rows: every cell is the player's data, shown as text. */
-export function CrewTable({ rows, spy = false }: { rows: readonly CrewRow[]; spy?: boolean }) {
+export function CrewTable({
+  rows,
+  spy = false,
+  book = "",
+}: {
+  rows: readonly CrewRow[];
+  spy?: boolean;
+  book?: string;
+}) {
   return (
     <div className={styles.table}>
       <table className="table" data-testid="crew-table">
@@ -38,7 +46,7 @@ export function CrewTable({ rows, spy = false }: { rows: readonly CrewRow[]; spy
           {rows.map((p) => (
             <tr key={p.key} data-testid="crew-row">
               <th scope="row">
-                <Link href={playerHref(p.key)}>{visible(p.name)}</Link>
+                <Link href={playerHref(p.key, book)}>{visible(p.name)}</Link>
                 {p.realm ? <span className="muted"> {visible(p.realm)}</span> : null}
               </th>
               <td>{classByToken(p.classToken)?.name ?? (p.classToken ? visible(p.classToken) : "")}</td>

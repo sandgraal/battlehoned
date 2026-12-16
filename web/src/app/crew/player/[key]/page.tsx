@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PlayerActions } from "@/components/crew/Actions";
-import { isoOf, keySized, lookupHref, timesAgainst, timesWith } from "@/components/crew/crew";
+import { bookOfQuery, isoOf, keySized, lookupHref, timesAgainst, timesWith } from "@/components/crew/crew";
 import { CrewHead, CrewSignedOut } from "@/components/crew/CrewHead";
 import { PlanSetupProvider } from "@/components/PlanSetup";
 import { Panel } from "@/components/ui/Panel";
@@ -21,6 +21,7 @@ export const metadata: Metadata = { title: "Crew player" };
 
 interface Props {
   params: Promise<{ key: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 function When({ at }: { at: number | null }) {
@@ -38,17 +39,18 @@ function keyOf(raw: string): string | null {
 }
 
 /** One player of the crew book: their record, fights, matches, and the changes a plan can make. */
-export default async function CrewPlayerPage({ params }: Props) {
+export default async function CrewPlayerPage({ params, searchParams }: Props) {
   const key = keyOf((await params).key);
   if (key === null) notFound();
-  const got = await getPlayer(key);
+  const book = bookOfQuery(await searchParams);
+  const got = await getPlayer(key, {}, book);
   if (got.kind === "signed-out") return <CrewSignedOut />;
   const { player, show, matches } = got.value;
   if (!player) notFound();
   const lookup = lookupHref(player);
   return (
     <div data-testid="crew-player-page">
-      <CrewHead title={visible(player.name)} synced={show?.syncedAt ?? null} back />
+      <CrewHead title={visible(player.name)} synced={show?.syncedAt ?? null} back owners={got.owners} book={book} />
       <Panel title="Who">
         <ul>
           <li>

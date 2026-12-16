@@ -18,8 +18,8 @@ import { copySafe } from "@/lib/safetext";
 export const PAGE_ROWS = 25;
 /** `syncplan.CrewKey`: at most 256 bytes of UTF-8. */
 export const MAX_KEY_BYTES = 256;
-/** `syncplan.CrewNoteText`: 1 to 2,000 characters, no `|`. */
-export const MAX_NOTE = 2000;
+/** A note is at most 2,000 bytes of UTF-8 (`crewedit.NOTE_MAX_BYTES`, and the database's check). */
+export const MAX_NOTE_BYTES = 2000;
 
 /** One player, as the pages read them. Seconds are Unix seconds. */
 export interface CrewRow {
@@ -192,6 +192,8 @@ export interface CrewQuery {
   sort: (typeof SORTS)[number];
   /** 1-based; clamped to the last page by `pageOf`. */
   page: number;
+  /** Whose book, a character's id; empty for the newest. */
+  book: string;
 }
 
 export const SORT_WORDS: Record<CrewQuery["sort"], string> = {
@@ -203,6 +205,17 @@ export const SORT_WORDS: Record<CrewQuery["sort"], string> = {
 
 function one(v: string | string[] | undefined): string {
   return typeof v === "string" ? v : "";
+}
+
+/** The `book` of an address: a character's uuid, else empty. */
+export function bookOfQuery(sp: Record<string, string | string[] | undefined>): string {
+  const b = one(sp.book);
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b) ? b : "";
+}
+
+/** `?book=…`, or nothing. */
+export function bookSearch(book: string): string {
+  return book ? `?book=${encodeURIComponent(book)}` : "";
 }
 
 /** A query from the address, each part checked; anything else is the default. */
@@ -217,6 +230,7 @@ export function parseQuery(sp: Record<string, string | string[] | undefined>): C
     cls: /^[A-Z]{3,20}$/.test(one(sp.cls)) ? one(sp.cls) : "",
     sort: pick(one(sp.sort), SORTS, "last"),
     page: Number.isInteger(page) && page >= 1 && page <= 100000 ? page : 1,
+    book: bookOfQuery(sp),
   };
 }
 
@@ -224,6 +238,7 @@ export function parseQuery(sp: Record<string, string | string[] | undefined>): C
 export function queryString(q: CrewQuery, over: Partial<CrewQuery> = {}): string {
   const all = { ...q, ...over };
   const p = new URLSearchParams();
+  if (all.book) p.set("book", all.book);
   if (all.q) p.set("q", all.q);
   if (all.side) p.set("side", all.side);
   if (all.rating) p.set("rating", all.rating);
@@ -474,8 +489,8 @@ export function lookupHref(p: Pick<CrewRow, "name" | "realm">): string | null {
 }
 
 /** The address of one player's page. */
-export function playerHref(key: string): string {
-  return `/crew/player/${encodeURIComponent(key)}`;
+export function playerHref(key: string, book = ""): string {
+  return `/crew/player/${encodeURIComponent(key)}${bookSearch(book)}`;
 }
 
 // ─── the plans ───────────────────────────────────────────────────────────────
@@ -495,13 +510,13 @@ export function keyOk(key: string): boolean {
 
 export function ratePlan(key: string, rating: "good" | "bad" | null): Asked<{ player: string; rating: "good" | "bad" | null }> | null {
   if (!keyOk(key)) return null;
-  return { body: { player: key, rating }, words: [...WL, "rate", key, rating ?? "none"] };
+  return { body: { player: key, rating }, words: [...WL, "rate", "--", key, rating ?? "none"] };
 }
 
-/** A note as the plan carries it: 1 to 2,000 characters on one line, no `|`; null text takes the note away. */
+/** A note as the plan carries it: 1 to 2,000 bytes on one line, no `|`; null text takes the note away. */
 export function noteProblem(text: string): string | null {
   if (text.length < 1) return "Write a note, or take the note away.";
-  if (text.length > MAX_NOTE) return `A note is at most ${MAX_NOTE} characters.`;
+  if (new TextEncoder().encode(text).length > MAX_NOTE_BYTES) return `A note is at most ${MAX_NOTE_BYTES} bytes.`;
   if (text.includes("|")) return "A note holds no | character.";
   if (!copySafe(text)) return "A note is one line of plain text: no control or formatting character.";
   return null;
@@ -510,12 +525,12 @@ export function noteProblem(text: string): string | null {
 export function notePlan(key: string, text: string | null): Asked<{ player: string; text: string | null }> | null {
   if (!keyOk(key)) return null;
   if (text !== null && noteProblem(text) !== null) return null;
-  return { body: { player: key, text }, words: [...WL, "note", key, text ?? ""] };
+  return { body: { player: key, text }, words: [...WL, "note", "--", key, text ?? ""] };
 }
 
 export function forgetPlan(key: string): Asked<{ player: string | null; all: boolean }> | null {
   if (!keyOk(key)) return null;
-  return { body: { player: key, all: false }, words: [...WL, "forget", key] };
+  return { body: { player: key, all: false }, words: [...WL, "forget", "--", key] };
 }
 
 export const FORGET_ALL: Asked<{ player: string | null; all: boolean }> = {

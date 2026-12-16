@@ -2,13 +2,14 @@ import Link from "next/link";
 
 import { classByToken } from "@/lib/gamenames";
 
-import { queryString, SORT_WORDS, SORTS, type CrewQuery, type TablePage } from "./crew";
+import { bookSearch, queryString, SORT_WORDS, SORTS, type CrewQuery, type TablePage } from "./crew";
 import styles from "./crew.module.css";
 
 /** The table's filters and order, a plain GET form: no script needed. */
 export function Filters({ query, classes }: { query: CrewQuery; classes: string[] }) {
   return (
     <form method="get" action="/crew" className={styles.filters} data-testid="crew-filters">
+      {query.book ? <input type="hidden" name="book" value={query.book} /> : null}
       <label className={styles.field}>
         Name, realm or guild
         <input name="q" defaultValue={query.q} maxLength={80} data-testid="crew-q" />
@@ -55,7 +56,7 @@ export function Filters({ query, classes }: { query: CrewQuery; classes: string[
       <button type="submit" className="button">
         Apply
       </button>
-      <Link href="/crew">Clear</Link>
+      <Link href={`/crew${bookSearch(query.book)}`}>Clear</Link>
     </form>
   );
 }

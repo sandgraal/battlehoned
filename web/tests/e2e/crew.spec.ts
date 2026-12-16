@@ -15,6 +15,7 @@ test.beforeEach(async ({ page, baseURL }) => {
 
 test("the book lists, filters and pages", async ({ page }) => {
   await page.goto("/crew");
+  await expect(page.getByTestId("crew-owner")).toContainText("Demo Hero (Demo Realm). One book is shown at a time.");
   await expect(page.getByTestId("crew-stale")).toContainText("60 of 60 players");
   await expect(page.getByTestId("crew-card-enemies")).toBeVisible();
   await expect(page.getByTestId("crew-card-friends")).toBeVisible();
@@ -62,7 +63,7 @@ test("a player's page shows fights and matches and offers the plans as commands"
   await page.getByTestId("crew-note-text").fill("bad | note");
   await expect(page.getByTestId("crew-note-problem")).toBeVisible();
   await page.getByTestId("crew-note-text").fill("a fine note");
-  await expect(page.getByTestId("crew-player-actions")).toContainText("wowlab crew note");
+  await expect(page.getByTestId("crew-player-actions")).toContainText("wowlab crew note -- Demoplayer00-DemoRealm");
   expect((await page.goto("/crew/player/Nobody-Nowhere"))?.status()).toBe(404);
 });
 

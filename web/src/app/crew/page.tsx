@@ -25,13 +25,13 @@ interface Props {
 /** The crew book (M27-28): private to its player, read from the synced `crew list`. */
 export default async function CrewPage({ searchParams }: Props) {
   const query = parseQuery(await searchParams);
-  const got = await getBook();
+  const got = await getBook({}, query.book);
   if (got.kind === "signed-out") return <CrewSignedOut />;
   const book = got.value;
   if (book === null) {
     return (
       <div data-testid="crew-page">
-        <CrewHead title="Crew" synced={null} />
+        <CrewHead title="Crew" synced={null} owners={got.owners} book={query.book} />
         <NothingSynced what="the crew book" />
         <PlanSetupProvider setup={await planSetup()}>
           <Panel title="Bring it up to date">
@@ -45,7 +45,7 @@ export default async function CrewPage({ searchParams }: Props) {
   return (
     <div data-testid="crew-page">
       <PageBanner name="rune-hall" />
-      <CrewHead title="Crew" synced={book.syncedAt} />
+      <CrewHead title="Crew" synced={book.syncedAt} owners={got.owners} book={query.book} />
       <p className="small muted" data-testid="crew-stale">
         This is the crew book as your syncs last sent it, {book.players.length} of {book.total} players
         {book.cut > 0 ? ` (${book.cut} older players were left out for size)` : ""}. A change or a forgotten player
@@ -62,7 +62,7 @@ export default async function CrewPage({ searchParams }: Props) {
       <Panel title="Everyone in the crew book">
         <Filters query={query} classes={classesIn(book.players)} />
         {page.rows.length ? (
-          <CrewTable rows={page.rows} />
+          <CrewTable rows={page.rows} book={query.book} />
         ) : (
           <p data-testid="crew-none">No player matches these filters.</p>
         )}
