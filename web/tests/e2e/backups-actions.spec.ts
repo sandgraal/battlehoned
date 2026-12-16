@@ -23,6 +23,7 @@ test("shows the verify status, the profiles and the command-line-only commands",
   page,
 }) => {
   await page.goto("/backups");
+  await page.getByTestId("fold-health").locator("> summary").click();
   await expect(page.getByTestId("verify-ok")).toContainText(
     "27 objects, 2 manifests",
   );
@@ -61,13 +62,14 @@ test("restore offers only the paths in the pasted listing", async ({
   page,
 }) => {
   await page.goto("/backups");
+  await page.getByTestId("fold-partial").locator("> summary").click();
   const form = page.getByTestId("restore-form");
   await form.getByTestId("restore-snapshot").selectOption(ID);
-  await expect(form.getByTestId("local-command-text").first()).toContainText(
-    `snap restore -- ${ID}`,
-  );
-  await form.getByTestId("restore-some").check();
+  // Nothing picked: no command and no button, so this form never restores a whole snapshot.
   await expect(form.getByTestId("restore-pick")).toBeVisible();
+  await expect(form.getByTestId("local-command-text")).toHaveCount(0);
+  await expect(form.getByTestId("plan-action")).toHaveCount(0);
+  await expect(form).not.toContainText("All of it");
   await expect(form.getByTestId("restore-path")).toHaveCount(0);
 
   // A listing of another snapshot offers nothing.
@@ -102,12 +104,13 @@ test("changing the snapshot clears the listing and the picks", async ({
   page,
 }) => {
   await page.goto("/backups");
+  await page.getByTestId("fold-partial").locator("> summary").click();
   const form = page.getByTestId("restore-form");
   await form.getByTestId("restore-snapshot").selectOption(ID);
-  await form.getByTestId("restore-some").check();
   await form.getByTestId("restore-listing").fill(JSON.stringify(LISTING));
   await form.getByTestId("restore-path").first().check();
   await form.getByTestId("restore-snapshot").selectOption(OTHER);
-  await expect(form.getByTestId("restore-whole")).toBeChecked();
+  await expect(form.getByTestId("restore-listing")).toHaveValue("");
+  await expect(form.getByTestId("plan-action")).toHaveCount(0);
   await expect(form.getByTestId("restore-path")).toHaveCount(0);
 });

@@ -6,13 +6,20 @@ import { PlanSetupProvider } from "@/components/PlanSetup";
 import { flavorView } from "@/lib/addons";
 import { getAddons } from "@/lib/addons-data";
 import { dataSource } from "@/lib/data";
+import { recentPlans } from "@/lib/planstate-server";
 import { planSetup } from "@/lib/player";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Addons" };
 
-export default async function AddonsPage() {
+export default async function AddonsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+} = {}) {
+  const sp = (await searchParams) ?? {};
+  const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : null);
   const result = await getAddons(dataSource().mode);
   if (result.kind === "signed-out") {
     return (
@@ -27,7 +34,7 @@ export default async function AddonsPage() {
   const now = new Date();
   return (
     <PlanSetupProvider setup={await planSetup()}>
-      <AddonsView flavors={result.flavors.map((f) => flavorView(f, now))} syncedAt={result.syncedAt} />
+      <AddonsView flavors={result.flavors.map((f) => flavorView(f, now))} syncedAt={result.syncedAt} plans={await recentPlans()} folder={one(sp.folder)} addon={one(sp.addon)} />
     </PlanSetupProvider>
   );
 }
