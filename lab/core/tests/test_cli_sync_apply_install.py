@@ -384,3 +384,78 @@ def test_install_kinds_are_not_fetched_while_the_game_runs(
     assert done.exit_code == 3, (done.stdout, done.stderr)
     assert site.requests == []
     assert tree(flavor) == before
+
+
+# ─── crew plans that write the game folder (#952 review) ─────────────────────
+
+
+def _crew_writes(monkeypatch: pytest.MonkeyPatch, *, then_fail: bool) -> None:
+    """`crew send` (and `crew rate|note|forget`) write the lab-addon's
+    SavedVariables through the write gate, then wowlab's crew database. Here
+    the crew command is a constructed stand-in that makes one real gated
+    write (a `cvar set` through its command) and then, with `then_fail`,
+    fails as a crew database error would."""
+    from wowlab_core import cli
+
+    def crew_command(body: Any, **kwargs: Any) -> None:
+        cli.cvar_set(
+            "checkAddonVersion",
+            "0",
+            expect=None,
+            yes=True,
+            root=None,
+            flavor=None,
+            json_out=False,
+        )
+        if then_fail:
+            raise cli.CliError("the crew database could not be written (constructed)")
+
+    monkeypatch.setattr(cli, "_run_crew_plan", crew_command)
+
+
+def test_a_crew_plan_that_wrote_through_the_gate_reports_its_snapshot(
+    site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _crew_writes(monkeypatch, then_fail=False)
+    plan = make_plan("crew_send", {})
+    site.plans = [plan]
+    done = run("sync", "apply")
+    _ok(done)
+    record = _committed()
+    assert site.marks == [(plan["id"], "applied")]
+    assert site.snapshots == {plan["id"]: record.snapshot_id}
+    assert f"Applied. A snapshot ({record.snapshot_id})" in done.stdout
+
+
+def test_a_crew_database_failure_after_a_committed_write_counts_as_applied(
+    site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The game folder was changed (and can be undone): the plan is applied,
+    not refused, and the site hears its snapshot."""
+    _crew_writes(monkeypatch, then_fail=True)
+    plan = make_plan("crew_send", {})
+    site.plans = [plan]
+    done = run("sync", "apply")
+    _ok(done)
+    assert "the crew database could not be written" in done.stderr
+    record = _committed()
+    assert site.marks == [(plan["id"], "applied")]
+    assert site.snapshots == {plan["id"]: record.snapshot_id}
+    assert "Plans: 1 applied, 0 refused, 0 left waiting." in done.stdout
+
+
+def test_a_crew_plan_that_fails_before_any_write_is_refused(
+    site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from wowlab_core import cli
+
+    def fails(body: Any, **kwargs: Any) -> None:
+        raise cli.CliError("no crew book (constructed)")
+
+    monkeypatch.setattr(cli, "_run_crew_plan", fails)
+    plan = make_plan("crew_send", {})
+    site.plans = [plan]
+    _ok(run("sync", "apply"))
+    assert guard.history() == ()
+    assert site.marks == [(plan["id"], "refused")]
+    assert site.snapshots == {}

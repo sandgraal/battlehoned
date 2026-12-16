@@ -2364,17 +2364,12 @@ def _apply_plan(
     if None in answers:
         return "waiting", None
     game_running = any(isinstance(e, guard.ClientRunningError) for e in failures)
-    if (
-        plan.kind in syncplan.DATA_KINDS
-        or plan.kind == "addons_pin"
-        or plan.kind in syncplan.CREW_KINDS
-    ):
-        # Only wowlab's own data folder changes, or (a crew change on a
-        # player only the database keeps, or a send that would write the same
-        # bytes) no journal record says it was written: no failure does.
-        if failed:
-            return ("waiting" if game_running else "refused"), None
-        return "applied", None
+    # Every kind is checked against the journal, the crew kinds too: `crew
+    # send`, `crew rate|note|forget` write the lab-addon's SavedVariables
+    # through the write gate as well as wowlab's crew database, so a plan
+    # whose write was committed is applied, with its snapshot, even when
+    # what came after it (the crew database) failed. A data-folder kind
+    # journals nothing, and is decided by whether it failed.
     after = _journal(store)
     if before is not None and after is not None:
         known = {r.id for r in before}
