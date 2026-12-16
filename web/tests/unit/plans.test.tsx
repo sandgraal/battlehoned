@@ -152,7 +152,11 @@ describe("queueing", () => {
       expect(result.kind).toBe(kind);
       expect(queueWords(result)).toMatch(/\S/);
     }
-    expect(queueWords({ kind: "queued", id: "p", expiresAt: "" })).toContain("wowlab sync apply");
+    const queued = queueWords({ kind: "queued", id: "p", expiresAt: "" });
+    expect(queued).toContain("wowlab sync apply");
+    // ADR-0054: the press is the yes; the words promise no second question.
+    expect(queued).toContain("companion applies it");
+    expect(queued).not.toMatch(/say yes|only if you/);
   });
 });
 

@@ -1629,17 +1629,32 @@ written. `sync apply` sets it to refuse a plan that expired while the
 question waited (M26-16); no other caller sets it."""
 
 
+_CONFIRM_AUTO: contextvars.ContextVar[Callable[[str], None] | None] = contextvars.ContextVar(
+    "_CONFIRM_AUTO", default=None
+)
+"""While set, `_confirm` asks nobody: the question counts as a yes, and the
+callable is given it (to say so) in place of the prompt. Only `sync apply`
+and the companion set it, while they run a plan the player queued on the
+site: the button pressed there is the player's yes (ADR-0054). The recheck
+and the answers above still apply, so an expired plan still writes nothing."""
+
+
 def _confirm(question: str, yes: bool) -> None:
     if yes:
         return
     answered: bool | None
-    try:
-        agreed = typer.confirm(question, default=False, err=True)
-        answered = agreed
-    except typer.Abort:  # end of input: no answer is not a yes
-        agreed = False
-        answered = None
-        _note("")
+    auto = _CONFIRM_AUTO.get()
+    if auto is not None:
+        auto(question)
+        agreed = answered = True
+    else:
+        try:
+            agreed = typer.confirm(question, default=False, err=True)
+            answered = agreed
+        except typer.Abort:  # end of input: no answer is not a yes
+            agreed = False
+            answered = None
+            _note("")
     recheck = _CONFIRM_RECHECK.get()
     refusal = recheck() if agreed and recheck is not None else None
     if refusal is not None:

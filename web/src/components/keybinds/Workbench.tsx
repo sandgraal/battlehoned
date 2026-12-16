@@ -1089,9 +1089,10 @@ function ChangesPanel({
         ) : null}
       </header>
       <p className="muted small">
-        Nothing here changes the game. Each edit is a line below; together they make one proposal file you download and
-        apply on your computer with wowlab, with the game closed. wowlab checks it against your character, shows the plan
-        and asks first, takes a snapshot, and <code>wowlab undo</code> puts every file back.
+        Nothing changes the game until you apply it. Each edit is a line below; together they make one proposal. Apply on
+        my PC has your computer apply it as soon as the game is closed, without asking again; or download the file and
+        apply it with wowlab, which asks first. Either way wowlab checks it against your character, takes a snapshot, and{" "}
+        <code>wowlab undo</code> puts every file back.
       </p>
       {changes.length === 0 ? (
         <p data-testid="changes-none">No changes yet: bind, unbind or swap a key, edit a macro, or add a coach&apos;s fix.</p>

@@ -11,15 +11,15 @@ folder whose TOC names its repository is added to the capture for the two
 kinds that ask it. WowUp's and the CurseForge app's lists are an empty
 folder in `tmp_path`.
 
-The L2 graders: for every kind that writes into the game folder, a yes
-writes through the write gate, one committed journal record with a snapshot
-taken first, `wowlab undo` puts the files back, and the plan is marked
-applied; a no writes nothing, journals nothing and marks it declined; no
-answer writes nothing and leaves it waiting; and with the game running
-nothing is fetched (`test_cli_sync_apply.py` holds that for every kind, as
-the check comes before the fetch). `addons_pin` writes only wowlab's data
-folder, so its grader is the data kinds' one. A plan naming an addon folder
-the game folder does not have, or a path outside it, writes nothing.
+The L2 graders, with no question asked here (ADR-0054): for every kind that
+writes into the game folder, the plan writes through the write gate, one
+committed journal record with a snapshot taken first, `wowlab undo` puts
+the files back, and the plan is marked applied with that snapshot; paused,
+nothing is fetched or written; and with the game running nothing is fetched
+(`test_cli_sync_apply.py` holds that for every kind, as the check comes
+before the fetch). `addons_pin` writes only wowlab's data folder, so its
+grader is the data kinds' one. A plan naming an addon folder the game
+folder does not have, or a path outside it, writes nothing and is refused.
 """
 
 from __future__ import annotations
@@ -96,43 +96,37 @@ def _committed() -> guard.HistoryRecord:
     return record
 
 
-def _grade_yes(site: Site, flavor: Path, plan: dict[str, Any], answers: str) -> Any:
-    """Yes: one committed journal record with its snapshot, the plan marked
-    applied, and `wowlab undo` puts the game folder back."""
+def _grade_applied(site: Site, flavor: Path, plan: dict[str, Any]) -> Any:
+    """No question: one committed journal record with its snapshot, the plan
+    marked applied with that snapshot, and `wowlab undo` puts the game
+    folder back."""
     before = tree(flavor)
     site.plans = [plan]
-    done = run("sync", "apply", input=answers)
+    done = run("sync", "apply")
     _ok(done)
-    assert "If you did not queue this on the site yourself, answer no." in done.stdout
+    assert "[y/N]" not in done.stderr
     assert tree(flavor) != before
-    _committed()
+    record = _committed()
     assert site.marks == [(plan["id"], "applied")]
-    assert "Plans: 1 applied, 0 declined, 0 left waiting, 0 refused." in done.stdout
+    assert site.snapshots == {plan["id"]: record.snapshot_id}
+    assert "Plans: 1 applied, 0 refused, 0 left waiting." in done.stdout
     _ok(run("undo", "--yes"))
     assert tree(flavor) == before
     return done
 
 
-def _grade_no(site: Site, flavor: Path, plan: dict[str, Any], answers: str = "n\n") -> Any:
+def _grade_paused(site: Site, flavor: Path, plan: dict[str, Any]) -> Any:
+    _ok(run("sync", "pause"))
+    site.requests.clear()
     before = tree(flavor)
     site.plans = [plan]
-    done = run("sync", "apply", input=answers)
+    done = run("sync", "apply")
     _ok(done)
     assert tree(flavor) == before
     assert guard.history() == ()
-    assert site.marks == [(plan["id"], "declined")]
-    return done
-
-
-def _grade_no_answer(site: Site, flavor: Path, plan: dict[str, Any]) -> None:
-    before = tree(flavor)
-    site.plans = [plan]
-    done = run("sync", "apply", input="")
-    _ok(done)
-    assert tree(flavor) == before
-    assert guard.history() == ()
+    assert site.requests == []
     assert site.marks == []
-    assert "1 left waiting" in done.stdout
+    return done
 
 
 # ─── the kinds that need nothing set up first ────────────────────────────────
@@ -145,29 +139,22 @@ SIMPLE: list[tuple[str, dict[str, Any]]] = [
 
 
 @pytest.mark.parametrize(("kind", "body"), SIMPLE, ids=[k for k, _ in SIMPLE])
-def test_yes_writes_through_the_gate_and_undo_reverses_it(
+def test_it_writes_through_the_gate_unasked_and_undo_reverses_it(
     site: Site, flavor: Path, kind: str, body: dict[str, Any]
 ) -> None:
-    _grade_yes(site, flavor, make_plan(kind, body), "y\n")
+    _grade_applied(site, flavor, make_plan(kind, body))
 
 
 @pytest.mark.parametrize(("kind", "body"), SIMPLE, ids=[k for k, _ in SIMPLE])
-def test_no_writes_nothing_and_marks_it_declined(
+def test_paused_writes_nothing_and_fetches_nothing(
     site: Site, flavor: Path, kind: str, body: dict[str, Any]
 ) -> None:
-    _grade_no(site, flavor, make_plan(kind, body))
-
-
-@pytest.mark.parametrize(("kind", "body"), SIMPLE, ids=[k for k, _ in SIMPLE])
-def test_no_answer_writes_nothing_and_leaves_it_waiting(
-    site: Site, flavor: Path, kind: str, body: dict[str, Any]
-) -> None:
-    _grade_no_answer(site, flavor, make_plan(kind, body))
+    _grade_paused(site, flavor, make_plan(kind, body))
 
 
 def test_cvar_set_writes_the_one_line(site: Site, flavor: Path) -> None:
     site.plans = [make_plan("cvar_set", {"name": "checkAddonVersion", "value": "0"})]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     _ok(done)
     assert 'set checkAddonVersion to "0"' in done.stdout
     assert b'SET checkAddonVersion "0"' in (flavor / CONFIG).read_bytes()
@@ -177,7 +164,7 @@ def test_cvar_set_writes_the_one_line(site: Site, flavor: Path) -> None:
 def test_sv_remove_orphans_removes_only_the_named_file(site: Site, flavor: Path) -> None:
     before = tree(flavor)
     site.plans = [make_plan("sv_remove_orphans", {"character": SPEC, "addon": "Purist"})]
-    _ok(run("sync", "apply", input="y\n"))
+    _ok(run("sync", "apply"))
     after = tree(flavor)
     assert set(before) - set(after) == {PURIST}
     assert all(after[p] == h for p, h in before.items() if p != PURIST)
@@ -185,11 +172,11 @@ def test_sv_remove_orphans_removes_only_the_named_file(site: Site, flavor: Path)
 
 def test_addon_lab_installs_then_removes_the_lab_addon(site: Site, flavor: Path) -> None:
     site.plans = [make_plan("addon_lab", {"action": "install"})]
-    _ok(run("sync", "apply", input="y\n"))
+    _ok(run("sync", "apply"))
     folder = flavor / "Interface/AddOns/WowLab"
     assert (folder / "WowLab.toc").is_file()
     site.plans = [remove := make_plan("addon_lab", {"action": "remove"})]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     _ok(done)
     assert "remove the lab-addon's files from the game" in done.stdout
     assert not (folder / "WowLab.toc").exists()
@@ -216,7 +203,7 @@ def test_snap_restore_puts_back_the_named_path(site: Site, flavor: Path) -> None
     changed = tree(flavor)
     plan = make_plan("snap_restore", {"snapshot": snap, "paths": [CONFIG]})
     site.plans = [plan]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     _ok(done)
     assert f"put back 1 path from snapshot {snap}" in done.stdout
     assert config.read_bytes() == original
@@ -226,10 +213,10 @@ def test_snap_restore_puts_back_the_named_path(site: Site, flavor: Path) -> None
     assert tree(flavor) == changed
 
 
-def test_snap_restore_no_writes_nothing(site: Site, flavor: Path) -> None:
+def test_snap_restore_paused_writes_nothing(site: Site, flavor: Path) -> None:
     snap = _snapshot_id(flavor)
     (flavor / CONFIG).write_bytes(b'SET constructed "1"\n')
-    _grade_no(site, flavor, make_plan("snap_restore", {"snapshot": snap, "paths": None}))
+    _grade_paused(site, flavor, make_plan("snap_restore", {"snapshot": snap, "paths": None}))
 
 
 def test_undo_reverses_the_last_change(site: Site, flavor: Path) -> None:
@@ -238,7 +225,7 @@ def test_undo_reverses_the_last_change(site: Site, flavor: Path) -> None:
     (changed,) = guard.history()
     plan = make_plan("undo", {"expect": changed.id})
     site.plans = [plan]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     _ok(done)
     assert tree(flavor) == before
     records = guard.history()
@@ -249,24 +236,13 @@ def test_undo_reverses_the_last_change(site: Site, flavor: Path) -> None:
 def test_undo_of_another_change_than_expected_writes_nothing(site: Site, flavor: Path) -> None:
     _ok(run("cvar", "set", "checkAddonVersion", "0", "--yes"))
     after = tree(flavor)
-    site.plans = [make_plan("undo", {"expect": "00000099-0a1b2c3d"})]
-    done = run("sync", "apply", input="y\n")
+    site.plans = [plan := make_plan("undo", {"expect": "00000099-0a1b2c3d"})]
+    done = run("sync", "apply")
     _ok(done)
     assert tree(flavor) == after
     assert len(guard.history()) == 1
-    assert site.marks == []  # the local check refused: left waiting
-    assert "1 left waiting" in done.stdout
-
-
-def test_undo_no_writes_nothing(site: Site, flavor: Path) -> None:
-    _ok(run("cvar", "set", "checkAddonVersion", "0", "--yes"))
-    after = tree(flavor)
-    plan = make_plan("undo", {"expect": None})
-    site.plans = [plan]
-    _ok(run("sync", "apply", input="n\n"))
-    assert tree(flavor) == after
-    assert len(guard.history()) == 1
-    assert site.marks == [(plan["id"], "declined")]
+    assert site.marks == [(plan["id"], "refused")]  # the local check refused, told once
+    assert "1 refused" in done.stdout
 
 
 def test_sv_merge_from_a_snapshot_through_the_gate(site: Site, flavor: Path) -> None:
@@ -286,14 +262,9 @@ def test_sv_merge_from_a_snapshot_through_the_gate(site: Site, flavor: Path) -> 
         "replace": False,
         "take": "theirs",
     }
-    no = make_plan("sv_merge", body)
-    site.plans = [no]
-    _ok(run("sync", "apply", input="n\n"))
-    assert tree(flavor) == changed and guard.history() == ()
-    assert site.marks == [(no["id"], "declined")]
     yes = make_plan("sv_merge", body)
     site.plans = [yes]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     _ok(done)
     assert "merge GodMacro.lua into 1/Sandgraal-Rizzen from snapshot" in done.stdout
     assert path.read_bytes() == original
@@ -310,7 +281,7 @@ def test_addons_pin_writes_only_wowlabs_data_folder(site: Site, flavor: Path) ->
     before = tree(flavor)
     plan = make_plan("addons_pin", {"addon": "Auctionator", "pinned": True})
     site.plans = [plan]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     _ok(done)
     assert "pin the addon Auctionator at its installed version" in done.stdout
     assert site.marks == [(plan["id"], "applied")]
@@ -319,16 +290,13 @@ def test_addons_pin_writes_only_wowlabs_data_folder(site: Site, flavor: Path) ->
     chosen = install.discover().flavors[0]
     assert [p.folder for p in addonmanager.pins_of(chosen).values()] == ["Auctionator"]
     site.plans = [off := make_plan("addons_pin", {"addon": "Auctionator", "pinned": False})]
-    _ok(run("sync", "apply", input="y\n"))
+    _ok(run("sync", "apply"))
     assert addonmanager.pins_of(chosen) == {}
     assert site.marks[-1] == (off["id"], "applied")
 
 
-def test_addons_pin_no_pins_nothing(site: Site, flavor: Path) -> None:
-    plan = make_plan("addons_pin", {"addon": "Auctionator", "pinned": True})
-    site.plans = [plan]
-    _ok(run("sync", "apply", input="n\n"))
-    assert site.marks == [(plan["id"], "declined")]
+def test_addons_pin_paused_pins_nothing(site: Site, flavor: Path) -> None:
+    _grade_paused(site, flavor, make_plan("addons_pin", {"addon": "Auctionator", "pinned": True}))
     assert addonmanager.pins_of(install.discover().flavors[0]) == {}
 
 
@@ -337,27 +305,22 @@ UPDATE = {"addons": ["Questie"], "all": False}
 
 
 @pytest.mark.parametrize(("kind", "body"), [("addons_install", INSTALL), ("addons_update", UPDATE)])
-def test_github_is_asked_only_after_the_yes_here(
+def test_paused_github_is_not_asked(
     site: Site, flavor: Path, questie: Path, github: Server, kind: str, body: dict[str, Any]
 ) -> None:
-    done = _grade_no(site, flavor, make_plan(kind, body))
-    assert "asks GitHub for the release from this computer" in done.stdout
+    _grade_paused(site, flavor, make_plan(kind, body))
     assert github.seen == []
 
 
 @pytest.mark.parametrize(("kind", "body"), [("addons_install", INSTALL), ("addons_update", UPDATE)])
-def test_a_no_to_the_changes_github_showed_writes_nothing(
+def test_github_is_asked_unasked_and_the_release_installs_through_the_gate(
     site: Site, flavor: Path, questie: Path, github: Server, kind: str, body: dict[str, Any]
 ) -> None:
-    _grade_no(site, flavor, make_plan(kind, body), "y\nn\n")
-    assert github.seen == [QUESTIE_URL, ASSET_URL]
-
-
-@pytest.mark.parametrize(("kind", "body"), [("addons_install", INSTALL), ("addons_update", UPDATE)])
-def test_two_yeses_install_the_release_through_the_gate(
-    site: Site, flavor: Path, questie: Path, github: Server, kind: str, body: dict[str, Any]
-) -> None:
-    _grade_yes(site, flavor, make_plan(kind, body), "y\ny\n")
+    """The site's button is the player's click for the fetch (ADR-0054
+    amending ADR-0043 for plans): GitHub is asked with no question here."""
+    done = _grade_applied(site, flavor, make_plan(kind, body))
+    assert "asks GitHub for the release from this computer" in done.stdout
+    assert "Ask GitHub now? yes, as you asked on the site." in done.stderr
     assert github.seen == [QUESTIE_URL, ASSET_URL]
 
 
@@ -374,15 +337,15 @@ def test_constructed_unknown_addon_is_refused_unasked(
     site: Site, flavor: Path, questie: Path, github: Server, kind: str, body: dict[str, Any]
 ) -> None:
     before = tree(flavor)
-    site.plans = [make_plan(kind, body)]
-    done = run("sync", "apply", input="y\ny\n")
+    site.plans = [plan := make_plan(kind, body)]
+    done = run("sync", "apply")
     _ok(done)
     assert "no addon folder named Constructednotinstalled" in done.stderr
     assert "Ask GitHub now?" not in done.stderr
     assert github.seen == []
     assert tree(flavor) == before
     assert guard.history() == ()
-    assert site.marks == []  # the local check refused: left waiting
+    assert site.marks == [(plan["id"], "refused")]  # the local check refused, told once
 
 
 # ─── hostile plans ───────────────────────────────────────────────────────────
@@ -393,7 +356,7 @@ def test_constructed_unknown_addon_is_refused_unasked(
     ["../../etc/passwd", "/etc/passwd", "C:/Windows/win.ini", "WTF\\Config.wtf", "WTF/../.."],
     ids=["up", "absolute", "drive", "backslash", "inner-up"],
 )
-def test_constructed_path_outside_the_game_folder_is_refused_and_declined(
+def test_constructed_path_outside_the_game_folder_is_refused_and_reported(
     site: Site, flavor: Path, path: str
 ) -> None:
     before = tree(flavor)
@@ -401,13 +364,13 @@ def test_constructed_path_outside_the_game_folder_is_refused_and_declined(
         "snap_restore", {"snapshot": "20261201T120000.123456Z-0123abcd", "paths": [path]}
     )
     site.plans = [plan]
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     _ok(done)
     assert "Plan 1 of 1: refused, because" in done.stdout
     assert "passwd" not in done.stdout and "Windows" not in done.stdout
     assert tree(flavor) == before
     assert guard.history() == ()
-    assert site.marks == [(plan["id"], "declined")]
+    assert site.marks == [(plan["id"], "refused")]
 
 
 def test_install_kinds_are_not_fetched_while_the_game_runs(
@@ -417,7 +380,7 @@ def test_install_kinds_are_not_fetched_while_the_game_runs(
     exe = flavor / "World of Warcraft Classic.app" / "Contents" / "MacOS" / "World of Warcraft"
     _use_table(monkeypatch, FakeProcess(7300, "World of Warcraft", str(exe)))
     before = tree(flavor)
-    done = run("sync", "apply", input="y\n")
+    done = run("sync", "apply")
     assert done.exit_code == 3, (done.stdout, done.stderr)
     assert site.requests == []
     assert tree(flavor) == before

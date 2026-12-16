@@ -26,7 +26,7 @@ it), *refused* (with the reason), or *not offered*.
 | `lookup` | `QUERY`, `--kind`, `--limit`, `--fetch`, `--root`, `--flavor`, `--json` (always given), `--notes` | Characters > Look up > Search |
 | `ui` | none | Command line only: the UI itself |
 | `recap` | `--last`, `--match`, `--account`, `--root`, `--flavor`, `--json` (always given), `--notes` | Commands form only: the battleground recap is for the site that replaces wowlab ui, which gets no new panels; the Live view shows the latest match from live recap |
-| `companion` | `--root`, `--flavor` | Command line only: a background loop that runs on this computer; it is started in a terminal, never from a page |
+| `companion` | `--account`, `--root`, `--flavor` | Command line only: a background loop that runs on this computer; it is started in a terminal, never from a page |
 | `install show` | `--root`, `--json` (always given) | Characters > All characters > Install the wowlab addon (a dialog on the roster: plan, Install, Undo); Advanced > Explorer > Preview |
 | `filemap gaps` | `--root`, `--json` (always given) | Advanced > Gaps > Gaps |
 | `sv list` | `--account`, `--character`, `--orphans`, `--unreadable`, `--root`, `--flavor`, `--json` (always given), `--notes` | Addons > Issues; Addons > Your addons: Save a copy, Save a copy of all addons |
@@ -172,7 +172,7 @@ it), *refused* (with the reason), or *not offered*.
 | `sync resume` | `--json` (always given) | Commands form only: syncing with the companion site has no panel; wowlab ui gets fixes only |
 | `sync requests` | `SWITCH`, `--json` | Command line only: answering the site's read requests is turned on in a terminal only |
 | `sync log` | `--last`, `--json` (always given) | Commands form only: syncing with the companion site has no panel; wowlab ui gets fixes only |
-| `sync apply` | `--account`, `--root`, `--flavor` | Command line only: a plan from the site is confirmed in a terminal, not from a page |
+| `sync apply` | `--account`, `--root`, `--flavor` | Command line only: plans from the site are applied on this computer by the companion or the command line, never from a page |
 | `sync setup` | `CODE`, `--account`, `--root`, `--flavor` | Command line only: setting up syncing asks for a login code in a terminal only |
 
 ## Controls

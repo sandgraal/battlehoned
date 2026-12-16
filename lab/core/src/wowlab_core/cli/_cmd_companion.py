@@ -1,5 +1,5 @@
-"""`wowlab companion` (M26-30, ADR-0050 decisions 2, 6 and 9): the background
-companion's headless loop.
+"""`wowlab companion` (M26-30, ADR-0050 decisions 2, 6 and 9, ADR-0054): the
+background companion's headless loop.
 
 It watches the combat logs of the characters opted into sync and runs
 `wowlab sync`'s own send for match summaries when they change: a provisional
@@ -7,8 +7,15 @@ pass while a match is being logged and a final one once the log has been quiet
 (`wowlab_core.companion` holds the timing). The scopes, the sync log, the
 redaction, the site-only token and Pause (`wowlab sync pause`) are the
 CLI's, unchanged. It makes outgoing requests only, to the site, and never
-opens a socket to listen. It writes only its own sync state in wowlab's data folder, and nothing in an install.
-Starting at login is not here: it waits on the launcher's shape (ADR-0030).
+opens a socket to listen.
+
+It also applies the plans queued on the site as soon as it can (ADR-0054),
+through `wowlab sync apply`'s own path (`_take_plans`): no question is
+asked, so it runs the same with no terminal (a login item). Every install
+change goes through the write gate, with the game closed, a snapshot first
+and `wowlab undo`; while the game runs, or the companion is paused, plans
+wait on the site, and they still expire there after 24 hours. Starting at
+login is not here: it waits on the launcher's shape (ADR-0030).
 
 The first send still shows the whole packet and asks, in `wowlab sync`:
 the companion refuses to start sending until that has happened once. The
@@ -23,16 +30,20 @@ from pathlib import Path
 
 from wowlab_core import companion, sync
 from wowlab_core.cli._cmd_log import _logs_dir
-from wowlab_core.cli._cmd_sync import _sync_send
+from wowlab_core.cli._cmd_sync import _plans_blocked, _sync_send, _take_plans
 from wowlab_core.cli._common import (
+    AccountOpt,
     CliError,
     FlavorOpt,
     RootOpt,
     _client_running,
+    _discover,
+    _given_flavor,
     _handled,
     _is_lab_file,
     _note,
     _open,
+    _select_flavor,
     app,
 )
 from wowlab_core.errors import WowlabError
@@ -129,9 +140,49 @@ def _one_pass(root: Path | None, flavor: str | None) -> companion.PassResult:
     return companion.PassResult()
 
 
-@app.command("companion", short_help="Send each match as it ends (background loop).")
+def _plans_pass(
+    root: Path | None, flavor: str | None, seen: set[str], account: str | None = None
+) -> companion.PassResult:
+    """Fetch the site's plans and apply each one, as `wowlab sync apply`
+    does, unless sending is paused or the game is not known to be closed
+    (they wait on the site). `seen` is the run's own: a plan left waiting is
+    printed once."""
+    if sync.read_state().paused:
+        return companion.PassResult()
+    site = sync.load_site()
+    token = sync.read_device()
+    if site is None or token is None:
+        return companion.PassResult(
+            message="Stopped: this computer is not logged in; log in with `wowlab sync login`.",
+            stop=True,
+        )
+    try:
+        inst, _ = _discover(root)
+        if _given_flavor(flavor) is not None:
+            _select_flavor(inst, flavor)
+        if _plans_blocked(inst) is not None:
+            return companion.PassResult()
+        tally = _take_plans(site, token, inst, account=account, root=root, flavor=flavor, seen=seen)
+    except (sync.SyncNotLoggedInError, sync.SyncAuthError) as exc:
+        return companion.PassResult(message="Stopped: {}", values=(exc,), stop=True)
+    except sync.SyncUnavailableError as exc:
+        return companion.PassResult(
+            message="The site could not be reached for plans ({}).", values=(exc,), retry=True
+        )
+    except (sync.SyncError, WowlabError, OSError) as exc:
+        return companion.PassResult(message="No plan was applied: {}", values=(exc,), retry=True)
+    if tally.applied or tally.refused:
+        return companion.PassResult(
+            message="Plans from the site: {} applied, {} refused.",
+            values=(tally.applied, tally.refused),
+        )
+    return companion.PassResult()
+
+
+@app.command("companion", short_help="Send each match and apply the site's plans (background).")
 @_handled
 def companion_run(
+    account: AccountOpt = None,
     root: RootOpt = None,
     flavor: FlavorOpt = None,
 ) -> None:
@@ -140,7 +191,16 @@ def companion_run(
     one when the log has been quiet. Same scopes, log and pause as `wowlab
     sync`; outgoing requests to the site only, no listening port. Stop it
     with Control-C. The first packet must have been shown once by `wowlab
-    sync`."""
+    sync`.
+
+    It also applies the plans you queue on the site (Apply on my PC) as
+    soon as the game is closed, without asking: the button you pressed
+    there is your yes. Each one runs as `wowlab sync apply` runs it, through
+    the write gate with a snapshot first, so `wowlab undo` reverses it; it
+    is printed, and the site is told it was applied or refused. While the
+    game runs, or sending is paused, plans wait on the site, for up to 24
+    hours. --account and --flavor choose where plans apply, as for `wowlab
+    sync apply`; --flavor also limits the logs watched to one game folder."""
     state = sync.read_state()
     if not state.shown:
         raise CliError(
@@ -154,13 +214,18 @@ def companion_run(
     def set_paused(paused: bool) -> None:
         sync.save_state(sync.read_state().model_copy(update={"paused": paused}))
 
+    seen: set[str] = set()
     loop = companion.Companion(
         watched=lambda: _watch(root, flavor),
         sync_pass=lambda: _one_pass(root, flavor),
+        plans_pass=lambda: _plans_pass(root, flavor, seen, account),
         paused=lambda: sync.read_state().paused,
         set_paused=set_paused,
         say=_note,
         open_site=lambda: _visit(f"https://{site.host}"),
     )
-    _note("Watching the combat logs; sending to {}. Control-C stops it.", site.host)
+    _note(
+        "Watching the combat logs and the plans you queue; syncing with {}. Control-C stops it.",
+        site.host,
+    )
     loop.run()

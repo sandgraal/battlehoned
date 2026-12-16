@@ -17,6 +17,11 @@ file in an install:
   the final one because `wowlab sync` remembers what the site has.
 - Pause is the sync state's own switch (`wowlab sync pause`), read at each
   tick, so the tray's Pause and the command agree. While paused no pass runs.
+- Plans queued on the site (ADR-0054) are fetched and applied by
+  `plans_pass`, the CLI's own, every `PLANS_EVERY` seconds and on Sync now,
+  with no question asked: the button pressed on the site is the player's
+  yes. Pause holds them as it holds sending; the pass itself leaves them
+  waiting while the game runs.
 - It never listens on a socket: it makes no network call itself, and the
   passes' only requests are the site's, made by `wowlab_core.sync`.
 
@@ -50,6 +55,10 @@ FLUSH_QUIET = 45.0
 # After a pass the site could not take, wait this long, doubling to the cap.
 RETRY_FIRST = 60.0
 RETRY_CAP = 900.0
+# Seconds between fetches of the plans queued on the site (ADR-0054): one
+# small outgoing request each, so a plan applies within about this long of
+# the game closing.
+PLANS_EVERY = 30.0
 
 Fingerprint = tuple[tuple[str, int, int], ...]
 
@@ -100,13 +109,16 @@ class Controls:
 class Companion:
     """The loop's state. `watched` returns the current fingerprint,
     `sync_pass(matches_only)` runs one pass, `paused` and `set_paused` are the
-    sync state's switch, `say` receives one line per event."""
+    sync state's switch, `say` receives one line per event. `plans_pass`,
+    when given, fetches and applies the site's plans."""
 
     watched: Callable[[], Fingerprint]
     sync_pass: Callable[[], PassResult]
     paused: Callable[[], bool]
     set_paused: Callable[[bool], None]
     say: Callable[..., None] = lambda _line, *_values: None
+    plans_pass: Callable[[], PassResult] | None = None
+    plans_every: float = PLANS_EVERY
     open_site: Callable[[], None] = lambda: None
     clock: Callable[[], float] = time.monotonic
     sleep: Callable[[float], None] = time.sleep
@@ -121,6 +133,7 @@ class Companion:
     _retry_at: float = field(default=0.0, init=False)
     _retry_wait: float = field(default=RETRY_FIRST, init=False)
     _was_paused: bool = field(default=False, init=False)
+    _plans_at: float = field(default=0.0, init=False)
     _now_wanted: threading.Event = field(default_factory=threading.Event, init=False)
     _quit: threading.Event = field(default_factory=threading.Event, init=False)
 
@@ -169,13 +182,29 @@ class Companion:
             if why == "sync now":
                 self.say("Sync now: done.")
 
+    def _plans(self, now: float) -> None:
+        """Fetch and apply the site's plans, if it is time (or Sync now)."""
+        if self.plans_pass is None:
+            return
+        self._plans_at = now + self.plans_every
+        try:
+            result = self.plans_pass()
+        except Exception as exc:  # a long-lived loop: one bad pass is not the end
+            result = PassResult(message="No plan was applied: {}", values=(exc,), retry=True)
+        if result.message:
+            self.say(result.message, *result.values)
+        if result.stop:
+            self._quit.set()
+        elif result.retry:
+            self._plans_at = self.clock() + max(self.plans_every, RETRY_FIRST)
+
     def tick(self) -> None:
         """One look at the logs and the clock: run a pass if one is due."""
         now = self.clock()
         paused = self.paused()
         if paused != self._was_paused:
             self._was_paused = paused
-            self.say("Paused: nothing is sent." if paused else "Resumed.")
+            self.say("Paused: nothing is sent or applied." if paused else "Resumed.")
         current = self.watched()
         if self._last is None:
             # The first look is the baseline: a pass at start sends what the
@@ -194,6 +223,10 @@ class Companion:
             if wanted:
                 self.say("Paused: resume before syncing.")
             return
+        if wanted or now >= self._plans_at:
+            self._plans(now)
+            if self._quit.is_set():
+                return
         if now < self._retry_at and not wanted:
             return
         if wanted:
