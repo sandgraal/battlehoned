@@ -182,7 +182,9 @@ function worn(v: unknown): Worn {
 /**
  * Each save, newest first. A slot at a save is what the last change up to it
  * put there; else what the first later change took out; else, for a slot no
- * save ever changed, what is worn now. Professions are read the same way.
+ * later save changed, what is worn now. Professions are read the same way.
+ * None of this reaches across a save that was not compared with the one before
+ * it: what happened there is not on record, so the value is unknown instead.
  */
 export function thenViews(history: CharHistoryReport, gear: CharGearReport | null): Then[] {
   const rows = recs(rec(history).rows)
@@ -208,26 +210,38 @@ export function thenViews(history: CharHistoryReport, gear: CharGearReport | nul
 
   return rows
     .map((row, i): Then => {
-      const upTo = rows.slice(0, i + 1).reverse();
-      const later = rows.slice(i + 1);
-      const find = (from: typeof rows, list: string, key: string, want: number) => {
-        for (const r of from) {
-          const found = recs(r[list]).find((c) => num(c[key]) === want);
-          if (found) return found;
+      // The change to `key` nearest this save, looking back (`past`) and ahead
+      // (`next`), within the run of compared saves around it. `toNow`: that run
+      // reaches the latest save.
+      const around = (list: string, gap: string, key: string, want: number) => {
+        const at = (j: number) => recs(rows[j]?.[list]).find((c) => num(c[key]) === want);
+        const broken = (j: number) => j > 0 && Boolean(rows[j]?.[gap]);
+        let past: Record<string, unknown> | undefined;
+        for (let j = i; j >= 0 && !past; j--) {
+          past = at(j);
+          if (broken(j)) break;
         }
-        return undefined;
+        let next: Record<string, unknown> | undefined;
+        let toNow = true;
+        for (let j = i + 1; j < rows.length && !next; j++) {
+          if (broken(j)) {
+            toNow = false;
+            break;
+          }
+          next = at(j);
+        }
+        return { past, next, toNow };
       };
       const slots = [...slotNames]
         .sort((a, b) => a[0] - b[0])
         .map(([slot, slotName]): ThenSlot => {
-          const past = find(upTo, "gear_changes", "slot", slot);
-          const next = find(later, "gear_changes", "slot", slot);
+          const { past, next, toNow } = around("gear_changes", "gear_not_compared", "slot", slot);
           const here = current.find((s) => s.slot === slot);
           const nowName = here && !here.empty ? here.name : null;
           let was: Worn | null = null;
           if (past) was = worn(past.after);
           else if (next) was = worn(next.before);
-          else if (here) was = { name: nowName, itemLevel: here.itemLevel };
+          else if (here && toNow) was = { name: nowName, itemLevel: here.itemLevel };
           return {
             slot,
             slotName,
@@ -240,8 +254,7 @@ export function thenViews(history: CharHistoryReport, gear: CharGearReport | nul
         });
 
       const professions = [...profNames].flatMap(([line, name]) => {
-        const past = find(upTo, "profession_changes", "skill_line", line);
-        const next = find(later, "profession_changes", "skill_line", line);
+        const { past, next } = around("profession_changes", "professions_not_compared", "skill_line", line);
         const rank = past ? num(past.after) : next ? num(next.before) : null;
         const max = past ? num(past.max_after) : next ? num(next.max_before) : null;
         if (rank === null) return [];

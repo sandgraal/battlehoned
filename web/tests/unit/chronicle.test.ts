@@ -25,6 +25,39 @@ describe("chronicle", () => {
     expect(first?.professions).toContainEqual({ name: "Cooking", rank: "17 of 75" });
   });
 
+  // Constructed (boundary): head A to B, a save not compared, then C to D.
+  it("never carries an item across a save that was not compared", () => {
+    const item = (name: string) => ({ name, item_level: 1 });
+    const change = (before: string, after: string) => [{ slot: 1, before: item(before), after: item(after) }];
+    const row = (n: number, gear_changes: unknown[], gear_not_compared: string | null = null) => ({
+      saved_at_ns: n * 1e15,
+      gear_changes,
+      gear_not_compared,
+      profession_changes: [],
+    });
+    const views = thenViews(
+      {
+        rows: [
+          row(1, [], "the first record"),
+          row(2, change("A", "B")),
+          row(3, [], "constructed gap"),
+          row(4, []),
+          row(5, change("C", "D")),
+        ],
+      } as unknown as CharHistoryReport,
+      null,
+    ).reverse();
+    expect(views.map((v) => v.slots[0]?.name)).toEqual(["A", "B", "C", "C", "D"]);
+
+    const open = thenViews(
+      {
+        rows: [row(1, [], "the first record"), row(2, change("A", "B")), row(3, [], "constructed gap")],
+      } as unknown as CharHistoryReport,
+      null,
+    );
+    expect(open[0]?.slots[0]).toMatchObject({ known: false, name: null });
+  });
+
   it("names the levels passed and the gear changed", () => {
     const latest = timelineView(history).entries[0];
     expect(latest && highlights(latest)).toEqual(["+17 levels", "Passed level 30", "18 gear changes"]);
