@@ -21,8 +21,9 @@ and every account-level identifier replaced
 (`make_report_item`; ADR-0032 as amended 2026-11-23: account folders, email
 addresses, BattleTags, GUIDs, the home folder and the login name; character,
 realm and guild names stay). Only the commands in `REPORT_MODELS` are
-allowed. No `crew` command is among them: the crew book never goes up
-(ADR-0036; ADR-0050 decision 6). A packet holding reports holds only reports
+allowed. No `crew` command is among them: the crew book goes only under its own
+`crew` scope (`CrewItem`, `crewsync`; ADR-0050, amendment of 2026-12-14), in packets
+of its own, to the site's `sync_crew`. A packet holding reports holds only reports
 and only the `reports` scope, because the site takes them through its own
 function, `sync_reports` (`web/supabase/migrations/*_reports.sql`).
 
@@ -71,6 +72,7 @@ from pydantic import (
 from wowlab_core import redact
 
 __all__ = [
+    "CREW_KINDS",
     "INSTALL",
     "MAX_REPORT_BYTES",
     "PATH",
@@ -82,6 +84,8 @@ __all__ = [
     "CharacterRef",
     "CharacterSnapshot",
     "ClassRecord",
+    "CrewItem",
+    "CrewKind",
     "GearItem",
     "Killer",
     "MatchSummary",
@@ -97,7 +101,9 @@ __all__ = [
     "body_problem",
     "character_ref",
     "clean_body",
+    "crew_schema_version",
     "holds_path",
+    "make_crew_item",
     "make_match_id",
     "make_report_item",
     "private_fields",
@@ -154,7 +160,7 @@ REGIONS: Final[tuple[str, ...]] = ("us", "eu", "kr", "tw", "cn")
 MatchKind = Literal["battleground", "arena"]
 MatchResult = Literal["win", "loss", "draw", "unknown"]
 MatchStatus = Literal["provisional", "final"]
-Scope = Literal["matches", "gear_talents", "binds_macros", "reports"]
+Scope = Literal["matches", "gear_talents", "binds_macros", "reports", "crew"]
 
 MAX_REPORT_BYTES = 512 * 1024
 """A report body's cap, as JSON text in Postgres's `jsonb` spelling
@@ -1138,6 +1144,30 @@ def _holds_too_much(kind: str, body: Mapping[str, Any]) -> str | None:
     return None
 
 
+def _check_body(kind: str, body: dict[str, Any], model: type[BaseModel]) -> None:
+    """Refuse a report or crew body the site cannot take: a value `jsonb`
+    cannot store, one over `MAX_REPORT_BYTES`, an absolute path, an
+    account-level identifier, or a shape that is not `kind`'s `model`."""
+    # Postgres's jsonb stores neither (code review of M26-11): the
+    # server would refuse the whole packet.
+    unstorable = _unstorable(body)
+    if unstorable is not None:
+        raise ValueError(f"the report holds {unstorable}, which the site cannot store")
+    size = body_bytes(body)
+    if size > MAX_REPORT_BYTES:
+        raise ValueError(f"the report is {size} bytes, over {MAX_REPORT_BYTES}")
+    if _first_absolute_path(body) is not None:
+        raise ValueError("the report holds an absolute path; rewrite it first (PathSanitizer)")
+    if _first_identifier(body) is not None:
+        raise ValueError("the report holds an account-level identifier; redact it first")
+    try:
+        model.model_validate(body)
+    except ValidationError as error:
+        # Types only: a message or a location can quote the body.
+        kinds = sorted({str(e["type"]) for e in error.errors(include_input=False)})
+        raise ValueError(f"the body is not a {kind!r} report ({', '.join(kinds)})") from None
+
+
 class ReportItem(_Model):
     """One allowlisted command's `--json` report for one character (M26-11).
 
@@ -1159,26 +1189,7 @@ class ReportItem(_Model):
     def _body_is_the_report(self) -> ReportItem:
         if self.schema_version != report_schema_version(self.kind):
             raise ValueError(f"schema_version is not the current one of {self.kind!r}")
-        # Postgres's jsonb stores neither (code review of M26-11): the
-        # server would refuse the whole packet.
-        unstorable = _unstorable(self.body)
-        if unstorable is not None:
-            raise ValueError(f"the report holds {unstorable}, which the site cannot store")
-        size = body_bytes(self.body)
-        if size > MAX_REPORT_BYTES:
-            raise ValueError(f"the report is {size} bytes, over {MAX_REPORT_BYTES}")
-        if _first_absolute_path(self.body) is not None:
-            raise ValueError("the report holds an absolute path; rewrite it first (PathSanitizer)")
-        if _first_identifier(self.body) is not None:
-            raise ValueError("the report holds an account-level identifier; redact it first")
-        try:
-            report_model(self.kind).model_validate(self.body)
-        except ValidationError as error:
-            # Types only: a message or a location can quote the body.
-            kinds = sorted({str(e["type"]) for e in error.errors(include_input=False)})
-            raise ValueError(
-                f"the body is not a {self.kind!r} report ({', '.join(kinds)})"
-            ) from None
+        _check_body(self.kind, self.body, report_model(self.kind))
         if self.kind.startswith("sv list"):
             want = (self.kind == "sv list --orphans", self.kind == "sv list --unreadable")
             if (self.body.get("orphans"), self.body.get("unreadable")) != want:
@@ -1286,7 +1297,90 @@ def make_report_item(
     )
 
 
-SyncItem = Annotated[MatchSummary | CharacterSnapshot | ReportItem, Field(discriminator="type")]
+CrewKind = Literal["crew list", "crew show", "crew matches", "crew prices", "spy list"]
+CREW_KINDS: Final[tuple[str, ...]] = get_args(CrewKind)
+"""The kinds of the `crew` scope (M27-27), `wowlab_core.crewsync`'s."""
+
+
+@functools.cache
+def crew_schema_version(kind: str) -> str:
+    """The version of a crew kind's body shape, as `report_schema_version`."""
+    from wowlab_core import crewsync
+
+    schema = crewsync.crew_model(kind).model_json_schema(mode="serialization")
+    text = json.dumps(schema, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+class CrewItem(_Model):
+    """One part of the player's crew book, under the `crew` scope (M27-27;
+    ADR-0050, amendment of 2026-12-14), private to its uploader. `subject`
+    tells apart the items of one kind: a `crew list` page number or a
+    `crew show` player's key, empty for the others. Build one with
+    `make_crew_item`."""
+
+    type: Literal["crew"] = "crew"
+    kind: CrewKind
+    subject: Annotated[str, StringConstraints(max_length=256)]
+    character: CharacterRef
+    schema_version: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{16}$")]
+    synced_at: AwareDatetime
+    body: dict[str, Any] = Field(json_schema_extra={"x-private": True, "x-report-body": True})
+
+    @model_validator(mode="after")
+    def _body_is_the_crew(self) -> CrewItem:
+        from wowlab_core import crewsync
+
+        if self.schema_version != crew_schema_version(self.kind):
+            raise ValueError(f"schema_version is not the current one of {self.kind!r}")
+        if (self.kind in ("crew list", "crew show")) == (self.subject == ""):
+            raise ValueError(f"{self.kind!r} has {'a' if self.subject == '' else 'no'} subject")
+        _check_body(self.kind, self.body, crewsync.crew_model(self.kind))
+        # The subject is scanned with the body: it must be what the cleaned
+        # body names, so it holds nothing the body's scan did not see.
+        if self.kind == "crew list":
+            named = str(self.body.get("page"))
+            if self.subject != named:
+                raise ValueError("the subject is not the page the body is")
+            if self.subject != "1" and self.body.get("keep"):
+                raise ValueError("only page 1 names the items of the book")
+            if self.subject == "1" and not self.body.get("keep"):
+                raise ValueError("page 1 names the items of the book")
+        elif self.kind == "crew show":
+            player = self.body.get("player")
+            if not isinstance(player, dict) or self.subject != player.get("key"):
+                raise ValueError("the subject is not the player the body is")
+        return self
+
+
+def make_crew_item(
+    kind: str,
+    subject: str,
+    character: CharacterRef,
+    body: Mapping[str, Any],
+    *,
+    install_root: str | os.PathLike[str],
+    accounts: Sequence[str] = (),
+    synced_at: datetime | None = None,
+) -> CrewItem:
+    """A `CrewItem` for `body`, cleaned as a report is (`clean_body`: no
+    account-level identifier, no path, no U+0000), with the same checks."""
+    clean = clean_body(dict(body), install_root=install_root, accounts=accounts)
+    return CrewItem.model_validate(
+        {
+            "kind": kind,
+            "subject": subject,
+            "character": character,
+            "schema_version": crew_schema_version(kind) if kind in CREW_KINDS else "",
+            "synced_at": synced_at if synced_at is not None else datetime.now(UTC),
+            "body": clean,
+        }
+    )
+
+
+SyncItem = Annotated[
+    MatchSummary | CharacterSnapshot | ReportItem | CrewItem, Field(discriminator="type")
+]
 
 
 class SyncPacket(_Model):
@@ -1294,7 +1388,7 @@ class SyncPacket(_Model):
 
     schema_version: Literal[1] = SCHEMA_VERSION
     client_version: Annotated[str, StringConstraints(pattern=r"^[0-9A-Za-z.+-]{1,32}$")]
-    scopes: list[Scope] = Field(min_length=1, max_length=4)
+    scopes: list[Scope] = Field(min_length=1, max_length=5)
     items: list[SyncItem] = Field(max_length=MAX_ITEMS)
 
     @model_validator(mode="after")
@@ -1306,12 +1400,18 @@ class SyncPacket(_Model):
         # `sync_ingest`: a packet is one or the other.
         if "reports" in scopes and scopes != {"reports"}:
             raise ValueError("the reports scope travels alone, in a packet of its own")
+        if "crew" in scopes and scopes != {"crew"}:
+            raise ValueError("the crew scope travels alone, in a packet of its own")
         for index, item in enumerate(self.items):
             needed: set[str] = set()
             if isinstance(item, ReportItem):
                 needed.add("reports")
+            elif isinstance(item, CrewItem):
+                needed.add("crew")
             elif "reports" in scopes:
                 raise ValueError(f"items[{index}] is not a report, in a reports packet")
+            elif "crew" in scopes:
+                raise ValueError(f"items[{index}] is not a crew item, in a crew packet")
             elif isinstance(item, MatchSummary):
                 needed.add("matches")
             else:
@@ -1327,7 +1427,7 @@ class SyncPacket(_Model):
 
 def private_fields() -> dict[str, list[str]]:
     """Each model's private fields, by model name (the TypeScript `PRIVATE_FIELDS`)."""
-    models: list[type[BaseModel]] = [Killer, OpponentRecord, MatchSummary, ReportItem]
+    models: list[type[BaseModel]] = [Killer, OpponentRecord, MatchSummary, ReportItem, CrewItem]
     found: dict[str, list[str]] = {}
     for model in models:
         names = [

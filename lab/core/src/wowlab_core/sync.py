@@ -2,7 +2,7 @@
 
 ADR-0050 decisions 6 and 9. The player logs this computer in once with a
 one-time invite code from the site (`redeem_invite`), opts each character
-into scopes (`matches`, `gear_talents`, `binds_macros`, `reports`), and
+into scopes (`matches`, `gear_talents`, `binds_macros`, `reports`, `crew`), and
 `wowlab sync` sends what is new in `syncpacket.SyncPacket`s: report items
 (M26-11) in packets of their own to the site's `sync_reports`, everything
 else to `sync_ingest`; plans (`plans_pending`, `plan_mark`, M26-16) and
@@ -156,7 +156,13 @@ class SyncUnavailableError(SyncError):
 
 ENV_URL: Final = "WOWLAB_SYNC_URL"
 ENV_KEY: Final = "WOWLAB_SYNC_KEY"
-SCOPES: Final[tuple[syncpacket.Scope, ...]] = ("matches", "gear_talents", "binds_macros", "reports")
+SCOPES: Final[tuple[syncpacket.Scope, ...]] = (
+    "matches",
+    "gear_talents",
+    "binds_macros",
+    "reports",
+    "crew",
+)
 
 _FOLDER = "sync"
 _SITE = "site.json"
@@ -541,7 +547,7 @@ class CharacterScopes(_Model):
     flavor: str = Field(max_length=256)
     account: str = Field(max_length=256)
     character: str = Field(max_length=512)
-    scopes: list[syncpacket.Scope] = Field(default_factory=list, max_length=4)
+    scopes: list[syncpacket.Scope] = Field(default_factory=list, max_length=5)
     set_at: str
 
 
@@ -580,6 +586,7 @@ class LogEntry(_Model):
     matches: int = 0
     characters: int = 0
     reports: int = 0
+    crew: int = 0
     requests: int = 0
     bytes: int = 0
     scopes: list[syncpacket.Scope] = Field(default_factory=list)
@@ -597,6 +604,9 @@ class SyncState(_Model):
     version: Literal[2] = 2
     paused: bool = False
     shown: bool = False
+    crew_shown: list[tuple[str, str]] = Field(default_factory=list)
+    """The `(flavor, account)` crew books whose items were in a packet shown
+    and sent, apart from `shown`: a book not in it is shown before it goes."""
     requests: bool = False
     """Whether the site's read requests are answered (M27-23): off until the
     player runs `wowlab sync requests on` here."""
@@ -647,6 +657,34 @@ class SyncState(_Model):
             for key in order[: len(sent) - _MAX_SENT]:
                 del sent[key]
         return self.model_copy(update={"sent": self.sent | {dest: sent}})
+
+    def crew_sent_of(self, ref: syncpacket.CharacterRef, dest: str | None = None) -> list[str]:
+        """The keys of the crew items remembered as sent for the character
+        `ref` (at `dest`, or at any site)."""
+        who = [ref.region, ref.realm, ref.name]
+        found: list[str] = []
+        for site, items in self.sent.items():
+            if dest is not None and site != dest:
+                continue
+            for key in items:
+                if key.startswith("crew:"):
+                    try:
+                        if json.loads(key[5:])[:3] == who:
+                            found.append(key)
+                    except ValueError:
+                        continue
+        return found
+
+    def without_crew_of(self, ref: syncpacket.CharacterRef, dest: str) -> SyncState:
+        """This state with the character's crew items forgotten as sent to
+        `dest`, so the next sync sends them again: a page 1 of the crew list
+        deletes the character's other crew rows on the site, and this
+        computer's later items must come back."""
+        drop = set(self.crew_sent_of(ref, dest))
+        if not drop:
+            return self
+        kept = {k: v for k, v in self.sent.get(dest, {}).items() if k not in drop}
+        return self.model_copy(update={"sent": self.sent | {dest: kept}})
 
     def without_sent(self, dest: str) -> SyncState:
         """This state with nothing remembered as sent to the site at `dest`."""
@@ -731,13 +769,20 @@ def item_key(item: syncpacket.SyncItem) -> str:
         return "report:" + json.dumps(
             [ref.region, ref.realm, ref.name, item.kind], ensure_ascii=False
         )
+    if isinstance(item, syncpacket.CrewItem):
+        ref = item.character
+        return "crew:" + json.dumps(
+            [ref.region, ref.realm, ref.name, item.kind, item.subject], ensure_ascii=False
+        )
     return character_key(item.character)
 
 
 def item_sha256(item: syncpacket.SyncItem) -> str:
     """The item's digest as sent. A report's leaves out `synced_at`, which
     is the time of each run: an unchanged report is not sent again."""
-    exclude = {"synced_at"} if isinstance(item, syncpacket.ReportItem) else None
+    exclude = (
+        {"synced_at"} if isinstance(item, syncpacket.ReportItem | syncpacket.CrewItem) else None
+    )
     return hashlib.sha256(_canonical(item.model_dump(mode="json", exclude=exclude))).hexdigest()
 
 
@@ -753,6 +798,8 @@ def _scopes_needed(item: syncpacket.SyncItem) -> set[syncpacket.Scope]:
         return {"matches"}
     if isinstance(item, syncpacket.ReportItem):
         return {"reports"}
+    if isinstance(item, syncpacket.CrewItem):
+        return {"crew"}
     needed: set[syncpacket.Scope] = set()
     if item.gear is not None or item.talents is not None:
         needed.add("gear_talents")
@@ -780,7 +827,8 @@ def packets_of(
     whose owner has no entry, raises `SyncError` and nothing is built. Each
     packet declares only the scopes its items need. Report items travel in
     packets of their own, after the others (the site's `sync_reports` takes
-    the `reports` scope alone, and `sync_ingest` everything else); a packet
+    the `reports` scope alone, `sync_crew` the `crew` scope alone, and
+    `sync_ingest` everything else); a packet
     is also held to `MAX_PACKET_BYTES` as the site measures it (`jsonb`
     text, `syncpacket.body_bytes`)."""
     if owners is not None and len(owners) != len(items):
@@ -812,8 +860,9 @@ def packets_of(
         return syncpacket.body_bytes(packet.model_dump(mode="json")) > MAX_PACKET_BYTES
 
     reports = [i for i in items if isinstance(i, syncpacket.ReportItem)]
-    others = [i for i in items if not isinstance(i, syncpacket.ReportItem)]
-    for stream in (others, reports):
+    crew = [i for i in items if isinstance(i, syncpacket.CrewItem)]
+    others = [i for i in items if not isinstance(i, syncpacket.ReportItem | syncpacket.CrewItem)]
+    for stream in (others, reports, crew):
         batch: list[syncpacket.SyncItem] = []
         for item in stream:
             trial = [*batch, item]
@@ -943,6 +992,7 @@ class IngestResult(_Model):
     matches: int = Field(default=0, ge=0)
     characters: int = Field(default=0, ge=0)
     reports: int = Field(default=0, ge=0)
+    crew: int = Field(default=0, ge=0)
     recaps: list[RecapLink] = Field(default_factory=list, max_length=syncpacket.MAX_ITEMS)
 
 
@@ -1054,7 +1104,9 @@ def ingest(
             f"the packet holds {', '.join(kinds)}, which wowlab never sends; nothing was sent"
         )
     packet_obj = json.loads(data)
-    function = "sync_reports" if packet.scopes == ["reports"] else "sync_ingest"
+    function = {"reports": "sync_reports", "crew": "sync_crew"}.get(
+        packet.scopes[0] if len(packet.scopes) == 1 else "", "sync_ingest"
+    )
     try:
         answer = _call(site, function, {"device_token": token.secret(), "packet": packet_obj}, send)
     except SyncAuthError:
@@ -1064,7 +1116,9 @@ def ingest(
             "`wowlab sync login`"
         ) from None
     # Each function's own counts must be there: the defaults are the other's.
-    required = ("reports",) if function == "sync_reports" else ("matches", "characters")
+    required = {"sync_reports": ("reports",), "sync_crew": ("crew",)}.get(
+        function, ("matches", "characters")
+    )
     try:
         if not isinstance(answer, dict) or any(k not in answer for k in required):
             raise ValueError("not the answer of this function")

@@ -22,6 +22,11 @@ export const GENERATED_PLAN_KINDS = [
   "undo",
   "addon_lab",
   "sv_merge",
+  "crew_rate",
+  "crew_note",
+  "crew_forget",
+  "crew_send",
+  "crew_sync",
 ] as const;
 
 /**
@@ -39,6 +44,15 @@ export const INSTALL_PLAN_KINDS = [
   "undo",
   "addon_lab",
   "sv_merge",
+] as const;
+
+/** The crew book's kinds (M27-27); all but crew_sync change the game folder. */
+export const CREW_PLAN_KINDS = [
+  "crew_rate",
+  "crew_note",
+  "crew_forget",
+  "crew_send",
+  "crew_sync",
 ] as const;
 
 /** Install or remove the lab-addon (`addon install lab`, `addon remove lab`). */
@@ -74,6 +88,39 @@ export interface AddonsUpdatePlan {
   addons: string[];
   all: boolean;
 }
+
+/** Forget one crew-book player, or every one with `all` (`crew forget`). */
+export interface CrewForgetPlan {
+  player: string | null;
+  all: boolean;
+}
+
+/**
+ * Write the note about one crew-book player, or take it away with a null
+ * `text` (`crew note`).
+ */
+export interface CrewNotePlan {
+  player: string;
+  text: string | null;
+}
+
+/**
+ * Rate one crew-book player good or bad, or take the rating away with a
+ * null `rating` (`crew rate`).
+ */
+export interface CrewRatePlan {
+  player: string;
+  rating: "good" | "bad" | null;
+}
+
+/** Write each player's record into the game (`crew send`). */
+export type CrewSendPlan = Record<string, never>;
+
+/**
+ * Copy what is new in the crew book into wowlab's crew database (`crew
+ * sync`).
+ */
+export type CrewSyncPlan = Record<string, never>;
 
 /** Set the game's "Load out of date AddOns" box (`cvar set`). */
 export interface CvarSetPlan {
@@ -243,4 +290,9 @@ export interface GeneratedPlanBodies {
   undo: UndoPlan;
   addon_lab: AddonLabPlan;
   sv_merge: SvMergePlan;
+  crew_rate: CrewRatePlan;
+  crew_note: CrewNotePlan;
+  crew_forget: CrewForgetPlan;
+  crew_send: CrewSendPlan;
+  crew_sync: CrewSyncPlan;
 }

@@ -14,6 +14,7 @@ const SCOPE_WORDS: Record<string, string> = {
   gear_talents: "gear and talents",
   binds_macros: "binding and macro counts",
   reports: "reports",
+  crew: "your crew book",
 };
 
 const plural = (n: number, one: string, many = `${one}s`): string => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
@@ -27,6 +28,7 @@ export function sentWords(entry: SyncEntry): string {
     entry.matches ? plural(entry.matches, "match", "matches") : "",
     entry.characters ? plural(entry.characters, "character") : "",
     entry.reports ? plural(entry.reports, "report") : "",
+    entry.crew ? plural(entry.crew, "crew book item") : "",
   ].filter(Boolean);
   return parts.length ? parts.join(", ") : "Nothing new";
 }

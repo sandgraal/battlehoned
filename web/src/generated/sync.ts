@@ -44,6 +44,25 @@ export interface ClassRecord {
   losses: number;
 }
 
+/**
+ * One part of the player's crew book, under the `crew` scope (M27-27;
+ * ADR-0050, amendment of 2026-12-14), private to its uploader. `subject`
+ * tells apart the items of one kind: a `crew list` page number or a
+ * `crew show` player's key, empty for the others. Build one with
+ * `make_crew_item`.
+ */
+export interface CrewItem {
+  type: "crew";
+  kind: "crew list" | "crew show" | "crew matches" | "crew prices" | "spy list";
+  subject: string;
+  character: CharacterRef;
+  schema_version: string;
+  synced_at: string;
+  /** Private: shown only to the uploader (ADR-0050 decision 7). */
+  /** The report; its type per kind is ReportBodies in reports.ts. */
+  body: Record<string, unknown>;
+}
+
 /** One equipped item: its id, its enchant and its gems. */
 export interface GearItem {
   slot: "head" | "neck" | "shoulder" | "shirt" | "chest" | "waist" | "legs" | "feet" | "wrist" | "hands" | "finger1" | "finger2" | "trinket1" | "trinket2" | "back" | "main_hand" | "off_hand" | "ranged" | "tabard";
@@ -139,12 +158,13 @@ export interface TeamScore {
 export interface SyncPacket {
   schema_version: 1;
   client_version: string;
-  scopes: ("matches" | "gear_talents" | "binds_macros" | "reports")[];
-  items: (MatchSummary | CharacterSnapshot | ReportItem)[];
+  scopes: ("matches" | "gear_talents" | "binds_macros" | "reports" | "crew")[];
+  items: (MatchSummary | CharacterSnapshot | ReportItem | CrewItem)[];
 }
 
 /** Each model's fields shown only to the uploader. */
 export const PRIVATE_FIELDS = {
+  CrewItem: ["body"],
   Killer: ["name"],
   MatchSummary: ["killers", "opponents"],
   OpponentRecord: ["name"],
