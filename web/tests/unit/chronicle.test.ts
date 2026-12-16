@@ -68,11 +68,11 @@ describe("a shared story", () => {
     const read = decodeStory(
       encodeStory({
         ...story,
-        name: "a‮b https://x.example www.x.example",
+        name: "a\u202eb https://x.example www.x.example",
         moments: Array.from({ length: 50 }, () => ({ at: "2026-12-01T02:00:00Z", text: "x" })),
       }),
     );
-    expect(read?.name).not.toContain("‮");
+    expect(read?.name).not.toContain("\u202e");
     expect(read?.name).not.toMatch(/:\/\/|www\./);
     expect(read?.moments).toHaveLength(12);
   });
