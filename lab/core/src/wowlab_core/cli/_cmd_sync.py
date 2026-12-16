@@ -1465,6 +1465,7 @@ def _sync_send(
     site: sync.Site | None = None
     token: sync.DeviceToken | None = None
     notes: list[str] = []
+    told: set[str] = set()  # lines already printed, before the question
 
     def finish(report: SyncReport) -> None:
         if (
@@ -1487,7 +1488,8 @@ def _sync_send(
         if report.packets is not None and not report.sent:
             _packet_lines(report.packets)
         for line in [*report.skipped, *report.notes]:
-            _say_prose(line)
+            if line not in told:
+                _say_prose(line)
 
     empty: dict[str, object] = {
         "new": 0,
@@ -1603,6 +1605,12 @@ def _sync_send(
             )
         if not json_out:
             _packet_lines(packets)
+            # M26-38: what the player should know about a realm in the packet,
+            # or one left out, comes before the question, and only once.
+            told.update(notes, (line for line in skipped if "name different realms" in line))
+            for line in [*skipped, *notes]:
+                if line in told:
+                    _say_prose(line)
         _confirm(f"Send this to {site.host}?", yes)
     results: list[sync.IngestResult] = []
     owner_of = {sync.item_key(i): k for i, k in fresh}

@@ -884,6 +884,31 @@ def test_siblings_log_values_that_differ_give_the_latest_lines_constructed(
     assert {i["character"]["realm"] for i in packet["items"]} == {realm}
 
 
+def test_the_realm_lines_come_once_and_before_the_question_constructed(
+    site: Site, root: Path
+) -> None:
+    login()
+    other = _second_character(root)
+    done = run("scopes", "--character", other, "--on", "gear_talents")
+    assert done.exit_code == 0, done.output
+    said = " ".join(run(stdin="y\n").output.split())
+    assert said.count("no realm in its record") == 1
+    assert said.index("no realm in its record") < said.index("Send this to")
+
+
+def test_a_realm_disagreement_comes_before_the_question_constructed(site: Site, root: Path) -> None:
+    login()
+    shutil.rmtree(root / FOREVER / "Logs")
+    _sibling_with_realm(root, "Sandgraal-Other", "Roleplay PvP")
+    _sibling_with_realm(root, "Sandgraal-Third", "Normal")
+    opt_in("--on", "gear_talents")
+    done = run("scopes", "--character", "1/Sandgraal-Other", "--on", "gear_talents")
+    assert done.exit_code == 0, done.output
+    said = " ".join(run(stdin="y\n").output.split())
+    assert said.count("name different realms") == 1
+    assert said.index("name different realms") < said.index("Send this to")
+
+
 def test_the_matches_are_recaps_own_constructed(site: Site) -> None:
     """No stand-in: `wowlab sync` reads the capture's logs through `wowlab
     recap`; a match it sends is one recap shows with a summary."""
