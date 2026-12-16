@@ -57,4 +57,9 @@ describe("private pages", () => {
     expect(PRIVATE_PATHS).toContain("/me");
     expect(privateHeaders()).toEqual([{ key: "Cache-Control", value: "private, no-store" }]);
   });
+
+  it("covers every crew page, the player pages included", () => {
+    expect(PRIVATE_PATHS).toContain("/crew");
+    expect(PRIVATE_PATHS).toContain("/crew/:path*");
+  });
 });

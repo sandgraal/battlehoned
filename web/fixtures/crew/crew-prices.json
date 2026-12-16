@@ -1,0 +1,34 @@
+{
+ "character_id": "00000000-0000-4000-8000-0000000000d1",
+ "kind": "crew prices",
+ "subject": "",
+ "schema_version": "0000000000000000",
+ "synced_at": "2026-12-14T20:00:00Z",
+ "body": {
+  "lines_kept": 3,
+  "cut": 0,
+  "rows": [
+   {
+    "item_id": 2589,
+    "item_name": "Linen Cloth",
+    "copper": 1500,
+    "written": "15s",
+    "side": "sell",
+    "who": "Trader-DemoRealm",
+    "last_at": 1764999500,
+    "times": 3
+   },
+   {
+    "item_id": 2592,
+    "item_name": "Wool Cloth",
+    "copper": null,
+    "written": null,
+    "side": "buy",
+    "who": "Buyer-DemoRealm",
+    "last_at": 1764999100,
+    "times": 1
+   }
+  ]
+ },
+ "_constructed": true
+}

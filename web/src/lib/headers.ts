@@ -63,6 +63,7 @@ export const PRIVATE_PATHS = [
   "/sync",
   "/explorer",
   "/crew",
+  "/crew/:path*",
   "/lookup/items",
   "/api/shell",
 ] as const;
