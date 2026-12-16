@@ -67,6 +67,7 @@ __all__ = [
     "MAX_REPLY_BYTES",
     "MAX_REQUESTS",
     "MAX_SETUP_LINE",
+    "NEW_SETUP",
     "SCOPES",
     "SETUP_PREFIX",
     "CharacterScopes",
@@ -290,6 +291,10 @@ def check_code(code: str) -> str:
 # ─── the setup line (M28-10) ─────────────────────────────────────────────────
 
 SETUP_PREFIX: Final = "wls1."
+NEW_SETUP: Final = (
+    "make a new setup command on My matches on the site and run it (`wowlab sync setup`)"
+)
+"""What every message about a missing or refused login tells the player to do."""
 MAX_SETUP_LINE: Final = 2048
 """The longest setup line read; one with the site's real values is about 250."""
 _BASE64URL = re.compile(r"[A-Za-z0-9_-]+")
@@ -462,7 +467,7 @@ def _read_private(path: Path, *, owner_only: bool) -> bytes | None:
         if owner_only and os.name == "posix" and st.st_mode & 0o077:
             raise SyncError(
                 f"{path} can be read by other users of this computer, so wowlab does not use "
-                "it; run `wowlab sync login` again with a new invite code"
+                f"it; {NEW_SETUP}"
             )
         return handle.read(_MAX_FILE_BYTES + 1)[:_MAX_FILE_BYTES]
 
@@ -591,8 +596,7 @@ def read_device() -> DeviceToken | None:
         return DeviceToken(token, url, created)
     except (ValueError, KeyError, TypeError, UnicodeDecodeError):
         raise SyncError(
-            f"{path} does not hold a device token wowlab can use; run `wowlab sync login` "
-            "again with a new invite code"
+            f"{path} does not hold a device token wowlab can use; {NEW_SETUP}"
         ) from None
 
 
@@ -1080,7 +1084,7 @@ def redeem(site: Site, code: str, *, send: Send | None = None) -> DeviceToken:
     except SyncAuthError:
         raise SyncAuthError(
             "the site refused the invite code: it is wrong, used, or more than a day old. "
-            "Ask the site for a new one"
+            f"To get a new one, {NEW_SETUP}"
         ) from None
     if not isinstance(answer, str):
         raise SyncUnavailableError("the site did not answer with a device token")
@@ -1103,13 +1107,13 @@ def _token_for(site: Site, token: DeviceToken, what: str) -> None:
     if token.url != site.url:
         raise SyncNotLoggedInError(
             f"this computer is logged in to {urllib.parse.urlsplit(token.url).hostname}, not "
-            f"{site.host}; {what}. Log in to this site with `wowlab sync login`"
+            f"{site.host}; {what}. To log in to this site, {NEW_SETUP}"
         )
 
 
 _REVOKED = (
     "the site refused this computer's device token (it was revoked, or the site was "
-    "reset); log in again with a new invite code: `wowlab sync login`"
+    f"reset); {NEW_SETUP}, not `wowlab sync login`"
 )
 
 
@@ -1307,7 +1311,7 @@ def ingest(
     if token.url != site.url:
         raise SyncNotLoggedInError(
             f"this computer is logged in to {urllib.parse.urlsplit(token.url).hostname}, not "
-            f"{site.host}; nothing was sent. Log in to this site with `wowlab sync login`"
+            f"{site.host}; nothing was sent. To log in to this site, {NEW_SETUP}"
         )
     data = packet_bytes(packet)
     kinds = redact.identifier_kinds(data)
@@ -1324,7 +1328,7 @@ def ingest(
     except SyncAuthError:
         raise SyncAuthError(
             "the site refused this computer's device token (it was revoked, or the site was "
-            "reset); nothing was written. Log in again with a new invite code: "
+            f"reset); nothing was written. To log in again, {NEW_SETUP}, not "
             "`wowlab sync login`"
         ) from None
     # Each function's own counts must be there: the defaults are the other's.

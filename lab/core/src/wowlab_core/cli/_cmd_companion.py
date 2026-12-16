@@ -153,7 +153,7 @@ def _plans_pass(
     token = sync.read_device()
     if site is None or token is None:
         return companion.PassResult(
-            message="Stopped: this computer is not logged in; log in with `wowlab sync login`.",
+            message=f"Stopped: this computer is not logged in; {sync.NEW_SETUP}.",
             stop=True,
         )
     try:

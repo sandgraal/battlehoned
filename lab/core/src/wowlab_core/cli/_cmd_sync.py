@@ -1781,8 +1781,7 @@ def _sync_send(
         token = sync.read_device()
         if token is None:
             raise sync.SyncNotLoggedInError(
-                "this computer is not logged in, so nothing was sent; log in with an invite "
-                "code from the site: `wowlab sync login`"
+                f"this computer is not logged in, so nothing was sent; {sync.NEW_SETUP}"
             )
     else:
         site = sync.load_site()
@@ -2708,8 +2707,7 @@ def sync_apply(
     token = sync.read_device()
     if token is None:
         raise sync.SyncNotLoggedInError(
-            "this computer is not logged in, so no plan was fetched; log in with "
-            "`wowlab sync login`"
+            f"this computer is not logged in, so no plan was fetched; {sync.NEW_SETUP}"
         )
     if sync.read_state().paused:
         _say(_PLAN_PAUSED)
