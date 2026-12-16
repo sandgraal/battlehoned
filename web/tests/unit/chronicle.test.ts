@@ -47,7 +47,7 @@ const story: Story = {
   name: null,
   cls: "WARLOCK",
   level: 30,
-  itemLevel: "28.1",
+  itemLevel: 28,
   saves: 2,
   from: "2026-11-13T03:00:00.000Z",
   to: "2026-12-01T02:00:00.000Z",
@@ -68,12 +68,14 @@ describe("a shared story", () => {
     const read = decodeStory(
       encodeStory({
         ...story,
-        name: "a\u202eb https://x.example www.x.example",
+        name: "a\u202eb https://x.example evil.com/login",
         moments: Array.from({ length: 50 }, () => ({ at: "2026-12-01T02:00:00Z", text: "x" })),
       }),
     );
     expect(read?.name).not.toContain("\u202e");
-    expect(read?.name).not.toMatch(/:\/\/|www\./);
+    expect(read?.name).not.toMatch(/:\/\/|\w\.[a-z]{2}/i);
+    const odd = decodeStory(encodeStory({ ...story, level: 30.5, itemLevel: 1e6, name: "10.0.0.1/x", saves: 2 }));
+    expect([odd?.level, odd?.itemLevel, odd?.name]).toEqual([null, null, "10 0 0.1/x"]);
     expect(read?.moments).toHaveLength(12);
   });
 });

@@ -39,6 +39,7 @@ test("the timeline filters, turns back time and shares only what is ticked", asy
   await fits(page);
   await page.goto(href);
   await expect(page.getByTestId("story")).toContainText("An adventurer");
+  await expect(page.getByTestId("story-unchecked")).toBeVisible();
   await expect(page.getByTestId("story")).not.toContainText("Sandgraal");
   await expect(page.getByTestId("story-gear")).toHaveCount(0);
   await expect(page.getByTestId("story-battles")).toHaveCount(0);
@@ -46,9 +47,10 @@ test("the timeline filters, turns back time and shares only what is ticked", asy
 });
 
 test("a later visit marks what is new", async ({ page }) => {
+  // The mark is in place before the page's own scripts run. Set after a first
+  // load, it could be overwritten by that load's effect, still to run.
+  await page.addInitScript((key) => { window.localStorage.setItem(key, "2000-01-01"); }, `wl-timeline-seen:${ID}`);
   await page.goto(`/c/${ID}/timeline`);
-  await page.evaluate((key) => { window.localStorage.setItem(key, "2000-01-01"); }, `wl-timeline-seen:${ID}`);
-  await page.reload();
   await expect(page.getByTestId("timeline-new")).toContainText("new since your last visit");
 });
 

@@ -14,7 +14,7 @@ export interface Story {
   name: string | null;
   cls: string | null;
   level: number | null;
-  itemLevel: string | null;
+  itemLevel: number | null;
   saves: number;
   from: string | null;
   to: string | null;
@@ -38,12 +38,21 @@ export function encodeStory(story: Story): string {
 type Obj = Record<string, unknown>;
 const rec = (v: unknown): Obj => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Obj) : {});
 const list = (v: unknown, max: number): unknown[] => (Array.isArray(v) ? v.slice(0, max) : []);
-const num = (v: unknown): number | null =>
-  typeof v === "number" && Number.isFinite(v) && v >= 0 && v < 1e7 ? v : null;
+/** A whole number from 0 to `max`, or null. */
+const whole = (v: unknown, max: number): number | null =>
+  typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= max ? v : null;
+const LEVEL = 999;
+const ITEM_LEVEL = 9999;
+const COUNT = 100_000;
+/**
+ * A dot that could make an address: before two letters (evil.com/login), or
+ * inside a run of numbers (10.0.0.1/x). Item and map names have neither.
+ */
+const DOT = /(?<=[\p{L}\p{N}-])[.\u3002\uff0e\uff61](?=[\p{L}-]{2})|(?<=\d)\.(?=\d+\.\d)/gu;
 /** A short plain string, with anything that reads as a web address broken. */
 const text = (v: unknown, max = 90): string | null => {
   if (typeof v !== "string" || !v) return null;
-  const clean = visible(v.slice(0, max)).replace(/:\/\/|www\./gi, " ");
+  const clean = visible(v.slice(0, max)).replace(/:\/\//g, " ").replace(DOT, " ");
   return clean.trim() ? clean : null;
 };
 const date = (v: unknown): string | null =>
@@ -60,15 +69,15 @@ export function decodeStory(fragment: string): Story | null {
     return null;
   }
   const s = rec(parsed);
-  const saves = num(s.saves);
+  const saves = whole(s.saves, COUNT);
   if (saves === null) return null;
   const b = rec(s.battles);
-  const matches = num(b.matches);
+  const matches = whole(b.matches, COUNT);
   return {
     name: text(s.name, 40),
     cls: text(s.cls, 20),
-    level: num(s.level),
-    itemLevel: text(s.itemLevel, 8),
+    level: whole(s.level, LEVEL),
+    itemLevel: whole(s.itemLevel, ITEM_LEVEL),
     saves,
     from: date(s.from),
     to: date(s.to),
@@ -80,9 +89,9 @@ export function decodeStory(fragment: string): Story | null {
     gear: list(s.gear, MAX_GEAR).flatMap((g) => {
       const slot = text(rec(g).slot, 20);
       const name = text(rec(g).name, 60);
-      return slot && name ? [{ slot, name, itemLevel: num(rec(g).itemLevel) }] : [];
+      return slot && name ? [{ slot, name, itemLevel: whole(rec(g).itemLevel, ITEM_LEVEL) }] : [];
     }),
     professions: list(s.professions, 8).flatMap((p) => text(p, 60) ?? []),
-    battles: matches === null ? null : { matches, wins: num(b.wins) ?? 0, losses: num(b.losses) ?? 0 },
+    battles: matches === null ? null : { matches, wins: whole(b.wins, COUNT) ?? 0, losses: whole(b.losses, COUNT) ?? 0 },
   };
 }

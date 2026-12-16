@@ -31,6 +31,8 @@ async function ownMatches(id: string): Promise<MatchSummary[] | null> {
   }
 }
 
+const wholeOrNull = (n: number | null | undefined) => (typeof n === "number" ? Math.round(n) : null);
+
 /** Everything a share could hold; the player's ticks cut it down in the browser. */
 function fullStory(view: TimelineView, gear: CharGearReport | null, matches: MatchSummary[]): Story {
   const b = gear ? attempt(() => banner(gear)) : null;
@@ -42,7 +44,8 @@ function fullStory(view: TimelineView, gear: CharGearReport | null, matches: Mat
     name: b?.ok ? b.value.name : null,
     cls: b?.ok ? b.value.classToken : null,
     level: view.levelTo,
-    itemLevel: view.itemLevelTo,
+    // Whole numbers: a shared story accepts nothing else.
+    itemLevel: wholeOrNull(view.points[view.points.length - 1]?.itemLevel),
     saves: view.entries.length,
     from: view.points[0]?.savedAt || null,
     to: view.points[view.points.length - 1]?.savedAt || null,
@@ -53,7 +56,7 @@ function fullStory(view: TimelineView, gear: CharGearReport | null, matches: Mat
         : [...highlights(e), ...professions.slice(0, 2)];
       return { at: e.savedAt, text: words.join(" · ") || `Level ${e.level ?? "?"}, item level ${e.itemLevel}` };
     }),
-    gear: slots.flatMap((s) => (s.empty || !s.name ? [] : [{ slot: s.slotName, name: s.name, itemLevel: s.itemLevel }])),
+    gear: slots.flatMap((s) => (s.empty || !s.name ? [] : [{ slot: s.slotName, name: s.name, itemLevel: wholeOrNull(s.itemLevel) }])),
     professions: today?.ok ? today.value.professions.map((p) => `${p.name} ${p.rank ?? "?"}`) : [],
     battles: counted.length
       ? {

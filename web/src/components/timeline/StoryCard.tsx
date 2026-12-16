@@ -12,7 +12,7 @@ export function StoryCard({ story }: { story: Story }) {
         <p>
           {story.level !== null ? `Level ${story.level}` : "Level unknown"}
           {art && story.cls ? ` ${story.cls.charAt(0)}${story.cls.slice(1).toLowerCase()}` : ""}
-          {story.itemLevel ? ` · item level ${story.itemLevel}` : ""}
+          {story.itemLevel !== null ? ` · item level ${story.itemLevel}` : ""}
         </p>
         <p className="small">
           {story.saves} save{story.saves === 1 ? "" : "s"} on record
