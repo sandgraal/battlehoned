@@ -2,10 +2,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { LoginCode, LoginSteps } from "@/components/account/LoginCode";
+import { LoginCode, SetupSteps } from "@/components/account/LoginCode";
 import { createInvite, type Invite } from "@/lib/account";
 import { ACCESS_COOKIE, handleLoginCode } from "@/lib/authRoutes";
 import { companionSite } from "@/lib/companion";
+import { setupLine } from "@/lib/setupline";
 
 // Constructed values and stand-ins: nothing reaches Supabase.
 
@@ -134,30 +135,48 @@ describe("companionSite", () => {
   });
 });
 
+describe("setupLine", () => {
+  // The same vector is in lab/core/tests/test_cli_sync_setup_line.py.
+  const VECTOR =
+    "wls1.aHR0cHM6Ly9hYmNkZWZnaC5zdXBhYmFzZS5jbwpzYl9wdWJsaXNoYWJsZV9jb25zdHJ1Y3RlZF9rZXlfMQp" +
+    "3bGlfYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJ" +
+    "hYg";
+
+  it("packs the address, public key and code into shell-safe text wowlab reads", () => {
+    const line = setupLine(
+      { url: "https://abcdefgh.supabase.co", key: `sb_publishable_${"constructed_key_1"}` },
+      `wli_${"ab".repeat(32)}`,
+    );
+    expect(line).toBe(VECTOR);
+    expect(line).toMatch(/^wls1\.[A-Za-z0-9_-]+$/);
+  });
+
+  it("makes none from anything but a login code", () => {
+    expect(setupLine({ url: CONFIG.url, key: KEY }, "wli_x; rm -rf ~")).toBeNull();
+  });
+});
+
 describe("the steps", () => {
   const site = { url: CONFIG.url, key: KEY };
 
   it("offers the button and no code until it is pressed", () => {
     const html = renderToStaticMarkup(<LoginCode site={site} />);
-    expect(html).toContain("Make a login code");
+    expect(html).toContain("Make my setup command");
     expect(html).not.toContain("wli_");
+    expect(html).not.toContain("wls1.");
   });
 
-  it("writes the commands, and never puts the code in one", () => {
-    const html = renderToStaticMarkup(<LoginSteps site={site} code={CODE} />);
-    for (const command of [
-      "uv run wowlab addon install lab",
-      `uv run wowlab sync config &#x27;--url=${CONFIG.url}&#x27; --key=${KEY}`,
-      "uv run wowlab sync login<",
-      "uv run wowlab sync scopes --character=NAME --on=gear_talents --on=matches",
-    ]) {
-      expect(html).toContain(command);
-    }
+  it("writes one setup command and names the host wowlab will ask about", () => {
+    const html = renderToStaticMarkup(<SetupSteps site={site} code={CODE} />);
+    expect(html).toContain("uv run wowlab addon install lab");
+    expect(html).toContain(`uv run wowlab sync setup ${setupLine(site, CODE)}<`);
+    expect(html).toContain(">abcdefgh.supabase.co<");
+    expect(html).not.toContain("sync config");
     expect(html).not.toContain("No copy");
     expect(html).not.toContain("wli_");
     // The combat-log step comes before the send.
     expect(html.indexOf("connect-combatlog")).toBeGreaterThan(-1);
-    expect(html.indexOf("connect-combatlog")).toBeLessThan(html.indexOf("uv run wowlab sync login"));
+    expect(html.indexOf("connect-combatlog")).toBeLessThan(html.indexOf("uv run wowlab sync setup"));
   });
 
   it("says so when the deployment has nothing wowlab accepts", () => {

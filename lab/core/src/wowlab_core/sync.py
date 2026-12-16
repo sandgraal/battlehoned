@@ -66,13 +66,16 @@ __all__ = [
     "MAX_PACKET_BYTES",
     "MAX_REPLY_BYTES",
     "MAX_REQUESTS",
+    "MAX_SETUP_LINE",
     "SCOPES",
+    "SETUP_PREFIX",
     "CharacterScopes",
     "DeviceToken",
     "IngestResult",
     "LogEntry",
     "RecapLink",
     "RpcRequest",
+    "SetupLine",
     "Site",
     "SyncAuthError",
     "SyncError",
@@ -91,12 +94,14 @@ __all__ = [
     "clear_device",
     "device_path",
     "ingest",
+    "is_setup_line",
     "item_key",
     "item_sha256",
     "load_site",
     "mark_plan",
     "packet_bytes",
     "packets_of",
+    "parse_setup_line",
     "pending_plans",
     "pending_requests",
     "read_device",
@@ -280,6 +285,63 @@ def check_code(code: str) -> str:
             "that is not one"
         )
     return text
+
+
+# ─── the setup line (M28-10) ─────────────────────────────────────────────────
+
+SETUP_PREFIX: Final = "wls1."
+MAX_SETUP_LINE: Final = 2048
+"""The longest setup line read; one with the site's real values is about 250."""
+_BASE64URL = re.compile(r"[A-Za-z0-9_-]+")
+
+
+class SetupLine:
+    """What the site's one line to paste holds: its address, its publishable
+    key and a one-time login code. `repr` shows the address only, and it
+    cannot be pickled or copied."""
+
+    __slots__ = ("code", "key", "url")
+
+    def __init__(self, url: str, key: str, code: str) -> None:
+        self.url = url
+        self.key = key
+        self.code = code
+
+    @override
+    def __repr__(self) -> str:
+        return f"SetupLine(url={self.url!r}, key=<hidden>, code=<hidden>)"
+
+    @override
+    def __reduce_ex__(self, protocol: Any) -> Any:
+        raise TypeError("a setup line is never pickled or copied")
+
+
+def is_setup_line(text: str) -> bool:
+    return text.strip().startswith(SETUP_PREFIX)
+
+
+def parse_setup_line(line: str) -> SetupLine:
+    """A setup line: `wls1.` and the unpadded base64url of three lines of
+    ASCII, the site's `https://<host>`, its publishable key and a login code,
+    each as `check_url`, `check_key` and `check_code` take it and with nothing
+    around it. Anything else is `SyncSettingsError`; no message quotes the
+    line, since it holds the code. Reads nothing, sends nothing."""
+    broken = SyncSettingsError(
+        "that setup line is incomplete or changed; copy the whole command again from the "
+        "site's Me page"
+    )
+    text = line.strip()
+    body = text.removeprefix(SETUP_PREFIX)
+    if len(text) > MAX_SETUP_LINE or body == text or not _BASE64URL.fullmatch(body):
+        raise broken
+    try:
+        held = base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)).decode("ascii")
+        url, key, code = held.split("\n")
+    except ValueError:  # bad base64, not ASCII, or not three fields
+        raise broken from None
+    if check_url(url) != url or check_key(key) != key or check_code(code) != code:
+        raise broken
+    return SetupLine(url, key, code)
 
 
 # ─── secrets ─────────────────────────────────────────────────────────────────

@@ -2841,6 +2841,35 @@ def _setup_characters(
     return found
 
 
+def _setup_line_site(line: sync.SetupLine) -> sync.Site:
+    """The site a setup line names, saved nowhere. Refused when an environment
+    variable would send later syncs somewhere else."""
+    env_url = os.environ.get(sync.ENV_URL, "").strip()
+    env_key = os.environ.get(sync.ENV_KEY, "").strip()
+    if (env_url and sync.check_url(env_url) != line.url) or (env_key and env_key != line.key):
+        raise CliError(
+            f"{sync.ENV_URL} or {sync.ENV_KEY} is set on this computer and differs from the "
+            "setup line, so nothing was sent; unset them and run the line again",
+            EXIT_USAGE,
+        )
+    # A kept site wowlab cannot read stops here, before the code is used.
+    sync.read_site_file()
+    return sync.Site(url=line.url, key=line.key, url_from="config", key_from="config")
+
+
+def _setup_ask_site(site: sync.Site) -> None:
+    """A pasted line can name any site, so it is named and agreed to before
+    anything goes to it, the login code included (ADR-0050, 2026-12-15)."""
+    _say(f"This line connects this computer to: {site.host}")
+    _say_prose(
+        "Say yes only if you copied the line from that site yourself. A connected site "
+        "receives what you choose to send and can send changes for your game to this computer."
+    )
+    if not _setup_ask(f"Connect to {site.host}?", default=False):
+        _say("Nothing was saved and nothing was sent.")
+        raise typer.Exit(1)
+
+
 def _setup_ask(question: str, *, default: bool) -> bool:
     """A yes or no at the terminal; no answer (end of input) is a no."""
     try:
@@ -2923,9 +2952,9 @@ def sync_setup(
     code: Annotated[
         str | None,
         typer.Argument(
-            metavar="[CODE]",
-            help="The one-time login code the site shows (wli_...). Without it, it is asked "
-            "for, hidden.",
+            metavar="[LINE|CODE]",
+            help="The setup line the site shows (wls1....), or a one-time login code "
+            "(wli_...) for the site already set. Without either, the code is asked for, hidden.",
         ),
     ] = None,
     account: AccountOpt = None,
@@ -2933,21 +2962,39 @@ def sync_setup(
     flavor: FlavorOpt = None,
 ) -> None:
     """Log this computer in, choose the characters to sync and send the
-    first batch, asking in plain words at each step. Asks for the login code
-    (hidden) unless this computer is already logged in to the site (a code
-    given on the command line is always used), lists
-    your characters, asks once whether to send their gear, talents, reports
-    and match summaries to your account, then shows a short summary of what
+    first batch, asking in plain words at each step. With the setup line from
+    the site's Me page, it first names the site and asks: nothing is sent to
+    it or saved until you say yes, and then its address and publishable key
+    are kept. Otherwise it asks for the login code (hidden) unless this
+    computer is already logged in to the site (a code given on the command
+    line is always used). It lists your characters, asks once whether to send
+    their gear, talents, reports and match summaries to your account, then shows a short summary of what
     would be sent (the whole packet is one answer away) and asks again
     before anything leaves this computer. The crew book is never part of
     it. Run it again later to add new characters. Nothing is written into
     your game folder.
     """
-    site = _site_or_raise()
+    # The line holds the code: neither is ever printed or put in a message.
+    setup_line = (
+        sync.parse_setup_line(code) if code is not None and sync.is_setup_line(code) else None
+    )
+    if setup_line is None:
+        found_site = sync.load_site()
+        if found_site is None:
+            raise sync.SyncNotConfiguredError(
+                "no site is set, so nothing was sent; copy the whole setup command from the "
+                "site's Me page and run it"
+            )
+        site = found_site
+    else:
+        site = _setup_line_site(setup_line)
+        code = setup_line.code
     if flavor is not None:
         # Rows are kept under the folder's own name, whatever case was typed.
         inst, _ = _discover(root)
         flavor = _select_flavor(inst, flavor).folder
+    if setup_line is not None:
+        _setup_ask_site(site)
     try:
         token = sync.read_device()
     except sync.SyncError:
@@ -2970,6 +3017,8 @@ def sync_setup(
                 ) from None
         sync.check_code(code)
         _log_in(site, code)
+        if setup_line is not None:
+            sync.save_site(setup_line.url, setup_line.key)
         token = sync.read_device()
         _say(f"Logged in to {site.host}.")
     assert token is not None

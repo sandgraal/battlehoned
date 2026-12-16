@@ -86,7 +86,7 @@ function Waiting({ card }: { card: ListedCard }) {
       <p className="muted">{card.region.toUpperCase()}</p>
       <p>Blizzard lists this character, and your computer has not synced it yet.</p>
       <p>
-        <Link href="/me">Make a login code and follow the steps</Link>
+        <Link href="/me">Set up your computer</Link>
       </p>
       <LabAddonLink />
     </li>
@@ -116,7 +116,7 @@ export function Roster({ result }: { result: RosterResult }) {
       ) : null}
       {synced.length === 0 ? (
         <p data-testid="roster-none">
-          No character is synced yet. <Link href="/me">Make a login code and follow the steps</Link> on your computer.
+          No character is synced yet. <Link href="/me">Set up your computer</Link> on your computer.
         </p>
       ) : null}
       {synced.length === 0 && !listed?.length ? <LabAddonLink /> : null}
