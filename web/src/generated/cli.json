@@ -8528,14 +8528,14 @@
       "command": "sync setup",
       "usage": "wowlab sync setup [OPTIONS] [[LINE]]",
       "help": [
-        "Log this computer in, choose the characters to sync and send the first batch, asking in plain words at each step. With the setup line from the site's Me page, it first names the site and asks: nothing is sent to it or saved until you say yes, and then its address and publishable key are kept. Otherwise it asks for the login code (hidden) unless this computer is already logged in to the site (a code given on the command line is always used). It lists your characters, asks once whether to send their gear, talents, reports and match summaries to your account, then shows a short summary of what would be sent (the whole packet is one answer away) and asks again before anything leaves this computer. The crew book is never part of it. Run it again later to add new characters. Nothing is written into your game folder."
+        "Log this computer in, choose the characters to sync and send the first batch, asking in plain words at each step. With the setup line from My matches on the site, it first names the site and asks: nothing is sent to it or saved until you say yes, and then its address and publishable key are kept. Unless this computer is already logged in to the site (a line or code given on the command line is always used), it asks for one, hidden: paste the line there. It lists your characters, asks once whether to send their gear, talents, reports and match summaries to your account, then shows a short summary of what would be sent (the whole packet is one answer away) and asks again before anything leaves this computer. The crew book is never part of it. Run it again later to add new characters. Nothing is written into your game folder."
       ],
       "arguments": [
         {
           "name": "[LINE]",
           "type": "text",
           "default": "none",
-          "help": "The setup line the site shows (wls1....), or a one-time login code (wli_...) for the site already set. Without either, the code is asked for, hidden."
+          "help": "The setup line the site shows (wls1....), or a one-time login code (wli_...) for the site already set. Without either, one of them is asked for, hidden, so it stays out of your shell history."
         }
       ],
       "options": [

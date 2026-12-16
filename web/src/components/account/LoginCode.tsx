@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { CopyCommand } from "@/components/addons/CopyCommand";
+import { CopyButton } from "@/components/character/CopyButton";
 import { ShellSwitch } from "@/components/shell/ShellSwitch";
 import type { CompanionSite } from "@/lib/companion";
 import { setupLine } from "@/lib/setupline";
@@ -62,6 +63,11 @@ export function SetupSteps({ site, code }: { site: CompanionSite; code: string |
           <>
             Paste this one command. It works once, for one day, and is shown only now. Do not send it to anyone.
             <Command words={[...RUN, "sync", "setup", line]} label="Set up this computer" />
+            <span data-testid="setup-prompt">
+              To keep it out of your terminal&rsquo;s history, run <code>uv run wowlab sync setup</code> with nothing
+              after it instead, and paste the line when it asks. What you paste is not shown.{" "}
+              <CopyButton text={line} label="Copy the line" />
+            </span>{" "}
           </>
         )}{" "}
         wowlab first asks whether to connect to <code data-testid="setup-host">{new URL(site.url).hostname}</code>

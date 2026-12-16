@@ -145,3 +145,48 @@ def test_a_service_key_line_sends_nothing_constructed(site: Site) -> None:
     assert done.exit_code != 0
     assert "sb_secret_constructed" not in done.output and CODE not in done.output
     assert site.requests == [] and not sync.site_path().exists()
+
+
+def test_a_line_for_another_site_says_which_it_replaces_constructed(site: Site) -> None:
+    sync.save_site("https://oldsite.example.org", KEY)
+    done = run("setup", make(URL, KEY, CODE), stdin="n\n")
+    assert done.exit_code == 1, done.output
+    said = " ".join(done.output.split())
+    new = URL.removeprefix("https://")
+    assert "It replaces oldsite.example.org" in said
+    assert f"would be offered to {new}." in said
+    assert said.index("It replaces") < said.index(f"Connect to {new}?")
+    assert site.requests == [] and sync.read_site_file().url == "https://oldsite.example.org"
+
+
+def test_a_line_for_the_kept_site_replaces_nothing_constructed(site: Site) -> None:
+    sync.save_site(URL, KEY)
+    done = run("setup", make(URL, KEY, CODE), stdin="n\n")
+    assert "replaces" not in done.output
+
+
+def test_a_line_pasted_at_the_hidden_prompt_is_taken_constructed(
+    site: Site, reports: dict[str, Any]
+) -> None:
+    line = make(URL, KEY, CODE)
+    done = run("setup", stdin=f"{line}\ny\ny\nn\ny\n")
+    assert done.exit_code == 0, done.output
+    assert line not in done.output and CODE not in done.output
+    assert sync.read_site_file().url == URL
+    assert len(ingests(site)) == 1
+
+
+def test_a_line_pasted_at_the_prompt_is_asked_about_first_constructed(site: Site) -> None:
+    sync.save_site(URL, KEY)
+    other = "https://elsewhere.example.org"
+    done = run("setup", stdin=f"{make(other, KEY, CODE)}\nn\n")
+    assert done.exit_code == 1, done.output
+    assert "Nothing was saved" in done.output
+    assert site.requests == [] and sync.read_site_file().url == URL
+
+
+def test_a_code_at_the_prompt_with_no_site_sends_nothing_constructed(site: Site) -> None:
+    done = run("setup", stdin=f"{CODE}\n")
+    assert done.exit_code != 0
+    assert CODE not in done.output
+    assert site.requests == [] and not sync.site_path().exists()

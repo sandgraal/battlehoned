@@ -300,8 +300,8 @@ def _site_or_raise() -> sync.Site:
     site = sync.load_site()
     if site is None:
         raise sync.SyncNotConfiguredError(
-            "no site is set, so nothing was sent; name it with `wowlab sync config --url URL "
-            "--key KEY` (the site shows both)"
+            "no site is set, so nothing was sent; copy the setup command from My matches on the "
+            "site and run it (`wowlab sync config` sets a site by hand)"
         )
     return site
 
@@ -2856,6 +2856,13 @@ def _setup_ask_site(site: sync.Site) -> None:
     """A pasted line can name any site, so it is named and agreed to before
     anything goes to it, the login code included (ADR-0050, 2026-12-15)."""
     _say(f"This line connects this computer to: {site.host}")
+    kept = sync.read_site_file().url
+    if kept is not None and kept != site.url:
+        old = kept.removeprefix("https://")
+        _say_prose(
+            f"It replaces {old}, the site this computer uses now. The characters you already "
+            f"opted in would be offered to {site.host}."
+        )
     _say_prose(
         "Say yes only if you copied the line from that site yourself. A connected site "
         "receives what you choose to send, and changes queued on it are applied to your game on "
@@ -2950,7 +2957,8 @@ def sync_setup(
         typer.Argument(
             metavar="[LINE]",
             help="The setup line the site shows (wls1....), or a one-time login code "
-            "(wli_...) for the site already set. Without either, the code is asked for, hidden.",
+            "(wli_...) for the site already set. Without either, one of them is asked for, "
+            "hidden, so it stays out of your shell history.",
         ),
     ] = None,
     account: AccountOpt = None,
@@ -2959,11 +2967,11 @@ def sync_setup(
 ) -> None:
     """Log this computer in, choose the characters to sync and send the
     first batch, asking in plain words at each step. With the setup line from
-    the site's Me page, it first names the site and asks: nothing is sent to
-    it or saved until you say yes, and then its address and publishable key
-    are kept. Otherwise it asks for the login code (hidden) unless this
-    computer is already logged in to the site (a code given on the command
-    line is always used). It lists your characters, asks once whether to send
+    My matches on the site, it first names the site and asks: nothing is sent
+    to it or saved until you say yes, and then its address and publishable key
+    are kept. Unless this computer is already logged in to the site (a line or
+    code given on the command line is always used), it asks for one, hidden:
+    paste the line there. It lists your characters, asks once whether to send
     their gear, talents, reports and match summaries to your account, then shows a short summary of what
     would be sent (the whole packet is one answer away) and asks again
     before anything leaves this computer. The crew book is never part of
@@ -2974,43 +2982,54 @@ def sync_setup(
     setup_line = (
         sync.parse_setup_line(code) if code is not None and sync.is_setup_line(code) else None
     )
-    if setup_line is None:
-        found_site = sync.load_site()
-        if found_site is None:
-            raise sync.SyncNotConfiguredError(
-                "no site is set, so nothing was sent; copy the whole setup command from the "
-                "site's Me page and run it"
-            )
-        site = found_site
-    else:
-        site = _setup_line_site(setup_line)
-        code = setup_line.code
     if flavor is not None:
         # Rows are kept under the folder's own name, whatever case was typed.
         inst, _ = _discover(root)
         flavor = _select_flavor(inst, flavor).folder
-    if setup_line is not None:
-        _setup_ask_site(site)
     try:
         token = sync.read_device()
     except sync.SyncError:
         token = None
-    # A code given is always used (a revoked device, another account). The
-    # kept token is replaced only once the site accepts it.
-    if code is None and token is not None and token.url == site.url:
+    found_site = sync.load_site() if setup_line is None else None
+    # A line or code given is always used (a revoked device, another account).
+    # The kept token is replaced only once the site accepts it.
+    logged_in = (
+        code is None
+        and token is not None
+        and found_site is not None
+        and token.url == found_site.url
+    )
+    if code is None and not logged_in:
+        asked = (
+            "Paste the setup line from My matches on the site"
+            if found_site is None
+            else f"Setup line, or login code from {found_site.host}"
+        )
+        try:
+            code = typer.prompt(f"{asked} (nothing you type shows)", hide_input=True, err=True)
+        except typer.Abort:
+            raise CliError(
+                "nothing was given, so nothing was set up; copy the setup command from "
+                "My matches on the site",
+                EXIT_USAGE,
+            ) from None
+        if sync.is_setup_line(code):
+            setup_line = sync.parse_setup_line(code)
+    if setup_line is not None:
+        site = _setup_line_site(setup_line)
+        _setup_ask_site(site)
+        code = setup_line.code
+    elif found_site is None:
+        raise sync.SyncNotConfiguredError(
+            "no site is set, so nothing was sent; copy the whole setup command from My matches "
+            "on the site and run it"
+        )
+    else:
+        site = found_site
+    if logged_in:
         _say(f"This computer is already logged in to {site.host}.")
     else:
-        if code is None:
-            try:
-                code = typer.prompt(
-                    f"Login code from {site.host} (nothing you type shows)",
-                    hide_input=True,
-                    err=True,
-                )
-            except typer.Abort:
-                raise CliError(
-                    "no login code was given, so nothing was set up", EXIT_USAGE
-                ) from None
+        assert code is not None
         sync.check_code(code)
         _log_in(site, code)
         if setup_line is not None:

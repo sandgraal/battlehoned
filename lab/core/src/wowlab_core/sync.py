@@ -327,8 +327,8 @@ def parse_setup_line(line: str) -> SetupLine:
     around it. Anything else is `SyncSettingsError`; no message quotes the
     line, since it holds the code. Reads nothing, sends nothing."""
     broken = SyncSettingsError(
-        "that setup line is incomplete or changed; copy the whole command again from the "
-        "site's Me page"
+        "that setup line is incomplete or changed; copy the whole command again from My matches "
+        "on the site"
     )
     text = line.strip()
     body = text.removeprefix(SETUP_PREFIX)
