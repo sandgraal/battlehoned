@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { SignedOut } from "@/components/character/SignedOut";
@@ -6,19 +7,18 @@ import { PlanSetupProvider } from "@/components/PlanSetup";
 import { PageBanner } from "@/components/Scenery";
 import { GoalEditor } from "@/components/practice/GoalEditor";
 import { Segments } from "@/components/practice/Segments";
-import { Goals, PracticePanel, Season, Trends } from "@/components/practice/Views";
+import { Goals, PracticePanel, Trends } from "@/components/practice/Views";
 import { characterName, Subhead } from "@/components/practice/Subhead";
+import { Creatures, NextGoals } from "@/components/practice/WorkOn";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { Panel } from "@/components/ui/Panel";
 import { attempt } from "@/lib/character";
 import { isDemo } from "@/lib/characters";
-import { dataSource } from "@/lib/data";
 import { planSetup } from "@/lib/player";
 import { goalChoices, trendsView } from "@/lib/practice";
 import { getCharacterPractice } from "@/lib/practice-reports";
 import { isPracticeBody, segmentsView } from "@/lib/practice-segments";
 import { getCharacterReports } from "@/lib/reportstore";
-import { seasonView } from "@/lib/season";
 
 import "../../character.css";
 import "../../../practice.css";
@@ -31,7 +31,7 @@ interface Props {
   params: Promise<{ id: string }>;
 }
 
-/** The local Practice tab: segments, trends and goals, and the season from synced matches. */
+/** The local Practice tab: what to work on, segments, targets, trends and goals. The season is with the opponents. */
 export default async function PracticePage({ params }: Props) {
   const { id } = await params;
   const result = await getCharacterPractice(id);
@@ -45,8 +45,6 @@ export default async function PracticePage({ params }: Props) {
   const trends = mapped?.ok ? mapped.value : null;
   const synced = unreadable.has("log practice-trends") ? null : (row?.synced_at ?? null);
 
-  const history = await dataSource().getHistory(id);
-  const season = history.kind === "ok" ? attempt(() => seasonView(history.history.matches)) : null;
   const name = await characterName(id);
   const choices = mapped?.ok && row ? goalChoices(row.body) : null;
 
@@ -61,6 +59,14 @@ export default async function PracticePage({ params }: Props) {
         <PageBanner name="rune-hall" />
         <Subhead id={id} title="Practice" name={name} current="practice" demo={isDemo()} />
 
+        <nav className="char-jump" aria-label="Your battlegrounds">
+          <Link href={`/c/${id}/matches/last`}>Last battleground</Link>
+          <Link href={`/c/${id}/matches`}>All history</Link>
+          <Link href={`/c/${id}/opponents`}>Season and opponents</Link>
+        </nav>
+
+        {trends && choices ? <NextGoals view={trends} metrics={choices.metrics} /> : null}
+
         <Panel id="segments" title="Segments" synced={loaded?.synced_at ?? null} className="report-panel">
           {segments ? (
             <Segments view={segments} />
@@ -68,6 +74,12 @@ export default async function PracticePage({ params }: Props) {
             <EmptyReport words={["wowlab", "log", "practice"]} label="Segments" unreadable={loaded?.unreadable} />
           )}
         </Panel>
+
+        {segments?.segments.length ? (
+          <Panel id="targets" title="What you practiced on">
+            <Creatures view={segments} />
+          </Panel>
+        ) : null}
 
         <PracticePanel
           id="trends"
@@ -89,17 +101,6 @@ export default async function PracticePage({ params }: Props) {
           {trends ? <Goals view={trends} /> : null}
           {choices ? <GoalEditor metrics={choices.metrics} goals={choices.goals} /> : null}
         </PracticePanel>
-
-        <section id="season" className="panel" aria-labelledby="season-title" data-testid="panel-season">
-          <h2 id="season-title">Season</h2>
-          {season?.ok ? (
-            <Season view={season.value} />
-          ) : season ? (
-            <p className="muted">The synced matches could not be read.</p>
-          ) : (
-            <p className="muted">Sign in to see your battlegrounds.</p>
-          )}
-        </section>
 
         <p className="muted small char-foot">
           Practice sessions and goals are kept by wowlab on your computer and synced as they are. Nothing on this
