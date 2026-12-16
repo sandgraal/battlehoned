@@ -2858,7 +2858,8 @@ def _setup_ask_site(site: sync.Site) -> None:
     _say(f"This line connects this computer to: {site.host}")
     _say_prose(
         "Say yes only if you copied the line from that site yourself. A connected site "
-        "receives what you choose to send and can send changes for your game to this computer."
+        "receives what you choose to send, and changes queued on it are applied to your game on "
+        "this computer without asking again."
     )
     if not _setup_ask(f"Connect to {site.host}?", default=False):
         _say("Nothing was saved and nothing was sent.")

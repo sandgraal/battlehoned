@@ -4,14 +4,46 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
+import { Icon, type IconName } from "@/components/Art";
 import {
   currentCharacter,
   sectionOf,
   sections,
   SIGNED_OUT,
+  type Section,
   switchCharacter,
   type ShellState,
 } from "@/lib/nav";
+
+const SECTION_ICON: Record<Section["key"], IconName> = {
+  characters: "character",
+  addons: "addons",
+  backups: "backups",
+  live: "live",
+  advanced: "setup",
+};
+
+/** The icon of a tab, by where it goes; a tab with none is words only. */
+function tabIcon(href: string): IconName | undefined {
+  const page = href.replace(/^\/c\/[^/]+/, "/c");
+  const icons: Record<string, IconName> = {
+    "/characters": "character",
+    "/c": "gear",
+    "/c/keybinds": "binds",
+    "/c/opponents": "opponents",
+    "/c/readiness": "readiness",
+    "/c/talents": "talents",
+    "/c/timeline": "timeline",
+    "/c/simc": "simulation",
+    "/c/practice": "practice",
+    "/crew": "crew",
+    "/backups": "backups",
+    "/addons": "addons",
+    "/sync": "setup",
+    "/privacy": "privacy",
+  };
+  return icons[page];
+}
 
 const State = createContext<ShellState>(SIGNED_OUT);
 
@@ -101,15 +133,13 @@ export function SiteNav() {
       <nav ref={row} className="sections" aria-label="Site">
         {sections(path, state).map((s) => (
           <Link key={s.key} href={s.href} aria-current={s.key === open ? "page" : undefined}>
+            <Icon name={SECTION_ICON[s.key]} />
             {s.label}
           </Link>
         ))}
       </nav>
       <Link href="/search" className="search-link" aria-current={path === "/search" ? "page" : undefined} data-testid="search-link">
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
-          <circle cx="10.5" cy="10.5" r="6.5" />
-          <path d="M15.5 15.5 21 21" />
-        </svg>
+        <Icon name="search" size={16} />
         <span className="search-word">Search</span> <kbd aria-hidden="true">/</kbd>
       </Link>
       <div className="header-end">
@@ -151,11 +181,15 @@ export function SectionTabs() {
   if (!open || open.tabs.length === 0) return null;
   return (
     <nav ref={row} className="tabs" aria-label={`${open.label} pages`} data-testid="section-tabs">
-      {open.tabs.map((t) => (
+      {open.tabs.map((t) => {
+        const icon = tabIcon(t.href);
+        return (
         <Link key={t.href} href={t.href} aria-current={t.href === path || (t.href.endsWith("/keybinds") && path === `${t.href}/sheet`) || (t.href.endsWith("/matches") && path.startsWith(`${t.href}/`)) ? "page" : undefined}>
+          {icon ? <Icon name={icon} size={18} /> : null}
           {t.label}
         </Link>
-      ))}
+        );
+      })}
     </nav>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { PageBanner } from "@/components/Scenery";
 import { classStyle } from "@/components/character/Banner";
 import { ReportPanel } from "@/components/character/ReportPanel";
 import { SignedOut } from "@/components/character/SignedOut";
@@ -49,6 +50,7 @@ export default async function ReadinessPage({ params }: Props) {
       <p className="private-note" data-testid="private-note">
         <span aria-hidden="true">🔒</span> Only you see this page.
       </p>
+      <PageBanner name="banner-readiness" />
       <header className="ready-head">
         <p className="small">
           <Link href={`/c/${id}`}>← Back to the character</Link>

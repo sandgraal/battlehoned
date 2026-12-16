@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { EmptyArt } from "@/components/Art";
 import { BookActions } from "@/components/crew/Actions";
 import { classesIn, pageOf, parseQuery, sideCards } from "@/components/crew/crew";
 import { CrewHead, CrewSignedOut, NothingSynced } from "@/components/crew/CrewHead";
@@ -44,14 +45,19 @@ export default async function CrewPage({ searchParams }: Props) {
   const page = pageOf(book.players, query);
   return (
     <div data-testid="crew-page">
-      <PageBanner name="rune-hall" />
+      <PageBanner name="banner-crew" />
       <CrewHead title="Crew" synced={book.syncedAt} owners={got.owners} book={query.book} />
       <p className="small muted" data-testid="crew-stale">
         This is the crew book as your syncs last sent it, {book.players.length} of {book.total} players
         {book.cut > 0 ? ` (${book.cut} older players were left out for size)` : ""}. A change or a forgotten player
         shows here after your next sync.
       </p>
-      {book.total === 0 ? <p data-testid="crew-book-empty">Your crew book is empty.</p> : null}
+      {book.total === 0 ? (
+        <>
+          <EmptyArt name="crew" />
+          <p data-testid="crew-book-empty">Your crew book is empty.</p>
+        </>
+      ) : null}
       {book.missing.length > 0 ? (
         <p role="status" data-testid="crew-missing">
           Page{book.missing.length === 1 ? "" : "s"} {book.missing.join(", ")} of the synced book did not arrive, so

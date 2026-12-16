@@ -223,10 +223,7 @@ main.wrap {
 .mark {
   flex: none;
   display: block;
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2;
-  stroke-linejoin: round;
+  border-radius: 6px;
 }
 
 .sections {
@@ -1065,6 +1062,33 @@ main.wrap {
   }
 }
 
+/* ─── icons and empty panels (public/art/README.md) ───────────────────── */
+
+.art-icon {
+  flex: none;
+  display: inline-block;
+  vertical-align: middle;
+  border-radius: 4px;
+  margin-right: 6px;
+}
+
+.search-link .art-icon,
+.goal-tab .art-icon {
+  margin-right: 0;
+}
+
+.art-empty {
+  display: block;
+  width: 160px;
+  height: auto;
+  margin: 0 auto 8px;
+  border-radius: var(--radius);
+}
+
+.page-banner img {
+  max-height: 240px;
+}
+
 /* ─── page banners and match pictures (public/art/README.md) ─────────── */
 
 .page-banner {
@@ -1258,12 +1282,6 @@ main.wrap {
   color: var(--muted);
 }
 
-.search-link svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
 
 /* on a phone: an icon at the end of the sections' row, so the header keeps its two rows */
 @media (max-width: 760px) {

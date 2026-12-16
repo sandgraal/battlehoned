@@ -6,13 +6,23 @@ import type { MatchResult } from "@/lib/types";
 const BANNERS = {
   "throne-room": "A dark throne room lit by torches, two moons beyond its far arch",
   "rune-hall": "A torch-lit hall carved with runes, its arches opening onto mountains and a golden nebula",
+  "banner-addons": "A tinker's workshop with a brass mechanical bird on the bench",
+  "banner-backups": "A great round vault door standing open on shelves of blue crystals",
+  "banner-crew": "A tavern table with a map, tankards and a candle beside the fire",
+  "banner-readiness": "A war camp at dawn, spears racked and a planning table set out",
+  "banner-search": "A moonlit library with a star globe and books in the air",
+  "banner-simulation": "An alchemist's study under a great brass orrery",
+  "banner-talents": "A golden tree glowing in a vast stone hall",
+  "banner-timeline": "A long road winding from dark hills to a snow peak at sunset",
 };
 
+export type BannerName = keyof typeof BANNERS;
+
 /** A picture across the top of a page. No text is drawn on it. */
-export function PageBanner({ name }: { name: keyof typeof BANNERS }) {
+export function PageBanner({ name }: { name: BannerName }) {
   return (
     <div className="art-hero page-banner">
-      <img src={`/art/${name}.webp`} alt={BANNERS[name]} width={1200} height={670} />
+      <img src={`/art/${name}.webp`} alt={BANNERS[name]} width={1200} height={name.startsWith("banner-") ? 514 : 670} />
     </div>
   );
 }

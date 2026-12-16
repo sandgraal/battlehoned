@@ -54,9 +54,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <header className="site-header">
             <div className="wrap header-row">
               <Link href="/" className="brand">
-                <svg className="mark" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
-                  <path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" />
-                </svg>
+                {/* eslint-disable-next-line @next/next/no-img-element -- the site's mark, one file as made */}
+                <img className="mark" src="/art/emblem.webp" alt="" width={26} height={26} />
                 {SITE_NAME}
               </Link>
               <SiteNav />
