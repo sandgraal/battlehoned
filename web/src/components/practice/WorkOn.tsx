@@ -52,7 +52,7 @@ export function NextGoals({ view, metrics }: { view: TrendsView; metrics: GoalMe
   );
 }
 
-/** Per enemy, from the newest log's single-target segments, the slowest first. */
+/** Segments of the newest log by the one name each lists, the slowest first: whole-segment figures. */
 export function Creatures({ view }: { view: SegmentsView }) {
   const { rows, mixed } = creatures(view);
   return (
@@ -60,7 +60,7 @@ export function Creatures({ view }: { view: SegmentsView }) {
       {rows.length ? (
         <div className="table-scroll">
           <table className="table practice-table">
-            <caption className="sr-caption">Your damage against each target, lowest damage a second first</caption>
+            <caption className="sr-caption">Whole segments by the one target each lists, lowest damage a second first</caption>
             <thead>
               <tr>
                 <th scope="col">Target</th>

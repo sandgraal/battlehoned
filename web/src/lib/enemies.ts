@@ -180,15 +180,17 @@ export interface Creature {
   name: string;
   segments: number;
   seconds: number;
+  /** Everything those segments did, not only to this target. */
   damage: number;
-  /** Damage over the segments' time, or null for none. */
+  /** That damage over the segments' time, or null for none. */
   dps: number | null;
 }
 
 /**
- * The single targets of the newest synced log's practice segments, the
- * slowest first. A segment that hit several names is left out: its damage
- * cannot be told apart.
+ * The newest synced log's practice segments by the one name each lists, the
+ * slowest first. A segment listing several names is left out. The figures are
+ * whole segments', not damage to the named target: a character's report leaves
+ * other players out of `targets` and still counts the damage on them.
  */
 export function creatures(view: SegmentsView): { rows: Creature[]; mixed: number } {
   const found = new Map<string, Creature>();
