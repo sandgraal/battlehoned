@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { EmptyArt } from "@/components/Art";
 import { SyncedAt } from "@/components/ui/SyncedAt";
 import { SyncSteps } from "@/components/ui/SyncSteps";
 
@@ -95,6 +96,7 @@ export function CrewSignedOut() {
 export function NothingSynced({ what }: { what: string }) {
   return (
     <div className="empty-report" data-testid="crew-empty">
+      <EmptyArt name="crew" />
       <p>Nothing synced yet{what ? ` for ${what}` : ""}.</p>
       <SyncSteps scope="crew" subject="This page" />
     </div>

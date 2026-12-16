@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 
+import { PageBanner } from "@/components/Scenery";
 import { ItemResults } from "@/components/lookupitems/ItemResults";
 import { PcSearch } from "@/components/lookupitems/PcSearch";
 import { LookupResultView } from "@/components/readiness/Lookup";
@@ -57,6 +58,7 @@ export default async function SearchPage({ searchParams }: Props) {
 
   return (
     <div data-testid="search-page">
+      <PageBanner name="banner-search" />
       <h1>Search</h1>
       <SearchBox key={`${query}\u0000${type}\u0000${region}`} entries={await searchIndex()} query={query} type={type} region={region} />
 

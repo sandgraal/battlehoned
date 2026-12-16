@@ -133,37 +133,82 @@ SITE_ICONS = frozenset(
 # The web app's binary files (M27-02): the owner's pictures and the
 # same eight fonts as above, each held to its bytes by
 # web/tests/unit/assets.test.ts. Only these exact paths.
-WEB_BINARIES = frozenset(
-    "web/public/art/" + name
-    for name in (
-        "dragon-keep.webp",
-        "rune-gateway.webp",
-        "frozen-fortresses.webp",
-        "cliff-citadel.webp",
-        "throne-room.webp",
-        "rune-hall.webp",
-        "class-warrior.webp",
-        "class-paladin.webp",
-        "class-hunter.webp",
-        "class-rogue.webp",
-        "class-priest.webp",
-        "class-shaman.webp",
-        "class-mage.webp",
-        "class-warlock.webp",
-        "class-druid.webp",
-        "field-flag.webp",
-        "field-flag-small.webp",
-        "field-resources.webp",
-        "field-resources-small.webp",
-        "field-valley.webp",
-        "field-valley-small.webp",
-        "field-unknown.webp",
-        "field-unknown-small.webp",
-        "result-victory.webp",
-        "result-defeat.webp",
-        "result-draw.webp",
+WEB_BINARIES = (
+    frozenset(
+        "web/public/art/" + name
+        for name in (
+            "dragon-keep.webp",
+            "rune-gateway.webp",
+            "frozen-fortresses.webp",
+            "cliff-citadel.webp",
+            "throne-room.webp",
+            "rune-hall.webp",
+            "class-warrior.webp",
+            "class-paladin.webp",
+            "class-hunter.webp",
+            "class-rogue.webp",
+            "class-priest.webp",
+            "class-shaman.webp",
+            "class-mage.webp",
+            "class-warlock.webp",
+            "class-druid.webp",
+            "field-flag.webp",
+            "field-flag-small.webp",
+            "field-resources.webp",
+            "field-resources-small.webp",
+            "field-valley.webp",
+            "field-valley-small.webp",
+            "field-unknown.webp",
+            "field-unknown-small.webp",
+            "result-victory.webp",
+            "result-defeat.webp",
+            "result-draw.webp",
+            "banner-addons.webp",
+            "banner-backups.webp",
+            "banner-crew.webp",
+            "banner-readiness.webp",
+            "banner-search.webp",
+            "banner-simulation.webp",
+            "banner-talents.webp",
+            "banner-timeline.webp",
+            "emblem.webp",
+            "empty-addons.webp",
+            "empty-characters.webp",
+            "empty-crew.webp",
+            "empty-gear.webp",
+            "empty-matches.webp",
+            "empty-offline.webp",
+            "empty-timeline.webp",
+            "error-404.webp",
+            "goal-dungeon.webp",
+            "goal-pvp.webp",
+            "goal-raid.webp",
+            "goal-solo.webp",
+            "icon-addons.webp",
+            "icon-backups.webp",
+            "icon-character.webp",
+            "icon-crew.webp",
+            "icon-gear.webp",
+            "icon-binds.webp",
+            "icon-live.webp",
+            "icon-opponents.webp",
+            "icon-practice.webp",
+            "icon-privacy.webp",
+            "icon-readiness.webp",
+            "icon-search.webp",
+            "icon-setup.webp",
+            "icon-simulation.webp",
+            "icon-spells.webp",
+            "icon-talents.webp",
+            "icon-timeline.webp",
+            "status-good.webp",
+            "status-problem.webp",
+            "status-warning.webp",
+        )
     )
-) | frozenset("web/public/fonts/" + Path(name).name for name in PINNED_FONTS)
+    | frozenset({"web/src/app/icon.png", "web/src/app/opengraph-image.jpg"})
+    | frozenset("web/public/fonts/" + Path(name).name for name in PINNED_FONTS)
+)
 # The git index mode of a symlink, whose blob is the link's target text.
 SYMLINK = b"120000"
 # The mode of a gitlink (a submodule commit), which has no blob.
@@ -408,7 +453,7 @@ def test_bidi_check_constructed_controls(tmp_path: Path) -> None:
     assert _scanned(icons + "icons.toml")
     assert _scanned(icons + "NOTICE")
     assert _scanned(icons + "planted.png")
-    assert len(WEB_BINARIES) == 34
+    assert len(WEB_BINARIES) == 77
     assert not _scanned("web/public/art/dragon-keep.webp")
     assert not _scanned("web/public/fonts/inter-latin.woff2")
     assert _scanned("web/public/fonts/OFL-Inter.txt")

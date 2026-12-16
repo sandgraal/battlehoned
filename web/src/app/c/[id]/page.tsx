@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { EmptyArt, Icon } from "@/components/Art";
 import { CharacterBanner, classStyle } from "@/components/character/Banner";
 import { Fold } from "@/components/character/Fold";
 import { GearBoard } from "@/components/character/Gear";
@@ -133,12 +134,18 @@ export default async function CharacterPage({ params }: Props) {
 
       <section id="gear" className="panel report-panel panel-gear" aria-labelledby="gear-title" data-testid="panel-char-gear">
         <header className="report-head">
-          <h2 id="gear-title">Gear</h2>
+          <h2 id="gear-title">
+            <Icon name="gear" size={24} />
+            Gear
+          </h2>
         </header>
         {gearOk && synced("char gear") !== null ? (
           <SyncedLine synced={synced("char gear")} kind="char gear" />
         ) : (
-          <NotSynced kind="char gear" unreadable={bad("char gear")} character={folder} />
+          <>
+            <EmptyArt name="gear" />
+            <NotSynced kind="char gear" unreadable={bad("char gear")} character={folder} />
+          </>
         )}
         <GearBoard
           doll={gearOk ? doll : null}
@@ -163,7 +170,7 @@ export default async function CharacterPage({ params }: Props) {
           </ReportPanel>
           <TodaySlot characterId={id} />
         </Fold>
-        <Fold id="more-spells" title="Spells" single>
+        <Fold id="more-spells" title="Spells" icon="spells" single>
           <ReportPanel id="spells" title="Spells" kind="char spells" character={folder} synced={synced("char spells")} unreadable={bad("char spells")}>
             {spells && spellsOk ? <Spells report={spells} /> : null}
           </ReportPanel>

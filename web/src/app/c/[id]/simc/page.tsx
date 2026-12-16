@@ -59,7 +59,7 @@ export default async function SimcPage({ params }: { params: Promise<{ id: strin
     view && !unreadable ? profileChecks(view, simc?.body, who?.level ?? null, doll?.ok ? doll.value.worn : null) : [];
 
   return (
-    <SubPage id={id} title="SimulationCraft" name={who?.name} classToken={who?.classToken} testId="simc-page">
+    <SubPage id={id} title="SimulationCraft" name={who?.name} classToken={who?.classToken} testId="simc-page" picture="banner-simulation">
       <SimcGuide checks={checks} />
       <ReportPanel
         id="simc"

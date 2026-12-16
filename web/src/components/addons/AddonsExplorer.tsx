@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { EmptyArt } from "@/components/Art";
 import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
 import { usePlanSetup } from "@/components/PlanSetup";
 import { ShellText } from "@/components/shell/ShellSwitch";
@@ -379,6 +380,7 @@ export function AddonsExplorer({
   if (flavors.length === 0) {
     return (
       <section className="panel">
+        <EmptyArt name="addons" />
         <p>No addons reports were synced yet.</p>
         <SyncSteps scope="reports" subject="This page" />
       </section>

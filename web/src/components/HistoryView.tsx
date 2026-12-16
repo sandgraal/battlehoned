@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { EmptyArt } from "@/components/Art";
 import { className, classColor, formatRate } from "@/lib/format";
 import type { History, WinRate } from "@/lib/history";
 import { visible } from "@/lib/safetext";
@@ -9,7 +10,10 @@ function RateTable({ title, rows, id }: { title: string; rows: WinRate[]; id: st
     <section aria-labelledby={id} className="panel" data-testid={id}>
       <h2 id={id}>{title}</h2>
       {rows.length === 0 ? (
-        <p className="muted">No finished matches yet.</p>
+        <>
+          <EmptyArt name="matches" />
+          <p className="muted">No finished matches yet.</p>
+        </>
       ) : (
         <ul className="rates">
           {rows.map((r) => (
