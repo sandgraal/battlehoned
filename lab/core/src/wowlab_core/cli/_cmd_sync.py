@@ -77,6 +77,7 @@ from wowlab_core import (
     install,
     labaddon,
     layout,
+    redact,
     region,
     snapshot,
     sync,
@@ -2556,6 +2557,24 @@ def _take_plans(
     return tally
 
 
+_PLAN_PLACEHOLDER = "this text holds a placeholder the site shows instead of a private detail"
+
+
+def _holds_placeholder(value: object) -> bool:
+    """Whether any text in a plan's body holds one of the placeholders a
+    synced report shows in place of a private detail (`<ACCOUNT>`,
+    `<EMAIL>`, ...). A change the site built from such a report would write
+    the placeholder into the player's files, and plans apply unasked
+    (ADR-0054), so such a plan is refused."""
+    if isinstance(value, str):
+        return any(p in value for p in redact.PLACEHOLDERS)
+    if isinstance(value, dict):
+        return any(_holds_placeholder(k) or _holds_placeholder(v) for k, v in value.items())
+    if isinstance(value, list | tuple):
+        return any(_holds_placeholder(v) for v in value)
+    return False
+
+
 def _take_one(
     site: sync.Site,
     token: sync.DeviceToken,
@@ -2586,6 +2605,8 @@ def _take_one(
         if syncplan.plan_id_of(claimed) != plan_id:
             raise syncplan.PlanError("the site's claimed plan is another plan")
         plan = syncplan.parse_plan(claimed)
+        if _holds_placeholder(plan.body.model_dump(mode="json")):
+            raise syncplan.PlanError(_PLAN_PLACEHOLDER)
     except syncplan.PlanError as exc:
         if exc.waiting:
             # This computer's clock or wowlab version: it waits.

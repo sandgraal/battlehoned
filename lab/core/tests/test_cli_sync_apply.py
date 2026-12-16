@@ -774,3 +774,76 @@ def test_a_logout_during_a_batch_stops_it(
 
 def _addons_plan_for_claims() -> dict[str, Any]:
     return make_plan("addons", {"character": SPEC, "addon": "Necrosis", "state": "enabled"})
+
+
+# ─── a redaction placeholder never reaches a file (M28-04 review) ────────────
+
+
+@pytest.mark.parametrize(
+    ("label", "plan"),
+    [
+        (
+            "constructed-macro-body",
+            proposal_plan(
+                body={
+                    "character": SPEC,
+                    "changes": [
+                        {
+                            "op": "macro add",
+                            "scope": "character",
+                            "name": "Whisper",
+                            "body": "/w <BATTLETAG> inc",
+                        }
+                    ],
+                }
+            ),
+        ),
+        (
+            "constructed-macro-name",
+            proposal_plan(
+                body={
+                    "character": SPEC,
+                    "changes": [
+                        {"op": "macro add", "scope": "account", "name": "<ACCOUNT>", "body": "/y"}
+                    ],
+                }
+            ),
+        ),
+        (
+            "constructed-note",
+            make_plan("note", {"character": SPEC, "text": "Mail <EMAIL> after the match."}),
+        ),
+    ],
+    ids=lambda v: v if isinstance(v, str) else "",
+)
+def test_constructed_a_plan_holding_a_redaction_placeholder_is_refused_once(
+    site: Site, flavor: Path, label: str, plan: dict[str, Any]
+) -> None:
+    """A synced report shows `<ACCOUNT>`, `<EMAIL>`... in place of private
+    details; a site edit built from one must not write the placeholder into
+    the player's files, now that plans apply unasked."""
+    before = tree(flavor)
+    site.plans = [plan]
+    done = run("sync", "apply")
+    assert done.exit_code == 0, (done.stdout, done.stderr)
+    assert "this text holds a placeholder the site shows instead of a private detail" in (
+        done.stdout
+    )
+    assert tree(flavor) == before
+    assert guard.history() == ()
+    assert site.marks == [(plan["id"], "refused")]
+    again = run("sync", "apply")
+    assert "No plans are waiting" in again.stdout
+    assert site.marks == [(plan["id"], "refused")]
+    shown = run("char", "note", "show", "--character", SPEC)
+    assert "<EMAIL>" not in shown.stdout
+
+
+def test_text_with_angle_brackets_but_no_placeholder_is_applied(site: Site, flavor: Path) -> None:
+    plan = make_plan("note", {"character": SPEC, "text": "Kite <them> to the <FLAG>."})
+    site.plans = [plan]
+    done = run("sync", "apply")
+    assert done.exit_code == 0, (done.stdout, done.stderr)
+    assert site.marks == [(plan["id"], "applied")]
+    shown = run("char", "note", "show", "--character", SPEC)
+    assert shown.stdout == "Kite <them> to the <FLAG>.\n"
