@@ -17,6 +17,7 @@ from test_cli_sync import (  # noqa: F401  (autouse fixtures)
     FOREVER,
     TOKEN,
     Site,
+    _second_character,
     configure,
     ingests,
     matches,
@@ -81,6 +82,21 @@ def test_setup_declining_the_send_sends_nothing_constructed(
     assert done.exit_code == 1
     assert ingests(site) == [] and report_calls(site) == []
     assert sync.read_state().shown is False
+
+
+def test_setup_says_a_borrowed_realm_before_it_asks_constructed(
+    site: Site, root: Path, reports: dict[str, Any]
+) -> None:
+    """M26-38: one character the logs do not name takes its sibling's realm;
+    setup says so, once, before either question about the send."""
+    _second_character(root)
+    configure()
+    done = run("setup", CODE, stdin="y\nn\ny\n")
+    assert done.exit_code == 0, done.output
+    said = " ".join(done.output.split())
+    assert said.count("no realm in its record") == 1
+    assert said.index("no realm in its record") < said.index("Show everything first?")
+    assert said.index("no realm in its record") < said.index("Send this to")
 
 
 def test_setup_declining_the_opt_in_changes_nothing_constructed(site: Site) -> None:

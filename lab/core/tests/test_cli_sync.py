@@ -728,6 +728,187 @@ def test_without_a_log_naming_the_character_nothing_of_it_is_sent_constructed(
     assert any("realm is not known" in s for s in report["skipped"])
 
 
+def _sibling_with_realm(
+    root: Path,
+    folder: str,
+    realm: str | None,
+    *,
+    guid: str | None = None,
+    account: str = "LABACCOUNTA",
+    realm_folder: str = "1",
+) -> None:
+    """Constructed: the capture's record copied to `folder`, its realm line set
+    (None leaves the capture's: no realm) and its GUID changed if given."""
+    accounts = root / FOREVER / "WTF" / "Account"
+    other = accounts / account / realm_folder / folder
+    shutil.copytree(accounts / "LABACCOUNTA" / "1" / "Sandgraal-Rizzen", other)
+    lua = other / "SavedVariables" / "WowLab.lua"
+    if guid is not None:
+        lua.write_bytes(lua.read_bytes().replace(GUID.encode(), guid.encode()))
+    if realm is None:
+        return
+    text = lua.read_text(encoding="utf-8")
+    lines = text.splitlines(keepends=True)
+    at = next(i for i, ln in enumerate(lines) if ln.lstrip().startswith('["realm_absent"]'))
+    lines[at : at + 1] = [f'["realm"] = "{realm}",\n', '["realm_from"] = "realm_name",\n']
+    lua.write_text("".join(lines), encoding="utf-8")
+
+
+def _assert_told(
+    report: dict[str, Any],
+    sibling: str,
+    realm: str = "Roleplay PvP",
+    *,
+    source: str = "record",
+) -> None:
+    said = f'using "{realm}", taken from {sibling}\'s {source}'
+    assert any(said in n and "as wowlab's owner states it" in n for n in report["notes"])
+    assert not any(said in n for n in report["skipped"])
+
+
+@pytest.mark.parametrize(
+    ("guid", "account", "realm_folder"),
+    [
+        ("Player-8888-00000003", "LABACCOUNTA", "1"),
+        (None, "LABACCOUNTA", "2"),
+        (None, "LABACCOUNTB", "1"),
+    ],
+    ids=["other-server-digits", "other-realm-folder", "other-account"],
+)
+def test_a_character_that_is_no_sibling_gives_no_realm_constructed(
+    site: Site, root: Path, guid: str | None, account: str, realm_folder: str
+) -> None:
+    shutil.rmtree(root / FOREVER / "Logs")
+    _sibling_with_realm(
+        root,
+        "Sandgraal-Other",
+        "Roleplay PvP",
+        guid=guid,
+        account=account,
+        realm_folder=realm_folder,
+    )
+    done = run(
+        "scopes", "--account", "LABACCOUNTA", "--character", CHARACTER, "--on", "gear_talents"
+    )
+    assert done.exit_code == 0, done.output
+    report = json.loads(run("--dry-run", "--json").stdout)
+    assert report["packets"] is None
+    assert any("realm is not known" in s for s in report["skipped"])
+
+
+def test_a_siblings_log_realm_is_preferred_to_a_records_constructed(site: Site, root: Path) -> None:
+    """A record's realm may be another kind of string than the log's ruleset:
+    where a sibling has a log value, record values are not used."""
+    other = _second_character(root)
+    _sibling_with_realm(root, "Sandgraal-Third", "Some Realm", guid="Player-9999-00000003")
+    done = run("scopes", "--character", other, "--on", "gear_talents")
+    assert done.exit_code == 0, done.output
+    report = json.loads(run("--dry-run", "--json").stdout)
+    _assert_told(report, "Sandgraal-Rizzen", source="combat log line")
+
+
+def test_a_record_with_no_realm_takes_its_siblings_constructed(site: Site, root: Path) -> None:
+    """M26-38: no realm in the record, no log: the realm every sibling record
+    under the same realm folder agrees on is taken, and the output says from
+    where."""
+    shutil.rmtree(root / FOREVER / "Logs")
+    _sibling_with_realm(root, "Sandgraal-Other", "Roleplay PvP")
+    _sibling_with_realm(root, "Sandgraal-Third", "Roleplay PvP")
+    opt_in("--on", "gear_talents")
+    report = json.loads(run("--dry-run", "--json").stdout)
+    (packet,) = report["packets"]
+    assert {i["character"]["realm"] for i in packet["items"]} == {"Roleplay PvP"}
+    _assert_told(report, "Sandgraal-Other")
+    text = run("--dry-run").stdout
+    assert "as wowlab's owner states it" in " ".join(text.split())
+
+
+def test_siblings_that_disagree_give_no_realm_constructed(site: Site, root: Path) -> None:
+    shutil.rmtree(root / FOREVER / "Logs")
+    _sibling_with_realm(root, "Sandgraal-Other", "Roleplay PvP")
+    _sibling_with_realm(root, "Sandgraal-Third", "Normal")
+    opt_in("--on", "gear_talents")
+    report = json.loads(run("--dry-run", "--json").stdout)
+    assert report["packets"] is None
+    assert any("name different realms" in s for s in report["skipped"] + report["notes"])
+
+
+def test_siblings_with_no_realm_either_give_none_constructed(site: Site, root: Path) -> None:
+    shutil.rmtree(root / FOREVER / "Logs")
+    _sibling_with_realm(root, "Sandgraal-Other", None)
+    opt_in("--on", "gear_talents")
+    report = json.loads(run("--dry-run", "--json").stdout)
+    assert report["packets"] is None
+    assert any("realm is not known" in s for s in report["skipped"] + report["notes"])
+
+
+def test_a_siblings_realm_can_come_from_the_log_constructed(site: Site, root: Path) -> None:
+    """M26-38: the launch client's records hold no realm; the sibling the
+    combat log names by its GUID gives it to the one the log does not name."""
+    other = _second_character(root)
+    done = run("scopes", "--character", other, "--on", "gear_talents")
+    assert done.exit_code == 0, done.output
+    report = json.loads(run("--dry-run", "--json").stdout)
+    (packet,) = report["packets"]
+    assert {i["character"]["realm"] for i in packet["items"]} == {"Roleplay PvP"}
+    _assert_told(report, "Sandgraal-Rizzen", source="combat log line")
+
+
+def _add_log_line(root: Path, guid: str, unit: str, *, newer: bool) -> None:
+    """Constructed: a line naming `guid` as `unit` in a log of its own, newer
+    or older than the capture's by modification time."""
+    logs = root / FOREVER / "Logs"
+    stamps = [p.stat().st_mtime for p in logs.glob("WoWCombatLog*.txt")]
+    log = logs / "WoWCombatLog-010127_000000.txt"
+    log.write_bytes(f'1/1/2027 10:00:00.000  SPELL_CAST_SUCCESS,{guid},"{unit}",0x511\r\n'.encode())
+    when = max(stamps) + 60 if newer else min(stamps) - 60
+    os.utime(log, (when, when))
+
+
+@pytest.mark.parametrize(("newer", "realm"), [(True, "Normal"), (False, "Roleplay PvP")])
+def test_siblings_log_values_that_differ_give_the_latest_lines_constructed(
+    site: Site, root: Path, newer: bool, realm: str
+) -> None:
+    """The owner: changing realm type changes every character, so the latest
+    line holds the current one."""
+    other = _second_character(root)
+    third = "Player-9999-00000003"
+    _sibling_with_realm(root, "Sandgraal-Third", None, guid=third)
+    _add_log_line(root, third, "Sandgraal-Third-Normal-US", newer=newer)
+    done = run("scopes", "--character", other, "--on", "gear_talents")
+    assert done.exit_code == 0, done.output
+    report = json.loads(run("--dry-run", "--json").stdout)
+    who = "Sandgraal-Third" if newer else "Sandgraal-Rizzen"
+    _assert_told(report, who, realm, source="combat log line")
+    (packet,) = report["packets"]
+    assert {i["character"]["realm"] for i in packet["items"]} == {realm}
+
+
+def test_the_realm_lines_come_once_and_before_the_question_constructed(
+    site: Site, root: Path
+) -> None:
+    login()
+    other = _second_character(root)
+    done = run("scopes", "--character", other, "--on", "gear_talents")
+    assert done.exit_code == 0, done.output
+    said = " ".join(run(stdin="y\n").output.split())
+    assert said.count("no realm in its record") == 1
+    assert said.index("no realm in its record") < said.index("Send this to")
+
+
+def test_a_realm_disagreement_comes_before_the_question_constructed(site: Site, root: Path) -> None:
+    login()
+    shutil.rmtree(root / FOREVER / "Logs")
+    _sibling_with_realm(root, "Sandgraal-Other", "Roleplay PvP")
+    _sibling_with_realm(root, "Sandgraal-Third", "Normal")
+    opt_in("--on", "gear_talents")
+    done = run("scopes", "--character", "1/Sandgraal-Other", "--on", "gear_talents")
+    assert done.exit_code == 0, done.output
+    said = " ".join(run(stdin="y\n").output.split())
+    assert said.count("name different realms") == 1
+    assert said.index("name different realms") < said.index("Send this to")
+
+
 def test_the_matches_are_recaps_own_constructed(site: Site) -> None:
     """No stand-in: `wowlab sync` reads the capture's logs through `wowlab
     recap`; a match it sends is one recap shows with a summary."""

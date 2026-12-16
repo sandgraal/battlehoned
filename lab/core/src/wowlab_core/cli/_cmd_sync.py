@@ -55,9 +55,10 @@ import sys
 import tempfile
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 from typing import IO, Annotated, Any, Literal, get_args
 
@@ -757,6 +758,7 @@ _UNIT_NAME_LINES = 200_000
 _SLOTS: tuple[syncpacket.GearSlot, ...] = get_args(syncpacket.GearSlot)
 _TALENTS = re.compile(syncpacket.TALENTS_PATTERN)
 _CLASS_TOKEN = re.compile(r"[A-Z]{2,16}")
+_GUID_SERVER = re.compile(r"Player-([0-9]+)-")
 
 
 # Each summary with the game id of the character recap counted (None when
@@ -817,16 +819,66 @@ def _own_unit_name(lay: layout.Layout, guid: str | None, second_names: bool) -> 
                     break
                 if not isinstance(entry, combatlog.Record) or guid not in entry.raw:
                     continue
-                fields = entry.fields
-                for i, field in enumerate(fields[:-1]):
-                    named = fields[i + 1]
-                    if field != guid or not isinstance(named, combatlog.Quoted):
-                        continue
-                    if worldpvp.unit_parts(named.text, second_names=second_names).realm:
-                        return named.text
+                named = _named_after(entry, {guid}, second_names)
+                if named:
+                    return named[0][1]
         except OSError:
             continue
     return None
+
+
+def _named_after(
+    entry: combatlog.Record, guids: set[str], second_names: bool
+) -> list[tuple[str, str]]:
+    """(GUID, unit name with a realm) for each of `guids` a line names."""
+    out: list[tuple[str, str]] = []
+    for field, named in pairwise(entry.fields):
+        if (
+            isinstance(field, str)
+            and field in guids
+            and isinstance(named, combatlog.Quoted)
+            and worldpvp.unit_parts(named.text, second_names=second_names).realm
+        ):
+            out.append((field, named.text))
+    return out
+
+
+def _last_unit_names(
+    lay: layout.Layout, guids: set[str], second_names: bool
+) -> tuple[dict[str, tuple[tuple[int, int], str]], bool]:
+    """For each GUID the newest logs name: (its latest line's place, its unit
+    name there). A later place compares greater: the log file's age rank
+    (`find_logs` order), then the byte offset. Second value: whether places
+    can be compared, False when a log was cut at the line limit (a later line
+    may be unread)."""
+    found: dict[str, tuple[tuple[int, int], str]] = {}
+    ordered = True
+    folder = _logs_dir(lay)
+    if folder is None or not guids:
+        return found, ordered
+    try:
+        logs = list(reversed(combatlog.find_logs(folder)))[:_UNIT_NAME_LOGS]
+    except OSError:
+        return found, ordered
+    for age, log in enumerate(logs):
+        wanted = guids - found.keys()
+        if not wanted:
+            break
+        try:
+            for n, entry in enumerate(combatlog.read_log(log)):
+                if n >= _UNIT_NAME_LINES:
+                    ordered = False
+                    break
+                if not isinstance(entry, combatlog.Record):
+                    continue
+                here = {g for g in wanted if g in entry.raw}
+                if not here:
+                    continue
+                for guid, name in _named_after(entry, here, second_names):
+                    found[guid] = ((-age, entry.offset), name)
+        except OSError:
+            ordered = False
+    return found, ordered
 
 
 def _identity_name(record: labaddon.CharDB, second_names: bool) -> str | None:
@@ -937,6 +989,94 @@ def _sync_identity_realm(record: labaddon.CharDB) -> str | None:
     if not isinstance(ident, labaddon.IdentityV5) or ident.realm_from == "full_name":
         return None
     return ident.realm if isinstance(ident.realm, str) and ident.realm else None
+
+
+def _server_digits(guid: str | None) -> str | None:
+    """The digits after `Player-` in a GUID: probably the server's id
+    [verify]."""
+    match = _GUID_SERVER.match(guid or "")
+    return match.group(1) if match else None
+
+
+def _sibling_realm(
+    lay: layout.Layout,
+    files: Sequence[layout.SavedVariablesFile],
+    target: layout.SavedVariablesFile,
+    guid: str | None,
+    second_names: bool,
+) -> tuple[str | None, str | None, str | None]:
+    """A realm for a character whose record holds none and no log names
+    (M26-38), from the other characters under the same realm folder of the
+    same account. Returns (realm, where it came from, None), or (None, None,
+    why); all None when no sibling has one.
+
+    The owner's statement (2026-12-15, not checked against the client): a
+    Forever player is on one realm type, and changing it changes every
+    character (`docs/GLOSSARY.md`, Ruleset). The log writes that type where
+    retail writes the realm. That one WTF folder is one realm is otherwise
+    assumed, [verify]. A sibling whose GUID's server digits differ from
+    `guid`'s is ignored [verify].
+
+    A sibling's realm is its combat log unit name's (for its record's own
+    GUID), else its record's; a record may hold another kind of string, so
+    when any sibling has a log value only log values are used. When log
+    values differ on a flavor with second names (Forever), the type was
+    changed: the latest log line's is the current one, taken if the lines can
+    be ordered. Every other disagreement takes none. Nothing else is guessed
+    from (L6). The region is not taken: it comes from Config.wtf or the crew
+    book as for every character."""
+    siblings: dict[str, list[layout.SavedVariablesFile]] = {}
+    for f in files:
+        if (
+            f.scope == "character"
+            and f.realm_folder == target.realm_folder
+            and f.character_folder is not None
+            and f.character_folder != target.character_folder
+        ):
+            siblings.setdefault(f.character_folder, []).append(f)
+    server = _server_digits(guid)
+    held: dict[str, tuple[str | None, str | None]] = {}  # folder -> (GUID, record's realm)
+    for folder in sorted(siblings):
+        try:
+            record = _listed(labaddon.read_char, lay, _chosen_lab_file(siblings[folder]).path)
+        except (WowlabError, OSError):
+            continue
+        other = _identity_guid(record)
+        digits = _server_digits(other)
+        if server is not None and digits is not None and digits != server:
+            continue
+        held[folder] = (other, _sync_identity_realm(record))
+    named, ordered = _last_unit_names(lay, {g for g, _ in held.values() if g}, second_names)
+    logged: dict[str, tuple[tuple[int, int], str]] = {}  # folder -> (place, realm)
+    recorded: dict[str, str] = {}
+    for folder, (other, own) in held.items():
+        place, unit = named.get(other or "", ((0, 0), ""))
+        realm = worldpvp.unit_parts(unit, second_names=second_names).realm if unit else None
+        if realm:
+            logged[folder] = (place, realm)
+        elif own is not None:
+            recorded[folder] = own
+    values = {r for _, r in logged.values()} if logged else set(recorded.values())
+    if not values:
+        return None, None, None
+    newer = ""
+    if len(values) == 1:
+        first = min(logged or recorded)
+    elif logged and second_names and ordered:
+        first = max(sorted(logged), key=lambda name: logged[name][0])
+        newer = "; the others differ, and this is the latest combat log line's"
+    else:
+        return (
+            None,
+            None,
+            f"the records or combat logs of the characters in WTF folder {target.realm_folder} "
+            "name different realms, so none was taken",
+        )
+    if logged:
+        realm, source = logged[first][1], f"{first}'s combat log line"
+    else:
+        realm, source = recorded[first], f"{first}'s record"
+    return realm, source + newer, None
 
 
 # The report kinds a sync runs: a sync makes no request but the site's.
@@ -1199,9 +1339,11 @@ def _sync_items(
     root: Path | None,
     cache: _MatchCache | None = None,
     run_report: _RunReport | None = None,
+    remarks: list[str] | None = None,
 ) -> tuple[list[syncpacket.SyncItem], list[str]]:
     """What one opted-in character holds within its scopes, and why anything
-    was left out. Each item names its character with its own ref."""
+    was left out. Each item names its character with its own ref. What the
+    player should know about what is sent goes to `remarks`."""
     try:
         inst, chosen, lay = _open(root, row.flavor)
         acct = _select_account(lay, row.account)
@@ -1244,14 +1386,45 @@ def _sync_items(
             held = _live_book(lay, acct.folder).book
         except (WowlabError, OSError):
             held = None
+        own_guid = _identity_guid(record)
+        own_unit = _own_unit_name(lay, own_guid, second)
         made = syncpacket.character_ref(
             name=own_name,
             realm=_sync_identity_realm(record),
-            unit_name=_own_unit_name(lay, _identity_guid(record), second),
+            unit_name=own_unit,
             second_names=second,
             region=where,
             book_region=held.region if held is not None else None,
         )
+        if isinstance(made, str) and "realm is not known" in made:
+            # M26-38: an older record holds no realm; take it from the
+            # siblings under the same realm folder when they agree.
+            sib, source, refused = _sibling_realm(lay, files, target, own_guid, second)
+            if sib is not None:
+                retry = syncpacket.character_ref(
+                    name=own_name,
+                    realm=sib,
+                    unit_name=own_unit,
+                    second_names=second,
+                    region=where,
+                    book_region=held.region if held is not None else None,
+                )
+                if not isinstance(retry, str):
+                    made = retry
+                    if remarks is not None:
+                        why_one = (
+                            "A Forever player is on one realm type for all characters, as "
+                            "wowlab's owner states it (not checked against the game)."
+                            if second
+                            else "wowlab assumes that folder is one realm."
+                        )
+                        remarks.append(
+                            f"{row.character}: no realm in its record or the combat logs read; "
+                            f'using "{sib}", taken from {source} in the same WTF folder '
+                            f"({target.realm_folder}). {why_one}"
+                        )
+            elif refused is not None:
+                made = f"{made} ({refused})"
         if isinstance(made, str):
             if scopes & {"gear_talents", "binds_macros"}:
                 notes.append(f"{row.character}: its snapshot was not sent: {made}")
@@ -1426,6 +1599,7 @@ def _sync_send(
     site: sync.Site | None = None
     token: sync.DeviceToken | None = None
     notes: list[str] = []
+    told: set[str] = set()  # lines already printed, before the question
 
     def finish(report: SyncReport) -> None:
         if (
@@ -1448,7 +1622,8 @@ def _sync_send(
         if report.packets is not None and not report.sent:
             _packet_lines(report.packets)
         for line in [*report.skipped, *report.notes]:
-            _say_prose(line)
+            if line not in told:
+                _say_prose(line)
 
     empty: dict[str, object] = {
         "new": 0,
@@ -1519,7 +1694,7 @@ def _sync_send(
     skipped: list[str] = []
     cache: _MatchCache = {}
     for row in rows:
-        found, why = _sync_items(row, root, cache)
+        found, why = _sync_items(row, root, cache, remarks=notes)
         skipped += [w for w in why if w not in skipped]
         key = json.dumps([row.flavor, row.account, row.character], ensure_ascii=False)
         allowed[key] = list(row.scopes)
@@ -1564,6 +1739,12 @@ def _sync_send(
             )
         if not json_out:
             _packet_lines(packets)
+            # M26-38: what the player should know about a realm in the packet,
+            # or one left out, comes before the question, and only once.
+            told.update(notes, (line for line in skipped if "name different realms" in line))
+            for line in [*skipped, *notes]:
+                if line in told:
+                    _say_prose(line)
         _confirm(f"Send this to {site.host}?", yes)
     owner_of = {sync.item_key(i): k for i, k in fresh}
     results = _send_packets(site, token, packets, owner_of, due=due, notes=notes)
@@ -2514,9 +2695,10 @@ def _setup_first_send(
     owners: list[str] = []
     allowed: dict[str, list[syncpacket.Scope]] = {}
     skipped: list[str] = []
+    remarks: list[str] = []
     cache: _MatchCache = {}
     for row in rows:
-        found, why = _sync_items(row, root, cache)
+        found, why = _sync_items(row, root, cache, remarks=remarks)
         skipped += [w for w in why if w not in skipped]
         key = json.dumps([row.flavor, row.account, row.character], ensure_ascii=False)
         allowed[key] = list(row.scopes)
@@ -2526,7 +2708,8 @@ def _setup_first_send(
                 owners.append(key)
     fresh = [(i, k) for i, k in zip(items, owners, strict=True) if state.is_new(i, token.url)]
     packets = sync.packets_of([i for i, _ in fresh], allowed, owners=[k for _, k in fresh])
-    for line in skipped:
+    # M26-38: a borrowed realm is said here, before either question.
+    for line in [*skipped, *remarks]:
         _say_prose(line)
     if not packets:
         _say("Nothing new to send.")

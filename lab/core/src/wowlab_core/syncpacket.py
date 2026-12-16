@@ -1073,8 +1073,31 @@ def _opted_kept(body: dict[str, Any], opted_in: Collection[tuple[str, str, str]]
     return {**body, "kept": kept, "gear": None, "gear_absent": None, "history": None}
 
 
+def _trim_addons_list(body: dict[str, Any]) -> dict[str, Any]:
+    """`addons list` without each TOC's parsed `document` (every line of every
+    TOC file: 1.2 MiB for the owner's 51 addons, over `MAX_REPORT_BYTES`
+    alone, M26-38), when the body is over the cap. The site's Addons page reads the report's `sources` and
+    `sizes` and takes each addon's TOC facts from `addons check`; `document`
+    is nullable in the report's model."""
+    addons = body.get("addons")
+    if not isinstance(addons, list) or body_bytes(body) <= MAX_REPORT_BYTES:
+        return body
+    cut: list[Any] = []
+    for addon in addons:
+        tocs = addon.get("tocs") if isinstance(addon, dict) else None
+        if isinstance(tocs, list):
+            addon = {
+                **addon,
+                "tocs": [{**t, "document": None} if isinstance(t, dict) else t for t in tocs],
+            }
+        cut.append(addon)
+    return {**body, "addons": cut}
+
+
 def _trim(kind: str, body: dict[str, Any]) -> dict[str, Any]:
     """`body` without what a report of `kind` never carries (`ReportKind`)."""
+    if kind == "addons list":
+        return _trim_addons_list(body)
     if kind == "mcp log":
         return _trim_mcp_log(body)
     if kind == "install show":
