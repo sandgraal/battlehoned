@@ -1,0 +1,39 @@
+{
+ "character_id": "00000000-0000-4000-8000-0000000000d1",
+ "kind": "crew matches",
+ "subject": "",
+ "schema_version": "0000000000000000",
+ "synced_at": "2026-12-14T20:00:00Z",
+ "body": {
+  "total": 2,
+  "cut": 0,
+  "matches": [
+   {
+    "at": 1764992000,
+    "map": "Warsong Gulch",
+    "kind": "bg",
+    "won": false,
+    "team": [
+     "Demoplayer01-DemoRealm"
+    ],
+    "foes": [
+     "Demoplayer00-DemoRealm",
+     "Evil\u202eName-DemoRealm"
+    ]
+   },
+   {
+    "at": 1764910000,
+    "map": "Arathi Basin",
+    "kind": "bg",
+    "won": true,
+    "team": [
+     "Demoplayer00-DemoRealm"
+    ],
+    "foes": [
+     "Demoplayer02-DemoRealm"
+    ]
+   }
+  ]
+ },
+ "_constructed": true
+}

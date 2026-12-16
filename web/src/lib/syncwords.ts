@@ -4,7 +4,7 @@
  * words it differently (M27-33).
  */
 
-export type SyncScope = "reports" | "matches" | "gear_talents";
+export type SyncScope = "reports" | "matches" | "gear_talents" | "crew";
 
 /** What each scope carries, in the words of `wowlab sync scopes --help`. */
 export const SCOPE_WHAT: Record<SyncScope, string> = {
@@ -12,6 +12,7 @@ export const SCOPE_WHAT: Record<SyncScope, string> = {
     "the reports scope, which sends the --json report of each read command the site's pages show (gear_talents is a smaller snapshot and does not fill these panels)",
   matches: "the matches scope, which sends your match figures, results, who killed you and your record against each opponent and class",
   gear_talents: "the gear_talents scope, which sends level, class, item ids, enchants, gems and the talent string",
+  crew: "the crew scope, which sends your crew book, with the ratings and notes you wrote, private to you (no other scope includes it)",
 };
 
 /** Said once under the commands: only the first send ever, or --show, asks. */

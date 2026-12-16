@@ -1,0 +1,65 @@
+{
+ "character_id": "00000000-0000-4000-8000-0000000000d1",
+ "kind": "crew show",
+ "subject": "Demoplayer00-DemoRealm",
+ "schema_version": "0000000000000000",
+ "synced_at": "2026-12-14T20:00:00Z",
+ "body": {
+  "player": {
+   "key": "Demoplayer00-DemoRealm",
+   "game_name": "Demoplayer00-DemoRealm",
+   "first_name": "Demoplayer00",
+   "second_name": "DemoRealm",
+   "realm": "DemoRealm",
+   "class_token": "WARRIOR",
+   "level": 30,
+   "role": null,
+   "guild": "Constructed Guild",
+   "met": 0,
+   "first": 1764995000,
+   "last": 1765000000,
+   "rating": "good",
+   "note": "constructed note 0",
+   "in_game_list": false,
+   "allied": 0,
+   "faced": 0,
+   "allied_won": 0,
+   "faced_won": 0,
+   "pvp_last": null,
+   "world_faced": 0,
+   "world_allied": 0,
+   "world_kills": 0,
+   "world_deaths": 0,
+   "record": null,
+   "spy": null
+  },
+  "fights": [
+   {
+    "source": "match",
+    "at": 1764996000,
+    "place": "Warsong Gulch",
+    "kills": 1,
+    "deaths": 1,
+    "team": "loss"
+   },
+   {
+    "source": "match",
+    "at": 1764992000,
+    "place": "Warsong Gulch",
+    "kills": 0,
+    "deaths": 1,
+    "team": "loss"
+   },
+   {
+    "source": "match",
+    "at": 1764988000,
+    "place": "Warsong Gulch",
+    "kills": 1,
+    "deaths": 1,
+    "team": "loss"
+   }
+  ],
+  "fights_cut": 0
+ },
+ "_constructed": true
+}

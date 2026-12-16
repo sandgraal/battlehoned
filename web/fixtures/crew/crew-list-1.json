@@ -1,0 +1,1306 @@
+{
+ "character_id": "00000000-0000-4000-8000-0000000000d1",
+ "kind": "crew list",
+ "subject": "1",
+ "schema_version": "0000000000000000",
+ "synced_at": "2026-12-14T20:00:00Z",
+ "body": {
+  "page": 1,
+  "pages": 2,
+  "total": 60,
+  "cut": 0,
+  "players": [
+   {
+    "key": "Demoplayer00-DemoRealm",
+    "game_name": "Demoplayer00-DemoRealm",
+    "first_name": "Demoplayer00",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "WARRIOR",
+    "level": 30,
+    "role": null,
+    "guild": "Constructed Guild",
+    "met": 0,
+    "first": 1764995000,
+    "last": 1765000000,
+    "rating": "good",
+    "note": "constructed note 0",
+    "in_game_list": false,
+    "allied": 0,
+    "faced": 0,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": null,
+    "spy": null
+   },
+   {
+    "key": "Demoplayer01-DemoRealm",
+    "game_name": "Demoplayer01-DemoRealm",
+    "first_name": "Demoplayer01",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "MAGE",
+    "level": 31,
+    "role": null,
+    "guild": null,
+    "met": 1,
+    "first": 1764908600,
+    "last": 1764996400,
+    "rating": null,
+    "note": null,
+    "in_game_list": false,
+    "allied": 1,
+    "faced": 1,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 1,
+     "first": 1764910000,
+     "last": 1764996400,
+     "sources": {
+      "match": 1
+     },
+     "personal": {
+      "kills": 1,
+      "deaths": 1,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 1,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer02-DemoRealm",
+    "game_name": "Demoplayer02-DemoRealm",
+    "first_name": "Demoplayer02",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "ROGUE",
+    "level": 32,
+    "role": null,
+    "guild": null,
+    "met": 2,
+    "first": 1764822200,
+    "last": 1764992800,
+    "rating": null,
+    "note": null,
+    "in_game_list": false,
+    "allied": 2,
+    "faced": 2,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 2,
+     "first": 1764910000,
+     "last": 1764992800,
+     "sources": {
+      "match": 2
+     },
+     "personal": {
+      "kills": 2,
+      "deaths": 0,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 2,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Evil\u202eName-DemoRealm",
+    "game_name": "Evil\u202eName-DemoRealm",
+    "first_name": "Evil\u202eName",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "PRIEST",
+    "level": 30,
+    "role": null,
+    "guild": "<b>Guild</b>",
+    "met": 3,
+    "first": 1764735800,
+    "last": 1764989200,
+    "rating": null,
+    "note": "<img src=x onerror=alert(1)> \u202e hostile constructed note",
+    "in_game_list": false,
+    "allied": 0,
+    "faced": 3,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 3,
+     "first": 1764910000,
+     "last": 1764989200,
+     "sources": {
+      "match": 3
+     },
+     "personal": {
+      "kills": 3,
+      "deaths": 1,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 3,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer04-DemoRealm",
+    "game_name": "Demoplayer04-DemoRealm",
+    "first_name": "Demoplayer04",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "HUNTER",
+    "level": 31,
+    "role": null,
+    "guild": "Constructed Guild",
+    "met": 0,
+    "first": 1764649400,
+    "last": 1764985600,
+    "rating": null,
+    "note": null,
+    "in_game_list": false,
+    "allied": 1,
+    "faced": 4,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 4,
+     "first": 1764910000,
+     "last": 1764985600,
+     "sources": {
+      "match": 4
+     },
+     "personal": {
+      "kills": 4,
+      "deaths": 0,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 4,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer05-DemoRealm",
+    "game_name": "Demoplayer05-DemoRealm",
+    "first_name": "Demoplayer05",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "DRUID",
+    "level": 32,
+    "role": null,
+    "guild": null,
+    "met": 1,
+    "first": 1764563000,
+    "last": 1764982000,
+    "rating": null,
+    "note": null,
+    "in_game_list": false,
+    "allied": 2,
+    "faced": 0,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": null,
+    "spy": {
+     "last_seen": 1764999900,
+     "zone": "Constructed Vale",
+     "sub_zone": null,
+     "level": 30,
+     "class_token": "ROGUE",
+     "guild": null,
+     "is_enemy": true,
+     "sightings": 4,
+     "kos": true,
+     "wins": 1,
+     "losses": 2
+    }
+   },
+   {
+    "key": "Demoplayer06-DemoRealm",
+    "game_name": "Demoplayer06-DemoRealm",
+    "first_name": "Demoplayer06",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "SHAMAN",
+    "level": 30,
+    "role": null,
+    "guild": null,
+    "met": 2,
+    "first": 1764476600,
+    "last": 1764978400,
+    "rating": null,
+    "note": "constructed note 6",
+    "in_game_list": false,
+    "allied": 0,
+    "faced": 1,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 1,
+     "first": 1764910000,
+     "last": 1764978400,
+     "sources": {
+      "match": 1
+     },
+     "personal": {
+      "kills": 1,
+      "deaths": 0,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 1,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer07-DemoRealm",
+    "game_name": "Demoplayer07-DemoRealm",
+    "first_name": "Demoplayer07",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "WARLOCK",
+    "level": 31,
+    "role": null,
+    "guild": null,
+    "met": 3,
+    "first": 1764390200,
+    "last": 1764974800,
+    "rating": "good",
+    "note": null,
+    "in_game_list": false,
+    "allied": 1,
+    "faced": 2,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 2,
+     "first": 1764910000,
+     "last": 1764974800,
+     "sources": {
+      "match": 2
+     },
+     "personal": {
+      "kills": 2,
+      "deaths": 1,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 2,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer08-DemoRealm",
+    "game_name": "Demoplayer08-DemoRealm",
+    "first_name": "Demoplayer08",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "PALADIN",
+    "level": 32,
+    "role": null,
+    "guild": "Constructed Guild",
+    "met": 0,
+    "first": 1764303800,
+    "last": 1764971200,
+    "rating": null,
+    "note": null,
+    "in_game_list": false,
+    "allied": 2,
+    "faced": 3,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 3,
+     "first": 1764910000,
+     "last": 1764971200,
+     "sources": {
+      "match": 3
+     },
+     "personal": {
+      "kills": 3,
+      "deaths": 0,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 3,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer09-DemoRealm",
+    "game_name": "Demoplayer09-DemoRealm",
+    "first_name": "Demoplayer09",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "WARRIOR",
+    "level": 30,
+    "role": null,
+    "guild": null,
+    "met": 1,
+    "first": 1764217400,
+    "last": 1764967600,
+    "rating": null,
+    "note": null,
+    "in_game_list": false,
+    "allied": 0,
+    "faced": 4,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 4,
+     "first": 1764910000,
+     "last": 1764967600,
+     "sources": {
+      "match": 4
+     },
+     "personal": {
+      "kills": 4,
+      "deaths": 1,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 4,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer10-DemoRealm",
+    "game_name": "Demoplayer10-DemoRealm",
+    "first_name": "Demoplayer10",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "MAGE",
+    "level": 31,
+    "role": null,
+    "guild": null,
+    "met": 2,
+    "first": 1764131000,
+    "last": 1764964000,
+    "rating": null,
+    "note": null,
+    "in_game_list": false,
+    "allied": 1,
+    "faced": 0,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": null,
+    "spy": null
+   },
+   {
+    "key": "Demoplayer11-DemoRealm",
+    "game_name": "Demoplayer11-DemoRealm",
+    "first_name": "Demoplayer11",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "ROGUE",
+    "level": 32,
+    "role": null,
+    "guild": null,
+    "met": 3,
+    "first": 1764044600,
+    "last": 1764960400,
+    "rating": "bad",
+    "note": null,
+    "in_game_list": false,
+    "allied": 2,
+    "faced": 1,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 1,
+     "first": 1764910000,
+     "last": 1764960400,
+     "sources": {
+      "match": 1
+     },
+     "personal": {
+      "kills": 1,
+      "deaths": 1,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 1,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer12-DemoRealm",
+    "game_name": "Demoplayer12-DemoRealm",
+    "first_name": "Demoplayer12",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "PRIEST",
+    "level": 30,
+    "role": null,
+    "guild": "Constructed Guild",
+    "met": 0,
+    "first": 1763958200,
+    "last": 1764956800,
+    "rating": null,
+    "note": "constructed note 12",
+    "in_game_list": false,
+    "allied": 0,
+    "faced": 2,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 2,
+     "first": 1764910000,
+     "last": 1764956800,
+     "sources": {
+      "match": 2
+     },
+     "personal": {
+      "kills": 2,
+      "deaths": 0,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 2,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer13-DemoRealm",
+    "game_name": "Demoplayer13-DemoRealm",
+    "first_name": "Demoplayer13",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "HUNTER",
+    "level": 31,
+    "role": null,
+    "guild": null,
+    "met": 1,
+    "first": 1763871800,
+    "last": 1764953200,
+    "rating": null,
+    "note": null,
+    "in_game_list": false,
+    "allied": 1,
+    "faced": 3,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 3,
+     "first": 1764910000,
+     "last": 1764953200,
+     "sources": {
+      "match": 3
+     },
+     "personal": {
+      "kills": 3,
+      "deaths": 1,
+      "nemesis": true
+     },
+     "team": {
+      "wins": 0,
+      "losses": 3,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer14-DemoRealm",
+    "game_name": "Demoplayer14-DemoRealm",
+    "first_name": "Demoplayer14",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "DRUID",
+    "level": 32,
+    "role": null,
+    "guild": null,
+    "met": 2,
+    "first": 1763785400,
+    "last": 1764949600,
+    "rating": "good",
+    "note": null,
+    "in_game_list": false,
+    "allied": 2,
+    "faced": 4,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 4,
+     "first": 1764910000,
+     "last": 1764949600,
+     "sources": {
+      "match": 4
+     },
+     "personal": {
+      "kills": 4,
+      "deaths": 0,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 4,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer15-DemoRealm",
+    "game_name": "Demoplayer15-DemoRealm",
+    "first_name": "Demoplayer15",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "SHAMAN",
+    "level": 30,
+    "role": null,
+    "guild": null,
+    "met": 3,
+    "first": 1763699000,
+    "last": 1764946000,
+    "rating": null,
+    "note": null,
+    "in_game_list": false,
+    "allied": 0,
+    "faced": 0,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": null,
+    "spy": null
+   },
+   {
+    "key": "Demoplayer16-DemoRealm",
+    "game_name": "Demoplayer16-DemoRealm",
+    "first_name": "Demoplayer16",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "WARLOCK",
+    "level": 31,
+    "role": null,
+    "guild": "Constructed Guild",
+    "met": 0,
+    "first": 1763612600,
+    "last": 1764942400,
+    "rating": null,
+    "note": null,
+    "in_game_list": false,
+    "allied": 1,
+    "faced": 1,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 1,
+     "first": 1764910000,
+     "last": 1764942400,
+     "sources": {
+      "match": 1
+     },
+     "personal": {
+      "kills": 1,
+      "deaths": 0,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 1,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer17-DemoRealm",
+    "game_name": "Demoplayer17-DemoRealm",
+    "first_name": "Demoplayer17",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "PALADIN",
+    "level": 32,
+    "role": null,
+    "guild": null,
+    "met": 1,
+    "first": 1763526200,
+    "last": 1764938800,
+    "rating": null,
+    "note": null,
+    "in_game_list": false,
+    "allied": 2,
+    "faced": 2,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 2,
+     "first": 1764910000,
+     "last": 1764938800,
+     "sources": {
+      "match": 2
+     },
+     "personal": {
+      "kills": 2,
+      "deaths": 1,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 2,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer18-DemoRealm",
+    "game_name": "Demoplayer18-DemoRealm",
+    "first_name": "Demoplayer18",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "WARRIOR",
+    "level": 30,
+    "role": null,
+    "guild": null,
+    "met": 2,
+    "first": 1763439800,
+    "last": 1764935200,
+    "rating": null,
+    "note": "constructed note 18",
+    "in_game_list": false,
+    "allied": 0,
+    "faced": 3,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 3,
+     "first": 1764910000,
+     "last": 1764935200,
+     "sources": {
+      "match": 3
+     },
+     "personal": {
+      "kills": 3,
+      "deaths": 0,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 3,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer19-DemoRealm",
+    "game_name": "Demoplayer19-DemoRealm",
+    "first_name": "Demoplayer19",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "MAGE",
+    "level": 31,
+    "role": null,
+    "guild": null,
+    "met": 3,
+    "first": 1763353400,
+    "last": 1764931600,
+    "rating": null,
+    "note": null,
+    "in_game_list": false,
+    "allied": 1,
+    "faced": 4,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 4,
+     "first": 1764910000,
+     "last": 1764931600,
+     "sources": {
+      "match": 4
+     },
+     "personal": {
+      "kills": 4,
+      "deaths": 1,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 4,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer20-DemoRealm",
+    "game_name": "Demoplayer20-DemoRealm",
+    "first_name": "Demoplayer20",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "ROGUE",
+    "level": 32,
+    "role": null,
+    "guild": "Constructed Guild",
+    "met": 0,
+    "first": 1763267000,
+    "last": 1764928000,
+    "rating": null,
+    "note": null,
+    "in_game_list": false,
+    "allied": 2,
+    "faced": 0,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": null,
+    "spy": null
+   },
+   {
+    "key": "Demoplayer21-DemoRealm",
+    "game_name": "Demoplayer21-DemoRealm",
+    "first_name": "Demoplayer21",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "PRIEST",
+    "level": 30,
+    "role": null,
+    "guild": null,
+    "met": 1,
+    "first": 1763180600,
+    "last": 1764924400,
+    "rating": "good",
+    "note": null,
+    "in_game_list": false,
+    "allied": 0,
+    "faced": 1,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 1,
+     "first": 1764910000,
+     "last": 1764924400,
+     "sources": {
+      "match": 1
+     },
+     "personal": {
+      "kills": 1,
+      "deaths": 1,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 1,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer22-DemoRealm",
+    "game_name": "Demoplayer22-DemoRealm",
+    "first_name": "Demoplayer22",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "HUNTER",
+    "level": 31,
+    "role": null,
+    "guild": null,
+    "met": 2,
+    "first": 1763094200,
+    "last": 1764920800,
+    "rating": "bad",
+    "note": null,
+    "in_game_list": false,
+    "allied": 1,
+    "faced": 2,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 2,
+     "first": 1764910000,
+     "last": 1764920800,
+     "sources": {
+      "match": 2
+     },
+     "personal": {
+      "kills": 2,
+      "deaths": 0,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 2,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer23-DemoRealm",
+    "game_name": "Demoplayer23-DemoRealm",
+    "first_name": "Demoplayer23",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "DRUID",
+    "level": 32,
+    "role": null,
+    "guild": null,
+    "met": 3,
+    "first": 1763007800,
+    "last": 1764917200,
+    "rating": null,
+    "note": null,
+    "in_game_list": false,
+    "allied": 2,
+    "faced": 3,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 3,
+     "first": 1764910000,
+     "last": 1764917200,
+     "sources": {
+      "match": 3
+     },
+     "personal": {
+      "kills": 3,
+      "deaths": 1,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 3,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer24-DemoRealm",
+    "game_name": "Demoplayer24-DemoRealm",
+    "first_name": "Demoplayer24",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "SHAMAN",
+    "level": 30,
+    "role": null,
+    "guild": "Constructed Guild",
+    "met": 0,
+    "first": 1762921400,
+    "last": 1764913600,
+    "rating": null,
+    "note": "constructed note 24",
+    "in_game_list": false,
+    "allied": 0,
+    "faced": 4,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 4,
+     "first": 1764910000,
+     "last": 1764913600,
+     "sources": {
+      "match": 4
+     },
+     "personal": {
+      "kills": 4,
+      "deaths": 0,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 4,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer25-DemoRealm",
+    "game_name": "Demoplayer25-DemoRealm",
+    "first_name": "Demoplayer25",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "WARLOCK",
+    "level": 31,
+    "role": null,
+    "guild": null,
+    "met": 1,
+    "first": 1762835000,
+    "last": 1764910000,
+    "rating": null,
+    "note": null,
+    "in_game_list": false,
+    "allied": 1,
+    "faced": 0,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": null,
+    "spy": null
+   },
+   {
+    "key": "Demoplayer26-DemoRealm",
+    "game_name": "Demoplayer26-DemoRealm",
+    "first_name": "Demoplayer26",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "PALADIN",
+    "level": 32,
+    "role": null,
+    "guild": null,
+    "met": 2,
+    "first": 1762748600,
+    "last": 1764906400,
+    "rating": null,
+    "note": null,
+    "in_game_list": false,
+    "allied": 2,
+    "faced": 1,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 1,
+     "first": 1764910000,
+     "last": 1764906400,
+     "sources": {
+      "match": 1
+     },
+     "personal": {
+      "kills": 1,
+      "deaths": 0,
+      "nemesis": true
+     },
+     "team": {
+      "wins": 0,
+      "losses": 1,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer27-DemoRealm",
+    "game_name": "Demoplayer27-DemoRealm",
+    "first_name": "Demoplayer27",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "WARRIOR",
+    "level": 30,
+    "role": null,
+    "guild": null,
+    "met": 3,
+    "first": 1762662200,
+    "last": 1764902800,
+    "rating": null,
+    "note": null,
+    "in_game_list": false,
+    "allied": 0,
+    "faced": 2,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 2,
+     "first": 1764910000,
+     "last": 1764902800,
+     "sources": {
+      "match": 2
+     },
+     "personal": {
+      "kills": 2,
+      "deaths": 1,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 2,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer28-DemoRealm",
+    "game_name": "Demoplayer28-DemoRealm",
+    "first_name": "Demoplayer28",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "MAGE",
+    "level": 31,
+    "role": null,
+    "guild": "Constructed Guild",
+    "met": 0,
+    "first": 1762575800,
+    "last": 1764899200,
+    "rating": "good",
+    "note": null,
+    "in_game_list": false,
+    "allied": 1,
+    "faced": 3,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 3,
+     "first": 1764910000,
+     "last": 1764899200,
+     "sources": {
+      "match": 3
+     },
+     "personal": {
+      "kills": 3,
+      "deaths": 0,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 3,
+      "rival": false
+     }
+    },
+    "spy": null
+   },
+   {
+    "key": "Demoplayer29-DemoRealm",
+    "game_name": "Demoplayer29-DemoRealm",
+    "first_name": "Demoplayer29",
+    "second_name": "DemoRealm",
+    "realm": "DemoRealm",
+    "class_token": "ROGUE",
+    "level": 32,
+    "role": null,
+    "guild": null,
+    "met": 1,
+    "first": 1762489400,
+    "last": 1764895600,
+    "rating": null,
+    "note": null,
+    "in_game_list": false,
+    "allied": 2,
+    "faced": 4,
+    "allied_won": 0,
+    "faced_won": 0,
+    "pvp_last": null,
+    "world_faced": 0,
+    "world_allied": 0,
+    "world_kills": 0,
+    "world_deaths": 0,
+    "record": {
+     "fights": 4,
+     "first": 1764910000,
+     "last": 1764895600,
+     "sources": {
+      "match": 4
+     },
+     "personal": {
+      "kills": 4,
+      "deaths": 1,
+      "nemesis": false
+     },
+     "team": {
+      "wins": 0,
+      "losses": 4,
+      "rival": false
+     }
+    },
+    "spy": null
+   }
+  ],
+  "keep": [
+   {
+    "kind": "crew list",
+    "subject": "1"
+   },
+   {
+    "kind": "crew list",
+    "subject": "2"
+   },
+   {
+    "kind": "crew show",
+    "subject": "Demoplayer00-DemoRealm"
+   },
+   {
+    "kind": "crew show",
+    "subject": "Evil\u202eName-DemoRealm"
+   },
+   {
+    "kind": "crew matches",
+    "subject": ""
+   },
+   {
+    "kind": "crew prices",
+    "subject": ""
+   },
+   {
+    "kind": "spy list",
+    "subject": ""
+   }
+  ]
+ },
+ "_constructed": true
+}

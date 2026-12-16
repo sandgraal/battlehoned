@@ -6,9 +6,7 @@ import { expect, test } from "@playwright/test";
 
 const PAGES = ["/", "/me", "/privacy", "/lookup/example", "/addons", "/economy", "/backups", "/characters"];
 const ID = "sandgraal-rizzen";
-const PLACEHOLDERS: [string, string][] = [
-  ["/crew", "crew list"],
-];
+const PLACEHOLDERS: [string, string][] = [];
 
 // No request leaves this machine (ADR-0012): the character pages name item
 // icons on Wowhead's host, and later ones Blizzard's render host.
