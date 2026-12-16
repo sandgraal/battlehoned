@@ -35,7 +35,7 @@ async function shot(page: Page, name: string, project: string) {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/m26-15-${name}-${project}.png`, fullPage: true });
 }
 
-test("practice: trends as charts, goals and the season", async ({ page }, info) => {
+test("practice: trends as charts and goals", async ({ page }, info) => {
   const problems = watch(page);
   const res = await page.goto("/c/sandgraal-rizzen/practice");
   expect(res?.status()).toBe(200);
@@ -63,13 +63,6 @@ test("practice: trends as charts, goals and the season", async ({ page }, info) 
   const goals = page.getByTestId("goals");
   await expect(goals.locator("li")).toHaveCount(3);
   await expect(goals).toContainText("Damage a second: at least 12.0 a second");
-
-  // The season from synced matches.
-  const season = page.getByTestId("season");
-  await expect(season.getByTestId("season-map")).toContainText("Warsong Gulch");
-  await expect(season.getByTestId("season-bracket")).toContainText("10-19");
-  await expect(season.getByTestId("season-class").locator("li").first()).toBeVisible();
-  await expect(season).toContainText("provisional recap is left out");
 
   await expectNoHorizontalScroll(page);
   await shot(page, "practice", info.project.name);

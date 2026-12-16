@@ -228,7 +228,7 @@ export function Season({ view }: { view: SeasonView }) {
         {view.provisional
           ? `${view.provisional} provisional ${view.provisional === 1 ? "recap is" : "recaps are"} left out until ${view.provisional === 1 ? "its" : "their"} final ${view.provisional === 1 ? "one lands" : "ones land"}. `
           : ""}
-        Every character you sync matches for.
+        This character&apos;s synced battlegrounds.
       </p>
       <div className="season-grid">
         <RateBars id="season-map" title="By battleground" rows={view.byMap} empty={empty} />

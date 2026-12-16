@@ -23,7 +23,7 @@ describe("the crew book stays private", () => {
     join(src, "components/PublicRecapView.tsx"),
   ];
   it.each(guarded)("%s does not import crew code", (file) => {
-    expect(readFileSync(file, "utf8")).not.toMatch(/components\/crew|lib\/crew|crew_reports/);
+    expect(readFileSync(file, "utf8")).not.toMatch(/components\/crew|lib\/crew|crew_reports|components\/matches|lib\/(matchbook|enemies)/);
   });
 
   it("only the crew pages and the crew loader import crew code", () => {
@@ -33,6 +33,8 @@ describe("the crew book stays private", () => {
       "app/crew/prices/page.tsx",
       "app/crew/spy/page.tsx",
       "lib/crew.ts",
+      // The private match pages' note on a rival: the `crew_note` plan (M28-06).
+      "components/matches/RivalNote.tsx",
     ];
     const users = files(src)
       .filter((f) => /\.(ts|tsx)$/.test(f))
