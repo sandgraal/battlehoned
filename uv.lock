@@ -1014,6 +1014,7 @@ dependencies = [
 [package.optional-dependencies]
 tray = [
     { name = "pillow", marker = "sys_platform == 'darwin' or sys_platform == 'win32'" },
+    { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin'" },
     { name = "pyobjc-framework-quartz", marker = "sys_platform == 'darwin'" },
     { name = "pystray", marker = "sys_platform == 'darwin' or sys_platform == 'win32'" },
 ]
@@ -1025,6 +1026,7 @@ requires-dist = [
     { name = "platformdirs", specifier = ">=4.3,<5" },
     { name = "psutil", specifier = ">=7.0,<8" },
     { name = "pydantic", specifier = ">=2.12,<3" },
+    { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin' and extra == 'tray'", specifier = ">=11,<14" },
     { name = "pyobjc-framework-quartz", marker = "sys_platform == 'darwin' and extra == 'tray'", specifier = ">=11,<14" },
     { name = "pystray", marker = "(sys_platform == 'darwin' or sys_platform == 'win32') and extra == 'tray'", specifier = ">=0.19.5,<1" },
     { name = "typer", specifier = ">=0.29.1,<0.30" },

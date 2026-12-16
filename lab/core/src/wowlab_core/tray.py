@@ -167,16 +167,26 @@ def _run_beside(loop: Companion, icon: Any) -> None:
 def _run_under(loop: Companion, icon: Any, post: Callable[..., None], mach_signals: Any) -> None:
     """macOS: the icon's event loop on this (main) thread, the loop beside it."""
     failed: list[BaseException] = []
+    armed = threading.Event()  # our Control-C handler is in place
 
     def show() -> None:
-        icon.visible = True
         # pystray's own Control-C handler ends the process at once, which
         # would cut a pass off; end the loop after it instead.
         mach_signals.signal(signal.SIGINT, lambda *_: loop.quit())
+        try:
+            icon.visible = True
+        except Exception as exc:  # the main loop would only log it
+            failed.append(exc)
+            loop.quit()
+        armed.set()
 
     def work(_icon: object) -> None:
         post(show)
         try:
+            # No pass starts while pystray's handler is still the one in place.
+            while not armed.wait(0.1):
+                if loop.stopped:
+                    return
             loop.run()
         except BaseException as exc:  # raised again on the main thread
             failed.append(exc)
@@ -186,6 +196,10 @@ def _run_under(loop: Companion, icon: Any, post: Callable[..., None], mach_signa
     try:
         icon.run(setup=work)
     finally:
+        ended = loop.stopped
         loop.quit()
     if failed:
         raise failed[0]
+    if not ended:
+        # pystray logs an error in the macOS event loop and returns.
+        raise TrayUnavailableError("the tray icon stopped unexpectedly; run without --tray")

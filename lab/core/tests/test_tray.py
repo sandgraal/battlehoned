@@ -57,6 +57,7 @@ class Icon:
 
     last: Icon | None = None
     script: Callable[[Icon], None]
+    before_loop: Callable[[], object]
 
     def __init__(self, name: str, image: Any, title: str, menu: tuple[Item, ...]) -> None:
         Icon.last = self
@@ -101,6 +102,7 @@ class Icon:
 
     def run(self, setup: Callable[[Icon], None]) -> None:  # macOS
         self._start(setup, self)
+        Icon.before_loop()
         while (call := self.main.get(timeout=20)) is not None:
             call()
 
@@ -154,6 +156,7 @@ def fake(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> Mac
     _module(monkeypatch, "PyObjCTools.AppHelper", callAfter=_post)
     _module(monkeypatch, "PyObjCTools.MachSignals", signal=mach.signal)
     Icon.last = None
+    Icon.before_loop = lambda: None
     Icon.script = lambda icon: icon.click("Quit")
     return mach
 
@@ -301,6 +304,63 @@ def test_macos_handles_control_c_by_ending_the_loop_constructed(fake: Mach) -> N
     Icon.script = script
     show(loop)
     assert bool(fake.handlers) is darwin
+
+
+@pytest.mark.parametrize("fake", ["darwin"], indirect=True)
+def test_macos_starts_no_pass_before_its_control_c_handler_is_in_constructed(
+    fake: Mach,
+) -> None:
+    loop = Loop()
+    early: list[tuple[int, int]] = []
+    armed_at_pass: list[bool] = []
+    inner = loop.companion.sync_pass
+
+    def one() -> companion.PassResult:
+        armed_at_pass.append(signal.SIGINT in fake.handlers)
+        return inner()
+
+    def slow_event_loop() -> None:
+        threading.Event().wait(0.3)  # the worker is running; nothing posted has run
+        early.append((len(loop.passes), len(fake.handlers)))
+
+    def script(icon: Icon) -> None:
+        until(lambda: loop.passes)
+        icon.click("Quit")
+
+    loop.companion.sync_pass = one
+    Icon.before_loop = slow_event_loop
+    Icon.script = script
+    show(loop)
+    assert early == [(0, 0)]
+    assert armed_at_pass == [True]
+
+
+@pytest.mark.parametrize("fake", ["darwin"], indirect=True)
+@pytest.mark.parametrize("shown", [True, False])
+def test_macos_event_loop_returning_by_itself_is_an_error_constructed(
+    fake: Mach, shown: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    loop = Loop()
+
+    def die(icon: Icon) -> None:
+        until(lambda: loop.passes)
+        icon.main.put(None)  # pystray caught an error in NSApp.run and returned
+
+    def run_nothing(icon: Icon, setup: Callable[[Icon], None]) -> None:
+        icon._start(setup, icon)  # and return before anything posted has run
+
+    if shown:
+        Icon.script = die
+    else:
+        monkeypatch.setattr(Icon, "run", run_nothing)
+    with pytest.raises(tray.TrayUnavailableError, match="stopped unexpectedly"):
+        tray.run(loop.companion, tray.load())
+    assert loop.companion.stopped
+    assert Icon.last is not None
+    for thread in Icon.last.threads:
+        thread.join(timeout=10)
+        assert not thread.is_alive()
+    assert bool(loop.passes) is shown
 
 
 @pytest.mark.parametrize("platform", PLATFORMS)
