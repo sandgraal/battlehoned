@@ -1270,6 +1270,36 @@
     },
     "spy": null
    }
+  ],
+  "keep": [
+   {
+    "kind": "crew list",
+    "subject": "1"
+   },
+   {
+    "kind": "crew list",
+    "subject": "2"
+   },
+   {
+    "kind": "crew show",
+    "subject": "Demoplayer00-DemoRealm"
+   },
+   {
+    "kind": "crew show",
+    "subject": "Evil\u202eName-DemoRealm"
+   },
+   {
+    "kind": "crew matches",
+    "subject": ""
+   },
+   {
+    "kind": "crew prices",
+    "subject": ""
+   },
+   {
+    "kind": "spy list",
+    "subject": ""
+   }
   ]
  },
  "_constructed": true

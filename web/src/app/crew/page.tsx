@@ -7,9 +7,12 @@ import { CrewTable } from "@/components/crew/CrewTable";
 import { Filters, Pager } from "@/components/crew/Filters";
 import { Sides } from "@/components/crew/Sides";
 import { PlanSetupProvider } from "@/components/PlanSetup";
+import { PageBanner } from "@/components/Scenery";
 import { Panel } from "@/components/ui/Panel";
 import { getBook } from "@/lib/crew";
 import { planSetup } from "@/lib/player";
+
+import "../c/character.css";
 
 export const dynamic = "force-dynamic";
 
@@ -41,12 +44,14 @@ export default async function CrewPage({ searchParams }: Props) {
   const page = pageOf(book.players, query);
   return (
     <div data-testid="crew-page">
+      <PageBanner name="rune-hall" />
       <CrewHead title="Crew" synced={book.syncedAt} />
       <p className="small muted" data-testid="crew-stale">
-        This is the crew book as of the last sync, {book.players.length} of {book.total} players
-        {book.cut > 0 ? ` (${book.cut} older players were left out for size)` : ""}. A player you forgot since then
-        stays here until your next sync replaces these pages.
+        This is the crew book as your syncs last sent it, {book.players.length} of {book.total} players
+        {book.cut > 0 ? ` (${book.cut} older players were left out for size)` : ""}. A change or a forgotten player
+        shows here after your next sync.
       </p>
+      {book.total === 0 ? <p data-testid="crew-book-empty">Your crew book is empty.</p> : null}
       {book.missing.length > 0 ? (
         <p role="status" data-testid="crew-missing">
           Page{book.missing.length === 1 ? "" : "s"} {book.missing.join(", ")} of the synced book did not arrive, so

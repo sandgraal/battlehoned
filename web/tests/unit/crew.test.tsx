@@ -14,6 +14,7 @@ import { BookActions, PlayerActions } from "@/components/crew/Actions";
 import {
   bookFrom,
   classesIn,
+  FORGET_ALL,
   forgetPlan,
   isEnemy,
   isFriend,
@@ -36,6 +37,8 @@ import { CrewTable } from "@/components/crew/CrewTable";
 import { PlanSetupProvider } from "@/components/PlanSetup";
 import { getBook, getPlayer, getPrices, getSpy, type CrewClient } from "@/lib/crew";
 import { readPlan } from "@/lib/plans";
+import { scopeWords } from "@/lib/syncwords";
+import { NothingSynced } from "@/components/crew/CrewHead";
 
 const DEMO = { env: {} };
 const ENV = { NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x" };
@@ -83,7 +86,9 @@ describe("reading a body", () => {
   it("drops what is not a player and keeps the rest as text", () => {
     expect(readPlayer({ first_name: "x" })).toBeNull();
     expect(readPlayer({ key: "" })).toBeNull();
-    expect(readPlayer({ key: "k".repeat(161) })).toBeNull();
+    expect(readPlayer({ key: "k".repeat(257) })).toBeNull();
+    expect(readPlayer({ key: "k".repeat(256) })).not.toBeNull();
+    expect(readPlayer({ key: "é".repeat(129) })).toBeNull();
     expect(readPlayers({ players: [raw(1), 7, null, { key: 3 }, raw(2)] })).toHaveLength(2);
     expect(readPlayers("nope")).toEqual([]);
     const p = readPlayer(raw(1, { rating: "great", level: "x", note: 4 }));
@@ -180,13 +185,14 @@ describe("a book of 500 players", () => {
   });
 });
 
-describe("a book that is partly stale", () => {
+describe("a book that is partly there", () => {
   const rows = book500();
-  it("names a page that did not arrive, and a page older than the first", () => {
+  it("names a page that did not arrive, and keeps an older unchanged one", () => {
     const cut = rows.filter((r) => r.subject !== "3");
+    // A sync sends only what changed, so page 4 may be older than page 1.
     const old = cut.map((r) => (r.subject === "4" ? { ...r, synced_at: "2026-12-01T00:00:00Z" } : r));
-    expect(bookFrom(old)?.missing).toEqual([3, 4]);
-    expect(bookFrom(old)?.players).toHaveLength(300);
+    expect(bookFrom(old)?.missing).toEqual([3]);
+    expect(bookFrom(old)?.players).toHaveLength(400);
   });
   it("never reads a page past the first page's count", () => {
     const longer = [...rows, { ...(rows[0] as CrewLoadedRow), subject: "6", body: { players: [raw(900)] } }];
@@ -234,13 +240,17 @@ describe("the plans", () => {
       { player: "A-B", all: false },
     ]);
     for (const [kind, body] of made) expect(readPlan({ kind, body })).not.toBeNull();
+    expect(readPlan({ kind: "crew_forget", body: FORGET_ALL.body })).not.toBeNull();
+    expect(FORGET_ALL.body).toEqual({ player: null, all: true });
     expect(ratePlan("A-B", "good")?.words).toEqual(["uv", "run", "wowlab", "crew", "rate", "A-B", "good"]);
     expect(ratePlan("A-B", null)?.words.at(-1)).toBe("none");
   });
 
   it("refuses what syncplan would", () => {
     expect(ratePlan("", "good")).toBeNull();
-    expect(ratePlan("k".repeat(161), "good")).toBeNull();
+    expect(ratePlan("k".repeat(257), "good")).toBeNull();
+    expect(forgetPlan("é".repeat(128))).not.toBeNull();
+    expect(forgetPlan("é".repeat(129))).toBeNull();
     expect(noteProblem("a|b")).toMatch(/\|/);
     expect(noteProblem("x".repeat(2001))).toMatch(/2000/);
     expect(noteProblem("tab\there")).not.toBeNull();
@@ -347,6 +357,13 @@ describe("the loader", () => {
     expect(log).toContain("in subject=2,3,4,5");
   });
 
+  it("reads only the character whose first page is newest", async () => {
+    const old = { character_id: "old", kind: "crew show", subject: "Constructed007-Realm", synced_at: "2026-12-30T00:00:00Z", body: { player: raw(7), fights: [], fights_cut: 0 } };
+    const log: string[] = [];
+    const got = await getPlayer("Constructed007-Realm", deps(client({ crew_reports: [...rows, old] }, log)));
+    expect(got.kind === "ok" && got.value.show).toBeNull();
+  });
+
   it("is signed out without a session, and reads nothing", async () => {
     const log: string[] = [];
     expect(await getBook({ ...deps(client({}, log)), accessToken: () => Promise.resolve(undefined) })).toEqual({ kind: "signed-out" });
@@ -388,5 +405,14 @@ describe("the demo", () => {
   it("is marked constructed", () => {
     const f = readFileSync(path.join(process.cwd(), "fixtures", "crew", "crew-list-1.json"), "utf8");
     expect(f).toContain('"_constructed": true');
+  });
+});
+
+describe("nothing synced", () => {
+  it("says the crew scope and the send, in the site's common words", () => {
+    expect(scopeWords("crew", null)).toEqual(["wowlab", "sync", "scopes", "--character", "NAME", "--on", "crew"]);
+    const html = renderToStaticMarkup(<NothingSynced what="the crew book" />);
+    expect(html).toContain('data-scope="crew"');
+    expect(html).toContain("--on crew");
   });
 });

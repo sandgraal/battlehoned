@@ -16,8 +16,8 @@ import { copySafe } from "@/lib/safetext";
 
 /** Rows to a page of the table. */
 export const PAGE_ROWS = 25;
-/** `syncplan.CrewKey`: at most 160 characters. */
-export const MAX_KEY = 160;
+/** `syncplan.CrewKey`: at most 256 bytes of UTF-8. */
+export const MAX_KEY_BYTES = 256;
 /** `syncplan.CrewNoteText`: 1 to 2,000 characters, no `|`. */
 export const MAX_NOTE = 2000;
 
@@ -85,11 +85,16 @@ function readSpy(v: unknown): SpyView | null {
   };
 }
 
+/** Whether a key is within the plan's byte cap. */
+export function keySized(key: string): boolean {
+  return new TextEncoder().encode(key).length <= MAX_KEY_BYTES;
+}
+
 /** One `CrewPlayer` of a body, or null for something that is not one (no key). */
 export function readPlayer(v: unknown): CrewRow | null {
   const p = rec(v);
   const key = str(p.key);
-  if (key === null || key === "" || key.length > MAX_KEY) return null;
+  if (key === null || key === "" || !keySized(key)) return null;
   const record = rec(p.record);
   const personal = rec(record.personal);
   const spy = readSpy(p.spy);
@@ -403,10 +408,11 @@ export function readPrices(body: unknown): { rows: PriceView[]; cut: number; lin
 export type { CrewPriceRow };
 
 /**
- * `crew list` from the loaded rows. Pages of one sync go together: the page
- * set of the character whose first page is newest, from the first page's own
- * count. A page older than the first, or missing, is named and left out, and
- * a page past the count (kept from a longer book) is never read.
+ * `crew list` from the loaded rows: the pages of the character whose first
+ * page is newest, as many as that page counts. A sync sends only the items
+ * that changed, so another page may well be older than the first; the site
+ * removes what page 1's `keep` no longer names. A missing page is named, and a
+ * page past the count is never read.
  */
 export function bookFrom(rows: readonly CrewLoadedRow[]): BookList | null {
   const lists = rows.filter((r) => r.kind === "crew list");
@@ -420,7 +426,7 @@ export function bookFrom(rows: readonly CrewLoadedRow[]): BookList | null {
   const seen = new Set<string>();
   for (let page = 1; page <= pages; page++) {
     const row = mine.find((r) => r.subject === String(page));
-    if (!row || Date.parse(row.synced_at) < Date.parse(first.synced_at)) {
+    if (!row) {
       missing.push(page);
       continue;
     }
@@ -482,9 +488,9 @@ export interface Asked<B> {
 
 const WL = ["uv", "run", "wowlab", "crew"] as const;
 
-/** Whether a key can be named in a plan: 1 to 160 characters, nothing a terminal would act on. */
+/** Whether a key can be named in a plan: 1 to 256 bytes, nothing a terminal would act on. */
 export function keyOk(key: string): boolean {
-  return key.length >= 1 && key.length <= MAX_KEY && copySafe(key);
+  return key.length >= 1 && keySized(key) && copySafe(key);
 }
 
 export function ratePlan(key: string, rating: "good" | "bad" | null): Asked<{ player: string; rating: "good" | "bad" | null }> | null {

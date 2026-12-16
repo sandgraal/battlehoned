@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PlayerActions } from "@/components/crew/Actions";
-import { isoOf, lookupHref, timesAgainst, timesWith } from "@/components/crew/crew";
+import { isoOf, keySized, lookupHref, timesAgainst, timesWith } from "@/components/crew/crew";
 import { CrewHead, CrewSignedOut } from "@/components/crew/CrewHead";
 import { PlanSetupProvider } from "@/components/PlanSetup";
 import { Panel } from "@/components/ui/Panel";
@@ -12,6 +12,8 @@ import { formatDate } from "@/lib/format";
 import { classByToken } from "@/lib/gamenames";
 import { planSetup } from "@/lib/player";
 import { visible } from "@/lib/safetext";
+
+import "../../../c/character.css";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +31,7 @@ function When({ at }: { at: number | null }) {
 function keyOf(raw: string): string | null {
   try {
     const key = decodeURIComponent(raw);
-    return key.length >= 1 && key.length <= 160 ? key : null;
+    return key.length >= 1 && keySized(key) ? key : null;
   } catch {
     return null;
   }

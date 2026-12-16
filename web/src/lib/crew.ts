@@ -8,8 +8,8 @@
  * - Demo mode (no Supabase variables): the constructed rows of
  *   `fixtures/crew/`, labelled as constructed there.
  *
- * `crew list` is read page 1 first, then the pages it promises from the same
- * character, so a page kept from an older and longer book is never read.
+ * Every read is of one character's book: the one whose `crew list` page 1 is
+ * newest (the sync sends one book a game account).
  */
 
 import "server-only";
@@ -72,26 +72,36 @@ async function session(deps: CrewDeps) {
   return config ? playerSession<CrewClient>(config, deps) : null;
 }
 
-/** Page 1 of `crew list` of every character, then the rest of the newest one's pages. */
-async function listRows(deps: CrewDeps): Promise<Rows> {
+/** The newest page 1 of `crew list`: the character whose book the pages show. */
+async function firstPage(deps: CrewDeps) {
   const s = await session(deps);
-  if (!s) return { kind: "signed-out" };
+  if (!s) return null;
   const table = () => s.db.from("crew_reports").select(COLUMNS).eq("kind", "crew list");
-  const firsts = loaded(rowsOf(await table().eq("subject", "1"), "crew_reports"));
-  const first = newest(firsts, "crew list", "1");
+  const first = newest(loaded(rowsOf(await table().eq("subject", "1"), "crew_reports")), "crew list", "1");
+  return { db: s.db, table, first };
+}
+
+/** Page 1, then the other pages it counts, of one character. */
+async function listRows(deps: CrewDeps): Promise<Rows> {
+  const got = await firstPage(deps);
+  if (!got) return { kind: "signed-out" };
+  const { table, first } = got;
   if (!first) return { kind: "ok", rows: [] };
   const pages = Math.min(Math.max(1, Math.trunc(num(first.body.pages) ?? 1)), 40);
   const rest = Array.from({ length: pages - 1 }, (_, i) => String(i + 2));
   const more = rest.length
     ? loaded(rowsOf(await table().eq("character_id", first.character_id).in("subject", rest), "crew_reports"))
     : [];
-  return { kind: "ok", rows: [...firsts, ...more] };
+  return { kind: "ok", rows: [first, ...more] };
 }
 
+/** One kind of the same character's book, so another character's older copy is never mixed in. */
 async function oneKind(kind: string, subject: string | null, deps: CrewDeps): Promise<Rows> {
-  const s = await session(deps);
-  if (!s) return { kind: "signed-out" };
-  let q = s.db.from("crew_reports").select(COLUMNS).eq("kind", kind);
+  const got = await firstPage(deps);
+  if (!got) return { kind: "signed-out" };
+  const { db, first } = got;
+  if (!first) return { kind: "ok", rows: [] };
+  let q = db.from("crew_reports").select(COLUMNS).eq("kind", kind).eq("character_id", first.character_id);
   if (subject !== null) q = q.eq("subject", subject);
   return { kind: "ok", rows: loaded(rowsOf(await q, "crew_reports")) };
 }

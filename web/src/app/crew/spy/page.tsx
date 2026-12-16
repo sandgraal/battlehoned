@@ -4,6 +4,8 @@ import { CrewHead, CrewSignedOut, NothingSynced } from "@/components/crew/CrewHe
 import { CrewTable } from "@/components/crew/CrewTable";
 import { getSpy } from "@/lib/crew";
 
+import "../../c/character.css";
+
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Seen by Spy" };

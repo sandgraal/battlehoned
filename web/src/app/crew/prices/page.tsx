@@ -6,6 +6,8 @@ import { getPrices } from "@/lib/crew";
 import { formatDate } from "@/lib/format";
 import { visible } from "@/lib/safetext";
 
+import "../../c/character.css";
+
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Trade prices" };

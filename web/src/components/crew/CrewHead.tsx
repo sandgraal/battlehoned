@@ -1,6 +1,9 @@
 import Link from "next/link";
 
 import { SyncedAt } from "@/components/ui/SyncedAt";
+import { SyncSteps } from "@/components/ui/SyncSteps";
+
+import { isDemo } from "@/lib/characters";
 
 import styles from "./crew.module.css";
 
@@ -12,8 +15,13 @@ const TABS = [
 
 /** The heading and tabs every crew page opens with. */
 export function CrewHead({ title, synced, back }: { title: string; synced?: string | null; back?: boolean }) {
+  const demo = isDemo();
   return (
-    <div className="page-head">
+    <header className="page-head sub-head">
+      <p className="private-note" data-testid="private-note">
+        <span aria-hidden="true">🔒</span> Only you see this page.
+        {demo ? " In this preview its players are made up." : null}
+      </p>
       <h1>{title}</h1>
       <nav className={styles.nav} aria-label="Crew pages" data-testid="crew-tabs">
         {TABS.map(([href, label]) => (
@@ -28,7 +36,7 @@ export function CrewHead({ title, synced, back }: { title: string; synced?: stri
         </p>
       ) : null}
       {synced !== undefined ? <SyncedAt at={synced} /> : null}
-    </div>
+    </header>
   );
 }
 
@@ -44,14 +52,12 @@ export function CrewSignedOut() {
   );
 }
 
-/** What to run when nothing of a kind has been synced. */
+/** What to run when nothing of a kind has been synced, in the site's common words. */
 export function NothingSynced({ what }: { what: string }) {
   return (
     <div className="empty-report" data-testid="crew-empty">
-      <p>
-        Nothing synced yet{what ? ` for ${what}` : ""}. Opt a character in with{" "}
-        <code>wowlab sync scopes --character NAME --on crew</code> and run <code>wowlab sync</code>.
-      </p>
+      <p>Nothing synced yet{what ? ` for ${what}` : ""}.</p>
+      <SyncSteps scope="crew" subject="This page" />
     </div>
   );
 }
