@@ -1,5 +1,6 @@
-import type { SyncScope } from "@/lib/syncwords";
+import { needsAddon, type SyncScope } from "@/lib/syncwords";
 
+import { LabAddonLink } from "./LabAddonLink";
 import { LocalCommand } from "./LocalCommand";
 import { SyncSteps } from "./SyncSteps";
 
@@ -28,6 +29,7 @@ export function EmptyReport({
       </p>
       <LocalCommand words={words} label={label} />
       {unreadable || scope === null ? null : <SyncSteps scope={scope} character={character} subject="This panel" />}
+      {!unreadable && needsAddon(words) ? <LabAddonLink /> : null}
     </div>
   );
 }

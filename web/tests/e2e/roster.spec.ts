@@ -44,10 +44,19 @@ test("the gains are char history's last save against the one before", async ({ p
 });
 
 test("the lab-addon install is the local command until the site can queue it", async ({ page }) => {
-  const card = page.getByTestId("roster-card").first();
-  await card.locator("summary").click();
-  await expect(card.getByTestId("local-command-text")).toHaveText(/uv run wowlab addon install lab$/);
-  await expect(card.getByTestId("apply-on-pc")).toHaveCount(0);
+  const advanced = page.getByTestId("roster-advanced");
+  await expect(advanced.getByTestId("local-command-text")).toBeHidden();
+  await advanced.locator("summary").click();
+  await expect(advanced.getByTestId("local-command-text")).toHaveText(/uv run wowlab addon install lab$/);
+  await expect(advanced.getByTestId("apply-on-pc")).toHaveCount(0);
+  await expect(page.getByTestId("roster-card").first()).not.toContainText("lab-addon");
+});
+
+test("a link to the lab-addon opens the Advanced section", async ({ page }) => {
+  await page.goto("/c/sandgraal-rizzen/model");
+  await page.getByTestId("lab-addon-link").getByRole("link", { name: "How to install it" }).click();
+  await expect(page).toHaveURL(/\/characters#lab-addon$/);
+  await expect(page.getByTestId("roster-advanced").getByTestId("local-command-text")).toBeVisible();
 });
 
 test("a listed character not synced yet leads to the login-code steps", async ({ page }) => {

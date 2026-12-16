@@ -777,3 +777,16 @@ export function coachView(coach: BindsCoachReport): CoachView {
     casts: num(rec(log.counts).mine),
   };
 }
+
+/**
+ * The layer the modifiers now held ask the keyboard to show: Shift, Ctrl or
+ * Alt alone. Two or more, or Cmd/Meta, is a shortcut, not a layer: null.
+ */
+export function heldLayer(e: { shiftKey: boolean; ctrlKey: boolean; altKey: boolean; metaKey: boolean }): LayerId | null {
+  if (e.metaKey) return null;
+  const held: LayerId[] = [];
+  if (e.shiftKey) held.push("shift");
+  if (e.ctrlKey) held.push("ctrl");
+  if (e.altKey) held.push("alt");
+  return held.length === 1 ? (held[0] ?? null) : null;
+}

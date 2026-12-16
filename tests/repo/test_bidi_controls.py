@@ -130,11 +130,17 @@ SITE_ICONS = frozenset(
         "wowforeverbuilds.png",
     )
 )
-# The web app's binary files (M27-02): the owner's two pictures and the
+# The web app's binary files (M27-02): the owner's four pictures and the
 # same eight fonts as above, each held to its bytes by
 # web/tests/unit/assets.test.ts. Only these exact paths.
 WEB_BINARIES = frozenset(
-    "web/public/art/" + name for name in ("dragon-keep.webp", "warlock-voidwalker.webp")
+    "web/public/art/" + name
+    for name in (
+        "dragon-keep.webp",
+        "rune-gateway.webp",
+        "frozen-fortresses.webp",
+        "cliff-citadel.webp",
+    )
 ) | frozenset("web/public/fonts/" + Path(name).name for name in PINNED_FONTS)
 # The git index mode of a symlink, whose blob is the link's target text.
 SYMLINK = b"120000"
@@ -380,7 +386,7 @@ def test_bidi_check_constructed_controls(tmp_path: Path) -> None:
     assert _scanned(icons + "icons.toml")
     assert _scanned(icons + "NOTICE")
     assert _scanned(icons + "planted.png")
-    assert len(WEB_BINARIES) == 10
+    assert len(WEB_BINARIES) == 12
     assert not _scanned("web/public/art/dragon-keep.webp")
     assert not _scanned("web/public/fonts/inter-latin.woff2")
     assert _scanned("web/public/fonts/OFL-Inter.txt")

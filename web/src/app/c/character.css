@@ -237,10 +237,11 @@ a.q-uncommon:hover, a.q-rare:hover, a.q-epic:hover, a.q-common:hover, a.q-poor:h
 
 /* ─── site buttons ──────────────────────────────────────────────────── */
 
+/* Profiles and Tools each on a line of their own, at every width. */
 .site-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px 20px;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .site-group {
@@ -1632,3 +1633,17 @@ html:has(.char-page) {
 .art-manager .art-list img, .art-manager .art-preview img { height: auto; border-radius: 4px; }
 .art-manager .art-pin { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 0.5rem; }
 .art-manager .art-problem { color: #ff8a80; }
+
+/* Your pictures: closed until asked for. */
+.art-disclosure > summary {
+  cursor: pointer;
+}
+
+.art-disclosure > summary .panel-title {
+  display: inline;
+  margin: 0;
+}
+
+.art-disclosure[open] > summary {
+  margin-bottom: 10px;
+}

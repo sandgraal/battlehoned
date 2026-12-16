@@ -120,7 +120,7 @@ export function SectionTabs() {
   return (
     <nav ref={row} className="tabs" aria-label={`${open.label} pages`} data-testid="section-tabs">
       {open.tabs.map((t) => (
-        <Link key={t.href} href={t.href} aria-current={t.href === path ? "page" : undefined}>
+        <Link key={t.href} href={t.href} aria-current={t.href === path || (t.href.endsWith("/keybinds") && path === `${t.href}/sheet`) ? "page" : undefined}>
           {t.label}
         </Link>
       ))}

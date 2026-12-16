@@ -243,3 +243,16 @@ test("a same-item upgrade shows in the Timeline and the codex; a gear report wit
   await expect(page.getByTestId("codex")).toContainText("Feet: Spidersilk Boots, item level 25 → 30");
   expect(problems).toEqual([]);
 });
+
+test("the Profiles row and the Tools row are on separate lines", async ({ page }) => {
+  await stubIcons(page);
+  for (const width of [360, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(FULL);
+    const links = page.getByTestId("char-links");
+    const profiles = await links.getByRole("group", { name: "Profiles" }).boundingBox();
+    const tools = await links.getByRole("group", { name: "Tools" }).boundingBox();
+    if (!profiles || !tools) throw new Error(`no box at ${width}px`);
+    expect(tools.y, `${width}px`).toBeGreaterThanOrEqual(profiles.y + profiles.height);
+  }
+});

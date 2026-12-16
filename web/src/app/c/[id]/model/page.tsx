@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ModelViewer } from "@/components/model3d/ModelViewer";
+import { LabAddonLink } from "@/components/ui/LabAddonLink";
 import { LocalCommand } from "@/components/ui/LocalCommand";
 import { Panel } from "@/components/ui/Panel";
 import { isKnownRoute } from "@/lib/characters";
@@ -21,6 +22,7 @@ export default async function ThreeDModelPage({ params }: { params: Promise<{ id
           On your computer, with the lab-addon on and after a logout or /reload, this draws the character you played
           last. Add <code>--character</code> for another one.
         </p>
+        <LabAddonLink />
         <LocalCommand words={["uv", "run", "wowlab", "char", "model"]} label="Make the 3D model" />
         <p className="muted small">It prints where it wrote the .glb file. That folder is the one to pick below.</p>
       </Panel>

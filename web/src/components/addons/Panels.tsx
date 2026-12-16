@@ -1,5 +1,6 @@
 import type { CrashesView, IssuesView, RuntimeView, UpdateView } from "@/lib/addons";
 
+import { LabAddonLink } from "@/components/ui/LabAddonLink";
 import { CommandItem, CommandList, withUnpin } from "./Commands";
 import styles from "./addons.module.css";
 
@@ -125,6 +126,7 @@ export function RuntimeBlock({ runtime }: { runtime: RuntimeView }) {
           </p>
         ) : null}
         {runtime.errorsSaid ? <p className="muted">{runtime.errorsSaid}</p> : null}
+        {runtime.errorsSaid && runtime.errorsSaid.startsWith("No character's saved data") ? <LabAddonLink /> : null}
         <ul className={styles.errorGroups}>
           {runtime.groups.map((g) => (
             <li key={g.name} data-testid="error-group">
