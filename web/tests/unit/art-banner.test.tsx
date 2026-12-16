@@ -6,7 +6,7 @@ import { CharacterBanner } from "@/components/character/Banner";
 import { banner } from "@/lib/character";
 import { readReport } from "@/lib/reports";
 
-// The banner uses the pinned background picture, and the class colour without one (M27-06).
+// The banner uses the pinned background picture, else the class's, else the class colour (M27-06, M28-02).
 const report = readReport("char gear", gearRow.body);
 if (!report) throw new Error("fixture does not read");
 const b = banner(report);
@@ -20,8 +20,14 @@ describe("the banner's art", () => {
     expect(html).toContain("char-hero-shade");
     expect(html).toContain("Sandgraal Rizzen");
   });
-  it("has no picture element without a pin", () => {
+  it("shows the class's backdrop without a pin", () => {
     const html = renderToStaticMarkup(<CharacterBanner banner={b} buttons={[]} synced={null} />);
+    expect(html).toContain('src="/art/class-warlock.webp"');
+    expect(html).toContain("char-hero-shade");
+  });
+  it("has no picture element for a class with no backdrop", () => {
+    const other = { ...b, classToken: null };
+    const html = renderToStaticMarkup(<CharacterBanner banner={other} buttons={[]} synced={null} />);
     expect(html).not.toContain("<img");
     expect(html).not.toContain("char-hero-shade");
   });
