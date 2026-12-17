@@ -782,7 +782,10 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
 NOT_RUN = {
     # M26-43: test_cli_sync_setup.py runs it with typed answers and a constructed site.
     ("sync", "setup"): "asks for a login code and sends to the site",
-    ("companion",): "a long-running foreground loop that sends to the site (M26-30)",
+    # M26-41: test_loginitem.py runs these on a temporary home and a fake registry.
+    ("companion", "login", "on"): "writes a login entry outside the sandbox",
+    ("companion", "login", "off"): "removes a login entry outside the sandbox",
+    ("companion", "login", "show"): "reads the account's own login entry",
     ("addon", "install"): "writes into the install",
     ("addon", "remove"): "writes into the install",
     ("profile", "apply"): "writes into the install",

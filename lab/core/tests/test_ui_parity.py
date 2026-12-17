@@ -114,9 +114,10 @@ EXCLUDED: Mapping[tuple[str, ...], str] = {
         "apply",
     ): "plans from the site are applied on this computer by the companion or the command line, never from a page",
     # M27-23: answering the site's read requests is switched on in a terminal.
-    (
-        "companion",
-    ): "a background loop that runs on this computer; it is started in a terminal, never from a page",
+    # M26-41: the login entry; `companion` itself is now a group's callback.
+    ("companion", "login", "on"): "start at login is turned on in a terminal only",
+    ("companion", "login", "off"): "start at login is turned off in a terminal only",
+    ("companion", "login", "show"): "start at login is looked at in a terminal only",
     ("sync", "requests"): "answering the site's read requests is turned on in a terminal only",
     ("sync", "setup"): "setting up syncing asks for a login code in a terminal only",
 }

@@ -398,9 +398,11 @@ _EXCLUDED_LEAVES: dict[tuple[str, ...], str] = {
     # in a terminal only, as what wowlab mcp may hand over is.
     ("sync", "requests"): "answering the site's read requests is turned on in a terminal only",
     ("sync", "setup"): "setting up syncing asks for a login code in a terminal only",
-    (
-        "companion",
-    ): "a background loop that runs on this computer; it is started in a terminal, never from a page",
+    # M26-41 (ADR-0053): the login entry is the player's own, from a terminal.
+    # `wowlab companion` itself is the group's callback, not a leaf.
+    ("companion", "login", "on"): "start at login is turned on in a terminal only",
+    ("companion", "login", "off"): "start at login is turned off in a terminal only",
+    ("companion", "login", "show"): "start at login is looked at in a terminal only",
     ("snap", "export"): "it creates a file anywhere outside an install",
     # M19-09: the owner's ruling of 2026-11-19 (§20.8 decision 9) offers
     # `snap rm` on the command line only. It declares `--yes`, so this entry
