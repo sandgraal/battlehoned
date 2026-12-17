@@ -79,6 +79,14 @@ def program() -> Path:
     return path
 
 
+def _refuse_install(path: Path, what: str) -> None:
+    """Refuse before a write or a removal at `path` when the file, or the
+    folder it is in, is in an install. The folder counts on its own: writing or
+    removing a link changes the folder, wherever the link points."""
+    refuse_install(path.parent, what)
+    refuse_install(path, what)
+
+
 def _replace_with(path: Path, data: bytes) -> None:
     """Put `data` at `path` by a new temporary file beside it and a rename, so
     a link there is replaced and never written through. A temporary file that
@@ -121,7 +129,7 @@ def turn_on() -> list[str]:
         "LimitLoadToSessionType": "Aqua",
     }
     path = plist_path()
-    refuse_install(path, "the login item")
+    _refuse_install(path, "the login item")
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         _replace_with(path, plistlib.dumps(entry))
@@ -143,7 +151,7 @@ def turn_off() -> bool:
             raise LoginItemError(f"the registry value could not be removed ({exc})") from exc
         return True
     path = plist_path()
-    refuse_install(path, "the login item")
+    _refuse_install(path, "the login item")
     try:
         path.unlink()
     except FileNotFoundError:
@@ -188,7 +196,7 @@ def note_stop(reason: str) -> None:
     path = _stop_note()
     when = datetime.now().astimezone().isoformat(timespec="minutes")
     try:
-        refuse_install(path, "the companion's note")
+        _refuse_install(path, "the companion's note")
         make_private_dirs(path.parent)
         line = f"{when}: {reason[:_STOP_LIMIT]}\n"
         _replace_with(path, line.encode("utf-8", errors="replace"))
@@ -197,9 +205,12 @@ def note_stop(reason: str) -> None:
 
 
 def clear_stop() -> None:
-    """The companion started: the last reason no longer holds."""
-    with contextlib.suppress(OSError):
-        _stop_note().unlink(missing_ok=True)
+    """The companion started: the last reason no longer holds. Best effort,
+    and never a removal inside an install."""
+    path = _stop_note()
+    with contextlib.suppress(OSError, WowlabError):
+        _refuse_install(path, "the companion's note")
+        path.unlink(missing_ok=True)
 
 
 def last_stop() -> str | None:

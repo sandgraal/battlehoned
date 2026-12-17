@@ -270,3 +270,30 @@ def test_a_temporary_file_that_was_already_there_is_left(world: SimpleNamespace)
         loginitem.turn_on()
     assert stale.read_bytes() == b"not this run's"
     assert not path.exists()
+
+
+@pytest.mark.parametrize("note_is_a_link_out", [False, True])
+def test_a_data_folder_linked_into_an_install_is_left_alone(
+    world: SimpleNamespace, tmp_path: Path, note_is_a_link_out: bool
+) -> None:
+    install = tmp_path / "install"  # constructed
+    folder = install / "Interface"
+    folder.mkdir(parents=True)
+    (install / ".build.info").write_text("", encoding="utf-8")
+    note = folder / "companion-stopped.txt"
+    outside = tmp_path / "outside.txt"
+    outside.write_text("keep", encoding="utf-8")
+    try:
+        world.data.symlink_to(folder, target_is_directory=True)
+        if note_is_a_link_out:
+            note.symlink_to(outside)
+        else:
+            note.write_text("theirs", encoding="utf-8")
+    except OSError:
+        pytest.skip("this system cannot make a symlink")
+    before = sorted(p.name for p in folder.iterdir())
+    loginitem.clear_stop()
+    loginitem.note_stop("why")
+    assert sorted(p.name for p in folder.iterdir()) == before
+    assert note.is_symlink() == note_is_a_link_out
+    assert note.read_text(encoding="utf-8") == ("keep" if note_is_a_link_out else "theirs")

@@ -743,7 +743,7 @@ ALLOWED: dict[tuple[str, str], str] = {
     (_LOGINITEM, "temporary.unlink(missing_ok=True)"): _LOGIN_TEMP,
     (_LOGINITEM, "path.unlink()"): _LOGIN + "; `login off` removes the property list",
     (_LOGINITEM, "make_private_dirs(path.parent)"): _STOP_WHY,
-    (_LOGINITEM, "_stop_note().unlink(missing_ok=True)"): _STOP_WHY,
+    (_LOGINITEM, "path.unlink(missing_ok=True)"): _STOP_WHY,
 }
 
 REFERENCED_NAMES = frozenset({"write_text", "write_bytes", "unlink", "rmtree"})
