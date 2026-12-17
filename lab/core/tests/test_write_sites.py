@@ -73,6 +73,13 @@ _STOP_WHY = (
     "directory, refused (refuse_install) when that is in or under an install"
 )
 
+_LOGIN_TEMP = (
+    "loginitem's one writer (M26-41), for the property list and companion-stopped.txt, both "
+    "refused (refuse_install) in or under an install: a new temp name beside the file (x "
+    "mode), renamed onto it, so a link there is replaced and not followed; only a temp file "
+    "this run created is removed"
+)
+
 # (repo-relative file, the offending source line stripped) -> why it is safe.
 # An entry that no longer matches a hit fails the test too.
 _LOOKSTORE = "lab/core/src/wowlab_core/lookstore.py"
@@ -731,16 +738,11 @@ ALLOWED: dict[tuple[str, str], str] = {
     + "; imports the folder maker for the user data directory only",
     (_LOGINITEM, "path.parent.mkdir(parents=True, exist_ok=True)"): _LOGIN
     + "; makes ~/Library/LaunchAgents if missing",
-    (_LOGINITEM, 'with temporary.open("xb") as handle:'): _LOGIN
-    + "; a new temp name beside the property list (x mode)",
-    (_LOGINITEM, "temporary.replace(path)"): _LOGIN + "; the temp file onto the property list",
-    (_LOGINITEM, "temporary.unlink(missing_ok=True)"): _LOGIN + "; its own temp file",
+    (_LOGINITEM, 'handle = temporary.open("xb")'): _LOGIN_TEMP,
+    (_LOGINITEM, "temporary.replace(path)"): _LOGIN_TEMP,
+    (_LOGINITEM, "temporary.unlink(missing_ok=True)"): _LOGIN_TEMP,
     (_LOGINITEM, "path.unlink()"): _LOGIN + "; `login off` removes the property list",
     (_LOGINITEM, "make_private_dirs(path.parent)"): _STOP_WHY,
-    (
-        _LOGINITEM,
-        'path.write_text(f"{when}: {reason[:_STOP_LIMIT]}\\n", encoding="utf-8")',
-    ): _STOP_WHY,
     (_LOGINITEM, "_stop_note().unlink(missing_ok=True)"): _STOP_WHY,
 }
 

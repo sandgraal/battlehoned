@@ -6,6 +6,7 @@ Every test runs on a temporary home folder and a fake registry: the real
 
 from __future__ import annotations
 
+import os
 import plistlib
 from pathlib import Path
 from types import SimpleNamespace
@@ -241,3 +242,31 @@ def test_a_companion_that_stops_itself_keeps_why_and_a_start_forgets_it(
     done = run()
     assert done.exit_code == 0, done.output
     assert (loginitem.last_stop() or "").endswith("Stopped: login gone")
+
+
+def test_the_note_replaces_a_link_and_never_writes_through_it(
+    world: SimpleNamespace, tmp_path: Path
+) -> None:
+    other = tmp_path / "someone-elses.txt"
+    other.write_text("keep", encoding="utf-8")
+    note = world.data / "companion-stopped.txt"
+    world.data.mkdir()
+    try:
+        note.symlink_to(other)
+    except OSError:
+        pytest.skip("this system cannot make a symlink")
+    loginitem.note_stop("why")
+    assert other.read_text(encoding="utf-8") == "keep"
+    assert not note.is_symlink()
+    assert (loginitem.last_stop() or "").endswith("why")
+
+
+def test_a_temporary_file_that_was_already_there_is_left(world: SimpleNamespace) -> None:
+    path = plist(world)
+    path.parent.mkdir(parents=True)
+    stale = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    stale.write_bytes(b"not this run's")  # constructed
+    with pytest.raises(loginitem.LoginItemError):
+        loginitem.turn_on()
+    assert stale.read_bytes() == b"not this run's"
+    assert not path.exists()

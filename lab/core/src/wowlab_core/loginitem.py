@@ -79,6 +79,20 @@ def program() -> Path:
     return path
 
 
+def _replace_with(path: Path, data: bytes) -> None:
+    """Put `data` at `path` by a new temporary file beside it and a rename, so
+    a link there is replaced and never written through. A temporary file that
+    was already there is not this run's: the write fails and it stays."""
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    handle = temporary.open("xb")
+    try:
+        with handle:
+            handle.write(data)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def turn_on() -> list[str]:
     """Write the entry, replacing wowlab's own earlier one. Returns the
     command it runs."""
@@ -108,15 +122,9 @@ def turn_on() -> list[str]:
     }
     path = plist_path()
     refuse_install(path, "the login item")
-    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            with temporary.open("xb") as handle:
-                handle.write(plistlib.dumps(entry))
-            temporary.replace(path)
-        finally:
-            temporary.unlink(missing_ok=True)
+        _replace_with(path, plistlib.dumps(entry))
     except OSError as exc:
         raise LoginItemError(f"{path} could not be written ({exc})") from exc
     return command
@@ -182,7 +190,8 @@ def note_stop(reason: str) -> None:
     try:
         refuse_install(path, "the companion's note")
         make_private_dirs(path.parent)
-        path.write_text(f"{when}: {reason[:_STOP_LIMIT]}\n", encoding="utf-8")
+        line = f"{when}: {reason[:_STOP_LIMIT]}\n"
+        _replace_with(path, line.encode("utf-8", errors="replace"))
     except (OSError, WowlabError):
         pass
 
