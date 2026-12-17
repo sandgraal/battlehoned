@@ -1301,3 +1301,32 @@ The owner's words settle that no confirmation is asked. That no opt-in is asked 
 **Supersedes:** ADR-0050's amendment of 2026-12-14 on decision 9, in the parts that require a confirmation on the player's machine. **Amends** ADR-0043 decision 3 for site plans only: a button pressed on the site counts as the player's click and confirmation for an addon check, install or update, so the companion may fetch it. Nothing else in ADR-0043 changes: no fetch at start or on a timer, and no auto-update.
 
 **Consequences:** One click is enough while the companion runs. The confirmation was the one check that did not depend on the site: without it, someone who can act as the player on the site (a stolen session, a fault or compromise of the site) can have the player's computer do anything a plan can do: change macros, key bindings and addon settings; install or update addon code the game runs, choosing the release of an installed addon's repository or the lab-addon; restore a snapshot or undo, which can revert or remove later files; and change or clear data-folder records that have no undo. The owner accepted removing the confirmation. Site sign-in and plan queueing are now a write path and get security review. Start-at-login (ADR-0053) matters more, since plans wait, and expire, while no companion runs.
+
+---
+
+## ADR-0055 — `wowlab ui` and the local art tools are removed; the site and the command line are the product
+
+**Status:** Proposed (2026-12-17). The owner's instruction in session was "wipe it too" for `wowlab ui`, and "yes remove [the] art stack"; the owner flips this to Accepted.
+
+**Context:** ADR-0050 (amendments of 2026-12-14) froze `wowlab ui` at the M25 release and moved what it did to the public site (M27, M28). The owner has since decided that nobody else has used wowlab, nobody upgrades from anything, and everything is new: the first public release (v0.7.0) should carry no older way of doing things. The local web app and its supporting parts now serve nobody the site and the command line do not:
+
+- `wowlab ui` is a local server with about 2,900 lines of Python, a 16,000-line page script, vendored three.js, eight font files, favicons, and about 100 test files with a browser test tool (ADR-0027, 0029, 0034, 0035, 0042, 0045, 0046).
+- The art tools (`wowlab art`, SteamGridDB and its key, the picture cache, ADR-0041) exist to put pictures in that app. The site has its own art and its own place for the player's own pictures.
+- The parity audit of 2026-12-17 found the site or the command line cover what the app did, except what is listed under Consequences.
+
+**Decision:**
+
+1. **`wowlab ui` is removed:** the `ui` package and its templates, vendored library, fonts and icons, the `wowlab ui` command, its tests and generated files, and its browser test tool and CI steps.
+2. **The art stack is removed:** the `wowlab art` commands, the SteamGridDB reader and its key handling, the picture store and cache, and the data files that fed them. The site's art and the player's own pictures on the site stay.
+3. **Nothing the site and the companion use is removed.** The command-line-only reasons that the site's command list shows move to a module the command line owns before the package is deleted. The modules the command line and the companion share stay.
+4. **Applied database migrations are never edited.** The files that read the owner's own saved data (crew book, lab-addon save files, snapshots and the write gate's journal) stay; they are not "the old system".
+5. **Wording follows:** help text, documentation and the README stop naming `wowlab ui`, earlier versions, and the withdrawn Mac and Windows apps. The release notes start from the first release.
+
+**Supersedes:** ADR-0029 (the `wowlab ui` local server), ADR-0034 (vendored three.js), ADR-0035 (fonts in the package), ADR-0041 (art in `wowlab ui`), ADR-0042 (the browser test tool for the local app), ADR-0045 (site icons for the local app), and ADR-0046 (handing an uploaded image to `wowlab art add`). **Amends:** ADR-0027 (it stays for `looks page` only), ADR-0030 (the vendored-library, font and icon lines and the browser test tool line are dropped), and ADR-0050 (the "frozen at M25" text becomes "removed"). ADR-0043 and ADR-0044 are unaffected.
+
+**Consequences:**
+
+- One product surface to build, review and secure; about 70,000 lines and a browser test job go. The security reviewer no longer has a local server to guard.
+- Lost, and not replaced for now: the SteamGridDB art picker and the icons extracted from the game (publishing game art is forbidden anyway, AGENTS.md); working with no account and no companion (the site needs a sync); "run it now" with live output (the site gives a command to copy); spell lookup until M27-32 lands; the player's own Blizzard API client fetch and crew portraits; the commands that download names, spell timings and talent tables become command-line only; the twink panel and the 3D paperdoll are partial on the site.
+- The order is: this record, a refactor that moves what must stay, the deletion, then the wording sweep and the constitution and harness lines (`AGENTS.md`, `CLAUDE.md`, `.claude/rules`, `.claude/agents`, which a subagent cannot edit).
+- The deletion does not merge until this record is Accepted.
