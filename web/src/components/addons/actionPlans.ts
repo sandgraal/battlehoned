@@ -13,6 +13,7 @@
  * has no plan.
  */
 
+import { WOWLAB } from "@/lib/command";
 import type { Plan } from "@/lib/plans";
 import { PROFILE_NAME, profilePlan } from "@/lib/plans";
 import { copySafe } from "@/lib/safetext";
@@ -246,7 +247,7 @@ export function splitCommand(command: string): string[] | null {
   return words;
 }
 
-const PREFIX = ["uv", "run", "wowlab"];
+const PREFIX = [...WOWLAB];
 
 /** An action's command, as it is written: the words after `wowlab`, or null when it is not one the page made. */
 function wordsAfterPrefix(command: string): string[] | null {

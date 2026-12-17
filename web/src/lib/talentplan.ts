@@ -10,6 +10,7 @@
  * string is made or read here.
  */
 
+import { WOWLAB } from "./command";
 import type { TalentsSavePlan } from "@/generated/plans";
 
 import { visible } from "./safetext";
@@ -258,9 +259,7 @@ export function savePlanBody(tree: Tree, name: string, picks: Picks, replace: bo
 /** `wowlab talents save` for the same plan, as words. */
 export function saveWords(body: TalentsSavePlan): string[] {
   return [
-    "uv",
-    "run",
-    "wowlab",
+    ...WOWLAB,
     "talents",
     "save",
     `--tree=${body.tree}`,

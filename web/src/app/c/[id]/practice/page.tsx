@@ -1,3 +1,4 @@
+import { WOWLAB } from "@/lib/command";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -71,7 +72,7 @@ export default async function PracticePage({ params }: Props) {
           {segments ? (
             <Segments view={segments} />
           ) : (
-            <EmptyReport words={["wowlab", "log", "practice"]} label="Segments" unreadable={loaded?.unreadable} />
+            <EmptyReport words={[...WOWLAB, "log", "practice"]} label="Segments" unreadable={loaded?.unreadable} />
           )}
         </Panel>
 

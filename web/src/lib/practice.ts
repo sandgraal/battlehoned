@@ -11,6 +11,7 @@
  * (`num`, `str`, `arr`, `rec`) are the character page's.
  */
 
+import { WOWLAB } from "./command";
 import { profileOfLabel } from "./plans";
 import { arr, num, rec, str } from "./character";
 import { formatDate, formatNumber } from "./format";
@@ -537,7 +538,7 @@ export const shellWord = posixWord;
  * the snapshot's id.
  */
 export function snapCommand(verb: "restore" | "show", id: string): string {
-  return quoteCommand("posix", ["wowlab", "snap", verb, "--", id]);
+  return quoteCommand("posix", [...WOWLAB, "snap", verb, "--", id]);
 }
 
 /**
@@ -549,7 +550,7 @@ export function snapForms(verb: "restore" | "show", id: string): ShellForms {
   const posix = snapCommand(verb, id);
   return {
     posix: { text: posix, shown: visible(posix) },
-    powershell: commandForms(["wowlab", "snap", verb, "--", id]).powershell,
+    powershell: commandForms([...WOWLAB, "snap", verb, "--", id]).powershell,
   };
 }
 

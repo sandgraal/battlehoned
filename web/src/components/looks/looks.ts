@@ -4,6 +4,7 @@
  * look is ids only here; the site reads no game table and renders nothing.
  */
 
+import { WOWLAB } from "@/lib/command";
 import type { LooksSavePlan } from "@/generated/plans";
 import { CLASSES, raceByToken } from "@/lib/gamenames";
 import { visible } from "@/lib/safetext";
@@ -186,9 +187,7 @@ export function draftLook(draft: Draft): SavedLookView | null {
 /** `wowlab looks save` for the same look, as words. */
 export function saveWords(body: LooksSavePlan): string[] {
   return [
-    "uv",
-    "run",
-    "wowlab",
+    ...WOWLAB,
     "looks",
     "save",
     `--race=${body.race_id}`,

@@ -1,5 +1,6 @@
 "use client";
 
+import { WOWLAB } from "@/lib/command";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { LocalCommand } from "@/components/ui/LocalCommand";
@@ -265,7 +266,7 @@ export function TwinkNotes({ view }: { view: TwinkView }) {
 function BracketChoice({ view, character }: { view: TwinkView; character: string | null }) {
   const [picked, setPicked] = useState(view.bracket);
   if (view.brackets.length === 0) return null;
-  const words = ["uv", "run", "wowlab", "char", "twink", "--bracket", String(picked)];
+  const words = [...WOWLAB, "char", "twink", "--bracket", String(picked)];
   return (
     <fieldset className="twink-choices" data-testid="bracket-choice">
       <legend>Bracket</legend>

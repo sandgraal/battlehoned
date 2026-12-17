@@ -1,5 +1,6 @@
 "use client";
 
+import { WOWLAB } from "@/lib/command";
 import { useMemo, useState } from "react";
 
 import { PlanAction } from "@/components/ui/PlanAction";
@@ -17,7 +18,6 @@ import {
   type Listing,
 } from "./backupPlans";
 
-const WOWLAB = ["uv", "run", "wowlab"];
 
 export interface SnapshotChoice {
   id: string;

@@ -10,6 +10,7 @@
  * computer.
  */
 
+import { WOWLAB } from "./command";
 import { parse, TomlError } from "smol-toml";
 
 import { planCharacter, proposalPlan, type Plan } from "./plans";
@@ -211,7 +212,7 @@ export function applyWords(changes: Change[], fileName: string, spec: string | n
   // A file name is never read as an option.
   const file = fileName.startsWith("-") ? `./${fileName}` : fileName;
   return [
-    "wowlab",
+    ...WOWLAB,
     ...(keys ? ["binds", "coach"] : ["macros", "fix"]),
     "--apply",
     file,

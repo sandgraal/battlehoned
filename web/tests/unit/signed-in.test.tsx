@@ -169,6 +169,7 @@ const Addons = await import("@/app/addons/page");
 const Backups = await import("@/app/backups/page");
 const Economy = await import("@/app/economy/page");
 const Me = await import("@/app/me/page");
+const Characters = await import("@/app/characters/page");
 const Recent = await import("@/app/api/me/recent/route");
 const { getAddons } = await import("@/lib/addons-data");
 const { getKeySources } = await import("@/lib/characters");
@@ -272,6 +273,16 @@ describe("the pages about the player", () => {
     expect(hers).not.toContain(missing);
     cookie = BOB.token;
     expect(await html(await anyPage(page))).toContain(missing);
+  });
+
+  it("/characters: only a signed-in player gets the lab-addon Apply button", async () => {
+    const signedOut = await html(await Characters.default());
+    expect(signedOut).not.toContain('data-testid="apply-on-pc"');
+    cookie = ALICE.token;
+    const mine = await html(await Characters.default());
+    expect(mine).toContain('data-testid="roster-advanced"');
+    expect(mine).toContain('data-testid="apply-on-pc"');
+    expect(mine).toContain("Install the lab-addon");
   });
 
   it("/me: signed out reads no match", async () => {

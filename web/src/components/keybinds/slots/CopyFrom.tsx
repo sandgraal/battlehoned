@@ -8,6 +8,7 @@
  * A server component: the picker is one disclosure per character.
  */
 
+import { WOWLAB } from "@/lib/command";
 import { cookies } from "next/headers";
 
 import { AddToChanges } from "@/components/keybinds/Workbench";
@@ -80,7 +81,7 @@ export function CopyFromView({ mine, sources }: { mine: LoadedReports<Kinds>; so
   return (
     <Panel id="copy-from" title="Copy from another character" synced={binds.synced_at} className="kb-changes">
       {!binds.report ? (
-        <EmptyReport words={["wowlab", "char", "binds"]} label="This character's keys" unreadable={binds.unreadable} />
+        <EmptyReport words={[...WOWLAB, "char", "binds"]} label="This character's keys" unreadable={binds.unreadable} />
       ) : sources.length === 0 ? (
         <p data-testid="copy-from-none">None of your other characters has synced its keys yet.</p>
       ) : (
@@ -119,7 +120,7 @@ function Source({ mine, source }: { mine: LoadedReports<Kinds>; source: CopySour
   const theirs = source.reports["char binds"];
   if (!binds) return null;
   if (!theirs.report) {
-    return <EmptyReport words={["wowlab", "char", "binds"]} label="Their keys" unreadable={theirs.unreadable} />;
+    return <EmptyReport words={[...WOWLAB, "char", "binds"]} label="Their keys" unreadable={theirs.unreadable} />;
   }
   const diff = diffBinds(binds, theirs.report);
   const macros = diffMacros(mine["char macros"].report, source.reports["char macros"].report);

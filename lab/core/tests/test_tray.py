@@ -371,7 +371,8 @@ def test_without_the_extra_it_says_how_to_install_it_constructed(
     monkeypatch.setitem(sys.modules, "pystray", None)
     result = run_companion("--tray")
     assert result.exit_code == 1
-    assert 'uv tool install "wowlab[tray]"' in " ".join(result.output.split())
+    said = " ".join(result.output.split())
+    assert "uv run --package wowlab --extra tray wowlab companion --tray" in said
     assert site.requests == []
 
 
@@ -395,6 +396,8 @@ def test_the_tray_sends_what_the_loop_sends_and_nothing_while_paused_constructed
 ) -> None:
     login()
     opt_in("--on", "matches")
+    web = "https://web.example.org"
+    sync.save_site(None, None, web)
     sync.save_state(sync.read_state().model_copy(update={"shown": True, "paused": True}))
     matches.append(constructed_match("final"))
     opened: list[str] = []
@@ -414,7 +417,26 @@ def test_the_tray_sends_what_the_loop_sends_and_nothing_while_paused_constructed
     result = run_companion("--tray")
     assert result.exit_code == 0, result.output
     finished()
-    assert len(opened) == 1 and opened[0].startswith("https://")
+    assert opened == [web]
+
+
+def test_without_a_web_address_the_icon_has_no_open_the_site_constructed(
+    fake: Mach, site: Site
+) -> None:
+    login()
+    sync.save_state(sync.read_state().model_copy(update={"shown": True, "paused": True}))
+    drawn: list[str] = []
+
+    def script(icon: Icon) -> None:
+        drawn.extend(icon.drawn)
+        icon.click("Quit")
+
+    Icon.script = script
+    result = run_companion("--tray")
+    assert result.exit_code == 0, result.output
+    finished()
+    assert drawn == ["Resume", "Sync now", "Quit"]
+    assert "has no Open the site" in " ".join(result.output.split())
 
 
 def test_the_tray_opens_no_socket_constructed(fake: Mach, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -1,5 +1,6 @@
 "use client";
 
+import { WOWLAB } from "@/lib/command";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -218,7 +219,7 @@ function Recap({ recap }: { recap: RecapView }) {
   return (
     <Panel title="Latest match in your combat log" synced={recap.kind === "ok" ? recap.synced_at : null}>
       {recap.kind !== "ok" ? (
-        <EmptyReport words={["wowlab", "live", "recap"]} label="Latest match" scope="reports" unreadable={recap.kind === "unreadable"} />
+        <EmptyReport words={[...WOWLAB, "live", "recap"]} label="Latest match" scope="reports" unreadable={recap.kind === "unreadable"} />
       ) : recap.match ? (
         <LogMatch match={recap.match} />
       ) : (

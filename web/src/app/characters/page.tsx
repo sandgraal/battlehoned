@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
+import { PlanSetupProvider } from "@/components/PlanSetup";
 import { Roster } from "@/components/roster/Roster";
 import { PageBanner } from "@/components/Scenery";
+import { planSetup } from "@/lib/player";
 import { getRoster } from "@/lib/roster";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +15,9 @@ export default async function MyCharactersPage() {
   return (
     <>
       <PageBanner name="throne-room" />
-      <Roster result={result} />
+      <PlanSetupProvider setup={await planSetup()}>
+        <Roster result={result} />
+      </PlanSetupProvider>
     </>
   );
 }
