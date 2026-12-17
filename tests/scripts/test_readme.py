@@ -86,7 +86,6 @@ TRY_PYPI = "uvx --python 3.12 wowlab ui"
 # The ticket's `uvx wowlab doctor`, shown alongside (conductor, 2026-11-14).
 CHECK_PYPI = "(or `uvx --python 3.12 wowlab doctor` for a quick check in the terminal)"
 INSTALL_PYPI = "uv tool install --python 3.12 wowlab"
-UPGRADE_NOTE = "Installed v0.1.0 (`wowlab-core`)? Run `uv tool uninstall wowlab-core` first."
 
 
 def test_one_wheel_install_line_and_it_is_the_v060_line() -> None:
@@ -112,7 +111,7 @@ def test_the_pypi_lines_come_first_with_the_upgrade_note() -> None:
     assert screen.index(TRY_PYPI) < screen.index(INSTALL_PYPI) < screen.index(INSTALL_V060)
     assert CHECK_PYPI in screen
     assert screen.index(CHECK_PYPI) < screen.index(INSTALL_PYPI)
-    assert UPGRADE_NOTE in screen
+    assert "uv tool uninstall" not in readme, "no upgrade notes: nobody has an older install"
     # The distribution is `wowlab` since M16-32: no `--from wowlab-core` workaround is left.
     assert "--from wowlab-core" not in readme
 
@@ -137,11 +136,12 @@ def test_the_first_screen_names_the_three_first_commands_and_the_wiki() -> None:
 def test_the_first_screen_states_the_trust_model() -> None:
     screen = _first_screen()
     for phrase in (
-        "Read-only by default",
+        "**Reads never write.**",
         "asks first",
-        "snapshot before it writes",
+        "takes a backup before it writes",
         "`wowlab undo` reverses",
-        "Nothing is uploaded",
+        "**Nothing is uploaded unless you opt in.**",
+        "Only `wowlab sync` uploads, and only what you opted into",
         "wago.tools",
     ):
         assert phrase in screen, phrase
@@ -178,7 +178,11 @@ def test_the_trust_model_sentences_name_the_clicked_link() -> None:
     (link,) = [row for row in disclosure.ROWS if "dressing room" in row]
     assert "opens in your own browser, and only when you click it" in link
     assert LINK_PAYLOAD in link and LINK_PAYLOAD in LINK_CLAUSE
-    row = next(line for line in _readme().splitlines() if "**Stays on your machine.**" in line)
+    row = next(
+        line
+        for line in _readme().splitlines()
+        if "**Nothing is uploaded unless you opt in.**" in line
+    )
     assert '"What leaves your machine"' in row, "the promise row points at the block"
     assert "wago.tools" not in row, "and does not say it a second time"
     security = " ".join(SECURITY.read_text(encoding="utf-8").split())
@@ -267,19 +271,13 @@ def test_the_platform_claims_match_ci() -> None:
     assert set(_windows_triggers()) == {"workflow_dispatch"}
     assert (
         "| Windows | **Paused.** The Windows test suite is paused for now: "
-        "CI no longer runs the suite on Windows on its own, and there is no Windows app."
+        "CI no longer runs the suite on Windows on its own."
     ) in screen
-    # M22-31: no Mac app or Windows app is offered; install is PyPI.
-    assert (
-        "There is no Mac app and no Windows app any more: install wowlab from PyPI, "
-        "with the lines below. Windows is not supported for now."
-    ) in screen
-    assert (
-        "(`uv tool upgrade wowlab` updates it later; with [pipx](https://pipx.pypa.io/) "
-        "instead of uv, `pipx install --python python3.12 wowlab`):"
-    ) in screen
-    for gone in ("macos-arm64", "windows-x64", "the-mac-app"):
+    for gone in ("macos-arm64", "windows-x64", "the-mac-app", "Mac app", "Windows app"):
         assert gone not in _readme()
+    assert (
+        "uv tool upgrade wowlab" in screen and "pipx install --python python3.12 wowlab" in screen
+    )
     assert "CI runs the test suite on Windows" not in _readme()
 
 
@@ -308,6 +306,7 @@ def test_the_ui_statements_the_owner_rulings_require() -> None:
     assert "What the browser explorer runs, exactly" not in _readme()
     # ADR-0029, owner ruling of 2026-10-16: the token URL on shared Linux.
     assert "On a shared Linux machine" in screen
+    assert "Not in a release yet" not in _readme(), "the release ships the companion"
     assert (
         "in their process listing for a while "
         "(a newly started browser can keep it in its command line)" in screen
@@ -329,25 +328,37 @@ def test_the_first_screen_says_what_it_was_tested_on() -> None:
 # one place, a UI that can be put back), and the roadmap lives on the wiki.
 ROADMAP = WIKI + "/Roadmap"
 LEADS = (
-    "**All your characters in one place.**",
-    "**A UI you can put back.**",
-    "`wowlab char history`",
-    "`wowlab addons check`",
-    "`wowlab binds coach`",
+    "A toolkit for your game folder.",
+    "A companion.",
+    "The site.",
+)
+LEAD_COMMANDS = ("wowlab char history", "wowlab addons check", "wowlab binds coach")
+AFFILIATION = (
+    "It is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft "
+    "and Blizzard Entertainment are trademarks or registered trademarks of Blizzard "
+    "Entertainment, Inc.; all other names and marks belong to their owners."
 )
 
 
-def test_the_first_screen_leads_with_the_player_features() -> None:
+def test_the_first_screen_leads_with_what_a_player_gets() -> None:
     screen = _first_screen()
-    install = screen.index(INSTALL_V060)
+    install = screen.index("## Install")
     for phrase in LEADS:
         assert phrase in screen, phrase
-        assert screen.index(phrase) < install, f"{phrase} comes before the install line"
-    # M18-04: the home is Characters now (the Account tab before M18-03).
-    assert "opens on Characters" in screen
-    assert "`wowlab addon install lab`, then log out or `/reload` once" in screen
+        assert screen.index(phrase) < install, f"{phrase} comes before the install lines"
+    for command in LEAD_COMMANDS:
+        assert re.search(rf"^{re.escape(command)}(\s|$)", _readme(), re.MULTILINE), command
+    assert "opens on **Characters**" in screen
+    assert (
+        "`wowlab addon install lab` with the game closed, then log out or `/reload` once" in screen
+    )
     # What a snapshot cannot hold is said where the promise is made.
     assert "Action bars and talents are kept on Blizzard's servers" in screen
+    # The companion and the site: setup, the tray extra and the opt-in start at login.
+    for command in ("wowlab sync setup", "wowlab companion", "wowlab companion login on"):
+        assert re.search(rf"^{re.escape(command)}(\s|$)", _readme(), re.MULTILINE), command
+    assert "wowlab[tray]" in _readme()
+    assert AFFILIATION in " ".join(_readme().split())
 
 
 def test_the_roadmap_lives_on_the_wiki() -> None:
