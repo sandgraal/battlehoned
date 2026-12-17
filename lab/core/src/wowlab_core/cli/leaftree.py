@@ -1,8 +1,8 @@
 """The command line's own reasons, and the reading of its Click tree.
 
 A leaf of the command tree is read once, here, into what the command
-reference (`scripts/gen_command_reference.py`) lists as command-line only and
-what the parity table (`scripts/gen_ui_parity.py`) checks. The reasons a leaf
+reference (`scripts/gen_command_reference.py`) lists as command-line only.
+The reasons a leaf
 is refused whole (`_EXCLUDED_LEAVES`), the parameters and flags that stay on
 the command line, and the plan-run shape of a `--yes` leaf are the command
 line's to say, so they live under `wowlab_core.cli`, not in a page server.
@@ -19,13 +19,11 @@ from typing import Any
 # A `--yes` leaf whose plan run has none of §16.1's three shapes is refused
 # until it declares what a plan of it is (none does on 2026-10-19).
 _EXCLUDED_YES = "--yes with no plan run the UI can confirm"
-_EXCLUDED_UI = "the UI itself"
 # Leaves refused whole for a reason of their own, by leaf path. `snap export`
 # (M16-04) always writes the file it is named, so the reason of the owner's
 # 2026-10-15 ruling on `looks page --out` refuses all of it: its FILE is
 # required, so refusing only that parameter would leave a leaf no run reaches.
 _EXCLUDED_LEAVES: dict[tuple[str, ...], str] = {
-    ("ui",): _EXCLUDED_UI,
     # M26-16 (ADR-0050 amendment of 2026-12-14, ADR-0054): a plan queued on
     # the site is applied on this computer by the companion or `sync apply`,
     # never from a page.
@@ -54,22 +52,10 @@ _EXCLUDED_LEAVES: dict[tuple[str, ...], str] = {
     # M22-11 (conductor's decision in review): `blizzard logout` removes the
     # kept API client at once, with no plan and no confirm step.
     ("blizzard", "logout"): "removing the API client is offered on the command line only",
-    # M23-06: `art key set` asks for the SteamGridDB key, hidden, in a
-    # terminal, as `blizzard login` asks for the secret; `art key remove`
-    # forgets it at once, as `blizzard logout` does.
-    ("art", "key", "set"): "the SteamGridDB key is typed in a terminal, not into a page",
-    ("art", "key", "remove"): "removing the SteamGridDB key is offered on the command line only",
-    # M25-24 (ADR-0043 (1)): an addon site's key is typed in a terminal, as
-    # the SteamGridDB key is; removing it is the command line's too.
+    # M25-24 (ADR-0043 (1)): an addon site's key is typed in a terminal;
+    # removing it is the command line's too.
     ("addons", "key", "set"): "an addon site's key is typed in a terminal, not into a page",
     ("addons", "key", "remove"): "removing an addon site's key is offered on the command line only",
-    # M25-04 (ADR-0046 (2)): the page sends a picture's bytes to its own
-    # route, `POST /api/art/add`, which runs `art add -`; a form never names
-    # a file on this machine for the server to read.
-    (
-        "art",
-        "add",
-    ): "the page sends the picture itself, from Choose art: Use my image, never a file's path",
     # M25-40 (ADR-0049): what `wowlab mcp` may hand the player's Claude Code
     # is set only in a terminal, never from a page. `wowlab mcp` itself is
     # the group's callback, not a leaf, so no run reaches it.

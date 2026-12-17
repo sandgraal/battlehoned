@@ -21,7 +21,8 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from wowlab_core import cli, crewbook, ui
+from wowlab_core import cli, crewbook
+from wowlab_core.cli import leaftree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -433,8 +434,8 @@ def test_help_names_no_project_vocabulary(leaf: str) -> None:
     )
 
 
-def test_the_crew_commands_are_read_commands_in_the_ui() -> None:
-    leaves = ui._read_tree(typer.main.get_command(cli.app))
+def test_the_crew_commands_are_read_commands_in_the_tree() -> None:
+    leaves = leaftree._read_tree(typer.main.get_command(cli.app))
     for path in (("crew", "list"), ("crew", "show")):
         leaf = leaves[path]
         assert leaf.excluded is None and leaf.confirm is None, path

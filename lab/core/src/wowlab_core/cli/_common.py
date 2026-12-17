@@ -541,18 +541,6 @@ app.add_typer(
     name="blizzard",
     short_help="Public character profiles from Blizzard's API (own API client).",
 )
-art_app = typer.Typer(
-    help="The pictures wowlab ui shows for a character: background, hero banner, logo, crest, "
-    "class and spec icons, from your pins, your game folder and SteamGridDB, kept in wowlab's "
-    "own art folder. With none, each slot shows a gradient in the colours of the character's "
-    "side.",
-    no_args_is_help=True,
-)
-app.add_typer(
-    art_app,
-    name="art",
-    short_help="The pictures wowlab ui shows for a character.",
-)
 share_app = typer.Typer(
     help="Addon share strings (an ElvUI profile, a GSE sequence, a GRIP-EMS CVar profile, "
     "an EllesmereUI profile and others): say what a pasted string is, show what it holds, "
@@ -681,13 +669,11 @@ _PART_NAMES = (
     "_cmd_live",
     "_cmd_spy",
     "_cmd_blizzard",
-    "_cmd_art",
     "_cmd_share",
     "_cmd_talents",
     "_cmd_market",
     "_cmd_mcp",
     "_cmd_state",
-    "_cmd_ui",
     "_cmd_recap",
     "_cmd_sync",
     "_cmd_companion",
@@ -700,7 +686,6 @@ _COMMAND_MODULES: dict[str, tuple[str, ...]] = {
     "tree": ("_cmd_filemap",),
     "explain": ("_cmd_filemap",),
     "undo": ("_cmd_restore",),
-    "ui": ("_cmd_ui",),
     "install": ("_cmd_install",),
     "filemap": ("_cmd_filemap",),
     "sv": ("_cmd_sv",),
@@ -738,7 +723,6 @@ _COMMAND_MODULES: dict[str, tuple[str, ...]] = {
     "recap": ("_cmd_recap",),
     "spy": ("_cmd_spy",),
     "blizzard": ("_cmd_blizzard",),
-    "art": ("_cmd_art",),
     "share": ("_cmd_share",),
     "talents": ("_cmd_talents",),
     "market": ("_cmd_market",),

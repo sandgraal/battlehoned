@@ -5,7 +5,7 @@
 per item of every line, and each row repeats the whole line's `text`
 (up to 255 bytes) and its writer; the command has no limit of its own. The
 Crew tab's "Show the Trade-channel prices" runs it through `wowlab ui`,
-which stops a run that prints more than `ui.DEFAULT_OUTPUT_CAP_BYTES`
+which stops a run that prints more than `DEFAULT_OUTPUT_CAP_BYTES`
 (16 MiB). So the button fails for a database a tenth of the way to its
 limit. The positive control is a small database, which prints a report
 the model reads back, under the cap.
@@ -29,7 +29,11 @@ sys.path.insert(0, str(TESTS))
 from _crew_build import KEY_A, KEY_B, book, player  # noqa: E402
 from test_crewdb import make  # noqa: E402, F401 - the fixture
 
-from wowlab_core import crewchat, crewdb, ui  # noqa: E402
+from wowlab_core import crewchat, crewdb  # noqa: E402
+
+# The 16 MiB a run's output was held to by the local server that ADR-0055
+# removed; kept here as the bound this probe measures the command against.
+DEFAULT_OUTPUT_CAP_BYTES = 16 * 1024 * 1024
 
 _ITEMS = [(1000 + i, f"Invented Thing {i}") for i in range(crewchat.TRADE_MAX_ITEMS)]
 
@@ -72,7 +76,7 @@ def test_a_small_database_prints_under_the_cap_constructed(make: Any) -> None:
     assert result.exit_code == 0, result.output
     report = json.loads(result.stdout)
     assert report["lines_kept"] == 50 and len(report["rows"]) == 50 * len(_ITEMS)
-    assert len(result.stdout.encode()) < ui.DEFAULT_OUTPUT_CAP_BYTES
+    assert len(result.stdout.encode()) < DEFAULT_OUTPUT_CAP_BYTES
 
 
 def test_a_tenth_of_the_trade_limit_fits_the_ui_cap_constructed(make: Any) -> None:
@@ -82,7 +86,7 @@ def test_a_tenth_of_the_trade_limit_fits_the_ui_cap_constructed(make: Any) -> No
     result = env.run("crew", "prices", "--json")
     assert result.exit_code == 0, result.output
     size = len(result.stdout.encode())
-    assert size < ui.DEFAULT_OUTPUT_CAP_BYTES, (
+    assert size < DEFAULT_OUTPUT_CAP_BYTES, (
         f"{lines:,} Trade lines print {size:,} bytes, over the UI's "
-        f"{ui.DEFAULT_OUTPUT_CAP_BYTES:,}-byte cap"
+        f"{DEFAULT_OUTPUT_CAP_BYTES:,}-byte cap"
     )

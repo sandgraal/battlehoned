@@ -1,8 +1,8 @@
 """`doctor`'s game-data client names the other network clients (M24-04).
 
-`_cmd_doctor._open_gamedata`'s docstring still called `bnet` the only other
-network client after `artsgdb` (SteamGridDB, M23) joined it. Reads the
-package's source only.
+`_cmd_doctor._open_gamedata`'s docstring once called `bnet` the only other
+network client after another joined it; it must name every one the package
+has. Reads the package's source only.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ def _network_modules() -> set[str]:
 
 def test_the_doctor_docstring_names_every_other_network_client() -> None:
     clients = _network_modules()
-    assert {"gamedata", "bnet", "artsgdb"} <= clients, clients
+    assert {"gamedata", "bnet"} <= clients, clients
     doc = _cmd_doctor._open_gamedata.__doc__ or ""
     assert "only other network client" not in doc
     for name in clients - {"gamedata"}:

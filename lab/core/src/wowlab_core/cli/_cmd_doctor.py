@@ -21,8 +21,6 @@ import wowlab_core
 from wowlab_core import (
     addonfetch,
     addoninstall,
-    artsgdb,
-    artstore,
     combatlog,
     doctorredact,
     firstrun,
@@ -389,56 +387,22 @@ class RunningWowlab(_Out):
     other_checkout_version: str | None
 
 
-# Whether a SteamGridDB key is kept, as artsgdb's own reader finds it (M23-13,
-# ADR-0041): `none`, no key file; `set`, a key wowlab uses; `readable_by_others`,
-# a key file other users of this computer can read, which wowlab refuses;
-# `unusable`, a key file wowlab cannot read or use. The key is never read into
-# the report.
-ArtKeyState = Literal["none", "set", "readable_by_others", "unusable"]
-
-
-class ArtReport(_Out):
-    """The art `wowlab ui` shows (M23-13): whether a SteamGridDB key is kept,
-    never the key itself, and what wowlab's art folder holds."""
-
-    key_set: bool
-    key_state: ArtKeyState
-    # Whether the key file is readable by the player only: True only for a
-    # key the reader accepted, False for one it refused as readable by
-    # others; None whenever its mode was not established: no key, a file
-    # wowlab cannot use (not a plain file, unreadable, damaged), and on
-    # Windows, where wowlab does not check the file's modes.
-    key_safe: bool | None
-    # The folder the key is kept in, which holds nothing else (M24-05),
-    # whether or not a key is kept there.
-    key_folder: str
-    # What this run did with a key file where wowlab kept it before M24-05
-    # (M25-29): `moved`, it moved the key into `key_folder`;
-    # `old_copy_removed`, it removed an old copy because `key_folder`
-    # already held a key, the one kept. None when it did nothing, as on
-    # every run after the first.
-    key_move: artsgdb.KeyMove | None = None
-    # The folder the key was moved, or the old copy removed, from; None
-    # with `key_move`.
-    key_old_folder: str | None = None
-    store_path: str
-    store_exists: bool
-    # None when the store could not be read (`store_error` says why).
-    store_images: int | None
-    store_bytes: int | None
-    store_error: str | None
+# Whether a key is kept, as its own reader finds it: `none`, no key file;
+# `set`, a key wowlab uses; `readable_by_others`, a key file other users of
+# this computer can read, which wowlab refuses; `unusable`, a key file wowlab
+# cannot read or use. The key is never read into the report.
+KeyState = Literal["none", "set", "readable_by_others", "unusable"]
 
 
 class AddonKeyReport(_Out):
     """One addon site's key (M25-24, ADR-0043): whether one is kept, never
-    the key itself, and the folder it is kept in. `key_state` reads as
-    `ArtReport.key_state` does."""
+    the key itself, and the folder it is kept in (`KeyState`)."""
 
     source: str  # the site's id: "github"
     name: str  # the site's name: "GitHub"
     key: Literal["optional", "required"]  # whether the site needs a key at all
     key_set: bool
-    key_state: ArtKeyState
+    key_state: KeyState
     key_folder: str
 
 
@@ -455,8 +419,6 @@ class DoctorReport(_Out):
     other_dirs: list[str]
     client: ClientReport | None
     store: StoreReport
-    # The SteamGridDB key (set or not, never its value) and the art store (M23-13).
-    art: ArtReport
     # Each addon site's key, set or not, never its value (M25-24, ADR-0043).
     addon_keys: list[AddonKeyReport] = Field(default_factory=list)
     problems: list[str]
@@ -489,8 +451,7 @@ _SYNC_CVARS = ("synchronizeBindings", "synchronizeMacros", "synchronizeConfig")
 @contextmanager
 def _open_gamedata() -> Iterator[gamedata.GameData]:
     """The game-data client (ADR-0022; the other network clients are `bnet`,
-    Blizzard's profile API, ADR-0040 (2), `artsgdb`, SteamGridDB's art,
-    ADR-0041 (2), and `addonfetch` with its first reader `addongithub`, the
+    Blizzard's profile API, ADR-0040 (2), and `addonfetch` with its first reader `addongithub`, the
     addon sites, asked by `addonupdates`, and `addonarchive`, the addon
     archive download, ADR-0043, and `sync`, the companion site's RPC
     calls on the player's `wowlab sync`, ADR-0050). Tests replace this with
@@ -1103,123 +1064,10 @@ def _store_report() -> StoreReport:
     )
 
 
-# ─── doctor: art (M23-13) ────────────────────────────────────────────────────
-
-
-def _art_key_moved() -> artsgdb.KeyMove | None:
-    """Move a key still kept where wowlab kept it before M24-05, once, as
-    every key operation does, and say what this run did (M25-29). A move
-    that is refused is left to `_art_key_state`, whose reader tries it again
-    and reports the key unusable."""
-    try:
-        return artsgdb.move_old_key_action()
-    except (artsgdb.SgdbError, OSError):
-        return None
-
-
-def _art_key_state() -> ArtKeyState:
-    """What artsgdb's own key reader says of the kept key. The key it
-    returns is dropped at once; only whether there was one is kept."""
-    try:
-        kept = artsgdb.read_key()
-    except artsgdb.SgdbKeyExposedError:
-        return "readable_by_others"
-    except (artsgdb.SgdbError, OSError):
-        return "unusable"
-    found = kept is not None
-    del kept
-    return "set" if found else "none"
-
-
-def _art_key_safe(state: ArtKeyState) -> bool | None:
-    """`ArtReport.key_safe` for a key state."""
-    if state == "readable_by_others":
-        return False
-    if state == "set" and os.name == "posix":
-        return True
-    return None
-
-
-def _art_report() -> ArtReport:
-    moved = _art_key_moved()
-    state = _art_key_state()
-    store = artstore.ArtStore()
-    images: int | None = None
-    size: int | None = None
-    error: str | None = None
-    try:
-        index = store.index()
-    except (artstore.ArtStoreError, OSError) as exc:
-        error = str(exc)
-    else:
-        images = len(index.images)
-        size = sum(e.bytes for e in index.images)
-    return ArtReport(
-        key_set=state != "none",
-        key_state=state,
-        key_safe=_art_key_safe(state),
-        key_folder=str(artsgdb.config_dir()),
-        key_move=moved,
-        key_old_folder=None if moved is None else str(artsgdb.old_key_dir()),
-        store_path=str(store.root),
-        store_exists=store.root.is_dir() and not store.root.is_symlink(),
-        store_images=images,
-        store_bytes=size,
-        store_error=error,
-    )
-
-
-_ART_KEY_AGAIN = "wowlab art key set"
-
-
-def _art_problem(art: ArtReport) -> str | None:
-    """The one problem a key wowlab refuses makes, or None."""
-    if art.key_state == "readable_by_others":
-        return (
-            "other users of this computer can read the SteamGridDB key's file, so wowlab "
-            f"does not use it; run `{_ART_KEY_AGAIN}` again to keep it readable by you only"
-        )
-    if art.key_state == "unusable":
-        return f"the SteamGridDB key's file cannot be used; run `{_ART_KEY_AGAIN}` again"
-    return None
-
-
-def _art_key_line(art: ArtReport) -> str:
-    where = _home_words(art.key_folder)
-    if art.key_state == "none":
-        return f"Art: no SteamGridDB key is kept (`{_ART_KEY_AGAIN}` keeps one in {where})"
-    if art.key_state == "set":
-        mine = ", readable by you only" if art.key_safe else ""
-        return f"Art: a SteamGridDB key is kept in {where}{mine}"
-    if art.key_state == "readable_by_others":
-        return (
-            f"Art: a SteamGridDB key is kept in {where}, but other users of this computer "
-            "can read its file, so wowlab does not use it"
-        )
-    return f"Art: a SteamGridDB key file is kept in {where}, but wowlab cannot use it"
-
-
-def _art_moved_line(art: ArtReport) -> str | None:
-    """What this run did to a key file in the old folder (M25-29): a write
-    in wowlab's own folder from a command read as a check says so."""
-    if art.key_move is None or art.key_old_folder is None:
-        return None
-    old = _home_words(art.key_old_folder)
-    if art.key_move == "moved":
-        return (
-            f"Moved the key's file here from {old}, where earlier versions of wowlab "
-            "kept it; this happens once"
-        )
-    return (
-        f"Removed an old copy of the key's file from {old}, where earlier versions of "
-        "wowlab kept it; the key kept here is the one wowlab uses"
-    )
-
-
 # ─── doctor: addon site keys (M25-24) ────────────────────────────────────────
 
 
-def _addon_key_state(src: addonfetch.Source) -> ArtKeyState:
+def _addon_key_state(src: addonfetch.Source) -> KeyState:
     """What addonfetch's own key reader says of `src`'s kept key. The key
     it returns is dropped at once; only whether there was one is kept."""
     try:
@@ -1277,16 +1125,6 @@ def _addon_key_line(report: AddonKeyReport) -> str:
             "computer can read its file, so wowlab does not use it"
         )
     return f"Addon updates: a {report.name} key file is kept in {where}, but wowlab cannot use it"
-
-
-def _art_store_line(art: ArtReport) -> str:
-    if art.store_error is not None:
-        return f"  Art folder: {art.store_path}: cannot be read ({art.store_error})"
-    if not art.store_exists:
-        return f"  Art folder: {art.store_path} (not created yet)"
-    images = art.store_images or 0
-    size = art.store_bytes or 0
-    return f"  Art folder: {art.store_path}: {images} image(s), {size / 1_000_000:.1f} MB"
 
 
 # ─── doctor: the wowlab that is running (M16-122) ───────────────────────────
@@ -1522,7 +1360,6 @@ def _doctor(
         client = _client_report(inst)
 
     store = _read_left(_store_report(), inst)
-    art = _art_report()
     if store.damaged:
         problems.append(f"{len(store.damaged)} damaged snapshot manifest(s)")
     unsure: CannotWorkOut | None = None
@@ -1555,9 +1392,6 @@ def _doctor(
                 stopped=t.passed_over,
             )
         )
-    art_problem = _art_problem(art)
-    if art_problem is not None:
-        problems.append(art_problem)
     addon_keys = _addon_key_reports()
     for key_report in addon_keys:
         key_problem = _addon_key_problem(key_report)
@@ -1573,7 +1407,6 @@ def _doctor(
         other_dirs=list(inst.other_dirs) if inst is not None else [],
         client=client,
         store=store,
-        art=art,
         addon_keys=addon_keys,
         problems=problems,
         not_taken=list(inst.not_taken) if inst is not None else [],
@@ -2547,18 +2380,6 @@ def _print_doctor(report: DoctorReport, show_notes: bool = False) -> None:
         if store.exposure.checked
         else f"{_STORE_VERIFY_NOTE} {_STORE_MODES_NOTE}"
     )
-    _say_prose(
-        _art_key_line(report.art),
-        hang="  ",
-        keep=[_ART_KEY_AGAIN, _home_words(report.art.key_folder)],
-    )
-    moved = _art_moved_line(report.art)
-    if moved is not None:
-        _say_prose(
-            moved, indent="  ", hang="    ", keep=[_home_words(report.art.key_old_folder or "")]
-        )
-    # One line, as the snapshot store's: a path is never broken across lines.
-    _say(_art_store_line(report.art))
     for key_report in report.addon_keys:
         _say_prose(
             _addon_key_line(key_report),

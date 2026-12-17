@@ -155,15 +155,15 @@ def _undo() -> None:
         (("sv", "remove-orphans"), ("orphans_sha256",)),
     ],
 )
-def test_each_pins_its_plan_and_the_ui_offers_it_with_the_declined_shape(
+def test_each_pins_its_plan_and_its_leaf_has_the_declined_shape(
     path: tuple[str, ...], pin: tuple[str, ...]
 ) -> None:
     import typer
 
-    from wowlab_core import ui
+    from wowlab_core.cli import leaftree
 
     assert cli.EXPECT_FIELDS[path] == pin
-    leaf = ui._read_tree(typer.main.get_command(cli.app))[path]
+    leaf = leaftree._read_tree(typer.main.get_command(cli.app))[path]
     assert leaf.confirm == "declined" and leaf.excluded is None and leaf.pin == pin
 
 

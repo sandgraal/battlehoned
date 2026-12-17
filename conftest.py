@@ -459,11 +459,11 @@ def _audited(
 # what it touched itself (its fixture lets that go), but is for what a shared
 # fixture's teardown touched inside its own.
 
-_RECORDS = ("SGDB_OPENS", "MANAGER_OPENS")
+_RECORDS = ("MANAGER_OPENS",)
 
 
 def _recorded() -> list[str]:
-    """What either hook holds, sorted and once each; both are emptied."""
+    """What the hook holds, sorted and once each; it is emptied."""
     found: set[str] = set()
     for name in _RECORDS:
         found.update(_USER_DIRS.take(getattr(_USER_DIRS, name)))  # type: ignore[union-attr]
@@ -504,42 +504,6 @@ def pytest_runtest_teardown(item: pytest.Item, nextitem: pytest.Item | None) -> 
                 "that no test may touch: " + _USER_DIRS.describe(late),  # type: ignore[attr-defined]
                 pytrace=False,
             )
-
-
-# ─── the SteamGridDB key stays out of reach (M23-13) ─────────────────────────
-
-# `wowlab doctor` asks whether a SteamGridDB key is kept, and the key lives
-# in the user config folder, which most tests do not move. No test reads or
-# moves the real one: `_user_dirs.keep_sgdb_key_out` answers both key folder
-# rules (the key's own folder, and the one a key is moved from, M24-05) with
-# a folder that does not exist wherever either would name a real folder, and
-# an audit hook (`_user_dirs.audit_sgdb_opens`) records any open inside
-# either real one, or any change there (`_user_dirs.WATCHED_EVENTS`, M24-08),
-# which fails the test; what it recorded before a test began fails that test.
-# An `@live` test, run by hand, is exempt.
-
-if _USER_DIRS is not None and _USER_DIRS.note_real_sgdb_folder():  # type: ignore[attr-defined]
-    sys.addaudithook(_USER_DIRS.audit_sgdb_opens)  # type: ignore[attr-defined]
-
-
-@pytest.fixture(autouse=True)
-def _no_real_sgdb_key(
-    request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
-) -> Iterator[None]:
-    """Keep this test out of the real SteamGridDB key folders, and fail it
-    when it opened a file inside one anyway."""
-    if _USER_DIRS is None:
-        yield
-        return
-    opens = _USER_DIRS.SGDB_OPENS  # type: ignore[attr-defined]
-    yield from _audited(
-        request,
-        opens,
-        lambda patches: _USER_DIRS.keep_sgdb_key_out(  # type: ignore[union-attr]
-            patches, tmp_path_factory.getbasetemp() / "no-sgdb-key"
-        ),
-        "this test opened or changed a path in a real SteamGridDB key folder of the user's: ",
-    )
 
 
 # ─── what the audit hooks recorded after the last test (M24-08) ──────────────

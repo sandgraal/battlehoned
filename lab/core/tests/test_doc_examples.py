@@ -73,8 +73,8 @@ _OWN_SHELL = "sets a variable on your own machine"
 SKIPS: tuple[tuple[str, str, str], ...] = (
     (  # M16-32: the PyPI lines, after the first upload
         "README.md",
-        "uvx --python 3.12 wowlab ui",
-        "from the network, and `wowlab ui` does not exit",
+        "uvx --python 3.12 wowlab doctor",
+        "from the network",
     ),
     ("README.md", "uv tool install --python 3.12 wowlab", "an install, from the network"),
     (
@@ -83,11 +83,6 @@ SKIPS: tuple[tuple[str, str, str], ...] = (
         "v0.6.0/wowlab-0.6.0-py3-none-any.whl#sha256="
         "09ac46f00fb1dd256d75bc8be6d5ed109df2dd54fe445b8e424bd00162148cb2",
         "an install, from the network",
-    ),
-    (
-        "README.md",
-        "wowlab ui            # the browser view, opening on every character in one place",
-        _NO_EXIT,
     ),
     ("README.md", "git clone https://github.com/sandgraal/wowlab && cd wowlab", _FROM_SOURCE),
     ("README.md", "uv sync --frozen", _FROM_SOURCE),
@@ -123,6 +118,7 @@ RUNS: dict[str, tuple[str, ...]] = {
     "README.md": (
         "wowlab doctor        # finds your install; on a first run, says what wowlab will do "
         "and offers a first snapshot",
+        "wowlab char list     # every character you have played on this computer, in one place",
         "wowlab snap create   # back up your setup before patch day or an addon update",
         "wowlab explain WTF/Account/<ACCOUNT>/SavedVariables/DBM-Party-Vanilla.lua",
         "wowlab sv dump SavedVariables/DBM-StatusBarTimers.lua",

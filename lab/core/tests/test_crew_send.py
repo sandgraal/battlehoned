@@ -27,7 +27,8 @@ import psutil
 import pytest
 import typer
 
-from wowlab_core import cli, crewbook, crewdb, desktable, guard, luadata, nemesis, ui, worldpvp
+from wowlab_core import cli, crewbook, crewdb, desktable, guard, luadata, nemesis, worldpvp
+from wowlab_core.cli import leaftree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -370,15 +371,10 @@ def test_a_pin_that_is_not_the_report_s_is_a_usage_error(make: Any, pin: str) ->
     assert result.exit_code == 2, (result.stdout, result.stderr)
 
 
-def test_the_command_is_in_the_ui_s_confirm_step_with_its_pin_constructed(make: Any) -> None:
-    leaf = ui._read_tree(typer.main.get_command(cli.app))[("crew", "send")]
+def test_the_command_is_a_declined_leaf_with_its_pin() -> None:
+    leaf = leaftree._read_tree(typer.main.get_command(cli.app))[("crew", "send")]
     assert leaf.excluded is None and leaf.confirm == "declined"
     assert leaf.pin == ("target_sha256", "written_sha256")
-    env = _built(make)
-    plan = _plan(env)
-    offer = ui._declined_offer(leaf, json.loads(plan.model_dump_json()))
-    assert offer.pin == f"{plan.target_sha256}:{plan.written_sha256}"
-    assert "WowLab.lua has changed" in (offer.note or "")
 
 
 def test_the_journal_names_no_player_constructed(make: Any) -> None:

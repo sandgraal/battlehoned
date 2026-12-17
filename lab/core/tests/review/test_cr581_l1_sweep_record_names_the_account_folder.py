@@ -8,7 +8,8 @@ a real install the folder is the Battle.net account folder (`<digits>#<n>`),
 which ADR-0019's amendment of 2026-10-17 keeps out of the repository.
 
 Constructed: the captured flavor copied into `tmp_path`, with the commands
-and the UI replaced by stand-ins that only record their argv, so the probe
+replaced by a stand-in that only records their argv (the sweep has no UI
+runner since ADR-0055, so every group goes through `_cli`), so the probe
 reads what `sweep_and_compare` prints without starting a process.
 """
 
@@ -39,8 +40,8 @@ def test_cr581_the_printed_record_does_not_name_the_account_folder_constructed(
         return sweep.Ran("wowlab " + " ".join(args), 0, json_out=False)
 
     monkeypatch.setattr(sweep, "_cli", stand_in)
-    monkeypatch.setattr(sweep, "run_ui", lambda inst, s: None)
 
+    assert set(sweep._groups()) == {"install", "flavors", "accounts", "characters"}
     sweep.sweep_and_compare(root, home)
     printed = capsys.readouterr().out
 

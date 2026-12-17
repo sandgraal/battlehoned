@@ -17,7 +17,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, practice, practicestore, ui
+from wowlab_core import cli, practice, practicestore
 from wowlab_core.practicestore import Goal, Named, PracticeNumbers, SavedSession, StoreFile
 
 _BOUND = 10.0
@@ -79,8 +79,6 @@ def test_trends_of_a_store_at_every_bound_are_quick_constructed(
     report = cli.PracticeTrendsReport.model_validate_json(result.stdout)
     assert len(report.rows) == practicestore.MAX_SESSIONS
     assert all(len(r.grades) == practicestore.MAX_GOALS for r in report.rows)
-    # The page reads the whole report through one run: it fits its cap.
-    assert len(result.stdout.encode()) < ui.DEFAULT_OUTPUT_CAP_BYTES
     assert took < _BOUND, f"{took:.1f} s CPU for trends of a {size:,}-byte store"
 
 

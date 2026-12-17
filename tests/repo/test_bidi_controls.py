@@ -44,24 +44,8 @@ is a doctest file to it), and the other is prose written here. pytest is
 also kept out of the fixtures (`norecursedirs` in pyproject.toml, round 4);
 the fixture suites live beside it and read it as data.
 
-Outside the fixtures, only the eight pinned font files of ADR-0035 are left
-out, by exact path (`PINNED_FONTS`, M16-51, M18-03): they are binary fonts, held to
-their SHA-256 by lab/core/tests/test_ui_fonts.py. Any other file beside them,
-another `.woff2` included, is scanned.
-
-Under the fixtures, the five project-owned images of M23-04
-(`PROJECT_IMAGES`, ADR-0041 (5)) are left out the same way, by exact path:
-they are binary PNG, JPEG and WebP files, held to their SHA-256 by
-lab/core/tests/parser/test_imagesniff_fixtures.py, which also fails on any
-other file in their folder. Any other image there is scanned.
-
-The five linked sites' icons of ADR-0045 (`SITE_ICONS`, M25-05) are left out
-the same way, by exact path: binary PNG and ICO files, held to their SHA-256
-by lab/core/tests/test_ui_site_icons.py, which also fails on any other file
-in their folder. Their provenance table and NOTICE beside them are scanned.
-
-The web app's binary files (`WEB_BINARIES`, M27-02) are left out the same way,
-by exact path: the owner's pictures and the site's copies of the eight
+Outside the fixtures, only the web app's binary files (`WEB_BINARIES`, M27-02)
+are left out, by exact path: the owner's pictures and the site's copies of the eight
 fonts, held to their bytes by web/tests/unit/assets.test.ts, which also fails
 on any other file in their two folders.
 """
@@ -92,46 +76,20 @@ CAPTURE_SUFFIXES = frozenset(
     {".lua", ".wtf", ".txt", ".csv", ".json", ".gz", ".info", ".html", ".toc", ".bak"}
 )
 # The eight WOFF2 files of ADR-0035 (M16-51; Inter and Sora since its
-# amendment of 2026-11-14, M18-03) are compressed binary fonts,
-# never text, copied unchanged from pinned URLs; their bytes are held to
-# their SHA-256 by lab/core/tests/test_ui_fonts.py, which also fails on any
-# other file in their folder, so a changed byte fails there. Only these exact
-# paths are left out; their licence texts beside them are scanned.
-PINNED_FONTS = frozenset(
-    "lab/core/src/wowlab_core/ui/templates/fonts/" + name + ".woff2"
-    for name in (
-        "ibm-plex-mono-400-latin",
-        "ibm-plex-mono-400-latin-ext",
-        "ibm-plex-mono-500-latin",
-        "ibm-plex-mono-500-latin-ext",
-        "inter-latin",
-        "inter-latin-ext",
-        "sora-latin",
-        "sora-latin-ext",
-    )
-)
-# The image sniffer's accepted-kind fixtures (M23-04): binary images the
-# project made, each held to its SHA-256 by
-# lab/core/tests/parser/test_imagesniff_fixtures.py. Only these exact paths.
-PROJECT_IMAGES = frozenset(
-    FIXTURES + "images/lab-gradient-48x32." + name
-    for name in ("sips.png", "sips.jpg", "vp8.webp", "vp8l.webp", "vp8x-alpha.webp")
-)
-# The linked sites' icons (ADR-0045, M25-05): binary PNG and ICO files
-# fetched once by hand, each held to its SHA-256 by
-# lab/core/tests/test_ui_site_icons.py. Only these exact paths.
-SITE_ICONS = frozenset(
-    "lab/core/src/wowlab_core/ui/site_icons/" + name
-    for name in (
-        "blizzard.png",
-        "raiderio.ico",
-        "wowhead.png",
-        "wowsims.ico",
-        "wowforeverbuilds.png",
-    )
+# amendment of 2026-11-14, M18-03), as the web app keeps them: compressed
+# binary fonts, never text. Their licence texts beside them are scanned.
+FONT_NAMES = (
+    "ibm-plex-mono-400-latin",
+    "ibm-plex-mono-400-latin-ext",
+    "ibm-plex-mono-500-latin",
+    "ibm-plex-mono-500-latin-ext",
+    "inter-latin",
+    "inter-latin-ext",
+    "sora-latin",
+    "sora-latin-ext",
 )
 # The web app's binary files (M27-02): the owner's pictures and the
-# same eight fonts as above, each held to its bytes by
+# eight fonts above, each held to its bytes by
 # web/tests/unit/assets.test.ts. Only these exact paths.
 WEB_BINARIES = (
     frozenset(
@@ -207,7 +165,7 @@ WEB_BINARIES = (
         )
     )
     | frozenset({"web/src/app/icon.png", "web/src/app/opengraph-image.jpg"})
-    | frozenset("web/public/fonts/" + Path(name).name for name in PINNED_FONTS)
+    | frozenset("web/public/fonts/" + name + ".woff2" for name in FONT_NAMES)
 )
 # The git index mode of a symlink, whose blob is the link's target text.
 SYMLINK = b"120000"
@@ -346,10 +304,7 @@ def _on_disk(root: Path, name: str, dirs: dict[Path, bool]) -> Path | None:
 
 def _scanned(name: str) -> bool:
     """Is the file scanned (everything but a capture under the fixtures and
-    the eight pinned font files, the five project images, the five site
-    icons and the web app's binary files)?"""
-    if name in PINNED_FONTS or name in PROJECT_IMAGES or name in SITE_ICONS:
-        return False
+    the web app's binary files)?"""
     if name in WEB_BINARIES:
         return False
     return not name.startswith(FIXTURES) or Path(name).suffix.lower() not in CAPTURE_SUFFIXES
@@ -436,23 +391,8 @@ def test_bidi_check_constructed_controls(tmp_path: Path) -> None:
         assert not _scanned(FIXTURES + capture), capture
     assert _scanned(FIXTURES + "notes.md")
     assert _scanned(FIXTURES + "conftest.py")
-    fonts = "lab/core/src/wowlab_core/ui/templates/fonts/"
-    assert len(PINNED_FONTS) == 8
-    assert not _scanned(fonts + "inter-latin.woff2")
-    assert _scanned(fonts + "OFL-Inter.txt")
-    assert _scanned(fonts + "planted.woff2")
-    assert _scanned(fonts + "alegreya-latin.woff2")
-    assert _scanned(fonts.upper() + "INTER-LATIN.WOFF2")
-    assert len(PROJECT_IMAGES) == 5
-    assert not _scanned(FIXTURES + "images/lab-gradient-48x32.sips.png")
+    assert len(FONT_NAMES) == 8
     assert _scanned(FIXTURES + "images/planted.png")
-    assert _scanned(FIXTURES + "lab-gradient-48x32.sips.png")
-    icons = "lab/core/src/wowlab_core/ui/site_icons/"
-    assert len(SITE_ICONS) == 5
-    assert not _scanned(icons + "blizzard.png")
-    assert _scanned(icons + "icons.toml")
-    assert _scanned(icons + "NOTICE")
-    assert _scanned(icons + "planted.png")
     assert len(WEB_BINARIES) == 77
     assert not _scanned("web/public/art/dragon-keep.webp")
     assert not _scanned("web/public/fonts/inter-latin.woff2")
