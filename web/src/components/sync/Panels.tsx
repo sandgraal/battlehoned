@@ -22,9 +22,8 @@ export function Devices({ devices, canRemove }: { devices: Device[] | null; canR
       ) : devices.length === 0 ? (
         <div data-testid="no-devices">
           <p className="muted">
-            No computer is connected. Make a login code on <a href="/me">My matches</a>, then on your computer:
+            No computer is connected. Follow &ldquo;Set up your computer&rdquo; on <a href="/me">My matches</a>.
           </p>
-          <LocalCommand words={wowlab("sync", "login")} label="Connect a computer" />
         </div>
       ) : (
         <>
@@ -55,7 +54,7 @@ export function Devices({ devices, canRemove }: { devices: Device[] | null; canR
           </div>
           <p className="muted small">
             A removed computer can send nothing more. What it already sent stays on the site. To connect it again,
-            make a new login code on <a href="/me">My matches</a>.
+            make a new setup command on <a href="/me">My matches</a>.
           </p>
         </>
       )}

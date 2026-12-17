@@ -1,0 +1,192 @@
+# ruff: noqa: F811
+"""The setup line of `wowlab sync setup` (M28-10): constructed lines (no real
+key or code), the constructed site of `test_cli_sync`."""
+
+from __future__ import annotations
+
+import base64
+import json
+from typing import Any
+
+import pytest
+from test_cli_sync import (  # noqa: F401  (autouse fixtures)
+    CODE,
+    KEY,
+    URL,
+    Site,
+    ingests,
+    matches,
+    report_calls,
+    reports,
+    root,
+    run,
+    site,
+    user_data,
+)
+
+from wowlab_core import sync
+from wowlab_core.cli import _cmd_sync
+
+# The site's unit test of its setup line holds the same vector.
+VECTOR_URL = "https://abcdefgh.supabase.co"
+VECTOR_KEY = "sb_publishable_" + "constructed_key_1"  # built: the secret scan
+VECTOR_CODE = "wli_" + "ab" * 32
+VECTOR_LINE = (
+    "wls1.aHR0cHM6Ly9hYmNkZWZnaC5zdXBhYmFzZS5jbwpzYl9wdWJsaXNoYWJsZV9jb25zdHJ1Y3RlZF9rZXlfMQp"
+    "3bGlfYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJ"
+    "hYg"
+)
+
+
+def make(*fields: str) -> str:
+    return "wls1." + base64.urlsafe_b64encode("\n".join(fields).encode()).decode().rstrip("=")
+
+
+def jwt(role: str) -> str:
+    body = base64.urlsafe_b64encode(json.dumps({"role": role}).encode()).decode().rstrip("=")
+    return f"eyJhbGciOiJIUzI1NiJ9.{body}.c2lnbmF0dXJlc2ln"
+
+
+@pytest.fixture(autouse=True)
+def no_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(sync.ENV_URL, raising=False)
+    monkeypatch.delenv(sync.ENV_KEY, raising=False)
+    monkeypatch.setattr(_cmd_sync, "_setup_missing", lambda *a, **k: {})
+
+
+def test_parse_the_vector_the_site_makes_constructed() -> None:
+    got = sync.parse_setup_line(f"  {VECTOR_LINE}\n")
+    assert (got.url, got.key, got.code) == (VECTOR_URL, VECTOR_KEY, VECTOR_CODE)
+    assert VECTOR_CODE not in repr(got) and VECTOR_KEY not in repr(got)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "wls1.",
+        "wls1.!!!",
+        "wls1.a",
+        VECTOR_LINE + ";rm -rf ~",
+        VECTOR_LINE + " x",
+        VECTOR_LINE + "$(id)",
+        VECTOR_LINE + "A" * 4000,
+        VECTOR_LINE[:-8],
+        "wls2." + VECTOR_LINE[5:],
+        make(URL, KEY),
+        make(URL, KEY, CODE, "extra"),
+        make("http://abcdefgh.supabase.co", KEY, CODE),
+        make("https://127.0.0.1", KEY, CODE),
+        make("https://user@abcdefgh.supabase.co", KEY, CODE),
+        make("https://abcdefgh.supabase.co:444", KEY, CODE),
+        make("https://abcdefgh.supabase.co/x", KEY, CODE),
+        make(URL + " ", KEY, CODE),
+        make(URL, "sb_secret_" + "constructed_key_1", CODE),
+        make(URL, jwt("service_role"), CODE),
+        make(URL, KEY, "wli_short"),
+        make(URL, KEY, CODE + "\x1b[2J"),
+        "wls1." + base64.urlsafe_b64encode("é\né\né".encode()).decode().rstrip("="),
+    ],
+)
+def test_hostile_lines_are_refused_and_never_quoted_constructed(line: str) -> None:
+    with pytest.raises(sync.SyncSettingsError) as caught:
+        sync.parse_setup_line(line)
+    said = str(caught.value)
+    assert CODE not in said and "wls1" not in said
+
+
+def test_an_anon_jwt_is_taken_constructed() -> None:
+    assert sync.parse_setup_line(make(URL, jwt("anon"), CODE)).key == jwt("anon")
+
+
+@pytest.mark.parametrize("answer", ["n\n", "\n", ""])
+def test_declining_the_site_saves_and_sends_nothing_constructed(site: Site, answer: str) -> None:
+    done = run("setup", make(URL, KEY, CODE), stdin=answer)
+    assert done.exit_code == 1, done.output
+    host = URL.removeprefix("https://")
+    assert host in done.output and "Nothing was saved" in done.output
+    assert CODE not in done.output and "wls1." not in done.output
+    assert site.requests == []
+    assert not sync.site_path().exists() and not sync.device_path().exists()
+    assert not sync.state_path().exists()
+
+
+def test_a_yes_saves_the_site_logs_in_and_goes_on_constructed(
+    site: Site, reports: dict[str, Any]
+) -> None:
+    line = make(URL, KEY, CODE)
+    # connect yes, opt in yes, show no, send yes
+    done = run("setup", line, stdin="y\ny\nn\ny\n")
+    assert done.exit_code == 0, done.output
+    assert CODE not in done.output and line not in done.output
+    kept = sync.read_site_file()
+    assert (kept.url, kept.key) == (URL, KEY)
+    assert len(ingests(site)) == 1
+    assert CODE not in sync.state_path().read_text()
+
+
+def test_a_refused_code_keeps_no_site_constructed(site: Site) -> None:
+    done = run("setup", make(URL, KEY, "wli_" + "0" * 64), stdin="y\n")
+    assert done.exit_code != 0
+    assert "wli_" + "0" * 64 not in done.output
+    assert not sync.site_path().exists()
+
+
+def test_an_environment_override_that_differs_is_refused_constructed(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(sync.ENV_URL, "https://elsewhere.example.org")
+    done = run("setup", make(URL, KEY, CODE), stdin="y\n")
+    assert done.exit_code != 0
+    assert site.requests == [] and not sync.site_path().exists()
+
+
+def test_a_service_key_line_sends_nothing_constructed(site: Site) -> None:
+    done = run("setup", make(URL, "sb_secret_" + "constructed_key_1", CODE), stdin="y\n")
+    assert done.exit_code != 0
+    assert "sb_secret_constructed" not in done.output and CODE not in done.output
+    assert site.requests == [] and not sync.site_path().exists()
+
+
+def test_a_line_for_another_site_says_which_it_replaces_constructed(site: Site) -> None:
+    sync.save_site("https://oldsite.example.org", KEY)
+    done = run("setup", make(URL, KEY, CODE), stdin="n\n")
+    assert done.exit_code == 1, done.output
+    said = " ".join(done.output.split())
+    new = URL.removeprefix("https://")
+    assert "It replaces oldsite.example.org" in said
+    assert f"would be offered to {new}." in said
+    assert said.index("It replaces") < said.index(f"Connect to {new}?")
+    assert site.requests == [] and sync.read_site_file().url == "https://oldsite.example.org"
+
+
+def test_a_line_for_the_kept_site_replaces_nothing_constructed(site: Site) -> None:
+    sync.save_site(URL, KEY)
+    done = run("setup", make(URL, KEY, CODE), stdin="n\n")
+    assert "replaces" not in done.output
+
+
+def test_a_line_pasted_at_the_hidden_prompt_is_taken_constructed(
+    site: Site, reports: dict[str, Any]
+) -> None:
+    line = make(URL, KEY, CODE)
+    done = run("setup", stdin=f"{line}\ny\ny\nn\ny\n")
+    assert done.exit_code == 0, done.output
+    assert line not in done.output and CODE not in done.output
+    assert sync.read_site_file().url == URL
+    assert len(ingests(site)) == 1
+
+
+def test_a_line_pasted_at_the_prompt_is_asked_about_first_constructed(site: Site) -> None:
+    sync.save_site(URL, KEY)
+    other = "https://elsewhere.example.org"
+    done = run("setup", stdin=f"{make(other, KEY, CODE)}\nn\n")
+    assert done.exit_code == 1, done.output
+    assert "Nothing was saved" in done.output
+    assert site.requests == [] and sync.read_site_file().url == URL
+
+
+def test_a_code_at_the_prompt_with_no_site_sends_nothing_constructed(site: Site) -> None:
+    done = run("setup", stdin=f"{CODE}\n")
+    assert done.exit_code != 0
+    assert CODE not in done.output
+    assert site.requests == [] and not sync.site_path().exists()

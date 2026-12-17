@@ -122,8 +122,11 @@ ROWS: tuple[str, ...] = (
     "wowlab's data folder, an archive kept already is not downloaded again when GitHub "
     "lists its SHA-256, and your game folder changes only after you confirm the plan.",
     "`wowlab sync` uploads to the companion site you name with `wowlab sync config` (its "
-    "https address and its public key), and only there: no redirect is followed. `wowlab "
-    "sync login` sends the one-time invite code the site gave you, once, and keeps the "
+    "https address and its public key) or with the setup line you give `wowlab sync setup`, "
+    "which names the site and asks before anything goes to it, and only there: no redirect is "
+    "followed. `wowlab "
+    "sync login` and `wowlab sync setup` send the one-time invite code the site gave you, "
+    "once, and keep the "
     "device token the site answers with in wowlab's data folder, readable by you only and "
     "never shown or logged; the token goes only to that site. `wowlab sync` sends, only "
     "when you run it and not while sending is paused with `wowlab sync pause`, what is new "

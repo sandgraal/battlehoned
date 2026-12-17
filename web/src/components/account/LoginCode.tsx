@@ -6,6 +6,7 @@ import { CopyCommand } from "@/components/addons/CopyCommand";
 import { CopyButton } from "@/components/character/CopyButton";
 import { ShellSwitch } from "@/components/shell/ShellSwitch";
 import type { CompanionSite } from "@/lib/companion";
+import { setupLine } from "@/lib/setupline";
 import { commandForms } from "@/lib/shellquote";
 
 /**
@@ -28,10 +29,12 @@ function Command({ words, label }: { words: string[]; label: string }) {
 }
 
 /**
- * The steps from a signed-in page to a claimed character. The code is never
- * part of a command: `sync login` asks for it, so no shell keeps it.
+ * The steps from a signed-in page to a claimed character. The one command
+ * holds the site's address, its public key and the login code (M28-10);
+ * wowlab names the site and asks before it sends anything.
  */
-export function LoginSteps({ site, code }: { site: CompanionSite; code: string | null }) {
+export function SetupSteps({ site, code }: { site: CompanionSite; code: string | null }) {
+  const line = code === null ? null : setupLine(site, code);
   return (
     <ol data-testid="connect-steps">
       <li>
@@ -43,8 +46,7 @@ export function LoginSteps({ site, code }: { site: CompanionSite; code: string |
       <li>
         With the game closed, install the lab-addon.
         <Command words={[...RUN, "addon", "install", "lab"]} label="Install the lab-addon" />
-        If wowlab says it found several game folders, add <code>--flavor=</code> and the folder name it lists, here and
-        to the <code>sync scopes</code> command below.
+        If wowlab says it found several game folders, add <code>--flavor=</code> and the folder name it lists.
       </li>
       <li data-testid="connect-combatlog">
         Get your character into the combat log, which is where wowlab reads its realm. Start the game and log in on
@@ -52,40 +54,30 @@ export function LoginSteps({ site, code }: { site: CompanionSite; code: string |
         for its chat line, <code>WowLab: combat log on (open world).</code>, or one saying the log was already on. With
         either, do not type <code>/combatlog</code>: it is a toggle and would turn the log off. If neither appears,
         type <code>/combatlog</code> and check that the game answers that combat is being logged. Then fight something
-        (any creature will do), and after the fight type <code>/reload</code> or log out.
+        (any creature will do), and after the fight log out and close the game.
       </li>
-      <li>
-        Tell wowlab where to send. Both values are public.
-        <Command
-          words={[...RUN, "sync", "config", `--url=${site.url}`, `--key=${site.key}`]}
-          label="Name the site"
-        />
-      </li>
-      <li>
-        Log this computer in. {code === null ? "Make a login code above first. " : ""}This command asks for the code;
-        paste it there. What you paste is not shown, and it stays out of your shell history.
-        <Command words={[...RUN, "sync", "login"]} label="Log this computer in" />
-      </li>
-      <li>
-        Choose what may be sent for your character: replace <code>NAME</code> with its folder name (wowlab lists the
-        folders when the name is wrong; with several account folders it also asks for <code>--account=</code>).{" "}
-        <code>gear_talents</code> is level, class, items, enchants, gems and talents;{" "}
-        <code>matches</code> is your match figures, results, who killed you and your record against opponents.
-        <Command
-          words={[...RUN, "sync", "scopes", "--character=NAME", "--on=gear_talents", "--on=matches"]}
-          label="Opt a character in"
-        />
-      </li>
-      <li>
-        Send. The first time, wowlab prints everything it would send and asks; nothing goes until you say yes. None of
-        the steps above sends anything about your character; this one sends it when wowlab could read what it needs. If
-        wowlab says the character&rsquo;s realm is not known, the combat log does not name you yet: close the game so
-        the log is written out, run this again, and if it still says so, repeat the combat log step.
-        <Command words={[...RUN, "sync"]} label="Send" />
+      <li data-testid="setup-line">
+        {line === null ? (
+          "Press the button above to get your setup command, then paste it here."
+        ) : (
+          <>
+            Paste this one command. It works once, for one day, and is shown only now. Do not send it to anyone.
+            <Command words={[...RUN, "sync", "setup", line]} label="Set up this computer" />
+            <span data-testid="setup-prompt">
+              To keep it out of your terminal&rsquo;s history, run <code>uv run wowlab sync setup</code> with nothing
+              after it instead, and paste the line when it asks. What you paste is not shown.{" "}
+              <CopyButton text={line} label="Copy the line" />
+            </span>{" "}
+          </>
+        )}{" "}
+        wowlab first asks whether to connect to <code data-testid="setup-host">{new URL(site.url).hostname}</code>
+        , where this site keeps your data: type <code>y</code> only if it names exactly that. It then asks which of your
+        characters to send, shows a summary, and asks again before anything about them leaves your computer.
       </li>
       <li>
         Reload this page. A character Blizzard listed reads &ldquo;claimed&rdquo; once one with the same name and
-        region has been sent.
+        region has been sent. To add another character later, run <code>uv run wowlab sync setup</code> with nothing
+        after it.
       </li>
     </ol>
   );
@@ -136,7 +128,7 @@ export function LoginCode({ site }: { site: CompanionSite | null }) {
 
   return (
     <div data-testid="connect">
-      <p>The wowlab program on your computer sends your character to this site. It logs in with a one-time code.</p>
+      <p>The wowlab program on your computer sends your character to this site. One command sets it up.</p>
       <ShellSwitch />
       {code === null ? (
         <p>
@@ -147,17 +139,14 @@ export function LoginCode({ site }: { site: CompanionSite | null }) {
             disabled={busy}
             onClick={() => void make()}
           >
-            Make a login code
+            Make my setup command
           </button>
         </p>
       ) : (
-        <p data-testid="login-code">
-          Your code, shown only now. It works once, for one day: <code className="mono">{code}</code>{" "}
-          <CopyButton text={code} label="Copy the code" />
-        </p>
+        <p data-testid="login-code">Your setup command is ready, in step 4 below.</p>
       )}
       {failed === null ? null : <p role="alert">{failed}</p>}
-      <LoginSteps site={site} code={code} />
+      <SetupSteps site={site} code={code} />
     </div>
   );
 }

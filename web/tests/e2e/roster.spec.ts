@@ -60,10 +60,10 @@ test("a link to the lab-addon opens the Advanced section", async ({ page }) => {
   await expect(page.getByTestId("roster-advanced").getByTestId("local-command-text")).toBeVisible();
 });
 
-test("a listed character not synced yet leads to the login-code steps", async ({ page }) => {
+test("a listed character not synced yet leads to the setup steps", async ({ page }) => {
   const listed = page.getByTestId("roster-listed");
   await expect(listed).toContainText("Constructed Example");
-  await listed.getByRole("link", { name: /login code/ }).click();
+  await listed.getByRole("link", { name: /Set up your computer/ }).click();
   await expect(page).toHaveURL(/\/me$/);
 });
 

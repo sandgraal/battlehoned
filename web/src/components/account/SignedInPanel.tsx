@@ -43,7 +43,7 @@ export function SignedInPanel({
         )}
       </section>
       <section className="panel">
-        <h2>Connect your computer</h2>
+        <h2>Set up your computer</h2>
         <LoginCode site={site} />
       </section>
       <section className="panel">
