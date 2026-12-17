@@ -146,13 +146,29 @@ describe("setupLine", () => {
     const line = setupLine(
       { url: "https://abcdefgh.supabase.co", key: ["sb_publishable", "constructed_key_1"].join("_") },
       `wli_${"ab".repeat(32)}`,
+      null,
     );
     expect(line).toBe(VECTOR);
     expect(line).toMatch(/^wls1\.[A-Za-z0-9_-]+$/);
   });
 
+  it("adds this web app's https origin, and leaves out one wowlab would refuse", () => {
+    const site = { url: CONFIG.url, key: KEY };
+    const fields = (web: string | null) =>
+      Buffer.from((setupLine(site, CODE, web) ?? "").slice(5), "base64url").toString("utf-8").split("\n");
+    expect(fields("https://wowlab-peach.vercel.app")).toEqual([
+      CONFIG.url,
+      KEY,
+      CODE,
+      "https://wowlab-peach.vercel.app",
+    ]);
+    for (const web of ["http://localhost:3000", "https://a.example:8443", "https://a.example/x", "null", null]) {
+      expect(fields(web)).toEqual([CONFIG.url, KEY, CODE]);
+    }
+  });
+
   it("makes none from anything but a login code", () => {
-    expect(setupLine({ url: CONFIG.url, key: KEY }, "wli_x; rm -rf ~")).toBeNull();
+    expect(setupLine({ url: CONFIG.url, key: KEY }, "wli_x; rm -rf ~", null)).toBeNull();
   });
 });
 
@@ -167,9 +183,9 @@ describe("the steps", () => {
   });
 
   it("writes one setup command and names the host wowlab will ask about", () => {
-    const html = renderToStaticMarkup(<SetupSteps site={site} code={CODE} />);
+    const html = renderToStaticMarkup(<SetupSteps site={site} code={CODE} web={null} />);
     expect(html).toContain("uv run wowlab addon install lab");
-    expect(html).toContain(`uv run wowlab sync setup ${setupLine(site, CODE)}<`);
+    expect(html).toContain(`uv run wowlab sync setup ${setupLine(site, CODE, null)}<`);
     expect(html).toContain(">abcdefgh.supabase.co<");
     expect(html).not.toContain("sync config");
     expect(html).not.toContain("No copy");

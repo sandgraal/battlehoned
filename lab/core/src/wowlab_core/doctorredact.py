@@ -434,18 +434,6 @@ DOCTOR_FIELDS: dict[str, Treatment] = {
     "store.last_transaction.passed_over": REDACT,
     # Store-relative paths: object names and snapshot ids (M16-41).
     "store.exposure.entries": REDACT,
-    # The SteamGridDB key and the art store (M23-13): the key's state is a
-    # closed literal (the key itself is never in the report); the store's
-    # path and why it cannot be read are text.
-    "art.key_state": AS_IS,
-    # The key's folder (M24-05): a path, which can hold the user's login.
-    "art.key_folder": REDACT,
-    # What this run did with an old key file (M25-29): a closed literal;
-    # the folder it was in is a path.
-    "art.key_move": AS_IS,
-    "art.key_old_folder": REDACT,
-    "art.store_path": REDACT,
-    "art.store_error": REDACT,
     # Each addon site's key (M25-24): the site's id and name come from the
     # packaged list but are text, so redacted by pattern like any; whether it
     # needs a key and the state are closed literals (the key is never in the

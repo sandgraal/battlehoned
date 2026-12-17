@@ -6,6 +6,8 @@ import { Timeline } from "@/components/character/Panels";
 import { ReportPanel } from "@/components/character/ReportPanel";
 import { SignedOut } from "@/components/character/SignedOut";
 import { SubPage } from "@/components/character/SubPage";
+import { CodexBook } from "@/components/timeline/CodexBook";
+import { LookBack } from "@/components/timeline/LookBack";
 import { ShareStory } from "@/components/timeline/ShareStory";
 import { TimeMachine } from "@/components/timeline/TimeMachine";
 import { attempt, banner, paperdoll, timelineView, todayView, type TimelineView } from "@/lib/character";
@@ -106,10 +108,13 @@ export default async function TimelinePage({ params }: { params: Promise<{ id: s
       </ReportPanel>
       {then?.ok && view ? (
         <>
-          <TimeMachine saves={then.value} codexHref={`/c/${id}/codex`} />
+          <TimeMachine saves={then.value} codexHref="#look-back" />
           <ShareStory full={fullStory(view, who ? gear : null, matches ?? [])} />
         </>
       ) : null}
+      <LookBack>
+        <CodexBook result={result} />
+      </LookBack>
     </SubPage>
   );
 }

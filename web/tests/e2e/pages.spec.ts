@@ -20,7 +20,7 @@ const finalMatch = matches.find((m) => m.status === "final");
 const provisionalMatch = matches.find((m) => m.status === "provisional");
 if (!finalMatch || !provisionalMatch) throw new Error("fixtures need a final and a provisional match");
 
-const PAGES = ["/", `/r/${finalMatch.match_id}`, "/me", "/privacy", "/lookup"];
+const PAGES = ["/", `/r/${finalMatch.match_id}`, "/me", "/privacy", "/search"];
 
 async function expectCommonChrome(page: Page) {
   // Quiet launch: noindex on every page.

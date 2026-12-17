@@ -10,6 +10,7 @@
  * row by row, never thrown at the page.
  */
 
+import { WOWLAB } from "@/lib/command";
 import type { CrewFight, CrewMatch, CrewPriceRow } from "@/generated/reports";
 import { arr, num, rec, recs, str } from "@/lib/character";
 import { copySafe } from "@/lib/safetext";
@@ -481,11 +482,11 @@ export function coin(copper: number | null): string {
   return [g ? `${g}g` : "", s ? `${s}s` : "", c || (!g && !s) ? `${c}c` : ""].filter(Boolean).join(" ");
 }
 
-/** "Name-Realm" for a link to the site's own lookup page. */
+/** The site's search for this character on Blizzard, or null without both names. */
 export function lookupHref(p: Pick<CrewRow, "name" | "realm">): string | null {
   if (!p.realm || !copySafe(p.name) || !copySafe(p.realm)) return null;
-  const q = new URLSearchParams({ name: p.name, realm: p.realm });
-  return `/lookup?${q.toString()}`;
+  const q = new URLSearchParams({ q: `${p.name} ${p.realm}`, type: "character" });
+  return `/search?${q.toString()}`;
 }
 
 /** The address of one player's page. */
@@ -501,7 +502,7 @@ export interface Asked<B> {
   words: string[];
 }
 
-const WL = ["uv", "run", "wowlab", "crew"] as const;
+const WL = [...WOWLAB, "crew"] as const;
 
 /** Whether a key can be named in a plan: 1 to 256 bytes, nothing a terminal would act on. */
 export function keyOk(key: string): boolean {

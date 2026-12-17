@@ -6423,3 +6423,25 @@ The owner's review is in the conductor's memory (`site-feedback-2026-12-15`). Th
 ## [ ] M28-14 — Spells and items left unused before a death; boss fights you can revisit
 **Size:** L · **Python:** yes · branch `m28/14-deaths-and-bosses` (unfinished, no PR)
 - **What:** derive from the combat log what the player had and did not use in each life, and keep boss encounters as compact summaries; show them on Practice. Opt-in scopes and the packet shown before sending must list any new data; any migration is written, not applied, and waits for the owner.
+
+# Milestone M29 — Remove `wowlab ui` and the local art tools (ADR-0055)
+
+Owner decision, 2026-12-17: "wipe it too", "yes remove the art stack". The impact audit is in the conductor's notes; the order below is the audit's.
+
+## [ ] M29-01 — The decision record and the follow-up tickets
+**Size:** XS · docs only
+- **What:** ADR-0055 (Proposed). The owner accepts it before M29-03 merges.
+
+## [ ] M29-02 — Move what must stay out of the UI package
+**Size:** S–M · **Depends on:** nothing · **Python:** yes
+- **What:** the command-line-only reasons that `ui._EXCLUDED_LEAVES` and `ui._read_tree` hold move into a module the command line owns; `scripts/gen_command_reference.py` and `scripts/gen_ui_parity.py` read it from there. The web font test is pinned to checksums instead of reading the UI's copy. `check_fonts.py` targets `web/public/fonts`; `check_vendor.py` goes.
+- **Acceptance:** no behaviour change: `web/src/generated/cli.json` and the wiki command reference come out byte-identical (`tests/scripts/test_gen_command_reference.py`); the L1 tests still pass.
+
+## [ ] M29-03 — Delete `wowlab ui` and the art stack
+**Size:** XL by lines, L by risk · **Depends on:** M29-02 and ADR-0055 Accepted
+- **What:** the `ui` package, `cli/_cmd_ui.py` and its re-exports, the UI tests and review probes, the UI parity generator and `docs/UI_PARITY.md`, `scripts/art_timing.py`, `ui/_winjob.py` (the L7 `ctypes` exception ends), `.github/playwright` and its CI steps and dependabot entry (the web app's own Playwright job under `web/` stays); the art stack (`art.py`, `artstore.py`, `artsgdb.py`, `artinstall.py`, their data files, `cli/_cmd_art.py`) and the SteamGridDB key handling. `pictures.py` stays (used by `charmodel`, `twink`, `crewdb`, `cli/_cmd_char.py`, `cli/_cmd_charspells.py`); its art-store side goes. Remove the art report from `doctor` and `doctorredact.py` and regenerate `web/src/generated/reports.ts` and `cli.json`; remove the art lines from `disclosure.py` and the network block. Fix the pre-commit, `.gitattributes`, pyproject and conftest references and trim the mixed tests, including `test_crew_send.py`, `test_cli_crew.py` and `test_cli_crew_write.py`, which call `ui._read_tree`.
+- **Acceptance:** `test_crewdb.py`'s L1 check still proves what it proved; the release and sdist tests pass without `hatchling` only if it was UI-only; `web/`'s own Playwright job still runs; `doctor --json` change is listed as user-facing; reviewed by `code-reviewer` on Opus, and `security-reviewer` confirms no listener or write path is left.
+
+## [ ] M29-04 — The wording sweep and the constitution
+**Size:** M · **Depends on:** M29-03
+- **What:** the help and docstring strings that name `wowlab ui`, the disclosure text, regenerate `cli.json` and the command reference, README, INSTALL, LAB_PLAN, ROADMAP, the release notes and the web comments; `AGENTS.md`, `CLAUDE.md`, `.claude/rules`, `.claude/agents` and the start-ticket skill (the conductor edits these): drop the `ui/_winjob.py` FFI exception from L7 and the rules, the "Languages" lines for the vendored library, fonts, favicons and the local app's browser test tool, and the `ui` paths from the load-bearing and player-copy rules. Also the comment-only mentions in `httpsget.py`, `gear.py` and `web/src/lib/addons.ts`. Drop the "withdrawn apps", "since v0.x" and per-version history text.

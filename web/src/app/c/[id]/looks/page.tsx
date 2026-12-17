@@ -1,3 +1,4 @@
+import { WOWLAB } from "@/lib/command";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -40,7 +41,7 @@ export default async function LooksPage({ params }: Props) {
       </div>
 
       {read === null ? (
-        <EmptyReport words={["uv", "run", "wowlab", "looks", "list"]} label="Saved looks" unreadable={list.unreadable} />
+        <EmptyReport words={[...WOWLAB, "looks", "list"]} label="Saved looks" unreadable={list.unreadable} />
       ) : null}
       {read?.damaged.length ? (
         <ul data-testid="looks-damaged">

@@ -264,6 +264,7 @@ def _companion_loop(
     def set_paused(paused: bool) -> None:
         sync.save_state(sync.read_state().model_copy(update={"paused": paused}))
 
+    web = sync.web_address(site)
     seen: set[str] = set()
     loop = companion.Companion(
         watched=lambda: _watch(root, flavor),
@@ -272,11 +273,16 @@ def _companion_loop(
         paused=lambda: sync.read_state().paused,
         set_paused=set_paused,
         say=_note,
-        open_site=lambda: _visit(f"https://{site.host}"),
+        open_site=None if web is None else lambda: _visit(web),
     )
+    if web is None and libraries is not None:
+        _note(
+            "The site's web address is not known on this computer, so the icon has no Open the "
+            "site. A new setup command from My matches gives it."
+        )
     _note(
         "Watching the combat logs and the plans you queue; syncing with {}. Control-C stops it.",
-        site.host,
+        sync.site_label(site),
     )
     loginitem.clear_stop()
     if libraries is None:

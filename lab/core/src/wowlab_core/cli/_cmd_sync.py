@@ -358,7 +358,7 @@ def sync_login(
     if json_out:
         _emit(report)
         return
-    _say(f"Logged in to {site.host}. The device token is kept in {path}.")
+    _say(f"Logged in to {sync.site_label(site)}. The device token is kept in {path}.")
     _say_prose(
         "Nothing is sent yet: opt a character in with `wowlab sync scopes --character NAME "
         "--on matches`, then run `wowlab sync`, which shows the whole packet first."
@@ -717,7 +717,9 @@ def _answer_requests(
         )
         sync.save_state(state)
         answered = sum(a.outcome == "answered" for a in done)
-        notes.append(f"Answered {answered} of {len(entries)} read requests from {site.host}.")
+        notes.append(
+            f"Answered {answered} of {len(entries)} read requests from {sync.site_label(site)}."
+        )
     return answers, notes
 
 
@@ -1876,7 +1878,7 @@ def _sync_send(
             for line in [*skipped, *notes]:
                 if line in told:
                     _say_prose(line)
-        _confirm(f"Send this to {site.host}?", yes)
+        _confirm(f"Send this to {sync.site_label(site)}?", yes)
     results = _send_packets(site, token, packets, owner_of, due=due, notes=notes)
     matches = sum(r.matches for r in results)
     chars = sum(r.characters for r in results)
@@ -1887,7 +1889,7 @@ def _sync_send(
         sent_words += f", {reports} reports"
     if crew or any(p.scopes == ["crew"] for p in packets):
         sent_words += f", {crew} crew book items"
-    notes.append(f"Sent to {site.host}: {sent_words}.")
+    notes.append(f"Sent to {sync.site_label(site)}: {sent_words}.")
     finish(
         SyncReport.model_validate(
             base
@@ -2635,7 +2637,7 @@ def _take_one(
         return
     _say("")
     _say(
-        f"{name}, queued on {site.host} at {_local_time_of(plan.created_at)}: "
+        f"{name}, queued on {sync.site_label(site)} at {_local_time_of(plan.created_at)}: "
         f"{syncplan.summary(plan)}."
     )
     # Kept before it runs, so no later fetch runs it again, after a crash too.
@@ -2724,7 +2726,7 @@ def sync_apply(
         _say(_PLAN_BUSY)
         return
     if not tally.fetched:
-        _say(f"No plans are waiting on {site.host}.")
+        _say(f"No plans are waiting on {sync.site_label(site)}.")
         return
     _say("")
     _say(f"Plans: {tally.applied} applied, {tally.refused} refused, {tally.waiting} left waiting.")
@@ -2852,10 +2854,12 @@ def _setup_line_site(line: sync.SetupLine) -> sync.Site:
     return sync.Site(url=line.url, key=line.key, url_from="config", key_from="config")
 
 
-def _setup_ask_site(site: sync.Site) -> None:
+def _setup_ask_site(site: sync.Site, web: str | None) -> None:
     """A pasted line can name any site, so it is named and agreed to before
     anything goes to it, the login code included (ADR-0050, 2026-12-15)."""
     _say(f"This line connects this computer to: {site.host}")
+    if web is not None:
+        _say(f'"Open the site" will open: {web}')
     kept = sync.read_site_file().url
     if kept is not None and kept != site.url:
         old = kept.removeprefix("https://")
@@ -3015,7 +3019,7 @@ def sync_setup(
             setup_line = sync.parse_setup_line(code)
     if setup_line is not None:
         site = _setup_line_site(setup_line)
-        _setup_ask_site(site)
+        _setup_ask_site(site, setup_line.web)
         code = setup_line.code
     elif found_site is None:
         raise sync.SyncNotConfiguredError(
@@ -3025,15 +3029,17 @@ def sync_setup(
     else:
         site = found_site
     if logged_in:
-        _say(f"This computer is already logged in to {site.host}.")
+        _say(f"This computer is already logged in to {sync.site_label(site)}.")
     else:
         assert code is not None
         sync.check_code(code)
+        # A refused code stays a refusal: the kept token may be another
+        # account's on the same project, so nothing goes on with it.
         _log_in(site, code)
         if setup_line is not None:
-            sync.save_site(setup_line.url, setup_line.key)
+            sync.save_site(setup_line.url, setup_line.key, setup_line.web)
         token = sync.read_device()
-        _say(f"Logged in to {site.host}.")
+        _say(f"Logged in to {sync.site_label(site)}.")
     assert token is not None
     found = _setup_characters(root, flavor, account)
     state = sync.read_state()
@@ -3059,7 +3065,7 @@ def sync_setup(
             _say_prose(line)
         if _setup_ask(
             f"Send these characters' gear, talents, reports and match summaries to your "
-            f"account on {site.host}?",
+            f"account on {sync.site_label(site)}?",
             default=True,
         ):
             stamp = datetime.now(UTC).isoformat(timespec="seconds")
@@ -3229,7 +3235,7 @@ def _setup_first_send(
         _say("Nothing new to send.")
         return
     _say("")
-    _say("Ready to send to " + site.host + ":")
+    _say("Ready to send to " + sync.site_label(site) + ":")
     for line in _packet_summary(packets):
         _say(f"  {line}")
     if _setup_ask("Show everything first?", default=False):
@@ -3237,15 +3243,18 @@ def _setup_first_send(
     # A yes to the question below, which follows the summary and the offer of
     # the whole packet, marks the first packet shown whether or not the full
     # view was opened (ADR-0050 amendment of 2026-12-15).
-    _confirm(f"Send this to {site.host}?", False)
+    _confirm(f"Send this to {sync.site_label(site)}?", False)
     notes: list[str] = []
     owner_of = {sync.item_key(i): k for i, k in fresh}
     results = _send_packets(site, token, packets, owner_of, due=not state.shown, notes=notes)
     for line in notes:
         _say_prose(line)
     _say(
-        f"Sent to {site.host}: {sum(r.matches for r in results)} matches, "
+        f"Sent to {sync.site_label(site)}: {sum(r.matches for r in results)} matches, "
         f"{sum(r.characters for r in results)} characters, "
         f"{sum(r.reports for r in results)} reports."
     )
-    _say("Open the site and look under Me to see it. `wowlab sync log` lists what was sent.")
+    where = sync.web_address(site) or "the site"
+    _say(
+        f"Open {where} and look under My matches to see it. `wowlab sync log` lists what was sent."
+    )

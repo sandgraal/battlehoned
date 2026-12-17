@@ -1,3 +1,4 @@
+import { WOWLAB } from "@/lib/command";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,14 +7,19 @@ import { SignedOut } from "@/components/character/SignedOut";
 import { PlanSetupProvider } from "@/components/PlanSetup";
 import { PageBanner } from "@/components/Scenery";
 import { GoalEditor } from "@/components/practice/GoalEditor";
+import { Killers } from "@/components/practice/Killers";
 import { Segments } from "@/components/practice/Segments";
 import { Goals, PracticePanel, Trends } from "@/components/practice/Views";
 import { characterName, Subhead } from "@/components/practice/Subhead";
 import { Creatures, NextGoals } from "@/components/practice/WorkOn";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { Panel } from "@/components/ui/Panel";
+import { learnedSpells } from "@/lib/advice";
 import { attempt } from "@/lib/character";
 import { isDemo } from "@/lib/characters";
+import { killerGroups } from "@/lib/killers";
+import { answers } from "@/lib/keyspells";
+import { getMatchBook } from "@/lib/matchbook";
 import { planSetup } from "@/lib/player";
 import { goalChoices, trendsView } from "@/lib/practice";
 import { getCharacterPractice } from "@/lib/practice-reports";
@@ -53,6 +59,15 @@ export default async function PracticePage({ params }: Props) {
   const loaded = log.kind === "ok" ? log.reports["log practice"] : null;
   const segments = loaded?.report ? segmentsView(loaded.report) : null;
 
+  const book = await getMatchBook(id);
+  const groups = book.kind === "ok" ? killerGroups(book.matches, book.deaths) : [];
+  const own = await getCharacterReports(id, ["char spells", "binds coach"]);
+  const spellbook = own.kind === "ok" ? own.reports["char spells"].report : null;
+  const learned = spellbook ? attempt(() => learnedSpells(spellbook)) : null;
+  const coach = own.kind === "ok" ? own.reports["binds coach"].report : null;
+  const answered = learned?.ok ? attempt(() => answers(learned.value, coach)) : null;
+  const mine = answered?.ok ? answered.value : [];
+
   return (
     <PlanSetupProvider setup={await planSetup()}>
       <div className="practice-page" data-testid="practice-page">
@@ -67,11 +82,15 @@ export default async function PracticePage({ params }: Props) {
 
         {trends && choices ? <NextGoals view={trends} metrics={choices.metrics} /> : null}
 
+        <Panel id="killers" title="What killed you">
+          <Killers id={id} groups={groups} answers={mine} />
+        </Panel>
+
         <Panel id="segments" title="Segments" synced={loaded?.synced_at ?? null} className="report-panel">
           {segments ? (
             <Segments view={segments} />
           ) : (
-            <EmptyReport words={["wowlab", "log", "practice"]} label="Segments" unreadable={loaded?.unreadable} />
+            <EmptyReport words={[...WOWLAB, "log", "practice"]} label="Segments" unreadable={loaded?.unreadable} />
           )}
         </Panel>
 

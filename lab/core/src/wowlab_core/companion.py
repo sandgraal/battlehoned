@@ -100,7 +100,8 @@ class Controls:
     pause: Callable[[], None]
     resume: Callable[[], None]
     sync_now: Callable[[], None]
-    open_site: Callable[[], None]
+    open_site: Callable[[], None] | None
+    """None when the web address is not known: it is not offered."""
     quit: Callable[[], None]
 
 
@@ -118,7 +119,7 @@ class Companion:
     say: Callable[..., None] = lambda _line, *_values: None
     plans_pass: Callable[[], PassResult] | None = None
     plans_every: float = PLANS_EVERY
-    open_site: Callable[[], None] = lambda: None
+    open_site: Callable[[], None] | None = lambda: None
     clock: Callable[[], float] = time.monotonic
     sleep: Callable[[float], None] = time.sleep
     poll: float = 2.0

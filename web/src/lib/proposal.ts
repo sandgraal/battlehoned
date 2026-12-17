@@ -28,6 +28,7 @@
  * checks this module's output against it.
  */
 
+import { WOWLAB } from "./command";
 import { bindableCommand, codePoints, LENGTH_LIMIT, proposableKey } from "./keybinds";
 import { copySafe, visible } from "./safetext";
 import { posixWord, quoteCommand } from "./shellquote";
@@ -269,8 +270,8 @@ export function applyCommands(
 ): (ApplyCommands & { powershell: ApplyCommands }) | null {
   if (!characterAllowed(characterSpec)) return null;
   const keys = changes.some((c) => "key" in c);
-  const check = ["wowlab", "char", "proposal", "--file", fileName, "--character", characterSpec];
-  const apply = ["wowlab", ...(keys ? ["binds", "coach"] : ["macros", "fix"]), "--apply", fileName, "--character", characterSpec];
+  const check = [...WOWLAB, "char", "proposal", "--file", fileName, "--character", characterSpec];
+  const apply = [...WOWLAB, ...(keys ? ["binds", "coach"] : ["macros", "fix"]), "--apply", fileName, "--character", characterSpec];
   return {
     check: quoteCommand("posix", check),
     apply: quoteCommand("posix", apply),

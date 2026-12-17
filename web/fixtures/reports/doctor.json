@@ -6,7 +6,7 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "2275d44ab93d755b",
+  "schema_version": "9984ec128fdd3158",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "install_root": "<install>",
@@ -111,19 +111,6 @@
         "count": 0,
         "entries": []
       }
-    },
-    "art": {
-      "key_set": false,
-      "key_state": "none",
-      "key_safe": null,
-      "key_folder": "<path>",
-      "key_move": null,
-      "key_old_folder": null,
-      "store_path": "<path>",
-      "store_exists": false,
-      "store_images": 0,
-      "store_bytes": 0,
-      "store_error": null
     },
     "addon_keys": [
       {

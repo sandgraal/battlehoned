@@ -78,7 +78,7 @@ export const REPORT_SCHEMA_VERSIONS = {
   "market history": "83cc3c9a1ca97ecd",
   "state plan": "45190d8ca9676194",
   "snap list": "45a75eb058298d95",
-  "doctor": "2275d44ab93d755b",
+  "doctor": "9984ec128fdd3158",
   "char kept": "15810551632dd640",
   "char sim-export": "f9030bb0136b9a8e",
   "char advise": "04f532656234cb18",
@@ -159,8 +159,7 @@ export interface AddonHealth {
 
 /**
  * One addon site's key (M25-24, ADR-0043): whether one is kept, never
- * the key itself, and the folder it is kept in. `key_state` reads as
- * `ArtReport.key_state` does.
+ * the key itself, and the folder it is kept in (`KeyState`).
  */
 export interface AddonKeyReport {
   source: string;
@@ -296,24 +295,6 @@ export interface ApiCheck {
   files: number;
   unread_files: number;
   reason: string | null;
-}
-
-/**
- * The art `wowlab ui` shows (M23-13): whether a SteamGridDB key is kept,
- * never the key itself, and what wowlab's art folder holds.
- */
-export interface ArtReport {
-  key_set: boolean;
-  key_state: "none" | "set" | "readable_by_others" | "unusable";
-  key_safe: boolean | null;
-  key_folder: string;
-  key_move: "moved" | "old_copy_removed" | null;
-  key_old_folder: string | null;
-  store_path: string;
-  store_exists: boolean;
-  store_images: number | null;
-  store_bytes: number | null;
-  store_error: string | null;
 }
 
 export interface BindItem {
@@ -1770,7 +1751,6 @@ export interface DoctorReport {
   other_dirs: string[];
   client: ClientReport | null;
   store: StoreReport;
-  art: ArtReport;
   addon_keys: AddonKeyReport[];
   problems: string[];
   first_run: FirstRunReport | null;

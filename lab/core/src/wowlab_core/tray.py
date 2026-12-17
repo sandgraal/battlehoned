@@ -1,7 +1,8 @@
 """The companion's tray or menu-bar icon (M26-40, ADR-0053): a front end
 over `Companion.controls()` and nothing else.
 
-Four entries: Pause or Resume, Sync now, Open the site, Quit. The loop, its
+Four entries: Pause or Resume, Sync now, Open the site (only when the web
+address is known), Quit. The loop, its
 consent gates and its requests are `wowlab_core.companion`'s and the CLI's;
 this module opens no socket, makes no request and reads and writes no file.
 
@@ -32,8 +33,9 @@ TITLE = "wowlab companion"
 # Seconds Windows gets to show the icon before the start counts as failed.
 READY_WAIT = 10.0
 INSTALL_HINT = (
-    "the tray icon needs the optional extra: install it with "
-    '`uv tool install "wowlab[tray]"`, or run `wowlab companion` without --tray'
+    "the tray icon needs the optional extra wowlab[tray], and no release has it yet: in your copy of "
+    "wowlab's source run `uv run --package wowlab --extra tray wowlab companion --tray`, "
+    "or run `wowlab companion` without --tray"
 )
 _PLATFORMS = ("darwin", "win32")
 
@@ -123,7 +125,11 @@ def run(loop: Companion, libs: Libraries) -> None:
         pystray.Menu(
             pystray.MenuItem(paused_label, does(pause_or_resume)),
             pystray.MenuItem("Sync now", does(controls.sync_now)),
-            pystray.MenuItem("Open the site", does(controls.open_site)),
+            *(
+                []
+                if controls.open_site is None
+                else [pystray.MenuItem("Open the site", does(controls.open_site))]
+            ),
             pystray.MenuItem("Quit", does(controls.quit)),
         ),
     )

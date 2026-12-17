@@ -29,14 +29,6 @@ updates:
       actions:
         patterns: ["*"]
 
-  # ADR-0042: Playwright for the browser UI tests in CI only.
-  - package-ecosystem: npm
-    directory: "/.github/playwright"
-    schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 2
-
   # ADR-0051: the web app under web/ (Next.js, CI and Vercel).
   - package-ecosystem: npm
     directory: "/web"

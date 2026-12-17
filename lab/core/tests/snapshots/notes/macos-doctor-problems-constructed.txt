@@ -15,9 +15,6 @@ Snapshot store: <tmp>/userdata/wowlab/store
   1 snapshot(s) that load; 1 damaged
   damaged: constructed-bad.json: <why it does not load>
   no transactions in the journal
-Art: no SteamGridDB key is kept (`wowlab art key set` keeps one in
-  ~/userconfig/wowlab/steamgriddb-key)
-  Art folder: <tmp>/userdata/wowlab/art (not created yet)
 Addon updates: no GitHub key is kept, which is optional
   (`wowlab addons key set github` keeps one in ~/userconfig/wowlab/addon-keys)
 Problems:

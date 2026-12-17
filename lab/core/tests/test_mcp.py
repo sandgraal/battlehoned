@@ -36,7 +36,8 @@ import pytest
 from _user_dirs import redirect_user_dirs
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, mcp, proposal, ui
+from wowlab_core import cli, install, mcp, proposal
+from wowlab_core.cli import leaftree
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -452,10 +453,10 @@ def test_constructed_a_switch_file_that_is_not_plainly_on_is_off(
     assert mcp.crew_allowed() is False
 
 
-def test_the_ui_offers_neither_switch_nor_the_server() -> None:
+def test_neither_switch_nor_the_server_is_a_leaf_a_page_may_run() -> None:
     import typer
 
-    tree = ui._read_tree(typer.main.get_command(cli.app))
+    tree = leaftree._read_tree(typer.main.get_command(cli.app))
     assert ("mcp",) not in tree
     for path in (("mcp", "allow"), ("mcp", "deny")):
         assert tree[path].excluded is not None, path

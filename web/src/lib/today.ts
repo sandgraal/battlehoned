@@ -5,6 +5,7 @@
  * here reads a file or the network, and nothing parses a game file.
  */
 
+import { WOWLAB } from "./command";
 import { arr, linkUrl, nsToIso, num, rec, recs, str } from "./character";
 import { planCharacter } from "./plans";
 import { copySafe, visible, visibleLines } from "./safetext";
@@ -82,9 +83,7 @@ export function noteView(gear: unknown): NoteView {
 
 function charWords(group: "note" | "link", verb: string, t: Target): string[] {
   return [
-    "uv",
-    "run",
-    "wowlab",
+    ...WOWLAB,
     "char",
     group,
     verb,

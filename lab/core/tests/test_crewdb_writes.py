@@ -40,7 +40,8 @@ import psutil
 import pytest
 import typer
 
-from wowlab_core import cli, crewdb, guard, snapshot, ui
+from wowlab_core import cli, crewdb, guard, snapshot
+from wowlab_core.cli import leaftree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -359,7 +360,7 @@ def test_another_book_held_keeps_a_database_only_rating_and_note_constructed(
     assert (env.rows()[KEY_B].rating, env.rows()[KEY_B].note) == ("bad", NOTE_B)
 
 
-def test_the_ui_offers_confirm_on_a_database_only_plan_with_its_pin_constructed(
+def test_a_database_only_plan_confirms_with_its_pin_constructed(
     make: Any,
 ) -> None:
     env = make(_three())
@@ -367,12 +368,11 @@ def test_the_ui_offers_confirm_on_a_database_only_plan_with_its_pin_constructed(
     plan = env.run("crew", "note", KEY_C, NOTE_B, "--json", input="")
     assert plan.exit_code == 1
     report = _report(plan)
-    leaf = ui._read_tree(typer.main.get_command(cli.app))[("crew", "note")]
+    leaf = leaftree._read_tree(typer.main.get_command(cli.app))[("crew", "note")]
     assert leaf.pin == cli.EXPECT_FIELDS[("crew", "note")]
-    offer = ui._declined_offer(leaf, json.loads(plan.stdout))
-    assert offer.pin == f"{report.target_sha256}:absent:{report.row_sha256}"
-    assert offer.note is not None and "crew database" in offer.note
-    done = env.run("crew", "note", KEY_C, NOTE_B, "--json", "--yes", f"--expect={offer.pin}")
+    assert report.written_sha256 == "absent"
+    pin = f"{report.target_sha256}:{report.written_sha256}:{report.row_sha256}"
+    done = env.run("crew", "note", KEY_C, NOTE_B, "--json", "--yes", f"--expect={pin}")
     assert done.exit_code == 0, done.output
     assert env.rows()[KEY_C].note == NOTE_B
 

@@ -103,6 +103,7 @@ test("the lookup says it is not configured and asks nothing", async ({ page }) =
   const problems = await guard(page);
   const res = await page.goto("/lookup?region=us&name=Sandgraal&realm=Rizzen");
   expect(res?.status()).toBe(200);
+  await expect(page).toHaveURL(/\/search\?q=Sandgraal\+Rizzen&type=character&region=us$/);
   await expect(page.getByTestId("lookup-not-configured")).toContainText("not configured");
   await expect(page.getByTestId("lookup-result")).toHaveCount(0);
   await expectNoHorizontalScroll(page);
@@ -111,7 +112,7 @@ test("the lookup says it is not configured and asks nothing", async ({ page }) =
 
 test("the lookup refuses a bad name before anything is asked", async ({ page }) => {
   await page.goto("/lookup?region=us&name=Sand1&realm=Rizzen");
-  await expect(page.getByTestId("lookup-invalid")).toContainText("1 to 24 letters");
+  await expect(page.getByTestId("search-invalid")).toContainText("letters only");
 });
 
 test("the lookup route reports not configured, and refuses bad input, as JSON", async ({ request }) => {
@@ -126,7 +127,7 @@ test("the lookup route reports not configured, and refuses bad input, as JSON", 
 
 test("the example answer marks every field Blizzard does not return as missing", async ({ page }) => {
   const problems = await guard(page);
-  await page.goto("/lookup/example");
+  await page.goto("/search/example");
   await expect(page.getByTestId("lookup-example-note")).toContainText("not a real fetch");
   await expect(page.getByTestId("lookup-name")).toContainText("Sandgraal Rizzen");
   await expect(page.getByTestId("lookup-fetched")).toContainText("Fetched from Blizzard 14 Dec 2026, 12:00 UTC");
@@ -142,8 +143,8 @@ test("the example answer marks every field Blizzard does not return as missing",
   );
   // Level 30 twinks at 39, which the site's best-item table has no lists for: said, and 19 and 29 offered.
   await expect(page.getByTestId("lookup-readiness-missing")).toContainText("no level 39 bracket");
-  await expect(page.getByTestId("lookup-bracket-29")).toHaveAttribute("href", "/lookup/example?bracket=29");
-  await expect(page.getByTestId("lookup-bracket-19")).toHaveAttribute("href", "/lookup/example?bracket=19");
+  await expect(page.getByTestId("lookup-bracket-29")).toHaveAttribute("href", "/search/example?bracket=29");
+  await expect(page.getByTestId("lookup-bracket-19")).toHaveAttribute("href", "/search/example?bracket=19");
   await expect(page.getByTestId("lookup-result")).toContainText("Character data from Blizzard Entertainment");
   await expectNoHorizontalScroll(page);
   expect(problems).toEqual([]);
@@ -151,9 +152,9 @@ test("the example answer marks every field Blizzard does not return as missing",
 
 test("the example answer shows readiness for the looked-up gear at a bracket the table has (M26-22)", async ({ page }) => {
   const problems = await guard(page);
-  await page.goto("/lookup/example");
+  await page.goto("/search/example");
   await page.getByTestId("lookup-bracket-29").click();
-  await expect(page).toHaveURL(/\/lookup\/example\?bracket=29$/);
+  await expect(page).toHaveURL(/\/search\/example\?bracket=29$/);
   const ready = page.getByTestId("lookup-readiness");
   await expect(ready.getByTestId("ready-summary")).toContainText("ready for the level 29 bracket");
   await expect(ready.getByTestId("ready-percent")).toHaveText(/^\d+%$/);
@@ -181,6 +182,6 @@ test("the example answer shows readiness for the looked-up gear at a bracket the
 });
 
 test("the example refuses a bracket the table does not list, and falls back to the level's", async ({ page }) => {
-  await page.goto("/lookup/example?bracket=30");
+  await page.goto("/search/example?bracket=30");
   await expect(page.getByTestId("lookup-readiness-missing")).toContainText("no level 39 bracket");
 });

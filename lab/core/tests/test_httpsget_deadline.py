@@ -18,9 +18,10 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import artsgdb, httpsget
+from wowlab_core import httpsget
 
-CDN = f"https://{artsgdb.CDN_HOST}"
+CDN_HOST = "cdn2.steamgriddb.com"  # constructed: any allowlisted host
+CDN = f"https://{CDN_HOST}"
 
 
 # The deadline on the socket itself (code and security review): a local
@@ -76,7 +77,7 @@ def _plain_opener(port: int) -> Any:
 def _timed_fetch(**kw: Any) -> tuple[float, BaseException | None]:
     start = time.monotonic()
     try:
-        httpsget.fetch(f"{CDN}/a.png", hosts={artsgdb.CDN_HOST}, max_bytes=1000, timeout=1.0, **kw)
+        httpsget.fetch(f"{CDN}/a.png", hosts={CDN_HOST}, max_bytes=1000, timeout=1.0, **kw)
     except httpsget.HttpsGetError as exc:
         return time.monotonic() - start, exc
     return time.monotonic() - start, None

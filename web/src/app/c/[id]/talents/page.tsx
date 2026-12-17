@@ -1,3 +1,4 @@
+import { WOWLAB } from "@/lib/command";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -9,14 +10,17 @@ import { PlanSetupProvider } from "@/components/PlanSetup";
 import { PurposeGuide, type PurposeFacts } from "@/components/talents/PurposeGuide";
 import { TalentPlanner } from "@/components/talents/TalentPlanner";
 import { EmptyReport } from "@/components/ui/EmptyReport";
+import { killedBy, learnedSpells, logCasts } from "@/lib/advice";
 import { attempt, banner, talentsView, type TalentsView } from "@/lib/character";
 import { dataSource } from "@/lib/data";
+import { getMatchBook } from "@/lib/matchbook";
 import { className } from "@/lib/format";
 import { characterSpec } from "@/lib/keybinds";
 import { planSetup } from "@/lib/player";
 import { getCharacterReports } from "@/lib/reportstore";
 import { visible } from "@/lib/safetext";
 import { classMatchups } from "@/lib/season";
+import { allGoalLines, type OwnTalentData } from "@/lib/talentadvice";
 import { isTalentsList, readTree, recordedPicks, savedPlans } from "@/lib/talentplan";
 
 import "../../character.css";
@@ -49,12 +53,22 @@ async function pvpFacts(id: string): Promise<PurposeFacts["pvp"]> {
   }
 }
 
-async function purposeFacts(id: string, view: TalentsView | null, plans: string[]): Promise<PurposeFacts> {
+/** The abilities that killed this character most in its synced matches. */
+async function killers(id: string): Promise<{ ability: string; count: number }[]> {
+  try {
+    const book = await getMatchBook(id);
+    return book.kind === "ok" ? killedBy(Object.values(book.deaths).flat()).top : [];
+  } catch {
+    return [];
+  }
+}
+
+async function purposeFacts(id: string, view: TalentsView | null, own: Omit<OwnTalentData, "killers">): Promise<PurposeFacts> {
   return {
     spent: view?.spent ?? null,
     pool: view?.pool ?? null,
     trees: view?.trees.map((t) => ({ label: t.label, spent: t.spent })) ?? [],
-    plans,
+    lines: allGoalLines({ ...own, killers: await killers(id) }),
     pvp: await pvpFacts(id),
   };
 }
@@ -62,7 +76,7 @@ async function purposeFacts(id: string, view: TalentsView | null, plans: string[
 /** The character's class tree, the saved plans over it, and a plan to save (M27-17). */
 export default async function TalentsPage({ params }: Props) {
   const { id } = await params;
-  const result = await getCharacterReports(id, ["talents char", "talents list", "char gear"], {
+  const result = await getCharacterReports(id, ["talents char", "talents list", "char gear", "char spells", "binds coach"], {
     checks: { "talents list": isTalentsList },
   });
   if (result.kind === "not-found") notFound();
@@ -80,11 +94,17 @@ export default async function TalentsPage({ params }: Props) {
   const who = b?.ok ? b.value : null;
   const saved = character.report ? attempt(() => talentsView(character.report, who ? gear : null)) : null;
 
-  const facts = await purposeFacts(
-    id,
-    saved?.ok ? saved.value : null,
-    savedPlans(list.report).map((p) => visible(p.name)),
-  );
+  const spells = result.reports["char spells"].report;
+  const learned = spells ? attempt(() => learnedSpells(spells)) : null;
+  const coach = result.reports["binds coach"].report;
+  const casts = coach ? attempt(() => logCasts(coach)) : null;
+  const facts = await purposeFacts(id, saved?.ok ? saved.value : null, {
+    tree,
+    recorded: mapped?.ok ? mapped.value.recorded : null,
+    plans: savedPlans(list.report).map((p) => ({ ...p, name: visible(p.name) })),
+    spells: learned?.ok ? learned.value : [],
+    casts: casts?.ok ? casts.value : null,
+  });
 
   return (
     <SubPage id={id} title="Talents" name={who?.name} classToken={who?.classToken} testId="talents-page" picture="banner-talents">
@@ -104,7 +124,7 @@ export default async function TalentsPage({ params }: Props) {
         <PlanSetupProvider setup={await planSetup()}>
           <TalentPlanner tree={tree} recorded={mapped.value.recorded} plans={savedPlans(list.report)} />
           {list.report === null ? (
-            <EmptyReport words={["uv", "run", "wowlab", "talents", "list"]} label="Saved plans" unreadable={list.unreadable} />
+            <EmptyReport words={[...WOWLAB, "talents", "list"]} label="Saved plans" unreadable={list.unreadable} />
           ) : null}
         </PlanSetupProvider>
       ) : (
@@ -116,7 +136,7 @@ export default async function TalentsPage({ params }: Props) {
             </p>
           ) : null}
           <EmptyReport
-            words={["uv", "run", "wowlab", "talents", "char", "--fetch"]}
+            words={[...WOWLAB, "talents", "char", "--fetch"]}
             label="Talent tree"
             scope={character.report && !unreadable ? null : "reports"}
             unreadable={unreadable}

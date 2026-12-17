@@ -6,11 +6,15 @@ import { ReportPanel } from "@/components/character/ReportPanel";
 import { SignedOut } from "@/components/character/SignedOut";
 import { SimsSlot } from "@/components/character/slots/Sims";
 import { SubPage } from "@/components/character/SubPage";
+import { SimcChanges } from "@/components/simc/SimcChanges";
 import { SimcGuide } from "@/components/simc/SimcGuide";
 import { SimcOptions } from "@/components/simc/SimcOptions";
-import { attempt, banner, paperdoll, rec, simcView, str, type SimcView } from "@/lib/character";
+import { attempt, banner, paperdoll, rec, simcView, str, twinkView, type SimcView } from "@/lib/character";
 import { getCharacter } from "@/lib/characters";
 import { characterSpec } from "@/lib/keybinds";
+import { getCharacterReports } from "@/lib/reportstore";
+import { gearChanges, talentChanges } from "@/lib/simcsets";
+import { isTalentsList, readTree, savedPlans } from "@/lib/talentplan";
 
 import "../../character.css";
 
@@ -54,6 +58,22 @@ export default async function SimcPage({ params }: { params: Promise<{ id: strin
   const view = mapped?.ok ? mapped.value : null;
   const unreadable = result.unreadable.includes("char simc") || (simc !== null && view === null);
 
+  const twink = result.reports["char twink"]?.body ?? null;
+  const gearSets = twink ? attempt(() => gearChanges(twinkView(twink))) : null;
+  const talentReports = await getCharacterReports(id, ["talents char", "talents list"], {
+    checks: { "talents list": isTalentsList },
+  });
+  const talentSets =
+    talentReports.kind === "ok"
+      ? attempt(() =>
+          talentChanges(
+            readTree(talentReports.reports["talents char"].report),
+            savedPlans(talentReports.reports["talents list"].report),
+          ),
+        )
+      : null;
+  const changes = [...(gearSets?.ok ? gearSets.value : []), ...(talentSets?.ok ? talentSets.value : [])];
+
   const doll = gear ? attempt(() => paperdoll(gear)) : null;
   const checks =
     view && !unreadable ? profileChecks(view, simc?.body, who?.level ?? null, doll?.ok ? doll.value.worn : null) : [];
@@ -71,6 +91,7 @@ export default async function SimcPage({ params }: { params: Promise<{ id: strin
       >
         {view ? <Simc view={view} /> : null}
       </ReportPanel>
+      {view && !unreadable ? <SimcChanges profile={view.text} changes={changes} /> : null}
       {view && !unreadable ? <SimcOptions profile={view.text} /> : null}
       <SimsSlot characterId={id} />
     </SubPage>

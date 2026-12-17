@@ -6,7 +6,7 @@ import { PageBanner } from "@/components/Scenery";
 import { classStyle } from "@/components/character/Banner";
 import { ReportPanel } from "@/components/character/ReportPanel";
 import { SignedOut } from "@/components/character/SignedOut";
-import { ReadinessSlots, ReadinessSummary } from "@/components/readiness/Readiness";
+import { NextSteps, ReadinessSlots, ReadinessSummary } from "@/components/readiness/Readiness";
 import { attempt, banner } from "@/lib/character";
 import { characterSpec } from "@/lib/keybinds";
 import { getCharacter } from "@/lib/characters";
@@ -78,6 +78,7 @@ export default async function ReadinessPage({ params }: Props) {
         {view ? (
           <>
             <ReadinessSummary view={view} />
+            <NextSteps view={view} />
             <ReadinessSlots view={view} />
           </>
         ) : null}
@@ -87,7 +88,7 @@ export default async function ReadinessPage({ params }: Props) {
         Every score, gap and source here is the twink report wowlab made on your computer from the
         game&apos;s own item tables. Links open Wowhead and ForeverTwinking in a new tab; this site
         sends them nothing. To look up a character without syncing, use{" "}
-        <Link href="/lookup">the lookup</Link>.
+        <Link href="/search">Search</Link>.
       </p>
     </div>
   );

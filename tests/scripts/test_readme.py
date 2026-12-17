@@ -46,7 +46,7 @@ README = ROOT / "README.md"
 WORKFLOWS = ROOT / ".github" / "workflows"
 FIRST_SCREEN_END = "<!-- The first screen ends here"
 WIKI = "https://github.com/sandgraal/wowlab/wiki"
-FIRST_COMMANDS = ("wowlab doctor", "wowlab snap create", "wowlab char history")
+FIRST_COMMANDS = ("wowlab doctor", "wowlab char list", "wowlab snap create")
 # ADR-0031's human half for macOS: the owner's recorded first run on a real install.
 MACOS_RECORD = ROOT / "docs" / "handoffs" / "M13-10-macos.md"
 
@@ -171,41 +171,26 @@ def test_the_trust_model_sentences_name_the_clicked_link() -> None:
     # M22-11 (ADR-0040 (2)): the Blizzard profile fetch is the second kind of
     # traffic and the second exception, named where the rule is.
     assert (
-        "**Nothing leaves the machine.** The network traffic is downloading public game "
-        "tables, the Blizzard profile fetch (`wowlab blizzard fetch` or the UI's Fetch "
-        "button; ADR-0040 (2)), the SteamGridDB art fetch (`wowlab art fill` or the "
-        "Character tab's fill for the character shown, and `wowlab art fill --choices` "
-        "once per click on Choose art or its More, up to 20 thumbnails a click, and one "
-        "`art fill` for the character shown when a SteamGridDB thumbnail is pinned to a "
-        "large slot, only at "
-        "art level `full` with the "
-        "player's own key kept by `wowlab art key set`; ADR-0041), " + LINK_CLAUSE + "." in security
+        "**What leaves the machine, and only that.** The network traffic is downloading "
+        "public game tables, the Blizzard profile fetch (`wowlab blizzard fetch`; "
+        "ADR-0040 (2)), the GitHub addon requests, opt-in sync with the companion, "
+        + LINK_CLAUSE + "."
+        in security
     )
-    # ADR-0041 (2), (3): SteamGridDB sends nothing read from an install, so it
-    # is named as traffic but not as an exception; its hosts are named.
+    # ADR-0055: the SteamGridDB art fetch and `wowlab ui` are gone.
+    assert "SteamGridDB" not in security and "steamgriddb" not in security
+    assert "wowlab ui" not in security and "wowlab art" not in security
     assert (
-        "The SteamGridDB art fetch (ADR-0041 (2), (3)) sends nothing read from an "
-        "install, so it is not an exception" in security
+        "Anything that transmits data read from an install is a vulnerability, with these "
+        "exceptions, each held to its limits:" in security
     )
-    assert "`www.steamgriddb.com`" in security and "`cdn2.steamgriddb.com`" in security
-    # M22-32: the art client follows no redirect, so the cap counts requests;
-    # no key, no request.
-    for said in (
-        # M23-17: and at most 20 a Choose art click, with the list's page.
-        "at most 12 requests a fill and at most 20 a Choose art click (`art fill --choices`, "
-        "its list requests included), one a second, over https to `www.steamgriddb.com`",
-        "following no redirect from either host, not even to the same host.",
-        "any other host it reaches, a redirect followed, the key sent to the image host",
-        "with the game's name or id, the kind of picture, the list's `page=` number and "
-        "fixed filters: still pictures "
-        "only, PNG, JPEG or WebP, no adult, joke or flashing pictures)",
-        "or a request made when no key is kept or at another art level, is a vulnerability.",
-    ):
-        assert said in security, said
     assert (
-        "Anything that transmits data read from an install is a vulnerability, with two "
-        "exceptions: that link and the Blizzard profile fetch." in security
+        "when a report is built, account folder names are removed from it and every path "
+        "in it is cut to its place in the game folder or a placeholder, and at send time a "
+        "report that still holds an email address, a BattleTag, a GUID or a home folder's "
+        "path is refused." in security
     )
+    assert "the sync device token in wowlab's data folder, readable only by the player" in security
 
 
 def _jobs(name: str) -> dict[str, Any]:
@@ -279,14 +264,12 @@ def test_macos_is_supported_only_with_a_recorded_first_run() -> None:
         assert f"]({MACOS_RECORD.relative_to(ROOT).as_posix()})" in screen
 
 
-def test_the_readme_does_not_describe_wowlab_ui() -> None:
-    """The site replaces `wowlab ui` (owner decision); the README tells no player about it.
-
-    The generated network block is exempt: its words come from `disclosure.py`."""
-    text = _readme()
-    prose = text.split("<!-- network:begin -->")[0] + text.split("<!-- network:end -->")[1]
-    assert "wowlab ui" not in prose
-    assert "Not in a release yet" not in text, "the release ships the companion"
+def test_the_readme_names_no_removed_command() -> None:
+    """ADR-0055: `wowlab ui` and the `wowlab art` commands are gone, block included."""
+    readme = _readme()
+    assert "wowlab ui" not in readme and "wowlab art" not in readme
+    assert "SteamGridDB" not in readme
+    assert "Not in a release yet" not in readme, "the release ships the companion"
 
 
 def test_the_first_steps_say_what_the_game_writes_and_when() -> None:
@@ -346,9 +329,9 @@ def test_the_first_screen_leads_with_what_a_player_gets() -> None:
         assert screen.index(phrase) < install, f"{phrase} comes before the install lines"
     for command in LEAD_COMMANDS:
         assert re.search(rf"^{re.escape(command)}(\s|$)", _readme(), re.MULTILINE), command
-    assert (
-        "`wowlab addon install lab` with the game closed, then log out or `/reload` once" in screen
-    )
+    # ADR-0055: every character in one place is a command now, not a page.
+    assert "`wowlab char list --summary` lists every character" in screen
+    assert "`wowlab addon install lab`, then log out or `/reload` once" in screen
     # What a snapshot cannot hold is said where the promise is made.
     assert "Action bars and talents are kept on Blizzard's servers" in screen
     # The companion and the site: setup, the tray extra and the opt-in start at login.

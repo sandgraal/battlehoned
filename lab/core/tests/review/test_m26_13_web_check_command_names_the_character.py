@@ -85,7 +85,10 @@ def _check_words() -> list[str]:
 
 def test_the_pages_check_command_names_the_character(two_characters: Path) -> None:
     words = _check_words()
-    assert words[:3] == ["wowlab", "char", "proposal"], words
+    # M28-11: every copied command starts with the shared prefix `...WOWLAB`
+    # (`uv run wowlab`, web/src/lib/command.ts), where it had the bare word.
+    assert words[:1] in (["wowlab"], ["<...WOWLAB>"]), words
+    assert words[1:3] == ["char", "proposal"], words
     assert "--character" in words, words
     assert words[words.index("--character") + 1] == "<characterSpec>", words
     # The page's command, with the file and the character filled in, passes

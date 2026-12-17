@@ -42,11 +42,12 @@ import of a packet type goes through `src/lib/types.ts` so the swap is local.
 
 ## The character lookup
 
-`/lookup` (and `GET /api/lookup?region=…&name=…&realm=…`, where `realm` is the
-character's second name) asks Blizzard's profile API for one character. It
+`/search` with a character's two names (and
+`GET /api/lookup?region=…&name=…&realm=…`, where `realm` is the second name) asks Blizzard's profile API for one character. It
 needs `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET`, server-only (Vercel's
 environment, or `web/.env.local`); without them the page and the route say the
-lookup is not configured, and `/lookup/example` shows a constructed answer.
+lookup is not configured, and `/search/example` shows a constructed answer.
+The old `/lookup` addresses redirect to Search.
 Answers are kept in the server's memory for a day (Blizzard's terms allow 30
 days at most), each shows when it was fetched, and lookups are limited to 10 a
 minute per address. Tests never reach Blizzard: `fixtures/blizzard/` holds

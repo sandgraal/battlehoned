@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
 import type { Then } from "@/lib/chronicle";
@@ -68,7 +67,7 @@ export function TimeMachine({ saves, codexHref }: { saves: Then[]; codexHref: st
         {page.caveat ? <p className="tm-caveat">{page.caveat}</p> : null}
       </article>
       <p className="small">
-        <Link href={codexHref}>Open the printable codex</Link>
+        <a href={codexHref}>Open the printable codex</a>
       </p>
     </section>
   );
