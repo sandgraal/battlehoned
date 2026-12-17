@@ -69,12 +69,13 @@ WOWLAB_LINE = re.compile(r"^(uv run )?wowlab(\s|$)")
 # gives. A new skip is added here on purpose.
 _FROM_SOURCE = "a source checkout, from the network"
 _NO_EXIT = "`wowlab ui` does not exit"
+_NEEDS_SITE = "these need a site login, and `wowlab companion` does not exit"
 _OWN_SHELL = "sets a variable on your own machine"
 SKIPS: tuple[tuple[str, str, str], ...] = (
     (  # M16-32: the PyPI lines, after the first upload
         "README.md",
-        "uvx --python 3.12 wowlab ui",
-        "from the network, and `wowlab ui` does not exit",
+        "uvx --python 3.12 wowlab doctor",
+        "from the network",
     ),
     ("README.md", "uv tool install --python 3.12 wowlab", "an install, from the network"),
     (
@@ -86,8 +87,25 @@ SKIPS: tuple[tuple[str, str, str], ...] = (
     ),
     (
         "README.md",
-        "wowlab ui            # the browser view, opening on every character in one place",
-        _NO_EXIT,
+        "wowlab sync setup           # paste the setup line from the site; asks in plain words "
+        "before anything is sent",
+        _NEEDS_SITE,
+    ),
+    (
+        "README.md",
+        "wowlab sync --show          # print everything that would be sent, and ask",
+        _NEEDS_SITE,
+    ),
+    (
+        "README.md",
+        "wowlab companion            # watch the combat log and send each match; stop with Ctrl-C",
+        _NEEDS_SITE,
+    ),
+    (
+        "README.md",
+        "wowlab companion login on   # optional, and needs the wowlab[tray] extra: "
+        "start it when you log in",
+        _NEEDS_SITE,
     ),
     ("README.md", "git clone https://github.com/sandgraal/wowlab && cd wowlab", _FROM_SOURCE),
     ("README.md", "uv sync --frozen", _FROM_SOURCE),
@@ -124,9 +142,10 @@ RUNS: dict[str, tuple[str, ...]] = {
         "wowlab doctor        # finds your install; on a first run, says what wowlab will do "
         "and offers a first snapshot",
         "wowlab snap create   # back up your setup before patch day or an addon update",
-        "wowlab explain WTF/Account/<ACCOUNT>/SavedVariables/DBM-Party-Vanilla.lua",
-        "wowlab sv dump SavedVariables/DBM-StatusBarTimers.lua",
-        "wowlab doctor",
+        "wowlab char history  # a character's level and item level over time",
+        "wowlab addons check      # which addons the game may flag as out of date or skip",
+        "wowlab binds coach       # what your combat log says about how you use your keys",
+        "wowlab recap             # your battlegrounds, from the combat log",
         "uv run wowlab doctor        # finds your install and checks everything",
         "uv run wowlab --help        # every command",
     ),
@@ -324,7 +343,11 @@ def _runs(command: str) -> bool:
     never_exits = words[:1] == ["ui"] or (
         words[:2] == ["log", "tail"] and bool({"--follow", "-f"} & set(words))
     )
-    return not never_exits
+    # The site commands need a login (and `companion` never exits): no site on the sandbox.
+    needs_site = words[:1] == ["companion"] or (
+        words[:1] == ["sync"] and (words[1:2] == ["setup"] or "--show" in words)
+    )
+    return not (never_exits or needs_site)
 
 
 def _line_matches(shown: str, printed: str) -> bool:

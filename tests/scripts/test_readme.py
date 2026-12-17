@@ -46,23 +46,9 @@ README = ROOT / "README.md"
 WORKFLOWS = ROOT / ".github" / "workflows"
 FIRST_SCREEN_END = "<!-- The first screen ends here"
 WIKI = "https://github.com/sandgraal/wowlab/wiki"
-FIRST_COMMANDS = ("wowlab doctor", "wowlab ui", "wowlab snap create")
+FIRST_COMMANDS = ("wowlab doctor", "wowlab snap create", "wowlab char history")
 # ADR-0031's human half for macOS: the owner's recorded first run on a real install.
 MACOS_RECORD = ROOT / "docs" / "handoffs" / "M13-10-macos.md"
-# What `wowlab ui` runs (ui/__init__.py, ADR-0029's owner rulings of 2026-10-15,
-# and the confirm step on every `--yes` command, M14-02 and M14-03).
-UI_RUNS = (
-    "It runs every wowlab command except `ui` itself, `log tail --follow`, "
-    "`looks page --out`, `snap export` and `snap rm`. The commands that read, and the ones that save only to "
-    "wowlab's own data (snapshots, profiles, saved looks, the game-table cache, "
-    "pages), run directly. A command that asks before changing anything (`--yes`) "
-    "runs first as a plan that changes nothing, and runs for real only when you "
-    "confirm the plan it shows: `snap gc` and `doctor --yes` change only wowlab's "
-    "own store, and `snap restore`, `undo`, `profile apply`, `sv merge`, `macros fix`, "
-    "`addon install` and `addon remove` change your install through the same write gate as "
-    "on the command line, which takes a snapshot first, so `wowlab undo` reverses "
-    "them."
-)
 
 
 def _readme() -> str:
@@ -82,9 +68,7 @@ def _install_lines(text: str) -> list[str]:
 
 
 # M16-32: the PyPI lines, added once `wowlab` 0.2.1 was on PyPI (2026-11-14).
-TRY_PYPI = "uvx --python 3.12 wowlab ui"
-# The ticket's `uvx wowlab doctor`, shown alongside (conductor, 2026-11-14).
-CHECK_PYPI = "(or `uvx --python 3.12 wowlab doctor` for a quick check in the terminal)"
+TRY_PYPI = "uvx --python 3.12 wowlab doctor"
 INSTALL_PYPI = "uv tool install --python 3.12 wowlab"
 
 
@@ -99,7 +83,7 @@ def test_one_wheel_install_line_and_it_is_the_v060_line() -> None:
     assert INSTALL_V060 + "\n" in _first_screen(), "on the first screen, on a line of its own"
 
 
-def test_the_pypi_lines_come_first_with_the_upgrade_note() -> None:
+def test_the_pypi_lines_come_first() -> None:
     screen = _first_screen()
     readme = _readme()
     assert readme.count(TRY_PYPI) == 1
@@ -109,8 +93,6 @@ def test_the_pypi_lines_come_first_with_the_upgrade_note() -> None:
     for line in (TRY_PYPI, INSTALL_PYPI):
         assert f"\n{line}\n" in screen, f"{line} on the first screen, on a line of its own"
     assert screen.index(TRY_PYPI) < screen.index(INSTALL_PYPI) < screen.index(INSTALL_V060)
-    assert CHECK_PYPI in screen
-    assert screen.index(CHECK_PYPI) < screen.index(INSTALL_PYPI)
     assert "uv tool uninstall" not in readme, "no upgrade notes: nobody has an older install"
     # The distribution is `wowlab` since M16-32: no `--from wowlab-core` workaround is left.
     assert "--from wowlab-core" not in readme
@@ -297,20 +279,31 @@ def test_macos_is_supported_only_with_a_recorded_first_run() -> None:
         assert f"]({MACOS_RECORD.relative_to(ROOT).as_posix()})" in screen
 
 
-def test_the_ui_statements_the_owner_rulings_require() -> None:
-    screen = _first_screen()
-    assert "`wowlab ui` changes game files only when you confirm a plan it showed you." in screen
-    assert UI_RUNS in screen
-    # One description of what the UI runs, said once (M16-08 dropped the copy).
-    assert _readme().count(UI_RUNS) == 1
-    assert "What the browser explorer runs, exactly" not in _readme()
-    # ADR-0029, owner ruling of 2026-10-16: the token URL on shared Linux.
-    assert "On a shared Linux machine" in screen
-    assert "Not in a release yet" not in _readme(), "the release ships the companion"
-    assert (
-        "in their process listing for a while "
-        "(a newly started browser can keep it in its command line)" in screen
-    )
+def test_the_readme_does_not_describe_wowlab_ui() -> None:
+    """The site replaces `wowlab ui` (owner decision); the README tells no player about it.
+
+    The generated network block is exempt: its words come from `disclosure.py`."""
+    text = _readme()
+    prose = text.split("<!-- network:begin -->")[0] + text.split("<!-- network:end -->")[1]
+    assert "wowlab ui" not in prose
+    assert "Not in a release yet" not in text, "the release ships the companion"
+
+
+def test_the_first_steps_say_what_the_game_writes_and_when() -> None:
+    screen = " ".join(_first_screen().split())
+    # SavedVariables: written at logout or /reload, so wowlab shows the previous session.
+    assert "written by the game only at logout or `/reload`" in screen
+    assert "the game overwrites any edit made to those files while it runs" in screen
+    # The combat log exists only while the game is told to write it.
+    assert "only while `/combatlog` is on, or while an addon" in screen
+    # Server-side settings sync can replace a restored file.
+    assert "`synchronizeConfig`, `synchronizeBindings`, `synchronizeMacros`" in screen
+    assert "a backup cannot restore them" in screen
+    # Network and path claims stay as exact as the code: paths are cut, not withheld.
+    assert "absolute paths" in screen and "your home folder's path" in screen
+    assert "works without the site, and makes a network request only when you ask" in screen
+    assert "unofficial tool: not affiliated with or endorsed by Blizzard" in screen
+    assert "bronze-final" not in _readme()
 
 
 # M16-08 (owner Q11): what the captures behind the parsers cover, said plainly.
@@ -324,15 +317,20 @@ def test_the_first_screen_says_what_it_was_tested_on() -> None:
     assert TESTED_ON in _first_screen()
 
 
-# M16-33: the first screen leads with what a player gets (every character in
-# one place, a UI that can be put back), and the roadmap lives on the wiki.
+# The first screen leads with what a player gets (the toolkit, the companion, the
+# site), and the roadmap lives on the wiki (M16-33).
 ROADMAP = WIKI + "/Roadmap"
 LEADS = (
     "A toolkit for your game folder.",
     "A companion.",
     "The site.",
 )
-LEAD_COMMANDS = ("wowlab char history", "wowlab addons check", "wowlab binds coach")
+LEAD_COMMANDS = (
+    "wowlab char history",
+    "wowlab addons check",
+    "wowlab binds coach",
+    "wowlab recap",
+)
 AFFILIATION = (
     "It is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft "
     "and Blizzard Entertainment are trademarks or registered trademarks of Blizzard "
@@ -348,7 +346,6 @@ def test_the_first_screen_leads_with_what_a_player_gets() -> None:
         assert screen.index(phrase) < install, f"{phrase} comes before the install lines"
     for command in LEAD_COMMANDS:
         assert re.search(rf"^{re.escape(command)}(\s|$)", _readme(), re.MULTILINE), command
-    assert "opens on **Characters**" in screen
     assert (
         "`wowlab addon install lab` with the game closed, then log out or `/reload` once" in screen
     )

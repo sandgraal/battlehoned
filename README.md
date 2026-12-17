@@ -15,21 +15,23 @@
   <a href="https://github.com/sandgraal/wowlab/wiki">The wiki</a>
 </p>
 
+*An unofficial tool: not affiliated with or endorsed by Blizzard Entertainment.*
+
 **wowlab** is a free toolkit for World of Warcraft that runs on your own computer. It reads your game folder, never the game itself. It has three parts that work together or alone:
 
-- **A toolkit for your game folder.** It finds your install, explains what every file in it is and who writes it, takes backups of your settings, addons and saved data, and changes the game's configurable state and puts it back. It lists every character you have played, what is on their action bars, which addons the next patch will break, and what your combat log says about your fights.
+- **A toolkit for your game folder.** It finds your install, explains what every file in it is and who writes it, takes backups of your settings, addons and saved data, and changes the game's configurable state and puts it back. It lists every character you have played, what is on their action bars, which addons the game may flag as out of date or skip, and what your combat log says about your fights.
 - **A companion.** A small background program that watches your combat log and, if you opt in, sends a short summary of each battleground you finish to the site.
 - **The site.** A web page that turns those summaries into a recap of each match, your history, how ready you are for your bracket, the opponents you meet and a coach. Where you want a change made (restore a backup, update an addon), you press a button on the site and the companion on your computer makes it, backing up first.
 
-Everything in the first part works with no account and no network. The site and the companion are optional, and nothing is uploaded unless you turn it on.
+The toolkit works without the site, and makes a network request only when you ask it to. The site and the companion are optional, and nothing is uploaded unless you turn it on.
 
 ## Install
 
-You need [uv](https://docs.astral.sh/uv/); it brings Python 3.12. To try wowlab without installing it, this downloads it from PyPI, the Python package index, and opens the browser view (or `uvx --python 3.12 wowlab doctor` for a quick check in the terminal):
+You need [uv](https://docs.astral.sh/uv/); it brings Python 3.12. To try wowlab without installing it, this downloads it from PyPI, the Python package index, and and runs a first check of your game folder:
 
-<!-- not-run: from the network, and `wowlab ui` does not exit -->
+<!-- not-run: from the network -->
 ```bash
-uvx --python 3.12 wowlab ui
+uvx --python 3.12 wowlab doctor
 ```
 
 To install it, so that `wowlab` works in any new terminal (`uv tool upgrade wowlab` updates it later; with [pipx](https://pipx.pypa.io/) instead of uv, `pipx install --python python3.12 wowlab`):
@@ -50,35 +52,25 @@ PyPI holds the same two files as the release, byte for byte. The `#sha256=` part
 
 ## First steps
 
-<!-- not-run: `wowlab ui` does not exit -->
 ```bash
 wowlab doctor        # finds your install; on a first run, says what wowlab will do and offers a first snapshot
-wowlab ui            # the browser view, opening on every character in one place
 wowlab snap create   # back up your setup before patch day or an addon update
+wowlab char history  # a character's level and item level over time
 ```
 
-`wowlab ui` opens your browser on a page only this computer can reach, and keeps working until you stop it with Ctrl-C. If no browser opens, paste the link it prints. It opens on **Characters**: a card for each character you have played here, with gear, level and item level over time, professions and the keys on their action bars. Other pages cover **Backups** (take one, see what changed, restore), **Addons** (a patch-day check, and where each addon came from), **Keybinds** (every key and its macros, with a checker for common mistakes) and **Advanced** (an explorer that says what every file in your install is, and a form that runs any wowlab command). For the lab-addon, which records what only the game can see, run `wowlab addon install lab` with the game closed, then log out or `/reload` once.
+SavedVariables are written by the game only at logout or `/reload`, so wowlab shows you the previous session, and the game overwrites any edit made to those files while it runs. For the lab-addon, which records what only the game can see (the keys on your action bars, your talents, your scoreboard), run `wowlab addon install lab` with the game closed, then log out or `/reload` once.
 
-`wowlab ui` changes game files only when you confirm a plan it showed you.
+Everything is a command, and `wowlab --help` lists them. [The wiki](https://github.com/sandgraal/wowlab/wiki) has a page for each. A few more to start with:
 
-<details>
-<summary><b>Exactly what the browser view runs, and one note for shared machines</b></summary>
-
-&nbsp;
-
-It runs every wowlab command except `ui` itself, `log tail --follow`, `looks page --out`, `snap export` and `snap rm`. The commands that read, and the ones that save only to wowlab's own data (snapshots, profiles, saved looks, the game-table cache, pages), run directly. A command that asks before changing anything (`--yes`) runs first as a plan that changes nothing, and runs for real only when you confirm the plan it shows: `snap gc` and `doctor --yes` change only wowlab's own store, and `snap restore`, `undo`, `profile apply`, `sv merge`, `macros fix`, `addon install` and `addon remove` change your install through the same write gate as on the command line, which takes a snapshot first, so `wowlab undo` reverses them. Three of them refuse when something changed after the plan: `undo`, when a newer change has been recorded, `sv merge`, when its target file or what it merges from changed, and `macros fix`, when its macros file changed. The others apply what is there when you confirm. It listens only on this machine. The link it opens, a reload of the page and a second tab keep working until you stop `wowlab ui` with Ctrl-C; a new `wowlab ui` makes a new link, and the old one stops working. It is made for a single-user machine. **On a shared Linux machine**, other accounts can see that link in their process listing for a while (a newly started browser can keep it in its command line), and can open it too, until you stop `wowlab ui`. From the page, `sv dump` reads only files inside your install.
-
-</details>
-
-Everything the page does is also a command; `wowlab --help` lists them, and [the wiki](https://github.com/sandgraal/wowlab/wiki) has a page for each. A few to start with:
-
-<!-- not-run: these read your install or the network, and are shown for the shape of the commands -->
 ```bash
-wowlab char history      # a character's level and item level over time
-wowlab addons check      # which addons the current game version may skip
+wowlab addons check      # which addons the game may flag as out of date or skip
 wowlab binds coach       # what your combat log says about how you use your keys
-wowlab undo              # reverse the last change wowlab made to your game files
+wowlab recap             # your battlegrounds, from the combat log
 ```
+
+To reverse the last change wowlab made to your game files, run `wowlab undo`.
+
+The game writes the combat log only while `/combatlog` is on, or while an addon such as the lab-addon has turned logging on. With no log there is nothing for `wowlab recap` or `wowlab binds coach` to read.
 
 ## The battleground companion
 
@@ -90,25 +82,25 @@ The site is for battleground regulars and twinks. Sign-in is with Battle.net, an
 - **Characters and crew**: the roster with gear, talents, keybinds, addons and practice, the players you grouped with, and search.
 - **3D**: a character's model, from files you open in your own browser. They are never uploaded.
 
-`wowlab recap` shows the same battlegrounds in your terminal, from your combat log, with nothing sent anywhere. To put them on the site:
+`wowlab recap` shows the same battlegrounds in your terminal, from your combat log, with nothing sent anywhere. The log has to be switched on in the game first (`/combatlog`). To put them on the site:
 
 <!-- not-run: these need a site login, and `wowlab companion` does not exit -->
 ```bash
 wowlab sync setup           # paste the setup line from the site; asks in plain words before anything is sent
 wowlab sync --show          # print everything that would be sent, and ask
 wowlab companion            # watch the combat log and send each match; stop with Ctrl-C
-wowlab companion login on   # optional: start it when you log in to this computer
+wowlab companion login on   # optional, and needs the wowlab[tray] extra: start it when you log in
 ```
 
-`wowlab sync` sends only what you opted into for each character: match summaries, gear and talents, a count of your binds and macros, reports, and, under its own switch, the crew book. `wowlab sync log` lists what was sent, and `wowlab sync pause` stops it. For an icon in the menu bar or the system tray (macOS and Windows), install the optional extra, `uv tool install "wowlab[tray]"`, and run `wowlab companion --tray`. The icon offers Pause or Resume, Sync now, Open the site and Quit.
+`wowlab sync` sends only what you opted into for each character: match summaries, gear and talents, a count of your binds and macros, reports, and, under its own switch, the crew book. `wowlab sync log` lists what was sent, and `wowlab sync pause` stops it. The optional extra `wowlab[tray]` (macOS and Windows) gives the icon in the menu bar or the system tray, and is also what start at login needs. Install it with `uv tool install "wowlab[tray]"`, and run `wowlab companion --tray`. The icon offers Pause or Resume, Sync now, Open the site and Quit.
 
 When you press **Update** or **Restore** on the site, the companion applies it once the game is closed. Your button press is the approval. It goes through the same write gate as any wowlab change: backup first, and `wowlab undo` reverses it. The site itself never writes to your computer and nothing on your computer listens for it; the companion asks the site for waiting plans.
 
 ## What it will and will not do
 
 - **Reads never write.** Looking at your install never writes to it: no temp, cache or lock file.
-- **One write gate.** Every command that changes files in your install asks first (unless you pass `--yes`), refuses while the game is running, and goes through one gate that takes a backup before it writes. `wowlab undo` reverses the change. Action bars and talents are kept on Blizzard's servers, so a backup cannot hold them.
-- **Nothing is uploaded unless you opt in.** You opt in per character and per kind of data, and wowlab shows you what would go before it goes. Other players' names are kept private to you on the site. Account folder names, your email, BattleTag, file paths and raw combat logs are never sent, and the crew book only under its own switch. "What leaves your machine", below, says exactly what does.
+- **One write gate.** Every command that changes files in your install asks first (unless you pass `--yes`), refuses while the game is running, and goes through one gate that takes a backup before it writes. `wowlab undo` reverses the change. Action bars and talents are kept on Blizzard's servers; wowlab knows them only from the lab-addon's record, and a backup cannot restore them. The game's own settings sync (`synchronizeConfig`, `synchronizeBindings`, `synchronizeMacros`) can also replace restored files at your next login.
+- **Nothing is uploaded unless you opt in.** You opt in per character and per kind of data, and wowlab shows you what would go before it goes. Other players' names are kept private to you on the site. Account folder names, your email, BattleTag, your home folder's path, absolute paths and raw combat logs are never sent, and the crew book only under its own switch. "What leaves your machine", below, says exactly what does.
 - **It never touches the game itself.** No game memory, no injection, no packet capture, no key presses, nothing under `Data/` or in the program files. Addon data is read as data, never run.
 
 <!-- network:begin -->
@@ -175,7 +167,7 @@ flowchart LR
     CLI -- "opted-in summaries" --> Site[the site]
 ```
 
-Flavor folders, product codes and build numbers are **discovered from your install**, never hard-coded, so wowlab works the same on retail and on *World of Warcraft: Forever*. The site is a web app under `web/` (TypeScript, Next.js, Supabase); it never reads an install, and the parsers stay in Python. The details: [`docs/LAB_PLAN.md`](docs/LAB_PLAN.md) (the spec), [`docs/LAB_FILE_MAP.md`](docs/LAB_FILE_MAP.md) (every path) and [`docs/LAB_FORMATS.md`](docs/LAB_FORMATS.md) (every file format).
+Flavor folders, product codes and build numbers are **discovered from your install**, never hard-coded. Only *World of Warcraft: Forever* has been tested. The site is a web app under `web/` (TypeScript, Next.js, Supabase); it never reads an install, and the parsers stay in Python. The details: [`docs/LAB_PLAN.md`](docs/LAB_PLAN.md) (the spec), [`docs/LAB_FILE_MAP.md`](docs/LAB_FILE_MAP.md) (every path) and [`docs/LAB_FORMATS.md`](docs/LAB_FORMATS.md) (every file format).
 
 ## How it's built
 
@@ -209,6 +201,6 @@ docs/        spec, formats, file map, ideas, decisions, backlog, glossary, workf
 
 ## License and affiliation
 
-[Apache-2.0](LICENSE). The page `wowlab ui` serves sets its type in fonts that ship inside the package unchanged, under the SIL Open Font License 1.1, whose three texts sit beside the font files: Inter (Copyright 2020 The Inter Project Authors; [`OFL-Inter.txt`](lab/core/src/wowlab_core/ui/templates/fonts/OFL-Inter.txt)), Sora (Copyright 2019 The Sora Project Authors; [`OFL-Sora.txt`](lab/core/src/wowlab_core/ui/templates/fonts/OFL-Sora.txt)) and IBM Plex Mono (Copyright 2017 IBM Corp.; [`OFL-IBMPlexMono.txt`](lab/core/src/wowlab_core/ui/templates/fonts/OFL-IBMPlexMono.txt)).
+[Apache-2.0](LICENSE). Fonts that ship inside the package unchanged are licensed under the SIL Open Font License 1.1, whose three texts sit beside the font files: Inter (Copyright 2020 The Inter Project Authors; [`OFL-Inter.txt`](lab/core/src/wowlab_core/ui/templates/fonts/OFL-Inter.txt)), Sora (Copyright 2019 The Sora Project Authors; [`OFL-Sora.txt`](lab/core/src/wowlab_core/ui/templates/fonts/OFL-Sora.txt)) and IBM Plex Mono (Copyright 2017 IBM Corp.; [`OFL-IBMPlexMono.txt`](lab/core/src/wowlab_core/ui/templates/fonts/OFL-IBMPlexMono.txt)).
 
-wowlab is an independent project. It is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc.; all other names and marks belong to their owners. No game assets or Blizzard code are committed here. This repository previously held a different project, retired on 2026-09-21 (git tag `bronze-final`).
+wowlab is an independent project. It is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc.; all other names and marks belong to their owners. No game assets or Blizzard code are committed here.
