@@ -84,7 +84,9 @@ function rowFor(row: TwinkRow, choice: TwinkChoice, level: number | null): Twink
   // With the default choice the report's own verdict and gap stand.
   if (choice.aim === "score" && choice.source === "any" && !choice.now) return row;
   if (!best) return { ...row, candidates, best, gap: null, verdict: "unknown", words: "no listed item matches your choices" };
-  const worn = row.worn ? measure(row.worn, choice.aim) : 0;
+  // As the report counts: nothing worn, or an item above the bracket's level, is zero.
+  // An unscored item's stats are not known, whatever the aim.
+  const worn = !row.worn || row.worn.aboveCap ? 0 : row.worn.score === null ? null : measure(row.worn, choice.aim);
   if (worn === null) return { ...row, candidates, best, gap: null, verdict: "unknown", words: "the worn item is not scored, so the gain is not known" };
   const gain = Math.round(((measure(best, choice.aim) ?? 0) - worn) * 100) / 100;
   return gain > 0

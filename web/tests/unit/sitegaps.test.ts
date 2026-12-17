@@ -125,12 +125,14 @@ const tree: Tree = {
 describe("SimulationCraft changes", () => {
   it("writes one profileset for each upgrade and saved plan", () => {
     expect(gearChanges(view)[0]?.lines).toEqual([
-      'profileset."main_hand Item 2"+=main_hand=,id=2,bonus_id=7',
-      'profileset."main_hand Item 2"+=off_hand=',
+      'profileset."main_hand Item 2 g1"+=main_hand=,id=2,bonus_id=7',
+      'profileset."main_hand Item 2 g1"+=off_hand=',
     ]);
     const plans = [{ name: "pvp", tree: 1, build: "b", picks: { 5: { rank: 2, entry: null } } }];
-    expect(talentChanges(tree, plans)[0]?.lines).toEqual(['profileset."talents pvp"+=class_talents=50:2']);
+    expect(talentChanges(tree, plans)[0]?.lines).toEqual(['profileset."talents pvp t1"+=class_talents=50:2']);
     expect(talentChanges(null, plans)).toEqual([]);
+    const alike = [...plans, { name: "p.vp", tree: 1, build: "b", picks: { 5: { rank: 1, entry: null } } }];
+    expect(new Set(talentChanges(tree, alike).map((c) => c.name)).size).toBe(2);
   });
 });
 

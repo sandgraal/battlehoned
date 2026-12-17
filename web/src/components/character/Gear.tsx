@@ -452,6 +452,12 @@ export function GearBoard({
             <p className="small muted">
               Press a slot&apos;s icon to see its suggestions. Choices re-order the few best items listed for each slot.
             </p>
+            {choice.aim !== "score" ? (
+              <p className="small muted" data-testid="aim-crude">
+                This aim is a crude sum: it adds up the {unit} on each item, including kinds your class may not use.
+                Check the item&apos;s stats before chasing it.
+              </p>
+            ) : null}
           </div>
         ) : null}
       </div>

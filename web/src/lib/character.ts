@@ -389,6 +389,8 @@ export interface TwinkCandidate {
   binds: boolean;
   suffixId: number | null;
   twoHand: boolean;
+  /** A worn item that needs a level above the bracket's, which counts as nothing. */
+  aboveCap?: boolean;
 }
 
 export interface TwinkRow {
@@ -443,6 +445,7 @@ function candidate(v: unknown, worn = false): TwinkCandidate {
     binds: c.binds_on_pickup !== false,
     suffixId: num(rec(c.suffix).id),
     twoHand: c.two_hand === true,
+    aboveCap: c.above_cap === true,
   };
 }
 

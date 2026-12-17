@@ -30,9 +30,10 @@ export function gearChanges(view: TwinkView): SimChange[] {
   return view.rows
     .filter((r) => r.verdict === "upgrade" && r.best && whole(r.best.itemId) && SLOTS[r.slot])
     .sort((a, b) => (b.gap ?? 0) - (a.gap ?? 0))
-    .map((r) => {
+    .map((r, i) => {
       const item = r.best as NonNullable<typeof r.best>;
-      const name = label(`${SLOTS[r.slot] as string} ${item.name}`);
+      // The number keeps names apart once they are cut and cleaned.
+      const name = `${label(`${SLOTS[r.slot] as string} ${item.name}`)} g${i + 1}`;
       const bonus = whole(item.suffixId) ? `,bonus_id=${item.suffixId}` : "";
       const lines = [`profileset."${name}"+=${SLOTS[r.slot] as string}=,id=${item.itemId as number}${bonus}`];
       // A two-hand weapon takes the off hand with it.
@@ -50,14 +51,14 @@ export function talentChanges(tree: Tree | null, plans: SavedTalentPlan[]): SimC
   if (!tree) return [];
   return plans
     .filter((p) => p.tree === tree.id)
-    .flatMap((plan) => {
+    .flatMap((plan, i) => {
       const ranks = Object.entries(plan.picks).flatMap(([node, pick]) => {
         const entries = tree.nodes.get(Number(node))?.entries ?? [];
         const entry = pick.entry ?? (entries.length === 1 ? (entries[0]?.id ?? null) : null);
         return whole(entry) && whole(pick.rank) ? [`${entry}:${pick.rank}`] : [];
       });
       if (!ranks.length || ranks.length !== Object.keys(plan.picks).length) return [];
-      const name = label(`talents ${plan.name}`);
+      const name = `${label(`talents ${plan.name}`)} t${i + 1}`;
       return [
         {
           name,
