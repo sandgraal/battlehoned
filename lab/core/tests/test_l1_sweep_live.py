@@ -219,7 +219,7 @@ EXCLUDED: dict[str, str] = {
 
 
 # The one named exemption of the data directory check (M20-01, docs/LAB_PLAN.md
-# §21.3): `crew list` and `crew show` (and the UI's `crew list`) sync the crew
+# §21.3): `crew list` and `crew show` sync the crew
 # book into wowlab's crew database before they answer. Under `crew/` only the
 # files the database is made of may change: a database, its `-journal`, and
 # its daily and pre-schema-change copies, one flavor folder down; the `crew/`
@@ -227,7 +227,7 @@ EXCLUDED: dict[str, str] = {
 # their time and size (a folder's size counts its entries on some systems)
 # may move. Anything else under `crew/`, or anywhere else under the data
 # directory, fails; and every command that is not a crew read is checked on
-# its own to leave `crew/` as it was (`Sweep.cli`, `_ui_run`).
+# its own to leave `crew/` as it was (`Sweep.cli`).
 CREW_FOLDER = "crew"
 CREW_FILE_RE = re.compile(
     r"[^/]+\.sqlite(-journal|\.daily-[0-9]{4}-[0-9]{2}-[0-9]{2}|\.before-schema-[0-9]+)?\Z"
