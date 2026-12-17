@@ -278,18 +278,21 @@ def test_the_companion_opens_the_web_address_never_the_database_constructed(
         assert visited == opened
 
 
-def test_an_old_line_pasted_again_keeps_its_web_address_constructed(
+def test_a_used_line_is_refused_and_nothing_is_saved_or_sent_constructed(
     site: Site, reports: dict[str, Any]
 ) -> None:
     assert run("setup", make(URL, KEY, CODE), stdin="y\ny\nn\ny\n").exit_code == 0
-    assert sync.read_site_file().web is None
-    # The same site and code again: the code is used up, the login stands.
-    done = run("setup", make(URL, KEY, CODE, WEB), stdin="y\n")
-    assert done.exit_code == 0, done.output
-    said = " ".join(done.output.split())
-    assert "used already" in said and "already logged in" in said
-    assert sync.read_site_file().web == WEB
+    kept, token, state = sync.read_site_file(), sync.read_device(), sync.read_state()
+    sent = len(site.requests)
+    # The same site and code again, with a web address: the code is used up.
+    done = run("setup", make(URL, KEY, CODE, WEB), stdin="y\ny\ny\n")
+    assert done.exit_code != 0
     assert CODE not in done.output
+    assert sync.read_site_file() == kept and sync.read_site_file().web is None
+    assert sync.read_device() is not None and sync.read_device().secret() == token.secret()  # type: ignore[union-attr]
+    assert sync.read_state() == state
+    # Only the refused redeem went out: no characters opted in, no packet.
+    assert [r["body"].get("code") for r in site.requests[sent:]] == [CODE]
 
 
 def test_a_used_code_for_another_site_keeps_nothing_constructed(
