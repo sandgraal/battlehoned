@@ -23,7 +23,7 @@
     "server-only": "0.0.1",
     "sharp": "0.35.6",
     "smol-toml": "1.9.1",
-    "three": "0.185.1"
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@next/eslint-plugin-next": "16.5.1",
@@ -31,7 +31,7 @@
     "@types/node": "22.20.8",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@types/three": "0.185.4",
+    "@types/three": "0.187.0",
     "eslint": "10.17.0",
     "typescript": "5.9.3",
     "typescript-eslint": "8.75.0",
