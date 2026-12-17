@@ -38,7 +38,10 @@ def test_every_command_the_page_refuses_is_named() -> None:
         "mcp allow, "
         # M26-16: a plan queued on the site is applied on this computer.
         # M27-23: read requests are switched on in a terminal.
-        "mcp deny, sync apply, sync requests, sync setup, companion and wowlab mcp itself are not offered, so casc cat and char model write only "
+        "mcp deny, sync apply, sync requests, sync setup, "
+        # M26-41: the login entry; `wowlab companion` is a group's callback.
+        "companion login on, companion login off, companion login show, wowlab companion itself "
+        "and wowlab mcp itself are not offered, so casc cat and char model write only "
         "to their default places, char sim-export and char simc write no file, "
         "a desired-state file is kept and planned only in wowlab's data folder and never "
         "written over, a proposal is dropped into the page rather than read from a file, "

@@ -62,6 +62,24 @@ EXEMPT_FILES: dict[str, str] = {
     "lab/core/src/wowlab_core/gamedata.py": "its own cache under the user data directory (§6.6)",
 }
 
+_LOGINITEM = "lab/core/src/wowlab_core/loginitem.py"
+_LOGIN = (
+    "`wowlab companion login` (M26-41, ADR-0053): a deliberate write outside any install, the "
+    "one property list in ~/Library/LaunchAgents, refused (refuse_install) when its path is "
+    "in or under an install"
+)
+_STOP_WHY = (
+    "why the companion last stopped (M26-41): only companion-stopped.txt in the user data "
+    "directory, refused (refuse_install) when that is in or under an install"
+)
+
+_LOGIN_TEMP = (
+    "loginitem's one writer (M26-41), for the property list and companion-stopped.txt, both "
+    "refused (refuse_install) in or under an install: a new temp name beside the file (x "
+    "mode), renamed onto it, so a link there is replaced and not followed; only a temp file "
+    "this run created is removed"
+)
+
 # (repo-relative file, the offending source line stripped) -> why it is safe.
 # An entry that no longer matches a hit fails the test too.
 _LOOKSTORE = "lab/core/src/wowlab_core/lookstore.py"
@@ -714,6 +732,18 @@ ALLOWED: dict[tuple[str, str], str] = {
     (_CASCFILES, "path.unlink()"): _CASC_FILE
     + "; the sweep: only a regular file (not a link) named as this module names its temp "
     "files, in the folder it writes into, last changed over a day ago",
+    # M26-41 (ADR-0053 decision 4). The registry value is no file write, so
+    # this scanner does not see it: test_loginitem.py grades it.
+    (_LOGINITEM, "from wowlab_core.snapshot import make_private_dirs, user_data_dir"): _LOGIN
+    + "; imports the folder maker for the user data directory only",
+    (_LOGINITEM, "path.parent.mkdir(parents=True, exist_ok=True)"): _LOGIN
+    + "; makes ~/Library/LaunchAgents if missing",
+    (_LOGINITEM, 'handle = temporary.open("xb")'): _LOGIN_TEMP,
+    (_LOGINITEM, "temporary.replace(path)"): _LOGIN_TEMP,
+    (_LOGINITEM, "temporary.unlink(missing_ok=True)"): _LOGIN_TEMP,
+    (_LOGINITEM, "path.unlink()"): _LOGIN + "; `login off` removes the property list",
+    (_LOGINITEM, "make_private_dirs(path.parent)"): _STOP_WHY,
+    (_LOGINITEM, "path.unlink(missing_ok=True)"): _STOP_WHY,
 }
 
 REFERENCED_NAMES = frozenset({"write_text", "write_bytes", "unlink", "rmtree"})
