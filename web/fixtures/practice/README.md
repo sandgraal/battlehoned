@@ -37,6 +37,19 @@ which rows.
    as the sync would send it: the install folder as `<install>`, wowlab's
    data paths as `<path>`, the account folder as `<ACCOUNT>`.
 
+## `deaths/`: real CLI output (2026-12-16, M28-14)
+
+`log-practice.json`: `wowlab log practice --character 1/Sandgraal-Rizzen
+--json` on a scratch install of `macos-71139/.build.info`,
+`macos-71139/forever` as `_forever_` (its `Sandgraal-Rizzen` lab-addon record,
+whose game id the log names) and the one captured log
+`macos-71139/forever/Logs/WoWCombatLog-080227_122158.txt` (open-world fighting
+in which a hostile rogue kills the owner twice), with `HOME` and the user data
+folders in the scratch folder. The body was wrapped by
+`syncpacket.make_report_item` as `wowlab sync` sends it (GUIDs as `<GUID>`,
+the install as `<install>`). `lab/core/tests/test_deaths.py` rebuilds it and
+checks it is unchanged.
+
 The `doctor` row the backups page reads is M26-11's `../reports/doctor.json`.
 
 ## `hostile/` and `damaged/`: constructed

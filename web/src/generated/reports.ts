@@ -88,7 +88,7 @@ export const REPORT_SCHEMA_VERSIONS = {
   "profile list": "956ca8305e5a0e7b",
   "filemap gaps": "1e89821d1867822d",
   "install show": "fb438c06c431380e",
-  "log practice": "fe782618b082d400",
+  "log practice": "4aadc7c4aa9a754a",
   "talents list": "80d0f1239d757eb9",
   "looks list": "d5fce854e5de8723",
 } as const;
@@ -1728,6 +1728,40 @@ export interface DamagedPlan {
   error: string;
 }
 
+/**
+ * One death of yours: its number in the log's deaths (from 1), whose
+ * it was (the GUID), its line (1-based) and time as written; the fight
+ * before it (`fight_start`, as written, and its length); your spells in
+ * that fight (`spells`, most cast first, `spells_left_out` past
+ * `MAX_DEATH_SPELLS`); the debuffs others put on you in it, by name, first
+ * applied first; and the killing hit, None when the log shows none.
+ */
+export interface Death {
+  index: number;
+  guid: string;
+  line: number;
+  at: string;
+  fight_start: string;
+  fight_seconds: number;
+  spells: DeathSpell[];
+  spells_left_out: number;
+  debuffs: string[];
+  killing_hit: KillingHit | null;
+}
+
+/**
+ * One spell of yours in the fight before a death: how often it went
+ * off (`casts`), how often it was tried and did not (`failed`), and up to
+ * `MAX_REASONS` of the client's reasons for the failures, as written.
+ */
+export interface DeathSpell {
+  spell_id: number;
+  name: string;
+  casts: number;
+  failed: number;
+  reasons: string[];
+}
+
 export interface Dependency {
   name: string;
   status: "installed" | "installed_no_toc" | "missing" | "blizzard";
@@ -2417,6 +2451,30 @@ export interface KeyRow {
   note: string | null;
   command_label: string | null;
   client_command: boolean | null;
+}
+
+/**
+ * The last hit on you before a death (within `KILL_WINDOW_SECONDS`).
+ *
+ * `source`: who hit, by the unit flags: "player", "pet" (a player's pet or
+ * guardian), "npc" (a creature, or a creature's pet), "environment" (a
+ * fall, lava, drowning), or "unknown". `name` is a creature's name; a
+ * player's or their pet's only when the scan keeps player names. `npc_id`
+ * is the creature's id from its GUID. `spell_id` and `spell_name` are the
+ * hit's spell, both None for a melee swing (`melee`). `environment` is the
+ * kind the log names ("Falling"). `amount` is the hit's damage as
+ * written; `seconds_before` how long before the death it landed.
+ */
+export interface KillingHit {
+  source: "player" | "pet" | "npc" | "environment" | "unknown";
+  name: string | null;
+  npc_id: number | null;
+  spell_id: number | null;
+  spell_name: string | null;
+  melee: boolean;
+  environment: string | null;
+  amount: number | null;
+  seconds_before: number;
 }
 
 export type Kind = "share" | "rate" | "seconds";
@@ -3188,6 +3246,8 @@ export interface PracticeReport {
   comparison: PracticeComparison | null;
   builds_words: string | null;
   goals: GoalGrade[];
+  deaths: Death[];
+  deaths_left_out: number;
   timings: "table" | "missing";
   timing_build: string | null;
   fetch: string[] | null;

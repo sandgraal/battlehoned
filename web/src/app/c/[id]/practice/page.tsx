@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { SignedOut } from "@/components/character/SignedOut";
 import { PlanSetupProvider } from "@/components/PlanSetup";
 import { PageBanner } from "@/components/Scenery";
+import { Deaths } from "@/components/practice/Deaths";
 import { GoalEditor } from "@/components/practice/GoalEditor";
 import { Segments } from "@/components/practice/Segments";
 import { Goals, PracticePanel, Trends } from "@/components/practice/Views";
@@ -14,6 +15,7 @@ import { EmptyReport } from "@/components/ui/EmptyReport";
 import { Panel } from "@/components/ui/Panel";
 import { attempt } from "@/lib/character";
 import { isDemo } from "@/lib/characters";
+import { deathsView } from "@/lib/death-review";
 import { planSetup } from "@/lib/player";
 import { goalChoices, trendsView } from "@/lib/practice";
 import { getCharacterPractice } from "@/lib/practice-reports";
@@ -49,9 +51,15 @@ export default async function PracticePage({ params }: Props) {
   const choices = mapped?.ok && row ? goalChoices(row.body) : null;
 
   // The newest combat log's segments, from their own report (M27-12).
-  const log = await getCharacterReports(id, ["log practice"], { checks: { "log practice": isPracticeBody } });
+  const log = await getCharacterReports(id, ["log practice", "char spells"], {
+    checks: { "log practice": isPracticeBody },
+  });
   const loaded = log.kind === "ok" ? log.reports["log practice"] : null;
   const segments = loaded?.report ? segmentsView(loaded.report) : null;
+  // M28-14: each death with what you cast, against the spells on your bars.
+  const deaths = loaded?.report
+    ? deathsView(loaded.report, log.kind === "ok" ? log.reports["char spells"].report : null)
+    : null;
 
   return (
     <PlanSetupProvider setup={await planSetup()}>
@@ -63,6 +71,7 @@ export default async function PracticePage({ params }: Props) {
           <Link href={`/c/${id}/matches/last`}>Last battleground</Link>
           <Link href={`/c/${id}/matches`}>All history</Link>
           <Link href={`/c/${id}/opponents`}>Season and opponents</Link>
+          {deaths ? <a href="#deaths">Your deaths</a> : null}
         </nav>
 
         {trends && choices ? <NextGoals view={trends} metrics={choices.metrics} /> : null}
@@ -78,6 +87,12 @@ export default async function PracticePage({ params }: Props) {
         {segments?.segments.length ? (
           <Panel id="targets" title="What you practiced on">
             <Creatures view={segments} />
+          </Panel>
+        ) : null}
+
+        {deaths ? (
+          <Panel id="deaths" title="Your deaths" synced={loaded?.synced_at ?? null} className="report-panel">
+            <Deaths view={deaths} />
           </Panel>
         ) : null}
 

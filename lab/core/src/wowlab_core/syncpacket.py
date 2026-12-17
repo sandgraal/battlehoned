@@ -231,7 +231,9 @@ refuses a body that holds more:
 - `live recap` is the command's `--character-only` run: nothing of the crew
   book or wowlab's crew database (ADR-0036);
 - `log practice` is its `--character` run: that character's segments, with
-  no other player among the units hit. `make_report_item` drops the oldest
+  no other player among the units hit, and that character's deaths with no
+  player's name for the hit that killed them (M28-14).
+  `make_report_item` drops the oldest
   segments until the body fits, and the body says how many
   (`segments_cut`);
 - `mcp log` goes without any call's arguments, which can name other
@@ -1127,6 +1129,12 @@ def _holds_too_much(kind: str, body: Mapping[str, Any]) -> str | None:
         not body.get("of_character") or body.get("summary") or body.get("other")
     ):
         return "more than one character's segments"
+    if kind == "log practice" and any(
+        (d.get("killing_hit") or {}).get("name") is not None
+        and (d.get("killing_hit") or {}).get("source") != "npc"
+        for d in body.get("deaths") or []
+    ):
+        return "the name of a player who killed you"
     if kind == "live recap":
         match = body.get("match") or {}
         session = body.get("session") or {}

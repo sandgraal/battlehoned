@@ -6,7 +6,7 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "fe782618b082d400",
+  "schema_version": "4aadc7c4aa9a754a",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "file": "Logs/WoWCombatLog-040126_021630.txt",
@@ -42,6 +42,8 @@
     "comparison": null,
     "builds_words": null,
     "goals": [],
+    "deaths": [],
+    "deaths_left_out": 0,
     "timings": "missing",
     "timing_build": "1.60.1.71139",
     "fetch": [
