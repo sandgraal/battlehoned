@@ -428,3 +428,44 @@ def test_the_server_csp_reading_accepts_data_only_as_the_whole_font_src_construc
     frame = "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
     value = f"default-src 'none'; {font_src}; {frame}"
     assert (_csp_problems(value) == []) is ok, value
+
+
+def _check_fonts_with(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stray: bool) -> int:
+    """`check_fonts.main` over constructed pins, a served copy of each, and a
+    folder that holds them, a README and (optionally) one stray file."""
+    spec = importlib.util.spec_from_file_location(
+        "check_fonts", ROOT / "scripts" / "check_fonts.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    import hashlib
+
+    body = b"constructed font bytes"
+    pins = tuple(
+        module.Pin(
+            name, f"https://example.invalid/{name}", len(body), hashlib.sha256(body).hexdigest()
+        )
+        for name in ("a.woff2", "OFL-A.txt")
+    )
+    for pin in pins:
+        (tmp_path / pin.name).write_bytes(body)
+    (tmp_path / "README.md").write_text("notes\n", encoding="utf-8")
+    if stray:
+        (tmp_path / "extra.woff2").write_bytes(body)
+    monkeypatch.setattr(module, "PINS", pins)
+    monkeypatch.setattr(module, "FONTS", tmp_path)
+    monkeypatch.setattr(module, "_fetch", lambda url: body)
+    return int(module.main([]))
+
+
+def test_the_hand_run_check_passes_a_folder_of_the_pins_and_its_readme_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert _check_fonts_with(tmp_path, monkeypatch, stray=False) == 0
+
+
+def test_the_hand_run_check_fails_a_folder_with_a_stray_file_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert _check_fonts_with(tmp_path, monkeypatch, stray=True) == 1

@@ -133,6 +133,14 @@ def check(pin: Pin, served: bytes, packaged: bytes | None) -> list[str]:
     return problems
 
 
+def unpinned(directory: Path) -> list[str]:
+    """The files in `directory` that no pin names, except the folder's README."""
+    if not directory.is_dir():
+        return []
+    pinned = {pin.name for pin in PINS} | {"README.md"}
+    return sorted(p.name for p in directory.iterdir() if p.name not in pinned)
+
+
 def main(argv: list[str] | None = None) -> int:
     argparse.ArgumentParser(description=__doc__.split("\n", 1)[0]).parse_args(argv)
     failed = 0
@@ -150,10 +158,9 @@ def main(argv: list[str] | None = None) -> int:
             failed += 1
         else:
             print(f"{pin.name}: ok ({pin.size} bytes)")
-    extra = sorted(p.name for p in FONTS.iterdir()) if FONTS.is_dir() else []
-    extra = [name for name in extra if name not in {pin.name for pin in PINS}]
+    extra = unpinned(FONTS)
     for name in extra:
-        print(f"{name}: in the package but not pinned", file=sys.stderr)
+        print(f"{name}: in the folder but not pinned", file=sys.stderr)
     return 1 if failed or extra else 0
 
 
