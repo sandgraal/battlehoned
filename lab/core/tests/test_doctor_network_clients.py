@@ -36,7 +36,7 @@ def _network_modules() -> set[str]:
 
 def test_the_doctor_docstring_names_every_other_network_client() -> None:
     clients = _network_modules()
-    assert {"gamedata", "bnet", "artsgdb"} <= clients, clients
+    assert {"gamedata", "bnet"} <= clients, clients
     doc = _cmd_doctor._open_gamedata.__doc__ or ""
     assert "only other network client" not in doc
     for name in clients - {"gamedata"}:

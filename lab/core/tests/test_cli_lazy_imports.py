@@ -83,7 +83,7 @@ def test_a_command_imports_its_own_modules_only() -> None:
     assert _loaded_after("install", "show", "--help") == ["_common", "_cmd_install"]
     loaded = _loaded_after("snap", "list", "--help")
     assert {"_cmd_snap", "_cmd_restore"} <= set(loaded)
-    assert not {"_cmd_ui", "_cmd_charmodel", "_cmd_looks", "_cmd_install"} & set(loaded)
+    assert not {"_cmd_mcp", "_cmd_charmodel", "_cmd_looks", "_cmd_install"} & set(loaded)
 
 
 def test_every_registration_is_under_its_key_in_the_table() -> None:
@@ -131,12 +131,12 @@ def test_the_tree_is_the_same_whatever_was_imported_first() -> None:
         "import typer\n"
         "from wowlab_core import cli\n"
         "r = typer.main.get_command(cli.app)\n"
-        "for n in ('ui', 'char', 'undo', 'snap', 'doctor'):\n"
+        "for n in ('recap', 'char', 'undo', 'snap', 'doctor'):\n"
         "    r.get_command(None, n)\n" + textwrap.dedent(walk)
     )
     assert canonical == backwards == looked_up
     names = [name for name, _ in canonical]
-    assert names[:6] == ["doctor", "tree", "explain", "undo", "lookup", "ui"]
+    assert names[:6] == ["doctor", "tree", "explain", "undo", "lookup", "recap"]
     snap = dict(canonical)["snap"]
     assert list(snap)[-1] == "restore"
 
@@ -153,10 +153,10 @@ def test_a_name_set_on_the_package_reaches_a_module_not_imported_yet() -> None:
         before = {_LOADED}
         cli._say_err = fake
         cli.contextlib = stub  # a library module, which a later import would bind afresh
-        from wowlab_core.cli import _cmd_restore, _cmd_sv, _cmd_ui
+        from wowlab_core.cli import _cmd_mcp, _cmd_restore, _cmd_sv
         print(json.dumps([
             before,
-            _cmd_ui._say_err is fake,
+            _cmd_mcp._say_err is fake,
             _cmd_restore._say_err is fake,
             _cmd_sv.contextlib is stub,
         ]))

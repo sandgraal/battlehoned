@@ -14,7 +14,6 @@ into `tmp_path`.
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import re
 import sys
@@ -28,7 +27,8 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from wowlab_core import cli, crewbook, crewedit, guard, luadata, snapshot, svmerge, ui
+from wowlab_core import cli, crewbook, crewedit, guard, luadata, snapshot, svmerge
+from wowlab_core.cli import leaftree
 from wowlab_core.luaquote import lua_quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
@@ -671,23 +671,15 @@ def test_hostile_keys_reach_the_terminal_escaped_constructed(make: Any) -> None:
     assert chr(0x202E) not in result.stdout
 
 
-# ─── the UI, the help, the command tree ──────────────────────────────────────
+# ─── the help, the command tree ──────────────────────────────────────────────
 
 
-def test_the_write_commands_are_in_the_ui_s_confirm_step_with_their_pin() -> None:
-    leaves = ui._read_tree(typer.main.get_command(cli.app))
+def test_the_write_commands_are_declined_leaves_with_their_pin() -> None:
+    leaves = leaftree._read_tree(typer.main.get_command(cli.app))
     for command in ("forget", "rate", "note"):
         leaf = leaves[("crew", command)]
         assert leaf.excluded is None and leaf.confirm == "declined", command
         assert leaf.pin == cli.EXPECT_FIELDS[("crew", command)]
-
-
-def test_the_ui_offers_confirm_on_a_forget_plan_with_no_backup_constructed(make: Any) -> None:
-    env = make(_three())
-    plan = env.plan("crew", "forget", KEY_A)
-    leaf = ui._read_tree(typer.main.get_command(cli.app))[("crew", "forget")]
-    offer = ui._declined_offer(leaf, json.loads(plan.model_dump_json()))
-    assert offer.pin == f"{plan.target_sha256}:{plan.written_sha256}:absent:absent"
 
 
 @pytest.mark.parametrize("leaf", ["forget", "rate", "note"])
@@ -924,19 +916,6 @@ def test_undo_help_names_the_crew_commands() -> None:
     # M22-04: and `crew send`.
     # M25-41: and the addon fixes after it.
     assert "`crew forget`, `crew rate`, `crew note`, `crew send`," in text
-
-
-def test_the_commands_tab_names_all_eleven_and_which_refuse_after_a_change() -> None:
-    page = (Path(ui.__file__).parent / "templates" / "page.html").read_text(encoding="utf-8")
-    (intro,) = [line for line in page.splitlines() if "Runs the commands of the" in line]
-    commands = ("crew forget", "crew rate", "crew note", "crew send", "macros fix", "addon remove")
-    for command in commands:
-        assert f"<code>{command}</code>" in intro, command
-    # M22-04: `crew send` refuses on a changed file too.
-    # M25-41: and the addon fixes. M25-18: and `binds coach --apply`.
-    # M25-25: and `addons install` and `addons update`.
-    assert "Fourteen of them refuse to run when something changed after the plan" in intro
-    assert "<code>crew note</code>, <code>crew send</code>, <code>addons disable</code>" in intro
 
 
 # ─── fix round 2 (re-check of #630) ──────────────────────────────────────────

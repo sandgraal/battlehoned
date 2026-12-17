@@ -479,9 +479,3 @@ def test_constructed_edit_no_row_is_kept_below_a_folder_that_is_no_account(
     item = {i.path: i for i in tree.items}[backup]
     assert item.explained is not None and item.explained.entry_id == "savedvariables-backup"
     assert item.verdict.level == "no"
-
-
-def test_ui_help_says_the_whole_install() -> None:
-    text = " ".join(ok("ui", "--help").stdout.split())
-    assert "the whole install's files" in text
-    assert "a flavor folder's files" not in text

@@ -55,8 +55,8 @@ def test_the_first_run_intro_prints_the_block() -> None:
         assert text.count(row) == 1
 
 
-def test_the_block_has_the_eight_rows() -> None:
-    doctor, tables, blizzard, pictures, sgdb, addons, sync_row, link = disclosure.ROWS
+def test_the_block_has_the_seven_rows() -> None:
+    doctor, tables, blizzard, pictures, addons, sync_row, link = disclosure.ROWS
     # M25-24 (ADR-0043 (3), (4)): addon updates, when GitHub is asked, what
     # each request sends, and where the token goes and is kept.
     assert addons.startswith("`wowlab addons updates` asks GitHub's API (api.github.com)")
@@ -88,7 +88,7 @@ def test_the_block_has_the_eight_rows() -> None:
     assert "`wowlab db2` and `wowlab looks` download" in tables and "`--build`" in tables
     assert "dressing room" in link and "opens in your own browser, and only when you click" in link
     assert "wowlab itself makes no request to it" in link
-    assert "Only `wowlab sync` uploads" in disclosure.HEAD and "these eight" in disclosure.HEAD
+    assert "Only `wowlab sync` uploads" in disclosure.HEAD and "these seven" in disclosure.HEAD
     assert "Nothing is uploaded" not in disclosure.HEAD
     # M26-07 and M26-11: the opt-in sync, to the site named, per scope.
     assert sync_row.startswith("`wowlab sync` uploads to the companion site")
@@ -135,70 +135,19 @@ def test_the_block_has_the_eight_rows() -> None:
     ):
         assert said in pictures, said
     assert "`wowlab char twink`" in tables and "item icon tables" in tables
-    # M23 (ADR-0041 (2), (3)): SteamGridDB, when it is asked, what each
-    # request sends, to which host, and where the key is kept.
-    assert sgdb.startswith("`wowlab art fill` asks SteamGridDB")
-    for said in (
-        "only when the art level is `full`",
-        "`wowlab art key set`",
-        "without a key, or at either of the other two art levels, it asks nothing",
-        "the Character tab runs the same `art fill`",
-        # M23-17: the picker's browse, on its own clicks only, and its cap.
-        "Each click on Choose art, and each click on its More, runs `wowlab art fill "
-        "--choices` once, which fetches up to 20 thumbnails",
-        "in at most 20 requests (the next 20 on More)",
-        # M23-17: a thumbnail pinned to a large slot, on that click only.
-        "Pinning a SteamGridDB thumbnail to the background, banner or logo runs the same "
-        "`art fill` once, for the character shown, to get that picture's full size",
-        "never at start, on a timer or for a character not on screen",
-        # M22-32: the art client follows no redirect, so a slot is a request.
-        "One fill makes at most 12 requests, at most one a second, and follows no redirect: "
-        "it looks up World of Warcraft",
-        "www.steamgriddb.com",
-        "(cdn2.steamgriddb.com)",
-        "send your key, the game's name or number, the kind of picture and which page of its "
-        "list, "
-        "asking only for still pictures in PNG, JPEG or WebP, with adult, joke and flashing pictures left out; a picture's request",
-        "a picture's request sends the picture's address from that list",
-        # M24-04: each request's User-Agent, said, so no "only" before the address.
-        "Every one of these requests also names the program asking: wowlab and its version",
-        "never to the image site",
-        "kept in wowlab's settings folder, readable by you only",
-        "Nothing from your game folder and nothing about your characters is sent",
-        "the page loads every art picture from wowlab itself",
-    ):
-        assert said in sgdb, said
-    assert "four tables wowlab finds the art in your game folder through" in tables
-
-
-def test_the_steamgriddb_row_names_the_hosts_the_client_asks() -> None:
-    """The row names exactly the two hosts `artsgdb` may ask, and the
-    limits it keeps, as the module states them today."""
-    from wowlab_core import artsgdb, gamedata
-
-    (sgdb,) = [row for row in disclosure.ROWS if "SteamGridDB" in row]
-    assert artsgdb.API_HOST in sgdb and artsgdb.CDN_HOST in sgdb
-    assert f"at most {artsgdb.MAX_REQUESTS} requests" in sgdb
-    assert f"up to {artsgdb.BROWSE_PAGE} thumbnails" in sgdb
-    assert f"in at most {artsgdb.BROWSE_MAX_REQUESTS} requests" in sgdb
-    assert f"kept for {artsgdb.LIST_TTL.days} days" in sgdb
-    assert artsgdb.SEARCH_TERM in sgdb
-    assert len(gamedata.ART_TABLES) == 4
-    for name in gamedata.ART_TABLES:
-        assert not re.search(rf"\b{name}\b", "\n".join(disclosure.ROWS)), name
+    # ADR-0055: the art tools and their SteamGridDB requests are gone.
+    block = "\n".join(disclosure.ROWS)
+    assert "SteamGridDB" not in block and "steamgriddb" not in block
+    assert "`wowlab art" not in block
 
 
 def test_each_row_says_the_user_agent_its_client_sends() -> None:
-    """M24-04: both clients send a `User-Agent` naming wowlab and its
-    version, and wago's names the project page too; each row says so and
-    neither says a request sends "only" its address or table name."""
-    from wowlab_core import __version__, artsgdb, gamedata
+    """M24-04: the game-data client sends a `User-Agent` naming wowlab, its
+    version and the project page; the row says so and does not say a
+    request sends "only" its table name."""
+    from wowlab_core import __version__, gamedata
 
-    (sgdb,) = [row for row in disclosure.ROWS if "SteamGridDB" in row]
     tables = disclosure.ROWS[1]
-    assert f"wowlab/{__version__}" == artsgdb.USER_AGENT
-    assert "names the program asking: wowlab and its version" in sgdb
-    assert "sends only the picture's address" not in sgdb
     assert gamedata.USER_AGENT.startswith(f"wowlab/{__version__} (+{gamedata.REPO_URL};")
     assert "names the program asking: wowlab, its version and its project page" in tables
     assert "sends only" not in tables
@@ -207,8 +156,8 @@ def test_each_row_says_the_user_agent_its_client_sends() -> None:
 def test_the_table_row_names_the_downloads_it_used_to_leave_out() -> None:
     """M22-27: `char twink`'s item tables, the talent tables behind the
     talent link and the sim export, the Crew tab's map table and the Practice
-    tab's spell timing table, each with what its request sends. The button
-    labels are the page's own. The row is player copy, which `doctor`'s
+    tab's spell timing table, each with what its request sends. The row is
+    player copy, which `doctor`'s
     first-run text prints, so it names each table in plain words, never by
     the game's table name; the library's table names are checked here, so a
     table that is added or renamed is seen."""
@@ -216,16 +165,6 @@ def test_the_table_row_names_the_downloads_it_used_to_leave_out() -> None:
 
     tables = disclosure.ROWS[1]
     assert "`wowlab char twink` the item tables it scores with" in tables
-    page = (Path(cli.__file__).parent.parent / "ui" / "templates" / "page.html").read_text(
-        encoding="utf-8"
-    )
-    for button in (
-        "Download the talent tables",
-        "Download the game's map table",
-        "Download spell timings",
-    ):
-        assert f">{button}</button>" in page, button
-        assert f"{button} button" in tables, button
     # Each download in plain words, and the table names it stands for, as
     # the library names them today.
     plain = {

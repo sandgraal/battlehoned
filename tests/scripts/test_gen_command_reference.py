@@ -447,5 +447,6 @@ def test_the_web_copy_lists_every_leaf_and_why_one_is_command_line_only() -> Non
     assert listed.index("wowlab companion") < listed.index("wowlab companion login on")
     assert commands["talents list"]["json_models"] == ["TalentsSavedReport"]
     assert commands["talents list"]["command_line_only"] is None
-    assert commands["ui"]["command_line_only"]
+    assert "ui" not in commands and not any(c.startswith("art ") for c in commands)
+    assert commands["snap rm"]["command_line_only"]
     assert any("--json" in o["names"] for o in commands["looks list"]["options"])

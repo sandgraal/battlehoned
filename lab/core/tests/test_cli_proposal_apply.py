@@ -589,23 +589,3 @@ def test_account_limit_comes_from_the_record_and_is_enforced() -> None:
     assert cli._apply_macro_limits(rec) == {"account": 120}
     old = labaddon.read_char(CAPTURE / "forever" / CHAR_RECORD)
     assert cli._apply_macro_limits(old) == {"account": 120}  # the candidate numbering's
-
-
-# ─── the UI never reads a proposal file (security review) ────────────────────
-
-
-@pytest.mark.parametrize("path", [("binds", "coach"), ("macros", "fix")])
-def test_the_ui_refuses_apply(path: tuple[str, ...]) -> None:
-    import typer
-
-    from wowlab_core import ui
-
-    leaves = ui._read_tree(typer.main.get_command(cli.app))
-    leaf = leaves[path]
-    with pytest.raises(ui._RefusedError) as refused:
-        ui._build(leaf, {"apply": "/etc/hosts"})
-    assert refused.value.status == 403
-    (param,) = [p for p in ui._describe(leaf)["params"] if p["name"] == "apply"]
-    assert param["refused"] == "from the UI a proposal file is not read"
-    # Positive control: the same leaf builds without --apply.
-    ui._build(leaf, {})

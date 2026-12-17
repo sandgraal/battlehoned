@@ -252,7 +252,6 @@ if TYPE_CHECKING:
     from wowlab_core.cli import _cmd_spy as _cmd_spy
     from wowlab_core.cli import _cmd_state as _cmd_state
     from wowlab_core.cli import _cmd_sv as _cmd_sv
-    from wowlab_core.cli import _cmd_ui as _cmd_ui
     from wowlab_core.cli._changes import (
         _CHANGED_AFTER_ROLLBACK as _CHANGED_AFTER_ROLLBACK,
     )
@@ -1898,9 +1897,6 @@ if TYPE_CHECKING:
         db2_head as db2_head,
     )
     from wowlab_core.cli._cmd_doctor import (
-        _ART_KEY_AGAIN as _ART_KEY_AGAIN,
-    )
-    from wowlab_core.cli._cmd_doctor import (
         _CHECKOUT_NAMES as _CHECKOUT_NAMES,
     )
     from wowlab_core.cli._cmd_doctor import (
@@ -1985,12 +1981,6 @@ if TYPE_CHECKING:
         _THE_GAME as _THE_GAME,
     )
     from wowlab_core.cli._cmd_doctor import (
-        ArtKeyState as ArtKeyState,
-    )
-    from wowlab_core.cli._cmd_doctor import (
-        ArtReport as ArtReport,
-    )
-    from wowlab_core.cli._cmd_doctor import (
         CannotWorkOut as CannotWorkOut,
     )
     from wowlab_core.cli._cmd_doctor import (
@@ -2052,24 +2042,6 @@ if TYPE_CHECKING:
     )
     from wowlab_core.cli._cmd_doctor import (
         WowlabInstall as WowlabInstall,
-    )
-    from wowlab_core.cli._cmd_doctor import (
-        _art_key_line as _art_key_line,
-    )
-    from wowlab_core.cli._cmd_doctor import (
-        _art_key_safe as _art_key_safe,
-    )
-    from wowlab_core.cli._cmd_doctor import (
-        _art_key_state as _art_key_state,
-    )
-    from wowlab_core.cli._cmd_doctor import (
-        _art_problem as _art_problem,
-    )
-    from wowlab_core.cli._cmd_doctor import (
-        _art_report as _art_report,
-    )
-    from wowlab_core.cli._cmd_doctor import (
-        _art_store_line as _art_store_line,
     )
     from wowlab_core.cli._cmd_doctor import (
         _ask as _ask,
@@ -3903,12 +3875,6 @@ if TYPE_CHECKING:
     )
     from wowlab_core.cli._cmd_talents import (
         talents_list as talents_list,
-    )
-    from wowlab_core.cli._cmd_ui import (
-        _BROWSER_WAIT_S as _BROWSER_WAIT_S,
-    )
-    from wowlab_core.cli._cmd_ui import (
-        ui_command as ui_command,
     )
     from wowlab_core.cli._common import (
         _ARGS_KEY as _ARGS_KEY,
