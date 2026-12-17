@@ -68,6 +68,8 @@ __all__ = [
     "MAX_REQUESTS",
     "MAX_SETUP_LINE",
     "NEW_SETUP",
+    "OFFICIAL_HOST",
+    "OFFICIAL_WEB",
     "SCOPES",
     "SETUP_PREFIX",
     "CharacterScopes",
@@ -112,9 +114,11 @@ __all__ = [
     "save_device",
     "save_site",
     "save_state",
+    "site_label",
     "site_path",
     "state_path",
     "urllib_send",
+    "web_address",
 ]
 
 # ─── errors ──────────────────────────────────────────────────────────────────
@@ -295,6 +299,10 @@ NEW_SETUP: Final = (
     "make a new setup command on My matches on the site and run it (`wowlab sync setup`)"
 )
 """What every message about a missing or refused login tells the player to do."""
+OFFICIAL_HOST: Final = "prfydbxypuuhdctkehzx.supabase.co"
+OFFICIAL_WEB: Final = "https://wowlab-peach.vercel.app"
+"""The official project's database host and the web app players visit for it:
+the one pair wowlab knows without being told (`web_address`)."""
 MAX_SETUP_LINE: Final = 2048
 """The longest setup line read; one with the site's real values is about 250."""
 _BASE64URL = re.compile(r"[A-Za-z0-9_-]+")
@@ -302,19 +310,21 @@ _BASE64URL = re.compile(r"[A-Za-z0-9_-]+")
 
 class SetupLine:
     """What the site's one line to paste holds: its address, its publishable
-    key and a one-time login code. `repr` shows the address only, and it
-    cannot be pickled or copied."""
+    key, a one-time login code and, unless it is an older line, the address
+    of the web app (`web`). `repr` shows the addresses only, and it cannot be
+    pickled or copied."""
 
-    __slots__ = ("code", "key", "url")
+    __slots__ = ("code", "key", "url", "web")
 
-    def __init__(self, url: str, key: str, code: str) -> None:
+    def __init__(self, url: str, key: str, code: str, web: str | None = None) -> None:
         self.url = url
         self.key = key
         self.code = code
+        self.web = web
 
     @override
     def __repr__(self) -> str:
-        return f"SetupLine(url={self.url!r}, key=<hidden>, code=<hidden>)"
+        return f"SetupLine(url={self.url!r}, web={self.web!r}, key=<hidden>, code=<hidden>)"
 
     @override
     def __reduce_ex__(self, protocol: Any) -> Any:
@@ -326,10 +336,11 @@ def is_setup_line(text: str) -> bool:
 
 
 def parse_setup_line(line: str) -> SetupLine:
-    """A setup line: `wls1.` and the unpadded base64url of three lines of
-    ASCII, the site's `https://<host>`, its publishable key and a login code,
-    each as `check_url`, `check_key` and `check_code` take it and with nothing
-    around it. Anything else is `SyncSettingsError`; no message quotes the
+    """A setup line: `wls1.` and the unpadded base64url of three or four lines
+    of ASCII, the site's `https://<host>`, its publishable key, a login code
+    and the web app's `https://<host>` (older lines have none), each as
+    `check_url`, `check_key` and `check_code` take it and with nothing around
+    it. Anything else is `SyncSettingsError`; no message quotes the
     line, since it holds the code. Reads nothing, sends nothing."""
     broken = SyncSettingsError(
         "that setup line is incomplete or changed; copy the whole command again from My matches "
@@ -341,12 +352,15 @@ def parse_setup_line(line: str) -> SetupLine:
         raise broken
     try:
         held = base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)).decode("ascii")
-        url, key, code = held.split("\n")
-    except ValueError:  # bad base64, not ASCII, or not three fields
+        url, key, code, *rest = held.split("\n")
+    except ValueError:  # bad base64, not ASCII, or too few fields
         raise broken from None
-    if check_url(url) != url or check_key(key) != key or check_code(code) != code:
+    if len(rest) > 1 or check_url(url) != url or check_key(key) != key or check_code(code) != code:
         raise broken
-    return SetupLine(url, key, code)
+    web = rest[0] if rest else None
+    if web is not None and check_url(web) != web:
+        raise broken
+    return SetupLine(url, key, code, web)
 
 
 # ─── secrets ─────────────────────────────────────────────────────────────────
@@ -516,6 +530,8 @@ class _SiteFile(_Model):
     version: Literal[1] = 1
     url: str | None = None
     key: str | None = None
+    web: str | None = None
+    """The web app of `url`, from a setup line; wowlab sends nothing to it."""
 
 
 def read_site_file() -> _SiteFile:
@@ -533,19 +549,24 @@ def read_site_file() -> _SiteFile:
     return _SiteFile(
         url=None if kept.url is None else check_url(kept.url),
         key=None if kept.key is None else check_key(kept.key),
+        web=None if kept.web is None else check_url(kept.web),
     )
 
 
-def save_site(url: str | None, key: str | None) -> Path:
-    """Keep the site's address and/or key (each checked first), keeping the
-    other as it was; return the file's path."""
+def save_site(url: str | None, key: str | None, web: str | None = None) -> Path:
+    """Keep the site's address, key and/or web app address (each checked
+    first), keeping the others as they were; return the file's path. A new
+    `url` drops the old site's web address."""
     kept = read_site_file()
+    same = url is None or check_url(url) == kept.url
     new = _SiteFile(
         url=check_url(url) if url is not None else kept.url,
         key=check_key(key) if key is not None else kept.key,
+        web=check_url(web) if web is not None else (kept.web if same else None),
     )
     path = site_path()
-    _write_private(path, (new.model_dump_json() + "\n").encode("utf-8"), outside=True)
+    text = new.model_dump_json(exclude_none=True) + "\n"
+    _write_private(path, text.encode("utf-8"), outside=True)
     return path
 
 
@@ -566,6 +587,28 @@ def load_site(env: Mapping[str, str] | None = None) -> Site | None:
         url_from="env" if env_url else "config",
         key_from="env" if env_key else "config",
     )
+
+
+def web_address(site: Site) -> str | None:
+    """The web page a player visits for `site`: the one its setup line gave,
+    else the official web app for the official project, else None. Never the
+    database address `site.url`, which is not a page. Only ever opened in a
+    browser or shown; wowlab sends it nothing."""
+    kept = read_site_file()
+    if kept.url == site.url and kept.web is not None:
+        return kept.web
+    return OFFICIAL_WEB if site.host == OFFICIAL_HOST else None
+
+
+def site_label(site: Site) -> str:
+    """How messages name the site: the web page's host with the database
+    host its data goes to, or the database host alone when no web address is
+    known. The database host is always there, so a setup line's web address
+    can never hide where data goes."""
+    web = web_address(site)
+    if web is None:
+        return site.host
+    return f"{web.removeprefix('https://')} (data kept at {site.host})"
 
 
 # ─── the device token ────────────────────────────────────────────────────────

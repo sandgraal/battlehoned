@@ -11,6 +11,7 @@
  * (`num`, `str`, `arr`, `rec`) are the character page's.
  */
 
+import { WOWLAB } from "./command";
 import { profileOfLabel } from "./plans";
 import { arr, num, rec, str } from "./character";
 import { formatDate, formatNumber } from "./format";
@@ -537,7 +538,7 @@ export const shellWord = posixWord;
  * the snapshot's id.
  */
 export function snapCommand(verb: "restore" | "show", id: string): string {
-  return quoteCommand("posix", ["wowlab", "snap", verb, "--", id]);
+  return quoteCommand("posix", [...WOWLAB, "snap", verb, "--", id]);
 }
 
 /**
@@ -549,14 +550,14 @@ export function snapForms(verb: "restore" | "show", id: string): ShellForms {
   const posix = snapCommand(verb, id);
   return {
     posix: { text: posix, shown: visible(posix) },
-    powershell: commandForms(["wowlab", "snap", verb, "--", id]).powershell,
+    powershell: commandForms([...WOWLAB, "snap", verb, "--", id]).powershell,
   };
 }
 
 /** The profile a snapshot is, and its `profile apply` command (M26-16). */
 function profileFields(label: string): { profile: string | null; profileApply: string | null } {
   const profile = profileOfLabel(label);
-  return { profile, profileApply: profile === null ? null : `wowlab profile apply -- ${shellWord(profile)}` };
+  return { profile, profileApply: profile === null ? null : `${WOWLAB.join(" ")} profile apply -- ${shellWord(profile)}` };
 }
 
 /** 177611 → "173 KB". */
@@ -593,7 +594,7 @@ export interface SnapshotView {
   clientRunning: boolean;
   /** The saved profile this snapshot is (`profile:<name>`), or null (M26-16). */
   profile: string | null;
-  /** `wowlab profile apply` for it, when it is a profile. */
+  /** `uv run wowlab profile apply` for it, when it is a profile. */
   profileApply: string | null;
 }
 

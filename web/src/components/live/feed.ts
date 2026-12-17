@@ -5,6 +5,7 @@
  * the page polls it; only what the page draws is in it. Pure functions.
  */
 
+import { WOWLAB } from "@/lib/command";
 import type { LiveRecapReport, PracticeReport } from "@/generated/reports";
 import { rivalKey } from "@/lib/anchors";
 import { arr, num, rec, str } from "@/lib/character";
@@ -161,7 +162,7 @@ export function recapView(recap: Loaded<LiveRecapReport>, practice: Loaded<Pract
       casts: castsIn(practice, { log: str(m.log) ?? "", start, end }, character),
       command:
         start !== null && end !== null
-          ? ["wowlab", "log", "practice", "--since", String(Math.floor(start)), "--until", String(Math.ceil(end))]
+          ? [...WOWLAB, "log", "practice", "--since", String(Math.floor(start)), "--until", String(Math.ceil(end))]
           : null,
     },
   };

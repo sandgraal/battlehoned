@@ -1,3 +1,4 @@
+import { WOWLAB } from "@/lib/command";
 import { CopyButton } from "@/components/character/CopyButton";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { Panel } from "@/components/ui/Panel";
@@ -46,7 +47,7 @@ export async function AssistantSlot({ characterId }: { characterId: string }) {
           ) : null}
         </div>
       ) : (
-        <EmptyReport words={["wowlab", "char", "advise"]} label="Advice packet" unreadable={unreadable} />
+        <EmptyReport words={[...WOWLAB, "char", "advise"]} label="Advice packet" unreadable={unreadable} />
       )}
       <ProposalDrop spec={spec} setup={await planSetup()} />
     </Panel>

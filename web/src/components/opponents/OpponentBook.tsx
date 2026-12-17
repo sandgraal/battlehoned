@@ -1,3 +1,4 @@
+import { WOWLAB } from "@/lib/command";
 import type { CharPvpReport, PvpMatchTally } from "@/generated/reports";
 
 import { EmptyReport } from "@/components/ui/EmptyReport";
@@ -15,7 +16,7 @@ import styles from "./opponents.module.css";
 /** A list longer than this is cut, and says so. */
 export const SHOWN = 500;
 
-const WORDS = ["uv", "run", "wowlab", "char", "pvp"] as const;
+const WORDS = [...WOWLAB, "char", "pvp"] as const;
 
 function ClassName({ token }: { token: string | null }) {
   const known = classByToken(token);

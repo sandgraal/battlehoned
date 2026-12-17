@@ -4,6 +4,8 @@
  * words it differently (M27-33).
  */
 
+import { WOWLAB } from "./command";
+
 export type SyncScope = "reports" | "matches" | "gear_talents" | "crew";
 
 /** What each scope carries, in the words of `wowlab sync scopes --help`. */
@@ -39,17 +41,17 @@ export function characterArg(character: string | null | undefined): string {
 
 /** `wowlab sync scopes --character NAME --on <scope>`, as words. */
 export function scopeWords(scope: SyncScope, character: string | null | undefined): string[] {
-  return ["wowlab", "sync", "scopes", "--character", characterArg(character), "--on", scope];
+  return [...WOWLAB, "sync", "scopes", "--character", characterArg(character), "--on", scope];
 }
 
 /** `wowlab sync --show`, as words: always prints the packet and asks. */
 export function sendWords(): string[] {
-  return ["wowlab", "sync", "--show"];
+  return [...WOWLAB, "sync", "--show"];
 }
 
 /** `wowlab char twink --character <folder>`, as words: it downloads its own game tables. */
 export function tablesWords(character: string | null | undefined): string[] {
-  return ["wowlab", "char", "twink", "--character", characterArg(character)];
+  return [...WOWLAB, "char", "twink", "--character", characterArg(character)];
 }
 
 /** The one sentence saying which scope a panel needs. */
@@ -72,7 +74,7 @@ const NEEDS_ADDON: ReadonlySet<string> = new Set([
   "talents char",
 ]);
 
-/** Whether a command (`["uv", "run", "wowlab", "char", "gear"]`, or `"char gear"`) reads the lab-addon's record. */
+/** Whether a command (`[...WOWLAB, "char", "gear"]`, or `"char gear"`) reads the lab-addon's record. */
 export function needsAddon(command: string | readonly string[]): boolean {
   const words = typeof command === "string" ? command.split(" ") : command;
   const at = words.indexOf("wowlab");

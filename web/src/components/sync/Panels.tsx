@@ -1,3 +1,4 @@
+import { WOWLAB } from "@/lib/command";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { LocalCommand } from "@/components/ui/LocalCommand";
 import { Panel } from "@/components/ui/Panel";
@@ -9,7 +10,7 @@ import type { Device, SyncEntry } from "./rows";
 import styles from "./sync.module.css";
 import { deviceLabel, doctorView, mcpView, scopeWords, sentBy, sentWords, sizeWords } from "./views";
 
-const wowlab = (...words: string[]): string[] => ["uv", "run", "wowlab", ...words];
+const wowlab = (...words: string[]): string[] => [...WOWLAB, ...words];
 
 const UNREAD = <p role="alert">This list could not be read. Reload the page in a minute.</p>;
 

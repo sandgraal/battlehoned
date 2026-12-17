@@ -10,6 +10,7 @@
  * run on the player's own computer.
  */
 
+import { WOWLAB } from "./command";
 import { sourceLinks, type SourceLink } from "./addonlinks";
 import { addonsPlan, type Plan } from "./plans";
 import type {
@@ -140,7 +141,7 @@ export function fold(name: string): string {
 // ─── local commands ─────────────────────────────────────────────────────────
 
 /** How the page starts every local command (the repository's own form). */
-export const LOCAL_COMMAND = "uv run wowlab";
+export const LOCAL_COMMAND = WOWLAB.join(" ");
 
 /** One word for a POSIX shell: the shared rule (`shellquote.posixWord`). */
 export const shellWord = posixWord;

@@ -453,7 +453,7 @@ describe("the demo", () => {
 
 describe("nothing synced", () => {
   it("says the crew scope and the send, in the site's common words", () => {
-    expect(scopeWords("crew", null)).toEqual(["wowlab", "sync", "scopes", "--character", "NAME", "--on", "crew"]);
+    expect(scopeWords("crew", null)).toEqual(["uv", "run", "wowlab", "sync", "scopes", "--character", "NAME", "--on", "crew"]);
     const html = renderToStaticMarkup(<NothingSynced what="the crew book" />);
     expect(html).toContain('data-scope="crew"');
     expect(html).toContain("--on crew");

@@ -10,6 +10,7 @@
  * row by row, never thrown at the page.
  */
 
+import { WOWLAB } from "@/lib/command";
 import type { CrewFight, CrewMatch, CrewPriceRow } from "@/generated/reports";
 import { arr, num, rec, recs, str } from "@/lib/character";
 import { copySafe } from "@/lib/safetext";
@@ -501,7 +502,7 @@ export interface Asked<B> {
   words: string[];
 }
 
-const WL = ["uv", "run", "wowlab", "crew"] as const;
+const WL = [...WOWLAB, "crew"] as const;
 
 /** Whether a key can be named in a plan: 1 to 256 bytes, nothing a terminal would act on. */
 export function keyOk(key: string): boolean {

@@ -89,7 +89,9 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
 def ready(monkeypatch: pytest.MonkeyPatch) -> None:
     """A computer on which `companion --tray` could run."""
     monkeypatch.setattr(tray, "load", lambda: None)
-    monkeypatch.setattr(sync, "load_site", lambda: SimpleNamespace(host="example.test"))
+    monkeypatch.setattr(
+        sync, "load_site", lambda: SimpleNamespace(host="example.test", url="https://example.test")
+    )
     monkeypatch.setattr(sync, "read_device", lambda: "token")
     monkeypatch.setattr(sync, "read_state", lambda: SimpleNamespace(shown=True, paused=False))
 

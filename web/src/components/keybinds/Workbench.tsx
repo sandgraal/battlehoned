@@ -1262,7 +1262,6 @@ function ChangesPanel({
               <CopyButton text={commands.apply} label="Copy" testId="copy-apply" />
             </li>
           </ol>
-          <p className="small muted">From a source checkout, put <code>uv run</code> before each command.</p>
             </>
           ) : (
             <p className="small warn" data-testid="commands-none">
