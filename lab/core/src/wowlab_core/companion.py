@@ -31,9 +31,8 @@ times the last pass's duration after that pass ended, so passes use under
 about 40% of one core however large the logs are; the final pass after quiet
 runs once per change. A pass is `wowlab sync`'s, which reads the recent logs.
 
-The tray icon is a separate layer that calls `pause`, `resume`, `sync_now`,
-`open_site` and `quit` (`Controls`); it is not here (it needs a GUI library
-or a second FFI module, and either needs an ADR, ADR-0030).
+The tray icon is a separate layer, `wowlab_core.tray` (ADR-0053), that calls
+`pause`, `resume`, `sync_now`, `open_site` and `quit` (`Controls`).
 """
 
 from __future__ import annotations

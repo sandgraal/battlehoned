@@ -186,6 +186,10 @@ One language per purpose, each admitted by an ADR (ADR-0030):
   with no build step (ADR-0027, ADR-0029).
 - One pinned, vendored third-party JavaScript library for the viewer:
   three.js r185 in `ui/templates/vendor/three/` (ADR-0034).
+- Optional, never in the core's dependencies: `pystray` and `Pillow` (with the
+  pyobjc frameworks on macOS) as the extra `wowlab[tray]`, for the companion's
+  tray icon on macOS and Windows, imported only by `wowlab_core/tray.py`
+  (ADR-0053).
 - Data rather than languages:
   - eight pinned OFL font files (ADR-0035);
   - five site favicons in `ui/site_icons/` (ADR-0045).
