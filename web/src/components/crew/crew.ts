@@ -31,10 +31,7 @@ export interface CrewRow {
   role: string | null;
   guild: string | null;
   rating: "good" | "bad" | null;
-  /** The note without the helpful tag. */
   note: string | null;
-  /** The note starts with `#helpful`. */
-  helpful: boolean;
   inGameList: boolean;
   /** Groups you were in with them. */
   met: number;
@@ -88,20 +85,6 @@ function readSpy(v: unknown): SpyView | null {
   };
 }
 
-/**
- * "Helpful" beside good and bad. The crew book's rating is good or bad only, so
- * the tag is kept at the start of the player's note, where the game's tooltip
- * shows it too.
- */
-export const HELPFUL_TAG = "#helpful";
-const TAGGED = /^#helpful(?:\s+|$)/;
-
-/** The note as the crew book keeps it, with or without the tag; null for none. */
-export function taggedNote(helpful: boolean, note: string | null): string | null {
-  if (!helpful) return note || null;
-  return note ? `${HELPFUL_TAG} ${note}` : HELPFUL_TAG;
-}
-
 /** Whether a key is within the plan's byte cap. */
 export function keySized(key: string): boolean {
   return new TextEncoder().encode(key).length <= MAX_KEY_BYTES;
@@ -125,8 +108,7 @@ export function readPlayer(v: unknown): CrewRow | null {
     role: nonEmpty(p.role),
     guild: nonEmpty(p.guild),
     rating: p.rating === "good" || p.rating === "bad" ? p.rating : null,
-    note: nonEmpty(nonEmpty(p.note)?.replace(TAGGED, "")),
-    helpful: TAGGED.test(nonEmpty(p.note) ?? ""),
+    note: nonEmpty(p.note),
     inGameList: p.in_game_list === true,
     met: n0(p.met),
     last: last.length ? Math.max(...last) : null,
@@ -198,7 +180,7 @@ export function sideCards(rows: readonly CrewRow[]): SideCard[] {
 // ─── the table ───────────────────────────────────────────────────────────────
 
 export const SORTS = ["last", "name", "fights", "met"] as const;
-export const RATINGS = ["", "good", "bad", "helpful", "unrated", "noted"] as const;
+export const RATINGS = ["", "good", "bad", "unrated", "noted"] as const;
 export const SIDES = ["", "enemies", "friends"] as const;
 
 export interface CrewQuery {
@@ -283,8 +265,7 @@ function filtered(rows: readonly CrewRow[], q: CrewQuery): CrewRow[] {
     if (q.side === "friends" && !isFriend(p)) return false;
     if (q.rating === "good" || q.rating === "bad") {
       if (p.rating !== q.rating) return false;
-    } else if (q.rating === "helpful" && !p.helpful) return false;
-    else if (q.rating === "unrated" && p.rating !== null) return false;
+    } else if (q.rating === "unrated" && p.rating !== null) return false;
     else if (q.rating === "noted" && p.note === null) return false;
     if (q.cls && p.classToken?.replace(/[\s_]/g, "").toUpperCase() !== q.cls) return false;
     return true;

@@ -128,7 +128,7 @@ export async function liveFeed(deps: FeedDeps = {}): Promise<FeedResult> {
     feed: {
       match,
       matchCharacter: characterOfRow(matchRow),
-      recapCharacter: characterOfRow(own.find(isRecord)),
+      recapCharacter: characterOfRow(own.filter(isRecord).find((r) => r.kind === "live recap")),
       recap: recapView(reports["live recap"], reports["log practice"]),
     },
   };

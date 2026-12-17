@@ -28,7 +28,6 @@ export function Filters({ query, classes }: { query: CrewQuery; classes: string[
           <option value="">Any</option>
           <option value="good">Rated good</option>
           <option value="bad">Rated bad</option>
-          <option value="helpful">Tagged helpful</option>
           <option value="unrated">Not rated</option>
           <option value="noted">Has a note</option>
         </select>

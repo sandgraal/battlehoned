@@ -51,7 +51,7 @@ export function CrewTable({
               </th>
               <td>{classByToken(p.classToken)?.name ?? (p.classToken ? visible(p.classToken) : "")}</td>
               <td>{p.guild ? visible(p.guild) : ""}</td>
-              <td>{[ratingWord(p.rating), p.helpful ? "Helpful" : ""].filter(Boolean).join(", ")}</td>
+              <td>{ratingWord(p.rating)}</td>
               <td className={styles.note}>{p.note ? visible(p.note) : ""}</td>
               <td>{timesAgainst(p) ? `${timesAgainst(p)} fights, ${p.kills}-${p.deaths}` : ""}</td>
               <td>{timesWith(p) || ""}</td>
