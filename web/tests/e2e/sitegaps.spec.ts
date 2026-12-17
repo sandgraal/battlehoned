@@ -11,8 +11,9 @@ test.beforeEach(async ({ page, baseURL }) => {
   );
 });
 
-const fits = async (page: import("@playwright/test").Page) =>
+const fits = async (page: import("@playwright/test").Page) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+};
 
 test("twink choices change what the gear marks", async ({ page }) => {
   await page.goto(`/c/${ID}`);
