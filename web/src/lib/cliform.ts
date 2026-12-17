@@ -34,7 +34,7 @@ export interface CliCommand {
   options: CliOption[];
   asks_first: boolean;
   json_models: string[];
-  /** Why `wowlab ui` does not run it, or null. */
+  /** Why the command line only runs it, or null. */
   command_line_only: string | null;
 }
 
