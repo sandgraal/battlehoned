@@ -352,8 +352,15 @@ def test_the_first_screen_leads_with_what_a_player_gets() -> None:
     # What a snapshot cannot hold is said where the promise is made.
     assert "Action bars and talents are kept on Blizzard's servers" in screen
     # The companion and the site: setup, the tray extra and the opt-in start at login.
-    for command in ("wowlab sync setup", "wowlab companion", "wowlab companion login on"):
-        assert re.search(rf"^{re.escape(command)}(\s|$)", _readme(), re.MULTILINE), command
+    # Shown inline, not as a fenced block: they need a site login, so the doc-example
+    # sandbox cannot run them (the click-tree test still checks each exists).
+    for command in (
+        "wowlab sync setup",
+        "wowlab sync --show",
+        "wowlab companion",
+        "wowlab companion login on",
+    ):
+        assert f"- `{command}` " in _readme(), command
     assert "wowlab[tray]" in _readme()
     assert AFFILIATION in " ".join(_readme().split())
 

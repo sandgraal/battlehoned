@@ -84,13 +84,12 @@ The site is for battleground regulars and twinks. Sign-in is with Battle.net, an
 
 `wowlab recap` shows the same battlegrounds in your terminal, from your combat log, with nothing sent anywhere. The log has to be switched on in the game first (`/combatlog`). To put them on the site:
 
-<!-- not-run: these need a site login, and `wowlab companion` does not exit -->
-```bash
-wowlab sync setup           # paste the setup line from the site; asks in plain words before anything is sent
-wowlab sync --show          # print everything that would be sent, and ask
-wowlab companion            # watch the combat log and send each match; stop with Ctrl-C
-wowlab companion login on   # optional, and needs the wowlab[tray] extra: start it when you log in
-```
+Four commands set it up. They need a login at the site, so they are shown here and not as a block to paste:
+
+- `wowlab sync setup` takes the setup line the site shows you, asks in plain words, and sends nothing until you say yes.
+- `wowlab sync --show` prints everything that would be sent, and asks.
+- `wowlab companion` watches the combat log and sends each match. Stop it with Ctrl-C.
+- `wowlab companion login on` starts it when you log in to this computer (optional; needs the `wowlab[tray]` extra).
 
 `wowlab sync` sends only what you opted into for each character: match summaries, gear and talents, a count of your binds and macros, reports, and, under its own switch, the crew book. `wowlab sync log` lists what was sent, and `wowlab sync pause` stops it. The optional extra `wowlab[tray]` (macOS and Windows) gives the icon in the menu bar or the system tray, and is also what start at login needs. Install it with `uv tool install "wowlab[tray]"`, and run `wowlab companion --tray`. The icon offers Pause or Resume, Sync now, Open the site and Quit.
 

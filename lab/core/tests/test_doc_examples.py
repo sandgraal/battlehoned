@@ -69,7 +69,6 @@ WOWLAB_LINE = re.compile(r"^(uv run )?wowlab(\s|$)")
 # gives. A new skip is added here on purpose.
 _FROM_SOURCE = "a source checkout, from the network"
 _NO_EXIT = "`wowlab ui` does not exit"
-_NEEDS_SITE = "these need a site login, and `wowlab companion` does not exit"
 _OWN_SHELL = "sets a variable on your own machine"
 SKIPS: tuple[tuple[str, str, str], ...] = (
     (  # M16-32: the PyPI lines, after the first upload
@@ -84,28 +83,6 @@ SKIPS: tuple[tuple[str, str, str], ...] = (
         "v0.6.0/wowlab-0.6.0-py3-none-any.whl#sha256="
         "09ac46f00fb1dd256d75bc8be6d5ed109df2dd54fe445b8e424bd00162148cb2",
         "an install, from the network",
-    ),
-    (
-        "README.md",
-        "wowlab sync setup           # paste the setup line from the site; asks in plain words "
-        "before anything is sent",
-        _NEEDS_SITE,
-    ),
-    (
-        "README.md",
-        "wowlab sync --show          # print everything that would be sent, and ask",
-        _NEEDS_SITE,
-    ),
-    (
-        "README.md",
-        "wowlab companion            # watch the combat log and send each match; stop with Ctrl-C",
-        _NEEDS_SITE,
-    ),
-    (
-        "README.md",
-        "wowlab companion login on   # optional, and needs the wowlab[tray] extra: "
-        "start it when you log in",
-        _NEEDS_SITE,
     ),
     ("README.md", "git clone https://github.com/sandgraal/wowlab && cd wowlab", _FROM_SOURCE),
     ("README.md", "uv sync --frozen", _FROM_SOURCE),
@@ -343,11 +320,7 @@ def _runs(command: str) -> bool:
     never_exits = words[:1] == ["ui"] or (
         words[:2] == ["log", "tail"] and bool({"--follow", "-f"} & set(words))
     )
-    # The site commands need a login (and `companion` never exits): no site on the sandbox.
-    needs_site = (
-        words[:1] == ["companion"] and (words[1:2] != ["login"] or words[2:3] == ["on"])
-    ) or (words[:1] == ["sync"] and (words[1:2] == ["setup"] or "--show" in words))
-    return not (never_exits or needs_site)
+    return not never_exits
 
 
 def _line_matches(shown: str, printed: str) -> bool:
