@@ -110,10 +110,9 @@ when all of this was one module (`_Package`).
 
 Importing the package imports `_common` only, and a command's module is
 imported when that command is looked up (M15-22), so `--version` or one
-command does not pay for every other one; `wowlab ui` starts a process per
-command. The other names come here on the first lookup of one the package
+command does not pay for every other one. The other names come here on the first lookup of one the package
 does not hold yet, which imports every module (`_Package`); listing the
-commands (`--help`, the command reference, `wowlab ui`'s tree) imports
+commands (`--help`, the command reference) imports
 every module of the commands it lists (`_common._WowlabGroup`).
 """
 

@@ -201,12 +201,11 @@ def quality_word(colour: str, table: SlotTable) -> str | None:
 
 
 def colour_class(colour: str) -> str | None:
-    """The class name `wowlab ui` gives an item name drawn in `colour` (a
-    colour code as written between `|c` and `|H`): `colour-`, then the code
-    with its letters in lower case and `:` written `_`, so `nIQ2:` is
+    """The class name an item name drawn in `colour` gets (a colour code as
+    written between `|c` and `|H`): `colour-`, then the code with its
+    letters in lower case and `:` written `_`, so `nIQ2:` is
     `colour-niq2_` and `ff1EFF00` is `colour-ff1eff00`. None for a code no
-    slot table could hold. The page's script builds the same name from a
-    report's `colour` (`colourClass` in `ui/templates/page.js`, M14-08)."""
+    slot table could hold."""
     if not _COLOUR.fullmatch(colour):
         return None
     return "colour-" + colour.lower().replace(":", "_")

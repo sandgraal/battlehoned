@@ -3,7 +3,7 @@
 `addons updates` is the one command that asks an addon site anything, and
 only about the addons it is given (ADR-0043 (3), (4)): never at start, on a
 timer or in the background. `addons key set` asks for a key in a terminal,
-hidden, and `wowlab ui` refuses it, as it refuses `art key set`.
+hidden.
 """
 
 import os

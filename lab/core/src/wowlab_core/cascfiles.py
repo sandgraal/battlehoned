@@ -50,9 +50,8 @@ file or nothing): a re-run writes a new temp file beside the old file and
 moves it over the name with `os.replace`, so the name holds the old file or
 the new, and removes a PNG of the same character that this run no longer
 makes, and the model's facts beside it, `<character>.json` (M25-43: the
-dates and sentences `wowlab ui` shows with it). `open_character` and
-`read_character_facts` are the one reader of that folder for `wowlab ui`
-(M25-43): the same checks, then the file opened without following a link,
+dates and sentences that go with it). `open_character` and
+`read_character_facts` are the one reader of that folder (M25-43): the same checks, then the file opened without following a link,
 a regular file with one link, bounded, and for the `.glb` a glTF 2.0
 header whose length is its size; anything else reads as no model.
 `write_new` never replaces and `check_out` refuses `characters/`, so
@@ -564,8 +563,7 @@ def open_character(target: Path, folder: Path, limit: int) -> tuple[BinaryIO, in
     file with one link and at most `limit` bytes, and begin with a glTF 2.0
     header whose length is its size. Only the header is read here, so a
     large model is never held in memory; the caller copies the rest and
-    closes the file. Reads only; for `wowlab ui`'s paperdoll (M25-43),
-    which builds `target` itself."""
+    closes the file. Reads only; the caller builds `target` itself (M25-43)."""
     opened = _open_derived(target, folder, limit)
     if opened is None:
         return None

@@ -152,8 +152,7 @@ _SPLIT = re.compile(r"[\s,:()]+")
 _SKIP = re.compile(r"[\x21-\x7e]{1,32}")
 _NAME = re.compile(r"[a-z][a-z0-9_]{0,47}")
 _CLASS = re.compile(r"[A-Z]{1,32}")
-# A planner word, as v0.4.0 read it (owner ruling, 2026-11-30: an older
-# twink.toml keeps loading). The link builder's `planner_word` rule is
+# A planner word. The link builder's `planner_word` rule is
 # stricter (no digits): a word it refuses loads and gets no link, with why.
 _WORD = re.compile(r"[a-z0-9-]{1,32}")
 # Keys `[planner]` held up to M22-28, when its address moved to

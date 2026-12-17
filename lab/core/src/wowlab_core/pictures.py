@@ -1,4 +1,4 @@
-"""pictures: the address of every picture `wowlab ui` shows (M22-10, ADR-0040 (1)).
+"""pictures: the address of every picture shown (M22-10, ADR-0040 (1)).
 
 Two hosts, and nothing else, may serve a picture to the page; the page's
 CSP names exactly these two in `img-src` (`ORIGINS`):

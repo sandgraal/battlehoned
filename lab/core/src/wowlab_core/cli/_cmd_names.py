@@ -6,7 +6,7 @@ command downloads whichever of them are missing for each installed
 flavor's version, through `gamedata` (the game-table client, ADR-0019,
 ADR-0022; `bnet`, Blizzard's profile API, is the only other): one request per missing table, keyed by the full build string,
 and never a table that is already cached (L5). Nothing else fetches them:
-the readers that show names (`char list --summary`, `char gear`, the UI)
+the readers that show names (`char list --summary`, `char gear`)
 only read the cache, and `doctor` and `char list --summary` name this
 command when a table is missing.
 """

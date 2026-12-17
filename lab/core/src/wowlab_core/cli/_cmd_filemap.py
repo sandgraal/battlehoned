@@ -830,7 +830,7 @@ class ExplainView(_Out):
     part of (M13-23).
 
     `command` is the leaf's path in the command tree and `params` its Click
-    parameter names with their values, the shape `wowlab ui` runs; `argv` is
+    parameter names with their values, the shape the leaf tree runs; `argv` is
     the same run as `wowlab` arguments. Neither carries `--json`: a caller
     adds it. `does` says what the command shows. No view names a command
     that declares `--yes`, `log tail --follow` or `looks page --out`."""
@@ -1545,7 +1545,7 @@ def explain(
     captured = _captured_words(lay)
     if facts is not None:
         # M13-27: the line the text output prints, carried in the JSON so
-        # `wowlab ui` shows Python's words and words nothing itself.
+        # a reader shows Python's words and words nothing itself.
         facts = facts.model_copy(update={"words": _snapshot_line(facts, captured)})
     # M16-18: a relative path not on disk, with no row: what its last part
     # names, in the flavor folder it is read in (every one, with several and

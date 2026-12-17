@@ -1,4 +1,4 @@
-"""live: what the Live view of `wowlab ui` watches and recaps (M22-05).
+"""live: what the Live view watches and recaps (M22-05).
 
 Reads only (L1). Nothing here writes a file, a cache or a lock, in the
 install or anywhere else; the watcher keeps what it learned in memory.

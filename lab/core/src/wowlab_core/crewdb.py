@@ -1484,9 +1484,7 @@ def _open_read(path: Path) -> sqlite3.Connection | None:
                 return None
             raise _not_synced(path, "is empty")
         if version < SCHEMA:
-            raise _not_synced(
-                path, f"is of an older version ({version}; this wowlab reads version {SCHEMA})"
-            )
+            raise _not_synced(path, f"is of version {version}; this wowlab reads version {SCHEMA}")
     except sqlite3.DatabaseError as exc:
         conn.close()
         if isinstance(exc, sqlite3.OperationalError) and _locked(exc):

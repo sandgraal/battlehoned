@@ -1009,7 +1009,7 @@ def _sv_inside_install(
     """`sv dump --install-only`: FILE as `_sv_file` finds it, and its real path
     (every link on the way resolved), refused (exit 3) unless that is under
     the real path of the install wowlab finds by itself, without `--root`
-    (`WOWLAB_WOW_ROOT` or the default places, as `wowlab ui` finds it). A
+    (`WOWLAB_WOW_ROOT` or the default places). A
     `--root` that names another install is refused too, so whoever chose the
     arguments cannot plant an install around the file. Nothing of the file is
     read first, so a refusal quotes none of it; the caller reads the real path
@@ -1174,7 +1174,7 @@ class SvMergeReport(_Out):
 _MERGE_PROVEN = (
     "The addon reads the merged file at its next login, may migrate it, and rewrites it at "
     "logout: the merge is proven only after one login and logout, and a subtree taken from "
-    "an older version of the addon may be reset by it."
+    "an earlier copy of the addon's file may be reset by it."
 )
 _ABSENT_NOTE = (
     "A key listed as absent is on one side only. Many addons leave out values equal to their "
