@@ -7,6 +7,7 @@
 
 import { WOWLAB } from "@/lib/command";
 import type { LiveRecapReport, PracticeReport } from "@/generated/reports";
+import { rivalKey } from "@/lib/anchors";
 import { arr, num, rec, str } from "@/lib/character";
 import type { LiveRecap } from "@/lib/live";
 import { segmentsView, type SegmentView } from "@/lib/practice-segments";
@@ -20,6 +21,8 @@ export interface Loaded<T> {
 
 export interface Opponent {
   name: string;
+  /** `Name-Realm`, as the opponent book keys it. */
+  book: string;
   hits: number;
   youKilled: boolean;
   killedYou: boolean;
@@ -64,6 +67,10 @@ export type RecapView =
 export interface LiveFeed {
   /** The newest synced match, or null when none has synced. */
   match: LiveRecap | null;
+  /** The character of that match, for its own pages; null when not known. */
+  matchCharacter?: string | null;
+  /** The character the log's recap is of. */
+  recapCharacter?: string | null;
   recap: RecapView;
 }
 
@@ -146,6 +153,7 @@ export function recapView(recap: Loaded<LiveRecapReport>, practice: Loaded<Pract
         const realm = str(o.realm);
         return {
           name: visible(`${str(o.name) ?? "Unknown"}${realm ? `-${realm}` : ""}`),
+          book: str(o.name) ? rivalKey({ name: String(o.name), realm: realm ?? "" }) : "",
           hits: num(o.hits) ?? 0,
           youKilled: o.killed_by_you === true,
           killedYou: o.killed_you === true,

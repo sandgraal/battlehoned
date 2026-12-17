@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 // art behind the page, text that fits in both colour schemes), the header's
 // sections and their tabs, the character picker, and the placeholder pages.
 
-const PAGES = ["/", "/me", "/privacy", "/lookup/example", "/addons", "/economy", "/backups", "/characters", "/search?q=questie"];
+const PAGES = ["/", "/me", "/privacy", "/search/example", "/addons", "/economy", "/backups", "/characters", "/search?q=questie"];
 const ID = "sandgraal-rizzen";
 const PLACEHOLDERS: [string, string][] = [];
 

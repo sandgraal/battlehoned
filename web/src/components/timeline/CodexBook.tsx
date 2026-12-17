@@ -1,40 +1,15 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
-
 import { classStyle } from "@/components/character/Banner";
 import { ItemIcon } from "@/components/character/ItemIcon";
 import { PrintButton } from "@/components/character/PrintButton";
 import { NotSynced } from "@/components/character/ReportPanel";
-import { SignedOut } from "@/components/character/SignedOut";
 import { attempt, banner, dash, paperdoll, talentsView, timelineView, todayView } from "@/lib/character";
-import { getCharacter } from "@/lib/characters";
+import type { CharacterResult } from "@/lib/characters";
 import { formatDate } from "@/lib/format";
 import { characterSpec } from "@/lib/keybinds";
 import type { PageKind } from "@/lib/reports";
 
-import "../../character.css";
-
-export const dynamic = "force-dynamic";
-
-interface Props {
-  params: Promise<{ id: string }>;
-}
-
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { id } = await params;
-  const result = await getCharacter(id);
-  const gear = result.kind === "ok" ? result.reports["char gear"]?.body : undefined;
-  const b = gear ? attempt(() => banner(gear)) : null;
-  return { title: b?.ok ? `Codex: ${b.value.name}` : "Codex" };
-}
-
-/** A printable book of the character, as the local tab's "Open the codex". */
-export default async function CodexPage({ params }: Props) {
-  const { id } = await params;
-  const result = await getCharacter(id);
-  if (result.kind === "not-found") notFound();
-  if (result.kind === "signed-out") return <SignedOut />;
+/** The printable book of the character, the look back at the foot of its timeline. */
+export function CodexBook({ result }: { result: Extract<CharacterResult, { kind: "ok" }> }) {
   const { reports } = result;
   const unreadable = new Set<PageKind>(result.unreadable);
   function view<T>(kind: PageKind, map: () => T | null): T | null {
@@ -59,8 +34,6 @@ export default async function CodexPage({ params }: Props) {
   return (
     <div className="codex" data-testid="codex">
       <div className="codex-bar no-print">
-        <Link href={`/c/${id}`}>← Back to the character</Link>
-        <Link href={`/c/${id}/timeline`}>Timeline and time machine</Link>
         <PrintButton />
       </div>
       <article className="codex-book" style={classStyle(b?.classToken ?? null)}>
@@ -69,7 +42,7 @@ export default async function CodexPage({ params }: Props) {
             {b?.className?.[0] ?? "?"}
           </div>
           <div>
-            <h1 className="codex-title">{b ? b.name : "Codex"}</h1>
+            <h2 className="codex-title">{b ? b.name : "Codex"}</h2>
             {b ? (
               <p className="codex-line">
                 {b.line}
@@ -81,7 +54,7 @@ export default async function CodexPage({ params }: Props) {
         </header>
 
         <section className="codex-part">
-          <h2>Gear</h2>
+          <h3>Gear</h3>
           {!gearOk || !doll ? (
             <NotSynced kind="char gear" character={spec} unreadable={unreadable.has("char gear")} />
           ) : (
@@ -117,7 +90,7 @@ export default async function CodexPage({ params }: Props) {
         </section>
 
         <section className="codex-part">
-          <h2>Professions</h2>
+          <h3>Professions</h3>
           {!gearOk || !today ? (
             <NotSynced kind="char gear" character={spec} unreadable={unreadable.has("char gear")} />
           ) : today.professions.length === 0 ? (
@@ -133,14 +106,14 @@ export default async function CodexPage({ params }: Props) {
           )}
           {today?.note ? (
             <>
-              <h3>Note</h3>
+              <h4>Note</h4>
               <blockquote className="codex-note">{today.note}</blockquote>
             </>
           ) : null}
         </section>
 
         <section className="codex-part">
-          <h2>Talents</h2>
+          <h3>Talents</h3>
           {!tv ? (
             <NotSynced kind="talents char" character={spec} unreadable={unreadable.has("talents char")} />
           ) : (
@@ -166,7 +139,7 @@ export default async function CodexPage({ params }: Props) {
         </section>
 
         <section className="codex-part">
-          <h2>Journal</h2>
+          <h3>Journal</h3>
           {!tl ? (
             <NotSynced kind="char history" character={spec} unreadable={unreadable.has("char history")} />
           ) : (

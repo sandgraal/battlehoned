@@ -1,7 +1,7 @@
 import { Status } from "@/components/Art";
 import { ItemIcon } from "@/components/character/ItemIcon";
 import { dash, oneDecimal, sentence } from "@/lib/character";
-import type { Gate, ReadinessItem, ReadinessSlot, ReadinessView } from "@/lib/readiness";
+import { nextSteps, percentAfter, type Gate, type NextStep, type ReadinessItem, type ReadinessSlot, type ReadinessView } from "@/lib/readiness";
 
 function gapLabel(gap: number): string {
   return `+${oneDecimal(gap).replace(/\.0$/, "")}`;
@@ -80,7 +80,7 @@ function Verdict({ s }: { s: ReadinessSlot }) {
 function Row({ s, planner }: { s: ReadinessSlot; planner: string | null }) {
   const bestIsWorn = s.best !== null && s.worn !== null && s.best.itemId === s.worn.itemId;
   return (
-    <li className={`ready-row v-${s.verdict}`} data-testid={`ready-${s.slot}`}>
+    <li id={`ready-slot-${s.slot}`} className={`ready-row v-${s.verdict}`} data-testid={`ready-${s.slot}`}>
       <div className="ready-slot">
         <span className="ready-slot-name">{s.slotName}</span>
         <Verdict s={s} />
@@ -184,6 +184,59 @@ export function ReadinessSummary({ view }: { view: ReadinessView }) {
           <p className="small muted">No ForeverTwinking planner link: {view.plannerAbsent}.</p>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+const FIRST_STEPS = 3;
+
+function Step({ s }: { s: NextStep }) {
+  return (
+    <li data-testid="next-step">
+      <a href={`#ready-slot-${s.slot}`}>{s.slotName}</a>: get <span className={`q-${s.item.quality}`}>{s.item.name}</span>{" "}
+      <span className="gap-chip">{gapLabel(s.gain)}</span>
+      <span className="small muted">
+        {s.now ? "" : ` Needs level ${s.gate?.level ?? "?"}.`}
+        {s.gate?.quests.length ? ` Quest: ${s.gate.quests.map((q) => q.name).join(", ")}.` : ""}
+        {s.from ? ` From: ${s.from}.` : ""}
+        {s.gate && !s.gate.bindsOnPickup ? " It does not bind when picked up, so another player can trade or sell it to you." : ""}
+      </span>
+    </li>
+  );
+}
+
+/** The upgrades in the order worth doing them. */
+export function NextSteps({ view }: { view: ReadinessView }) {
+  const steps = nextSteps(view);
+  if (!steps.length) return null;
+  const first = steps.slice(0, FIRST_STEPS);
+  const after = percentAfter(view, first);
+  return (
+    <div data-testid="next-steps-ready">
+      <h3>Do next</h3>
+      <ol className="ready-next">
+        {first.map((s) => (
+          <Step key={s.slot} s={s} />
+        ))}
+      </ol>
+      {after !== null && view.percent !== null && after > view.percent ? (
+        <p className="small" data-testid="ready-after">
+          Those take you from {view.percent}% to {after}% ready.
+        </p>
+      ) : null}
+      {steps.length > FIRST_STEPS ? (
+        <details>
+          <summary>{steps.length - FIRST_STEPS} more, in order</summary>
+          <ol className="ready-next" start={FIRST_STEPS + 1}>
+            {steps.slice(FIRST_STEPS).map((s) => (
+              <Step key={s.slot} s={s} />
+            ))}
+          </ol>
+        </details>
+      ) : null}
+      <p className="small muted">
+        Ordered by what you can wear now, then by score gained. Score is not how hard an item is to get.
+      </p>
     </div>
   );
 }

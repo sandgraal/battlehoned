@@ -203,3 +203,34 @@ export function readinessView(report: CharTwinkReport): ReadinessView {
     notes: tv.notes,
   };
 }
+
+// ─── what to do next ─────────────────────────────────────────────────────────
+
+export interface NextStep {
+  slot: number;
+  slotName: string;
+  item: ReadinessItem;
+  gain: number;
+  /** The character's level meets the item's required level (or none is asked). */
+  now: boolean;
+  gate: Gate | null;
+  from: string | null;
+}
+
+/** The upgrades, the ones you can wear now first, the biggest gain first. */
+export function nextSteps(view: ReadinessView): NextStep[] {
+  return view.slots
+    .flatMap((s): NextStep[] => {
+      if (s.verdict !== "upgrade" || !s.best || s.gap === null) return [];
+      const need = s.gate?.level ?? null;
+      const now = need === null || view.level === null || need <= view.level;
+      return [{ slot: s.slot, slotName: s.slotName, item: s.best, gain: s.gap, now, gate: s.gate, from: s.from }];
+    })
+    .sort((a, b) => Number(b.now) - Number(a.now) || b.gain - a.gain || a.slot - b.slot);
+}
+
+/** The percentage after these steps are done, by the same arithmetic. */
+export function percentAfter(view: ReadinessView, steps: NextStep[]): number | null {
+  const done = new Set(steps.map((s) => s.slot));
+  return readinessPercent(view.slots.map((s) => (done.has(s.slot) ? { ...s, verdict: "best" as const, gap: 0 } : s)));
+}

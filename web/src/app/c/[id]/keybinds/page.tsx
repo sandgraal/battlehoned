@@ -5,11 +5,13 @@ import { notFound } from "next/navigation";
 import { classStyle } from "@/components/character/Banner";
 import { SignedOut } from "@/components/character/SignedOut";
 import { CopyFromSlot } from "@/components/keybinds/slots/CopyFrom";
+import { Answers } from "@/components/keybinds/Answers";
 import { Workbench } from "@/components/keybinds/Workbench";
 import { attempt, banner } from "@/lib/character";
 import { getCharacter, getKeySources, isDemo } from "@/lib/characters";
 import { planSetup } from "@/lib/player";
 import { assistantText, fixFirst, keyLabels, learnedSpells, macroAdvice, macroIdeas, oldRanks, suggestionsOf, type MacroAdvice } from "@/lib/advice";
+import { answers } from "@/lib/keyspells";
 import { characterFolder, characterSpec, coachView, keyRows, macroCheckView, macroViews, unusedView } from "@/lib/keybinds";
 import type { PageKind } from "@/lib/reports";
 import { visible } from "@/lib/safetext";
@@ -113,11 +115,13 @@ export default async function KeybindsPage({ params }: Props) {
       </header>
       <nav className="char-jump" aria-label="On this page">
         <a href="#advice">Fix first</a>
+        <a href="#answers">Interrupts and defensives</a>
         <a href="#keys">Keys</a>
         <a href="#changes">Your changes</a>
         <a href="#macros">Macros</a>
         <Link href={`/c/${id}/keybinds/sheet`}>Cheat sheet</Link>
       </nav>
+      <Answers list={answers(learned, coach && !coachV?.warning ? coach : null)} />
       <Workbench
         character={folder}
         characterSpec={characterSpec(binds, list, coach, check)}
