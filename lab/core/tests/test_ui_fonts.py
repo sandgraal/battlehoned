@@ -202,7 +202,8 @@ def test_the_hand_run_check_holds_the_same_pins() -> None:
         assert pin.url.startswith(
             ("https://fonts.gstatic.com/s/", "https://raw.githubusercontent.com/google/fonts/")
         )
-    assert module.FONTS == FONTS
+    for name in [*FONT_PINS, *LICENCE_PINS]:
+        assert (module.FONTS / name).read_bytes() == (FONTS / name).read_bytes(), name
 
 
 def test_the_hand_run_check_compares_source_pin_and_package_constructed() -> None:
