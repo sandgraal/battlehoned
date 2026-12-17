@@ -344,9 +344,9 @@ def _runs(command: str) -> bool:
         words[:2] == ["log", "tail"] and bool({"--follow", "-f"} & set(words))
     )
     # The site commands need a login (and `companion` never exits): no site on the sandbox.
-    needs_site = words[:1] == ["companion"] or (
-        words[:1] == ["sync"] and (words[1:2] == ["setup"] or "--show" in words)
-    )
+    needs_site = (
+        words[:1] == ["companion"] and (words[1:2] != ["login"] or words[2:3] == ["on"])
+    ) or (words[:1] == ["sync"] and (words[1:2] == ["setup"] or "--show" in words))
     return not (never_exits or needs_site)
 
 

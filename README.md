@@ -27,7 +27,7 @@ The toolkit works without the site, and makes a network request only when you as
 
 ## Install
 
-You need [uv](https://docs.astral.sh/uv/); it brings Python 3.12. To try wowlab without installing it, this downloads it from PyPI, the Python package index, and and runs a first check of your game folder:
+You need [uv](https://docs.astral.sh/uv/); it brings Python 3.12. To try wowlab without installing it, this downloads it from PyPI, the Python package index, and runs a first check of your game folder:
 
 <!-- not-run: from the network -->
 ```bash
@@ -167,7 +167,7 @@ flowchart LR
     CLI -- "opted-in summaries" --> Site[the site]
 ```
 
-Flavor folders, product codes and build numbers are **discovered from your install**, never hard-coded. Only *World of Warcraft: Forever* has been tested. The site is a web app under `web/` (TypeScript, Next.js, Supabase); it never reads an install, and the parsers stay in Python. The details: [`docs/LAB_PLAN.md`](docs/LAB_PLAN.md) (the spec), [`docs/LAB_FILE_MAP.md`](docs/LAB_FILE_MAP.md) (every path) and [`docs/LAB_FORMATS.md`](docs/LAB_FORMATS.md) (every file format).
+Flavor folders, product codes and build numbers are **discovered from your install**, never hard-coded. Only the client the author's install reports as Forever has been tested; "Forever" here is that report, not an official product name. The site is a web app under `web/` (TypeScript, Next.js, Supabase); it never reads an install, and the parsers stay in Python. The details: [`docs/LAB_PLAN.md`](docs/LAB_PLAN.md) (the spec), [`docs/LAB_FILE_MAP.md`](docs/LAB_FILE_MAP.md) (every path) and [`docs/LAB_FORMATS.md`](docs/LAB_FORMATS.md) (every file format).
 
 ## How it's built
 
