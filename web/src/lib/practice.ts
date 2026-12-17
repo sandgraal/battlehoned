@@ -557,7 +557,7 @@ export function snapForms(verb: "restore" | "show", id: string): ShellForms {
 /** The profile a snapshot is, and its `profile apply` command (M26-16). */
 function profileFields(label: string): { profile: string | null; profileApply: string | null } {
   const profile = profileOfLabel(label);
-  return { profile, profileApply: profile === null ? null : `wowlab profile apply -- ${shellWord(profile)}` };
+  return { profile, profileApply: profile === null ? null : `${WOWLAB.join(" ")} profile apply -- ${shellWord(profile)}` };
 }
 
 /** 177611 → "173 KB". */
@@ -594,7 +594,7 @@ export interface SnapshotView {
   clientRunning: boolean;
   /** The saved profile this snapshot is (`profile:<name>`), or null (M26-16). */
   profile: string | null;
-  /** `wowlab profile apply` for it, when it is a profile. */
+  /** `uv run wowlab profile apply` for it, when it is a profile. */
   profileApply: string | null;
 }
 

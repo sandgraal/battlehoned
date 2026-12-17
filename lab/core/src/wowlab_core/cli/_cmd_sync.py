@@ -3033,11 +3033,23 @@ def sync_setup(
     else:
         assert code is not None
         sync.check_code(code)
-        _log_in(site, code)
+        try:
+            _log_in(site, code)
+        except sync.SyncAuthError:
+            # An old line pasted again: its code is used up, but this computer
+            # is already logged in to the site it names, so what the line adds
+            # (its web address) is still kept.
+            if setup_line is None or token is None or token.url != site.url:
+                raise
+            _say(
+                "That line's login code was used already, but this computer is already "
+                f"logged in to {sync.site_label(site)}."
+            )
+        else:
+            token = sync.read_device()
+            _say(f"Logged in to {sync.site_label(site)}.")
         if setup_line is not None:
             sync.save_site(setup_line.url, setup_line.key, setup_line.web)
-        token = sync.read_device()
-        _say(f"Logged in to {sync.site_label(site)}.")
     assert token is not None
     found = _setup_characters(root, flavor, account)
     state = sync.read_state()

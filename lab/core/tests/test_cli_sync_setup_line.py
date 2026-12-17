@@ -276,3 +276,27 @@ def test_the_companion_opens_the_web_address_never_the_database_constructed(
         assert open_site is not None
         open_site()
         assert visited == opened
+
+
+def test_an_old_line_pasted_again_keeps_its_web_address_constructed(
+    site: Site, reports: dict[str, Any]
+) -> None:
+    assert run("setup", make(URL, KEY, CODE), stdin="y\ny\nn\ny\n").exit_code == 0
+    assert sync.read_site_file().web is None
+    # The same site and code again: the code is used up, the login stands.
+    done = run("setup", make(URL, KEY, CODE, WEB), stdin="y\n")
+    assert done.exit_code == 0, done.output
+    said = " ".join(done.output.split())
+    assert "used already" in said and "already logged in" in said
+    assert sync.read_site_file().web == WEB
+    assert CODE not in done.output
+
+
+def test_a_used_code_for_another_site_keeps_nothing_constructed(
+    site: Site, reports: dict[str, Any]
+) -> None:
+    assert run("setup", make(URL, KEY, CODE), stdin="y\ny\nn\ny\n").exit_code == 0
+    kept = sync.read_site_file()
+    done = run("setup", make("https://other.example.org", KEY, CODE, WEB), stdin="y\n")
+    assert done.exit_code != 0
+    assert sync.read_site_file() == kept
