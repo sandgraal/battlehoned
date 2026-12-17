@@ -62,6 +62,13 @@ export default async function SearchPage({ searchParams }: Props) {
       <h1>Search</h1>
       <SearchBox key={`${query}\u0000${type}\u0000${region}`} entries={await searchIndex()} query={query} type={type} region={region} />
 
+      {!query ? (
+        <p className="small muted">
+          No account is needed to look a character or an item up.{" "}
+          <Link href="/search/example">See what a character lookup shows</Link>.
+        </p>
+      ) : null}
+
       {type === "character" && query && !who?.ok ? (
         <p role="alert" data-testid="search-invalid">
           Give both of the character&apos;s names, letters only, such as First Second or First-Second.
@@ -78,7 +85,7 @@ export default async function SearchPage({ searchParams }: Props) {
           <h2>Character on Blizzard</h2>
           {!configured ? (
             <p data-testid="lookup-not-configured">
-              {OUTCOME_WORDS["not-configured"]} <Link href="/lookup/example">See an example answer</Link>.
+              {OUTCOME_WORDS["not-configured"]} <Link href="/search/example">See an example answer</Link>.
             </p>
           ) : character?.status === "rate-limited" ? (
             <p role="alert">Too many lookups from your address. Try again in a minute.</p>
@@ -104,7 +111,7 @@ export default async function SearchPage({ searchParams }: Props) {
         </section>
       ) : null}
 
-      <details className="backup-fold" data-testid="search-pc">
+      <details className="backup-fold" data-testid="search-pc" open={type === "item"}>
         <summary>Items, NPCs, quests and objects in your PC&apos;s game data</summary>
         {signedIn ? (
           <PcSearch key={query} flavors={flavors} initial={query} />

@@ -6,6 +6,7 @@ import { SyncSteps } from "@/components/ui/SyncSteps";
 import { dash, num, recs, str } from "@/lib/character";
 import { formatDate } from "@/lib/format";
 import { classByToken } from "@/lib/gamenames";
+import { opponentAnchor } from "@/lib/anchors";
 import type { Book, BookEntry, ClassRow, Place, Score } from "@/lib/opponents";
 import { visible } from "@/lib/safetext";
 
@@ -58,7 +59,7 @@ function Entries({ entries }: { entries: BookEntry[] }) {
         </thead>
         <tbody>
           {entries.slice(0, SHOWN).map((e) => (
-            <tr key={e.name} data-testid="opponent">
+            <tr key={e.name} id={opponentAnchor(e.name)} data-testid="opponent">
               <th scope="row" className={styles.name}>
                 {visible(e.name)}
               </th>

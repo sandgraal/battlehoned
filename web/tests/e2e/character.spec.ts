@@ -176,16 +176,17 @@ test("panels whose report is not synced say so", async ({ page }) => {
   await expect(page.getByTestId("char-name")).toHaveText("Sandgraal Rizzen");
   await expect(page.getByTestId("synced-char-gear").first()).toContainText("Synced");
   for (const kind of ["char-twink", "char-spells"]) {
-    await expect(page.getByTestId(`not-synced-${kind}`)).toContainText("Not synced yet");
-    await expect(page.getByTestId(`not-synced-${kind}`)).toContainText("the reports scope");
-    await expect(page.getByTestId(`not-synced-${kind}`)).toContainText("asks for a yes");
+    // The first is the page's own panel; the timeline's look back says it again, folded.
+    await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("Not synced yet");
+    await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("the reports scope");
+    await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("asks for a yes");
     await expect(page.getByTestId(`synced-${kind}`)).toHaveCount(0);
   }
   for (const [path, kind] of [["simc", "char-simc"], ["timeline", "char-history"]] as const) {
     await page.goto(`${FIRST_SYNC}/${path}`);
-    await expect(page.getByTestId(`not-synced-${kind}`)).toContainText("Not synced yet");
-    await expect(page.getByTestId(`not-synced-${kind}`)).toContainText("the reports scope");
-    await expect(page.getByTestId(`not-synced-${kind}`)).toContainText("asks for a yes");
+    await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("Not synced yet");
+    await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("the reports scope");
+    await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("asks for a yes");
     await expect(page.getByTestId(`synced-${kind}`)).toHaveCount(0);
   }
   await page.goto(`${FIRST_SYNC}/talents`);
@@ -199,20 +200,21 @@ test("panels whose report is not synced say so", async ({ page }) => {
 test("the codex is a printable book of the character", async ({ page }) => {
   await stubIcons(page);
   const problems = watch(page);
-  await page.goto(FULL);
-  await page.getByTestId("codex-link").click();
-  await expect(page).toHaveURL(/\/c\/sandgraal-rizzen\/codex$/);
+  // The old address is the timeline's look back, opened (M28-12).
+  await page.goto(`${FULL}/codex`);
+  await expect(page).toHaveURL(/\/c\/sandgraal-rizzen\/timeline#look-back$/);
   const codex = page.getByTestId("codex");
-  await expect(codex.getByRole("heading", { level: 1 })).toHaveText("Sandgraal Rizzen");
+  await expect(codex.getByRole("heading", { level: 2 })).toHaveText("Sandgraal Rizzen");
   for (const part of ["Gear", "Professions", "Talents", "Journal"]) {
-    await expect(codex.getByRole("heading", { level: 2, name: part })).toBeVisible();
+    await expect(codex.getByRole("heading", { level: 3, name: part })).toBeVisible();
   }
   await expect(codex).toContainText("Staff of Soran'ruk");
   await expect(page.getByTestId("print")).toBeVisible();
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".site-header")).toBeHidden();
   await expect(page.getByTestId("print")).toBeHidden();
-  await expect(codex.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByTestId("time-machine")).toBeHidden();
+  await expect(codex.getByRole("heading", { level: 2 })).toBeVisible();
   expect(problems).toEqual([]);
   await page.emulateMedia({ media: "screen" });
   await expectNoHorizontalScroll(page);
@@ -222,8 +224,8 @@ test("the codex of a first sync says which parts are not synced", async ({ page 
   await stubIcons(page);
   await page.goto(`${FIRST_SYNC}/codex`);
   await expect(page.getByTestId("codex")).toContainText("Staff of Soran'ruk");
-  await expect(page.getByTestId("not-synced-talents-char")).toBeVisible();
-  await expect(page.getByTestId("not-synced-char-history")).toBeVisible();
+  await expect(page.getByTestId("codex").getByTestId("not-synced-talents-char")).toBeVisible();
+  await expect(page.getByTestId("codex").getByTestId("not-synced-char-history")).toBeVisible();
 });
 
 test("an unknown character is a 404", async ({ page }) => {
@@ -286,7 +288,9 @@ test("a damaged report says it could not be read, and the page still renders", a
   await expect(page.getByTestId("synced-char-simc")).toContainText("Synced");
   const codex = await page.goto(`${DAMAGED}/codex`);
   expect(codex?.status()).toBe(200);
-  await expect(page.getByTestId("not-synced-char-gear").first()).toContainText("This report could not be read");
+  await expect(page.getByTestId("codex").getByTestId("not-synced-char-gear").first()).toContainText(
+    "This report could not be read",
+  );
   expect(problems).toEqual([]);
 });
 

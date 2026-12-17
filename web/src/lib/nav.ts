@@ -107,7 +107,7 @@ export function sections(path: string, state: ShellState): Section[] {
 export function sectionOf(path: string): Section["key"] | null {
   if (/^\/c\/[^/]+\/state(\/|$)/.test(path)) return "backups";
   const first = path.split("/")[1] ?? "";
-  if (["c", "characters", "me", "lookup", "economy", "crew"].includes(first)) return "characters";
+  if (["c", "characters", "me", "economy", "crew"].includes(first)) return "characters";
   if (first === "addons" || first === "backups" || first === "live") return first;
   if (["sync", "commands", "explorer", "privacy"].includes(first)) return "advanced";
   return null;

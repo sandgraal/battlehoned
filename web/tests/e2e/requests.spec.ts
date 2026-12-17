@@ -61,22 +61,21 @@ test.describe("share strings", () => {
 });
 
 test.describe("items", () => {
-  test("a search with no Blizzard client says so, in the site's words", async ({ page }) => {
+  test("the old item search address is Search, and says there is no Blizzard client", async ({ page }) => {
     await page.goto("/lookup/items?region=us&q=linen");
+    await expect(page).toHaveURL(/\/search\?/);
     await expect(page.getByTestId("items-not-configured")).toContainText("not configured");
     await expect(page.getByTestId("items-results")).toHaveCount(0);
   });
 
-  test("a bad region or a short name is refused before any lookup", async ({ page }) => {
-    await page.goto("/lookup/items?region=zz&q=linen");
-    await expect(page.getByTestId("items-invalid")).toContainText("region");
-    await page.goto("/lookup/items?region=us&q=a");
-    await expect(page.getByTestId("items-invalid")).toContainText("2 to 60");
+  test("a short name is refused before any lookup", async ({ page }) => {
+    await page.goto("/search?type=item&q=a");
+    await expect(page.getByTestId("search-invalid")).toContainText("2 to 60");
   });
 
   test("searching your PC needs an account", async ({ page }) => {
     await page.goto("/lookup/items");
+    await expect(page.getByTestId("pc-search-signed-out")).toBeVisible();
     await expect(page.getByTestId("pc-search-signed-out")).toContainText("Sign in");
-    await expect(page.getByTestId("placeholder")).toHaveCount(0);
   });
 });

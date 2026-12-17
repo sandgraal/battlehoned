@@ -481,11 +481,11 @@ export function coin(copper: number | null): string {
   return [g ? `${g}g` : "", s ? `${s}s` : "", c || (!g && !s) ? `${c}c` : ""].filter(Boolean).join(" ");
 }
 
-/** "Name-Realm" for a link to the site's own lookup page. */
+/** The site's search for this character on Blizzard, or null without both names. */
 export function lookupHref(p: Pick<CrewRow, "name" | "realm">): string | null {
   if (!p.realm || !copySafe(p.name) || !copySafe(p.realm)) return null;
-  const q = new URLSearchParams({ name: p.name, realm: p.realm });
-  return `/lookup?${q.toString()}`;
+  const q = new URLSearchParams({ q: `${p.name} ${p.realm}`, type: "character" });
+  return `/search?${q.toString()}`;
 }
 
 /** The address of one player's page. */

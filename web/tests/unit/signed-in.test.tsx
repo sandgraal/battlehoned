@@ -163,7 +163,6 @@ const Talents = await import("@/app/c/[id]/talents/page");
 const Timeline = await import("@/app/c/[id]/timeline/page");
 const Simc = await import("@/app/c/[id]/simc/page");
 const Practice = await import("@/app/c/[id]/practice/page");
-const Codex = await import("@/app/c/[id]/codex/page");
 const State = await import("@/app/c/[id]/state/page");
 const Addons = await import("@/app/addons/page");
 const Backups = await import("@/app/backups/page");
@@ -192,7 +191,6 @@ const CHARACTER_PAGES = [
   ["/c/[id]/timeline", Timeline, "timeline-page"],
   ["/c/[id]/simc", Simc, "simc-page"],
   ["/c/[id]/practice", Practice, "practice-page"],
-  ["/c/[id]/codex", Codex, "codex"],
   ["/c/[id]/state", State, "state-page"],
 ] as const;
 

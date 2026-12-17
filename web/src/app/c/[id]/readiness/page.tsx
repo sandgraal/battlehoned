@@ -88,7 +88,7 @@ export default async function ReadinessPage({ params }: Props) {
         Every score, gap and source here is the twink report wowlab made on your computer from the
         game&apos;s own item tables. Links open Wowhead and ForeverTwinking in a new tab; this site
         sends them nothing. To look up a character without syncing, use{" "}
-        <Link href="/lookup">the lookup</Link>.
+        <Link href="/search">Search</Link>.
       </p>
     </div>
   );
