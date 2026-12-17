@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 
 import { EmptyArt } from "@/components/Art";
 import { ResultTag } from "@/components/ResultTag";
@@ -252,8 +253,26 @@ function Recap({ recap, character }: { recap: RecapView; character: string | nul
   );
 }
 
+/**
+ * What the "Before your next fight" panel is counted from: the character it
+ * is about and the newest synced match with its status. When it changes, the
+ * panel (rendered by the server) is read again.
+ */
+export function prepKey(feed: LiveFeed): string {
+  const logged = feed.recap.kind === "ok" ? (feed.recap.match?.startedAt ?? "") : "";
+  return [feed.recapCharacter ?? feed.matchCharacter ?? "", feed.match?.id ?? "", feed.match?.status ?? "", logged].join("|");
+}
+
 export function LivePanel({ initial }: { initial: LiveFeed }) {
   const [feed, state] = usePoll(initial);
+  const router = useRouter();
+  const key = prepKey(feed);
+  const shown = useRef(key);
+  useEffect(() => {
+    if (shown.current === key) return;
+    shown.current = key;
+    router.refresh();
+  }, [key, router]);
   return (
     <div data-testid="live-page">
       <p className="muted small" role="status" data-testid="live-state" data-state={state}>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { prepKey } from "@/components/live/LivePanel";
 import { liveFeed, type FeedClient } from "@/app/live/data";
 
 function client(tables: Record<string, unknown[]>): FeedClient {
@@ -49,5 +50,25 @@ describe("which character the live page's links are about (M28-12)", () => {
     const got = await liveFeed({ env, accessToken: () => Promise.resolve("token.token"), client: () => client({ matches: [match], reports }) });
     if (got.kind !== "ok") throw new Error("signed out");
     expect(got.feed.recapCharacter).toBe(B);
+  });
+});
+
+describe("when the prep panel is read again (M28-12)", () => {
+  const feed = (over: Record<string, unknown> = {}) =>
+    ({ match: null, recap: { kind: "not-synced" }, matchCharacter: null, recapCharacter: null, ...over }) as never;
+  const synced = (status: string, id = "m1") => ({ id, status });
+
+  it("changes with a first match, its final recap, and another character", () => {
+    const none = prepKey(feed());
+    const first = prepKey(feed({ matchCharacter: A, match: synced("provisional") }));
+    const final = prepKey(feed({ matchCharacter: A, match: synced("final") }));
+    const other = prepKey(feed({ matchCharacter: B, match: synced("final") }));
+    expect(new Set([none, first, final, other]).size).toBe(4);
+  });
+
+  it("stays the same when nothing it is counted from changed", () => {
+    expect(prepKey(feed({ matchCharacter: A, match: synced("final") }))).toBe(
+      prepKey(feed({ matchCharacter: A, match: synced("final") })),
+    );
   });
 });
