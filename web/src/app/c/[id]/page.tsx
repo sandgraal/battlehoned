@@ -29,6 +29,7 @@ import { getCharacter, isDemo } from "@/lib/characters";
 import { characterSpec } from "@/lib/keybinds";
 import type { PageKind } from "@/lib/reports";
 import { classBackdrop } from "@/lib/scenery";
+import { tableBrackets } from "@/lib/twinkbrackets";
 
 import "../character.css";
 
@@ -154,6 +155,8 @@ export default async function CharacterPage({ params }: Props) {
           banner={gearOk ? b : null}
           model={<Model3dSlot art={classBackdrop(gearOk ? (b?.classToken ?? null) : null)} />}
           view={twinkV}
+          others={(gearOk && gear ? view("char gear", gear, () => tableBrackets(gear)) : null) ?? {}}
+          level={gearOk ? (b?.level ?? null) : null}
           character={folder}
           twinkStatus={
             twinkV && synced("char twink") !== null ? (

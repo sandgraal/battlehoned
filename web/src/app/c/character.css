@@ -1867,3 +1867,42 @@ html:has(.char-page) {
 .sim-fields .sim-tick { flex-direction: row; align-items: center; }
 .sim-fields input[type="number"] { width: 9em; }
 .sim-fields select { max-width: 100%; }
+
+/* Talent sigils and a colour for each of the three trees (M28-13). */
+.talent-glyph {
+  fill: color-mix(in srgb, currentColor 18%, transparent);
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.talent-tree {
+  --tree: #a78bda;
+  border-top: 3px solid var(--tree);
+  background: radial-gradient(120% 60% at 50% 0, color-mix(in srgb, var(--tree) 14%, transparent), transparent 70%), var(--well);
+}
+
+.talent-trees > .talent-tree:nth-child(2) {
+  --tree: #e08a4a;
+}
+
+.talent-trees > .talent-tree:nth-child(3) {
+  --tree: #4fc3b0;
+}
+
+.talent-tree figcaption > span:first-child::before {
+  content: "◆ ";
+  color: var(--tree);
+}
+
+.talent-none .talent-mark {
+  color: color-mix(in srgb, var(--tree) 55%, var(--faint));
+}
+
+.ready-next {
+  list-style: decimal;
+  padding-left: 1.4rem;
+  display: grid;
+  gap: 0.5rem;
+}
