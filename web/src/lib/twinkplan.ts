@@ -69,6 +69,18 @@ function measure(c: TwinkCandidate, aim: AimId): number | null {
   return Object.entries(c.amounts).reduce((n, [name, v]) => (stats.test(name) ? n + v : n), 0);
 }
 
+/**
+ * The worn item's figure for the aim. A table-backed view scores the worn item
+ * but lists no stats for it; its stats are then the listed candidate that is the
+ * same item and suffix, and unknown when there is none.
+ */
+function wornMeasure(row: TwinkRow, aim: AimId): number | null {
+  const worn = row.worn as TwinkCandidate;
+  if (aim === "score" || Object.keys(worn.amounts).length > 0) return measure(worn, aim);
+  const same = row.candidates.find((c) => c.itemId === worn.itemId && c.suffixId === worn.suffixId);
+  return same ? measure(same, aim) : null;
+}
+
 function allowed(c: TwinkCandidate, choice: TwinkChoice, level: number | null): boolean {
   if (choice.now && level !== null && (c.requiredLevel ?? 0) > level) return false;
   if (choice.source === "any") return true;
@@ -86,7 +98,7 @@ function rowFor(row: TwinkRow, choice: TwinkChoice, level: number | null): Twink
   if (!best) return { ...row, candidates, best, gap: null, verdict: "unknown", words: "no listed item matches your choices" };
   // As the report counts: nothing worn, or an item above the bracket's level, is zero.
   // An unscored item's stats are not known, whatever the aim.
-  const worn = !row.worn || row.worn.aboveCap ? 0 : row.worn.score === null ? null : measure(row.worn, choice.aim);
+  const worn = !row.worn || row.worn.aboveCap ? 0 : row.worn.score === null ? null : wornMeasure(row, choice.aim);
   if (worn === null) return { ...row, candidates, best, gap: null, verdict: "unknown", words: "the worn item is not scored, so the gain is not known" };
   const gain = Math.round(((measure(best, choice.aim) ?? 0) - worn) * 100) / 100;
   return gain > 0

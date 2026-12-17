@@ -18,6 +18,7 @@ const spell = (name: string, keys: string[] = [], extra: Partial<Learned> = {}):
   rankWord: null,
   passive: false,
   keys,
+  macroKeys: [],
   macros: [],
   actionSlots: [],
   ...extra,
@@ -111,6 +112,23 @@ describe("twink choices", () => {
     expect(planTwink(view, { ...DEFAULT_CHOICE, source: "trade", now: true }, 19).rows[0]?.verdict).toBe("unknown");
     expect(planTwink(view, { ...DEFAULT_CHOICE, slots: "armour" }, 19).rows).toHaveLength(0);
     expect(sourcesOf(view).map((s) => s.id)).toEqual(["any", "trade"]);
+  });
+});
+
+describe("table-backed worn items and macro keys", () => {
+  it("shows no stat gain for the same item, and an unknown one when its stats are not listed", () => {
+    const same = item(2, 10, { stamina: 4 });
+    const bare = { ...same, amounts: {}, worn: true };
+    const row = { ...(view.rows[0] as TwinkView["rows"][number]), worn: bare, best: same, candidates: [same] };
+    const aimed = planTwink({ ...view, rows: [row] }, { ...DEFAULT_CHOICE, aim: "survival" }, 19).rows[0];
+    expect(aimed?.verdict).toBe("best");
+    const other = planTwink({ ...view, rows: [{ ...row, worn: { ...bare, itemId: 99 } }] }, { ...DEFAULT_CHOICE, aim: "survival" }, 19).rows[0];
+    expect(other?.verdict).toBe("unknown");
+  });
+
+  it("counts a key on a macro for reach", () => {
+    const got = answers([spell("Kick", [], { macroKeys: ["1"] }), spell("Evasion", [], { macroKeys: ["CTRL-F5"] })], coach(null));
+    expect(got.map((a) => [a.name, a.state])).toEqual([["Evasion", "hard"], ["Kick", "ok"]]);
   });
 });
 

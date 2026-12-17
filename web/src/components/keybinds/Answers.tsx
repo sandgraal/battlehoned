@@ -26,7 +26,8 @@ export function Answers({ list }: { list: Answer[] }) {
       </ul>
       <p className="small muted">
         Which spells count is this site&apos;s own list, matched by name against your spellbook; pet abilities are not
-        in it. Reach is scored with the coach&apos;s key table.
+        in it. Reach is scored with the coach&apos;s key table. A key on a macro counts, though a macro with conditions
+        may not cast the spell every time.
       </p>
     </section>
   );

@@ -31,6 +31,8 @@ export interface Learned {
   rankWord: string | null;
   passive: boolean;
   keys: string[];
+  /** Keys of a macro that casts it where the macro shows another spell; a conditional macro may not always cast it. */
+  macroKeys: string[];
   macros: string[];
   actionSlots: number[];
 }
@@ -49,6 +51,9 @@ export function learnedSpells(report: CharSpellsReport): Learned[] {
       rankWord: m?.[1] || null,
       passive: s.passive === true,
       keys: recs(s.keys)
+        .map((k) => str(k.key))
+        .filter((k): k is string => k !== null),
+      macroKeys: recs(s.macro_keys)
         .map((k) => str(k.key))
         .filter((k): k is string => k !== null),
       macros: recs(s.macro_keys)

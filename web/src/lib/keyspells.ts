@@ -59,7 +59,7 @@ export function answers(spells: Learned[], coach: BindsCoachReport | null): Answ
       // Every learned rank counts: a key on any of them casts it.
       const ranks = spells.filter((s) => !s.passive && s.name.toLowerCase() === name.toLowerCase());
       if (!ranks.length) continue;
-      const keys = ranks.flatMap((s) => s.keys);
+      const keys = ranks.flatMap((s) => [...s.keys, ...s.macroKeys]);
       if (!keys.length) {
         out.push({ name, kind, state: "unbound", key: null });
         continue;
