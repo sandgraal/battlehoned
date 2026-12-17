@@ -16,6 +16,7 @@ import { cookies } from "next/headers";
 import { isPracticeBody } from "@/lib/practice-segments";
 import { isRecapBody, recapView, type LiveFeed } from "@/components/live/feed";
 import { playerClient } from "@/lib/account";
+import { DEMO_CHARACTER } from "@/lib/characters";
 import { ACCESS_COOKIE } from "@/lib/authRoutes";
 import { demoSummaries, supabaseConfig, type SupabaseConfig } from "@/lib/data";
 import { LIVE_COLUMNS, liveRecapFromSummary, reconcileRows, type LiveRecap } from "@/lib/live";
@@ -61,6 +62,10 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
+function characterOfRow(row: Record<string, unknown> | undefined): string | null {
+  return typeof row?.character_id === "string" && row.character_id ? row.character_id : null;
+}
+
 /** The newest by when it began, whatever order the rows were merged in. */
 function newest(list: LiveRecap[]): LiveRecap | null {
   return [...list].sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))[0] ?? null;
@@ -92,7 +97,7 @@ export async function liveFeed(deps: FeedDeps = {}): Promise<FeedResult> {
     return {
       kind: "ok",
       demo: true,
-      feed: { match, recap: recapView(got.reports["live recap"], got.reports["log practice"]) },
+      feed: { match, matchCharacter: DEMO_CHARACTER, recapCharacter: DEMO_CHARACTER, recap: recapView(got.reports["live recap"], got.reports["log practice"]) },
     };
   }
   const token = deps.accessToken ? await deps.accessToken() : (await cookies()).get(ACCESS_COOKIE)?.value;
@@ -106,19 +111,24 @@ export async function liveFeed(deps: FeedDeps = {}): Promise<FeedResult> {
   const db = make(config, token);
   if ((await db.auth.getUser(token)).error) return { kind: "signed-out" };
   const matches = rowsOf(
-    await db.from("matches").select(LIVE_COLUMNS).order("started_at", { ascending: false }).limit(MATCHES),
+    await db.from("matches").select(`${LIVE_COLUMNS},character_id`).order("started_at", { ascending: false }).limit(MATCHES),
     "matches",
   );
   const rows = rowsOf(
     await db.from("reports").select("character_id, kind, body, synced_at").in("kind", KINDS),
     "reports",
   );
-  const reports = loadRows(latestCharacterRows(rows), KINDS, CHECKS);
+  const own = latestCharacterRows(rows);
+  const reports = loadRows(own, KINDS, CHECKS);
+  const match = newest(reconcileRows([], matches));
+  const matchRow = matches.filter(isRecord).find((r) => r.id === match?.id);
   return {
     kind: "ok",
     demo: false,
     feed: {
-      match: newest(reconcileRows([], matches)),
+      match,
+      matchCharacter: characterOfRow(matchRow),
+      recapCharacter: characterOfRow(own.find(isRecord)),
       recap: recapView(reports["live recap"], reports["log practice"]),
     },
   };

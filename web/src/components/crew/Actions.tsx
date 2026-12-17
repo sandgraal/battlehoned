@@ -10,11 +10,13 @@ import type { Plan } from "@/lib/plans";
 import {
   FORGET_ALL,
   forgetPlan,
+  HELPFUL_TAG,
   noteProblem,
   notePlan,
   ratePlan,
   SEND,
   SYNC,
+  taggedNote,
   type Asked,
 } from "./crew";
 import styles from "./crew.module.css";
@@ -74,9 +76,21 @@ export function BookActions() {
 }
 
 /** Rate, note and forget one player. */
-export function PlayerActions({ keyName, rating, note }: { keyName: string; rating: "good" | "bad" | null; note: string | null }) {
+export function PlayerActions({
+  keyName,
+  rating,
+  note,
+  helpful = false,
+}: {
+  keyName: string;
+  rating: "good" | "bad" | null;
+  note: string | null;
+  helpful?: boolean;
+}) {
   const [text, setText] = useState(note ?? "");
-  const problem = text === "" ? null : noteProblem(text);
+  const kept = taggedNote(helpful, text);
+  const problem = text === "" ? null : noteProblem(kept ?? "");
+  const tag = taggedNote(!helpful, note);
   return (
     <div className={styles.actions} data-testid="crew-player-actions">
       <p className="small muted" data-testid="crew-words-game">
@@ -87,6 +101,13 @@ export function PlayerActions({ keyName, rating, note }: { keyName: string; rati
         <One kind="crew_rate" asked={ratePlan(keyName, "good")} label="Rate good" />
         <One kind="crew_rate" asked={ratePlan(keyName, "bad")} label="Rate bad" />
         {rating ? <One kind="crew_rate" asked={ratePlan(keyName, null)} label="Take the rating away" /> : null}
+      </div>
+      <div className={styles.row}>
+        <strong>Tag{helpful ? ": helpful" : ""}</strong>
+        <One kind="crew_note" asked={notePlan(keyName, tag)} label={helpful ? "Take the helpful tag away" : "Tag helpful"} />
+        <span className="small muted">
+          Kept as {HELPFUL_TAG} at the start of your note, so the game&apos;s tooltip shows it too.
+        </span>
       </div>
       <div>
         <label className={styles.field}>
@@ -105,8 +126,8 @@ export function PlayerActions({ keyName, rating, note }: { keyName: string; rati
           </p>
         ) : null}
         <div className={styles.row}>
-          {text !== "" && problem === null ? <One kind="crew_note" asked={notePlan(keyName, text)} label="Save the note" /> : null}
-          {note ? <One kind="crew_note" asked={notePlan(keyName, null)} label="Take the note away" /> : null}
+          {text !== "" && problem === null ? <One kind="crew_note" asked={notePlan(keyName, kept)} label="Save the note" /> : null}
+          {note ? <One kind="crew_note" asked={notePlan(keyName, taggedNote(helpful, null))} label="Take the note away" /> : null}
         </div>
       </div>
       <div className={styles.row}>

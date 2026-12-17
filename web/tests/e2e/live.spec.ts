@@ -68,3 +68,24 @@ test("live: a failed check says so and keeps what it had", async ({ page }) => {
   }).toPass();
   await expect(page.getByTestId("live-match")).toBeVisible();
 });
+
+test("live: what is on screen leads to the recap, the rivals and what to do before the next fight", async ({ page }) => {
+  await page.goto("/live");
+  await page.getByTestId("live-match-links").getByRole("link", { name: /Full recap/ }).click();
+  await expect(page.getByTestId("private-recap")).toBeVisible();
+  await page.goBack();
+  const prep = page.getByTestId("prep");
+  await expect(prep.getByTestId("prep-map").first()).toContainText("won");
+  await prep.getByTestId("prep-class").first().locator("summary").click();
+  await expect(prep.getByTestId("prep-class").first().getByTestId("prep-guides").locator("a").first()).toHaveAttribute(
+    "href",
+    /^https:\/\/warcraft\.wiki\.gg\/wiki\//,
+  );
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+  const rival = prep.locator('a[href*="/opponents#opp-"]').first();
+  const open = prep.getByTestId("prep-map").filter({ has: page.locator('a[href*="#opp-"]') }).first();
+  if (!(await rival.isVisible())) await open.locator("summary").click();
+  await rival.click();
+  await expect(page.locator("tr:target")).toBeVisible();
+});

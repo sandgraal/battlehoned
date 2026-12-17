@@ -18,3 +18,9 @@
 .nowrap {
   white-space: nowrap;
 }
+
+/* The row a link from the live page points at. */
+.scroll tr:target {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}

@@ -7,9 +7,15 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // lib/reportstore reads this folder in demo mode, so it ships with the server.
   outputFileTracingIncludes: { "/**": ["./fixtures/reports/*.json"] },
-  // The 3D viewer is in the centre of the character page (M28-03).
+  // Pages that moved: the 3D viewer is in the centre of the character page (M28-03),
+  // the codex is the timeline's look back and Look up is Search (M28-12).
   redirects() {
-    return Promise.resolve([{ source: "/c/:id/model", destination: "/c/:id", permanent: false }]);
+    return Promise.resolve([
+      { source: "/c/:id/model", destination: "/c/:id", permanent: false },
+      { source: "/c/:id/codex", destination: "/c/:id/timeline#look-back", permanent: false },
+      { source: "/lookup/items", destination: "/search?type=item", permanent: false },
+      { source: "/lookup/example", destination: "/search/example", permanent: false },
+    ]);
   },
   headers() {
     const dev = process.env.NODE_ENV === "development";

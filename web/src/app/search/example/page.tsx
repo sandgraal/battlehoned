@@ -38,7 +38,7 @@ export default async function LookupExamplePage({ searchParams }: Props) {
   return (
     <div className="char-page" data-testid="lookup-example">
       <p className="small">
-        <Link href="/lookup">← Back to the lookup</Link>
+        <Link href="/search">← Back to search</Link>
       </p>
       <h1>An example answer</h1>
       <p className="lookup-message" data-testid="lookup-example-note">
@@ -50,7 +50,7 @@ export default async function LookupExamplePage({ searchParams }: Props) {
         view={view}
         cached={false}
         readiness={lookupReadiness(view, parseBracket(typeof sp.bracket === "string" ? sp.bracket : undefined))}
-        bracketHref={(b) => `/lookup/example?bracket=${b}`}
+        bracketHref={(b) => `/search/example?bracket=${b}`}
       />
     </div>
   );

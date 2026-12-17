@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { LivePanel } from "@/components/live/LivePanel";
+import { PrepPanel } from "@/components/live/Prep";
+import { getMatchBook } from "@/lib/matchbook";
+import { prepView } from "@/lib/prep";
 
 import { liveFeed } from "./data";
 
@@ -21,6 +24,11 @@ export default async function LivePage() {
       </div>
     );
   }
+  const { recap, match } = got.feed;
+  const who = got.feed.recapCharacter ?? got.feed.matchCharacter ?? null;
+  // The prep is extra: the live view stays up when the history cannot be read.
+  const book = who ? await getMatchBook(who).catch(() => null) : null;
+  const onScreen = (recap.kind === "ok" ? recap.match?.zone : null) ?? match?.map ?? null;
   return (
     <>
       <div className="page-head">
@@ -30,6 +38,9 @@ export default async function LivePage() {
         </p>
       </div>
       <LivePanel initial={got.feed} />
+      {who && book?.kind === "ok" ? (
+        <PrepPanel id={who} prep={prepView(book.matches, book.deaths)} map={onScreen} />
+      ) : null}
     </>
   );
 }

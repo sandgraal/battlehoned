@@ -59,7 +59,7 @@ export default async function CrewPlayerPage({ params, searchParams }: Props) {
             {player.level ? `, level ${player.level}` : ""}
             {player.guild ? `, guild ${visible(player.guild)}` : ""}
           </li>
-          <li data-testid="crew-player-rating">Your rating: {player.rating ?? "none"}</li>
+          <li data-testid="crew-player-rating">Your rating: {player.rating ?? "none"}{player.helpful ? ", tagged helpful" : ""}</li>
           <li data-testid="crew-player-note">Your note: {player.note ? visible(player.note) : "none"}</li>
           <li>
             Against you: {timesAgainst(player)} fights, your killing blows {player.kills}, theirs {player.deaths}
@@ -72,7 +72,7 @@ export default async function CrewPlayerPage({ params, searchParams }: Props) {
         </ul>
         {lookup ? (
           <p className="small">
-            <Link href={lookup}>Look this character up on Blizzard&apos;s profile</Link> (the lookup page asks Blizzard
+            <Link href={lookup}>Look this character up on Blizzard&apos;s profile</Link> (Search asks Blizzard
             only when you open it).
           </p>
         ) : null}
@@ -137,7 +137,7 @@ export default async function CrewPlayerPage({ params, searchParams }: Props) {
       </Panel>
       <PlanSetupProvider setup={await planSetup()}>
         <Panel title="Changes">
-          <PlayerActions keyName={player.key} rating={player.rating} note={player.note} />
+          <PlayerActions keyName={player.key} rating={player.rating} note={player.note} helpful={player.helpful} />
         </Panel>
       </PlanSetupProvider>
     </div>

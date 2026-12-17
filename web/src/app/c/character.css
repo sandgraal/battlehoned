@@ -1525,7 +1525,8 @@ button.doll-pick[aria-pressed="true"] {
   break-inside: avoid;
 }
 
-.codex-part h2 {
+.codex-part h2,
+.codex-part h3 {
   font-size: 1.3rem;
   margin: 0 0 8px;
   border-bottom: 1px solid rgba(138, 106, 44, 0.45);
@@ -1686,6 +1687,11 @@ button.doll-pick[aria-pressed="true"] {
   }
   .codex-part {
     break-inside: avoid;
+  }
+  /* The codex, open at the foot of the timeline, is printed on its own. */
+  .sub-page:has(.look-back[open]) > :not(.look-back),
+  .look-back > summary {
+    display: none !important;
   }
   a {
     color: inherit;

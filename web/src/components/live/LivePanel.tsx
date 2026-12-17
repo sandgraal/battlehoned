@@ -11,6 +11,7 @@ import { EmptyReport } from "@/components/ui/EmptyReport";
 import { LocalCommand } from "@/components/ui/LocalCommand";
 import { Panel } from "@/components/ui/Panel";
 import { SyncSteps } from "@/components/ui/SyncSteps";
+import { mapAnchor, matchHref, opponentAnchor } from "@/lib/anchors";
 import { formatDate, formatDuration, formatNumber } from "@/lib/format";
 import type { LiveRecap } from "@/lib/live";
 import { length } from "@/lib/practice-segments";
@@ -70,7 +71,7 @@ function usePoll(initial: LiveFeed): [LiveFeed, State] {
   return [feed, state];
 }
 
-function SyncedMatch({ match }: { match: LiveRecap | null }) {
+function SyncedMatch({ match, character }: { match: LiveRecap | null; character: string | null }) {
   return (
     <Panel title="Newest synced match">
       {match === null ? (
@@ -95,6 +96,15 @@ function SyncedMatch({ match }: { match: LiveRecap | null }) {
             {formatDuration(match.duration_s)} · {formatNumber(match.stats.damage)} damage ·{" "}
             {formatNumber(match.stats.healing)} healing · {match.stats.killing_blows} killing blows ·{" "}
             {match.stats.deaths} deaths · {formatDate(match.started_at)}
+          </p>
+          <p className="small" data-testid="live-match-links">
+            {character ? (
+              <>
+                <Link href={matchHref(character, match.match_id)}>Full recap: deaths, rivals and opponents</Link> ·{" "}
+                <Link href={`/c/${character}/opponents`}>Season and opponents</Link> ·{" "}
+              </>
+            ) : null}
+            <Link href={`/r/${encodeURIComponent(match.id)}`}>Share page</Link>
           </p>
           {match.status === "provisional" ? (
             <p className="small" data-testid="live-provisional">
@@ -165,7 +175,7 @@ function Casts({ casts }: { casts: CastsView }) {
   );
 }
 
-function LogMatch({ match }: { match: MatchView }) {
+function LogMatch({ match, character }: { match: MatchView; character: string | null }) {
   return (
     <div data-testid="live-recap" data-provisional={match.provisional}>
       <p>
@@ -192,7 +202,12 @@ function LogMatch({ match }: { match: MatchView }) {
           <ul data-testid="live-opponents">
             {match.opponents.map((o, i) => (
               <li key={i}>
-                {o.name} <span className="muted">
+                {character && o.book ? (
+                  <a href={`/c/${character}/opponents#${opponentAnchor(o.book)}`}>{o.name}</a>
+                ) : (
+                  o.name
+                )}{" "}
+                <span className="muted">
                   {o.hits} {o.hits === 1 ? "hit" : "hits"}
                   {o.youKilled ? " · you killed them" : ""}
                   {o.killedYou ? " · killed you" : ""}
@@ -201,6 +216,13 @@ function LogMatch({ match }: { match: MatchView }) {
             ))}
           </ul>
         </>
+      ) : null}
+      {character ? (
+        <p className="small" data-testid="live-recap-links">
+          <a href={`#${mapAnchor(match.zone)}`}>Your record on this battleground</a> ·{" "}
+          <Link href={`/c/${character}/matches`}>All battlegrounds</Link> ·{" "}
+          <Link href={`/c/${character}/practice`}>Practice</Link>
+        </p>
       ) : null}
       <h3>What you cast</h3>
       <Casts casts={match.casts} />
@@ -214,13 +236,13 @@ function LogMatch({ match }: { match: MatchView }) {
   );
 }
 
-function Recap({ recap }: { recap: RecapView }) {
+function Recap({ recap, character }: { recap: RecapView; character: string | null }) {
   return (
     <Panel title="Latest match in your combat log" synced={recap.kind === "ok" ? recap.synced_at : null}>
       {recap.kind !== "ok" ? (
         <EmptyReport words={["wowlab", "live", "recap"]} label="Latest match" scope="reports" unreadable={recap.kind === "unreadable"} />
       ) : recap.match ? (
-        <LogMatch match={recap.match} />
+        <LogMatch match={recap.match} character={character} />
       ) : (
         <p className="muted" data-testid="live-recap-none">
           {recap.words}
@@ -237,8 +259,8 @@ export function LivePanel({ initial }: { initial: LiveFeed }) {
       <p className="muted small" role="status" data-testid="live-state" data-state={state}>
         {STATE_TEXT[state]}
       </p>
-      <SyncedMatch match={feed.match} />
-      <Recap recap={feed.recap} />
+      <SyncedMatch match={feed.match} character={feed.matchCharacter ?? null} />
+      <Recap recap={feed.recap} character={feed.recapCharacter ?? null} />
     </div>
   );
 }
