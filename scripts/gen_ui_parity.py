@@ -9,7 +9,7 @@ Two committed lists in one page, `docs/UI_PARITY.md`:
   element it is, and what it runs.
 
 The commands and their options are read from the tree, the way the server
-reads them (`wowlab_core.ui._read_tree`, which `GET /api/commands` lists),
+reads them (`wowlab_core.cli.leaftree._read_tree`, which `GET /api/commands` lists),
 and the server's own exclusion reasons are quoted, never copied. What is
 written by hand is here: `CONTROLS`, the controls that run a command, and
 `FORM_ONLY`, why a command the UI offers has no control but the Commands
@@ -44,7 +44,7 @@ from typing import Any
 import typer
 
 from wowlab_core import cli, ui
-from wowlab_core.cli import _cmd_filemap
+from wowlab_core.cli import _cmd_filemap, leaftree
 
 GENERATOR = "scripts/gen_ui_parity.py"
 PAGE = "docs/UI_PARITY.md"
@@ -1064,7 +1064,7 @@ def problems(
     views: set[str] | None = None,
 ) -> list[str]:
     """Every way the lists and the page disagree, in words; [] when none."""
-    leaves = {_name(p): leaf for p, leaf in ui._read_tree(root).items()}
+    leaves = {_name(p): leaf for p, leaf in leaftree._read_tree(root).items()}
     views = explorer_views() if views is None else views
     parts = sections(page.js)
     out: list[str] = _call_problems(parts, set(leaves))
@@ -1141,9 +1141,9 @@ def _cell(text: str) -> str:
 def _option_words(root: Any) -> dict[str, list[str]]:
     """Per command, its declared options and arguments, each with how the UI
     treats it when not as a field of the Commands form."""
-    leaves = {_name(p): leaf for p, leaf in ui._read_tree(root).items()}
+    leaves = {_name(p): leaf for p, leaf in leaftree._read_tree(root).items()}
     out: dict[str, list[str]] = {}
-    for path, cmd in ui._leaves(root):
+    for path, cmd in leaftree._leaves(root):
         command = _name(path)
         leaf = leaves[command]
         offered = {p["name"]: p for p in ui._describe(leaf)["params"]}
@@ -1178,7 +1178,7 @@ def _option_words(root: Any) -> dict[str, list[str]]:
 
 def render(root: Any, controls: Sequence[Control] = CONTROLS) -> str:
     """The whole page, as Markdown."""
-    leaves = {_name(p): leaf for p, leaf in ui._read_tree(root).items()}
+    leaves = {_name(p): leaf for p, leaf in leaftree._read_tree(root).items()}
     options = _option_words(root)
     lines = [
         GENERATED_LINE,

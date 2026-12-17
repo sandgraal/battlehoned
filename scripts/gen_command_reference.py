@@ -47,7 +47,8 @@ from typing import Any
 import typer
 from pydantic import BaseModel
 
-from wowlab_core import cli, ui
+from wowlab_core import cli
+from wowlab_core.cli import leaftree
 
 TITLE = "CLI Reference"
 PROG = "wowlab"
@@ -521,7 +522,7 @@ def _web_param(param: Any) -> dict[str, Any]:
 def render_web(root: Any | None = None) -> str:
     """`cli.json`'s text: every command that runs, in the page's order."""
     root = root_command() if root is None else root
-    reasons = {" ".join(path): leaf.excluded for path, leaf in ui._read_tree(root).items()}
+    reasons = {" ".join(path): leaf.excluded for path, leaf in leaftree._read_tree(root).items()}
     commands = []
     for full_name, cmd, group in iter_runs(root):
         name = full_name.removeprefix(f"{PROG} ")
