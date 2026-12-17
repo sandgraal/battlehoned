@@ -66,13 +66,17 @@ __all__ = [
     "MAX_PACKET_BYTES",
     "MAX_REPLY_BYTES",
     "MAX_REQUESTS",
+    "MAX_SETUP_LINE",
+    "NEW_SETUP",
     "SCOPES",
+    "SETUP_PREFIX",
     "CharacterScopes",
     "DeviceToken",
     "IngestResult",
     "LogEntry",
     "RecapLink",
     "RpcRequest",
+    "SetupLine",
     "Site",
     "SyncAuthError",
     "SyncError",
@@ -91,12 +95,14 @@ __all__ = [
     "clear_device",
     "device_path",
     "ingest",
+    "is_setup_line",
     "item_key",
     "item_sha256",
     "load_site",
     "mark_plan",
     "packet_bytes",
     "packets_of",
+    "parse_setup_line",
     "pending_plans",
     "pending_requests",
     "read_device",
@@ -282,6 +288,67 @@ def check_code(code: str) -> str:
     return text
 
 
+# ─── the setup line (M28-10) ─────────────────────────────────────────────────
+
+SETUP_PREFIX: Final = "wls1."
+NEW_SETUP: Final = (
+    "make a new setup command on My matches on the site and run it (`wowlab sync setup`)"
+)
+"""What every message about a missing or refused login tells the player to do."""
+MAX_SETUP_LINE: Final = 2048
+"""The longest setup line read; one with the site's real values is about 250."""
+_BASE64URL = re.compile(r"[A-Za-z0-9_-]+")
+
+
+class SetupLine:
+    """What the site's one line to paste holds: its address, its publishable
+    key and a one-time login code. `repr` shows the address only, and it
+    cannot be pickled or copied."""
+
+    __slots__ = ("code", "key", "url")
+
+    def __init__(self, url: str, key: str, code: str) -> None:
+        self.url = url
+        self.key = key
+        self.code = code
+
+    @override
+    def __repr__(self) -> str:
+        return f"SetupLine(url={self.url!r}, key=<hidden>, code=<hidden>)"
+
+    @override
+    def __reduce_ex__(self, protocol: Any) -> Any:
+        raise TypeError("a setup line is never pickled or copied")
+
+
+def is_setup_line(text: str) -> bool:
+    return text.strip().startswith(SETUP_PREFIX)
+
+
+def parse_setup_line(line: str) -> SetupLine:
+    """A setup line: `wls1.` and the unpadded base64url of three lines of
+    ASCII, the site's `https://<host>`, its publishable key and a login code,
+    each as `check_url`, `check_key` and `check_code` take it and with nothing
+    around it. Anything else is `SyncSettingsError`; no message quotes the
+    line, since it holds the code. Reads nothing, sends nothing."""
+    broken = SyncSettingsError(
+        "that setup line is incomplete or changed; copy the whole command again from My matches "
+        "on the site"
+    )
+    text = line.strip()
+    body = text.removeprefix(SETUP_PREFIX)
+    if len(text) > MAX_SETUP_LINE or body == text or not _BASE64URL.fullmatch(body):
+        raise broken
+    try:
+        held = base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)).decode("ascii")
+        url, key, code = held.split("\n")
+    except ValueError:  # bad base64, not ASCII, or not three fields
+        raise broken from None
+    if check_url(url) != url or check_key(key) != key or check_code(code) != code:
+        raise broken
+    return SetupLine(url, key, code)
+
+
 # ─── secrets ─────────────────────────────────────────────────────────────────
 
 
@@ -400,7 +467,7 @@ def _read_private(path: Path, *, owner_only: bool) -> bytes | None:
         if owner_only and os.name == "posix" and st.st_mode & 0o077:
             raise SyncError(
                 f"{path} can be read by other users of this computer, so wowlab does not use "
-                "it; run `wowlab sync login` again with a new invite code"
+                f"it; {NEW_SETUP}"
             )
         return handle.read(_MAX_FILE_BYTES + 1)[:_MAX_FILE_BYTES]
 
@@ -529,8 +596,7 @@ def read_device() -> DeviceToken | None:
         return DeviceToken(token, url, created)
     except (ValueError, KeyError, TypeError, UnicodeDecodeError):
         raise SyncError(
-            f"{path} does not hold a device token wowlab can use; run `wowlab sync login` "
-            "again with a new invite code"
+            f"{path} does not hold a device token wowlab can use; {NEW_SETUP}"
         ) from None
 
 
@@ -1018,7 +1084,7 @@ def redeem(site: Site, code: str, *, send: Send | None = None) -> DeviceToken:
     except SyncAuthError:
         raise SyncAuthError(
             "the site refused the invite code: it is wrong, used, or more than a day old. "
-            "Ask the site for a new one"
+            f"To get a new one, {NEW_SETUP}"
         ) from None
     if not isinstance(answer, str):
         raise SyncUnavailableError("the site did not answer with a device token")
@@ -1041,13 +1107,13 @@ def _token_for(site: Site, token: DeviceToken, what: str) -> None:
     if token.url != site.url:
         raise SyncNotLoggedInError(
             f"this computer is logged in to {urllib.parse.urlsplit(token.url).hostname}, not "
-            f"{site.host}; {what}. Log in to this site with `wowlab sync login`"
+            f"{site.host}; {what}. To log in to this site, {NEW_SETUP}"
         )
 
 
 _REVOKED = (
     "the site refused this computer's device token (it was revoked, or the site was "
-    "reset); log in again with a new invite code: `wowlab sync login`"
+    f"reset); {NEW_SETUP}, not `wowlab sync login`"
 )
 
 
@@ -1245,7 +1311,7 @@ def ingest(
     if token.url != site.url:
         raise SyncNotLoggedInError(
             f"this computer is logged in to {urllib.parse.urlsplit(token.url).hostname}, not "
-            f"{site.host}; nothing was sent. Log in to this site with `wowlab sync login`"
+            f"{site.host}; nothing was sent. To log in to this site, {NEW_SETUP}"
         )
     data = packet_bytes(packet)
     kinds = redact.identifier_kinds(data)
@@ -1262,7 +1328,7 @@ def ingest(
     except SyncAuthError:
         raise SyncAuthError(
             "the site refused this computer's device token (it was revoked, or the site was "
-            "reset); nothing was written. Log in again with a new invite code: "
+            f"reset); nothing was written. To log in again, {NEW_SETUP}, not "
             "`wowlab sync login`"
         ) from None
     # Each function's own counts must be there: the defaults are the other's.
