@@ -28,13 +28,12 @@ area) is the review gate, as it already was for merging since 2026-10-17.
   - the write gate, process detection and the Lua data parser;
   - the capture tool and fixtures;
   - `.github/`;
-  - the UI server's request handling, its CSP or headers, any new network call, and any new write site.
+  - any new network call, and any new write site.
 - **`domain-reviewer`** for a change that parses game or addon data, or that states a WoW fact in output.
 
 A change to UI layout or text, docs only, or tests only gets `code-reviewer` alone. *Amended 2026-12-14 (owner):* this holds even when the docs state a WoW fact, and a docs-only change never gets `security-reviewer`.
 
 *Also 2026-11-23 (owner):*
-- **The UI is the product.** The owner uses only `wowlab ui`, so every feature must be reachable there, and a ticket that adds a command adds its UI control in the same ticket.
 - **Owner in-game checks are batched.** The conductor collects every [verify] that needs the client into one checklist ticket per wave, and avoids one-off asks.
 
 Every writer is graded by someone who did not write the thing. For the two
@@ -179,10 +178,7 @@ documented them; it ran Claude and was deleted by owner decision that day.)
 *Owner ruling, 2026-11-09:* a wiki item in a ticket's acceptance is met when
 the merged PR names the wiki pages it affects. The conductor adds them to
 `docs/handoffs/wiki-pending.md`, and the owner updates the wiki from that
-list. From Wave 5 (M14)
-on, every command must also be reachable in `wowlab ui` (the parity test in
-the required `quality` job enforces it). *Amended 2026-10-14:* this said
-Wave 4; the first public release (ADR-0031) took that number.
+list.
 
 **A new command and the wiki (2026-10-14, amended 2026-10-15).**
 `scripts/check_wiki.py` requires every leaf command to be named on a
@@ -340,8 +336,7 @@ launch client's install from a checkout of the commit to be tagged:
 WOWLAB_WOW_ROOT="/path/to/World of Warcraft" uv run pytest -m live lab/core/tests/test_l1_sweep_live.py -s -p no:cacheprovider
 ```
 
-It hashes the install, runs every read command and the `wowlab ui` read
-endpoints, hashes again, and fails on any difference, printing the first
+It hashes the install, runs every read command, hashes again, and fails on any difference, printing the first
 ones. CI never runs it (ADR-0012). Into the release record (the release's
 handoff under `docs/handoffs/`), paste only the block between
 `--- L1 sweep, for the release record ---` and `--- end ---`, and the
@@ -359,15 +354,14 @@ uv run python scripts/gen_network_block.py --write --readme
 ```
 
 After the release, a follow-up PR moves the README's wheel line and hash to
-the published `SHA256SUMS` (as #729 did for v0.4.0).
+the published `SHA256SUMS`.
 
 *Amendment (2026-11-30, owner decision "drop both apps and ship PyPI only";
 ADR-0031 and ADR-0038 amendments of 2026-11-30, M22-31):* a release carries
 the wheel, the sdist and `SHA256SUMS` on GitHub and the same wheel and sdist
 on PyPI, and nothing else. There is no Mac app or Windows app to wait for,
 smoke-test or attach after publishing; the release is done when the
-`release` and `pypi` jobs are green. Earlier releases keep their app
-downloads as published. The app workflows and jobs named in the amendments
+`release` and `pypi` jobs are green. The app workflows and jobs named in the amendments
 of 2026-11-17 and 2026-11-24 above are deleted; those notes are history.
 
 ## Reusing this harness in another project
