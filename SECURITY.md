@@ -57,12 +57,29 @@ not a pseudonym. If you find one of these in a fixture, do this:
 - **The client.** No process memory access, injection, packet handling or
   input automation (ADR-0023). `psutil` lists processes and nothing else.
   Code that crosses that line is a vulnerability, whatever its intent.
-- **Nothing leaves the machine.** The network traffic is downloading
-  public game tables, the Blizzard profile fetch (`wowlab blizzard fetch`;
-  ADR-0040 (2)), and a link you click opens in your own browser, carrying a character's name, realm, region and guild, and
+- **What leaves the machine, and only that.** The network traffic is
+  downloading public game tables, the Blizzard profile fetch (`wowlab
+  blizzard fetch`; ADR-0040 (2)), the GitHub addon requests, opt-in sync
+  with the companion, and a link you click opens in your own browser, carrying a character's name, realm, region and guild, and
   game ids to that site. Anything that transmits data read from an install
-  is a vulnerability, with two exceptions: that link and the Blizzard
-  profile fetch. A link's address (ADR-0019 and ADR-0031, amendments of 2026-10-19
+  is a vulnerability, with these exceptions, each held to its limits:
+  - that link and the Blizzard profile fetch, below;
+  - the GitHub addon requests (`wowlab addons updates`, `addons install`,
+    `addons update`; ADR-0043): only on a command or a plan the player
+    queued, to `api.github.com` with the repository's owner and name (which
+    may come from an addon's TOC file or an addon app's record) and nothing
+    else of the install, a redirect followed only to a GitHub address
+    wowlab lists, and the archive download refused on any other address;
+  - opt-in sync and the companion (`wowlab sync`, `wowlab companion`;
+    ADR-0050, ADR-0054): only to the site the player set up, with no
+    redirect, only for the characters and scopes the player opted into, the
+    whole of what would go shown first; a send is refused when a report
+    still holds an account name, an email address, a BattleTag, a GUID or
+    a path outside its place in the game folder. The companion sends each new or finished match under the same
+    scopes without asking each time, and fetches the plans queued on the
+    site every 30 seconds while it runs, is not paused and the game is
+    closed; it never listens
+    on a socket. A link's address (ADR-0019 and ADR-0031, amendments of 2026-10-19
   and 2026-11-23) never holds a path, the token, a Battle.net account folder
   name, an email or a BattleTag; wowlab never requests it, and only the
   player's click sends it, from the player's own browser. The fetch runs
@@ -80,8 +97,9 @@ not a pseudonym. If you find one of these in a fixture, do this:
   built and checked by wowlab from those is a vulnerability.
 - **Secrets.** The project needs no credentials of its own. The player's
   Blizzard API client and addon site keys are kept 0600 in wowlab's settings
-  folder (never in the install or the repository); the secret or the key
-  appearing in any output, log,
+  folder, and the sync device token in wowlab's data folder, readable only
+  by the player (never in the install or the repository); the secret, a key
+  or the token appearing in any output, log,
   report, saved fetch or error message is a vulnerability. gitleaks runs on every
   commit and on full history in CI; push protection is enabled.
 - **CI.** Workflow permissions are least-privilege; secrets are unavailable

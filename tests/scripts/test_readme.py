@@ -168,8 +168,9 @@ def test_the_trust_model_sentences_name_the_clicked_link() -> None:
     # M22-11 (ADR-0040 (2)): the Blizzard profile fetch is the second kind of
     # traffic and the second exception, named where the rule is.
     assert (
-        "**Nothing leaves the machine.** The network traffic is downloading public game "
-        "tables, the Blizzard profile fetch (`wowlab blizzard fetch`; ADR-0040 (2)), "
+        "**What leaves the machine, and only that.** The network traffic is downloading "
+        "public game tables, the Blizzard profile fetch (`wowlab blizzard fetch`; "
+        "ADR-0040 (2)), the GitHub addon requests, opt-in sync with the companion, "
         + LINK_CLAUSE + "."
         in security
     )
@@ -177,9 +178,14 @@ def test_the_trust_model_sentences_name_the_clicked_link() -> None:
     assert "SteamGridDB" not in security and "steamgriddb" not in security
     assert "wowlab ui" not in security and "wowlab art" not in security
     assert (
-        "Anything that transmits data read from an install is a vulnerability, with two "
-        "exceptions: that link and the Blizzard profile fetch." in security
+        "Anything that transmits data read from an install is a vulnerability, with these "
+        "exceptions, each held to its limits:" in security
     )
+    assert (
+        "a send is refused when a report still holds an account name, an email address, "
+        "a BattleTag, a GUID or a path outside its place in the game folder." in security
+    )
+    assert "the sync device token in wowlab's data folder, readable only by the player" in security
 
 
 def _jobs(name: str) -> dict[str, Any]:

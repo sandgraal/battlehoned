@@ -106,6 +106,8 @@ def test_the_block_has_the_seven_rows() -> None:
         "`char pvp`, which sends the account's match tallies and fights with your opponents' names",
         "crew book, ratings and notes included, is sent only under the `crew` scope",
         "crew (your crew book, with the ratings and notes you wrote",
+        "While `wowlab companion` runs and sending is not paused, it sends each new or "
+        "finished match the same way, under the same scopes, without asking each time",
     ):
         assert said in sync_row, said
     # M22-11 (ADR-0040 (2)): the Blizzard profile fetch, what it sends, and
@@ -140,6 +142,11 @@ def test_the_block_has_the_seven_rows() -> None:
     assert "`wowlab art" not in block and "wowlab ui" not in block
     assert "only when you run them, or when the companion applies a plan" in addons
     assert "`wowlab db2 fetch` downloads the one table you name, only when you run it" in tables
+    from wowlab_core import companion
+
+    assert (companion.PROVISIONAL_EVERY, companion.FLUSH_QUIET) == (15.0, 45.0)
+    assert "every 15 seconds while a combat log grows" in sync_row
+    assert "quiet for 45 seconds" in sync_row
 
 
 def test_each_row_says_the_user_agent_its_client_sends() -> None:
