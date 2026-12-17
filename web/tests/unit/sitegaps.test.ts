@@ -117,7 +117,7 @@ describe("twink choices", () => {
 
 describe("table-backed worn items and macro keys", () => {
   it("shows no stat gain for the same item, and an unknown one when its stats are not listed", () => {
-    const same = item(2, 10, { stamina: 4 });
+    const same = item(2, 10, { amounts: { stamina: 4 } });
     const bare = { ...same, amounts: {}, worn: true };
     const row = { ...(view.rows[0] as TwinkView["rows"][number]), worn: bare, best: same, candidates: [same] };
     const aimed = planTwink({ ...view, rows: [row] }, { ...DEFAULT_CHOICE, aim: "survival" }, 19).rows[0];
