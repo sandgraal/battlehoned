@@ -33,6 +33,14 @@
           "type": "text",
           "default": "none",
           "help": "The flavor folder to use, as `wowlab install show` lists it. Default: $WOWLAB_FLAVOR; implied when the install has only one."
+        },
+        {
+          "names": [
+            "--tray"
+          ],
+          "type": "flag",
+          "default": "off",
+          "help": "Show a tray or menu-bar icon with Pause or Resume, Sync now, Open the site and Quit (macOS and Windows; needs the optional extra wowlab[tray])."
         }
       ],
       "asks_first": false,

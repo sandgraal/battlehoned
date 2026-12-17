@@ -18,17 +18,21 @@ wait on the site, and they still expire there after 24 hours. Starting at
 login is not here: it waits on the launcher's shape (ADR-0030).
 
 The first send still shows the whole packet and asks, in `wowlab sync`:
-the companion refuses to start sending until that has happened once. The
-tray icon is not here (it needs a decision, ADR-0030): the loop is a console
-program until it lands.
+the companion refuses to start sending until that has happened once.
+`--tray` puts the loop's four controls in a tray or menu-bar icon
+(`wowlab_core.tray`, ADR-0053; the optional extra `wowlab[tray]`); without
+it this is a console program.
 """
 
 from __future__ import annotations
 
 import webbrowser
 from pathlib import Path
+from typing import Annotated
 
-from wowlab_core import companion, sync
+import typer
+
+from wowlab_core import companion, sync, tray
 from wowlab_core.cli._cmd_log import _logs_dir
 from wowlab_core.cli._cmd_sync import _plans_blocked, _sync_send, _take_plans
 from wowlab_core.cli._common import (
@@ -185,6 +189,14 @@ def companion_run(
     account: AccountOpt = None,
     root: RootOpt = None,
     flavor: FlavorOpt = None,
+    tray_icon: Annotated[
+        bool,
+        typer.Option(
+            "--tray",
+            help="Show a tray or menu-bar icon with Pause or Resume, Sync now, Open the site "
+            "and Quit (macOS and Windows; needs the optional extra wowlab[tray]).",
+        ),
+    ] = False,
 ) -> None:
     """Watch the combat logs of the characters opted into match sync and send
     each match: a provisional summary soon after its log changes, the final
@@ -201,6 +213,7 @@ def companion_run(
     game runs, or sending is paused, plans wait on the site, for up to 24
     hours. --account and --flavor choose where plans apply, as for `wowlab
     sync apply`; --flavor also limits the logs watched to one game folder."""
+    libraries = tray.load() if tray_icon else None
     state = sync.read_state()
     if not state.shown:
         raise CliError(
@@ -228,4 +241,7 @@ def companion_run(
         "Watching the combat logs and the plans you queue; syncing with {}. Control-C stops it.",
         site.host,
     )
-    loop.run()
+    if libraries is None:
+        loop.run()
+    else:
+        tray.run(loop, libraries)
