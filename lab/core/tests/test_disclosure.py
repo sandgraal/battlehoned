@@ -61,8 +61,7 @@ def test_the_block_has_the_seven_rows() -> None:
     # each request sends, and where the token goes and is kept.
     assert addons.startswith("`wowlab addons updates` asks GitHub's API (api.github.com)")
     for said in (
-        "only when you run it, or click it in `wowlab ui`; never at start, on a timer or in "
-        "the background",
+        "only when you run it; never at start, on a timer or in the background",
         "at most 30 in a run",
         "a redirect is followed only to another GitHub address wowlab lists",
         "`wowlab addons key set github`",
@@ -113,7 +112,7 @@ def test_the_block_has_the_seven_rows() -> None:
     # that nothing is asked without the player's own API client.
     assert blizzard.startswith("`wowlab blizzard fetch`")
     for said in (
-        "only when you run it or press it",
+        "only when you run it",
         "develop.battle.net",
         "names your region, the game and the character's names",
         "the client ID and secret go only to Blizzard's sign-in address",
@@ -124,7 +123,7 @@ def test_the_block_has_the_seven_rows() -> None:
     # M22-10 (ADR-0040 (1)): the pictures, which hosts the browser asks, and
     # what each request tells that host.
     for said in (
-        "loaded by your browser from two sites only",
+        "point at two sites only, and wowlab never opens them",
         "(wow.zamimg.com)",
         "(render.worldofwarcraft.com)",
         "An icon's request names the icon",
@@ -135,10 +134,12 @@ def test_the_block_has_the_seven_rows() -> None:
     ):
         assert said in pictures, said
     assert "`wowlab char twink`" in tables and "item icon tables" in tables
-    # ADR-0055: the art tools and their SteamGridDB requests are gone.
+    # ADR-0055: the art tools, their SteamGridDB requests and `wowlab ui` are gone.
     block = "\n".join(disclosure.ROWS)
     assert "SteamGridDB" not in block and "steamgriddb" not in block
-    assert "`wowlab art" not in block
+    assert "`wowlab art" not in block and "wowlab ui" not in block
+    assert "only when you run them, or when the companion applies a plan" in addons
+    assert "`wowlab db2 fetch` downloads the one table you name, only when you run it" in tables
 
 
 def test_each_row_says_the_user_agent_its_client_sends() -> None:

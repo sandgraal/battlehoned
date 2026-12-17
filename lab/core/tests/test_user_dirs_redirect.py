@@ -133,8 +133,8 @@ def test_windows_ignores_localappdata_without_the_override_constructed(
 def test_the_shared_home_keeps_the_store_in_tmp_path_on_windows_constructed(
     windows_platformdirs: None, home: Path, tmp_path: Path
 ) -> None:
-    """The `home` fixture of test_ui_explorer, which test_ui_kept and the
-    review probes use, moves the Windows store into tmp_path."""
+    """The stand-in `home` (`redirect_user_dirs` on a tmp_path folder) moves
+    the Windows store into tmp_path."""
     data = snapshot.user_data_dir()
     assert data == home / "localappdata" / "wowlab" / "wowlab"
     assert tmp_path in data.parents

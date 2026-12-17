@@ -1,8 +1,8 @@
 """`doctor`'s game-data client names the other network clients (M24-04).
 
-`_cmd_doctor._open_gamedata`'s docstring still called `bnet` the only other
-network client after `artsgdb` (SteamGridDB, M23) joined it. Reads the
-package's source only.
+`_cmd_doctor._open_gamedata`'s docstring once called `bnet` the only other
+network client after another joined it; it must name every one the package
+has. Reads the package's source only.
 """
 
 from __future__ import annotations

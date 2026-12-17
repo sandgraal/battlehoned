@@ -46,23 +46,9 @@ README = ROOT / "README.md"
 WORKFLOWS = ROOT / ".github" / "workflows"
 FIRST_SCREEN_END = "<!-- The first screen ends here"
 WIKI = "https://github.com/sandgraal/wowlab/wiki"
-FIRST_COMMANDS = ("wowlab doctor", "wowlab ui", "wowlab snap create")
+FIRST_COMMANDS = ("wowlab doctor", "wowlab char list", "wowlab snap create")
 # ADR-0031's human half for macOS: the owner's recorded first run on a real install.
 MACOS_RECORD = ROOT / "docs" / "handoffs" / "M13-10-macos.md"
-# What `wowlab ui` runs (ui/__init__.py, ADR-0029's owner rulings of 2026-10-15,
-# and the confirm step on every `--yes` command, M14-02 and M14-03).
-UI_RUNS = (
-    "It runs every wowlab command except `ui` itself, `log tail --follow`, "
-    "`looks page --out`, `snap export` and `snap rm`. The commands that read, and the ones that save only to "
-    "wowlab's own data (snapshots, profiles, saved looks, the game-table cache, "
-    "pages), run directly. A command that asks before changing anything (`--yes`) "
-    "runs first as a plan that changes nothing, and runs for real only when you "
-    "confirm the plan it shows: `snap gc` and `doctor --yes` change only wowlab's "
-    "own store, and `snap restore`, `undo`, `profile apply`, `sv merge`, `macros fix`, "
-    "`addon install` and `addon remove` change your install through the same write gate as "
-    "on the command line, which takes a snapshot first, so `wowlab undo` reverses "
-    "them."
-)
 
 
 def _readme() -> str:
@@ -82,9 +68,8 @@ def _install_lines(text: str) -> list[str]:
 
 
 # M16-32: the PyPI lines, added once `wowlab` 0.2.1 was on PyPI (2026-11-14).
-TRY_PYPI = "uvx --python 3.12 wowlab ui"
+TRY_PYPI = "uvx --python 3.12 wowlab doctor"
 # The ticket's `uvx wowlab doctor`, shown alongside (conductor, 2026-11-14).
-CHECK_PYPI = "(or `uvx --python 3.12 wowlab doctor` for a quick check in the terminal)"
 INSTALL_PYPI = "uv tool install --python 3.12 wowlab"
 UPGRADE_NOTE = "Installed v0.1.0 (`wowlab-core`)? Run `uv tool uninstall wowlab-core` first."
 
@@ -110,8 +95,6 @@ def test_the_pypi_lines_come_first_with_the_upgrade_note() -> None:
     for line in (TRY_PYPI, INSTALL_PYPI):
         assert f"\n{line}\n" in screen, f"{line} on the first screen, on a line of its own"
     assert screen.index(TRY_PYPI) < screen.index(INSTALL_PYPI) < screen.index(INSTALL_V060)
-    assert CHECK_PYPI in screen
-    assert screen.index(CHECK_PYPI) < screen.index(INSTALL_PYPI)
     assert UPGRADE_NOTE in screen
     # The distribution is `wowlab` since M16-32: no `--from wowlab-core` workaround is left.
     assert "--from wowlab-core" not in readme
@@ -141,7 +124,7 @@ def test_the_first_screen_states_the_trust_model() -> None:
         "asks first",
         "snapshot before it writes",
         "`wowlab undo` reverses",
-        "Nothing is uploaded",
+        "Only `wowlab sync` uploads",
         "wago.tools",
     ):
         assert phrase in screen, phrase
@@ -186,36 +169,13 @@ def test_the_trust_model_sentences_name_the_clicked_link() -> None:
     # traffic and the second exception, named where the rule is.
     assert (
         "**Nothing leaves the machine.** The network traffic is downloading public game "
-        "tables, the Blizzard profile fetch (`wowlab blizzard fetch` or the UI's Fetch "
-        "button; ADR-0040 (2)), the SteamGridDB art fetch (`wowlab art fill` or the "
-        "Character tab's fill for the character shown, and `wowlab art fill --choices` "
-        "once per click on Choose art or its More, up to 20 thumbnails a click, and one "
-        "`art fill` for the character shown when a SteamGridDB thumbnail is pinned to a "
-        "large slot, only at "
-        "art level `full` with the "
-        "player's own key kept by `wowlab art key set`; ADR-0041), " + LINK_CLAUSE + "." in security
+        "tables, the Blizzard profile fetch (`wowlab blizzard fetch`; ADR-0040 (2)), "
+        + LINK_CLAUSE + "."
+        in security
     )
-    # ADR-0041 (2), (3): SteamGridDB sends nothing read from an install, so it
-    # is named as traffic but not as an exception; its hosts are named.
-    assert (
-        "The SteamGridDB art fetch (ADR-0041 (2), (3)) sends nothing read from an "
-        "install, so it is not an exception" in security
-    )
-    assert "`www.steamgriddb.com`" in security and "`cdn2.steamgriddb.com`" in security
-    # M22-32: the art client follows no redirect, so the cap counts requests;
-    # no key, no request.
-    for said in (
-        # M23-17: and at most 20 a Choose art click, with the list's page.
-        "at most 12 requests a fill and at most 20 a Choose art click (`art fill --choices`, "
-        "its list requests included), one a second, over https to `www.steamgriddb.com`",
-        "following no redirect from either host, not even to the same host.",
-        "any other host it reaches, a redirect followed, the key sent to the image host",
-        "with the game's name or id, the kind of picture, the list's `page=` number and "
-        "fixed filters: still pictures "
-        "only, PNG, JPEG or WebP, no adult, joke or flashing pictures)",
-        "or a request made when no key is kept or at another art level, is a vulnerability.",
-    ):
-        assert said in security, said
+    # ADR-0055: the SteamGridDB art fetch and `wowlab ui` are gone.
+    assert "SteamGridDB" not in security and "steamgriddb" not in security
+    assert "wowlab ui" not in security and "wowlab art" not in security
     assert (
         "Anything that transmits data read from an install is a vulnerability, with two "
         "exceptions: that link and the Blizzard profile fetch." in security
@@ -299,19 +259,11 @@ def test_macos_is_supported_only_with_a_recorded_first_run() -> None:
         assert f"]({MACOS_RECORD.relative_to(ROOT).as_posix()})" in screen
 
 
-def test_the_ui_statements_the_owner_rulings_require() -> None:
-    screen = _first_screen()
-    assert "`wowlab ui` changes game files only when you confirm a plan it showed you." in screen
-    assert UI_RUNS in screen
-    # One description of what the UI runs, said once (M16-08 dropped the copy).
-    assert _readme().count(UI_RUNS) == 1
-    assert "What the browser explorer runs, exactly" not in _readme()
-    # ADR-0029, owner ruling of 2026-10-16: the token URL on shared Linux.
-    assert "On a shared Linux machine" in screen
-    assert (
-        "in their process listing for a while "
-        "(a newly started browser can keep it in its command line)" in screen
-    )
+def test_the_readme_names_no_removed_command() -> None:
+    """ADR-0055: `wowlab ui` and the `wowlab art` commands are gone."""
+    readme = _readme()
+    assert "wowlab ui" not in readme and "wowlab art" not in readme
+    assert "SteamGridDB" not in readme
 
 
 # M16-08 (owner Q11): what the captures behind the parsers cover, said plainly.
@@ -343,8 +295,8 @@ def test_the_first_screen_leads_with_the_player_features() -> None:
     for phrase in LEADS:
         assert phrase in screen, phrase
         assert screen.index(phrase) < install, f"{phrase} comes before the install line"
-    # M18-04: the home is Characters now (the Account tab before M18-03).
-    assert "opens on Characters" in screen
+    # ADR-0055: every character in one place is a command now, not a page.
+    assert "`wowlab char list --summary` lists every character" in screen
     assert "`wowlab addon install lab`, then log out or `/reload` once" in screen
     # What a snapshot cannot hold is said where the promise is made.
     assert "Action bars and talents are kept on Blizzard's servers" in screen
