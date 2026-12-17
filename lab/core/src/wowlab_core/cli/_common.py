@@ -626,10 +626,8 @@ app.add_typer(
     sync_app, name="sync", short_help="Sync with the companion site (opt-in, per character)."
 )
 
-companion_app = typer.Typer(
-    help="The background companion; wowlab companion, with no command after it, runs it.",
-    invoke_without_command=True,
-)
+# No `help=`: the callback's docstring (`_cmd_companion`) is the group's help.
+companion_app = typer.Typer(invoke_without_command=True)
 app.add_typer(
     companion_app,
     name="companion",

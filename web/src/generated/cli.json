@@ -3930,6 +3930,53 @@
       "command_line_only": null
     },
     {
+      "command": "companion",
+      "usage": "wowlab companion [OPTIONS]",
+      "help": [
+        "Watch the combat logs of the characters opted into match sync and send each match: a provisional summary soon after its log changes, the final one when the log has been quiet. Same scopes, log and pause as `wowlab sync`; outgoing requests to the site only, no listening port. Stop it with Control-C. The first packet must have been shown once by `wowlab sync`.",
+        "It also applies the plans you queue on the site (Apply on my PC) as soon as the game is closed, without asking: the button you pressed there is your yes. Each one runs as `wowlab sync apply` runs it, through the write gate with a snapshot first, so `wowlab undo` reverses it; it is printed, and the site is told it was applied or refused. While the game runs, or sending is paused, plans wait on the site, for up to 24 hours. --account and --flavor choose where plans apply, as for `wowlab sync apply`; --flavor also limits the logs watched to one game folder.",
+        "It does not start at login unless you run `wowlab companion login on`. With a command after it, run that command."
+      ],
+      "arguments": [],
+      "options": [
+        {
+          "names": [
+            "--account"
+          ],
+          "type": "text",
+          "default": "none",
+          "help": "Account folder under WTF/Account/. Implied when there is one."
+        },
+        {
+          "names": [
+            "--root"
+          ],
+          "type": "path",
+          "default": "none",
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+        },
+        {
+          "names": [
+            "--flavor"
+          ],
+          "type": "text",
+          "default": "none",
+          "help": "The flavor folder to use, as `wowlab install show` lists it. Default: $WOWLAB_FLAVOR; implied when the install has only one."
+        },
+        {
+          "names": [
+            "--tray"
+          ],
+          "type": "flag",
+          "default": "off",
+          "help": "Show a tray or menu-bar icon with Pause or Resume, Sync now, Open the site and Quit (macOS and Windows; needs the optional extra wowlab[tray])."
+        }
+      ],
+      "asks_first": false,
+      "json_models": [],
+      "command_line_only": "a background loop that runs on this computer; it is started in a terminal, never from a page"
+    },
+    {
       "command": "companion login off",
       "usage": "wowlab companion login off [OPTIONS]",
       "help": [
@@ -6613,6 +6660,35 @@
       "command_line_only": null
     },
     {
+      "command": "mcp",
+      "usage": "wowlab mcp [OPTIONS]",
+      "help": [
+        "A local MCP server for your own Claude Code: wowlab mcp, with no command after it, is what Claude Code starts (add it with: claude mcp add wowlab -- wowlab mcp). It talks only over its own input and output, never over the network, and hands over the reports wowlab prints with --json (your install, characters, gear, key bindings, macros, matches and snapshots), with your account name, email, BattleTag and home folder replaced. Claude Code sends what it reads to its model provider. The crew book is off until you run wowlab mcp allow crew in a terminal. It changes nothing in your game folder: the one tool that writes keeps a checked proposal in wowlab's own data folder for you to review. wowlab mcp log lists every call."
+      ],
+      "arguments": [],
+      "options": [
+        {
+          "names": [
+            "--root"
+          ],
+          "type": "path",
+          "default": "none",
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+        },
+        {
+          "names": [
+            "--flavor"
+          ],
+          "type": "text",
+          "default": "none",
+          "help": "The flavor folder to use, as `wowlab install show` lists it. Default: $WOWLAB_FLAVOR; implied when the install has only one."
+        }
+      ],
+      "asks_first": false,
+      "json_models": [],
+      "command_line_only": "wowlab mcp is started by Claude Code"
+    },
+    {
       "command": "mcp allow",
       "usage": "wowlab mcp allow [OPTIONS] {crew}",
       "help": [
@@ -8210,6 +8286,68 @@
         "SvRemoveOrphansReport"
       ],
       "command_line_only": null
+    },
+    {
+      "command": "sync",
+      "usage": "wowlab sync [OPTIONS]",
+      "help": [
+        "Sync with the battleground companion's site: log this computer in with a one-time invite code, opt each character into scopes (match summaries, gear and talents, binds and macros), and send what is new. wowlab sync, with no command after it, sends; the first time, and with --show, it prints the whole packet and asks first. Nothing is sent without a login, a scope and your yes; without a login everything else works offline. The crew book, account folders, paths, raw combat logs and other players' accounts are never sent. wowlab sync log lists what was sent, and wowlab sync pause stops sending."
+      ],
+      "arguments": [],
+      "options": [
+        {
+          "names": [
+            "--show"
+          ],
+          "type": "flag",
+          "default": "off",
+          "help": "Print the whole packet and ask before sending it."
+        },
+        {
+          "names": [
+            "--yes",
+            "-y"
+          ],
+          "type": "flag",
+          "default": "off",
+          "help": "Send without asking (the packet is still printed the first time)."
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "type": "flag",
+          "default": "off",
+          "help": "Build and print the packet; send nothing (no login needed)."
+        },
+        {
+          "names": [
+            "--root"
+          ],
+          "type": "path",
+          "default": "none",
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+        },
+        {
+          "names": [
+            "--flavor"
+          ],
+          "type": "text",
+          "default": "none",
+          "help": "The flavor folder to use, as `wowlab install show` lists it. Default: $WOWLAB_FLAVOR; implied when the install has only one."
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "type": "flag",
+          "default": "off",
+          "help": "Print JSON instead of text."
+        }
+      ],
+      "asks_first": true,
+      "json_models": [],
+      "command_line_only": "sending runs in a terminal: the first time it shows the whole packet and asks"
     },
     {
       "command": "sync apply",
