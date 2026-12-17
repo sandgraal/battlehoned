@@ -33,7 +33,7 @@ TITLE = "wowlab companion"
 # Seconds Windows gets to show the icon before the start counts as failed.
 READY_WAIT = 10.0
 INSTALL_HINT = (
-    "the tray icon needs the optional extra, and no release has it yet: in your copy of "
+    "the tray icon needs the optional extra wowlab[tray], and no release has it yet: in your copy of "
     "wowlab's source run `uv run --package wowlab --extra tray wowlab companion --tray`, "
     "or run `wowlab companion` without --tray"
 )
