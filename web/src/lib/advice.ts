@@ -103,6 +103,33 @@ function castsByName(coach: BindsCoachReport | null): Map<string, number> {
   return out;
 }
 
+/**
+ * Casts by spell name in the newest combat log, from the coach's own count, or
+ * null when there is no log to lean on: none read, or one that looks like
+ * another character's.
+ */
+export function logCasts(coach: BindsCoachReport | null): Map<string, number> | null {
+  const log = rec(rec(coach).log);
+  const counts = rec(log.counts);
+  if (str(log.warning) !== null || !(num(counts.mine) ?? 0)) return null;
+  const out = new Map<string, number>();
+  for (const s of recs(counts.spells)) {
+    const name = str(s.spell_name)?.toLowerCase();
+    if (name) out.set(name, (out.get(name) ?? 0) + (num(s.casts) ?? 0));
+  }
+  return out;
+}
+
+/** Spells on a key, macro or bar that the newest combat log never shows you casting. */
+export function boundNotCast(spells: Learned[], casts: Map<string, number>): string[] {
+  const found = new Set<string>();
+  for (const s of spells) {
+    if (s.passive || !(s.keys.length || s.macros.length || s.actionSlots.length)) continue;
+    if (!casts.get(s.name.toLowerCase())) found.add(visible(s.name));
+  }
+  return [...found].sort((a, b) => a.localeCompare(b));
+}
+
 export interface UnboundSpell {
   name: string;
   /** Casts in the log the coach read; 0 when none, or no log. */

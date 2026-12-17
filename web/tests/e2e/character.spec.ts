@@ -130,8 +130,11 @@ test("another bracket is a command for the player's computer, and the plan can b
   await stubIcons(page);
   await page.goto(`${FULL}#twink`);
   await expect(page.getByTestId("bracket-choice")).toBeVisible();
+  // 29 is in the site's own list; 49 is not.
   await page.getByTestId("bracket-choice").getByLabel("29").check();
-  await expect(page.getByTestId("bracket-command")).toContainText(/wowlab char twink --bracket '?29'?/);
+  await expect(page.getByTestId("bracket-from-table")).toBeVisible();
+  await page.getByTestId("bracket-choice").getByLabel("49").check();
+  await expect(page.getByTestId("bracket-command")).toContainText(/wowlab char twink --bracket '?49'?/);
   await page.getByTestId("plan-twink").click();
   await expect(page.getByTestId("bracket-choice")).toBeHidden();
   await expect(page.locator(".gap-chip:visible")).toHaveCount(0);

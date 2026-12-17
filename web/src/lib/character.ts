@@ -381,6 +381,14 @@ export interface TwinkCandidate {
   wowhead: string | null;
   source: string | null;
   worn: boolean;
+  /** Stat amounts by the report's stat name. */
+  amounts: Record<string, number>;
+  /** The kinds of place it comes from (quest, vendor, drop…); empty when unknown. */
+  kinds: string[];
+  /** False only when the report says it can be traded. */
+  binds: boolean;
+  suffixId: number | null;
+  twoHand: boolean;
 }
 
 export interface TwinkRow {
@@ -430,6 +438,11 @@ function candidate(v: unknown, worn = false): TwinkCandidate {
     wowhead: safeUrl(c.wowhead),
     source: shown(c.source),
     worn: worn || c.worn === true,
+    amounts: Object.fromEntries(recs(c.stats).flatMap((x) => (str(x.name) && num(x.amount) !== null ? [[str(x.name) as string, num(x.amount) as number]] : []))),
+    kinds: recs(c.sources).flatMap((x) => (str(x.kind) ? [str(x.kind) as string] : [])),
+    binds: c.binds_on_pickup !== false,
+    suffixId: num(rec(c.suffix).id),
+    twoHand: c.two_hand === true,
   };
 }
 

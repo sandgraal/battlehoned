@@ -6,6 +6,8 @@ import { LocalCommand } from "@/components/ui/LocalCommand";
 import type { Banner, DollSlot, Paperdoll as PaperdollData, TwinkCandidate, TwinkRow, TwinkView } from "@/lib/character";
 import { dash, oneDecimal, sentence } from "@/lib/character";
 
+import { AIMS, DEFAULT_CHOICE, SLOT_GROUPS, aimsOf, planTwink, sourcesOf, type TwinkChoice } from "@/lib/twinkplan";
+
 import { ItemIcon } from "./ItemIcon";
 
 function gapLabel(gap: number): string {
@@ -168,7 +170,7 @@ function TwinkDetail({ r }: { r: TwinkRow }) {
   );
 }
 
-export function TwinkSummary({ view }: { view: TwinkView }) {
+export function TwinkSummary({ view, unit = "score" }: { view: TwinkView; unit?: string }) {
   return (
     <div className="twink-summary">
       <div className="twink-bracket">
@@ -179,10 +181,10 @@ export function TwinkSummary({ view }: { view: TwinkView }) {
         {view.upgrades > 0 ? (
           <>
             <strong>{view.upgrades} slots</strong> can do better for the level {dash(view.bracket)}{" "}
-            bracket, worth <strong className="gap-total">{gapLabel(view.totalGap)}</strong> score in all.
+            bracket, worth <strong className="gap-total">{gapLabel(view.totalGap)}</strong> {unit} in all.
           </>
         ) : (
-          <>Every slot holds the best item listed for the level {dash(view.bracket)} bracket, or cannot be scored.</>
+          <>No shown slot has a better listed item for the level {dash(view.bracket)} bracket under these choices.</>
         )}
         {view.weights ? <span className="muted"> Weights: {view.weights}.</span> : null}
         {view.planner ? (
@@ -261,9 +263,20 @@ export function TwinkNotes({ view }: { view: TwinkView }) {
   );
 }
 
-/** The brackets the report knows: the synced one is on the gear, another is a command to run. */
-function BracketChoice({ view, character }: { view: TwinkView; character: string | null }) {
-  const [picked, setPicked] = useState(view.bracket);
+/** The brackets the report knows: the synced one and the site's table's are on the gear, another is a command to run. */
+function BracketChoice({
+  view,
+  picked,
+  pick,
+  onGear,
+  character,
+}: {
+  view: TwinkView;
+  picked: number | null;
+  pick: (b: number) => void;
+  onGear: boolean;
+  character: string | null;
+}) {
   if (view.brackets.length === 0) return null;
   const words = ["uv", "run", "wowlab", "char", "twink", "--bracket", String(picked)];
   return (
@@ -272,12 +285,12 @@ function BracketChoice({ view, character }: { view: TwinkView; character: string
       <div className="twink-choice-row">
         {view.brackets.map((b) => (
           <label key={b} className="twink-choice">
-            <input type="radio" name="bracket" checked={picked === b} onChange={() => { setPicked(b); }} />
+            <input type="radio" name="bracket" checked={picked === b} onChange={() => { pick(b); }} />
             <span>{b}</span>
           </label>
         ))}
       </div>
-      {picked !== null && picked !== view.bracket ? (
+      {!onGear ? (
         <div data-testid="bracket-command">
           <p className="small muted">
             The gear shows the {dash(view.bracket)} bracket, the one your computer synced. To plan the {picked} bracket,
@@ -286,7 +299,39 @@ function BracketChoice({ view, character }: { view: TwinkView; character: string
           </p>
           <LocalCommand words={character ? [...words, "--character", character] : words} label={`Plan the ${picked} bracket`} />
         </div>
+      ) : picked !== view.bracket ? (
+        <p className="small muted" data-testid="bracket-from-table">
+          The {picked} bracket comes from this site&apos;s own best-item list, which has no item sources.
+        </p>
       ) : null}
+    </fieldset>
+  );
+}
+
+function Radios<T extends string>({
+  legend,
+  name,
+  options,
+  value,
+  onChange,
+}: {
+  legend: string;
+  name: string;
+  options: { id: T; label: string }[];
+  value: T;
+  onChange: (id: T) => void;
+}) {
+  return (
+    <fieldset className="twink-choices" data-testid={`choice-${name}`}>
+      <legend>{legend}</legend>
+      <div className="twink-choice-row">
+        {options.map((o) => (
+          <label key={o.id} className="twink-choice">
+            <input type="radio" name={name} checked={value === o.id} onChange={() => { onChange(o.id); }} />
+            <span>{o.label}</span>
+          </label>
+        ))}
+      </div>
     </fieldset>
   );
 }
@@ -335,6 +380,8 @@ export function GearBoard({
   view,
   twinkStatus,
   character,
+  others = {},
+  level = null,
 }: {
   doll: PaperdollData | null;
   banner: Banner | null;
@@ -343,6 +390,9 @@ export function GearBoard({
   /** When the twink report was synced, or that it was not. */
   twinkStatus: ReactNode;
   character: string | null;
+  /** Other brackets the site can set the worn gear against itself. */
+  others?: Record<number, TwinkView>;
+  level?: number | null;
 }) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
@@ -358,7 +408,16 @@ export function GearBoard({
     };
   }, []);
 
-  const rows = new Map((view?.rows ?? []).map((r) => [r.slot, r]));
+  const [bracket, setBracket] = useState<number | null>(view?.bracket ?? null);
+  const [choice, setChoice] = useState<TwinkChoice>(DEFAULT_CHOICE);
+  const onGear = bracket === null || bracket === view?.bracket || others[bracket] !== undefined;
+  const base = view && bracket !== null && bracket !== view.bracket && others[bracket] ? others[bracket] : view;
+  const shown = base ? planTwink(base, choice, level) : null;
+  const unit = AIMS.find((a) => a.id === choice.aim)?.unit ?? "score";
+  const change = (part: Partial<TwinkChoice>) => {
+    setChoice({ ...choice, ...part });
+  };
+  const rows = new Map((shown?.rows ?? []).map((r) => [r.slot, r]));
   const row = open && selected !== null ? (rows.get(selected) ?? null) : null;
 
   return (
@@ -379,11 +438,20 @@ export function GearBoard({
       </p>
       <div id="twink" className="twink-plan" data-testid="panel-char-twink" hidden={!open}>
         {twinkStatus}
-        {view ? (
+        {view && base && shown ? (
           <div data-testid="twink">
-            <TwinkSummary view={view} />
-            <BracketChoice view={view} character={character} />
-            <p className="small muted">Press a slot&apos;s icon to see its suggestions.</p>
+            <TwinkSummary view={shown} unit={unit} />
+            <BracketChoice view={view} picked={bracket} pick={setBracket} onGear={onGear} character={character} />
+            <Radios legend="Aim for" name="aim" options={aimsOf(base)} value={choice.aim} onChange={(aim) => { change({ aim }); }} />
+            <Radios legend="Get it from" name="source" options={sourcesOf(base)} value={choice.source} onChange={(source) => { change({ source }); }} />
+            <Radios legend="Slots" name="slots" options={[...SLOT_GROUPS]} value={choice.slots} onChange={(slots) => { change({ slots }); }} />
+            <label className="twink-choice">
+              <input type="checkbox" checked={choice.now} data-testid="choice-now" onChange={(e) => { change({ now: e.target.checked }); }} />
+              <span>Only what I can wear at my level now</span>
+            </label>
+            <p className="small muted">
+              Press a slot&apos;s icon to see its suggestions. Choices re-order the few best items listed for each slot.
+            </p>
           </div>
         ) : null}
       </div>
@@ -392,7 +460,7 @@ export function GearBoard({
           doll={doll}
           banner={banner}
           model={model}
-          planning={open && view ? { rows, selected, select: setSelected } : null}
+          planning={open && shown ? { rows, selected, select: setSelected } : null}
         />
       ) : (
         <div className="doll-alone">{model}</div>
@@ -406,15 +474,15 @@ export function GearBoard({
           }}
         />
       ) : null}
-      {open && view ? (
+      {open && shown ? (
         <>
           <details className="notes" data-testid="twink-all">
             <summary>Every slot as a list</summary>
             <div className="twink">
-              <TwinkList view={view} />
+              <TwinkList view={shown} />
             </div>
           </details>
-          <TwinkNotes view={view} />
+          <TwinkNotes view={shown} />
         </>
       ) : null}
     </div>
