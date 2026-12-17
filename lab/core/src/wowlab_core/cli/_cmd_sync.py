@@ -325,17 +325,19 @@ def sync_login(
         str | None,
         typer.Argument(
             metavar="[CODE]",
-            help="The one-time invite code the site shows (wli_...). Without it, it is asked "
-            "for, hidden.",
+            help="A bare one-time invite code (wli_...), if you have one. Without it, it is "
+            "asked for, hidden. My matches on the site gives a setup line for `wowlab sync "
+            "setup` instead.",
         ),
     ] = None,
     json_out: JsonOpt = False,
 ) -> None:
-    """Trade a one-time invite code from the site for this computer's device
+    """Trade a bare one-time invite code for this computer's device
     token, and keep the token in wowlab's data folder, readable by you only,
     never in the game folder. Sends the code to the site and nothing else.
     Logging in again replaces the kept token, and the next sync sends
-    everything again.
+    everything again. The site's setup line goes to `wowlab sync setup`, not
+    here.
 
     \f
     JSON: SyncLoginReport."""
@@ -2954,8 +2956,7 @@ def sync_setup(
         str | None,
         typer.Argument(
             metavar="[LINE]",
-            help="The setup line the site shows (wls1....), or a one-time login code "
-            "(wli_...) for the site already set. Without either, one of them is asked for, "
+            help="The setup line the site shows (wls1....). Without it, it is asked for, "
             "hidden, so it stays out of your shell history.",
         ),
     ] = None,
@@ -2967,11 +2968,11 @@ def sync_setup(
     first batch, asking in plain words at each step. With the setup line from
     My matches on the site, it first names the site and asks: nothing is sent
     to it or saved until you say yes, and then its address and publishable key
-    are kept. Unless this computer is already logged in to the site (a line or
-    code given on the command line is always used), it asks for one, hidden:
-    paste the line there. It lists your characters, asks once whether to send
-    their gear, talents, reports and match summaries to your account, then shows a short summary of what
-    would be sent (the whole packet is one answer away) and asks again
+    are kept. Unless this computer is already logged in to the site (a line
+    given on the command line is always used), it asks for the line, hidden:
+    paste it there. It lists your characters, asks once whether to send their
+    gear, talents, reports and match summaries to your account, then shows a
+    short summary of what would be sent (the whole packet is one answer away) and asks again
     before anything leaves this computer. The crew book is never part of
     it. Run it again later to add new characters. Nothing is written into
     your game folder.
@@ -2998,13 +2999,12 @@ def sync_setup(
         and token.url == found_site.url
     )
     if code is None and not logged_in:
-        asked = (
-            "Paste the setup line from My matches on the site"
-            if found_site is None
-            else f"Setup line, or login code from {found_site.host}"
-        )
         try:
-            code = typer.prompt(f"{asked} (nothing you type shows)", hide_input=True, err=True)
+            code = typer.prompt(
+                "Paste the setup line from My matches on the site (nothing you type shows)",
+                hide_input=True,
+                err=True,
+            )
         except typer.Abort:
             raise CliError(
                 "nothing was given, so nothing was set up; copy the setup command from "
