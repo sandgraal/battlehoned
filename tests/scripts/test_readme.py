@@ -182,8 +182,10 @@ def test_the_trust_model_sentences_name_the_clicked_link() -> None:
         "exceptions, each held to its limits:" in security
     )
     assert (
-        "a send is refused when a report still holds an account name, an email address, "
-        "a BattleTag, a GUID or a path outside its place in the game folder." in security
+        "when a report is built, account folder names are removed from it and every path "
+        "in it is cut to its place in the game folder or a placeholder, and at send time a "
+        "report that still holds an email address, a BattleTag, a GUID or a home folder's "
+        "path is refused." in security
     )
     assert "the sync device token in wowlab's data folder, readable only by the player" in security
 

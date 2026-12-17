@@ -145,8 +145,13 @@ def test_the_block_has_the_seven_rows() -> None:
     from wowlab_core import companion
 
     assert (companion.PROVISIONAL_EVERY, companion.FLUSH_QUIET) == (15.0, 45.0)
-    assert "every 15 seconds while a combat log grows" in sync_row
-    assert "quiet for 45 seconds" in sync_row
+    every = f"at most every {companion.PROVISIONAL_EVERY:.0f} seconds while a combat log"
+    assert every in sync_row
+    assert f"once nothing has changed for {companion.FLUSH_QUIET:.0f} seconds" in sync_row
+    assert (
+        "a send whose report still holds an email address, a BattleTag, a GUID or your "
+        "home folder's path is stopped" in sync_row
+    )
 
 
 def test_each_row_says_the_user_agent_its_client_sends() -> None:

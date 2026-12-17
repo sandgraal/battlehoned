@@ -73,9 +73,11 @@ not a pseudonym. If you find one of these in a fixture, do this:
   - opt-in sync and the companion (`wowlab sync`, `wowlab companion`;
     ADR-0050, ADR-0054): only to the site the player set up, with no
     redirect, only for the characters and scopes the player opted into, the
-    whole of what would go shown first; a send is refused when a report
-    still holds an account name, an email address, a BattleTag, a GUID or
-    a path outside its place in the game folder. The companion sends each new or finished match under the same
+    whole of what would go shown first; when a report is built,
+    account folder names are removed from it and every path in it is cut to
+    its place in the game folder or a placeholder, and at send time a
+    report that still holds an email address, a BattleTag, a GUID or a home
+    folder's path is refused. The companion sends each new or finished match under the same
     scopes without asking each time, and fetches the plans queued on the
     site every 30 seconds while it runs, is not paused and the game is
     closed; it never listens
