@@ -55,7 +55,7 @@ export const REPORT_SCHEMA_VERSIONS = {
   "char spells": "6c791b1f0c1e237c",
   "char simc": "4a13af1fdef613fd",
   "char pvp": "00501619a44e1021",
-  "char history": "8535dc02dd58005d",
+  "char history": "7c0591cb26ba1304",
   "char twink": "2fb32831dd97464f",
   "char binds": "0c05ca14600d74fb",
   "char macros": "3c14fae819887763",
@@ -79,7 +79,7 @@ export const REPORT_SCHEMA_VERSIONS = {
   "state plan": "45190d8ca9676194",
   "snap list": "45a75eb058298d95",
   "doctor": "9984ec128fdd3158",
-  "char kept": "15810551632dd640",
+  "char kept": "d357a11ed0521f2a",
   "char sim-export": "f9030bb0136b9a8e",
   "char advise": "04f532656234cb18",
   "live recap": "43a4f38741a2bc0f",
@@ -593,8 +593,8 @@ export interface CharHistoryReport {
 
 /**
  * One save as `char history`'s text output prints it (M25-13): its head
- * line and the lines under it, without their indent. The UI shows these
- * when a save is opened on the timeline, so its words are the CLI's.
+ * line and the lines under it, without their indent. Its words are the
+ * text output's.
  */
 export interface CharHistorySaveText {
   saved_at_ns: number;

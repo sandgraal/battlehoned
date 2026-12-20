@@ -2157,7 +2157,7 @@
       "command": "char list",
       "usage": "wowlab char list [OPTIONS]",
       "help": [
-        "Every character folder, in every account unless --account names one. With several flavors and no --flavor, every flavor's, under its name. For a folder with a WowLab.lua: when the file was last written, and its schema, the client that saved it and the spec, or why it could not be read. For one without: \"no lab record\", and how many CVars, macros and SavedVariables files its other files hold. With --summary, what each character's record says instead (Characters in wowlab ui shows the same); --notes then prints the standing notes. A file or place wowlab could not read or look inside is named on stderr and the command then exits 1; the others are still listed."
+        "Every character folder, in every account unless --account names one. With several flavors and no --flavor, every flavor's, under its name. For a folder with a WowLab.lua: when the file was last written, and its schema, the client that saved it and the spec, or why it could not be read. For one without: \"no lab record\", and how many CVars, macros and SavedVariables files its other files hold. With --summary, what each character's record says instead; --notes then prints the standing notes. A file or place wowlab could not read or look inside is named on stderr and the command then exits 1; the others are still listed."
       ],
       "arguments": [],
       "options": [
@@ -2292,7 +2292,7 @@
       "command": "char model",
       "usage": "wowlab char model [OPTIONS]",
       "help": [
-        "Draw one character as a 3D model (a .glb file, glTF) from what the lab-addon recorded and the game's own files on this computer: its body, its look from the barber shop, and its gear, with weapons and shields drawn sheathed on the back or hip. Without --character, the character whose WowLab.lua was written last. The model and its textures (PNG) go into wowlab's data folder, never into the game folder, with <character>.json beside the model: the dates and notes wowlab ui shows with it. A re-run replaces them. The first run for a game version downloads the game tables it needs from wago.tools; wowlab never downloads a game file. A character whose body model is not on this computer exits 1."
+        "Draw one character as a 3D model (a .glb file, glTF) from what the lab-addon recorded and the game's own files on this computer: its body, its look from the barber shop, and its gear, with weapons and shields drawn sheathed on the back or hip. Without --character, the character whose WowLab.lua was written last. The model and its textures (PNG) go into wowlab's data folder, never into the game folder, with <character>.json beside the model: the dates and notes that go with it. A re-run replaces them. The first run for a game version downloads the game tables it needs from wago.tools; wowlab never downloads a game file. A character whose body model is not on this computer exits 1."
       ],
       "arguments": [],
       "options": [
@@ -4672,7 +4672,7 @@
       "command": "live recap",
       "usage": "wowlab live recap [OPTIONS]",
       "help": [
-        "The latest battleground or arena the combat log shows: who you fought, your killing blows and deaths, and the result when the log or the crew book has it. Then the character's last save against the save before it that your backups hold: level, gear and currencies from the lab-addon's record, new items from Syndicator, and the players you met. Without --character, the character whose lab-addon file was written last. Reads only; the Live view of wowlab ui shows the same and refreshes it by itself."
+        "The latest battleground or arena the combat log shows: who you fought, your killing blows and deaths, and the result when the log or the crew book has it. Then the character's last save against the save before it that your backups hold: level, gear and currencies from the lab-addon's record, new items from Syndicator, and the players you met. Without --character, the character whose lab-addon file was written last. Reads only."
       ],
       "arguments": [],
       "options": [
@@ -6074,7 +6074,7 @@
       "command": "mcp allow",
       "usage": "wowlab mcp allow [OPTIONS] {crew}",
       "help": [
-        "Let wowlab mcp hand your Claude Code the crew book: the players you grouped with, their names, realms and guilds, and your notes and ratings. Off until you run this. The matches you played (and who was on each side) are handed over without it. It runs only in a terminal and asks first; wowlab ui does not offer it, and no MCP tool can set it. wowlab mcp deny crew turns it off again."
+        "Let wowlab mcp hand your Claude Code the crew book: the players you grouped with, their names, realms and guilds, and your notes and ratings. Off until you run this. The matches you played (and who was on each side) are handed over without it. It runs only in a terminal and asks first, and no MCP tool can set it. wowlab mcp deny crew turns it off again."
       ],
       "arguments": [
         {
@@ -6093,7 +6093,7 @@
       "command": "mcp deny",
       "usage": "wowlab mcp deny [OPTIONS] {crew}",
       "help": [
-        "Stop wowlab mcp handing your Claude Code the crew book (the default). Runs in a terminal; wowlab ui does not offer it."
+        "Stop wowlab mcp handing your Claude Code the crew book (the default). Runs in a terminal."
       ],
       "arguments": [
         {
