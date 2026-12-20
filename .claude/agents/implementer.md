@@ -39,8 +39,7 @@ return facts in the report format below, not prose.
    criteria and the exact commands that will prove them **before** editing.
 4. If the ticket touches a load-bearing file (`luadata.py` or `guard.py`
    under `lab/core/src/wowlab_core/`), or a `[TEST]` twin already landed
-   graders for it (some `svmerge.py`, `profiles.py` and `ui` tickets filed
-   before 2026-10-17 have one), the graders already exist on `main` as
+   graders for it, the graders already exist on `main` as
    `pytest.mark.xfail(strict=True, reason="<ticket> not implemented")`.
    Activate each by deleting exactly that marker line. Never edit a grader's
    assertions, fixtures, or expectations — if one is wrong, stop and report
