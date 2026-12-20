@@ -1369,5 +1369,5 @@ The owner's words settle that no confirmation is asked. That no opt-in is asked 
 
 **Consequences:**
 - The repository is public and Apache-2.0; GSE-Architect was private with no licence. Merging this publishes its code and history under wowlab's licence.
-- About 480 files and 5 MB join the tree. `pytest`'s `testpaths` and ruff's targets do not reach them; `gse/` has no Python left.
+- About 480 files and 5 MB join the tree. `pytest`'s `testpaths` do not reach them, and ruff excludes `gse/` (two research scripts there are Python).
 - `AGENTS.md` "Conventions" would gain one line naming `gse/` as stored, not built (owner edit).

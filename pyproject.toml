@@ -31,7 +31,7 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = [".claude/worktrees", ".venv"]
+extend-exclude = [".claude/worktrees", ".venv", "gse"]  # stored code, not built (ADR-0056)
 
 [tool.ruff.lint]
 select = [
