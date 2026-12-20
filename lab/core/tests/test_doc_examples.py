@@ -110,7 +110,6 @@ SKIPS: tuple[tuple[str, str, str], ...] = (
     ("docs/INSTALL.md", 'export WOWLAB_WOW_ROOT="/path/to/World of Warcraft"', _OWN_SHELL),
     ("docs/INSTALL.md", '$env:WOWLAB_WOW_ROOT = "D:\\Games\\World of Warcraft"', _OWN_SHELL),
     ("docs/INSTALL.md", 'setx WOWLAB_WOW_ROOT "D:\\Games\\World of Warcraft"', _OWN_SHELL),
-    ("docs/INSTALL.md", "wowlab ui", _NO_EXIT),
 )
 
 # The commands that run, by document, as the document writes them.
