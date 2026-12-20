@@ -1,42 +1,33 @@
 <p align="center">
   <a href="https://github.com/sandgraal/wowlab/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/sandgraal/wowlab/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white">
-  <img alt="Local only, uploads nothing" src="https://img.shields.io/badge/local--only-uploads%20nothing-2ea44f">
   <a href="https://github.com/sandgraal/wowlab/releases/tag/v0.6.0"><img alt="Current release, v0.6.0" src="https://img.shields.io/badge/release-v0.6.0-2ea44f"></a>
   <a href="LICENSE"><img alt="License Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
 </p>
 
-<h3 align="center">Every character you have played on this computer in one place, and a UI you can put back.</h3>
+<h3 align="center">Know what is in your World of Warcraft folder, change it safely, and see how your battlegrounds went.</h3>
 
 <p align="center">
-  <a href="#-what-it-does">What it does</a> ·
-  <a href="#-the-safety-promises">Safety promises</a> ·
-  <a href="#-running-it-from-source">Run it from source</a> ·
-  <a href="https://github.com/sandgraal/wowlab/wiki">The wiki</a> ·
-  <a href="https://github.com/sandgraal/wowlab/wiki/Roadmap">What's next</a>
+  <a href="#install">Install</a> ·
+  <a href="#first-steps">First steps</a> ·
+  <a href="#the-battleground-companion">The companion</a> ·
+  <a href="#what-it-will-and-will-not-do">Safety</a> ·
+  <a href="https://github.com/sandgraal/wowlab/wiki">The wiki</a>
 </p>
 
-**wowlab** is a free companion for World of Warcraft that runs on your own computer. It reads your game folder, never the game itself.
+*An unofficial tool: not affiliated with or endorsed by Blizzard Entertainment.*
 
-🧙 **All your characters in one place.** 🆕 `wowlab char list --summary` lists every character you have played on this computer, in every game version you have installed, as of its last logout, with its level, race and class, item level, top professions and when you last played it; `wowlab char show` shows what the lab-addon recorded for one and `wowlab char gear` its gear, and `wowlab char history` shows what changed between your snapshots. Race, class and profession names come from the game's own tables, which wowlab downloads from wago.tools only when you ask: run `wowlab names fetch`, once for each game version. Until then races and professions show as numbers, and the class by its English name.
+**wowlab** is a free toolkit for World of Warcraft that runs on your own computer. It reads your game folder, never the game itself. It has three parts that work together or alone:
 
-🛟 **A UI you can put back.** 🆕 `wowlab snap create` saves your settings, keybinds, macros, addons and their saved settings into wowlab's own folder, never your game folder, and `wowlab snap list` shows the backup of each game version. `wowlab snap restore` shows what putting one back would change before anything changes.
+- **A toolkit for your game folder.** It finds your install, explains what every file in it is and who writes it, takes backups of your settings, addons and saved data, and changes the game's configurable state and puts it back. It lists every character you have played, what is on their action bars, which addons the game may flag as out of date or skip, and what your combat log says about your fights.
+- **A companion.** A small background program that watches your combat log and, if you opt in, sends a short summary of each battleground you finish to the site.
+- **The site.** A web page that turns those summaries into a recap of each match, your history, how ready you are for your bracket, the opponents you meet and a coach. Where you want a change made (restore a backup, update an addon), you press a button on the site and the companion on your computer makes it, backing up first.
 
-Take one before patch day or an addon update; afterwards, take another and `wowlab snap diff` shows what changed between them, and `wowlab snap restore` puts the files back. `wowlab undo` reverses wowlab's own last change. And:
+The toolkit works without the site, and makes a network request only when you ask it to. The site and the companion are optional, and nothing is uploaded unless you turn it on.
 
-- 📈 **Each character over time.** 🆕 `wowlab char history` reads your snapshots back, one row per snapshot you took: level, item level and spec, and the gear and currencies that changed.
-- 🧩 **A patch-day check.** 🆕 `wowlab addons check` lists every addon against your game version: out of date, missing an addon it needs, and which characters have it turned on.
-- ⚔️ **The players you meet.** 🆕 `wowlab crew list` lists the players you grouped with or fought, from the lab-addon's crew book (off until you turn it on in game with `/wowlab crew on`) and your combat logs: their record against you, your nemeses and rival teams, the matches you played, and links to their profiles. The lab-addon logs your battlegrounds and arenas, and the killing blows there and the fights Spy recorded count in your record too. Your record against a player also shows on their tooltip in game, once `wowlab crew send` has written it.
-- 🎹 **A keybind coach.** `wowlab binds coach` reads your own combat log and shows the spells you cast most on awkward keys. It needs combat logging turned on in the game and the lab-addon's record of your action bars.
+## Install
 
-Level, class, gear and the rest appear once wowlab's small in-game addon has recorded them: run `wowlab addon install lab`, then log out or `/reload` once. Action bars and talents are kept on Blizzard's servers, not in your game folder, so a snapshot cannot put those back, and a bar button that holds a macro runs whichever macro is now at that place in your macro list.
-
-> [!NOTE]
-> The install lines below install v0.6.0, the current release. Everything marked 🆕 on this page is new since v0.1.0. There is no Mac app and no Windows app any more: install wowlab from PyPI, with the lines below. Windows is not supported for now. Updating? Run `wowlab addon install lab` once (game closed) for the new lab-addon. Installed v0.1.0 (`wowlab-core`)? Run `uv tool uninstall wowlab-core` first.
-
-**📦 Install** (you need [uv](https://docs.astral.sh/uv/); it brings Python 3.12):
-
-To try wowlab without installing it, this downloads it from PyPI, the Python package index, and runs its first check in the terminal:
+You need [uv](https://docs.astral.sh/uv/); it brings Python 3.12. To try wowlab without installing it, this downloads it from PyPI, the Python package index, and runs a first check of your game folder:
 
 <!-- not-run: from the network -->
 ```bash
@@ -57,21 +48,60 @@ Or install the release's own file from GitHub, named by its fingerprint:
 uv tool install --python 3.12 https://github.com/sandgraal/wowlab/releases/download/v0.6.0/wowlab-0.6.0-py3-none-any.whl#sha256=09ac46f00fb1dd256d75bc8be6d5ed109df2dd54fe445b8e424bd00162148cb2
 ```
 
-PyPI holds the same two files as the release, byte for byte. The `#sha256=` part is the download's fingerprint, the same as its line in the release's `SHA256SUMS`. `uv tool install` does not check it for you: [the install guide](docs/INSTALL.md) shows how to check the download and install that very file, how to compare PyPI's copy with the release, and what to do when your game is not in the usual place.
+PyPI holds the same two files as the release, byte for byte. The `#sha256=` part is the download's fingerprint, the same as its line in the release's `SHA256SUMS`. `uv tool install` does not check it for you: [the install guide](docs/INSTALL.md) shows how to check the download and install that very file, and what to do when your game is not in the usual place (set `WOWLAB_WOW_ROOT`).
 
-**⚔️ The first three commands:**
+## First steps
 
 ```bash
 wowlab doctor        # finds your install; on a first run, says what wowlab will do and offers a first snapshot
-wowlab char list     # every character you have played on this computer, in one place
 wowlab snap create   # back up your setup before patch day or an addon update
+wowlab char list --summary  # every character you have played, in one table
 ```
 
-**🛡️ What it will and will not do:**
+SavedVariables are written by the game only at logout or `/reload`, so wowlab shows you the previous session, and the game overwrites any edit made to those files while it runs. For the lab-addon, which records what only the game can see (the keys on your action bars, your talents, your scoreboard), run `wowlab addon install lab`, then log out or `/reload` once; install it with the game closed. `wowlab char list --summary` lists every character you have played.
 
-- **Read-only by default.** Looking at your install never writes to it: no temp, cache or lock file.
-- **Every command that changes files in your install asks first** (unless you pass `--yes`), refuses while the game is running, and goes through one write gate that takes a snapshot before it writes. `wowlab undo` reverses the change.
-- **It never touches the game itself:** no game memory, no `Data/` or program files, no key presses. Addon data is read as data, never run.
+Everything is a command, and `wowlab --help` lists them. [The wiki](https://github.com/sandgraal/wowlab/wiki) has a page for each. A few more to start with:
+
+```bash
+wowlab char history     # a character's level and item level over time
+wowlab addons check      # which addons the game may flag as out of date or skip
+wowlab binds coach       # what your combat log says about how you use your keys
+wowlab recap             # your battlegrounds, from the combat log
+```
+
+To reverse the last change wowlab made to your game files, run `wowlab undo`.
+
+The game writes the combat log only while `/combatlog` is on, or while an addon such as the lab-addon has turned logging on. With no log there is nothing for `wowlab recap` or `wowlab binds coach` to read.
+
+## The battleground companion
+
+The site is for battleground regulars and twinks. Sign-in is with Battle.net, and for now the site is for a small group of invited players. Its pages are:
+
+- **Match recaps**: your damage, healing, killing blows and deaths, who killed you and with what, and your record against each class and each opponent, shown as provisional while the match is still being written to your log and final after. A share link shows your own figures and class counts only.
+- **History and readiness**: your matches over time, win rate by battleground and bracket, and how ready you are for your bracket.
+- **Opponents and the coach**: the players you meet, kept private to you, and what to change.
+- **Characters and crew**: the roster with gear, talents, keybinds, addons and practice, the players you grouped with, and search.
+- **3D**: a character's model, from files you open in your own browser. They are never uploaded.
+
+`wowlab recap` shows the same battlegrounds in your terminal, from your combat log, with nothing sent anywhere. The log has to be switched on in the game first (`/combatlog`). To put them on the site:
+
+Four commands set it up. They need a login at the site, so they are shown here and not as a block to paste:
+
+- `wowlab sync setup` takes the setup line the site shows you, asks in plain words, and sends nothing until you say yes.
+- `wowlab sync --show` prints everything that would be sent, and asks.
+- `wowlab companion` watches the combat log and sends each match. Stop it with Ctrl-C.
+- `wowlab companion login on` starts it when you log in to this computer (optional; needs the `wowlab[tray]` extra).
+
+`wowlab sync` sends only what you opted into for each character: match summaries, gear and talents, a count of your binds and macros, reports, and, under its own switch, the crew book. `wowlab sync log` lists what was sent, and `wowlab sync pause` stops it. The optional extra `wowlab[tray]` (macOS and Windows) gives the icon in the menu bar or the system tray, and is also what start at login needs. Install it with `uv tool install "wowlab[tray]"`, and run `wowlab companion --tray`. The icon offers Pause or Resume, Sync now, Open the site and Quit.
+
+When you press **Update** or **Restore** on the site, the companion applies it once the game is closed. Your button press is the approval. It goes through the same write gate as any wowlab change: backup first, and `wowlab undo` reverses it. The site itself never writes to your computer and nothing on your computer listens for it; the companion asks the site for waiting plans.
+
+## What it will and will not do
+
+- **Reads never write.** Looking at your install never writes to it: no temp, cache or lock file.
+- **One write gate.** Every command that changes files in your install asks first (unless you pass `--yes`), refuses while the game is running, and goes through one gate that takes a backup before it writes. `wowlab undo` reverses the change. Action bars and talents are kept on Blizzard's servers; wowlab knows them only from the lab-addon's record, and a backup cannot restore them. The game's own settings sync (`synchronizeConfig`, `synchronizeBindings`, `synchronizeMacros`) can also replace restored files at your next login.
+- **Nothing is uploaded unless you opt in.** You opt in per character and per kind of data, and wowlab shows you the whole of what would go before the first send (and any time you run `wowlab sync --show`); after that, the companion sends each new match without asking again. Other players' names are kept private to you on the site. Account folder names, your email, BattleTag, your home folder's path, absolute paths and raw combat logs are never sent, and the crew book only under its own switch. "What leaves your machine", below, says exactly what does.
+- **It never touches the game itself.** No game memory, no injection, no packet capture, no key presses, nothing under `Data/` or in the program files. Addon data is read as data, never run.
 
 <!-- network:begin -->
 **What leaves your machine. Only `wowlab sync` uploads, and only what you opted into: these seven are wowlab's only network traffic, and no other command makes a request.**
@@ -85,152 +115,25 @@ wowlab snap create   # back up your setup before patch day or an addon update
 - A link to another site, such as a dressing room or a character's profile, opens in your own browser, and only when you click it, carrying what that page needs: a character's name, realm, region and guild, and game ids such as race, body type, class, level and equipped item and bonus ids. wowlab itself makes no request to it.
 <!-- network:end -->
 
-**🗺️ Platforms:**
+## Platforms
 
 | | Status |
 |---|---|
 | macOS | **Supported.** CI runs the test suite on macOS, and [a first run on a real Mac install is recorded](docs/handoffs/M13-10-macos.md). |
-| Windows | **Paused.** The Windows test suite is paused for now: CI no longer runs the suite on Windows on its own, and there is no Windows app. Nobody has yet run the first-run flow on a real Windows install. |
+| Windows | **Paused.** The Windows test suite is paused for now: CI no longer runs the suite on Windows on its own. Nobody has yet run the first-run flow on a real Windows install. |
 | Linux | **Untested.** CI runs the test suite on Linux, but there is no native Linux client (Wine or Proton) and nobody has run wowlab against one. |
 
 wowlab is built and tested on Forever on macOS; retail and Windows SavedVariables are untested.
 
-**📖 The guide:** [the wiki](https://github.com/sandgraal/wowlab/wiki) has a page for every command, the safety rules in plain words and the first run step by step.
+**The guide:** [the wiki](https://github.com/sandgraal/wowlab/wiki) has a page for every command, the safety rules in plain words and the first run step by step. What is planned is on [its Roadmap page](https://github.com/sandgraal/wowlab/wiki/Roadmap); nothing there is promised until it is on `main`.
 
-<!-- The first screen ends here (M13-10; tests/scripts/test_readme.py). -->
+<!-- The first screen ends here (tests/scripts/test_readme.py). -->
 
 ---
 
-## 🤔 Why you might want it
+## Running it from a clone
 
-| You're thinking… | wowlab's answer |
-|---|---|
-| **"I have alts everywhere and lose track of them."** | 🆕 `wowlab char list --summary` lists every character you have played on this computer, as of its last logout: level, race and class, item level, professions, and when you last played it. |
-| **"Patch day broke my UI."** | Take a snapshot before patch day or an addon update. If something goes wrong, take another and `wowlab snap diff` shows what changed, `wowlab snap restore` puts the files back (files added since are left alone), and 🆕 `wowlab addons check` shows which addons are out of date. |
-| **"What is `config-cache.wtf`, and is it safe to change?"** | `wowlab explain config-cache.wtf` answers that for any file in your install: what it is, who writes it, when, and whether editing it is safe. 🆕 A bare file name is enough: it finds every file by that name. |
-| **"My addon settings are a mess."** | Read any addon's saved settings as plain text, with nothing executed and nothing changed. Merge one addon's settings between characters without touching the rest. |
-| **"I play on the Forever beta and nothing is documented."** | wowlab was built against a real Forever install: its folder layout, file formats and combat log are written up in plain words. |
-| **"My macros and keybinds grew over years."** | `wowlab macros check` finds broken spell names, overlong and duplicate macros, and macros on no action bar. `wowlab binds coach` reads your own combat log and shows the spells you cast most on awkward keys. |
-| **"I want to see my character without logging in."** | The lab-addon records your gear, talents and more at logout. `wowlab char show` and the 🆕 Character tab read it back offline, and 🆕 `wowlab char history` shows how it changed from one snapshot to the next. |
-
-## ✨ What it does
-
-Features marked 🆕 are new since v0.1.0.
-
-### 🔍 Understand your install
-
-| | Feature | Command |
-|---|---|---|
-| 🔍 | **Explain any file.** Every path in your install mapped: what it is, who writes it, when, and whether wowlab may edit it. | `wowlab explain PATH` · `wowlab tree --explain` |
-| 🩺 | **Health check and first run.** Finds your install, its flavors and versions, whether the game is running, and your server-sync settings. On a first run it says what wowlab will and won't do and offers a first snapshot. `--redact` prints output safe to paste into an issue. | `wowlab doctor` · `wowlab doctor --redact` |
-| 🧩 | **Patch-day check** 🆕. Every addon against your game version: out of date, missing an addon it needs, loaded on demand, and which characters have it turned on. | `wowlab addons check` |
-| 📦 | **Where each addon came from** 🆕. Which app installed each addon folder, as the WowUp and CurseForge apps recorded it: the site, the version, an update the app knew of, and whether the record still matches the folder. Their files are only read. | `wowlab addons list` |
-| 🧾 | **Share strings** 🆕. Paste an addon's export string (an ElvUI profile, a GSE sequence, a GRIP-EMS CVar profile, an EllesmereUI profile) to see what it is and every value it holds, compare it with another or a CVar profile with your game settings, and keep a dated copy in wowlab's own folder. Read as data, never run; the Share strings panel under Addons does the same. | `wowlab share show` · `share diff` · `share save` |
-| 🗃️ | **The game's own files** 🆕. Whether one of the game's files is on this computer, by its file data id, and a copy of a local one in wowlab's own folder. wowlab never downloads a game file. | `wowlab casc stat` · `casc cat` |
-| 📜 | **Read your saved data.** Addon SavedVariables, CVars, keybinds, macros and your addon list, as readable text or JSON. | `wowlab sv dump` · `cvar` · `binds` · `macros` · `addons` |
-| 📚 | **Game data.** Any game table for your exact build, from [wago.tools](https://wago.tools), cached forever and keyed by build. | `wowlab db2 fetch TABLE` |
-| ⚔️ | **Combat log.** A streaming combat-log reader and a live `tail` that follows the game as it writes, even across new log files. | `wowlab log tail --follow` |
-
-### 🛟 Change things without fear
-
-| | Feature | Command |
-|---|---|---|
-| 📸 | **Snapshots.** Save your whole setup (settings, keybinds, macros, addons and their saved data) and compare any two snapshots, down to the individual addon setting. | `wowlab snap create` · `snap diff A B` |
-| ↩️ | **Undo, for real.** Put a snapshot back, or undo the last change. You see the plan first, and it refuses while the game is running. Putting a whole snapshot back never deletes files added since it was taken; the plan lists them as left alone. | `wowlab snap restore` · `wowlab undo` |
-| 🏷️ | **After the launch rename** 🆕. When a beta launches, the game's folder gets a new name. Log in once on the launched game, then put a snapshot or a profile into the new folder, or into another install folder, on this computer or, after `snap export` and `snap import`, on another: you name the target, and the plan shows both folders and which account folder goes where. Character settings go to the same realm and character only. | `snap restore <id> --into-flavor <folder>` · `--into-root <path>` · `snap export <id> <file>` · `snap import <file>` · `profile apply <name> --into-flavor <folder>` |
-| 🎛️ | **Profiles.** Save named UI setups (`raid`, `clean`, `gamepad`) and switch between them with one command. You see the plan first, applying one also deletes files created since it was saved, and `wowlab undo` reverses it. On the Forever launch client (tested 2026-11-12), settings and a character's own key bindings and macros put back this way survived the next login; account-wide key bindings are not yet confirmed. Action bars and talents are kept by the server, but a bar button holding a macro runs whichever macro is now at that place in your list, so adding or removing macros can change what it does. | `wowlab profile save` · `profile apply` |
-| 🔀 | **Merge addon settings.** Copy one addon's settings between characters, or from a snapshot, without clobbering the rest. Conflicts are listed and never guessed, and it first checks that the client has been loading saved data correctly. | `wowlab sv merge` |
-
-### 🧙 Your characters and your keys
-
-| | Feature | Command |
-|---|---|---|
-| 🧩 | **The lab-addon.** wowlab's own small in-game addon records a character's gear, talents, customization, collections, currencies and professions when you log out or `/reload`, and wowlab reads them back offline. | `wowlab addon install lab` · `wowlab char show` |
-| 🏰 | **Characters** 🆕. Every character you have played on this computer, in every game version you have installed, as of its last logout, with level, race and class, item level, professions, and when you last played it. | `wowlab char list --summary` |
-| 🔤 | **Names, not numbers** 🆕. One download, made only when you ask, that shows races, classes, specs and professions by name. It fetches from [wago.tools](https://wago.tools) only the tables not already downloaded, for each game version you have installed, and never replaces one. Until then races and professions show as numbers, and the class by its English name. | `wowlab names fetch` |
-| 📈 | **A character over time** 🆕. One row per snapshot you took: level, item level and spec, and the gear and currencies that changed since the one before. | `wowlab char history` |
-| 🧙 | **The character page** 🆕. `wowlab char show` shows a character's gear with item-quality colours, its progress and what changed between saves, its professions and action bar, and a **See it dressed on Wowhead** link that opens an outside dressing room in your own browser. Gear and Twink rows show each item's icon 🆕, an address on Wowhead's icon site. Read-only: it never changes a file. | `wowlab char show` |
-| 🗄️ | **Characters kept in a backup** 🆕. A character no longer in your game folder (a closed beta, a deleted folder) that one of your backups still holds: its newest save there, and with `--character` its gear from that save and every save your backups hold. Read-only: it restores nothing. | `wowlab char kept` |
-| 🎒 | **Gear, keys and macros from the command line** 🆕. The same three views as text or JSON. | `wowlab char gear` · `char binds` · `char macros` |
-| 🧹 | **Macro checker.** Broken spell names, overlong and duplicate macros, macros on no action bar, a `/command` the game does not know 🆕, and a `#showtooltip` line moved to the top for you 🆕. | `wowlab macros check` · `macros fix` |
-| 🎹 | **Keybind coach.** From your own combat log: spells cast often on awkward keys, spells cast with no bind, and binds never used. Read-only, with an editable "awkward key" table. It needs combat logging turned on in the game and the lab-addon's record of your action bars. | `wowlab binds coach` |
-| 🎯 | **Twink gaps** 🆕. For a battleground level bracket, each slot's worn item beside the best items the character could wear there, scored with stat weights you can edit, and where each item comes from 🆕: the quests, drops and vendors the QuestieDB addon knows. The first run for a game version downloads its item tables from wago.tools. | `wowlab char twink` |
-| 🔗 | **Links out** 🆕. From the character page: its armory, Journey Companion and Raider.IO pages (Raider.IO 🆕 once you fetched its Blizzard profile, WoW Forever characters), its talents on WoW Forever Builds, its look on Purist, each item's Wowhead page, and the ForeverTwinking or Warcraft Logs pages you paste. A link opens only when you click it. | `wowlab char gear` · `char link set` |
-| 📋 | **Copy for WoWSims** 🆕. One character as the text WoWSims' Addon Import reads, or an **Open in WoWSims** link that opens its gear and talents in the sim without pasting. | `wowlab char sim-export` · `char sim-export --link` |
-| 🏋️ | **Practice** 🆕. One stretch of a combat log, such as a session at a training dummy: casts per spell, how busy your global cooldown kept you, cooldown use, buff uptime and your damage with your pets'. | `wowlab log practice` |
-| 🧊 | **A 3D model** 🆕. One character, its look and its gear, as a glTF file drawn from the game's own files on this computer. | `wowlab char model` |
-| 🗺️ | **Look up** 🆕. Where an item drops or which quest gives it, who sells it, and where an NPC or quest is, from the QuestieDB addon (read as data) and the game's tables. | `wowlab lookup TEXT` |
-| 🛡️ | **Public profiles from Blizzard** 🆕. A character's public profile, gear and guild from Blizzard's own API (WoW Forever characters only, for now), with an API client you create yourself; asked only when you run the command or press the button. | `wowlab blizzard login` · `blizzard fetch` |
-| 🎨 | **Customization looks.** Browse every race's customization options from the game's own tables, save and compare looks, import one from a character, and open it all as a local web page. Data only: it never touches the game. | `wowlab looks races` · `save` · `compare` · `page` |
-
-### ⚔️ The players you meet
-
-| | Feature | Command |
-|---|---|---|
-| 👥 | **The crew book** 🆕. The players you grouped with, kept by the lab-addon once you turn it on in game, with your rating and note. | `wowlab crew list` · `crew show` · `crew rate` · `crew note` · `crew forget` |
-| 💬 | **Your record on their tooltip, and chat** 🆕. Your record against a player on their tooltip in game, written while the game is closed; and, each behind its own switch in game, the whispers, group invites and Trade-channel prices the crew book keeps. | `wowlab crew send` · `crew prices` |
-| ⚔️ | **Matches and fights** 🆕. The battlegrounds and arenas you played, from the crew book, and the players who fought you, from your combat logs: in the open world, told apart by the game's own map table, and in battlegrounds and arenas, which the lab-addon now logs. | `wowlab crew matches` · `crew scan-log` |
-| 😠 | **Nemeses and rival teams** 🆕. Your record against each player: who killed you most, from open-world fights, battleground killing blows and the fights Spy recorded, and whose side beat yours most. | `wowlab crew list --nemeses` · `crew list --rivals` |
-| 🕵️ | **Seen by Spy** 🆕. What the Spy addon saved about the players it saw, read only, and taken into the crew book: last seen, kill on sight, and its fights. | `wowlab spy list` · `crew list --spy` |
-| 📺 | **Live, for a second screen** 🆕. The latest match from your combat log, and your last save against an earlier one, refreshed by itself while you play. | `wowlab live recap` |
-
-<details>
-<summary><b>See it in action</b> (output from a test copy of a Forever install; `…` marks what is left out)</summary>
-
-```text
-$ wowlab explain WTF/Account/<ACCOUNT>/SavedVariables/DBM-Party-Vanilla.lua
-WTF/Account/<ACCOUNT>/SavedVariables/DBM-Party-Vanilla.lua (in flavor folder _classic_beta_)
-  what:         An addon's saved data for the whole account
-  written by:   The game, on logout or `/reload`…
-  edit:         yes, through wowlab's write gate only, with the client closed…
-  file-map row: account-savedvariables
-…
-
-$ wowlab sv dump SavedVariables/DBM-StatusBarTimers.lua
-DBT_AllPersistentOptions["Default"]["DBM"]["HugeBorderColorG"] = 0
-DBT_AllPersistentOptions["Default"]["DBM"]["HugeBarsEnabled"] = true
-DBT_AllPersistentOptions["Default"]["DBM"]["TimerY"] = -260
-…
-
-$ wowlab doctor
-First run: wowlab has no snapshot of this install yet. What it will and will not do:
-…
-Install: /path/to/World of Warcraft (found by a default location)
-Flavor _classic_beta_: product wow_classic_beta, version 1.60.1.69913
-  Game data: not checked (--check-builds asks wago.tools)
-…
-Client: not running
-wowlab: version …, …
-Snapshot store: … (not created yet)
-…
-```
-
-</details>
-
-## 🛡️ The safety promises
-
-> [!IMPORTANT]
-> These are hard rules in the code, checked by tests on every change, not intentions.
-
-| | Promise | What it means |
-|---|---|---|
-| 👀 | **Reading never writes.** | Looking at your install changes nothing: no temp files, caches or lock files inside it. |
-| 🚪 | **One door for every change.** | Anything wowlab writes goes through a single *write gate*. The gate refuses while the game is running, takes a snapshot first, records what it did, and replaces files atomically. There is no "force" switch that skips any of that. |
-| 🚫 | **No Lua is ever run.** | Addon data is read as data by a strict parser. Functions or code in a saved file are refused, never executed. |
-| 🧱 | **Nothing is lost.** | The parsers keep every byte they don't understand. An unedited file comes back byte for byte. |
-| 🏠 | **Stays on your machine.** | No accounts, no server, no uploads. Everything wowlab sends over the network is listed once, under "What leaves your machine" at the top. |
-| ⛔ | **Clearly out of bounds, permanently.** | No memory reading, no injection, no packet tampering, no input automation, no touching game `Data/` or executables, no bypassing integrity checks. wowlab only changes what the game itself treats as your settings. |
-
-## 🧭 What's next
-
-wowlab grows one step at a time, and each step is picked after the last one ships. What is planned, and the longer list of ideas behind it, is on [the wiki's Roadmap page](https://github.com/sandgraal/wowlab/wiki/Roadmap). Nothing there is promised until it is on `main`.
-
-## 🚀 Running it from source
-
-> [!NOTE]
-> Players install a release with the `uv tool install` lines at the top of this page. Running from source is for trying `main` or working on wowlab. There is no hosted version, and nothing is uploaded either way.
-
-You need [uv](https://docs.astral.sh/uv/) (it brings Python 3.12) and git.
+Players install a release with the lines under Install. A clone is for trying `main` or for working on wowlab. You need [uv](https://docs.astral.sh/uv/) and git.
 
 <!-- not-run: a source checkout, from the network -->
 ```bash
@@ -240,12 +143,9 @@ uv run wowlab doctor        # finds your install and checks everything
 uv run wowlab --help        # every command
 ```
 
-Every `wowlab …` command on this page and on the wiki works the same from a checkout: put `uv run` in front of it. Set `WOWLAB_WOW_ROOT` if your install is not in a default location ([the install guide](docs/INSTALL.md)). To work on wowlab itself (the tests, the developer commands, machine setup), see [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Every `wowlab …` command on this page and on the wiki works the same from a clone: put `uv run` in front of it. Exit codes: `0` ok, `1` error, `2` usage, `3` refused by the write gate. To work on wowlab itself (the tests, the developer commands, machine setup), see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-> [!TIP]
-> Exit codes: `0` ok, `1` error (and `explain` of a path that matches nothing), `2` usage, `3` refused by the write gate. Only these ten commands change your install: `snap restore`, `undo`, `profile apply`, `sv merge`, `macros fix`, `addon install` / `addon remove` and `crew forget` / `crew rate` / `crew note`. Every one goes through the write gate and shows the plan and asks first unless you pass `--yes`; most of them also take `--dry-run`.
-
-## ⚙️ How it works
+## How it works
 
 ```mermaid
 flowchart LR
@@ -258,44 +158,48 @@ flowchart LR
       W{{write gate}}
     end
     I -- "read only" --> D
-    P --> CLI[wowlab CLI]
+    P --> CLI[wowlab CLI and companion]
     G --> CLI
     CLI -- "restore / undo / apply / merge" --> W
     W -- "1. game closed?<br/>2. snapshot first<br/>3. atomic write" --> I
     W --> S
+    CLI -- "opted-in summaries" --> Site[the site]
 ```
 
-Flavor folders, product codes and build numbers are **discovered from your install**, never hard-coded, so wowlab works the same on retail and on *World of Warcraft: Forever*. The details: [`docs/LAB_PLAN.md`](docs/LAB_PLAN.md) (the spec), [`docs/LAB_FILE_MAP.md`](docs/LAB_FILE_MAP.md) (every path) and [`docs/LAB_FORMATS.md`](docs/LAB_FORMATS.md) (every file format).
+Flavor folders, product codes and build numbers are **discovered from your install**, never hard-coded. Only the client the author's install reports as Forever has been tested; "Forever" here is that report, not an official product name. The site is a web app under `web/` (TypeScript, Next.js, Supabase); it never reads an install, and the parsers stay in Python. The details: [`docs/LAB_PLAN.md`](docs/LAB_PLAN.md) (the spec), [`docs/LAB_FILE_MAP.md`](docs/LAB_FILE_MAP.md) (every path) and [`docs/LAB_FORMATS.md`](docs/LAB_FORMATS.md) (every file format).
 
-## 🏗️ How it's built
+## How it's built
 
-wowlab is written by Claude Code agents coordinated by a *conductor* session, while the owner makes every decision and captures the real test files from the game. Each change is a small ticket with checkable acceptance criteria. Every branch gets an independent code review, plus security and WoW-accuracy reviews wherever they apply. The files that rewrite your data (the SavedVariables parser and the write gate) get their tests written first by a different agent than the one that writes the code. Test files are real captures from the game, scrubbed of names and identifiers before they are committed. Details: [`docs/AGENT_WORKFLOW.md`](docs/AGENT_WORKFLOW.md) and [`AGENTS.md`](AGENTS.md).
+wowlab is written by Claude Code agents coordinated by a *conductor* session, while the owner makes every decision and captures the real test files from the game. Each change is a small ticket with checkable acceptance criteria, and every branch gets an independent review. The files that rewrite your data (the SavedVariables parser and the write gate) get their tests written first by a different agent than the one that writes the code. Test files are real captures from the game, scrubbed of names and identifiers before they are committed. Details: [`docs/AGENT_WORKFLOW.md`](docs/AGENT_WORKFLOW.md) and [`AGENTS.md`](AGENTS.md).
 
 ```
-lab/core/   wowlab (imported as wowlab_core): the library and the wowlab CLI (later apps: lab/<app>/)
-scripts/    repository tooling, including the fixture capture and scrub tool
-tests/      tests for the agent harness hooks
-docs/       spec, formats, file map, ideas, decisions, backlog, glossary, workflow
-.claude/    agent definitions, skills, path rules, guard hooks
+lab/core/    wowlab (imported as wowlab_core): the library, the wowlab CLI and the companion
+lab/addon/   the lab-addon, the only Lua, run by the game
+web/         the site (TypeScript, Next.js)
+scripts/     repository tooling, including the fixture capture and scrub tool
+tests/       repository, script, addon and harness tests
+docs/        spec, formats, file map, ideas, decisions, backlog, glossary, workflow
+.claude/     agent definitions, skills, path rules, guard hooks
 ```
 
-## 📖 Documents
+## Documents
 
 | Document | What it holds |
 |---|---|
 | [The wiki](https://github.com/sandgraal/wowlab/wiki) | Guides for every command, the safety rules in plain words, a command reference, notes on the Forever beta, a glossary and the roadmap. |
-| [`docs/LAB_PLAN.md`](docs/LAB_PLAN.md) | The spec: purpose, architecture, every module, testing, how waves work, the Wave 2 to 5 plans. |
+| [`docs/INSTALL.md`](docs/INSTALL.md) | Installing, checking the download, pointing wowlab at your game, and your first run. |
+| [`docs/LAB_PLAN.md`](docs/LAB_PLAN.md) | The spec: purpose, architecture, every module, testing. |
 | [`docs/LAB_FILE_MAP.md`](docs/LAB_FILE_MAP.md) | Every path in an install: what it is, who writes it, whether it is safe to edit. |
 | [`docs/LAB_FORMATS.md`](docs/LAB_FORMATS.md) | The client file formats, with what real Forever captures showed. |
-| [`docs/LAB_IDEAS.md`](docs/LAB_IDEAS.md) | The menu for later waves. |
 | [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | WoW and client terms, several of them misleading. |
 | [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md) | The install, wago.tools, and a log of every surprise. |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Architecture decisions (ADRs). |
-| [`docs/BACKLOG.md`](docs/BACKLOG.md) | The current wave's tickets. |
-| [`docs/handoffs/`](docs/handoffs/) | Capture runbooks and wave reviews. |
-| [`AGENTS.md`](AGENTS.md) | The constitution: the hard rules above, in full. |
-| [`docs/AGENT_WORKFLOW.md`](docs/AGENT_WORKFLOW.md) · [`docs/SETUP.md`](docs/SETUP.md) | How work moves; machine setup. |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) · [`docs/BACKLOG.md`](docs/BACKLOG.md) | What is left, and the tickets. |
+| [`AGENTS.md`](AGENTS.md) | The constitution: the hard rules, in full. |
+| [`SECURITY.md`](SECURITY.md) | Security and privacy reports. |
 
 ## License and affiliation
 
-[Apache-2.0](LICENSE). The companion site sets its type in fonts kept unchanged under the SIL Open Font License 1.1, whose three texts sit beside the font files in [`web/public/fonts`](web/public/fonts): Inter (Copyright 2020 The Inter Project Authors), Sora (Copyright 2019 The Sora Project Authors) and IBM Plex Mono (Copyright 2017 IBM Corp.). World of Warcraft and Blizzard Entertainment are trademarks of Blizzard Entertainment, Inc. wowlab is an independent project, not affiliated with or endorsed by Blizzard. No game assets or Blizzard code are committed here. Security and privacy reports: [`SECURITY.md`](SECURITY.md). This repository previously held a different project, retired on 2026-09-21 (ADR-0025, git tag `bronze-final`).
+[Apache-2.0](LICENSE). Fonts that ship inside the package unchanged are licensed under the SIL Open Font License 1.1, whose three texts sit beside the font files: Inter (Copyright 2020 The Inter Project Authors; [`OFL-Inter.txt`](lab/core/src/wowlab_core/ui/templates/fonts/OFL-Inter.txt)), Sora (Copyright 2019 The Sora Project Authors; [`OFL-Sora.txt`](lab/core/src/wowlab_core/ui/templates/fonts/OFL-Sora.txt)) and IBM Plex Mono (Copyright 2017 IBM Corp.; [`OFL-IBMPlexMono.txt`](lab/core/src/wowlab_core/ui/templates/fonts/OFL-IBMPlexMono.txt)).
+
+wowlab is an independent project. It is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc.; all other names and marks belong to their owners. No game assets or Blizzard code are committed here.

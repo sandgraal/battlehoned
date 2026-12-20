@@ -118,11 +118,12 @@ RUNS: dict[str, tuple[str, ...]] = {
     "README.md": (
         "wowlab doctor        # finds your install; on a first run, says what wowlab will do "
         "and offers a first snapshot",
-        "wowlab char list     # every character you have played on this computer, in one place",
         "wowlab snap create   # back up your setup before patch day or an addon update",
-        "wowlab explain WTF/Account/<ACCOUNT>/SavedVariables/DBM-Party-Vanilla.lua",
-        "wowlab sv dump SavedVariables/DBM-StatusBarTimers.lua",
-        "wowlab doctor",
+        "wowlab char list --summary  # every character you have played, in one table",
+        "wowlab char history     # a character's level and item level over time",
+        "wowlab addons check      # which addons the game may flag as out of date or skip",
+        "wowlab binds coach       # what your combat log says about how you use your keys",
+        "wowlab recap             # your battlegrounds, from the combat log",
         "uv run wowlab doctor        # finds your install and checks everything",
         "uv run wowlab --help        # every command",
     ),
