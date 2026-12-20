@@ -42,8 +42,8 @@ The first run prints this too, before it does anything else (ADR-0031):
 
 ## Platforms
 
-wowlab is developed on macOS. **Windows is not supported for now**: since
-2026-11-24 the test suite no longer runs on Windows. Windows support may
+wowlab is developed on macOS. **Windows is not supported for now**: the
+test suite does not run on Windows. Windows support may
 come back later; until then the wheel may still install there, untested. Linux is **untested**: a
 platform is called supported only when CI runs the test suite on it and a
 person has run the first run below on a real install of it (ADR-0031).

@@ -237,10 +237,7 @@ def test_no_app_is_built_anywhere() -> None:
 def test_the_release_notes_and_install_guide_say_the_apps_are_gone() -> None:
     notes = TEMPLATE.read_text(encoding="utf-8")
     assert "Windows is not supported for now" in notes
-    assert (
-        "There is no Mac app and no Windows app any more: install wowlab from PyPI. "
-        "Earlier releases keep their app downloads, but none is built from now on."
-    ) in notes
+    assert ("There is no Mac app and no Windows app: install wowlab from PyPI.") in notes
     assert notes.count("no Mac app and no Windows app") == 1
     # PyPI first, pipx on Python 3.12 beside it, the GitHub wheel line after.
     assert "```\nuv tool install --python 3.12 wowlab\n```" in notes

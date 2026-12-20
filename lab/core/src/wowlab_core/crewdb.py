@@ -1484,7 +1484,9 @@ def _open_read(path: Path) -> sqlite3.Connection | None:
                 return None
             raise _not_synced(path, "is empty")
         if version < SCHEMA:
-            raise _not_synced(path, f"is of version {version}; this wowlab reads version {SCHEMA}")
+            raise _not_synced(
+                path, f"is of an older version ({version}; this wowlab reads version {SCHEMA})"
+            )
     except sqlite3.DatabaseError as exc:
         conn.close()
         if isinstance(exc, sqlite3.OperationalError) and _locked(exc):
@@ -1981,7 +1983,7 @@ def pending_faced(
     is counted as the usual case, so until that held sync is confirmed this
     can count more than the sync then stores (it takes the larger of the
     two). That is on purpose: telling a put-back book needs the guard's
-    journal, which a read for the Live view does not open. A player the
+    journal, which a read for the live recap does not open. A player the
     database does not hold yet: the book's counts.
     Reads only; empty when there is no database (the caller takes the
     book's own counts then)."""

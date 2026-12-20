@@ -1542,7 +1542,7 @@ def _saved_links(key: linkstore.CharacterKey) -> tuple[list[CharLinkRow], str | 
 # ─── today (M25-15) ──────────────────────────────────────────────────────────
 
 
-# Syndicator's file and the character's names in it, as the Live view's
+# Syndicator's file and the character's names in it, as the live
 # session recap reads them (M20-09); the Today strip's bags too.
 def _live_syndicator(lay: layout.Layout, account: str) -> layout.SavedVariablesFile | None:
     for f in lay.saved_variables("account"):
@@ -1719,7 +1719,7 @@ def _today_bags(
     except (WowlabError, luadata.LuaDataError, OSError) as exc:
         return None, f"Syndicator's file could not be read: {exc}"
     # Imported here: `live` brings the crew book's reader, which no command
-    # but the crew's and the Live view's loads at start (test_cli_crew).
+    # but the crew's and the live recap's loads at start (test_cli_crew).
     from wowlab_core import live
 
     space = live.syndicator_bags(data, _live_names(target), _bag_kinds(version))
