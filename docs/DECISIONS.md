@@ -1350,3 +1350,24 @@ The owner's words settle that no confirmation is asked. That no opt-in is asked 
 - Lost, and not replaced for now: the SteamGridDB art picker and the art the local app drew from the game's files (publishing game art is forbidden anyway, AGENTS.md); `doctor --json` loses its art report, a change to the output the site's types are generated from; working with no account and no companion (the site needs a sync); "run it now" with live output (the site gives a command to copy); spell lookup until M27-32 lands; the player's own Blizzard API client fetch and crew portraits; the commands that download names, spell timings and talent tables become command-line only; the twink panel and the 3D paperdoll are partial on the site.
 - The order is: this record, a refactor that moves what must stay, the deletion, then the wording sweep and the constitution and harness lines (`AGENTS.md`, `CLAUDE.md`, `.claude/rules`, `.claude/agents`, which a subagent cannot edit).
 - This record is Accepted, so the deletion (M29-03) may merge once its reviews are clean.
+
+## ADR-0056 — GSE-Architect is kept under `gse/`, not built or shipped, until each part is ported or dropped
+
+**Status:** Proposed (2026-12-20). Drafted on the owner's acceptance of the repository audit's proposal to fold `sandgraal/GSE-Architect` into wowlab; the owner archived GSE-Architect the same day.
+
+**Context:** GSE-Architect is a TypeScript pnpm workspace for GSE 3.x macros: a codec that also encodes, a compiler, a click simulator, a 45-rule validator, rotation templates for 40 specs, versioned spell data and a Next.js editor. wowlab already reads `!GSE3!` strings in Python (`sharestring`, M22-19) but cannot write, compile or validate them, and has no real `!GSE3!` fixture (an L8 gap). ADR-0051 allows TypeScript only under `web/` and forbids reimplementing a Python parser there. Archiving GSE-Architect alone would leave its code and history in a repository nobody opens.
+
+**Decision:**
+- GSE-Architect is imported with its full history by a subtree merge into `gse/`. Its agent harness and GitHub settings are removed from the tree; its `AGENTS.md` becomes `gse/docs/CONSTITUTION.md`.
+- `gse/` is **kept, not shipped**: no CI job, no Vercel build, no dependency of `lab/` or `web/`, no Dependabot entry. It is an exception to ADR-0051's "only under `web/`" for storage only; nothing in it runs as part of wowlab.
+- Each part leaves `gse/` only by a ticket that ports it under wowlab's rules or deletes it:
+  - the GSE-Architect fixtures, through `scripts/lab_capture.py`, into `lab/core/tests/fixtures/` for `sharestring`;
+  - the validator's rule catalogue and the levelling rules (`docs/MACRO_CONVENTIONS.md`), into the macro advice of M28-07;
+  - the encoder and compiler, only if a ticket needs to write `!GSE3!`; whether that is Python in `lab/core` or TypeScript in `web/` is decided then;
+  - the editor and wizard, as a `web/` page or not at all.
+- When `gse/` is empty, this record is superseded and the exception ends.
+
+**Consequences:**
+- The repository is public and Apache-2.0; GSE-Architect was private with no licence. Merging this publishes its code and history under wowlab's licence.
+- About 480 files and 5 MB join the tree. `pytest`'s `testpaths` and ruff's targets do not reach them; `gse/` has no Python left.
+- `AGENTS.md` "Conventions" would gain one line naming `gse/` as stored, not built (owner edit).

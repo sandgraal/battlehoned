@@ -1,37 +1,27 @@
 # GSE-Architect — the verification surface named in AGENTS.md.
 #
-# Every target below is what CI runs and what an agent runs locally. `make
-# lint` is also the commit gate (.claude/hooks/precommit_gate.py), so it has
-# to stay green and reasonably fast.
-#
-# Tools installed without a package manager (uv, gh, gitleaks) live in
-# ~/.local/bin on the maintainer's machine and are already on PATH in CI.
+# Imported into wowlab under gse/ (see gse/IMPORTED.md). Run from gse/:
+# `make -C gse setup test-core`. The agent-harness targets (hooks, hooks-test)
+# were removed with the harness; wowlab's own CI does not run these targets.
 
 SHELL := /bin/sh
 export PATH := $(HOME)/.local/bin:$(PATH)
 
-RUFF := uvx ruff@0.16.6
-MYPY := uvx --with mypy==1.19.1 --python 3.12 mypy
-UVRUN := uv run --isolated --no-project --with pytest
-
 .DEFAULT_GOAL := help
-.PHONY: help setup lint format typecheck test test-core hooks-test e2e ci
+.PHONY: help setup lint format typecheck test test-core e2e ci
 
 help: ## List the targets
 	@grep -hE '^[a-z][a-z-]*:.*?## ' $(MAKEFILE_LIST) \
 		| awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
 
-setup: ## Install dependencies, wire git hooks, create .env
+setup: ## Install dependencies, create .env
 	pnpm install --frozen-lockfile
-	git config core.hooksPath .githooks
 	@if [ ! -f .env ]; then cp .env.example .env; echo "created .env from .env.example"; fi
 
-lint: ## prettier --check, eslint, tsc --noEmit, hook lint (the commit gate)
+lint: ## prettier --check, eslint, tsc --noEmit
 	pnpm format:check
 	pnpm lint
 	pnpm typecheck
-	$(RUFF) check .claude/hooks tests/harness
-	$(MYPY) --python-version 3.10 --strict .claude/hooks
 
 format: ## Rewrite formatting in place
 	pnpm format
@@ -44,10 +34,6 @@ test: ## vitest across the workspace
 
 test-core: ## The gse-core suite: schema, fixtures, round-trip, compiler, validator
 	pnpm --filter @gse/core test
-
-hooks-test: ## The agent harness hooks under Python 3.9 and 3.12
-	$(UVRUN) --python 3.9 -- pytest -q tests/harness
-	$(UVRUN) --python 3.12 -- pytest -q tests/harness
 
 # Playwright starts `next start`, which needs a production build. The build is
 # turbo-cached, so this line is free when the app is already built and is the
@@ -68,4 +54,3 @@ ci: lint ## Everything the pull request has to pass, with no cache replay
 	TURBO_FORCE=true pnpm test
 	TURBO_FORCE=true pnpm build
 	$(MAKE) test-core
-	$(MAKE) hooks-test
