@@ -1,0 +1,19 @@
+# Python in this repository is the Claude Code hook harness and its tests
+# only. Hooks run on the system interpreter (3.9+) with the standard library.
+target-version = "py39"
+line-length = 100
+extend-exclude = [".claude/worktrees", "node_modules"]
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "PL", "RUF"]
+ignore = [
+  "PLR0911", "PLR0912", "PLR0913", "PLR0915", # the shell guard is a long decision tree on purpose
+  "PLR2004",                                   # magic numbers in tests and step math are fine
+  "UP006", "UP007", "UP035", "UP045",          # keep 3.9-compatible typing spellings at runtime
+]
+
+[lint.per-file-ignores]
+"tests/harness/*" = ["PLR", "E501"]
+
+[format]
+quote-style = "double"

@@ -1,0 +1,189 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 64,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 64 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 64 --ids 116,2139,30455,44614,45438,84714,205021 --out packages/rotations/tests/fixtures/64-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 8,
+  "classSkillLine": 904,
+  "traitTrees": [658],
+  "spells": [
+    {
+      "spellId": 116,
+      "name": "Frostbolt",
+      "level": 1,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 135846,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 2139,
+      "name": "Counterspell",
+      "level": 7,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 135856,
+      "spellLevels": [
+        {
+          "baseLevel": 7,
+          "spellLevel": 7,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 44614,
+      "name": "Flurry",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1390940,
+      "spellLevels": [
+        {
+          "baseLevel": 19,
+          "spellLevel": 19,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 62178,
+          "traitTreeId": 658,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [44614],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 84714,
+      "name": "Frozen Orb",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 629077,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 62177,
+          "traitTreeId": 658,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [84714],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 45438,
+      "name": "Ice Block",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135841,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 62122,
+          "traitTreeId": 658,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [45438],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 30455,
+      "name": "Ice Lance",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135844,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 62176,
+          "traitTreeId": 658,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [30455],
+          "overridesSpellId": 319836,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 205021,
+      "name": "Ray of Frost",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1698700,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 62153,
+          "traitTreeId": 658,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [205021],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 18033,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

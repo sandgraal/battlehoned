@@ -1,0 +1,23 @@
+{
+  "name": "@gse/ui-tokens",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dark theme tokens and WoW class colours with accessible-on-dark variants.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@gse/eslint-config": "workspace:*",
+    "@gse/typescript-config": "workspace:*",
+    "@gse/wow-data": "workspace:*",
+    "eslint": "^9.39.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.10"
+  }
+}

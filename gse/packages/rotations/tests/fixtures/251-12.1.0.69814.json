@@ -1,0 +1,281 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 251,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 251 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 251 --ids 47528,47568,48707,48792,49020,49143,49184,51271,196770,279302 --out packages/rotations/tests/fixtures/251-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 6,
+  "classSkillLine": 796,
+  "traitTrees": [750],
+  "spells": [
+    {
+      "spellId": 48707,
+      "name": "Anti-Magic Shell",
+      "level": 14,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136120,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 14,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 196770,
+      "name": "Remorseless Winter",
+      "level": 19,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 538770,
+      "spellLevels": [
+        {
+          "baseLevel": 19,
+          "spellLevel": 19,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 47568,
+      "name": "Empower Rune Weapon",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135372,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76096,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [47568],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 49143,
+      "name": "Frost Strike",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 237520,
+      "spellLevels": [
+        {
+          "baseLevel": 11,
+          "spellLevel": 11,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76115,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [49143],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 279302,
+      "name": "Frostwyrm's Fury",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 341980,
+      "spellLevels": [
+        {
+          "baseLevel": 44,
+          "spellLevel": 44,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76106,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [279302],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 19529,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 49184,
+      "name": "Howling Blast",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135833,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76114,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [49184],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 48792,
+      "name": "Icebound Fortitude",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 237525,
+      "spellLevels": [
+        {
+          "baseLevel": 38,
+          "spellLevel": 38,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76081,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [48792],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": [
+            {
+              "traitCondId": 19530,
+              "grantedRanks": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spellId": 47528,
+      "name": "Mind Freeze",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 237527,
+      "spellLevels": [
+        {
+          "baseLevel": 7,
+          "spellLevel": 7,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76084,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [47528],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 49020,
+      "name": "Obliterate",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135771,
+      "spellLevels": [
+        {
+          "baseLevel": 14,
+          "spellLevel": 14,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76116,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [49020],
+          "overridesSpellId": 316239,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 51271,
+      "name": "Pillar of Frost",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 458718,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 101929,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [51271],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 19529,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

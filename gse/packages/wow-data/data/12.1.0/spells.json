@@ -1,0 +1,3083 @@
+{
+  "17": {
+    "name": "Power Word: Shield"
+  },
+  "53": {
+    "name": "Backstab"
+  },
+  "66": {
+    "name": "Invisibility"
+  },
+  "71": {
+    "name": "Vanguard"
+  },
+  "100": {
+    "name": "Charge"
+  },
+  "116": {
+    "name": "Frostbolt"
+  },
+  "118": {
+    "name": "Polymorph"
+  },
+  "120": {
+    "name": "Cone of Cold"
+  },
+  "122": {
+    "name": "Frost Nova"
+  },
+  "126": {
+    "name": "Eye of Kilrogg"
+  },
+  "130": {
+    "name": "Slow Fall"
+  },
+  "133": {
+    "name": "Fireball"
+  },
+  "136": {
+    "name": "Mend Pet"
+  },
+  "172": {
+    "name": "Corruption"
+  },
+  "339": {
+    "name": "Entangling Roots"
+  },
+  "348": {
+    "name": "Immolate"
+  },
+  "355": {
+    "name": "Taunt"
+  },
+  "408": {
+    "name": "Kidney Shot"
+  },
+  "453": {
+    "name": "Mind Soothe"
+  },
+  "465": {
+    "name": "Devotion Aura"
+  },
+  "498": {
+    "name": "Divine Protection"
+  },
+  "527": {
+    "name": "Purify"
+  },
+  "546": {
+    "name": "Water Walking"
+  },
+  "556": {
+    "name": "Astral Recall"
+  },
+  "585": {
+    "name": "Smite"
+  },
+  "589": {
+    "name": "Shadow Word: Pain"
+  },
+  "633": {
+    "name": "Lay on Hands"
+  },
+  "642": {
+    "name": "Divine Shield"
+  },
+  "674": {
+    "name": "Dual Wield"
+  },
+  "686": {
+    "name": "Shadow Bolt"
+  },
+  "688": {
+    "name": "Summon Imp"
+  },
+  "691": {
+    "name": "Summon Felhunter"
+  },
+  "697": {
+    "name": "Summon Voidwalker"
+  },
+  "698": {
+    "name": "Ritual of Summoning"
+  },
+  "702": {
+    "name": "Curse of Weakness"
+  },
+  "703": {
+    "name": "Garrote"
+  },
+  "768": {
+    "name": "Cat Form"
+  },
+  "781": {
+    "name": "Disengage"
+  },
+  "783": {
+    "name": "Travel Form"
+  },
+  "853": {
+    "name": "Hammer of Justice"
+  },
+  "883": {
+    "name": "Call Pet 1"
+  },
+  "921": {
+    "name": "Pick Pocket"
+  },
+  "982": {
+    "name": "Revive Pet"
+  },
+  "1022": {
+    "name": "Blessing of Protection"
+  },
+  "1044": {
+    "name": "Blessing of Freedom"
+  },
+  "1098": {
+    "name": "Subjugate Demon"
+  },
+  "1126": {
+    "name": "Mark of the Wild"
+  },
+  "1161": {
+    "name": "Challenging Shout"
+  },
+  "1178": {
+    "name": "Bear Form Passive"
+  },
+  "1329": {
+    "name": "Mutilate"
+  },
+  "1449": {
+    "name": "Arcane Explosion"
+  },
+  "1459": {
+    "name": "Arcane Intellect"
+  },
+  "1462": {
+    "name": "Beast Lore"
+  },
+  "1464": {
+    "name": "Slam"
+  },
+  "1494": {
+    "name": "Track Beasts"
+  },
+  "1515": {
+    "name": "Tame Beast"
+  },
+  "1543": {
+    "name": "Flare"
+  },
+  "1680": {
+    "name": "Whirlwind"
+  },
+  "1706": {
+    "name": "Levitate"
+  },
+  "1715": {
+    "name": "Hamstring"
+  },
+  "1725": {
+    "name": "Distract"
+  },
+  "1752": {
+    "name": "Sinister Strike"
+  },
+  "1766": {
+    "name": "Kick"
+  },
+  "1784": {
+    "name": "Stealth"
+  },
+  "1804": {
+    "name": "Pick Lock"
+  },
+  "1833": {
+    "name": "Cheap Shot"
+  },
+  "1850": {
+    "name": "Dash"
+  },
+  "1856": {
+    "name": "Vanish"
+  },
+  "1860": {
+    "name": "Safe Fall"
+  },
+  "1943": {
+    "name": "Rupture"
+  },
+  "1953": {
+    "name": "Blink"
+  },
+  "1966": {
+    "name": "Feint"
+  },
+  "2006": {
+    "name": "Resurrection"
+  },
+  "2008": {
+    "name": "Ancestral Spirit"
+  },
+  "2061": {
+    "name": "Flash Heal"
+  },
+  "2094": {
+    "name": "Blind"
+  },
+  "2096": {
+    "name": "Mind Vision"
+  },
+  "2098": {
+    "name": "Dispatch"
+  },
+  "2139": {
+    "name": "Counterspell"
+  },
+  "2484": {
+    "name": "Earthbind Totem"
+  },
+  "2565": {
+    "name": "Shield Block"
+  },
+  "2641": {
+    "name": "Dismiss Pet"
+  },
+  "2645": {
+    "name": "Ghost Wolf"
+  },
+  "2818": {
+    "name": "Deadly Poison"
+  },
+  "2825": {
+    "name": "Bloodlust"
+  },
+  "2836": {
+    "name": "Detect Traps"
+  },
+  "2983": {
+    "name": "Sprint"
+  },
+  "3025": {
+    "name": "Cat Form"
+  },
+  "3127": {
+    "name": "Parry"
+  },
+  "3408": {
+    "name": "Crippling Poison"
+  },
+  "3561": {
+    "name": "Teleport: Stormwind"
+  },
+  "3562": {
+    "name": "Teleport: Ironforge"
+  },
+  "3563": {
+    "name": "Teleport: Undercity"
+  },
+  "3565": {
+    "name": "Teleport: Darnassus"
+  },
+  "3566": {
+    "name": "Teleport: Thunder Bluff"
+  },
+  "3567": {
+    "name": "Teleport: Orgrimmar"
+  },
+  "3714": {
+    "name": "Path of Frost"
+  },
+  "4987": {
+    "name": "Cleanse"
+  },
+  "5176": {
+    "name": "Wrath"
+  },
+  "5215": {
+    "name": "Prowl"
+  },
+  "5221": {
+    "name": "Shred"
+  },
+  "5225": {
+    "name": "Track Humanoids"
+  },
+  "5277": {
+    "name": "Evasion"
+  },
+  "5301": {
+    "name": "Revenge Trigger"
+  },
+  "5308": {
+    "name": "Execute"
+  },
+  "5374": {
+    "name": "Mutilate"
+  },
+  "5384": {
+    "name": "Feign Death"
+  },
+  "5420": {
+    "name": "Incarnation: Tree of Life"
+  },
+  "5421": {
+    "name": "Aquatic Form Passive"
+  },
+  "5487": {
+    "name": "Bear Form"
+  },
+  "5502": {
+    "name": "Sense Undead"
+  },
+  "5697": {
+    "name": "Unending Breath"
+  },
+  "5761": {
+    "name": "Numbing Poison"
+  },
+  "5782": {
+    "name": "Fear"
+  },
+  "5784": {
+    "name": "Felsteed"
+  },
+  "5938": {
+    "name": "Shiv"
+  },
+  "6196": {
+    "name": "Far Sight"
+  },
+  "6197": {
+    "name": "Eagle Eye"
+  },
+  "6201": {
+    "name": "Create Healthstone"
+  },
+  "6552": {
+    "name": "Pummel"
+  },
+  "6673": {
+    "name": "Battle Shout"
+  },
+  "6770": {
+    "name": "Sap"
+  },
+  "6795": {
+    "name": "Growl"
+  },
+  "6940": {
+    "name": "Blessing of Sacrifice"
+  },
+  "6991": {
+    "name": "Feed Pet"
+  },
+  "7328": {
+    "name": "Redemption"
+  },
+  "8004": {
+    "name": "Healing Surge"
+  },
+  "8647": {
+    "name": "Mystic Touch"
+  },
+  "8676": {
+    "name": "Ambush"
+  },
+  "8679": {
+    "name": "Wound Poison"
+  },
+  "8921": {
+    "name": "Moonfire"
+  },
+  "8936": {
+    "name": "Regrowth"
+  },
+  "10059": {
+    "name": "Portal: Stormwind"
+  },
+  "10326": {
+    "name": "Turn Evil"
+  },
+  "10444": {
+    "name": "Flametongue Attack"
+  },
+  "11416": {
+    "name": "Portal: Ironforge"
+  },
+  "11417": {
+    "name": "Portal: Orgrimmar"
+  },
+  "11418": {
+    "name": "Portal: Undercity"
+  },
+  "11419": {
+    "name": "Portal: Darnassus"
+  },
+  "11420": {
+    "name": "Portal: Thunder Bluff"
+  },
+  "12846": {
+    "name": "Mastery: Ignite"
+  },
+  "13819": {
+    "name": "Summon Warhorse"
+  },
+  "13877": {
+    "name": "Blade Flurry"
+  },
+  "15286": {
+    "name": "Vampiric Embrace"
+  },
+  "15407": {
+    "name": "Mind Flay"
+  },
+  "15487": {
+    "name": "Silence"
+  },
+  "16870": {
+    "name": "Clearcasting"
+  },
+  "16949": {
+    "name": "Feral Instinct"
+  },
+  "16974": {
+    "name": "Predatory Swiftness"
+  },
+  "17057": {
+    "name": "Bear Form"
+  },
+  "17364": {
+    "name": "Stormstrike"
+  },
+  "18499": {
+    "name": "Berserker Rage"
+  },
+  "18960": {
+    "name": "Teleport: Moonglade"
+  },
+  "19750": {
+    "name": "Flash of Light"
+  },
+  "19878": {
+    "name": "Track Demons"
+  },
+  "19879": {
+    "name": "Track Dragonkin"
+  },
+  "19880": {
+    "name": "Track Elementals"
+  },
+  "19882": {
+    "name": "Track Giants"
+  },
+  "19883": {
+    "name": "Track Humanoids"
+  },
+  "19884": {
+    "name": "Track Undead"
+  },
+  "19885": {
+    "name": "Track Hidden"
+  },
+  "20243": {
+    "name": "Devastate"
+  },
+  "20271": {
+    "name": "Judgment"
+  },
+  "20484": {
+    "name": "Rebirth"
+  },
+  "20608": {
+    "name": "Reincarnation"
+  },
+  "20707": {
+    "name": "Soulstone"
+  },
+  "20711": {
+    "name": "Spirit of Redemption"
+  },
+  "20719": {
+    "name": "Feline Grace"
+  },
+  "21178": {
+    "name": "Bear Form Passive 2"
+  },
+  "21562": {
+    "name": "Power Word: Fortitude"
+  },
+  "22482": {
+    "name": "Blade Flurry"
+  },
+  "22568": {
+    "name": "Ferocious Bite"
+  },
+  "22812": {
+    "name": "Barkskin"
+  },
+  "23161": {
+    "name": "Dreadsteed"
+  },
+  "23214": {
+    "name": "Summon Charger"
+  },
+  "23922": {
+    "name": "Shield Slam"
+  },
+  "24275": {
+    "name": "Hammer of Wrath"
+  },
+  "25504": {
+    "name": "Windfury Attack"
+  },
+  "25780": {
+    "name": "Righteous Fury"
+  },
+  "25912": {
+    "name": "Holy Shock"
+  },
+  "25914": {
+    "name": "Holy Shock"
+  },
+  "26573": {
+    "name": "Consecration"
+  },
+  "27576": {
+    "name": "Mutilate"
+  },
+  "28271": {
+    "name": "Polymorph"
+  },
+  "28272": {
+    "name": "Polymorph"
+  },
+  "29722": {
+    "name": "Incinerate"
+  },
+  "29893": {
+    "name": "Create Soulwell"
+  },
+  "30451": {
+    "name": "Arcane Blast"
+  },
+  "31209": {
+    "name": "Fleet Footed"
+  },
+  "31224": {
+    "name": "Cloak of Shadows"
+  },
+  "31884": {
+    "name": "Avenging Wrath"
+  },
+  "32175": {
+    "name": "Stormstrike"
+  },
+  "32176": {
+    "name": "Stormstrike Off-Hand"
+  },
+  "32182": {
+    "name": "Heroism"
+  },
+  "32223": {
+    "name": "Crusader Aura"
+  },
+  "32266": {
+    "name": "Portal: Exodar"
+  },
+  "32267": {
+    "name": "Portal: Silvermoon (Burning Crusade)"
+  },
+  "32271": {
+    "name": "Teleport: Exodar"
+  },
+  "32272": {
+    "name": "Teleport: Silvermoon (Burning Crusade)"
+  },
+  "32645": {
+    "name": "Envenom"
+  },
+  "33076": {
+    "name": "Prayer of Mending"
+  },
+  "33690": {
+    "name": "Teleport: Shattrath"
+  },
+  "33691": {
+    "name": "Portal: Shattrath"
+  },
+  "33750": {
+    "name": "Windfury Attack"
+  },
+  "33917": {
+    "name": "Mangle"
+  },
+  "34428": {
+    "name": "Victory Rush"
+  },
+  "34767": {
+    "name": "Summon Thalassian Charger"
+  },
+  "34769": {
+    "name": "Summon Thalassian Warhorse"
+  },
+  "34914": {
+    "name": "Vampiric Touch"
+  },
+  "35395": {
+    "name": "Crusader Strike"
+  },
+  "35715": {
+    "name": "Teleport: Shattrath"
+  },
+  "35717": {
+    "name": "Portal: Shattrath"
+  },
+  "37846": {
+    "name": "Force of Nature"
+  },
+  "43265": {
+    "name": "Death and Decay"
+  },
+  "44425": {
+    "name": "Arcane Barrage"
+  },
+  "44448": {
+    "name": "Pyroblast Clearcasting Driver"
+  },
+  "44949": {
+    "name": "Whirlwind Off-Hand"
+  },
+  "45243": {
+    "name": "Focused Will"
+  },
+  "45524": {
+    "name": "Chains of Ice"
+  },
+  "46584": {
+    "name": "Raise Dead"
+  },
+  "46917": {
+    "name": "Titan's Grip"
+  },
+  "47540": {
+    "name": "Penance"
+  },
+  "47541": {
+    "name": "Death Coil"
+  },
+  "47585": {
+    "name": "Dispersion"
+  },
+  "48265": {
+    "name": "Death's Advance"
+  },
+  "48707": {
+    "name": "Anti-Magic Shell"
+  },
+  "49039": {
+    "name": "Lichborne"
+  },
+  "49358": {
+    "name": "Teleport: Stonard"
+  },
+  "49359": {
+    "name": "Teleport: Theramore"
+  },
+  "49360": {
+    "name": "Portal: Theramore"
+  },
+  "49361": {
+    "name": "Portal: Stonard"
+  },
+  "49576": {
+    "name": "Death Grip"
+  },
+  "50622": {
+    "name": "Bladestorm"
+  },
+  "50769": {
+    "name": "Revive"
+  },
+  "50977": {
+    "name": "Death Gate"
+  },
+  "51462": {
+    "name": "Runic Corruption"
+  },
+  "51490": {
+    "name": "Thunderstorm"
+  },
+  "51667": {
+    "name": "Cut to the Chase"
+  },
+  "51723": {
+    "name": "Fan of Knives"
+  },
+  "51986": {
+    "name": "On a Pale Horse"
+  },
+  "52127": {
+    "name": "Water Shield"
+  },
+  "52174": {
+    "name": "Heroic Leap"
+  },
+  "52212": {
+    "name": "Death and Decay"
+  },
+  "53140": {
+    "name": "Teleport: Dalaran - Northrend"
+  },
+  "53142": {
+    "name": "Portal: Dalaran - Northrend"
+  },
+  "53270": {
+    "name": "Exotic Beasts"
+  },
+  "53563": {
+    "name": "Beacon of Light"
+  },
+  "53600": {
+    "name": "Shield of the Righteous"
+  },
+  "53651": {
+    "name": "Light's Beacon"
+  },
+  "53652": {
+    "name": "Beacon of Light"
+  },
+  "55078": {
+    "name": "Blood Plague"
+  },
+  "55095": {
+    "name": "Frost Fever"
+  },
+  "56222": {
+    "name": "Dark Command"
+  },
+  "56384": {
+    "name": "Arcane Momentum"
+  },
+  "56641": {
+    "name": "Steady Shot"
+  },
+  "56814": {
+    "name": "Detection"
+  },
+  "57755": {
+    "name": "Heroic Throw"
+  },
+  "57934": {
+    "name": "Tricks of the Trade"
+  },
+  "59057": {
+    "name": "Rime"
+  },
+  "61025": {
+    "name": "Polymorph"
+  },
+  "61305": {
+    "name": "Polymorph"
+  },
+  "61391": {
+    "name": "Typhoon"
+  },
+  "61648": {
+    "name": "Aspect of the Chameleon"
+  },
+  "61721": {
+    "name": "Polymorph"
+  },
+  "61780": {
+    "name": "Polymorph"
+  },
+  "61999": {
+    "name": "Raise Ally"
+  },
+  "62124": {
+    "name": "Hand of Reckoning"
+  },
+  "63733": {
+    "name": "Serendipity"
+  },
+  "66235": {
+    "name": "Ardent Defender"
+  },
+  "69820": {
+    "name": "Summon Sunwalker Kodo"
+  },
+  "69826": {
+    "name": "Summon Great Sunwalker Kodo"
+  },
+  "73629": {
+    "name": "Summon Exarch's Elekk"
+  },
+  "73630": {
+    "name": "Summon Great Exarch's Elekk"
+  },
+  "73899": {
+    "name": "Primal Strike"
+  },
+  "76657": {
+    "name": "Mastery: Master of Beasts"
+  },
+  "76671": {
+    "name": "Mastery: Divine Bulwark"
+  },
+  "76803": {
+    "name": "Mastery: Potent Assassin"
+  },
+  "76806": {
+    "name": "Mastery: Main Gauche"
+  },
+  "76808": {
+    "name": "Mastery: Executioner"
+  },
+  "76856": {
+    "name": "Mastery: Unshackled Fury"
+  },
+  "76857": {
+    "name": "Mastery: Critical Block"
+  },
+  "77130": {
+    "name": "Purify Spirit"
+  },
+  "77215": {
+    "name": "Mastery: Potent Afflictions"
+  },
+  "77219": {
+    "name": "Mastery: Master Demonologist"
+  },
+  "77220": {
+    "name": "Mastery: Chaotic Energies"
+  },
+  "77223": {
+    "name": "Mastery: Enhanced Elements"
+  },
+  "77226": {
+    "name": "Mastery: Deep Healing"
+  },
+  "77472": {
+    "name": "Healing Wave"
+  },
+  "77478": {
+    "name": "Earthquake"
+  },
+  "77485": {
+    "name": "Mastery: Echo of Light"
+  },
+  "77489": {
+    "name": "Echo of Light"
+  },
+  "77493": {
+    "name": "Mastery: Razor Claws"
+  },
+  "77495": {
+    "name": "Mastery: Harmony"
+  },
+  "77513": {
+    "name": "Mastery: Blood Shield"
+  },
+  "77514": {
+    "name": "Mastery: Frozen Heart"
+  },
+  "77515": {
+    "name": "Mastery: Dreadblade"
+  },
+  "77756": {
+    "name": "Lava Surge"
+  },
+  "77758": {
+    "name": "Thrash"
+  },
+  "79096": {
+    "name": "Restless Blades"
+  },
+  "79684": {
+    "name": "Clearcasting"
+  },
+  "80353": {
+    "name": "Time Warp"
+  },
+  "81097": {
+    "name": "Incarnation: Tree of Life"
+  },
+  "81098": {
+    "name": "Incarnation: Tree of Life"
+  },
+  "81099": {
+    "name": "Titan's Grip: Single-Minded Fury"
+  },
+  "81136": {
+    "name": "Crimson Scourge"
+  },
+  "81229": {
+    "name": "Runic Empowerment"
+  },
+  "81269": {
+    "name": "Efflorescence"
+  },
+  "81297": {
+    "name": "Consecration"
+  },
+  "81333": {
+    "name": "Might of the Frozen Wastes"
+  },
+  "82242": {
+    "name": "Parry"
+  },
+  "82245": {
+    "name": "Parry"
+  },
+  "82246": {
+    "name": "Parry"
+  },
+  "82326": {
+    "name": "Holy Light"
+  },
+  "83242": {
+    "name": "Call Pet 2"
+  },
+  "83243": {
+    "name": "Call Pet 3"
+  },
+  "83244": {
+    "name": "Call Pet 4"
+  },
+  "83245": {
+    "name": "Call Pet 5"
+  },
+  "85256": {
+    "name": "Templar's Verdict"
+  },
+  "85384": {
+    "name": "Raging Blow"
+  },
+  "85673": {
+    "name": "Word of Glory"
+  },
+  "85948": {
+    "name": "Festering Strike"
+  },
+  "86091": {
+    "name": "Nethermancy"
+  },
+  "86092": {
+    "name": "Leather Specialization"
+  },
+  "86093": {
+    "name": "Leather Specialization"
+  },
+  "86096": {
+    "name": "Leather Specialization"
+  },
+  "86097": {
+    "name": "Leather Specialization"
+  },
+  "86099": {
+    "name": "Mail Specialization"
+  },
+  "86100": {
+    "name": "Mail Specialization"
+  },
+  "86101": {
+    "name": "Plate Specialization"
+  },
+  "86102": {
+    "name": "Plate Specialization"
+  },
+  "86103": {
+    "name": "Plate Specialization"
+  },
+  "86104": {
+    "name": "Leather Specialization"
+  },
+  "86108": {
+    "name": "Mail Specialization"
+  },
+  "86110": {
+    "name": "Plate Specialization"
+  },
+  "86113": {
+    "name": "Plate Specialization"
+  },
+  "86392": {
+    "name": "Main Gauche"
+  },
+  "86535": {
+    "name": "Plate Specialization"
+  },
+  "86536": {
+    "name": "Plate Specialization"
+  },
+  "86537": {
+    "name": "Plate Specialization"
+  },
+  "86538": {
+    "name": "Mail Specialization"
+  },
+  "86539": {
+    "name": "Plate Specialization"
+  },
+  "86629": {
+    "name": "Dual Wield"
+  },
+  "86678": {
+    "name": "Light of the Ancient Kings"
+  },
+  "86704": {
+    "name": "Ancient Fury"
+  },
+  "88163": {
+    "name": "Attack"
+  },
+  "88342": {
+    "name": "Teleport: Tol Barad"
+  },
+  "88344": {
+    "name": "Teleport: Tol Barad"
+  },
+  "88345": {
+    "name": "Portal: Tol Barad"
+  },
+  "88346": {
+    "name": "Portal: Tol Barad"
+  },
+  "88423": {
+    "name": "Nature's Cure"
+  },
+  "89744": {
+    "name": "Wizardry"
+  },
+  "89745": {
+    "name": "Mysticism"
+  },
+  "93321": {
+    "name": "Control Pet"
+  },
+  "93322": {
+    "name": "Control Pet"
+  },
+  "93375": {
+    "name": "Control Demon"
+  },
+  "94289": {
+    "name": "Protector of the Innocent"
+  },
+  "95738": {
+    "name": "Bladestorm Off-Hand"
+  },
+  "96103": {
+    "name": "Raging Blow"
+  },
+  "100780": {
+    "name": "Tiger Palm"
+  },
+  "100784": {
+    "name": "Blackout Kick"
+  },
+  "101508": {
+    "name": "The Codex of Xerrath"
+  },
+  "101545": {
+    "name": "Flying Serpent Kick"
+  },
+  "101546": {
+    "name": "Spinning Crane Kick"
+  },
+  "102352": {
+    "name": "Cenarion Ward"
+  },
+  "102547": {
+    "name": "Prowl"
+  },
+  "102794": {
+    "name": "Ursol's Vortex"
+  },
+  "104773": {
+    "name": "Unending Resolve"
+  },
+  "105805": {
+    "name": "Sanctuary"
+  },
+  "106830": {
+    "name": "Thrash"
+  },
+  "107270": {
+    "name": "Spinning Crane Kick"
+  },
+  "107500": {
+    "name": "<DND> Monk Energy Driver"
+  },
+  "108366": {
+    "name": "Soul Leech"
+  },
+  "109132": {
+    "name": "Roll"
+  },
+  "109304": {
+    "name": "Exhilaration"
+  },
+  "113344": {
+    "name": "Bloodbath"
+  },
+  "113780": {
+    "name": "Deadly Poison"
+  },
+  "114014": {
+    "name": "Shuriken Toss"
+  },
+  "114018": {
+    "name": "Shroud of Concealment"
+  },
+  "114089": {
+    "name": "Windlash"
+  },
+  "114093": {
+    "name": "Windlash Off-Hand"
+  },
+  "114282": {
+    "name": "Treant Form"
+  },
+  "114852": {
+    "name": "Holy Prism"
+  },
+  "114871": {
+    "name": "Holy Prism"
+  },
+  "114911": {
+    "name": "Ancestral Guidance"
+  },
+  "114919": {
+    "name": "Light's Hammer"
+  },
+  "115069": {
+    "name": "Stagger"
+  },
+  "115151": {
+    "name": "Renewing Mist"
+  },
+  "115178": {
+    "name": "Resuscitate"
+  },
+  "115356": {
+    "name": "Windstrike"
+  },
+  "115357": {
+    "name": "Windstrike"
+  },
+  "115360": {
+    "name": "Windstrike Off-Hand"
+  },
+  "115450": {
+    "name": "Detox"
+  },
+  "115546": {
+    "name": "Provoke"
+  },
+  "115636": {
+    "name": "Mastery: Combo Strikes"
+  },
+  "115675": {
+    "name": "Boundless Conviction"
+  },
+  "116092": {
+    "name": "Afterlife"
+  },
+  "116645": {
+    "name": "Teachings of the Monastery"
+  },
+  "116670": {
+    "name": "Vivify"
+  },
+  "116812": {
+    "name": "Parry"
+  },
+  "117313": {
+    "name": "Bloodthirst Heal"
+  },
+  "117418": {
+    "name": "Fists of Fury"
+  },
+  "117526": {
+    "name": "Binding Shot"
+  },
+  "117906": {
+    "name": "Mastery: Elusive Brawler"
+  },
+  "117907": {
+    "name": "Mastery: Gust of Mists"
+  },
+  "117952": {
+    "name": "Crackling Jade Lightning"
+  },
+  "117959": {
+    "name": "Crackling Jade Lightning"
+  },
+  "118779": {
+    "name": "Victory Rush"
+  },
+  "119381": {
+    "name": "Leg Sweep"
+  },
+  "119611": {
+    "name": "Renewing Mist"
+  },
+  "119650": {
+    "name": "Energy Usage"
+  },
+  "119898": {
+    "name": "Command Demon"
+  },
+  "120145": {
+    "name": "Ancient Teleport: Dalaran"
+  },
+  "120146": {
+    "name": "Ancient Portal: Dalaran"
+  },
+  "120224": {
+    "name": "Leather Specialization"
+  },
+  "120225": {
+    "name": "Leather Specialization"
+  },
+  "120227": {
+    "name": "Leather Specialization"
+  },
+  "121039": {
+    "name": "Mana Attunement"
+  },
+  "121128": {
+    "name": "Touch of Death Notification Driver"
+  },
+  "121183": {
+    "name": "Contemplation"
+  },
+  "122470": {
+    "name": "Touch of Karma"
+  },
+  "123586": {
+    "name": "Flying Serpent Kick"
+  },
+  "123829": {
+    "name": "Block"
+  },
+  "123830": {
+    "name": "Block"
+  },
+  "123831": {
+    "name": "Block"
+  },
+  "124146": {
+    "name": "Dual Wield"
+  },
+  "124280": {
+    "name": "Touch of Karma"
+  },
+  "125050": {
+    "name": "Fetch"
+  },
+  "125355": {
+    "name": "Healing Sphere"
+  },
+  "125883": {
+    "name": "Zen Flight"
+  },
+  "125972": {
+    "name": "Feline Grace"
+  },
+  "126819": {
+    "name": "Polymorph"
+  },
+  "126892": {
+    "name": "Zen Pilgrimage"
+  },
+  "126893": {
+    "name": "Zen Pilgrimage/Death Gate/Moonglade Storage Aura I"
+  },
+  "126895": {
+    "name": "Zen Pilgrimage: Return"
+  },
+  "127344": {
+    "name": "Corpse Exploder"
+  },
+  "127757": {
+    "name": "Charm Woodland Creature"
+  },
+  "127933": {
+    "name": "Fireworks"
+  },
+  "128595": {
+    "name": "Combat Conditioning"
+  },
+  "130610": {
+    "name": "Monk"
+  },
+  "130654": {
+    "name": "Chi Burst"
+  },
+  "131347": {
+    "name": "Glide"
+  },
+  "131784": {
+    "name": "Illusion"
+  },
+  "132463": {
+    "name": "Chi Wave"
+  },
+  "132467": {
+    "name": "Chi Wave"
+  },
+  "132620": {
+    "name": "Portal: Vale of Eternal Blossoms"
+  },
+  "132621": {
+    "name": "Teleport: Vale of Eternal Blossoms"
+  },
+  "132626": {
+    "name": "Portal: Vale of Eternal Blossoms"
+  },
+  "132627": {
+    "name": "Teleport: Vale of Eternal Blossoms"
+  },
+  "137005": {
+    "name": "Death Knight"
+  },
+  "137006": {
+    "name": "Frost Death Knight"
+  },
+  "137007": {
+    "name": "Unholy Death Knight"
+  },
+  "137008": {
+    "name": "Blood Death Knight"
+  },
+  "137009": {
+    "name": "Druid"
+  },
+  "137010": {
+    "name": "Guardian Druid"
+  },
+  "137011": {
+    "name": "Feral Druid"
+  },
+  "137012": {
+    "name": "Restoration Druid"
+  },
+  "137013": {
+    "name": "Balance Druid"
+  },
+  "137014": {
+    "name": "Hunter"
+  },
+  "137015": {
+    "name": "Beast Mastery Hunter"
+  },
+  "137016": {
+    "name": "Marksmanship Hunter"
+  },
+  "137017": {
+    "name": "Survival Hunter"
+  },
+  "137018": {
+    "name": "Mage"
+  },
+  "137019": {
+    "name": "Fire Mage"
+  },
+  "137020": {
+    "name": "Frost Mage"
+  },
+  "137021": {
+    "name": "Arcane Mage"
+  },
+  "137022": {
+    "name": "Monk"
+  },
+  "137023": {
+    "name": "Brewmaster Monk"
+  },
+  "137024": {
+    "name": "Mistweaver Monk"
+  },
+  "137025": {
+    "name": "Windwalker Monk"
+  },
+  "137026": {
+    "name": "Paladin"
+  },
+  "137027": {
+    "name": "Retribution Paladin"
+  },
+  "137028": {
+    "name": "Protection Paladin"
+  },
+  "137029": {
+    "name": "Holy Paladin"
+  },
+  "137030": {
+    "name": "Priest"
+  },
+  "137031": {
+    "name": "Holy Priest"
+  },
+  "137032": {
+    "name": "Discipline Priest"
+  },
+  "137033": {
+    "name": "Shadow Priest"
+  },
+  "137034": {
+    "name": "Rogue"
+  },
+  "137035": {
+    "name": "Subtlety Rogue"
+  },
+  "137036": {
+    "name": "Outlaw Rogue"
+  },
+  "137037": {
+    "name": "Assassination Rogue"
+  },
+  "137038": {
+    "name": "Shaman"
+  },
+  "137039": {
+    "name": "Restoration Shaman"
+  },
+  "137040": {
+    "name": "Elemental Shaman"
+  },
+  "137041": {
+    "name": "Enhancement Shaman"
+  },
+  "137042": {
+    "name": "Warlock"
+  },
+  "137043": {
+    "name": "Affliction Warlock"
+  },
+  "137044": {
+    "name": "Demonology Warlock"
+  },
+  "137046": {
+    "name": "Destruction Warlock"
+  },
+  "137047": {
+    "name": "Warrior"
+  },
+  "137048": {
+    "name": "Protection Warrior"
+  },
+  "137049": {
+    "name": "Arms Warrior"
+  },
+  "137050": {
+    "name": "Fury Warrior"
+  },
+  "138430": {
+    "name": "Ancient Zandalari Knowledge"
+  },
+  "145109": {
+    "name": "Ysera's Gift"
+  },
+  "145110": {
+    "name": "Ysera's Gift"
+  },
+  "146739": {
+    "name": "Corruption"
+  },
+  "155783": {
+    "name": "Mastery: Nature's Guardian"
+  },
+  "156287": {
+    "name": "Ravager"
+  },
+  "157361": {
+    "name": "Roll Speed Controls"
+  },
+  "157442": {
+    "name": "Critical Strikes"
+  },
+  "157443": {
+    "name": "Critical Strikes"
+  },
+  "157444": {
+    "name": "Critical Strikes"
+  },
+  "157445": {
+    "name": "Critical Strikes"
+  },
+  "157447": {
+    "name": "Critical Strikes"
+  },
+  "157903": {
+    "name": "Warlock"
+  },
+  "157982": {
+    "name": "Tranquility"
+  },
+  "159195": {
+    "name": "Mastery: Nature's Guardian"
+  },
+  "159456": {
+    "name": "Travel Form"
+  },
+  "161353": {
+    "name": "Polymorph"
+  },
+  "161354": {
+    "name": "Polymorph"
+  },
+  "161355": {
+    "name": "Polymorph"
+  },
+  "161372": {
+    "name": "Polymorph"
+  },
+  "161797": {
+    "name": "Riposte"
+  },
+  "161798": {
+    "name": "Riposte"
+  },
+  "161800": {
+    "name": "Riposte"
+  },
+  "161862": {
+    "name": "Ascension"
+  },
+  "162056": {
+    "name": "Jailer's Judgment"
+  },
+  "162243": {
+    "name": "Demon's Bite"
+  },
+  "162487": {
+    "name": "Steel Trap"
+  },
+  "162697": {
+    "name": "Stat Negation Aura - Agility DPS"
+  },
+  "162698": {
+    "name": "Stat Negation Aura - Strength DPS"
+  },
+  "162699": {
+    "name": "Stat Negation Aura - Intellect DPS"
+  },
+  "162700": {
+    "name": "Stat Negation Aura - Agility Tank"
+  },
+  "162701": {
+    "name": "Stat Negation Aura - Intellect Healer"
+  },
+  "162702": {
+    "name": "Stat Negation Aura - Strength Tank"
+  },
+  "162794": {
+    "name": "Chaos Strike"
+  },
+  "163201": {
+    "name": "Execute"
+  },
+  "164812": {
+    "name": "Moonfire"
+  },
+  "164815": {
+    "name": "Sunfire"
+  },
+  "164862": {
+    "name": "Flap"
+  },
+  "165962": {
+    "name": "Flight Form"
+  },
+  "168534": {
+    "name": "Mastery: Elemental Overload"
+  },
+  "169340": {
+    "name": "Touch of Fatality"
+  },
+  "175686": {
+    "name": "Stopping Power"
+  },
+  "176242": {
+    "name": "Teleport: Warspear"
+  },
+  "176244": {
+    "name": "Portal: Warspear"
+  },
+  "176246": {
+    "name": "Portal: Stormshield"
+  },
+  "176248": {
+    "name": "Teleport: Stormshield"
+  },
+  "178819": {
+    "name": "Dark Succor"
+  },
+  "178940": {
+    "name": "Shattered Souls"
+  },
+  "178976": {
+    "name": "Leather Specialization"
+  },
+  "183435": {
+    "name": "Retribution Aura"
+  },
+  "183752": {
+    "name": "Disrupt"
+  },
+  "183997": {
+    "name": "Mastery: Lightbringer"
+  },
+  "184361": {
+    "name": "Enrage"
+  },
+  "185123": {
+    "name": "Throw Glaive"
+  },
+  "185164": {
+    "name": "Mastery: Demonic Presence"
+  },
+  "185245": {
+    "name": "Torment"
+  },
+  "185311": {
+    "name": "Crimson Vial"
+  },
+  "185313": {
+    "name": "Shadow Dance"
+  },
+  "185358": {
+    "name": "Arcane Shot"
+  },
+  "185438": {
+    "name": "Shadowstrike"
+  },
+  "185565": {
+    "name": "Poisoned Knife"
+  },
+  "185763": {
+    "name": "Pistol Shot"
+  },
+  "186257": {
+    "name": "Aspect of the Cheetah"
+  },
+  "186265": {
+    "name": "Aspect of the Turtle"
+  },
+  "186289": {
+    "name": "Aspect of the Eagle"
+  },
+  "186440": {
+    "name": "Shadow Mend"
+  },
+  "186452": {
+    "name": "Energy Regen"
+  },
+  "187394": {
+    "name": "Chaos Barrage"
+  },
+  "187650": {
+    "name": "Freezing Trap"
+  },
+  "187827": {
+    "name": "Metamorphosis"
+  },
+  "187828": {
+    "name": "Maelstrom"
+  },
+  "188196": {
+    "name": "Lightning Bolt"
+  },
+  "188499": {
+    "name": "Blade Dance"
+  },
+  "188501": {
+    "name": "Spectral Sight"
+  },
+  "189110": {
+    "name": "Infernal Strike"
+  },
+  "189926": {
+    "name": "Increased Threat"
+  },
+  "190336": {
+    "name": "Conjure Refreshment"
+  },
+  "190411": {
+    "name": "Whirlwind"
+  },
+  "190427": {
+    "name": "Arcane Charge"
+  },
+  "190740": {
+    "name": "Mastery: Savant"
+  },
+  "190778": {
+    "name": "Sindragosa's Fury"
+  },
+  "190780": {
+    "name": "Frost Breath"
+  },
+  "190784": {
+    "name": "Divine Steed"
+  },
+  "190925": {
+    "name": "Harpoon"
+  },
+  "190984": {
+    "name": "Wrath"
+  },
+  "191034": {
+    "name": "Starfall"
+  },
+  "191427": {
+    "name": "Metamorphosis"
+  },
+  "192106": {
+    "name": "Lightning Shield"
+  },
+  "193265": {
+    "name": "Hatchet Toss"
+  },
+  "193315": {
+    "name": "Sinister Strike"
+  },
+  "193468": {
+    "name": "Mastery: Sniper Training"
+  },
+  "193541": {
+    "name": "Immolate"
+  },
+  "193753": {
+    "name": "Dreamwalk"
+  },
+  "193759": {
+    "name": "Teleport: Hall of the Guardian"
+  },
+  "194466": {
+    "name": "Phoenix's Flames"
+  },
+  "194913": {
+    "name": "Glacial Advance"
+  },
+  "195072": {
+    "name": "Fel Rush"
+  },
+  "195283": {
+    "name": "Hot Streak"
+  },
+  "195292": {
+    "name": "Death's Caress"
+  },
+  "195457": {
+    "name": "Grappling Hook"
+  },
+  "195621": {
+    "name": "Frost Fever"
+  },
+  "195645": {
+    "name": "Wing Clip"
+  },
+  "196055": {
+    "name": "Double Jump"
+  },
+  "196586": {
+    "name": "Dimensional Rift"
+  },
+  "196770": {
+    "name": "Remorseless Winter"
+  },
+  "196819": {
+    "name": "Eviscerate"
+  },
+  "196884": {
+    "name": "Feral Lunge"
+  },
+  "196912": {
+    "name": "Shadow Techniques"
+  },
+  "197125": {
+    "name": "Chaos Strike"
+  },
+  "197130": {
+    "name": "Glide"
+  },
+  "197147": {
+    "name": "Festering Wound"
+  },
+  "197419": {
+    "name": "Penance"
+  },
+  "197490": {
+    "name": "Feral Affinity"
+  },
+  "197692": {
+    "name": "Feral Overrides Passive"
+  },
+  "197835": {
+    "name": "Shuriken Storm"
+  },
+  "197911": {
+    "name": "Astral Power"
+  },
+  "198589": {
+    "name": "Blur"
+  },
+  "199736": {
+    "name": "Find Treasure"
+  },
+  "200327": {
+    "name": "Blessing of Sacrifice"
+  },
+  "200652": {
+    "name": "Tyr's Deliverance"
+  },
+  "200654": {
+    "name": "Tyr's Deliverance"
+  },
+  "200829": {
+    "name": "Plea"
+  },
+  "201467": {
+    "name": "Fury of the Illidari"
+  },
+  "201628": {
+    "name": "Fury of the Illidari"
+  },
+  "201789": {
+    "name": "Fury of the Illidari"
+  },
+  "201845": {
+    "name": "Stormsurge"
+  },
+  "202138": {
+    "name": "Sigil of Chains"
+  },
+  "202577": {
+    "name": "Dome of Mist"
+  },
+  "203413": {
+    "name": "Fury of the Eagle"
+  },
+  "203415": {
+    "name": "Fury of the Eagle"
+  },
+  "203513": {
+    "name": "Demonic Wards"
+  },
+  "203524": {
+    "name": "Neltharion's Fury"
+  },
+  "203526": {
+    "name": "Neltharion's Fury"
+  },
+  "203555": {
+    "name": "Demon Blades"
+  },
+  "203720": {
+    "name": "Demon Spikes"
+  },
+  "203724": {
+    "name": "Parry"
+  },
+  "203747": {
+    "name": "Mastery: Fel Blood"
+  },
+  "203783": {
+    "name": "Shear"
+  },
+  "204147": {
+    "name": "Windburst"
+  },
+  "204157": {
+    "name": "Throw Glaive"
+  },
+  "204254": {
+    "name": "Shattered Souls"
+  },
+  "204596": {
+    "name": "Sigil of Flame"
+  },
+  "205065": {
+    "name": "Void Torrent"
+  },
+  "205154": {
+    "name": "Mecha-Bond Imprint Matrix"
+  },
+  "205223": {
+    "name": "Consumption"
+  },
+  "205224": {
+    "name": "Consumption"
+  },
+  "205273": {
+    "name": "Wake of Ashes"
+  },
+  "205406": {
+    "name": "Sheilun's Gift"
+  },
+  "205495": {
+    "name": "Stormkeeper"
+  },
+  "205545": {
+    "name": "Odyn's Fury"
+  },
+  "205546": {
+    "name": "Odyn's Fury"
+  },
+  "205547": {
+    "name": "Odyn's Fury"
+  },
+  "206478": {
+    "name": "Demonic Appetite"
+  },
+  "207068": {
+    "name": "Titan's Thunder"
+  },
+  "207097": {
+    "name": "Titan's Thunder"
+  },
+  "207197": {
+    "name": "Riposte"
+  },
+  "207317": {
+    "name": "Epidemic"
+  },
+  "207407": {
+    "name": "Soul Carver"
+  },
+  "207778": {
+    "name": "Downpour"
+  },
+  "207946": {
+    "name": "Light's Wrath"
+  },
+  "207948": {
+    "name": "Light's Wrath"
+  },
+  "208065": {
+    "name": "Light of T'uure"
+  },
+  "208253": {
+    "name": "Essence of G'Hanir"
+  },
+  "209202": {
+    "name": "Eye of Tyr"
+  },
+  "209525": {
+    "name": "Soothing Mist"
+  },
+  "209577": {
+    "name": "Warbreaker"
+  },
+  "209997": {
+    "name": "Play Dead"
+  },
+  "210000": {
+    "name": "Wake Up"
+  },
+  "210053": {
+    "name": "Mount Form"
+  },
+  "210065": {
+    "name": "Track Beasts"
+  },
+  "210086": {
+    "name": "Arcane Linguist"
+  },
+  "210108": {
+    "name": "Detection"
+  },
+  "210722": {
+    "name": "Ashamane's Frenzy"
+  },
+  "210723": {
+    "name": "Ashamane's Frenzy"
+  },
+  "210726": {
+    "name": "Mark of Aluneth"
+  },
+  "210873": {
+    "name": "Hex"
+  },
+  "211004": {
+    "name": "Hex"
+  },
+  "211010": {
+    "name": "Hex"
+  },
+  "211015": {
+    "name": "Hex"
+  },
+  "211076": {
+    "name": "Mark of Aluneth"
+  },
+  "211088": {
+    "name": "Mark of Aluneth"
+  },
+  "211714": {
+    "name": "Thal'kiel's Consumption"
+  },
+  "211715": {
+    "name": "Thal'kiel's Consumption"
+  },
+  "212036": {
+    "name": "Mass Resurrection"
+  },
+  "212040": {
+    "name": "Revitalize"
+  },
+  "212048": {
+    "name": "Ancestral Vision"
+  },
+  "212051": {
+    "name": "Reawaken"
+  },
+  "212056": {
+    "name": "Absolution"
+  },
+  "212205": {
+    "name": "Create: Crimson Vial"
+  },
+  "212611": {
+    "name": "Demon Hunter"
+  },
+  "212612": {
+    "name": "Havoc Demon Hunter"
+  },
+  "212613": {
+    "name": "Vengeance Demon Hunter"
+  },
+  "214634": {
+    "name": "Ebonbolt"
+  },
+  "214743": {
+    "name": "Soul Carver"
+  },
+  "215279": {
+    "name": "Chaos Bolt"
+  },
+  "215537": {
+    "name": "Trauma"
+  },
+  "215769": {
+    "name": "Spirit of Redemption"
+  },
+  "216519": {
+    "name": "Celestial Fortune"
+  },
+  "216698": {
+    "name": "Reap Souls"
+  },
+  "220143": {
+    "name": "Apocalypse"
+  },
+  "221351": {
+    "name": "Critical Strikes"
+  },
+  "224869": {
+    "name": "Teleport: Dalaran - Broken Isles"
+  },
+  "224871": {
+    "name": "Portal: Dalaran - Broken Isles"
+  },
+  "224968": {
+    "name": "Mark of Aluneth"
+  },
+  "226359": {
+    "name": "Leather Specialization"
+  },
+  "228264": {
+    "name": "Voidform"
+  },
+  "228266": {
+    "name": "Void Bolt"
+  },
+  "228477": {
+    "name": "Soul Cleave"
+  },
+  "228545": {
+    "name": "Shapeshift Form"
+  },
+  "229533": {
+    "name": "Track Mechanicals"
+  },
+  "231042": {
+    "name": "Owlkin Frenzy"
+  },
+  "231065": {
+    "name": "Lightning Reflexes"
+  },
+  "231437": {
+    "name": "Archdruid's Lunarwing Form"
+  },
+  "231602": {
+    "name": "Improved Vivify"
+  },
+  "231642": {
+    "name": "Tower of Radiance"
+  },
+  "231691": {
+    "name": "Improved Sprint"
+  },
+  "231811": {
+    "name": "Soulstone"
+  },
+  "231842": {
+    "name": "Dual Wield"
+  },
+  "231847": {
+    "name": "Shield Block"
+  },
+  "232698": {
+    "name": "Shadowform"
+  },
+  "234153": {
+    "name": "Drain Life"
+  },
+  "236716": {
+    "name": "Strength of the Wild"
+  },
+  "242155": {
+    "name": "Hybrid Kinship"
+  },
+  "245013": {
+    "name": "Brewmaster's Balance"
+  },
+  "246985": {
+    "name": "Soul Shards"
+  },
+  "255260": {
+    "name": "Chaos Brand"
+  },
+  "257284": {
+    "name": "Hunter's Mark"
+  },
+  "257620": {
+    "name": "Multi-Shot"
+  },
+  "258920": {
+    "name": "Immolation Aura"
+  },
+  "259398": {
+    "name": "Chakrams"
+  },
+  "260708": {
+    "name": "Sweeping Strikes"
+  },
+  "261916": {
+    "name": "Blackout Kick"
+  },
+  "263135": {
+    "name": "Mastery: Spirit Bond"
+  },
+  "263642": {
+    "name": "Fracture"
+  },
+  "267316": {
+    "name": "Mastery: Highlord's Judgment"
+  },
+  "269352": {
+    "name": "Hex"
+  },
+  "270100": {
+    "name": "Bear Form"
+  },
+  "270562": {
+    "name": "Summon Darkforge Ram"
+  },
+  "270564": {
+    "name": "Summon Dawnforge Ram"
+  },
+  "271534": {
+    "name": "Mastery: Grace"
+  },
+  "272651": {
+    "name": "Command Pet"
+  },
+  "275773": {
+    "name": "Judgment"
+  },
+  "275779": {
+    "name": "Judgment"
+  },
+  "276012": {
+    "name": "Aquatic Form"
+  },
+  "276029": {
+    "name": "Flight Form"
+  },
+  "277778": {
+    "name": "Hex"
+  },
+  "277784": {
+    "name": "Hex"
+  },
+  "277787": {
+    "name": "Polymorph"
+  },
+  "277792": {
+    "name": "Polymorph"
+  },
+  "278107": {
+    "name": "Val'kyr"
+  },
+  "278386": {
+    "name": "Demonic Wards"
+  },
+  "279423": {
+    "name": "Seasoned Soldier"
+  },
+  "280719": {
+    "name": "Secret Technique"
+  },
+  "280752": {
+    "name": "Hallucinations"
+  },
+  "281400": {
+    "name": "Portal: Boralus"
+  },
+  "281402": {
+    "name": "Portal: Dazar'alor"
+  },
+  "281403": {
+    "name": "Teleport: Boralus"
+  },
+  "281404": {
+    "name": "Teleport: Dazar'alor"
+  },
+  "289941": {
+    "name": "Holy Shock"
+  },
+  "290608": {
+    "name": "Crusader's Direhorn"
+  },
+  "294184": {
+    "name": "Hotbar Slot 01"
+  },
+  "294189": {
+    "name": "Hotbar Slot 02"
+  },
+  "296087": {
+    "name": "Dual Wield"
+  },
+  "300346": {
+    "name": "Ursine Adept"
+  },
+  "300349": {
+    "name": "Feline Adept"
+  },
+  "309328": {
+    "name": "Hex"
+  },
+  "315341": {
+    "name": "Between the Eyes"
+  },
+  "315496": {
+    "name": "Slice and Dice"
+  },
+  "315584": {
+    "name": "Instant Poison"
+  },
+  "315867": {
+    "name": "Judgment"
+  },
+  "315921": {
+    "name": "Word of Glory"
+  },
+  "316239": {
+    "name": "Rune Strike"
+  },
+  "317214": {
+    "name": "Frostreaper"
+  },
+  "317872": {
+    "name": "Avenging Wrath"
+  },
+  "317906": {
+    "name": "Retribution Aura"
+  },
+  "317907": {
+    "name": "Mastery: Divine Bulwark"
+  },
+  "317911": {
+    "name": "Divine Steed"
+  },
+  "318044": {
+    "name": "Lightning Bolt"
+  },
+  "319158": {
+    "name": "Victory Rush"
+  },
+  "319175": {
+    "name": "Black Powder"
+  },
+  "319473": {
+    "name": "Mastery: Potent Assassin"
+  },
+  "319836": {
+    "name": "Fire Blast"
+  },
+  "320364": {
+    "name": "Immolation Aura"
+  },
+  "320377": {
+    "name": "Immolation Aura"
+  },
+  "320378": {
+    "name": "Immolation Aura"
+  },
+  "320379": {
+    "name": "Spectral Sight"
+  },
+  "320380": {
+    "name": "Thick Skin"
+  },
+  "320402": {
+    "name": "Blade Dance"
+  },
+  "320639": {
+    "name": "Fel Devastation"
+  },
+  "320747": {
+    "name": "Surge of Earth"
+  },
+  "320794": {
+    "name": "Sigil of Flame"
+  },
+  "320962": {
+    "name": "Fiery Brand"
+  },
+  "321028": {
+    "name": "Demon Spikes"
+  },
+  "321067": {
+    "name": "Metamorphosis"
+  },
+  "321068": {
+    "name": "Metamorphosis"
+  },
+  "321297": {
+    "name": "Eyes of the Beast"
+  },
+  "321299": {
+    "name": "Mastery: Fel Blood"
+  },
+  "321395": {
+    "name": "Polymorph"
+  },
+  "322101": {
+    "name": "Expel Harm"
+  },
+  "322102": {
+    "name": "Expel Harm"
+  },
+  "322109": {
+    "name": "Touch of Death"
+  },
+  "322719": {
+    "name": "Afterlife"
+  },
+  "322729": {
+    "name": "Spinning Crane Kick"
+  },
+  "323999": {
+    "name": "Empowered Tiger Lightning"
+  },
+  "325028": {
+    "name": "Death Chakram"
+  },
+  "325037": {
+    "name": "Death Chakram"
+  },
+  "325095": {
+    "name": "Touch of Death"
+  },
+  "325215": {
+    "name": "Touch of Death"
+  },
+  "325554": {
+    "name": "Dark Transformation"
+  },
+  "326646": {
+    "name": "Moonfire"
+  },
+  "326730": {
+    "name": "Hammer of Wrath"
+  },
+  "327163": {
+    "name": "Primordial Wave"
+  },
+  "327977": {
+    "name": "Judgment"
+  },
+  "327980": {
+    "name": "Consecration"
+  },
+  "328928": {
+    "name": "Fae Transfusion"
+  },
+  "328930": {
+    "name": "Fae Transfusion"
+  },
+  "334591": {
+    "name": "Fel Firebolt"
+  },
+  "342348": {
+    "name": "Crusader Strike"
+  },
+  "342601": {
+    "name": "Ritual of Doom"
+  },
+  "342914": {
+    "name": "Fear"
+  },
+  "343127": {
+    "name": "Teleport"
+  },
+  "343140": {
+    "name": "Portal"
+  },
+  "343238": {
+    "name": "Entangling Roots"
+  },
+  "343690": {
+    "name": "Mastery: Shadow Weaving"
+  },
+  "343725": {
+    "name": "Maelstrom"
+  },
+  "343730": {
+    "name": "Spinning Crane Kick"
+  },
+  "343731": {
+    "name": "Disable"
+  },
+  "344572": {
+    "name": "Bestial Wrath"
+  },
+  "344587": {
+    "name": "Teleport: Oribos"
+  },
+  "344597": {
+    "name": "Portal: Oribos"
+  },
+  "344859": {
+    "name": "Demon's Bite"
+  },
+  "344862": {
+    "name": "Chaos Strike"
+  },
+  "344865": {
+    "name": "Fel Rush"
+  },
+  "346104": {
+    "name": "Windwalker Monk Two-Hand Adjustment"
+  },
+  "350570": {
+    "name": "Fodder to the Flame"
+  },
+  "353167": {
+    "name": "Evoker"
+  },
+  "353367": {
+    "name": "Aegis of Light"
+  },
+  "354831": {
+    "name": "Wailing Arrow"
+  },
+  "355589": {
+    "name": "Wailing Arrow"
+  },
+  "355596": {
+    "name": "Wailing Arrow"
+  },
+  "355913": {
+    "name": "Emerald Blossom"
+  },
+  "356809": {
+    "name": "Devastation Evoker"
+  },
+  "356810": {
+    "name": "Preservation Evoker"
+  },
+  "356995": {
+    "name": "Disintegrate"
+  },
+  "357208": {
+    "name": "Fire Breath"
+  },
+  "357210": {
+    "name": "Deep Breath"
+  },
+  "358267": {
+    "name": "Hover"
+  },
+  "358934": {
+    "name": "Aegis of Light"
+  },
+  "360823": {
+    "name": "Naturalize"
+  },
+  "361021": {
+    "name": "Sense Power"
+  },
+  "361178": {
+    "name": "Mass Return"
+  },
+  "361227": {
+    "name": "Return"
+  },
+  "361469": {
+    "name": "Living Flame"
+  },
+  "362969": {
+    "name": "Azure Strike"
+  },
+  "362980": {
+    "name": "Mastery: Giantkiller"
+  },
+  "363510": {
+    "name": "Mastery: Life-Binder"
+  },
+  "363613": {
+    "name": "Summon Lightforged Ruinstrider"
+  },
+  "364342": {
+    "name": "Blessing of the Bronze"
+  },
+  "365261": {
+    "name": "Emerald Blossom"
+  },
+  "365262": {
+    "name": "Improved Emerald Blossom"
+  },
+  "366222": {
+    "name": "Summon Sayaad"
+  },
+  "366524": {
+    "name": "Mail Specialization"
+  },
+  "368970": {
+    "name": "Tail Swipe"
+  },
+  "374721": {
+    "name": "Blood Fortification"
+  },
+  "376996": {
+    "name": "Seasoned Warhorse"
+  },
+  "378776": {
+    "name": "Inundate"
+  },
+  "381773": {
+    "name": "Permeating Chill"
+  },
+  "384376": {
+    "name": "Avenging Wrath"
+  },
+  "388023": {
+    "name": "Ancient Teachings"
+  },
+  "390386": {
+    "name": "Fury of the Aspects"
+  },
+  "391054": {
+    "name": "Intercession"
+  },
+  "391622": {
+    "name": "Polymorph"
+  },
+  "393014": {
+    "name": "Mastery: Astral Invocation"
+  },
+  "394932": {
+    "name": "Shadowstep"
+  },
+  "394935": {
+    "name": "Shadowstep"
+  },
+  "395153": {
+    "name": "Sands of Time"
+  },
+  "395277": {
+    "name": "Teleport: Valdrakken"
+  },
+  "395289": {
+    "name": "Portal: Valdrakken"
+  },
+  "396043": {
+    "name": "Close as Clutchmates"
+  },
+  "396186": {
+    "name": "Augmentation Evoker"
+  },
+  "396571": {
+    "name": "Tempered Scales"
+  },
+  "397527": {
+    "name": "Insanity"
+  },
+  "397708": {
+    "name": "Improved Execute"
+  },
+  "400006": {
+    "name": "Energizing Flame"
+  },
+  "403876": {
+    "name": "Divine Protection"
+  },
+  "404752": {
+    "name": "Instrument of Retribution"
+  },
+  "404834": {
+    "name": "Consecrated Blade"
+  },
+  "405834": {
+    "name": "Improved Prowl"
+  },
+  "406041": {
+    "name": "Nourishing Sands"
+  },
+  "406380": {
+    "name": "Mastery: Timewalker"
+  },
+  "412314": {
+    "name": "Retribution Paladin"
+  },
+  "415091": {
+    "name": "Shield of the Righteous"
+  },
+  "428076": {
+    "name": "Holy Paladin"
+  },
+  "428200": {
+    "name": "Mistweaver Monk"
+  },
+  "440006": {
+    "name": "Purify Disease"
+  },
+  "440008": {
+    "name": "Peer Into Peace"
+  },
+  "440012": {
+    "name": "Cleanse Spirit"
+  },
+  "440013": {
+    "name": "Cleanse Toxins"
+  },
+  "440015": {
+    "name": "Remove Corruption"
+  },
+  "446534": {
+    "name": "Portal: Dornogal"
+  },
+  "446540": {
+    "name": "Teleport: Dornogal"
+  },
+  "453785": {
+    "name": "Earthen Ordinant's Ramolith"
+  },
+  "460392": {
+    "name": "Polymorph"
+  },
+  "462061": {
+    "name": "Blood Death Knight"
+  },
+  "462062": {
+    "name": "Death Knight"
+  },
+  "462063": {
+    "name": "Frost Death Knight"
+  },
+  "462064": {
+    "name": "Unholy Death Knight"
+  },
+  "462065": {
+    "name": "Demon Hunter"
+  },
+  "462066": {
+    "name": "Havoc Demon Hunter"
+  },
+  "462067": {
+    "name": "Vengeance Demon Hunter"
+  },
+  "462068": {
+    "name": "Balance Druid"
+  },
+  "462069": {
+    "name": "Druid"
+  },
+  "462070": {
+    "name": "Feral Druid"
+  },
+  "462071": {
+    "name": "Guardian Druid"
+  },
+  "462073": {
+    "name": "Restoration Druid"
+  },
+  "462074": {
+    "name": "Augmentation Evoker"
+  },
+  "462075": {
+    "name": "Evoker"
+  },
+  "462076": {
+    "name": "Devastation Evoker"
+  },
+  "462078": {
+    "name": "Preservation Evoker"
+  },
+  "462079": {
+    "name": "Beast Mastery Hunter"
+  },
+  "462080": {
+    "name": "Hunter"
+  },
+  "462081": {
+    "name": "Marksmanship Hunter"
+  },
+  "462082": {
+    "name": "Survival Hunter"
+  },
+  "462083": {
+    "name": "Arcane Mage"
+  },
+  "462084": {
+    "name": "Mage"
+  },
+  "462085": {
+    "name": "Fire Mage"
+  },
+  "462086": {
+    "name": "Frost Mage"
+  },
+  "462087": {
+    "name": "Brewmaster Monk"
+  },
+  "462088": {
+    "name": "Monk"
+  },
+  "462090": {
+    "name": "Mistweaver Monk"
+  },
+  "462091": {
+    "name": "Windwalker Monk"
+  },
+  "462092": {
+    "name": "Paladin"
+  },
+  "462093": {
+    "name": "Holy Paladin"
+  },
+  "462095": {
+    "name": "Protection Paladin"
+  },
+  "462096": {
+    "name": "Retribution Paladin"
+  },
+  "462097": {
+    "name": "Priest"
+  },
+  "462098": {
+    "name": "Discipline Priest"
+  },
+  "462099": {
+    "name": "Holy Priest"
+  },
+  "462101": {
+    "name": "Shadow Priest"
+  },
+  "462102": {
+    "name": "Assassination Rogue"
+  },
+  "462103": {
+    "name": "Rogue"
+  },
+  "462104": {
+    "name": "Outlaw Rogue"
+  },
+  "462105": {
+    "name": "Subtlety Rogue"
+  },
+  "462106": {
+    "name": "Shaman"
+  },
+  "462107": {
+    "name": "Elemental Shaman"
+  },
+  "462108": {
+    "name": "Enhancement Shaman"
+  },
+  "462110": {
+    "name": "Restoration Shaman"
+  },
+  "462111": {
+    "name": "Affliction Warlock"
+  },
+  "462112": {
+    "name": "Warlock"
+  },
+  "462113": {
+    "name": "Demonology Warlock"
+  },
+  "462114": {
+    "name": "Destruction Warlock"
+  },
+  "462115": {
+    "name": "Arms Warrior"
+  },
+  "462116": {
+    "name": "Warrior"
+  },
+  "462117": {
+    "name": "Fury Warrior"
+  },
+  "462119": {
+    "name": "Protection Warrior"
+  },
+  "462854": {
+    "name": "Skyfury"
+  },
+  "466904": {
+    "name": "Harrier's Cry"
+  },
+  "468146": {
+    "name": "Reactive Resin"
+  },
+  "470411": {
+    "name": "Flame Shock"
+  },
+  "473662": {
+    "name": "Consume"
+  },
+  "1213636": {
+    "name": "Devourer Demon Hunter"
+  },
+  "1214207": {
+    "name": "Enhancement Shaman"
+  },
+  "1214909": {
+    "name": "Roll the Bones"
+  },
+  "1217605": {
+    "name": "Void Metamorphosis"
+  },
+  "1217788": {
+    "name": "Manhunter"
+  },
+  "1219616": {
+    "name": "Spotter's Mark"
+  },
+  "1222923": {
+    "name": "Windwalker Monk"
+  },
+  "1226019": {
+    "name": "Reap"
+  },
+  "1227619": {
+    "name": "Shattered Souls"
+  },
+  "1229376": {
+    "name": "Single-Button Assistant"
+  },
+  "1231772": {
+    "name": "Elemental Shaman"
+  },
+  "1234796": {
+    "name": "Shift"
+  },
+  "1238052": {
+    "name": "Holy Priest"
+  },
+  "1238855": {
+    "name": "Mastery: Monster Within"
+  },
+  "1244920": {
+    "name": "Track Pets"
+  },
+  "1245325": {
+    "name": "Track Pets"
+  },
+  "1246752": {
+    "name": "Mastery: Freeze and Shatter"
+  },
+  "1246769": {
+    "name": "Shatter"
+  },
+  "1247775": {
+    "name": "Winter's End"
+  },
+  "1249752": {
+    "name": "Waiting for Energy"
+  },
+  "1251417": {
+    "name": "Spectral Sight"
+  },
+  "1255830": {
+    "name": "Lesser Ghoul"
+  },
+  "1256903": {
+    "name": "Discipline Priest"
+  },
+  "1256905": {
+    "name": "Shadow Priest"
+  },
+  "1256906": {
+    "name": "Affliction Warlock"
+  },
+  "1256907": {
+    "name": "Demonology Warlock"
+  },
+  "1256908": {
+    "name": "Destruction Warlock"
+  },
+  "1256909": {
+    "name": "Arcane Mage"
+  },
+  "1256911": {
+    "name": "Fire Mage"
+  },
+  "1256913": {
+    "name": "Frost Mage"
+  },
+  "1256915": {
+    "name": "Frost Death Knight"
+  },
+  "1256916": {
+    "name": "Blood Death Knight"
+  },
+  "1256918": {
+    "name": "Unholy Death Knight"
+  },
+  "1256919": {
+    "name": "Arms Warrior"
+  },
+  "1256935": {
+    "name": "Protection Warrior"
+  },
+  "1256936": {
+    "name": "Protection Paladin"
+  },
+  "1256939": {
+    "name": "Beast Mastery Hunter"
+  },
+  "1256940": {
+    "name": "Marksmanship Hunter"
+  },
+  "1256941": {
+    "name": "Survival Hunter"
+  },
+  "1256942": {
+    "name": "Augmentation Evoker"
+  },
+  "1256943": {
+    "name": "Devastation Evoker"
+  },
+  "1256944": {
+    "name": "Preservation Evoker"
+  },
+  "1256945": {
+    "name": "Restoration Shaman"
+  },
+  "1256946": {
+    "name": "Subtlety Rogue"
+  },
+  "1256947": {
+    "name": "Outlaw Rogue"
+  },
+  "1256950": {
+    "name": "Assassination Rogue"
+  },
+  "1256955": {
+    "name": "Havoc Demon Hunter"
+  },
+  "1256959": {
+    "name": "Vengeance Demon Hunter"
+  },
+  "1256964": {
+    "name": "Devourer Demon Hunter"
+  },
+  "1256968": {
+    "name": "Devourer Demon Hunter"
+  },
+  "1256978": {
+    "name": "Brewmaster Monk"
+  },
+  "1256992": {
+    "name": "Feral Druid"
+  },
+  "1256993": {
+    "name": "Guardian Druid"
+  },
+  "1256995": {
+    "name": "Restoration Druid"
+  },
+  "1256996": {
+    "name": "Balance Druid"
+  },
+  "1257520": {
+    "name": "Fury Warrior"
+  },
+  "1258011": {
+    "name": "Retribution Paladin"
+  },
+  "1258016": {
+    "name": "Holy Paladin"
+  },
+  "1258122": {
+    "name": "Windwalker Monk"
+  },
+  "1258138": {
+    "name": "Mistweaver Monk"
+  },
+  "1258153": {
+    "name": "Brewmaster Monk"
+  },
+  "1258163": {
+    "name": "Protection Warrior"
+  },
+  "1258398": {
+    "name": "Mastery: Master of Arms"
+  },
+  "1259190": {
+    "name": "Teleport: Silvermoon City"
+  },
+  "1259194": {
+    "name": "Portal: Silvermoon City"
+  },
+  "1260008": {
+    "name": "Grim Focus"
+  },
+  "1277734": {
+    "name": "Leather Specialization"
+  },
+  "1277736": {
+    "name": "Demonic Wards"
+  },
+  "1277760": {
+    "name": "Dual Wield"
+  },
+  "1279401": {
+    "name": "Shuriken Storm"
+  },
+  "1285660": {
+    "name": "Serene Vitality"
+  },
+  "1286123": {
+    "name": "Devastation Evoker"
+  },
+  "1297521": {
+    "name": "Stellar Protection"
+  },
+  "1305063": {
+    "name": "Protection Paladin"
+  }
+}

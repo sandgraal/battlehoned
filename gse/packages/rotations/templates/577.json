@@ -1,0 +1,119 @@
+{
+  "specId": 577,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M3-04 draft)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/apl_demon_hunter.cpp@01bd2c9c (SimulationCraft midnight branch, commit 01bd2c9caa0be581ab57b4a002e1574ff18c72ab, function havoc, default list L283-L311; GPL-3.0, read as data, not vendored)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/577-12.1.0.69814.json)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Havoc Demon Hunter at 12.1.0, drafted (M3-04). Order: the SimulationCraft havoc APL's default list (L283-L311), reduced by the rule in templates/README.md. Every condition on fury, Essence Break, Demonsurge, Metamorphosis and Reaver's Glaive procs, cooldown timers and enemy count is dropped because GSE cannot read them: this is an order, not a decision. Ids and unlocks come from DB2 build 12.1.0.69814. This is a verify-flagged draft (M3-04); in-game confirmation is owner ticket M0-04. Data gaps, noted not patched: the active Chaos Strike ids (162794, 344862) have no DB2 learn level and no talent node in this build's derivation, so the main spender cannot be given an honest unlock and is left out of the body, and its Metamorphosis versions annihilation and death_sweep have no matching row. A revision should restore Chaos Strike once its unlock is captured in game (M0-04). No opener.",
+  "everyClick": [
+    {
+      "line": "/startattack",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_demon_hunter.cpp@01bd2c9c#L283",
+      "note": "The APL's auto_attack. Melee auto-attack from the sequence's Repeat block; it is not on the global cooldown."
+    }
+  ],
+  "priority": [
+    {
+      "spellId": 258920,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 11 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_demon_hunter.cpp@01bd2c9c#L310",
+      "note": "Immolation Aura, a fury builder and dot. default L281/L310 cast it; its A Fire Inside and charge conditions are dropped.",
+      "verify": true,
+      "verifyReason": "Duplicate name: active class row 258920 (level 11) is the button; passive rows 320364 and 320377 share the name Immolation Aura. 258920 is the pressed id. Not confirmed in game."
+    },
+    {
+      "spellId": 232893,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 91008 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_demon_hunter.cpp@01bd2c9c#L309",
+      "note": "Felblade, a fury builder and gap-closer. default L301/L307/L309 cast it behind Inertia and fury conditions that are dropped."
+    },
+    {
+      "spellId": 188499,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 14 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_demon_hunter.cpp@01bd2c9c#L304",
+      "note": "Blade Dance, a fury spender. default L304 casts it; its Metamorphosis version Death Sweep is preferred when in Metamorphosis, which the sequence cannot read.",
+      "verify": true,
+      "verifyReason": "Duplicate name: active spec row 188499 (level 14) is the button; passive spec row 320402 shares the name Blade Dance. 188499 is the pressed id. Not confirmed in game."
+    },
+    {
+      "spellId": 185123,
+      "role": "filler",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 12 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_demon_hunter.cpp@01bd2c9c#L297",
+      "note": "Throw Glaive, the ranged filler. default L297 casts it behind a Burning Wound condition that is dropped."
+    }
+  ],
+  "aoe": [],
+  "cooldowns": [
+    {
+      "spellId": 191427,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": { "kind": "level", "level": 20 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_demon_hunter.cpp@01bd2c9c#L287",
+      "reason": "Metamorphosis, the burst transformation. Held behind Alt so it is spent on a target worth it, not at the end of a pull."
+    },
+    {
+      "spellId": 198013,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": { "kind": "talent", "traitNodeId": 91018 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_demon_hunter.cpp@01bd2c9c#L299",
+      "reason": "Eye Beam, a channelled cooldown. Held behind Alt so the player picks when to commit the channel rather than clipping it mid-loop."
+    },
+    {
+      "spellId": 370965,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 90921,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_demon_hunter.cpp@01bd2c9c#L288",
+      "reason": "The Hunt, a burst cooldown and gap-closer. Held behind Alt so the player picks the target to charge."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 183752,
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 198589,
+      "why": "Defensive cooldown. The player decides.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The cooldowns in this sequence are gated on Alt. With GSE's option to pause the sequence while Alt is held switched on, a click presses nothing while Alt is held, so those lines never press: turn that option off for Alt. A change to that option needs a reload.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    }
+  ]
+}

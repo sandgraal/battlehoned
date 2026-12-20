@@ -1,0 +1,112 @@
+{
+  "specId": 268,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M10-01 draft)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/apl_monk.cpp@774babde (SimulationCraft midnight branch, commit 774babde5ddc7c5fc9f1abb129b473f8a076df70, brewmaster::default_apl, default L61 and shado_pan list L94-L116; GPL-3.0, read as data, not vendored)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/268-12.1.0.69814.json)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Brewmaster Monk at 12.1.0, drafted (M10-01). This is the damage priority only. Brewmaster is a tank: a one-button sequence cannot time active mitigation (the brews) or hold threat, so keep Purifying Brew, Celestial Brew, Fortifying Brew and taunt on your bars — the sequence handles the rotation, not the tanking. Order: the SimulationCraft brewmaster shado_pan list (L94-L116), reduced by the rule in templates/README.md. Every condition on energy, Blackout Combo, brew charges and cooldown timers is dropped because GSE cannot read them. This is a verify-flagged draft; in-game confirmation is owner ticket M10-02. No opener.",
+  "everyClick": [
+    {
+      "line": "/startattack",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_monk.cpp@774babde#L61",
+      "note": "The APL's auto_attack. Melee auto attack from the sequence's Repeat block; it is not on the global cooldown."
+    }
+  ],
+  "priority": [
+    {
+      "spellId": 121253,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 101088 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_monk.cpp@774babde#L108",
+      "note": "Keg Smash, the core builder and threat generator. shado_pan L108 casts it with no single-target condition."
+    },
+    {
+      "spellId": 100784,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 2 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_monk.cpp@774babde#L114",
+      "note": "Blackout Kick. shado_pan L114 casts it with no single-target condition."
+    },
+    {
+      "spellId": 115181,
+      "role": "maintenance",
+      "tags": ["st"],
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 101069,
+        "spentRequired": 8,
+        "traitCurrencyId": 3625
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_monk.cpp@774babde#L107",
+      "note": "Breath of Fire, the fire DoT. shado_pan L107 casts it behind a Blackout Combo condition that is dropped."
+    },
+    {
+      "spellId": 100780,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 1 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_monk.cpp@774babde#L115",
+      "note": "Tiger Palm, the energy dump and the line a levelling Monk presses first. shado_pan L115 casts it behind an energy condition that is dropped."
+    }
+  ],
+  "aoe": [],
+  "cooldowns": [
+    {
+      "spellId": 132578,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 101075,
+        "spentRequired": 20,
+        "traitCurrencyId": 3625
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_monk.cpp@774babde#L103",
+      "reason": "Invoke Niuzao, the Black Ox, the burst pet. Held behind Alt so the player commits it on a target worth it."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 116705,
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 119582,
+      "why": "Active mitigation (clears Stagger). The player decides when to spend a charge.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 322507,
+      "why": "Active mitigation. The player decides when to raise it.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 322101,
+      "why": "Heal. The player decides when to spend it.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The cooldowns in this sequence are gated on Alt. With GSE's option to pause the sequence while Alt is held switched on, a click presses nothing while Alt is held, so those lines never press: turn that option off for Alt. A change to that option needs a reload.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    }
+  ]
+}

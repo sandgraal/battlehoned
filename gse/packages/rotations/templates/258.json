@@ -1,0 +1,120 @@
+{
+  "specId": 258,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M10-01 draft)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/apl_priest.cpp@774babde (SimulationCraft midnight branch, commit 774babde5ddc7c5fc9f1abb129b473f8a076df70, function shadow, main list L98-L120 and cds list L82-L94; GPL-3.0, read as data, not vendored)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/258-12.1.0.69814.json)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Shadow Priest at 12.1.0, drafted (M10-01). Order: the SimulationCraft shadow APL's main list (L98-L120), reduced by the rule in templates/README.md. Every condition on Insanity, DoT remaining, Voidform windows, Mind Devourer procs, target health and cooldown timers is dropped because GSE cannot read them: this is an order, not a decision. Keep Shadowform up yourself; the sequence does not toggle the form. Voidform is held behind Alt so the player opens with it on a target worth it. This is a verify-flagged draft; in-game confirmation is owner ticket M10-02. No opener.",
+  "everyClick": [],
+  "priority": [
+    {
+      "spellId": 34914,
+      "role": "maintenance",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 10 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_priest.cpp@774babde#L110",
+      "note": "Vampiric Touch, the main DoT. main L110/L112 refresh it behind DoT-remaining conditions that are dropped; plain /cast reapplies it in the loop."
+    },
+    {
+      "spellId": 589,
+      "role": "maintenance",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 2 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_priest.cpp@774babde#L104",
+      "note": "Shadow Word: Pain, the baseline DoT and the line a levelling Priest presses first. main L104/L120 apply it behind refresh conditions that are dropped."
+    },
+    {
+      "spellId": 8092,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 82713, "granted": true },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_priest.cpp@774babde#L107",
+      "note": "Mind Blast, the Insanity builder. main L107 cast it behind Mind Devourer and Void Torrent conditions that are dropped."
+    },
+    {
+      "spellId": 335467,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 82665 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_priest.cpp@774babde#L101",
+      "note": "Shadow Word: Madness, the Insanity spender. main L101 cast it behind Insanity and Voidform conditions that are dropped."
+    },
+    {
+      "spellId": 32379,
+      "role": "spender",
+      "tags": ["st", "execute"],
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 82712,
+        "spentRequired": 8,
+        "traitCurrencyId": 2801
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_priest.cpp@774babde#L114",
+      "note": "Shadow Word: Death, the execute. main L114 cast it behind a target-health condition that is dropped; plain /cast presses nothing when the target is out of execute range."
+    },
+    {
+      "spellId": 15407,
+      "role": "filler",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 10 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_priest.cpp@774babde#L116",
+      "note": "Mind Flay, the filler channel. main L116 channels it with interrupt conditions that are dropped."
+    }
+  ],
+  "aoe": [],
+  "cooldowns": [
+    {
+      "spellId": 228260,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 82657,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "verify": true,
+      "verifyReason": "Voidform shares its name with the passive form spell 228264 (icon 1386548); which id the button uses needs in-game confirmation.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_priest.cpp@774babde#L92",
+      "reason": "Voidform, the damage window. Held behind Alt so the player opens with it on a target worth it, not at the end of a pull."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 15487,
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 47585,
+      "why": "Defensive cooldown. The player decides.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 19236,
+      "why": "Self-heal. The player decides when to spend it.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The cooldowns in this sequence are gated on Alt. With GSE's option to pause the sequence while Alt is held switched on, a click presses nothing while Alt is held, so those lines never press: turn that option off for Alt. A change to that option needs a reload.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    }
+  ]
+}

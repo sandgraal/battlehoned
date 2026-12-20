@@ -1,0 +1,289 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 102,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 102 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 102 --ids 5176,8921,8936,22812,78674,164815,191034,194153,391528 --out /Volumes/Samsung T9/Websites/GSE-Architect/.claude/worktrees/agent-a39f775952470c76f/packages/rotations/tests/fixtures/102-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 11,
+  "classSkillLine": 798,
+  "traitTrees": [793],
+  "spells": [
+    {
+      "spellId": 5176,
+      "name": "Wrath",
+      "level": 1,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 535045,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 190984,
+      "name": "Wrath",
+      "level": 1,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 535045,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 8921,
+      "name": "Moonfire",
+      "level": 2,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136096,
+      "spellLevels": [
+        {
+          "baseLevel": 2,
+          "spellLevel": 2,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 8936,
+      "name": "Regrowth",
+      "level": 3,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136085,
+      "spellLevels": [
+        {
+          "baseLevel": 3,
+          "spellLevel": 3,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 22812,
+      "name": "Barkskin",
+      "level": 10,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136097,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 164815,
+      "name": "Sunfire",
+      "level": 13,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 236216,
+      "spellLevels": [
+        {
+          "baseLevel": 13,
+          "spellLevel": 13,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 326646,
+      "name": "Moonfire",
+      "level": 14,
+      "source": "spec",
+      "passive": true,
+      "iconFileDataId": 136096,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 14,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 191034,
+      "name": "Starfall",
+      "level": 15,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 236168,
+      "spellLevels": [
+        {
+          "baseLevel": 15,
+          "spellLevel": 15,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 391528,
+      "name": "Convoke the Spirits",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 6035309,
+      "spellLevels": [
+        {
+          "baseLevel": 48,
+          "spellLevel": 48,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 88206,
+          "traitTreeId": 793,
+          "nodeType": 2,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [391528, 394013],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 20233,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            },
+            {
+              "traitCondId": 20248,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 20
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 164812,
+      "name": "Moonfire",
+      "level": null,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136096,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 194153,
+      "name": "Starfire",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135753,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 82201,
+          "traitTreeId": 793,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [194153],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": [
+            {
+              "traitCondId": 20243,
+              "grantedRanks": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spellId": 78674,
+      "name": "Starsurge",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135730,
+      "spellLevels": [
+        {
+          "baseLevel": 12,
+          "spellLevel": 12,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 82202,
+          "traitTreeId": 793,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [78674],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": [
+            {
+              "traitCondId": 20243,
+              "grantedRanks": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spellId": 93402,
+      "name": "Sunfire",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 236216,
+      "spellLevels": [
+        {
+          "baseLevel": 23,
+          "spellLevel": 23,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 93714,
+          "traitTreeId": 793,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [93402],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

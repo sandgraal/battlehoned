@@ -1,0 +1,113 @@
+{
+  "specId": 267,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M3-04 draft)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/warlock.cpp@01bd2c9c (SimulationCraft midnight branch, commit 01bd2c9caa0be581ab57b4a002e1574ff18c72ab, function destruction, default list L305-L324; GPL-3.0, read as data, not vendored)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/267-12.1.0.69814.json)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Destruction Warlock at 12.1.0, drafted (M3-04). Order: the SimulationCraft destruction APL's default list (L305-L324), which is the single-target rotation (it routes to the aoe lists only at 2+ enemies), reduced by the rule in templates/README.md. Every condition on soul shards, Backdraft, Diabolic Ritual, dot remaining, target health and enemy count is dropped because GSE cannot read them: this is an order, not a decision. Ids and unlocks come from DB2 build 12.1.0.69814. This is a verify-flagged draft (M3-04); in-game confirmation is owner ticket M0-04. Data gaps, noted not patched: Immolate (348) has no DB2 learn level and no talent node in this build's derivation, so it cannot be given an honest unlock and is left out of the body; the malevolence, wither and ruination tokens resolve to hero-talent passive rows (430014, 445465, 428522), and infernal_bolt has no matching row, so none is a pressed line. No opener.",
+  "everyClick": [],
+  "priority": [
+    {
+      "spellId": 17962,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 72068 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/warlock.cpp@01bd2c9c#L311",
+      "note": "Conflagrate, the Backdraft builder. default L311/L313/L319 cast it behind charge and Backdraft conditions that are dropped."
+    },
+    {
+      "spellId": 116858,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 110282 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/warlock.cpp@01bd2c9c#L312",
+      "note": "Chaos Bolt, the soul-shard spender. default L312/L322 cast it behind shard and Diabolic Ritual conditions that are dropped.",
+      "verify": true,
+      "verifyReason": "Duplicate name: talent 116858 (node 110282) and baseline 215279 share the name Chaos Bolt; 116858 is the id the APL keys on and the one with an unlock in DB2. Not confirmed in game."
+    },
+    {
+      "spellId": 17877,
+      "role": "spender",
+      "tags": ["st", "execute"],
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 72060,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/warlock.cpp@01bd2c9c#L316",
+      "note": "Shadowburn. default L316 casts it behind Fiendish Cruelty and target-health conditions that are dropped."
+    },
+    {
+      "spellId": 6353,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 108681,
+        "spentRequired": 20,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/warlock.cpp@01bd2c9c#L310",
+      "note": "Soul Fire, a hard-cast shard builder. default L310 casts it behind a shard condition that is dropped.",
+      "verify": true,
+      "verifyReason": "Choice node 108681 holds Soul Fire (6353) and 1280868; a player takes one. 6353 is the id the APL keys on. Not confirmed in game."
+    },
+    {
+      "spellId": 29722,
+      "role": "filler",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 10 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/warlock.cpp@01bd2c9c#L324",
+      "note": "Incinerate, the filler cast. default L324, the last unconditional line."
+    }
+  ],
+  "aoe": [],
+  "cooldowns": [
+    {
+      "spellId": 1122,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 71985,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/warlock.cpp@01bd2c9c#L314",
+      "reason": "Summon Infernal, the major damage cooldown. Held behind Alt so it is spent on a target worth it, not at the end of a pull."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 104773,
+      "why": "Defensive cooldown. The player decides.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 30283,
+      "why": "Stun (area). Control is a decision; a sequence would spend it on whatever is targeted.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The cooldown in this sequence is gated on Alt. With GSE's option to pause the sequence while Alt is held switched on, a click presses nothing while Alt is held, so that line never presses: turn that option off for Alt. A change to that option needs a reload.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    }
+  ]
+}

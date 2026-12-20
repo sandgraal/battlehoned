@@ -1,0 +1,20 @@
+{
+  "extends": "@gse/typescript-config/nextjs.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./*"]
+    }
+  },
+  "include": ["types/next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": [
+    "node_modules",
+    ".next",
+    "out",
+    ".turbo",
+    "coverage",
+    "playwright-report",
+    "test-results",
+    "**/.claude/worktrees/**"
+  ]
+}

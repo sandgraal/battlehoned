@@ -1,0 +1,537 @@
+{
+  "provenance": {
+    "kind": "synthetic",
+    "recorded": "2026-09-16",
+    "shape": "Anthropic Messages API (anthropic-version 2023-06-01) response body",
+    "note": "Revise turn set (M5-04): a level-30 player reports that nothing happened at click 5 of version 1 of the level-90 Retribution bundle. The model walks its candidate with simulate_version, looks up Hammer of Wrath, and proposes version 1 reduced to the three learned spells (Templar's Verdict 85256, Judgment 20271, Crusader Strike 35395); version 2 is untouched. No live call was made: AGENTS.md forbids live external calls from tests and M5-01 shipped no Anthropic recording harness, so these turns were hand-written in the wire shape by the M5-04 implementer. `request.sequence` is the real M4-02 generateBundle output for Retribution (70) at level 90 (template 70.json @ 12.1.0); the test asserts it still equals the live generator output, and reads the dormant lines and the reported click from the live @gse/core compile() + simulate() at level 30, so the grounding the fixture cites is the simulator's, not the fixture author's."
+  },
+  "request": {
+    "sequence": {
+      "MetaData": {
+        "Name": "AIO-70",
+        "Author": "GSE-Architect wizard",
+        "SpecID": 70,
+        "Default": 1,
+        "GSEVersion": 3300
+      },
+      "Versions": {
+        "1": {
+          "Actions": [
+            {
+              "Type": "Repeat",
+              "type": "macro",
+              "macro": "/startattack",
+              "Interval": 2
+            },
+            {
+              "1": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 85256
+              },
+              "2": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 255937
+              },
+              "3": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 375576
+              },
+              "4": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 184575
+              },
+              "5": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 24275
+              },
+              "6": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 20271
+              },
+              "7": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 35395
+              },
+              "8": {
+                "Type": "Action",
+                "type": "macro",
+                "macro": "/cast [mod:alt,combat] 343527"
+              },
+              "9": {
+                "Type": "Action",
+                "type": "macro",
+                "macro": "/cast [mod:alt,combat] 31884"
+              },
+              "Type": "Loop",
+              "StepFunction": "Priority"
+            }
+          ],
+          "Label": "Single Target"
+        },
+        "2": {
+          "Actions": [
+            {
+              "Type": "Repeat",
+              "type": "macro",
+              "macro": "/startattack",
+              "Interval": 2
+            },
+            {
+              "1": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 53385
+              },
+              "2": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 255937
+              },
+              "3": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 375576
+              },
+              "4": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 184575
+              },
+              "5": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 24275
+              },
+              "6": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 20271
+              },
+              "7": {
+                "Type": "Action",
+                "type": "spell",
+                "spell": 35395
+              },
+              "8": {
+                "Type": "Action",
+                "type": "macro",
+                "macro": "/cast [mod:alt,combat] 343527"
+              },
+              "9": {
+                "Type": "Action",
+                "type": "macro",
+                "macro": "/cast [mod:alt,combat] 31884"
+              },
+              "Type": "Loop",
+              "StepFunction": "Priority"
+            }
+          ],
+          "Label": "AoE"
+        }
+      }
+    },
+    "report": {
+      "level": 30,
+      "versionKey": 1,
+      "observed": "nothing_happened",
+      "atClick": 5
+    },
+    "specId": 70,
+    "gameVersion": "12.1.0",
+    "clickRateMs": 250
+  },
+  "expectedRevision": {
+    "MetaData": {
+      "Name": "AIO-70",
+      "Author": "GSE-Architect wizard",
+      "SpecID": 70,
+      "Default": 1,
+      "GSEVersion": 3300
+    },
+    "Versions": {
+      "1": {
+        "Actions": [
+          {
+            "Type": "Repeat",
+            "type": "macro",
+            "macro": "/startattack",
+            "Interval": 2
+          },
+          {
+            "1": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 85256
+            },
+            "2": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 20271
+            },
+            "3": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 35395
+            },
+            "Type": "Loop",
+            "StepFunction": "Priority"
+          }
+        ],
+        "Label": "Single Target"
+      },
+      "2": {
+        "Actions": [
+          {
+            "Type": "Repeat",
+            "type": "macro",
+            "macro": "/startattack",
+            "Interval": 2
+          },
+          {
+            "1": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 53385
+            },
+            "2": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 255937
+            },
+            "3": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 375576
+            },
+            "4": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 184575
+            },
+            "5": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 24275
+            },
+            "6": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 20271
+            },
+            "7": {
+              "Type": "Action",
+              "type": "spell",
+              "spell": 35395
+            },
+            "8": {
+              "Type": "Action",
+              "type": "macro",
+              "macro": "/cast [mod:alt,combat] 343527"
+            },
+            "9": {
+              "Type": "Action",
+              "type": "macro",
+              "macro": "/cast [mod:alt,combat] 31884"
+            },
+            "Type": "Loop",
+            "StepFunction": "Priority"
+          }
+        ],
+        "Label": "AoE"
+      }
+    }
+  },
+  "turns": [
+    {
+      "id": "msg_fx_revise_1",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-opus-5",
+      "content": [
+        {
+          "type": "text",
+          "text": "The trace shows click 5 fires step 5, /cast 255937, which is dormant at level 30. Let me walk a candidate that keeps only the learned spells and check the one level line."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_fx_61",
+          "name": "simulate_version",
+          "input": {
+            "sequence": {
+              "MetaData": {
+                "Name": "AIO-70",
+                "SpecID": 70,
+                "Default": 1,
+                "GSEVersion": 3300
+              },
+              "Versions": {
+                "1": {
+                  "Actions": [
+                    {
+                      "Type": "Repeat",
+                      "type": "macro",
+                      "macro": "/startattack",
+                      "Interval": 2
+                    },
+                    {
+                      "1": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 85256
+                      },
+                      "2": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 20271
+                      },
+                      "3": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 35395
+                      },
+                      "Type": "Loop",
+                      "StepFunction": "Priority"
+                    }
+                  ],
+                  "Label": "Single Target"
+                },
+                "2": {
+                  "Actions": [
+                    {
+                      "Type": "Repeat",
+                      "type": "macro",
+                      "macro": "/startattack",
+                      "Interval": 2
+                    },
+                    {
+                      "1": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 53385
+                      },
+                      "2": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 255937
+                      },
+                      "3": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 375576
+                      },
+                      "4": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 184575
+                      },
+                      "5": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 24275
+                      },
+                      "6": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 20271
+                      },
+                      "7": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 35395
+                      },
+                      "8": {
+                        "Type": "Action",
+                        "type": "macro",
+                        "macro": "/cast [mod:alt,combat] 343527"
+                      },
+                      "9": {
+                        "Type": "Action",
+                        "type": "macro",
+                        "macro": "/cast [mod:alt,combat] 31884"
+                      },
+                      "Type": "Loop",
+                      "StepFunction": "Priority"
+                    }
+                  ],
+                  "Label": "AoE"
+                }
+              }
+            },
+            "versionKey": 1,
+            "clicks": 12
+          }
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_fx_62",
+          "name": "lookup_spell",
+          "input": {
+            "spellId": 24275
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 6400,
+        "output_tokens": 900,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 4100
+      }
+    },
+    {
+      "id": "msg_fx_revise_2",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-opus-5",
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_fx_63",
+          "name": "propose_revision",
+          "input": {
+            "revision": {
+              "MetaData": {
+                "Name": "AIO-70",
+                "SpecID": 70,
+                "Default": 1,
+                "GSEVersion": 3300
+              },
+              "Versions": {
+                "1": {
+                  "Actions": [
+                    {
+                      "Type": "Repeat",
+                      "type": "macro",
+                      "macro": "/startattack",
+                      "Interval": 2
+                    },
+                    {
+                      "1": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 85256
+                      },
+                      "2": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 20271
+                      },
+                      "3": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 35395
+                      },
+                      "Type": "Loop",
+                      "StepFunction": "Priority"
+                    }
+                  ],
+                  "Label": "Single Target"
+                },
+                "2": {
+                  "Actions": [
+                    {
+                      "Type": "Repeat",
+                      "type": "macro",
+                      "macro": "/startattack",
+                      "Interval": 2
+                    },
+                    {
+                      "1": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 53385
+                      },
+                      "2": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 255937
+                      },
+                      "3": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 375576
+                      },
+                      "4": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 184575
+                      },
+                      "5": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 24275
+                      },
+                      "6": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 20271
+                      },
+                      "7": {
+                        "Type": "Action",
+                        "type": "spell",
+                        "spell": 35395
+                      },
+                      "8": {
+                        "Type": "Action",
+                        "type": "macro",
+                        "macro": "/cast [mod:alt,combat] 343527"
+                      },
+                      "9": {
+                        "Type": "Action",
+                        "type": "macro",
+                        "macro": "/cast [mod:alt,combat] 31884"
+                      },
+                      "Type": "Loop",
+                      "StepFunction": "Priority"
+                    }
+                  ],
+                  "Label": "AoE"
+                }
+              }
+            },
+            "rationale": "The app's walk of version 1 at level 30 shows six of the nine priority lines are dormant: 255937, 375576, 184575, 24275 (Hammer of Wrath) and the two [mod:alt] lines 343527 and 31884 are talent-tree spells the game data does not list as learned by level 30, and you reported nothing happening. The game skips a /cast of a spell the character does not have and GSE's pointer advances anyway, so click 5 (step 5, /cast 255937) did nothing, as you reported; the same happens on clicks 8, 9, 12 and every other step that carries only a dormant line. This revision keeps the three level-learned spells in version 1 — Templar's Verdict (85256), Judgment (20271), Crusader Strike (35395) — in the same priority order and removes the dormant lines, so every click of the cycle fires a line the game can cast. Version 2 (AoE) is unchanged. The button still walks the same order every click: GSE cannot read cooldowns, buffs or Holy Power. Revise again as you pick the talents.",
+            "findingsAddressed": [
+              "report: nothing happened at click 5 (step 5, /cast 255937 dormant at level 30)"
+            ]
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 7300,
+        "output_tokens": 1200,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 4100
+      }
+    },
+    {
+      "id": "msg_fx_revise_3",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-opus-5",
+      "content": [
+        {
+          "type": "text",
+          "text": "Proposed: version 1 (Single Target) now carries only the three spells you have learned at level 30 — Templar's Verdict, Judgment and Crusader Strike — in the same priority order, so no click of the cycle is spent on a spell the game skips. The walk of the proposal shows no dormant lines, and the validator passed it with no errors. Version 2 is unchanged. Nothing is applied until you accept it; GSE cannot read cooldowns, buffs or Holy Power, so the button still walks the same order every click."
+        }
+      ],
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 8100,
+        "output_tokens": 130,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 4100
+      }
+    }
+  ]
+}

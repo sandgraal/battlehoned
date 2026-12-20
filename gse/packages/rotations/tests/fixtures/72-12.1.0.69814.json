@@ -1,0 +1,595 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 72,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 72 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 72 --ids 100,1719,5246,5308,6552,23881,23920,85288,97462,107570,107574,184364,184367,190411,227847,385059 --out packages/rotations/tests/fixtures/72-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 1,
+  "classSkillLine": 840,
+  "traitTrees": [850],
+  "spells": [
+    {
+      "spellId": 50622,
+      "name": "Bladestorm",
+      "level": 1,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 236303,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 100,
+      "name": "Charge",
+      "level": 2,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132337,
+      "spellLevels": [
+        {
+          "baseLevel": 2,
+          "spellLevel": 2,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 6552,
+      "name": "Pummel",
+      "level": 7,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132938,
+      "spellLevels": [
+        {
+          "baseLevel": 7,
+          "spellLevel": 7,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 1680,
+      "name": "Whirlwind",
+      "level": 9,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132369,
+      "spellLevels": [
+        {
+          "baseLevel": 9,
+          "spellLevel": 9,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 5308,
+      "name": "Execute",
+      "level": 10,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 135358,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 163201,
+      "name": "Execute",
+      "level": 10,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 135358,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 190411,
+      "name": "Whirlwind",
+      "level": 10,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 132369,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 85384,
+      "name": "Raging Blow",
+      "level": 14,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 589119,
+      "spellLevels": [
+        {
+          "baseLevel": 14,
+          "spellLevel": 14,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 96103,
+      "name": "Raging Blow",
+      "level": 14,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 589119,
+      "spellLevels": [
+        {
+          "baseLevel": 14,
+          "spellLevel": 14,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 107574,
+      "name": "Avatar",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 613534,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90415,
+          "traitTreeId": 850,
+          "nodeType": 2,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [107574, 227847],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 22746,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            },
+            {
+              "traitCondId": 22744,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 20
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 227847,
+      "name": "Bladestorm",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 236303,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90415,
+          "traitTreeId": 850,
+          "nodeType": 2,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [107574, 227847],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 22746,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            },
+            {
+              "traitCondId": 22744,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 20
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 23881,
+      "name": "Bloodthirst",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 136012,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90392,
+          "traitTreeId": 850,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [23881],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 184364,
+      "name": "Enraged Regeneration",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 132345,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90395,
+          "traitTreeId": 850,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [184364],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 5246,
+      "name": "Intimidating Shout",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 132154,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 108705,
+          "traitTreeId": 850,
+          "nodeType": 2,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [5246, 12323],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 22745,
+              "traitCurrencyId": 2801,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 205545,
+      "name": "Odyn's Fury",
+      "level": null,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 1278409,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 49
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 205546,
+      "name": "Odyn's Fury",
+      "level": null,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 1278409,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 49
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 205547,
+      "name": "Odyn's Fury",
+      "level": null,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 1278409,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 49
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 385059,
+      "name": "Odyn's Fury",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1278409,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 110203,
+          "traitTreeId": 850,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [385059],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 22746,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            },
+            {
+              "traitCondId": 22744,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 20
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 85288,
+      "name": "Raging Blow",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 589119,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90396,
+          "traitTreeId": 850,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [85288],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 97462,
+      "name": "Rallying Cry",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 132351,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90331,
+          "traitTreeId": 850,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [97462],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 22745,
+              "traitCurrencyId": 2801,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 184367,
+      "name": "Rampage",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 132352,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90408,
+          "traitTreeId": 850,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [184367],
+          "overridesSpellId": 1464,
+          "spentGates": [
+            {
+              "traitCondId": 22746,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 1719,
+      "name": "Recklessness",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 458972,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90412,
+          "traitTreeId": 850,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [1719],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 22746,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 23920,
+      "name": "Spell Reflection",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 132361,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90385,
+          "traitTreeId": 850,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [23920],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 22745,
+              "traitCurrencyId": 2801,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 107570,
+      "name": "Storm Bolt",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 613535,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90337,
+          "traitTreeId": 850,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [107570],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

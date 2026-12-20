@@ -1,0 +1,131 @@
+{
+  "specId": 103,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M10-01 draft)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/druid/feral_apl.inc@774babde (SimulationCraft midnight branch, commit 774babde5ddc7c5fc9f1abb129b473f8a076df70, feral module, builder list L54-L59, finisher list L87-L89, cooldown list L82-L85 and aoe lists L35-L52; GPL-3.0, read as data, not vendored)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/103-12.1.0.69814.json)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Feral Druid at 12.1.0, drafted (M10-01). Order: the SimulationCraft feral module's builder (L54-L59) and finisher (L87-L89) lists, reduced by the rule in templates/README.md. Every condition on combo points, energy, bleed remaining, snapshot multipliers and cooldown timers is dropped because GSE cannot read them: this is an order, not a decision. Stay in Cat Form yourself; the sequence does not toggle the form, and it cannot manage stealth openers. Tiger's Fury and Incarnation are held behind Alt. This is a verify-flagged draft; in-game confirmation is owner ticket M10-02. No opener.",
+  "everyClick": [
+    {
+      "line": "/startattack",
+      "provenance": "author",
+      "note": "Melee auto-attack from the sequence's Repeat block; it is not on the global cooldown."
+    }
+  ],
+  "priority": [
+    {
+      "spellId": 1822,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 82199, "granted": true },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/druid/feral_apl.inc@774babde#L57",
+      "note": "Rake, the combo-point builder and bleed. builder L57 casts it behind snapshot and Tiger's Fury conditions that are dropped."
+    },
+    {
+      "spellId": 1079,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 82222, "granted": true },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/druid/feral_apl.inc@774babde#L87",
+      "note": "Rip, the bleed finisher. finisher L87 applies it behind combo-point and refresh conditions that are dropped; plain /cast presses nothing without combo points."
+    },
+    {
+      "spellId": 22568,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 7 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/druid/feral_apl.inc@774babde#L89",
+      "note": "Ferocious Bite, the direct-damage finisher. finisher L89 spends combo points behind an energy condition that is dropped."
+    },
+    {
+      "spellId": 5221,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 5 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/druid/feral_apl.inc@774babde#L59",
+      "note": "Shred, the baseline combo-point builder and the line a levelling Druid presses first. builder L59 casts it with no condition."
+    }
+  ],
+  "aoe": [
+    {
+      "spellId": 213764,
+      "role": "builder",
+      "swapFor": 5221,
+      "unlock": { "kind": "talent", "traitNodeId": 82223, "granted": true },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/druid/feral_apl.inc@774babde#L45",
+      "note": "Swipe, the AoE builder; it takes Shred's place in the AoE variant. Enemy count is the player's read."
+    },
+    {
+      "spellId": 285381,
+      "role": "spender",
+      "swapFor": 1079,
+      "unlock": { "kind": "talent", "traitNodeId": 82120 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/druid/feral_apl.inc@774babde#L51",
+      "note": "Primal Wrath, the AoE bleed finisher; it takes Rip's place in the AoE variant."
+    }
+  ],
+  "cooldowns": [
+    {
+      "spellId": 5217,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": { "kind": "talent", "traitNodeId": 82124 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/druid/feral_apl.inc@774babde#L24",
+      "reason": "Tiger's Fury, the energy and damage window. Held behind Alt so it lines up with the burst the player chooses."
+    },
+    {
+      "spellId": 102543,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 82114,
+        "spentRequired": 20,
+        "traitCurrencyId": 2800
+      },
+      "verify": true,
+      "verifyReason": "Incarnation: Avatar of Ashamane sits on choice node 82114 with Convoke the Spirits (391528); a player has only one of them, so the button needs in-game confirmation.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/druid/feral_apl.inc@774babde#L82",
+      "reason": "Incarnation: Avatar of Ashamane, the burst cooldown (the APL's berserk line, which Incarnation replaces when talented). Held behind Alt so the player commits it on a target worth it."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 106839,
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 61336,
+      "why": "Defensive cooldown. The player decides.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 8936,
+      "why": "Heal. The player decides when to spend it.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The cooldowns in this sequence are gated on Alt. With GSE's option to pause the sequence while Alt is held switched on, a click presses nothing while Alt is held, so those lines never press: turn that option off for Alt. A change to that option needs a reload.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    }
+  ]
+}

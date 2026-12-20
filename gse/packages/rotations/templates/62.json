@@ -1,0 +1,100 @@
+{
+  "specId": 62,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M3-04 draft)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/mage.cpp@01bd2c9c (SimulationCraft midnight branch, commit 01bd2c9caa0be581ab57b4a002e1574ff18c72ab, function arcane, sunfury list L134-L140 and cooldowns list L119-L123; GPL-3.0, read as data, not vendored)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/62-12.1.0.69814.json)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Arcane Mage at 12.1.0, drafted (M3-04). Order: the SimulationCraft arcane APL's Sunfury single-target list (sunfury, L134-L140), the list the default list routes a non-Spellslinger build to (L115), reduced by the rule in templates/README.md; the burst cooldowns come from its cooldowns list. The Spellslinger build uses the spellslinger list (L127-L131); a Spellslinger player wants a revision. Every condition on Arcane Charges, Clearcasting, mana, Arcane Surge and Touch of the Magi windows and enemy count is dropped because GSE cannot read them: this is an order, not a decision. Ids and unlocks come from DB2 build 12.1.0.69814. This is a verify-flagged draft (M3-04); in-game confirmation is owner ticket M0-04. Data gap, noted not patched: the prismatic_bolt token resolves to passive choice-node rows (1295923/1295944/1295946), so it is not a pressed line. No opener.",
+  "everyClick": [],
+  "priority": [
+    {
+      "spellId": 30451,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 10 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@01bd2c9c#L140",
+      "note": "Arcane Blast, the Arcane Charge builder. sunfury L140, the last unconditional line."
+    },
+    {
+      "spellId": 5143,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 102467 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@01bd2c9c#L134",
+      "note": "Arcane Missiles. sunfury L134 casts it behind a Clearcasting condition that is dropped."
+    },
+    {
+      "spellId": 44425,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 11 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@01bd2c9c#L136",
+      "note": "Arcane Barrage, the Arcane Charge spender. sunfury L136 casts it behind charge and Arcane Salvo conditions that are dropped."
+    },
+    {
+      "spellId": 153626,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 104113 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@01bd2c9c#L138",
+      "note": "Arcane Orb. sunfury L138 casts it behind an Arcane Charge condition that is dropped."
+    }
+  ],
+  "aoe": [],
+  "cooldowns": [
+    {
+      "spellId": 321507,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 102468,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@01bd2c9c#L119",
+      "reason": "Touch of the Magi, the burst window. Held behind Alt so it is spent on a target worth it, not at the end of a pull."
+    },
+    {
+      "spellId": 365350,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": { "kind": "talent", "traitNodeId": 102449 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@01bd2c9c#L120",
+      "reason": "Arcane Surge, the burst cooldown. Held behind Alt so the player lines it up with Touch of the Magi on a target worth it."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 2139,
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/mage.cpp@01bd2c9c#L100"
+    },
+    {
+      "spellId": 45438,
+      "why": "Hard defensive (immunity). Used by decision, never by rotation.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The cooldowns in this sequence are gated on Alt. With GSE's option to pause the sequence while Alt is held switched on, a click presses nothing while Alt is held, so those lines never press: turn that option off for Alt. A change to that option needs a reload.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    }
+  ]
+}

@@ -1,0 +1,263 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 260,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 260 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 260 --ids 1766,2098,8676,13750,31224,51690,185763,193315,271877,315341,1214909 --out packages/rotations/tests/fixtures/260-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 4,
+  "classSkillLine": 921,
+  "traitTrees": [852],
+  "spells": [
+    {
+      "spellId": 1752,
+      "name": "Sinister Strike",
+      "level": 1,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136189,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 1766,
+      "name": "Kick",
+      "level": 6,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132219,
+      "spellLevels": [
+        {
+          "baseLevel": 6,
+          "spellLevel": 6,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 8676,
+      "name": "Ambush",
+      "level": 7,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132282,
+      "spellLevels": [
+        {
+          "baseLevel": 7,
+          "spellLevel": 7,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 193315,
+      "name": "Sinister Strike",
+      "level": 10,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 136189,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 185763,
+      "name": "Pistol Shot",
+      "level": 12,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 1373908,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 12,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 315341,
+      "name": "Between the Eyes",
+      "level": 17,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 135610,
+      "spellLevels": [
+        {
+          "baseLevel": 17,
+          "spellLevel": 17,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 1214909,
+      "name": "Roll the Bones",
+      "level": 19,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 1373910,
+      "spellLevels": [
+        {
+          "baseLevel": 19,
+          "spellLevel": 19,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 2098,
+      "name": "Dispatch",
+      "level": 22,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 236286,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 22,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 31224,
+      "name": "Cloak of Shadows",
+      "level": 47,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136177,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 47,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90697,
+          "traitTreeId": 852,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [31224],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 13750,
+      "name": "Adrenaline Rush",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 136206,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90659,
+          "traitTreeId": 852,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [13750],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 271877,
+      "name": "Blade Rush",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1016243,
+      "spellLevels": [],
+      "traitNodes": [
+        {
+          "traitNodeId": 90649,
+          "traitTreeId": 852,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [271877],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 22763,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 51690,
+      "name": "Killing Spree",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 6735718,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 94565,
+          "traitTreeId": 852,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [51690],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 22763,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            },
+            {
+              "traitCondId": 22764,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 20
+            }
+          ],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

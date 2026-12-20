@@ -1,0 +1,125 @@
+{
+  "specId": 581,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M10-01 draft)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/apl_demon_hunter.cpp@774babde (SimulationCraft midnight branch, commit 774babde5ddc7c5fc9f1abb129b473f8a076df70, function vengeance, default L283 and ar_fillers list L443-L458; GPL-3.0, read as data, not vendored)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/581-12.1.0.69814.json)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Vengeance Demon Hunter at 12.1.0, drafted (M10-01). This is the damage priority only. Vengeance is a tank: a one-button sequence cannot time active mitigation or hold threat, so keep Demon Spikes, Fiery Brand, Metamorphosis and taunt on your bars — the sequence handles the rotation, not the tanking. Order: the SimulationCraft vengeance APL's ar_fillers list (L443-L458), reduced by the rule in templates/README.md. Fracture is left out because it has no learn level or talent node in this build's data. Every condition on Fury, Soul Fragments and cooldown timers is dropped because GSE cannot read them. This is a verify-flagged draft; in-game confirmation is owner ticket M10-02. No opener.",
+  "everyClick": [
+    {
+      "line": "/startattack",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_demon_hunter.cpp@774babde#L283",
+      "note": "The APL's auto_attack. Melee auto attack from the sequence's Repeat block; it is not on the global cooldown."
+    }
+  ],
+  "priority": [
+    {
+      "spellId": 228477,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 1 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_demon_hunter.cpp@774babde#L447",
+      "note": "Soul Cleave, the Fury spender that consumes Soul Fragments, and the line a levelling Demon Hunter presses first. ar_fillers L447 casts it behind Fury and fragment conditions that are dropped."
+    },
+    {
+      "spellId": 258920,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 11 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_demon_hunter.cpp@774babde#L450",
+      "note": "Immolation Aura, the Fury builder on a short cooldown. ar_fillers L450 casts it behind a dungeon condition that is dropped."
+    },
+    {
+      "spellId": 204596,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 10 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_demon_hunter.cpp@774babde#L451",
+      "note": "Sigil of Flame, placed at the Demon Hunter's feet. ar_fillers L451 casts it with no condition."
+    },
+    {
+      "spellId": 185123,
+      "role": "filler",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 12 },
+      "verify": true,
+      "verifyReason": "Throw Glaive shares its name with spec spell 204157 (icon 1305159); which id the button uses needs in-game confirmation.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_demon_hunter.cpp@774babde#L458",
+      "note": "Throw Glaive, the ranged filler. ar_fillers L458 casts it as the fallback with no condition."
+    }
+  ],
+  "aoe": [
+    {
+      "spellId": 247454,
+      "role": "spender",
+      "swapFor": 228477,
+      "unlock": { "kind": "talent", "traitNodeId": 90990 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_demon_hunter.cpp@774babde#L443",
+      "note": "Spirit Bomb, the AoE Soul Fragment spender; it takes Soul Cleave's place in the AoE variant. Enemy count is the player's read."
+    }
+  ],
+  "cooldowns": [
+    {
+      "spellId": 212084,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": { "kind": "talent", "traitNodeId": 90991 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_demon_hunter.cpp@774babde#L457",
+      "reason": "Fel Devastation, a channelled cooldown that also heals. Held behind Alt so the player commits it when it matters, not at the end of a pull."
+    },
+    {
+      "spellId": 207407,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 90982,
+        "spentRequired": 20,
+        "traitCurrencyId": 2800
+      },
+      "verify": true,
+      "verifyReason": "Soul Carver shares its name with spell 214743 (icon 1309072); which id the button uses needs in-game confirmation.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_demon_hunter.cpp@774babde#L456",
+      "reason": "Soul Carver, a burst cooldown that spawns Soul Fragments. Held behind Alt so the player commits it on a target worth it."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 183752,
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 203720,
+      "why": "Active mitigation. The player decides when to raise it.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 204021,
+      "why": "Defensive cooldown. The player decides.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The cooldowns in this sequence are gated on Alt. With GSE's option to pause the sequence while Alt is held switched on, a click presses nothing while Alt is held, so those lines never press: turn that option off for Alt. A change to that option needs a reload.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    }
+  ]
+}

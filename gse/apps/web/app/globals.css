@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+/*
+ * The `--gse-*` custom properties are emitted at render time from
+ * `@gse/ui-tokens` (see app/layout.tsx). They are mapped here so Tailwind
+ * utilities resolve to them, which keeps one source of truth for every colour
+ * and lets the contrast test in that package grade what the app actually
+ * paints. Nothing in this app hard-codes a hex.
+ */
+@theme inline {
+  --color-background: var(--gse-background);
+  --color-surface: var(--gse-surface);
+  --color-surface-raised: var(--gse-surface-raised);
+  --color-fg: var(--gse-text);
+  --color-fg-muted: var(--gse-text-muted);
+  --color-accent: var(--gse-accent);
+  --color-danger: var(--gse-danger);
+  --color-warning: var(--gse-warning);
+  --color-success: var(--gse-success);
+  --color-line: var(--gse-border);
+  --color-line-strong: var(--gse-border-strong);
+
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--gse-background);
+  color: var(--gse-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--gse-focus);
+  outline-offset: 2px;
+}

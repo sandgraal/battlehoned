@@ -1,0 +1,37 @@
+#!/usr/bin/env sh
+# Tracked pre-commit hook, wired via `git config core.hooksPath .githooks`
+# (done by `make setup`). Runs from the *committing* checkout so every
+# worktree gets the right environment and no worktree can repoint a hook
+# shared through .git/hooks.
+#
+# Gates: gitleaks on the staged diff (fails closed when the binary is
+# missing), then `make lint` when the checkout has a Makefile and
+# node_modules. `make lint` — not `pnpm lint` — so the hook runs the same gate
+# as CI and as .claude/hooks/precommit_gate.py: prettier --check, eslint,
+# tsc --noEmit, and the Python hook lint. `pnpm lint` was a strict subset and
+# let a formatting or typing failure reach CI.
+set -eu
+root=$(git rev-parse --show-toplevel)
+export PATH="$HOME/.local/bin:$PATH"
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner --config "$root/.gitleaks.toml" "$root"
+else
+  cat >&2 <<MSG
+✗ pre-commit: gitleaks is not installed. See docs/SETUP.md.
+  (The commit is refused rather than skipped: the secret gate is part of the workflow.)
+MSG
+  exit 1
+fi
+
+if [ -d "$root/node_modules" ] && [ -f "$root/Makefile" ]; then
+  if ! command -v pnpm >/dev/null 2>&1; then
+    echo "✗ pre-commit: pnpm not found on PATH; see docs/SETUP.md." >&2
+    exit 1
+  fi
+  if ! command -v make >/dev/null 2>&1; then
+    echo "✗ pre-commit: make not found on PATH; see docs/SETUP.md." >&2
+    exit 1
+  fi
+  (cd "$root" && make lint)
+fi

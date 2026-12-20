@@ -1,0 +1,139 @@
+{
+  "_provenance": "SYNTHETIC, schema-accurate (M7-04). Hand-built from the documented Blizzard 'character-specializations' Profile endpoint shape (specializations[].loadouts[].selected_{class,spec,hero}_talents[].tooltip.spell_tooltip.spell.{id,name}). No live capture — the owner's credentials were not available to record this endpoint; the recorder (scripts/record-blizzard-fixtures.ts) can capture and anonymize a real one later. Spell ids are real WoW Protection Warrior ids so name resolution against @gse/wow-data 12.1.0 can be exercised honestly (some resolve, most fall back to the bare id — the M4-05 talent-name gap). Contains no secret, token, or personal identity.",
+  "_links": {
+    "self": {
+      "href": "https://us.api.blizzard.com/profile/wow/character/test-realm/adventurer/specializations?namespace=profile-us"
+    }
+  },
+  "specializations": [
+    {
+      "specialization": {
+        "key": {
+          "href": "https://us.api.blizzard.com/data/wow/playable-specialization/73?namespace=static-12.1.0_68914-us"
+        },
+        "name": "Protection",
+        "id": 73
+      },
+      "glyphs": [],
+      "pvp_talent_slots": [],
+      "loadouts": [
+        {
+          "is_active_loadout": true,
+          "talent_loadout_code": "SYNTHETIC-ACTIVE",
+          "selected_class_talents": [
+            {
+              "id": 90337,
+              "rank": 1,
+              "tooltip": {
+                "talent": { "name": "Shield Slam", "id": 90337 },
+                "spell_tooltip": {
+                  "spell": { "name": "Shield Slam", "id": 23922 },
+                  "description": "",
+                  "cast_time": "Instant"
+                }
+              }
+            },
+            {
+              "id": 90338,
+              "rank": 1,
+              "tooltip": {
+                "talent": { "name": "Avatar", "id": 90338 },
+                "spell_tooltip": {
+                  "spell": { "name": "Avatar", "id": 107574 },
+                  "description": "",
+                  "cast_time": "Instant"
+                }
+              }
+            },
+            {
+              "id": 90339,
+              "rank": 1,
+              "tooltip": {
+                "talent": { "name": "Shockwave", "id": 90339 },
+                "spell_tooltip": {
+                  "spell": { "name": "Shockwave", "id": 46968 },
+                  "description": "",
+                  "cast_time": "Instant"
+                }
+              }
+            }
+          ],
+          "selected_spec_talents": [
+            {
+              "id": 90501,
+              "rank": 1,
+              "tooltip": {
+                "talent": { "name": "Devastate", "id": 90501 },
+                "spell_tooltip": {
+                  "spell": { "name": "Devastate", "id": 20243 },
+                  "description": "",
+                  "cast_time": "Instant"
+                }
+              }
+            },
+            {
+              "id": 90502,
+              "rank": 1,
+              "tooltip": {
+                "talent": { "name": "Ravager", "id": 90502 },
+                "spell_tooltip": {
+                  "spell": { "name": "Ravager", "id": 228920 },
+                  "description": "",
+                  "cast_time": "Instant"
+                }
+              }
+            }
+          ],
+          "selected_hero_talents": [
+            {
+              "id": 117003,
+              "rank": 1,
+              "tooltip": {
+                "talent": { "name": "Colossal Might", "id": 117003 },
+                "spell_tooltip": {
+                  "spell": { "name": "Demolish", "id": 436358 },
+                  "description": "",
+                  "cast_time": "Instant"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "is_active_loadout": false,
+          "talent_loadout_code": "SYNTHETIC-INACTIVE",
+          "selected_class_talents": [
+            {
+              "id": 90340,
+              "rank": 1,
+              "tooltip": {
+                "talent": { "name": "Bladestorm", "id": 90340 },
+                "spell_tooltip": {
+                  "spell": { "name": "Bladestorm", "id": 227847 },
+                  "description": "",
+                  "cast_time": "Instant"
+                }
+              }
+            }
+          ],
+          "selected_spec_talents": [],
+          "selected_hero_talents": []
+        }
+      ]
+    }
+  ],
+  "active_specialization": {
+    "key": {
+      "href": "https://us.api.blizzard.com/data/wow/playable-specialization/73?namespace=static-12.1.0_68914-us"
+    },
+    "name": "Protection",
+    "id": 73
+  },
+  "active_hero_talent_tree": {
+    "key": {
+      "href": "https://us.api.blizzard.com/data/wow/talent-tree/hero/34?namespace=static-12.1.0_68914-us"
+    },
+    "name": "Colossus",
+    "id": 34
+  }
+}

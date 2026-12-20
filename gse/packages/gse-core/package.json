@@ -1,0 +1,29 @@
+{
+  "name": "@gse/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GSE3 schema, codec, compiler, validator and analysis. Pure TypeScript; no framework, no DOM, no network.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "pako": "^3.0.2",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@gse/eslint-config": "workspace:*",
+    "@gse/typescript-config": "workspace:*",
+    "@types/node": "^24.13.4",
+    "eslint": "^9.39.1",
+    "tsx": "^4.23.13",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.10"
+  }
+}

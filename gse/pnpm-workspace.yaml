@@ -1,0 +1,18 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+# `.claude/worktrees/` holds gitignored copies of this repository. It is not
+# globbed above on purpose: pnpm would try to link a second copy of every
+# workspace package from inside every worktree.
+
+# pnpm 12 refuses to run a dependency's install scripts unless it is named
+# here. Every entry is a deliberate decision, not a convenience.
+allowBuilds:
+  # Pulled in by tsx (`packages/gse-core/scripts/inspect.ts`, M1-08). Its
+  # postinstall only verifies the platform binary that ships as an optional
+  # dependency; tsx runs without it, so the script stays off.
+  esbuild: false
+  # Native resolver used by eslint-import-resolver-typescript, which
+  # eslint-config-next pulls in. Without its postinstall the lint job cannot
+  # resolve workspace imports.
+  unrs-resolver: true

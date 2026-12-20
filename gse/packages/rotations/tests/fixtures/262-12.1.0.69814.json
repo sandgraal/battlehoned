@@ -1,0 +1,332 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 262,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 262 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 262 --ids 8042,51505,57994,108271,114050,117014,188196,188443,191634,470057,470411 --out packages/rotations/tests/fixtures/262-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 7,
+  "classSkillLine": 924,
+  "traitTrees": [786],
+  "spells": [
+    {
+      "spellId": 188196,
+      "name": "Lightning Bolt",
+      "level": 1,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136048,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 470411,
+      "name": "Flame Shock",
+      "level": 3,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 135813,
+      "spellLevels": [
+        {
+          "baseLevel": 3,
+          "spellLevel": 3,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 318044,
+      "name": "Lightning Bolt",
+      "level": 6,
+      "source": "class-baseline",
+      "passive": true,
+      "iconFileDataId": 136048,
+      "spellLevels": [
+        {
+          "baseLevel": 6,
+          "spellLevel": 6,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 114050,
+      "name": "Ascendance",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 8026697,
+      "spellLevels": [
+        {
+          "baseLevel": 50,
+          "spellLevel": 50,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 80989,
+          "traitTreeId": 786,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [114050],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 20092,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            },
+            {
+              "traitCondId": 20094,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 20
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 108271,
+      "name": "Astral Shift",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 538565,
+      "spellLevels": [
+        {
+          "baseLevel": 42,
+          "spellLevel": 42,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 103616,
+          "traitTreeId": 786,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [108271],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 188443,
+      "name": "Chain Lightning",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 136015,
+      "spellLevels": [
+        {
+          "baseLevel": 24,
+          "spellLevel": 24,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 103583,
+          "traitTreeId": 786,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [188443],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 8042,
+      "name": "Earth Shock",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 136026,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 80984,
+          "traitTreeId": 786,
+          "nodeType": 2,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [8042, 117014],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 117014,
+      "name": "Elemental Blast",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 651244,
+      "spellLevels": [],
+      "traitNodes": [
+        {
+          "traitNodeId": 80984,
+          "traitTreeId": 786,
+          "nodeType": 2,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [8042, 117014],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 51505,
+      "name": "Lava Burst",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 237582,
+      "spellLevels": [
+        {
+          "baseLevel": 11,
+          "spellLevel": 11,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 103598,
+          "traitTreeId": 786,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [51505],
+          "overridesSpellId": 73899,
+          "spentGates": [],
+          "granted": [
+            {
+              "traitCondId": 41079,
+              "grantedRanks": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spellId": 191634,
+      "name": "Stormkeeper",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 839977,
+      "spellLevels": [],
+      "traitNodes": [
+        {
+          "traitNodeId": 80988,
+          "traitTreeId": 786,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [191634],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 205495,
+      "name": "Stormkeeper",
+      "level": null,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 1248972,
+      "spellLevels": [],
+      "traitNodes": []
+    },
+    {
+      "spellId": 470057,
+      "name": "Voltaic Blaze",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 4638593,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 81007,
+          "traitTreeId": 786,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [470057],
+          "overridesSpellId": 470411,
+          "spentGates": [
+            {
+              "traitCondId": 20092,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            },
+            {
+              "traitCondId": 20094,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 20
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 57994,
+      "name": "Wind Shear",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 136018,
+      "spellLevels": [
+        {
+          "baseLevel": 12,
+          "spellLevel": 12,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 103615,
+          "traitTreeId": 786,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [57994],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,290 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 104,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 104 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 104 --ids 6807,8921,22812,22842,33917,50334,77758,106839,192081,213764 --out /Volumes/Samsung T9/Websites/GSE-Architect/.claude/worktrees/agent-a39f775952470c76f/packages/rotations/tests/fixtures/104-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 11,
+  "classSkillLine": 798,
+  "traitTrees": [793],
+  "spells": [
+    {
+      "spellId": 8921,
+      "name": "Moonfire",
+      "level": 2,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136096,
+      "spellLevels": [
+        {
+          "baseLevel": 2,
+          "spellLevel": 2,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 33917,
+      "name": "Mangle",
+      "level": 8,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132135,
+      "spellLevels": [
+        {
+          "baseLevel": 8,
+          "spellLevel": 8,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 22812,
+      "name": "Barkskin",
+      "level": 10,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136097,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 77758,
+      "name": "Thrash",
+      "level": 11,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 451161,
+      "spellLevels": [
+        {
+          "baseLevel": 11,
+          "spellLevel": 11,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 50334,
+      "name": "Berserk",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 236149,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 82149,
+          "traitTreeId": 793,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [50334],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 22842,
+      "name": "Frenzied Regeneration",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 132091,
+      "spellLevels": [
+        {
+          "baseLevel": 21,
+          "spellLevel": 21,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 82220,
+          "traitTreeId": 793,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [22842],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": [
+            {
+              "traitCondId": 20249,
+              "grantedRanks": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spellId": 192081,
+      "name": "Ironfur",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1378702,
+      "spellLevels": [
+        {
+          "baseLevel": 18,
+          "spellLevel": 18,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 82227,
+          "traitTreeId": 793,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [192081],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 6807,
+      "name": "Maul",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 132136,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 82127,
+          "traitTreeId": 793,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [6807],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 164812,
+      "name": "Moonfire",
+      "level": null,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136096,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 106839,
+      "name": "Skull Bash",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 236946,
+      "spellLevels": [
+        {
+          "baseLevel": 26,
+          "spellLevel": 26,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 82242,
+          "traitTreeId": 793,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [106839],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 20238,
+              "traitCurrencyId": 2801,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 213764,
+      "name": "Swipe",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 134296,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 82223,
+          "traitTreeId": 793,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [213764],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": [
+            {
+              "traitCondId": 20249,
+              "grantedRanks": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spellId": 106830,
+      "name": "Thrash",
+      "level": null,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 451161,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    }
+  ]
+}

@@ -1,0 +1,248 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 250,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 250 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 250 --ids 47528,48707,49028,49998,50842,55233,195182,206930,316239 --out /Volumes/Samsung T9/Websites/GSE-Architect/.claude/worktrees/agent-a39f775952470c76f/packages/rotations/tests/fixtures/250-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 6,
+  "classSkillLine": 796,
+  "traitTrees": [750],
+  "spells": [
+    {
+      "spellId": 316239,
+      "name": "Rune Strike",
+      "level": 1,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 237518,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 48707,
+      "name": "Anti-Magic Shell",
+      "level": 14,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136120,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 14,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 50842,
+      "name": "Blood Boil",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 237513,
+      "spellLevels": [
+        {
+          "baseLevel": 17,
+          "spellLevel": 17,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76170,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [50842],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 49028,
+      "name": "Dancing Rune Weapon",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135277,
+      "spellLevels": [
+        {
+          "baseLevel": 34,
+          "spellLevel": 34,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76138,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [49028],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 19529,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 49998,
+      "name": "Death Strike",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 237517,
+      "spellLevels": [
+        {
+          "baseLevel": 4,
+          "spellLevel": 4,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76071,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [49998],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": [
+            {
+              "traitCondId": 19536,
+              "grantedRanks": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spellId": 206930,
+      "name": "Heart Strike",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135675,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76169,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [206930],
+          "overridesSpellId": 316239,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 195182,
+      "name": "Marrowrend",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1376745,
+      "spellLevels": [
+        {
+          "baseLevel": 11,
+          "spellLevel": 11,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76168,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [195182],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 47528,
+      "name": "Mind Freeze",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 237527,
+      "spellLevels": [
+        {
+          "baseLevel": 7,
+          "spellLevel": 7,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76084,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [47528],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 55233,
+      "name": "Vampiric Blood",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 136168,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 76173,
+          "traitTreeId": 750,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [55233],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}
