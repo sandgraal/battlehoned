@@ -416,18 +416,23 @@ def _talents_build(
         ) from exc
 
 
-def _talent_data(data: gamedata.GameData, build: str, *, names: bool = True) -> talents.TalentData:
+def _talent_data(
+    data: gamedata.GameData, build: str, *, names: bool = True, keep: bool = True
+) -> talents.TalentData:
     """The talent trees of `build`, read through wowlab's table database in
-    the user data directory (downloading a table the cache lacks)."""
+    the user data directory (downloading a table the cache lacks). Without
+    `keep` the database is in memory and no file is written."""
     _check_table_key(data, talents.TABLES[0], build)
     try:
-        with db2lake.Lake(build, gamedata=data) as lake:
+        with db2lake.Lake(build, gamedata=data, keep=keep) as lake:
             return talents.load(lake, names=names)
     except (talents.TalentTablesError, db2lake.LakeError) as exc:
         raise CliError(f"the talent tables of build {build} cannot be read: {exc}") from exc
 
 
-def _cached_talent_data(data: gamedata.GameData, build: str) -> talents.TalentData | str:
+def _cached_talent_data(
+    data: gamedata.GameData, build: str, *, keep: bool = True
+) -> talents.TalentData | str:
     """`build`'s talent trees without names when every table is cached, else
     why not: nothing is downloaded for a comparison."""
     try:
@@ -440,7 +445,7 @@ def _cached_talent_data(data: gamedata.GameData, build: str) -> talents.TalentDa
             f"({', '.join(missing)} missing), so what changed since is not shown"
         )
     try:
-        with db2lake.Lake(build, gamedata=data) as lake:
+        with db2lake.Lake(build, gamedata=data, keep=keep) as lake:
             return talents.load(lake, names=False)
     except (talents.TalentTablesError, db2lake.LakeError, gamedata.GameDataError) as exc:
         return f"build {build}'s talent tables cannot be read: {exc}"
@@ -2133,13 +2138,13 @@ def _char_loadout_check(
 
 
 def _char_talent_data(
-    data: gamedata.GameData, version: str, fetch: bool
+    data: gamedata.GameData, version: str, fetch: bool, *, keep: bool = True
 ) -> tuple[talents.TalentData | None, list[str]]:
     """`version`'s talent trees, named when the spell name table is there,
     and the tables the cache lacks. Without `fetch` nothing is downloaded:
     a missing talent table leaves no trees."""
     if fetch:
-        return _talent_data(data, version), []
+        return _talent_data(data, version, keep=keep), []
     _check_table_key(data, talents.TABLES[0], version)
     try:
         missing = gamedata.missing_tables(
@@ -2149,7 +2154,7 @@ def _char_talent_data(
         raise CliError(str(exc), EXIT_USAGE) from exc
     if any(t in missing for t in talents.TABLES):
         return None, missing
-    return _talent_data(data, version, names=not missing), missing
+    return _talent_data(data, version, names=not missing, keep=keep), missing
 
 
 class _CharTalents(NamedTuple):
@@ -2195,6 +2200,8 @@ def talents_char(
     flavor: FlavorOpt = None,
     json_out: JsonOpt = False,
     notes: NotesOpt = False,
+    # For `wowlab sync` (M26-45): the tables are read in memory, no file made.
+    no_save: Annotated[bool, typer.Option("--no-save", hidden=True)] = False,
 ) -> None:
     """A character's class talents as the lab-addon recorded them at its
     last logout or /reload: the talent tree from the build's tables with
@@ -2234,13 +2241,14 @@ def talents_char(
             else (None, None, "The record holds no spec, so the class is not named.")
         )
         if not isinstance(found, str):
-            model, missing = _char_talent_data(data, version, fetch)
+            model, missing = _char_talent_data(data, version, fetch, keep=not no_save)
             if model is not None:
                 others, damaged = talentstore.PlanStore().entries()
                 for _, one in others:
                     if one.plan.tree == found[1].id and one.saved_build != version:
                         befores.setdefault(
-                            one.saved_build, _cached_talent_data(data, one.saved_build)
+                            one.saved_build,
+                            _cached_talent_data(data, one.saved_build, keep=not no_save),
                         )
     if class_id is not None:
         standing.append(_TALENTS_CLASS_FROM_SPEC.format(spec=spec_id))

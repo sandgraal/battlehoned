@@ -573,6 +573,10 @@ class Lake:
     ``schema`` compare once per ``Lake`` object. ``tables`` never creates the
     file; ``load``, ``rows``, ``schema``, ``attach`` and ``query`` open it,
     and so create it (holding only the metadata) if it is not there.
+
+    With ``keep=False`` the database is in memory and is gone on close: no
+    directory and no file is made, and a kept database is neither read nor
+    written (M26-45).
     """
 
     def __init__(
@@ -582,6 +586,7 @@ class Lake:
         gamedata: GameData | None = None,
         lake_dir: Path | None = None,
         batch_rows: int = BATCH_ROWS,
+        keep: bool = True,
     ) -> None:
         _check_build(build)
         if batch_rows < 1:
@@ -592,6 +597,7 @@ class Lake:
         self._path = self._dir / f"{build}.sqlite"
         self._gamedata = gamedata if gamedata is not None else GameData()
         self._batch_rows = batch_rows
+        self._keep = keep
         self._conn: sqlite3.Connection | None = None
         self._resolved = self._path
         self._attached: dict[str, str] = {}  # alias -> build
@@ -714,9 +720,9 @@ class Lake:
 
     # connection -----------------------------------------------------------
 
-    def _open(self, resolved: Path) -> sqlite3.Connection:
+    def _open(self, uri: str) -> sqlite3.Connection:
         conn = sqlite3.connect(
-            _uri(resolved, "rwc"),
+            uri,
             uri=True,
             isolation_level=None,  # transactions are explicit
             timeout=_BUSY_TIMEOUT_SECONDS,
@@ -739,13 +745,16 @@ class Lake:
         linked journal beside the file: even a read may open one (a hot
         journal is rolled back), so this runs before each operation."""
         if self._conn is not None:
-            _refuse_linked(self._resolved)
+            if self._keep:
+                _refuse_linked(self._resolved)
             return self._conn
         _check_sqlite()
-        _prepare_dir(self._dir)
-        resolved = _checked_file(self._path)
-        conn = self._open(resolved)
-        self._resolved = resolved
+        if self._keep:
+            _prepare_dir(self._dir)
+            self._resolved = _checked_file(self._path)
+            conn = self._open(_uri(self._resolved, "rwc"))
+        else:
+            conn = self._open("file::memory:")
         try:
             with self._sqlite_errors():
                 self._init(conn)
