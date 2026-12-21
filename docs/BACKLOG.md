@@ -4270,7 +4270,8 @@ The desk reads all four into crewdb. The UI gets a "Messages" panel on a crew pl
 
 ---
 
-## [ ] M22-13 — Coach in the UI
+## [x] M22-13 — Coach in the UI
+**Closed without building (2026-12-20):** `wowlab ui` was removed (ADR-0055).
 **Size:** L · **Depends on:** M25-19, M25-20 · **Sources:** ADR-0040 (4), ADR-0032
 
 *Re-targeted 2026-12-14 (owner decision in session, "Do as recommended", on `docs/ROADMAP.md` §4):*
@@ -5601,7 +5602,7 @@ The conductor writes one checklist (`docs/handoffs/M25-O1.md`) that folds in eve
 
 Gates M25-40. If the owner declines ADR-0049, M25-40 is closed as declined and M25-32 does not wait for it. *Done 2026-12-01:* the owner accepted ADR-0049 in session ("Accept ADR-0049").
 
-## [ ] M25-51 — A new README, written from scratch
+## [x] M25-51 — A new README, written from scratch
 **Size:** S · conductor lane (docs only) · **Depends on:** M25-01 to M25-31, M25-33 to M25-50, M25-52 to M25-54, M25-17T
 
 *Owner decision, 2026-12-01, in session:* "completely scrap the current readme and create a new one that is current … treat as new project and create an awesome readme that explains this project and how to use it." Replace `README.md` entirely; do not edit the old one. It explains what wowlab is for a player who has never heard of it, how to install it (PyPI and the GitHub release), and how to use it with `wowlab ui` as the main path (a short tour of each page as it ships after M25: characters, the character page, Crew, Practice, Addons, Keybinds, Live), then the CLI for those who want it, the safety model in plain words (reads never write, one write gate with undo, nothing uploaded, the opt-in network features and their switches), and where the guide (the wiki) and the docs live. It never mentions the Mac or Windows app (withdrawn, ADR-0031 amendment of 2026-11-30). It describes the release that ships M25, so it lands with that release, not before (owner rule of 2026-11-18). `tests/repo/test_readme.py` and the doc-example tests stay green or are updated with it.
@@ -6331,7 +6332,8 @@ until the player turns them on.
 - **Owns:** `app/crew/**`, `components/crew/**`.
 - **Acceptance:** no crew data on any public route; paging works on a fixture of 500 players.
 
-## [ ] M27-29 — Parity ledger and M27 review
+## [x] M27-29 — Parity ledger and M27 review
+**Closed without building (2026-12-20):** the app it compared against was removed (ADR-0055); the loss list is in that record.
 **Size:** S · **Depends on:** all the above · **Python:** no
 - **What:** `web/src/lib/parity.ts` maps every control in `docs/UI_PARITY.md` to a site route or a written reason. A Vitest parses `UI_PARITY.md` and fails on any row that is not mapped.
 - **Owns:** `lib/parity.ts`, `tests/unit/parity.test.ts`.
@@ -6375,7 +6377,7 @@ until the player turns them on.
   - no wowlab `ctypes`; `.claude/rules/lab.md`, `AGENTS.md` and ADR-0030 gain the lines ADR-0053 lists; the command and UI-parity lists in the tests and generated files are updated (see the M26-30 CI fixes);
   - reviewed by `security-reviewer`.
 
-## [ ] M26-41 — The companion starts at login, if the player asks
+## [x] M26-41 — The companion starts at login, if the player asks
 **Size:** S · **Depends on:** M26-40 · **Python:** yes
 - **What:** `wowlab companion login on|off|show`. On macOS one per-user LaunchAgent property list in `~/Library/LaunchAgents`; on Windows one value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` through the standard library's `winreg`. The entry runs `wowlab companion --tray` resolved to the installed tool's path. Off by default; `off` removes it; nothing starts without `login on`.
 - **Acceptance:** tests on a temporary home folder and a fake registry; the plist write is listed in `test_write_sites` as a deliberate site outside any install and the registry write has its own explicit test (that scanner looks for file writes); nothing inside a game install is written; reviewed by `security-reviewer`.
@@ -6408,16 +6410,16 @@ The owner's review is in the conductor's memory (`site-feedback-2026-12-15`). Th
 ## [x] M28-09 — Section icons, page banners, empty-state art, emblem and share image (#957)
 ## [x] M28-10 — One setup line from the site for `wowlab sync setup` (#959)
 
-## [ ] M28-11 — The tray and messages open the website, not the database address
-**Size:** S · **Python:** yes · **PR:** #963 (in review)
+## [x] M28-11 — The tray and messages open the website, not the database address
+**Size:** S · **Python:** yes · **PR:** #963
 - **What:** the setup line carries the web app's own https address; `sync setup` saves it; a computer set up without one falls back to the official site only for the official database host; copied commands share one `uv run wowlab` constant; the lab-addon Apply button on My characters.
 
-## [ ] M28-12 — Codex in the timeline, Live page links and advice, Search replaces Look up
-**Size:** M · **PR:** #962 (in review)
+## [x] M28-12 — Codex in the timeline, Live page links and advice, Search replaces Look up
+**Size:** M · **PR:** #962
 - Not built, needs its own change: a real third crew rating "helpful" (the `crewbook` rating type, the `crewdb` check and its migration, `crewedit`, `crewsync`, the lab-addon's `Crew.lua`, the plan model and the plan check in a new Supabase migration). A first attempt kept it in the note and was removed after review.
 
-## [ ] M28-13 — Talent identity and goal advice, readiness next steps, twink gap choices, more spell and keybind advice, SimulationCraft changes
-**Size:** M · **PR:** #961 (in review)
+## [x] M28-13 — Talent identity and goal advice, readiness next steps, twink gap choices, more spell and keybind advice, SimulationCraft changes
+**Size:** M · **PR:** #961
 - Needs data not sent today: advice per creature type (the match packet must carry it) and dungeon or raid talent advice from real runs.
 
 ## [ ] M28-14 — Spells and items left unused before a death; boss fights you can revisit
@@ -6428,20 +6430,20 @@ The owner's review is in the conductor's memory (`site-feedback-2026-12-15`). Th
 
 Owner decision, 2026-12-17: "wipe it too", "yes remove the art stack". The impact audit is in the conductor's notes; the order below is the audit's.
 
-## [ ] M29-01 — The decision record and the follow-up tickets
+## [x] M29-01 — The decision record and the follow-up tickets
 **Size:** XS · docs only
 - **What:** ADR-0055 (Proposed). The owner accepts it before M29-03 merges.
 
-## [ ] M29-02 — Move what must stay out of the UI package
+## [x] M29-02 — Move what must stay out of the UI package
 **Size:** S–M · **Depends on:** nothing · **Python:** yes
 - **What:** the command-line-only reasons that `ui._EXCLUDED_LEAVES` and `ui._read_tree` hold move into a module the command line owns; `scripts/gen_command_reference.py` and `scripts/gen_ui_parity.py` read it from there. The web font test is pinned to checksums instead of reading the UI's copy. `check_fonts.py` targets `web/public/fonts`; `check_vendor.py` goes.
 - **Acceptance:** no behaviour change: `web/src/generated/cli.json` and the wiki command reference come out byte-identical (`tests/scripts/test_gen_command_reference.py`); the L1 tests still pass.
 
-## [ ] M29-03 — Delete `wowlab ui` and the art stack
+## [x] M29-03 — Delete `wowlab ui` and the art stack
 **Size:** XL by lines, L by risk · **Depends on:** M29-02 and ADR-0055 Accepted
 - **What:** the `ui` package, `cli/_cmd_ui.py` and its re-exports, the UI tests and review probes, the UI parity generator and `docs/UI_PARITY.md`, `scripts/art_timing.py`, `ui/_winjob.py` (the L7 `ctypes` exception ends), `.github/playwright` and its CI steps and dependabot entry (the web app's own Playwright job under `web/` stays); the art stack (`art.py`, `artstore.py`, `artsgdb.py`, `artinstall.py`, their data files, `cli/_cmd_art.py`) and the SteamGridDB key handling. `pictures.py` stays (used by `charmodel`, `twink`, `crewdb`, `cli/_cmd_char.py`, `cli/_cmd_charspells.py`); its art-store side goes. Remove the art report from `doctor` and `doctorredact.py` and regenerate `web/src/generated/reports.ts` and `cli.json`; remove the art lines from `disclosure.py` and the network block. Fix the pre-commit, `.gitattributes`, pyproject and conftest references and trim the mixed tests, including `test_crew_send.py`, `test_cli_crew.py` and `test_cli_crew_write.py`, which call `ui._read_tree`.
 - **Acceptance:** `test_crewdb.py`'s L1 check still proves what it proved; the release and sdist tests pass without `hatchling` only if it was UI-only; `web/`'s own Playwright job still runs; `doctor --json` change is listed as user-facing; reviewed by `code-reviewer` on Opus, and `security-reviewer` confirms no listener or write path is left.
 
-## [ ] M29-04 — The wording sweep and the constitution
+## [x] M29-04 — The wording sweep and the constitution
 **Size:** M · **Depends on:** M29-03
 - **What:** the help and docstring strings that name `wowlab ui`, the disclosure text, regenerate `cli.json` and the command reference, README, INSTALL, LAB_PLAN, ROADMAP, the release notes and the web comments; `AGENTS.md`, `CLAUDE.md`, `.claude/rules`, `.claude/agents` and the start-ticket skill (the conductor edits these): drop the `ui/_winjob.py` FFI exception from L7 and the rules, the "Languages" lines for the vendored library, fonts, favicons and the local app's browser test tool, and the `ui` paths from the load-bearing and player-copy rules. Also the comment-only mentions in `httpsget.py`, `gear.py` and `web/src/lib/addons.ts`. Drop the "withdrawn apps", "since v0.x" and per-version history text.
