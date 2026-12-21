@@ -1,7 +1,7 @@
 <p align="center">
   <a href="https://github.com/sandgraal/wowlab/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/sandgraal/wowlab/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white">
-  <a href="https://github.com/sandgraal/wowlab/releases/tag/v0.6.0"><img alt="Current release, v0.6.0" src="https://img.shields.io/badge/release-v0.6.0-2ea44f"></a>
+  <a href="https://github.com/sandgraal/wowlab/releases/tag/v0.7.0"><img alt="Current release, v0.7.0" src="https://img.shields.io/badge/release-v0.7.0-2ea44f"></a>
   <a href="LICENSE"><img alt="License Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
 </p>
 
@@ -40,6 +40,8 @@ To install it, so that `wowlab` works in any new terminal (`uv tool upgrade wowl
 ```bash
 uv tool install --python 3.12 wowlab
 ```
+
+The two PyPI lines above install v0.7.0. The GitHub line below names the previous release's file until v0.7.0's fingerprint is added to it.
 
 Or install the release's own file from GitHub, named by its fingerprint:
 
