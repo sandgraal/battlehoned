@@ -78,9 +78,14 @@ addon are listed with their place.
 
 from __future__ import annotations
 
+import multiprocessing
+import os
 import re
+import threading
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
+from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, field
 from typing import Literal, get_args
 
@@ -794,6 +799,34 @@ def scan_addon(
     )
 
 
+# A scan reads each addon alone, so a large one is split over processes
+# (M26-47): the work is pure CPU and `wowlab sync` runs it as one of its
+# reports. Few workers: the scan runs beside other reports of the same sync.
+_PARALLEL_MIN_ADDONS = 8
+_PARALLEL_MAX_WORKERS = 4
+# What a forked worker scans, set before the workers start (nothing is sent
+# to them; each inherits it).
+_SHARED: tuple[Layout, Sequence[Addon], Mapping[str, frozenset[str]] | None] | None = None
+
+
+def _scan_workers(count: int) -> int:
+    """How many processes to scan `count` addons with; 1 is in this process.
+    Only where a worker can be forked, and only from a single-threaded
+    process (a fork from a threaded one can deadlock)."""
+    if count < _PARALLEL_MIN_ADDONS or "fork" not in multiprocessing.get_all_start_methods():
+        return 1
+    if threading.active_count() > 1:
+        return 1
+    cpus = os.cpu_count() or 1
+    return max(1, min(_PARALLEL_MAX_WORKERS, cpus // 2, count))
+
+
+def _scan_shared(index: int) -> AddonHealth:
+    assert _SHARED is not None
+    lay, addons, docs = _SHARED
+    return scan_addon(lay, addons[index], docs)
+
+
 def scan_addons(
     lay: Layout,
     addons: Sequence[Addon],
@@ -801,4 +834,18 @@ def scan_addons(
     api: ApiCheck,
 ) -> AddonsHealth:
     """Every addon in `addons`, in order."""
+    global _SHARED
+    workers = _scan_workers(len(addons))
+    if workers > 1:
+        _SHARED = (lay, addons, docs)
+        try:
+            with ProcessPoolExecutor(
+                max_workers=workers, mp_context=multiprocessing.get_context("fork")
+            ) as pool:
+                found = list(pool.map(_scan_shared, range(len(addons))))
+            return AddonsHealth(addons=found, api=api)
+        except BrokenProcessPool:
+            pass  # a worker died: scan them here, as with no pool
+        finally:
+            _SHARED = None
     return AddonsHealth(addons=[scan_addon(lay, a, docs) for a in addons], api=api)
