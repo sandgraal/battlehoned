@@ -138,7 +138,7 @@ describe("editing", () => {
     expect(picks[10]).toEqual({ rank: 1, entry: 101 });
     const body = must(savePlanBody(choiceTree, "c", picks, true));
     expect(body.nodes).toEqual([{ node: 10, rank: 1, entry: 101 }]);
-    expect(saveWords(body)).toEqual(["uv", "run", "wowlab", "talents", "save", "--tree=7", "--rank=10=1", "--entry=10=101", "--replace", "--", "c"]);
+    expect(saveWords(body)).toEqual(["wowlab", "talents", "save", "--tree=7", "--rank=10=1", "--entry=10=101", "--replace", "--", "c"]);
     expect(comparePicks(choiceTree, picks, choose(choiceTree, picks, 10, 100))).toEqual([
       { node: 10, name: "Left", a: "1 (Right)", b: "1 (Left)" },
     ]);

@@ -372,7 +372,7 @@ def test_without_the_extra_it_says_how_to_install_it_constructed(
     result = run_companion("--tray")
     assert result.exit_code == 1
     said = " ".join(result.output.split())
-    assert "uv run --package wowlab --extra tray wowlab companion --tray" in said
+    assert 'uv tool install --python 3.12 "wowlab[tray]"' in said
     assert site.requests == []
 
 

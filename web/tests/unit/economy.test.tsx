@@ -46,7 +46,7 @@ describe("one item's history", () => {
   it("names the command for an item the synced report does not hold", () => {
     const html = renderToStaticMarkup(<ItemHistory items={sandbox} asked={{ item: "999999" }} />);
     expect(html).toContain('data-testid="item-missing"');
-    expect(html).toContain("uv run wowlab market history -- 999999");
+    expect(html).toContain("wowlab market history -- 999999");
     expect(html).not.toContain('data-testid="item-chart"');
   });
 
@@ -71,7 +71,7 @@ describe("one item's history", () => {
 describe("Sync from Auctionator", () => {
   it("shows the local command while the plan kind is not live", () => {
     const html = renderToStaticMarkup(<SyncPrices />);
-    expect(html).toContain("uv run wowlab market sync");
+    expect(html).toContain("wowlab market sync");
     expect(html).not.toContain('data-testid="apply-on-pc"');
   });
 });

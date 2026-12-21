@@ -75,7 +75,7 @@ describe("practice changes", () => {
     expect(keepSegment("WoWCombatLog-040126_021630.txt", 3, 10, " opener ")).toEqual({
       ok: true,
       body: { file: "WoWCombatLog-040126_021630.txt", segment: 3, gap: 10, since: null, until: null, label: "opener" },
-      words: ["uv", "run", "wowlab", "log", "practice-save", "--segment", "3", "--file=WoWCombatLog-040126_021630.txt", "--label=opener"],
+      words: ["wowlab", "log", "practice-save", "--segment", "3", "--file=WoWCombatLog-040126_021630.txt", "--label=opener"],
     });
     expect(keepSegment("x.txt", 1, 10, "a\u202eb").ok).toBe(false);
     expect(keepSegment(null, 1, 10, "").ok).toBe(false);
@@ -87,7 +87,7 @@ describe("practice changes", () => {
     expect(setGoal(busy, "95%", "ignored")).toEqual({
       ok: true,
       body: { metric: "gcd-busy", spell: null, target: "95" },
-      words: ["uv", "run", "wowlab", "log", "practice-goal", "set", "gcd-busy", "95"],
+      words: ["wowlab", "log", "practice-goal", "set", "gcd-busy", "95"],
     });
     expect(setGoal(busy, "101", "").ok).toBe(false);
     expect(setGoal(busy, "--yes", "").ok).toBe(false);

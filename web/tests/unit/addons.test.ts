@@ -149,10 +149,10 @@ describe("local commands", () => {
 
   it("start with the local tool, and put a name after --", () => {
     expect(localCommand("addons", "update", "--all")).toEqual({
-      command: "uv run wowlab addons update --all",
-      powershell: "uv run wowlab addons update --all",
+      command: "wowlab addons update --all",
+      powershell: "wowlab addons update --all",
     });
-    expect(localCommand("addons", "pin", "--flavor=_x_", "--", "-y").command).toBe("uv run wowlab addons pin --flavor=_x_ -- -y");
+    expect(localCommand("addons", "pin", "--flavor=_x_", "--", "-y").command).toBe("wowlab addons pin --flavor=_x_ -- -y");
   });
 
   it("refuse to offer a command that holds a control or formatting character", () => {
@@ -163,7 +163,7 @@ describe("local commands", () => {
       expect(copySafe(made.command)).toBe(true);
     }
     expect(localCommand("addons", "updates", "--", "A\u001b[201~").command).toBe(
-      "uv run wowlab addons updates -- 'A⟨U+001B⟩[201~'",
+      "wowlab addons updates -- 'A⟨U+001B⟩[201~'",
     );
   });
 
@@ -237,15 +237,15 @@ describe("the table", () => {
   it("offers the update, a pin, on or off per character, and a stamped backup, each as a command", () => {
     const commands = row(view, "Questie").actions.map((a) => a.command);
     expect(commands).toEqual([
-      "uv run wowlab addons disable --character=1/Sandgraal-Rizzen --flavor=_forever_ -- Questie",
-      "uv run wowlab addons update --flavor=_forever_ -- Questie",
-      "uv run wowlab addons pin --flavor=_forever_ -- Questie",
-      "uv run wowlab profile save --subtree=Interface/AddOns/Questie --flavor=_forever_ -- addon-forever-Questie-20261214-090807",
-      "uv run wowlab profile list",
+      "wowlab addons disable --character=1/Sandgraal-Rizzen --flavor=_forever_ -- Questie",
+      "wowlab addons update --flavor=_forever_ -- Questie",
+      "wowlab addons pin --flavor=_forever_ -- Questie",
+      "wowlab profile save --subtree=Interface/AddOns/Questie --flavor=_forever_ -- addon-forever-Questie-20261214-090807",
+      "wowlab profile list",
     ]);
     expect(row(view, "Questie").actions.every((a) => a.refused === undefined)).toBe(true);
     expect(row(view, "Baganator").actions.map((a) => a.command)).toContain(
-      "uv run wowlab addons updates --flavor=_forever_ -- Baganator",
+      "wowlab addons updates --flavor=_forever_ -- Baganator",
     );
   });
 
@@ -265,7 +265,7 @@ describe("the table", () => {
       { path: "WTF/Account/A/SavedVariables/Other.lua", addon: "Other" },
     ]);
     expect(both?.command).toBe(
-      "uv run wowlab profile save --subtree=Interface/AddOns/Pawn --subtree=WTF/Account/A/SavedVariables/Pawn.lua --flavor=_x_ -- addon-x-Pawn-20261214-090807",
+      "wowlab profile save --subtree=Interface/AddOns/Pawn --subtree=WTF/Account/A/SavedVariables/Pawn.lua --flavor=_x_ -- addon-x-Pawn-20261214-090807",
     );
     const held = saved([{ path: "WTF/Account/<ACCOUNT>/SavedVariables/Pawn.lua", addon: "pawn" }]);
     expect(held?.command).not.toContain("<ACCOUNT>");
@@ -279,11 +279,11 @@ describe("the table", () => {
 
   it("has the commands for every addon", () => {
     expect(view.toolbar.map((a) => a.command)).toEqual([
-      "uv run wowlab addons update --all --flavor=_forever_",
-      "uv run wowlab addons updates --all --flavor=_forever_",
-      "uv run wowlab addons scan --flavor=_forever_",
-      "uv run wowlab profile save --preset=addons --flavor=_forever_ -- addons-forever-20261214-090807",
-      "uv run wowlab profile list",
+      "wowlab addons update --all --flavor=_forever_",
+      "wowlab addons updates --all --flavor=_forever_",
+      "wowlab addons scan --flavor=_forever_",
+      "wowlab profile save --preset=addons --flavor=_forever_ -- addons-forever-20261214-090807",
+      "wowlab profile list",
     ]);
   });
 
@@ -330,7 +330,7 @@ describe("the table", () => {
       expect(a.refused).toBe(REFUSED_UNSAFE);
       expect(copySafe(a.command)).toBe(true);
     }
-    expect(dash?.actions.map((a) => a.command)).toContain("uv run wowlab addons updates --flavor=_x_ -- -y");
+    expect(dash?.actions.map((a) => a.command)).toContain("wowlab addons updates --flavor=_x_ -- -y");
     expect(JSON.stringify(hostile)).not.toMatch(/\\u001b|\\u0015/);
   });
 });
@@ -381,18 +381,18 @@ describe("issues", () => {
 
   it("offer the out-of-date setting and the orphans' removal as commands", () => {
     expect(group("late")?.fixes[0]?.command).toBe(
-      "uv run wowlab cvar set --flavor=_classic_beta_ -- checkAddonVersion 0",
+      "wowlab cvar set --flavor=_classic_beta_ -- checkAddonVersion 0",
     );
     expect(group("late")?.items[0]?.text).toBe(
       "lists interface 120100, made for another game version; this game is 16001.",
     );
     expect(group("needs")?.items[0]?.text).toBe("needs DBM-Core, which is not installed.");
     expect(group("needs")?.items[0]?.fix?.command).toBe(
-      "uv run wowlab addons install --repo=OWNER/NAME --flavor=_classic_beta_ -- DBM-Core",
+      "wowlab addons install --repo=OWNER/NAME --flavor=_classic_beta_ -- DBM-Core",
     );
-    expect(group("orphans")?.fixes[0]?.command).toBe("uv run wowlab sv remove-orphans --flavor=_classic_beta_");
+    expect(group("orphans")?.fixes[0]?.command).toBe("wowlab sv remove-orphans --flavor=_classic_beta_");
     const fixes = group("orphans")?.items.flatMap((i) => (i.fix ? [i.fix.command] : []));
-    expect(fixes).toContain("uv run wowlab sv remove-orphans --addon=DBM-Party-Vanilla --flavor=_classic_beta_");
+    expect(fixes).toContain("wowlab sv remove-orphans --addon=DBM-Party-Vanilla --flavor=_classic_beta_");
     // One removal per addon, however many files it left.
     expect(new Set(fixes).size).toBe(fixes?.length);
   });
@@ -407,7 +407,7 @@ describe("issues", () => {
     const missing = flavorView({ ...empty("_x_"), check: forever.check }).missing;
     expect(missing.map((m) => m.kind)).toContain("sv list --orphans");
     expect(missing.find((m) => m.kind === "addons updates")?.command).toBe(
-      "uv run wowlab addons updates --all --flavor=_x_ --json",
+      "wowlab addons updates --all --flavor=_x_ --json",
     );
   });
 });
@@ -419,8 +419,8 @@ describe("updates", () => {
     if (!questie) throw new Error("no Questie check");
     const view = updateView(questie, "_forever_");
     expect(view.actions.map((a) => a.command)).toEqual([
-      "uv run wowlab addons update --flavor=_forever_ -- Questie",
-      "uv run wowlab addons pin --flavor=_forever_ -- Questie",
+      "wowlab addons update --flavor=_forever_ -- Questie",
+      "wowlab addons pin --flavor=_forever_ -- Questie",
     ]);
     expect(view.available).toBe(true);
     expect(view.latest).toEqual({

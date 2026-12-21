@@ -48,8 +48,8 @@ describe("every command", () => {
     const values = filled(c, "it's $(id)");
     const { words, problems } = buildCommand(c, values);
     expect(problems).toEqual([]);
-    const head = 3 + c.command.split(" ").length;
-    expect(words.slice(0, head)).toEqual(["uv", "run", "wowlab", ...c.command.split(" ")]);
+    const head = 1 + c.command.split(" ").length;
+    expect(words.slice(0, head)).toEqual(["wowlab", ...c.command.split(" ")]);
     expect(cliForms(c, values)).toEqual(commandForms(words));
     const marker = words.indexOf("--");
     expect(marker === -1 ? 0 : words.length - marker - 1).toBe(c.arguments.length);
@@ -83,8 +83,8 @@ describe("the line", () => {
   it("puts option values after = and positionals after --", () => {
     const c = command("crew note");
     const forms = cliForms(c, { "NAME-REALM": "-Bob", TEXT: "a b", "--yes": true, "--account": "x;y" });
-    expect(forms.posix.text).toBe("uv run wowlab crew note '--account=x;y' --yes -- -Bob 'a b'");
-    expect(forms.powershell.text).toBe("uv run wowlab crew note '--account=x;y' --yes '--' -Bob 'a b'");
+    expect(forms.posix.text).toBe("wowlab crew note '--account=x;y' --yes -- -Bob 'a b'");
+    expect(forms.powershell.text).toBe("wowlab crew note '--account=x;y' --yes '--' -Bob 'a b'");
   });
 
   it("repeats a repeatable value, one per line", () => {
@@ -96,7 +96,7 @@ describe("the line", () => {
     const c = command("market history");
     expect(cliForms(c, { "--days": "0" }).posix.refused).toBe("--days takes a whole number from 1 to 3650.");
     expect(cliForms(c, { "--days": "1e2" }).posix.refused).toBeDefined();
-    expect(cliForms(c, { "--days": " 7 " }).posix.text).toBe("uv run wowlab market history --days=7");
+    expect(cliForms(c, { "--days": " 7 " }).posix.text).toBe("wowlab market history --days=7");
   });
 
   it("keeps shellquote's refusals", () => {
@@ -111,7 +111,7 @@ describe("the line", () => {
     for (const value of ["it's", "$(id)", "`id`", "a;b & c", "=ls", "~", 'say "hi"', "back\\", "-rf"]) {
       const c = command("crew note");
       const { posix } = cliForms(c, { "NAME-REALM": value, TEXT: value, "--account": value });
-      const args = posix.text.slice("uv run wowlab ".length);
+      const args = posix.text.slice("wowlab ".length);
       const out = execFileSync("/bin/bash", ["-c", `printf '%s\\0' ${args}`], { encoding: "utf8" });
       expect(out.split("\0").slice(0, -1)).toEqual(["crew", "note", `--account=${value}`, "--", value, value]);
     }

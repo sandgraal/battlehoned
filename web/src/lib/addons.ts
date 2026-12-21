@@ -145,7 +145,7 @@ export const shellWord = posixWord;
 
 export interface LocalCommand {
   /**
-   * The command line for a POSIX shell: `uv run wowlab <words…>`, each word
+   * The command line for a POSIX shell: `wowlab <words…>`, each word
    * quoted for it. When `refused` is set it is for reading only, with every
    * unsafe character written ⟨U+XXXX⟩.
    */

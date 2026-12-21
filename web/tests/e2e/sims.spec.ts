@@ -50,7 +50,7 @@ test("a good proposal lists its changes and how to apply it, on a narrow screen 
   );
   await expect(page.getByTestId("proposal-changes")).toContainText("Bind Q to MULTIACTIONBAR1BUTTON3");
   await expect(page.locator("#assistant").getByTestId("local-command-text")).toContainText(
-    "uv run wowlab binds coach --apply swap.toml --character 1/Sandgraal-Rizzen",
+    "wowlab binds coach --apply swap.toml --character 1/Sandgraal-Rizzen",
   );
   // No session in demo mode, so nothing can be queued from here.
   await expect(page.getByTestId("apply-on-pc")).toHaveCount(0);
@@ -62,8 +62,8 @@ test("a good proposal lists its changes and how to apply it, on a narrow screen 
 
 test("with nothing synced, each panel names its command", async ({ page }) => {
   for (const [path, panel, command] of [
-    ["/simc", "#wowsims", "uv run wowlab char sim-export"],
-    ["", "#assistant", "uv run wowlab char advise"],
+    ["/simc", "#wowsims", "wowlab char sim-export"],
+    ["", "#assistant", "wowlab char advise"],
   ] as const) {
     await page.goto(`/c/sandgraal-rizzen-first-sync${path}`);
     await expect(page.locator(panel).getByTestId("empty-report").getByTestId("local-command-text").first()).toHaveText(command);

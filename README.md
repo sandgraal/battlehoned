@@ -41,13 +41,11 @@ To install it, so that `wowlab` works in any new terminal (`uv tool upgrade wowl
 uv tool install --python 3.12 wowlab
 ```
 
-The two PyPI lines above install v0.7.0. The GitHub line below names the previous release's file until v0.7.0's fingerprint is added to it.
-
 Or install the release's own file from GitHub, named by its fingerprint:
 
 <!-- not-run: an install, from the network -->
 ```bash
-uv tool install --python 3.12 https://github.com/sandgraal/wowlab/releases/download/v0.6.0/wowlab-0.6.0-py3-none-any.whl#sha256=09ac46f00fb1dd256d75bc8be6d5ed109df2dd54fe445b8e424bd00162148cb2
+uv tool install --python 3.12 https://github.com/sandgraal/wowlab/releases/download/v0.7.0/wowlab-0.7.0-py3-none-any.whl#sha256=f745d2370596de40a49261d765ea9bc244d559df6d9c738d571d8bdddd2fc163
 ```
 
 PyPI holds the same two files as the release, byte for byte. The `#sha256=` part is the download's fingerprint, the same as its line in the release's `SHA256SUMS`. `uv tool install` does not check it for you: [the install guide](docs/INSTALL.md) shows how to check the download and install that very file, and what to do when your game is not in the usual place (set `WOWLAB_WOW_ROOT`).

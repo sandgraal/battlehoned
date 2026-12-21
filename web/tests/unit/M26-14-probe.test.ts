@@ -55,7 +55,7 @@ describe("probe", () => {
     const f = groupReports(reports).find((x) => x.flavor === "_forever_");
     if (!f) throw new Error("no _forever_");
     const v = flavorView(f);
-    const cmds = JSON.stringify(v).match(/uv run wowlab[^"]*/g) ?? [];
+    const cmds = JSON.stringify(v).match(/wowlab[^"]*/g) ?? [];
     const bad = cmds.filter((c) => /\\u001b|\\u0015|\\n/.test(c));
     console.log(`CMDS ${bad.length} ${JSON.stringify(bad)}`);
     console.log(JSON.stringify(shellWord(evil)));

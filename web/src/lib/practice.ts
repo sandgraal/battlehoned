@@ -594,7 +594,7 @@ export interface SnapshotView {
   clientRunning: boolean;
   /** The saved profile this snapshot is (`profile:<name>`), or null (M26-16). */
   profile: string | null;
-  /** `uv run wowlab profile apply` for it, when it is a profile. */
+  /** `wowlab profile apply` for it, when it is a profile. */
   profileApply: string | null;
 }
 

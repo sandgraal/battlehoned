@@ -3,12 +3,12 @@
 The first screen is everything above the marker comment the README carries
 (`FIRST_SCREEN_END`). These tests pin, against the repository as it is:
 
-- the one wheel install line is byte for byte the v0.6.0 line `test_release.py`
-  pins as `INSTALL_V060`, the line `scripts/release_check.py` prints for
-  v0.6.0 with the published wheel's hash, as the release notes carry it
+- the one wheel install line is byte for byte the v0.7.0 line `test_release.py`
+  pins as `INSTALL_V070`, the line `scripts/release_check.py` prints for
+  v0.7.0 with the published wheel's hash, as the release notes carry it
   (2026-12-01, as M18-09 did for v0.3.0; the v0.1.0, v0.2.1, v0.3.0,
-  v0.4.0 and v0.5.0 lines, `INSTALL_V010`, `INSTALL_V021`, `INSTALL_V030`,
-  `INSTALL_V040` and `INSTALL_V050`, are history);
+  v0.4.0, v0.5.0 and v0.6.0 lines, `INSTALL_V010`, `INSTALL_V021`,
+  `INSTALL_V030`, `INSTALL_V040`, `INSTALL_V050` and `INSTALL_V060`, are history);
   beside it are the
   PyPI lines, `uvx` to try and `uv tool install wowlab` to install, added
   after the first PyPI upload (v0.2.1, 2026-11-14), and the upgrade note;
@@ -39,7 +39,7 @@ import yaml
 # The modules those test files already loaded: loading them again would replace
 # them in sys.modules and break identity checks elsewhere.
 from test_check_wiki import cw, gen
-from test_release import INSTALL_V060, WHEEL_V060_SHA256, rc
+from test_release import INSTALL_V070, WHEEL_V070_SHA256, rc
 
 ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "README.md"
@@ -72,15 +72,15 @@ TRY_PYPI = "uvx --python 3.12 wowlab doctor"
 INSTALL_PYPI = "uv tool install --python 3.12 wowlab"
 
 
-def test_one_wheel_install_line_and_it_is_the_v060_line() -> None:
-    release = rc.parse_version("0.6.0")
-    assert rc.install_line("sandgraal/wowlab", release, WHEEL_V060_SHA256) == INSTALL_V060
-    assert _install_lines(_readme()) == [INSTALL_PYPI, INSTALL_V060], (
-        "two install lines: PyPI's, then the v0.6.0 wheel's"
+def test_one_wheel_install_line_and_it_is_the_v070_line() -> None:
+    release = rc.parse_version("0.7.0")
+    assert rc.install_line("sandgraal/wowlab", release, WHEEL_V070_SHA256) == INSTALL_V070
+    assert _install_lines(_readme()) == [INSTALL_PYPI, INSTALL_V070], (
+        "two install lines: PyPI's, then the v0.7.0 wheel's"
     )
     wheels = [line for line in _install_lines(_readme()) if ".whl" in line]
-    assert wheels == [INSTALL_V060], "exactly one wheel install line, the v0.6.0 one"
-    assert INSTALL_V060 + "\n" in _first_screen(), "on the first screen, on a line of its own"
+    assert wheels == [INSTALL_V070], "exactly one wheel install line, the v0.7.0 one"
+    assert INSTALL_V070 + "\n" in _first_screen(), "on the first screen, on a line of its own"
 
 
 def test_the_pypi_lines_come_first() -> None:
@@ -92,7 +92,7 @@ def test_the_pypi_lines_come_first() -> None:
     ], "one uvx line, the PyPI one"
     for line in (TRY_PYPI, INSTALL_PYPI):
         assert f"\n{line}\n" in screen, f"{line} on the first screen, on a line of its own"
-    assert screen.index(TRY_PYPI) < screen.index(INSTALL_PYPI) < screen.index(INSTALL_V060)
+    assert screen.index(TRY_PYPI) < screen.index(INSTALL_PYPI) < screen.index(INSTALL_V070)
     assert "uv tool uninstall" not in readme, "no upgrade notes: nobody has an older install"
     # The distribution is `wowlab` since M16-32: no `--from wowlab-core` workaround is left.
     assert "--from wowlab-core" not in readme

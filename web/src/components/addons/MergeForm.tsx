@@ -28,7 +28,7 @@ const EMPTY: MergeInput = {
   take: "",
 };
 
-/** The `sv merge` command of the same inputs, as words after `uv run wowlab`. */
+/** The `sv merge` command of the same inputs, as words after `wowlab`. */
 export function mergeWords(i: MergeInput): string[] {
   const words = [...WOWLAB, "sv", "merge", `--into=${i.character}`];
   if (i.source === "character") words.push(`--from=${i.sourceCharacter}`);

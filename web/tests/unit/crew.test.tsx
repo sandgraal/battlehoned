@@ -244,11 +244,11 @@ describe("the plans", () => {
     for (const [kind, body] of made) expect(readPlan({ kind, body })).not.toBeNull();
     expect(readPlan({ kind: "crew_forget", body: FORGET_ALL.body })).not.toBeNull();
     expect(FORGET_ALL.body).toEqual({ player: null, all: true });
-    expect(ratePlan("A-B", "good")?.words).toEqual(["uv", "run", "wowlab", "crew", "rate", "--", "A-B", "good"]);
+    expect(ratePlan("A-B", "good")?.words).toEqual(["wowlab", "crew", "rate", "--", "A-B", "good"]);
     expect(ratePlan("A-B", null)?.words.at(-1)).toBe("none");
     // A name or a note that starts with a dash is never read as an option.
-    expect(notePlan("-A-B", "--yes")?.words).toEqual(["uv", "run", "wowlab", "crew", "note", "--", "-A-B", "--yes"]);
-    expect(forgetPlan("--all-B")?.words).toEqual(["uv", "run", "wowlab", "crew", "forget", "--", "--all-B"]);
+    expect(notePlan("-A-B", "--yes")?.words).toEqual(["wowlab", "crew", "note", "--", "-A-B", "--yes"]);
+    expect(forgetPlan("--all-B")?.words).toEqual(["wowlab", "crew", "forget", "--", "--all-B"]);
   });
 
   it("refuses what syncplan would", () => {
@@ -453,7 +453,7 @@ describe("the demo", () => {
 
 describe("nothing synced", () => {
   it("says the crew scope and the send, in the site's common words", () => {
-    expect(scopeWords("crew", null)).toEqual(["uv", "run", "wowlab", "sync", "scopes", "--character", "NAME", "--on", "crew"]);
+    expect(scopeWords("crew", null)).toEqual(["wowlab", "sync", "scopes", "--character", "NAME", "--on", "crew"]);
     const html = renderToStaticMarkup(<NothingSynced what="the crew book" />);
     expect(html).toContain('data-scope="crew"');
     expect(html).toContain("--on crew");

@@ -47,7 +47,7 @@ test("the lab-addon install is the local command until the site can queue it", a
   const advanced = page.getByTestId("roster-advanced");
   await expect(advanced.getByTestId("local-command-text")).toBeHidden();
   await advanced.locator("summary").click();
-  await expect(advanced.getByTestId("local-command-text")).toHaveText(/uv run wowlab addon install lab$/);
+  await expect(advanced.getByTestId("local-command-text")).toHaveText(/wowlab addon install lab$/);
   await expect(advanced.getByTestId("apply-on-pc")).toHaveCount(0);
   await expect(page.getByTestId("roster-card").first()).not.toContainText("lab-addon");
 });
