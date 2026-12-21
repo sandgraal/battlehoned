@@ -19,7 +19,7 @@
 
 **wowlab** is a free toolkit for World of Warcraft that runs on your own computer. It reads your game folder, never the game itself. It has three parts that work together or alone:
 
-- **A toolkit for your game folder.** It finds your install, explains what every file in it is and who writes it, takes backups of your settings, addons and saved data, and changes the game's configurable state and puts it back. It lists every character you have played, what is on their action bars, which addons the game may flag as out of date or skip, and what your combat log says about your fights.
+- **A toolkit for your game folder.** It finds your install, explains what each file in it is and who writes it (and says so when it does not know), takes backups of your settings, addons and saved data, and changes the game's configurable state and puts it back. It lists every character you have played, what is on their action bars, which addons the game may flag as out of date or skip, and what your combat log says about your fights.
 - **A companion.** A small background program that watches your combat log and, if you opt in, sends a short summary of each battleground you finish to the site.
 - **The site.** A web page that turns those summaries into a recap of each match, your history, how ready you are for your bracket, the opponents you meet and a coach. Where you want a change made (restore a backup, update an addon), you press a button on the site and the companion on your computer makes it, backing up first.
 
@@ -126,6 +126,8 @@ When you press **Update** or **Restore** on the site, the companion applies it o
 | Linux | **Untested.** CI runs the test suite on Linux, but there is no native Linux client (Wine or Proton) and nobody has run wowlab against one. |
 
 wowlab is built and tested on Forever on macOS; retail and Windows SavedVariables are untested.
+
+Windows is not supported for now.
 
 **The guide:** [the wiki](https://github.com/sandgraal/wowlab/wiki) has a page for every command, the safety rules in plain words and the first run step by step. What is planned is on [its Roadmap page](https://github.com/sandgraal/wowlab/wiki/Roadmap); nothing there is promised until it is on `main`.
 
