@@ -286,13 +286,13 @@ ALLOWED: dict[tuple[str, str], str] = {
     (_SYNC, 'with os.fdopen(fd, "wb") as handle:'): _SYNC_FILES + "; that temp file",
     (_SYNC, "tmp.replace(path)"): _SYNC_FILES + "; the temp file onto the file, whole",
     (_SYNC, "tmp.unlink(missing_ok=True)"): _SYNC_FILES + "; its own temp file",
-    # M28-04: the plans lock, `sync/plans.lock` beside the state, whose folder
+    # M28-04, M26-44: the plans and state locks, beside the state, whose folder
     # `_refuse_place` checked is not in an install. Opened (created empty,
     # 0600, no link followed) only to hold an advisory lock; nothing is written.
     (_SYNC, "make_private_dirs(path.parent)"): _SYNC_FILES
-    + "; the sync folder of the plans lock (0700)",
+    + "; the sync folder of the plans and state locks (0700)",
     (_SYNC, "fd = os.open("): _SYNC_FILES
-    + "; the plans lock file, created empty (0600, no link followed) to hold a lock",
+    + "; a plans or state lock file, created empty (0600, no link followed) to hold a lock",
     (_SYNC, "fd = os.open(path, os.O_RDONLY | _O_NOFOLLOW | _O_BINARY | _O_NONBLOCK)"): (
         _SYNC_FILES + "; this opens a file read-only (O_RDONLY, no link followed, no wait on a "
         "pipe) and writes nothing"

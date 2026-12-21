@@ -44,6 +44,7 @@ import os
 import re
 import stat
 import sys
+import time
 import urllib.parse
 import uuid
 from collections.abc import Callable, Iterator, Mapping, Sequence
@@ -116,7 +117,10 @@ __all__ = [
     "save_state",
     "site_label",
     "site_path",
+    "state_lock_path",
+    "state_locked",
     "state_path",
+    "update_state",
     "urllib_send",
     "web_address",
 ]
@@ -181,6 +185,9 @@ _SITE = "site.json"
 _DEVICE = "device.json"
 _STATE = "state.json"
 _PLANS_LOCK = "plans.lock"
+_STATE_LOCK = "state.lock"
+_STATE_LOCK_WAIT_S = 30.0
+_LOCK_POLL_S = 0.05
 _WHAT = "wowlab's sync settings"
 _O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
 _O_BINARY = getattr(os, "O_BINARY", 0)
@@ -889,9 +896,48 @@ def read_state() -> SyncState:
 
 
 def save_state(state: SyncState) -> Path:
+    """Write `state` whole. A change to the kept state goes through
+    `update_state`: a plain read then save loses what another process wrote
+    between the two."""
     path = state_path()
     _write_private(path, (state.model_dump_json() + "\n").encode("utf-8"))
     return path
+
+
+def state_lock_path() -> Path:
+    """`<user data dir>/wowlab/sync/state.lock`: held while the state is changed."""
+    return state_path().with_name(_STATE_LOCK)
+
+
+@contextlib.contextmanager
+def state_locked() -> Iterator[None]:
+    """Hold the state lock, for a change that must go with another file
+    (`sync login`'s token); `update_state` otherwise. Not reentrant: nothing
+    under it may call `update_state`. A lock that stays held is `SyncError`."""
+    path = state_lock_path()
+    try:
+        with _locked(path, _STATE_LOCK_WAIT_S) as held:
+            if not held:
+                raise SyncError(
+                    "another wowlab on this computer kept the sync state busy, so it was "
+                    "not changed; run this again"
+                )
+            yield
+    except OSError as exc:
+        raise SyncError(f"{path}: {exc.strerror or exc}") from None
+
+
+def update_state(change: Callable[[SyncState], SyncState]) -> SyncState:
+    """Read the kept state, apply `change` to it and save what it returns (when
+    that differs), all under the state lock, so the companion and a hand-run
+    `wowlab sync` never overwrite each other's changes. `change` must be quick
+    (no network, no question) and must not call `update_state` itself."""
+    with state_locked():
+        was = read_state()
+        now = change(was)
+        if now != was:
+            save_state(now)
+        return now
 
 
 # ─── packets ─────────────────────────────────────────────────────────────────
@@ -1248,13 +1294,10 @@ def plans_lock_path() -> Path:
 
 
 @contextlib.contextmanager
-def plans_lock() -> Iterator[bool]:
-    """Hold this computer's plans lock while plans are taken, so two wowlab
-    processes (the companion and a hand-run `sync apply`) never both take a
-    plan. Yields False, holding nothing, when another process holds it: the
-    caller takes no plan then. An advisory lock on `plans_lock_path()`,
-    released when the process ends however it ends."""
-    path = plans_lock_path()
+def _locked(path: Path, wait_s: float) -> Iterator[bool]:
+    """An advisory lock on `path` (created empty beside the state), waited for
+    up to `wait_s`; released when the process ends however it ends. Yields
+    False, holding nothing, when another holder kept it all that time."""
     _refuse_place(path.parent)
     make_private_dirs(path.parent)
     fd = os.open(
@@ -1263,15 +1306,27 @@ def plans_lock() -> Iterator[bool]:
         0o600,
     )
     try:
-        if not _try_lock(fd):
-            yield False
-            return
+        deadline = time.monotonic() + wait_s
+        while not (held := _try_lock(fd)) and time.monotonic() < deadline:
+            time.sleep(_LOCK_POLL_S)
         try:
-            yield True
+            yield held
         finally:
-            _unlock(fd)
+            if held:
+                _unlock(fd)
     finally:
         os.close(fd)
+
+
+@contextlib.contextmanager
+def plans_lock() -> Iterator[bool]:
+    """Hold this computer's plans lock while plans are taken, so two wowlab
+    processes (the companion and a hand-run `sync apply`) never both take a
+    plan. Yields False, holding nothing, when another process holds it: the
+    caller takes no plan then. An advisory lock on `plans_lock_path()`,
+    released when the process ends however it ends."""
+    with _locked(plans_lock_path(), 0.0) as held:
+        yield held
 
 
 if sys.platform == "win32":

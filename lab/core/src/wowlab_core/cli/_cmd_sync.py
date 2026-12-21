@@ -47,6 +47,7 @@ runs), and sends the cleaned report, or why it was refused, back
 (`request_answer`).
 """
 
+import contextlib
 import hashlib
 import json
 import os
@@ -310,12 +311,20 @@ def _log_in(site: sync.Site, code: str) -> Path:
     """Trade the invite code for the device token and keep it (`sync login`,
     `sync setup`); the path of the kept token."""
     token = sync.redeem(site, code)
-    path = sync.save_device(token)
     # The invite may be another account's: what this site was sent before
-    # is forgotten, so the new login is sent everything again.
-    state = sync.read_state().without_sent(token.url)
-    sync.save_state(state.model_copy(update={"shown": False, "crew_shown": []}))
-    return path
+    # is forgotten, so the new login is sent everything again. The state is
+    # reset before the token is kept, both under the state lock: a new token
+    # is never kept beside what the old one was shown.
+    try:
+        with sync.state_locked():
+            state = sync.read_state().without_sent(token.url)
+            sync.save_state(state.model_copy(update={"shown": False, "crew_shown": []}))
+            return sync.save_device(token)
+    except sync.SyncError as exc:
+        raise sync.SyncError(
+            f"this computer was not logged in: {exc}. The code is used up, so take a new "
+            "setup command from My matches on the site"
+        ) from None
 
 
 @sync_app.command("login", short_help="Log this computer in with a one-time invite code.")
@@ -440,25 +449,31 @@ def sync_scopes(
         files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
         target, _, _ = _lab_char_file(acct, files, character)
         key = f"{target.realm_folder}/{target.character_folder}"
-        was = state.scopes_for(chosen.folder, acct.folder, key)
-        now = (set(was.scopes if was is not None else ()) | adds) - drops
-        changed = sync.CharacterScopes(
-            flavor=chosen.folder,
-            account=acct.folder,
-            character=key,
-            scopes=[s for s in sync.SCOPES if s in now],
-            set_at=datetime.now(UTC).isoformat(timespec="seconds"),
-        )
-        state = state.with_scopes(changed)
-        if "crew" in adds and "crew" not in (was.scopes if was is not None else ()):
-            # The crew book (ratings, notes, other players' names) is shown
-            # in full before it first goes, even to a player who has already
-            # seen other packets: the next send that holds it prints it.
-            book = (chosen.folder, acct.folder)
-            state = state.model_copy(
-                update={"crew_shown": [b for b in state.crew_shown if b != book]}
+
+        def opt(current: sync.SyncState) -> sync.SyncState:
+            nonlocal changed
+            was = current.scopes_for(chosen.folder, acct.folder, key)
+            had = set(was.scopes if was is not None else ())
+            now = (had | adds) - drops
+            changed = sync.CharacterScopes(
+                flavor=chosen.folder,
+                account=acct.folder,
+                character=key,
+                scopes=[s for s in sync.SCOPES if s in now],
+                set_at=datetime.now(UTC).isoformat(timespec="seconds"),
             )
-        sync.save_state(state)
+            current = current.with_scopes(changed)
+            if "crew" in adds and "crew" not in had:
+                # The crew book (ratings, notes, other players' names) is shown
+                # in full before it first goes, even to a player who has already
+                # seen other packets: the next send that holds it prints it.
+                book = (chosen.folder, acct.folder)
+                current = current.model_copy(
+                    update={"crew_shown": [b for b in current.crew_shown if b != book]}
+                )
+            return current
+
+        state = sync.update_state(opt)
     elif character is not None:
         raise CliError(
             "give --on SCOPE or --off SCOPE to change a character's scopes; without one this "
@@ -499,10 +514,14 @@ def _scope_words(given: list[str]) -> set[syncpacket.Scope]:
 
 
 def _set_paused(paused: bool, json_out: bool) -> None:
-    state = sync.read_state()
-    changed = state.paused != paused
-    if changed:
-        sync.save_state(state.model_copy(update={"paused": paused}))
+    changed = False
+
+    def switch(state: sync.SyncState) -> sync.SyncState:
+        nonlocal changed
+        changed = state.paused != paused
+        return state.model_copy(update={"paused": paused})
+
+    sync.update_state(switch)
     report = SyncPauseReport(paused=paused, changed=changed)
     if json_out:
         _emit(report)
@@ -565,13 +584,16 @@ def sync_requests(
     JSON: SyncRequestsReport."""
     if switch is not None and switch not in ("on", "off"):
         raise CliError("say on or off", EXIT_USAGE)
-    state = sync.read_state()
     changed = False
     if switch is not None:
         wanted = switch == "on"
-        changed = state.requests != wanted
-        if changed:
-            sync.save_state(state.model_copy(update={"requests": wanted}))
+
+        def turn(state: sync.SyncState) -> sync.SyncState:
+            nonlocal changed
+            changed = state.requests != wanted
+            return state.model_copy(update={"requests": wanted})
+
+        sync.update_state(turn)
     enabled = sync.read_state().requests
     report = SyncRequestsReport(enabled=enabled, changed=changed)
     if json_out:
@@ -709,16 +731,14 @@ def _answer_requests(
             )
     done = [a for a in answers if a.outcome in ("answered", "refused")]
     if done:
-        state = sync.read_state().with_log(
-            sync.LogEntry(
-                at=datetime.now(UTC).isoformat(timespec="seconds"),
-                host=site.host,
-                outcome="sent",
-                requests=len(done),
-                bytes=sent_bytes,
-            )
+        entry_done = sync.LogEntry(
+            at=datetime.now(UTC).isoformat(timespec="seconds"),
+            host=site.host,
+            outcome="sent",
+            requests=len(done),
+            bytes=sent_bytes,
         )
-        sync.save_state(state)
+        sync.update_state(lambda s: s.with_log(entry_done))
         answered = sum(a.outcome == "answered" for a in done)
         notes.append(
             f"Answered {answered} of {len(entries)} read requests from {sync.site_label(site)}."
@@ -1653,55 +1673,81 @@ def _send_packets(
                 if isinstance(exc, sync.SyncIdentifierError)
                 else "refused"
             )
-            state = sync.read_state().with_log(
-                sync.LogEntry(
-                    at=at,
-                    host=site.host,
-                    outcome=outcome,
-                    packets=1,
-                    bytes=size,
-                    scopes=list(packet.scopes),
-                    detail=str(exc)[:300],
-                )
-            )
-            sync.save_state(state)
-            raise
-        results.append(got)
-        # Merge into what is on disk now: only what was sent, its log entry
-        # and `shown` change, so a pause or an opt-out made meanwhile stays.
-        disk = sync.read_state()
-        merged = disk
-        for item in packet.items:
-            # A page 1 of the crew list deletes the character's other crew rows
-            # on the site: what this computer sent before is sent again.
-            if (
-                isinstance(item, syncpacket.CrewItem)
-                and item.kind == "crew list"
-                and item.subject == "1"
-            ):
-                merged = merged.without_crew_of(item.character, token.url)
-        state = merged.with_sent(packet.items, at, token.url).with_log(
-            sync.LogEntry(
+            refused = sync.LogEntry(
                 at=at,
                 host=site.host,
-                outcome="sent",
+                outcome=outcome,
                 packets=1,
-                matches=got.matches,
-                characters=got.characters,
-                reports=got.reports,
-                crew=got.crew,
                 bytes=size,
                 scopes=list(packet.scopes),
-                recaps=got.recaps,
+                detail=str(exc)[:300],
             )
+
+            def note(disk: sync.SyncState, *, entry: sync.LogEntry = refused) -> sync.SyncState:
+                return disk.with_log(entry)
+
+            # A state that cannot be written must not hide why the send failed.
+            with contextlib.suppress(sync.SyncError):
+                sync.update_state(note)
+            raise
+        results.append(got)
+        # Merge into what is on disk now, under the state lock: only what was
+        # sent, its log entry and `shown` change, so a pause or an opt-out made
+        # meanwhile stays.
+        sent = sync.LogEntry(
+            at=at,
+            host=site.host,
+            outcome="sent",
+            packets=1,
+            matches=got.matches,
+            characters=got.characters,
+            reports=got.reports,
+            crew=got.crew,
+            bytes=size,
+            scopes=list(packet.scopes),
+            recaps=got.recaps,
         )
-        update: dict[str, object] = {"shown": disk.shown or due}
-        if due:
-            # Only a book whose items were in a packet shown and sent counts.
-            books = set(disk.crew_shown) | _crew_books_in([packet], owner_of)
-            update["crew_shown"] = sorted(books)
-        state = state.model_copy(update=update)
-        sync.save_state(state)
+
+        def remember(
+            disk: sync.SyncState,
+            *,
+            packet: syncpacket.SyncPacket = packet,
+            at: str = at,
+            sent: sync.LogEntry = sent,
+        ) -> sync.SyncState:
+            try:
+                kept = sync.read_device()
+            except sync.SyncError:
+                kept = None
+            if kept is None or kept.url != token.url or kept.secret() != token.secret():
+                # A login made while this was being sent: the site may now be
+                # another account's, so nothing counts as sent to it or shown.
+                return disk.with_log(sent)
+            merged = disk
+            for item in packet.items:
+                # A page 1 of the crew list deletes the character's other crew
+                # rows on the site: what this computer sent before is sent again.
+                if (
+                    isinstance(item, syncpacket.CrewItem)
+                    and item.kind == "crew list"
+                    and item.subject == "1"
+                ):
+                    merged = merged.without_crew_of(item.character, token.url)
+            state = merged.with_sent(packet.items, at, token.url).with_log(sent)
+            update: dict[str, object] = {"shown": disk.shown or due}
+            if due:
+                # Only a book whose items were in a packet shown and sent counts.
+                books = set(disk.crew_shown) | _crew_books_in([packet], owner_of)
+                update["crew_shown"] = sorted(books)
+            return state.model_copy(update=update)
+
+        try:
+            sync.update_state(remember)
+        except sync.SyncError as exc:
+            raise sync.SyncError(
+                f"a packet was sent to {sync.site_label(site)} but not recorded here, so the "
+                f"next sync sends it again: {exc}"
+            ) from None
     return results
 
 
@@ -1722,6 +1768,11 @@ def _sync_send(
     The companion (M26-30) calls it with `on_report`, which takes the report
     instead of printing it, and `matches_only`, which narrows each
     character's scopes to match summaries for this call."""
+    if flavor is not None:
+        # Refused before anything else, paused or logged out too. Rows are
+        # kept under the folder's own name, whatever case was typed.
+        inst, _ = _discover(root)
+        flavor = _select_flavor(inst, flavor).folder
     state = sync.read_state()
     if require_shown and not state.shown and not dry_run:
         # Checked against the very state this run sends by: a login that
@@ -2436,7 +2487,8 @@ def _tell_site(site: sync.Site, token: sync.DeviceToken, row: sync.PlanDone) -> 
     except sync.SyncError as exc:
         _note("The site was not told the plan was {}: {}", row.step, str(exc))
         return
-    sync.save_state(sync.read_state().with_plan(row.model_copy(update={"marked": True})))
+    told = row.model_copy(update={"marked": True})
+    sync.update_state(lambda s: s.with_plan(told))
 
 
 def _settle(
@@ -2454,7 +2506,7 @@ def _settle(
         at=datetime.now(UTC).isoformat(timespec="seconds"),
         snapshot=snap,
     )
-    sync.save_state(sync.read_state().with_plan(row))
+    sync.update_state(lambda s: s.with_plan(row))
     _tell_site(site, token, row)
 
 
@@ -2647,7 +2699,7 @@ def _take_one(
     _settle(site, token, plan.id, "applying")
     outcome, snap = _apply_plan(plan, store, account=account, root=root, flavor=flavor)
     if outcome == "waiting":
-        sync.save_state(sync.read_state().without_plan(plan.id))
+        sync.update_state(lambda s: s.without_plan(plan.id))
         _give_back(site, token, plan.id)
         tally.waiting += 1
         _say(_PLAN_WAITING)
@@ -3075,24 +3127,28 @@ def sync_setup(
             default=True,
         ):
             stamp = datetime.now(UTC).isoformat(timespec="seconds")
-            # The answer may have taken a while: a pause, an opt-out or a
-            # new login made meanwhile is kept, not overwritten.
-            state = sync.read_state()
             added = 0
-            for c in fresh:
-                if state.scopes_for(c.flavor, c.account, c.key) is not None:
-                    continue
-                added += 1
-                state = state.with_scopes(
-                    sync.CharacterScopes(
-                        flavor=c.flavor,
-                        account=c.account,
-                        character=c.key,
-                        scopes=[s for s in sync.SCOPES if s in _SETUP_SCOPES],
-                        set_at=stamp,
+
+            # The answer may have taken a while: a pause, an opt-out or a new
+            # login made meanwhile is kept, not overwritten.
+            def opt_fresh(state: sync.SyncState) -> sync.SyncState:
+                nonlocal added
+                for c in fresh:
+                    if state.scopes_for(c.flavor, c.account, c.key) is not None:
+                        continue
+                    added += 1
+                    state = state.with_scopes(
+                        sync.CharacterScopes(
+                            flavor=c.flavor,
+                            account=c.account,
+                            character=c.key,
+                            scopes=[s for s in sync.SCOPES if s in _SETUP_SCOPES],
+                            set_at=stamp,
+                        )
                     )
-                )
-            sync.save_state(state)
+                return state
+
+            sync.update_state(opt_fresh)
             _say(f"Done: {added} character{'s' if added != 1 else ''} opted in.")
         else:
             _say("Nothing was changed for those characters. Run this again to choose.")
