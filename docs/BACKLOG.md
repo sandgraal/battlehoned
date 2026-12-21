@@ -4270,8 +4270,7 @@ The desk reads all four into crewdb. The UI gets a "Messages" panel on a crew pl
 
 ---
 
-## [x] M22-13 — Coach in the UI
-**Closed without building (2026-12-20):** `wowlab ui` was removed (ADR-0055).
+## [ ] M22-13 — Coach in the UI
 **Size:** L · **Depends on:** M25-19, M25-20 · **Sources:** ADR-0040 (4), ADR-0032
 
 *Re-targeted 2026-12-14 (owner decision in session, "Do as recommended", on `docs/ROADMAP.md` §4):*
