@@ -1,0 +1,242 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 253,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 253 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 253 --ids 34026,109304,147362,185358,186265,193455,217200,344572,1264359 --out /Volumes/Samsung T9/Websites/GSE-Architect/.claude/worktrees/agent-a39f775952470c76f/packages/rotations/tests/fixtures/253-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 3,
+  "classSkillLine": 795,
+  "traitTrees": [774],
+  "spells": [
+    {
+      "spellId": 344572,
+      "name": "Bestial Wrath",
+      "level": 1,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132127,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 185358,
+      "name": "Arcane Shot",
+      "level": 2,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132218,
+      "spellLevels": [
+        {
+          "baseLevel": 2,
+          "spellLevel": 2,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 186265,
+      "name": "Aspect of the Turtle",
+      "level": 8,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132199,
+      "spellLevels": [
+        {
+          "baseLevel": 8,
+          "spellLevel": 8,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 109304,
+      "name": "Exhilaration",
+      "level": 9,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 461117,
+      "spellLevels": [
+        {
+          "baseLevel": 9,
+          "spellLevel": 9,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 217200,
+      "name": "Barbed Shot",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 2058007,
+      "spellLevels": [
+        {
+          "baseLevel": 12,
+          "spellLevel": 12,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 102377,
+          "traitTreeId": 774,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [217200],
+          "overridesSpellId": 56641,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 19574,
+      "name": "Bestial Wrath",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 132127,
+      "spellLevels": [
+        {
+          "baseLevel": 20,
+          "spellLevel": 20,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 102340,
+          "traitTreeId": 774,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [19574],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 193455,
+      "name": "Cobra Shot",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 461114,
+      "spellLevels": [
+        {
+          "baseLevel": 14,
+          "spellLevel": 14,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 102354,
+          "traitTreeId": 774,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [193455],
+          "overridesSpellId": 185358,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 147362,
+      "name": "Counter Shot",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 249170,
+      "spellLevels": [
+        {
+          "baseLevel": 18,
+          "spellLevel": 18,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 102292,
+          "traitTreeId": 774,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [147362],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 34026,
+      "name": "Kill Command",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 132176,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 102346,
+          "traitTreeId": 774,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [34026],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 1264359,
+      "name": "Wild Thrash",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 461121,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 102363,
+          "traitTreeId": 774,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [1264359],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

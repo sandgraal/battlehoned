@@ -1,0 +1,231 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 255,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 255 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 255 --ids 109304,185358,186265,186270,187707,259489,259495,1250646,1261193 --out /Volumes/Samsung T9/Websites/GSE-Architect/.claude/worktrees/agent-a39f775952470c76f/packages/rotations/tests/fixtures/255-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 3,
+  "classSkillLine": 795,
+  "traitTrees": [774],
+  "spells": [
+    {
+      "spellId": 185358,
+      "name": "Arcane Shot",
+      "level": 2,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132218,
+      "spellLevels": [
+        {
+          "baseLevel": 2,
+          "spellLevel": 2,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 186265,
+      "name": "Aspect of the Turtle",
+      "level": 8,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132199,
+      "spellLevels": [
+        {
+          "baseLevel": 8,
+          "spellLevel": 8,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 109304,
+      "name": "Exhilaration",
+      "level": 9,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 461117,
+      "spellLevels": [
+        {
+          "baseLevel": 9,
+          "spellLevel": 9,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 1261193,
+      "name": "Boomstick",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 134538,
+      "spellLevels": [],
+      "traitNodes": [
+        {
+          "traitNodeId": 109324,
+          "traitTreeId": 774,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [1261193],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 259489,
+      "name": "Kill Command",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 132176,
+      "spellLevels": [
+        {
+          "baseLevel": 11,
+          "spellLevel": 11,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 102255,
+          "traitTreeId": 774,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [259489],
+          "overridesSpellId": 56641,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 187707,
+      "name": "Muzzle",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1376045,
+      "spellLevels": [
+        {
+          "baseLevel": 18,
+          "spellLevel": 18,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 79837,
+          "traitTreeId": 774,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [187707],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 186270,
+      "name": "Raptor Strike",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1376046,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 102262,
+          "traitTreeId": 774,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [186270],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 1250646,
+      "name": "Takedown",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 7439201,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 109323,
+          "traitTreeId": 774,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [1250646],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 19963,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            },
+            {
+              "traitCondId": 19961,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 20
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 259495,
+      "name": "Wildfire Bomb",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 2065634,
+      "spellLevels": [
+        {
+          "baseLevel": 20,
+          "spellLevel": 20,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 102264,
+          "traitTreeId": 774,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [259495],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

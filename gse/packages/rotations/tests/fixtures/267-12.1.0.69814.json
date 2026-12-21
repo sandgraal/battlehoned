@@ -1,0 +1,254 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 267,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 267 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 267 --ids 1122,6353,17877,17962,29722,30283,104773,116858 --out packages/rotations/tests/fixtures/267-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 9,
+  "classSkillLine": 849,
+  "traitTrees": [720],
+  "spells": [
+    {
+      "spellId": 104773,
+      "name": "Unending Resolve",
+      "level": 4,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136150,
+      "spellLevels": [
+        {
+          "baseLevel": 4,
+          "spellLevel": 4,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 29722,
+      "name": "Incinerate",
+      "level": 10,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 135789,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 116858,
+      "name": "Chaos Bolt",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 236291,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 110282,
+          "traitTreeId": 720,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [116858],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 215279,
+      "name": "Chaos Bolt",
+      "level": null,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 236291,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 17962,
+      "name": "Conflagrate",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135807,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 72068,
+          "traitTreeId": 720,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [17962],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 17877,
+      "name": "Shadowburn",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 136191,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 72060,
+          "traitTreeId": 720,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [17877],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 19163,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 30283,
+      "name": "Shadowfury",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 607865,
+      "spellLevels": [
+        {
+          "baseLevel": 38,
+          "spellLevel": 38,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 71947,
+          "traitTreeId": 720,
+          "nodeType": 2,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [5484, 30283],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 19167,
+              "traitCurrencyId": 2801,
+              "spentAmountRequired": 8
+            },
+            {
+              "traitCondId": 19168,
+              "traitCurrencyId": 2801,
+              "spentAmountRequired": 23
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 6353,
+      "name": "Soul Fire",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135809,
+      "spellLevels": [],
+      "traitNodes": [
+        {
+          "traitNodeId": 108681,
+          "traitTreeId": 720,
+          "nodeType": 2,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [6353, 1280868],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 19163,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            },
+            {
+              "traitCondId": 19162,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 20
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 1122,
+      "name": "Summon Infernal",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 136219,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 71985,
+          "traitTreeId": 720,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [1122],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 19163,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

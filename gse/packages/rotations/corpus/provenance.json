@@ -1,0 +1,66 @@
+{
+  "note": "Real, publicly shared GSE3 macros ingested as attributed corpus entries (ADR-0012: attribution + provenance, no bulk-mirror; ADR-0013 posture). Every entry is a GSE RegisterAddon Lua sequence table (MacroVersions), NOT a !GSE3! wire string: raw shared exports are overwhelmingly !GSE3!+ ChaCha20-DRM, which @gse/core refuses and this tool never produces or strips. See corpus/README.md and docs/DATA_SOURCES.md.",
+  "pullDate": "2026-09-16",
+  "entries": [
+    {
+      "file": "demonhunter-havoc-577.lua",
+      "sequenceName": "DemonHunter_Havoc_Leveling_Smart",
+      "specId": 577,
+      "spec": "Havoc Demon Hunter",
+      "author": "Bussyblastr Bargain Bin",
+      "sourceUrl": "https://github.com/jordanellis8686-wq/GSE3-DemonHunter-Midnight",
+      "sourceFile": "sequences_manifest.lua",
+      "gameVersion": "WoW Midnight 12.0.5.67451",
+      "pullDate": "2026-09-16",
+      "templated": true
+    },
+    {
+      "file": "demonhunter-vengeance-581.lua",
+      "sequenceName": "DemonHunter_Vengeance_Leveling_Smart",
+      "specId": 581,
+      "spec": "Vengeance Demon Hunter",
+      "author": "Bussyblastr Bargain Bin",
+      "sourceUrl": "https://github.com/jordanellis8686-wq/GSE3-DemonHunter-Midnight",
+      "sourceFile": "sequences_manifest.lua",
+      "gameVersion": "WoW Midnight 12.0.5.67451",
+      "pullDate": "2026-09-16",
+      "templated": false
+    },
+    {
+      "file": "warlock-demonology-266.lua",
+      "sequenceName": "WL_Demo_Leveling_Adaptive",
+      "specId": 266,
+      "spec": "Demonology Warlock",
+      "author": "Bussyblastr Bargain Bin",
+      "sourceUrl": "https://github.com/jordanellis8686-wq/warlock-gse3-midnight",
+      "sourceFile": "gse/Warlock_Demonology_Leveling_Adaptive.lua",
+      "gameVersion": "WoW Midnight 12.0.5",
+      "pullDate": "2026-09-16",
+      "templated": false
+    },
+    {
+      "file": "warlock-destruction-267.lua",
+      "sequenceName": "Warlock_Destruction_Hellcaller_Leveling_Optimized",
+      "specId": 267,
+      "spec": "Destruction Warlock",
+      "author": "Bussyblastr Bargain Bin",
+      "sourceUrl": "https://github.com/jordanellis8686-wq/warlock-gse3-midnight",
+      "sourceFile": "specs/Destruction/gse/single-target/Warlock_Destruction_Hellcaller_Leveling_Optimized.lua",
+      "gameVersion": "WoW Midnight 12.0.5",
+      "pullDate": "2026-09-16",
+      "templated": true
+    },
+    {
+      "file": "warlock-affliction-265.lua",
+      "sequenceName": "Warlock_Affliction_Leveling_Optimized",
+      "specId": 265,
+      "spec": "Affliction Warlock",
+      "author": "Bussyblastr Bargain Bin",
+      "sourceUrl": "https://github.com/jordanellis8686-wq/warlock-gse3-midnight",
+      "sourceFile": "gse/Warlock_Affliction_Leveling_Optimized.lua",
+      "gameVersion": "WoW Midnight 12.0.5",
+      "pullDate": "2026-09-16",
+      "templated": false
+    }
+  ]
+}

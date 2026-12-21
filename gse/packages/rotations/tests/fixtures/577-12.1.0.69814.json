@@ -1,0 +1,241 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 577,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 577 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 577 --ids 183752,185123,188499,191427,198013,198589,232893,258920,370965 --out packages/rotations/tests/fixtures/577-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 12,
+  "classSkillLine": 1848,
+  "traitTrees": [854],
+  "spells": [
+    {
+      "spellId": 258920,
+      "name": "Immolation Aura",
+      "level": 11,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 1344649,
+      "spellLevels": [
+        {
+          "baseLevel": 11,
+          "spellLevel": 11,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 185123,
+      "name": "Throw Glaive",
+      "level": 12,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 1305159,
+      "spellLevels": [
+        {
+          "baseLevel": 12,
+          "spellLevel": 12,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 188499,
+      "name": "Blade Dance",
+      "level": 14,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 1305149,
+      "spellLevels": [
+        {
+          "baseLevel": 14,
+          "spellLevel": 14,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 198589,
+      "name": "Blur",
+      "level": 18,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 1305150,
+      "spellLevels": [
+        {
+          "baseLevel": 18,
+          "spellLevel": 18,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 320364,
+      "name": "Immolation Aura",
+      "level": 18,
+      "source": "class-baseline",
+      "passive": true,
+      "iconFileDataId": 1344649,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 18,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 183752,
+      "name": "Disrupt",
+      "level": 19,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 1305153,
+      "spellLevels": [
+        {
+          "baseLevel": 19,
+          "spellLevel": 19,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 191427,
+      "name": "Metamorphosis",
+      "level": 20,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 1247262,
+      "spellLevels": [
+        {
+          "baseLevel": 20,
+          "spellLevel": 20,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 320402,
+      "name": "Blade Dance",
+      "level": 22,
+      "source": "spec",
+      "passive": true,
+      "iconFileDataId": 1305149,
+      "spellLevels": [
+        {
+          "baseLevel": 22,
+          "spellLevel": 22,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 320377,
+      "name": "Immolation Aura",
+      "level": 27,
+      "source": "spec",
+      "passive": true,
+      "iconFileDataId": 1344649,
+      "spellLevels": [
+        {
+          "baseLevel": 27,
+          "spellLevel": 27,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 198013,
+      "name": "Eye Beam",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1305156,
+      "spellLevels": [
+        {
+          "baseLevel": 11,
+          "spellLevel": 11,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 91018,
+          "traitTreeId": 854,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [198013],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 232893,
+      "name": "Felblade",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1344646,
+      "spellLevels": [],
+      "traitNodes": [
+        {
+          "traitNodeId": 91008,
+          "traitTreeId": 854,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [232893],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 370965,
+      "name": "The Hunt",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 6035307,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 48,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90921,
+          "traitTreeId": 854,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [370965],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 22779,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

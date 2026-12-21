@@ -1,0 +1,170 @@
+{
+  "provenance": {
+    "kind": "synthetic",
+    "recorded": "2026-09-16",
+    "shape": "Anthropic Messages API (anthropic-version 2023-06-01) response body",
+    "note": "Draft turn set for Retribution Paladin (spec 70) at 12.1.0 (M5-05). No live call was made: AGENTS.md forbids live external calls from tests, and M5-01 shipped no Anthropic recording harness, so these turns were hand-written in the wire shape by the M5-05 implementer. The first propose_template names a talent-tree spell the 12.1.0 game data does not carry (Wake of Ashes, 255937) and states a learn level the data contradicts (Templar's Verdict at 12; the data says 10), and is refused as data; the resubmission uses only ids from the request's spell table and is grounded. draft-handler.test.ts checks every id and unlock in the resulting draft against the live @gse/wow-data resolver, parses the template with the live ShippableTemplateSchema and regenerates the bundle with the live generator, so the facts are the data's, not the fixture author's."
+  },
+  "request": { "specId": 70, "gameVersion": "12.1.0", "level": 30 },
+  "turns": [
+    {
+      "id": "msg_fx_draft_1",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-opus-5",
+      "content": [
+        {
+          "type": "text",
+          "text": "Let me look at the app's existing Retribution template, then draft an independent order."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_fx_51",
+          "name": "get_template",
+          "input": { "specId": 70 }
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_fx_52",
+          "name": "propose_template",
+          "input": {
+            "rationale": "Wake of Ashes first as the burst press, then the spender and the builders.",
+            "priority": [
+              {
+                "spellId": 255937,
+                "role": "burst",
+                "citation": "Wake of Ashes tops the SimulationCraft retribution generators list.",
+                "unlockLevel": 40
+              },
+              {
+                "spellId": 85256,
+                "role": "spender",
+                "citation": "Templar's Verdict is the Holy Power spender.",
+                "unlockLevel": 12
+              },
+              {
+                "spellId": 20271,
+                "role": "builder",
+                "citation": "Judgment, a builder on a short cooldown."
+              },
+              {
+                "spellId": 35395,
+                "role": "builder",
+                "citation": "Crusader Strike, the baseline builder."
+              }
+            ]
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": { "input_tokens": 3400, "output_tokens": 420, "cache_read_input_tokens": 2900 }
+    },
+    {
+      "id": "msg_fx_draft_2",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-opus-5",
+      "content": [
+        {
+          "type": "text",
+          "text": "Two lines were refused: Wake of Ashes is not in the game data at this version, and Templar's Verdict is learned at 10, not 12. I will draft from the spell table only."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_fx_53",
+          "name": "propose_template",
+          "input": {
+            "rationale": "Single-target order for a levelling Retribution Paladin from the spells the game data lists: Hammer of Wrath first because the button tries it on every click and falls through when it cannot be cast, then Templar's Verdict as the spender, Judgment and Crusader Strike as builders, Consecration as filler. The talent-tree spells (Blade of Justice, Wake of Ashes, Divine Storm) are not in the game data at this version and are left out; the reviewer adds them from DB2. Avenging Wrath is behind Alt so the player picks the target. GSE cannot read Holy Power, cooldowns or buffs: this is an order, not a decision.",
+            "everyClick": ["/startattack"],
+            "priority": [
+              {
+                "spellId": 24275,
+                "role": "burst",
+                "tags": ["st", "execute"],
+                "citation": "Hammer of Wrath sits on the granted Retribution node in the DB2 talent tree (node 81510 in the hand-authored 70.json). Placed first so the button tries it each click and falls through when it cannot be cast. W_COOLDOWN_NO_COMBAT does not apply: it is a rotational press, not a held burst cooldown, and a [combat] gate would skip it on the click that starts a pull.",
+                "traitNodeId": 81510
+              },
+              {
+                "spellId": 85256,
+                "role": "spender",
+                "tags": ["st"],
+                "citation": "Templar's Verdict is the Holy Power spender; spender above builders as in the hand-authored 70.json and the Wowhead Retribution levelling guide.",
+                "unlockLevel": 10
+              },
+              {
+                "spellId": 20271,
+                "role": "builder",
+                "tags": ["st"],
+                "citation": "Judgment, a builder on a short cooldown; above Crusader Strike as in the SimulationCraft paladin APL's generators list."
+              },
+              {
+                "spellId": 35395,
+                "role": "builder",
+                "tags": ["st"],
+                "citation": "Crusader Strike, the baseline builder learned at level 1; the last unconditional line."
+              },
+              {
+                "spellId": 26573,
+                "role": "filler",
+                "tags": ["st", "aoe"],
+                "citation": "Consecration as a filler at the bottom of the single-target list; it leads the AoE variant."
+              }
+            ],
+            "aoe": [
+              {
+                "spellId": 26573,
+                "role": "filler",
+                "citation": "Consecration to the top of the AoE variant: the ground effect is the one AoE press the game data lists for this spec at this version."
+              }
+            ],
+            "cooldowns": [
+              {
+                "spellId": 317872,
+                "gate": "mod:alt,combat",
+                "reason": "Avenging Wrath, the burst cooldown. Held behind Alt so it is spent on a target worth it, not at the end of a pull.",
+                "citation": "Avenging Wrath is the Retribution burst cooldown in every guide; 317872 is the id the game data learns at level 43.",
+                "unlockLevel": 43
+              }
+            ],
+            "excluded": [
+              {
+                "spellId": 853,
+                "why": "Stun. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+                "citation": "Hammer of Justice is a control spell, excluded per docs/MACRO_CONVENTIONS.md 5.4."
+              },
+              {
+                "spellId": 642,
+                "why": "Hard defensive (immunity). Used by decision, never by rotation.",
+                "citation": "Divine Shield is a hard defensive, excluded per docs/MACRO_CONVENTIONS.md 5.4."
+              },
+              {
+                "spellId": 62124,
+                "why": "Taunt. Never in a damage rotation.",
+                "citation": "Hand of Reckoning is the Paladin taunt."
+              }
+            ]
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": { "input_tokens": 4100, "output_tokens": 980, "cache_read_input_tokens": 2900 }
+    },
+    {
+      "id": "msg_fx_draft_3",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-opus-5",
+      "content": [
+        {
+          "type": "text",
+          "text": "The draft is grounded and validates at levels 10, 30 and 90. It is a verify draft for a reviewer, not a shipped template: every line is marked verify, and the Hammer of Wrath talent node is my claim, not the data's. What it leaves out: Blade of Justice, Wake of Ashes and Divine Storm are talent-tree spells the game data does not carry at 12.1.0, so a reviewer adds them from DB2. The button walks the priority in order on every click; GSE cannot read Holy Power, cooldowns or buffs, so the order is statistical weighting, not a decision. Nothing has been shipped."
+        }
+      ],
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "usage": { "input_tokens": 5300, "output_tokens": 160, "cache_read_input_tokens": 2900 }
+    }
+  ]
+}

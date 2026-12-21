@@ -1,0 +1,265 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 268,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 268 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 268 --ids 100780,100784,115181,116705,119582,121253,132578,322101,322507 --out /Volumes/Samsung T9/Websites/GSE-Architect/.claude/worktrees/agent-a39f775952470c76f/packages/rotations/tests/fixtures/268-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 10,
+  "classSkillLine": 829,
+  "traitTrees": [1000],
+  "spells": [
+    {
+      "spellId": 100780,
+      "name": "Tiger Palm",
+      "level": 1,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 606551,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 100784,
+      "name": "Blackout Kick",
+      "level": 2,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 574575,
+      "spellLevels": [
+        {
+          "baseLevel": 2,
+          "spellLevel": 2,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 322101,
+      "name": "Expel Harm",
+      "level": 8,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 627486,
+      "spellLevels": [
+        {
+          "baseLevel": 8,
+          "spellLevel": 8,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 322102,
+      "name": "Expel Harm",
+      "level": 43,
+      "source": "spec",
+      "passive": true,
+      "iconFileDataId": 627486,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 43,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 115181,
+      "name": "Breath of Fire",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 615339,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 29,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 101069,
+          "traitTreeId": 1000,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [115181],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 27816,
+              "traitCurrencyId": 3625,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 322507,
+      "name": "Celestial Brew",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1360979,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 101067,
+          "traitTreeId": 1000,
+          "nodeType": 2,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [322507, 1241059],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 27816,
+              "traitCurrencyId": 3625,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 132578,
+      "name": "Invoke Niuzao, the Black Ox",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 608951,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 101075,
+          "traitTreeId": 1000,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [132578],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 27816,
+              "traitCurrencyId": 3625,
+              "spentAmountRequired": 8
+            },
+            {
+              "traitCondId": 27820,
+              "traitCurrencyId": 3625,
+              "spentAmountRequired": 20
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 121253,
+      "name": "Keg Smash",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 594274,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 101088,
+          "traitTreeId": 1000,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [121253],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 119582,
+      "name": "Purifying Brew",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 133701,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 23,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 101064,
+          "traitTreeId": 1000,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [119582],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 116705,
+      "name": "Spear Hand Strike",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 608940,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 18,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 101152,
+          "traitTreeId": 1000,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [116705],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

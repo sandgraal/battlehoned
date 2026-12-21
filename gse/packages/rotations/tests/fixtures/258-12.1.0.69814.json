@@ -1,0 +1,270 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 258,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 258 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 258 --ids 589,8092,15407,15487,19236,32379,34914,47585,228260,335467 --out /Volumes/Samsung T9/Websites/GSE-Architect/.claude/worktrees/agent-a39f775952470c76f/packages/rotations/tests/fixtures/258-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 5,
+  "classSkillLine": 804,
+  "traitTrees": [795],
+  "spells": [
+    {
+      "spellId": 589,
+      "name": "Shadow Word: Pain",
+      "level": 2,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136207,
+      "spellLevels": [
+        {
+          "baseLevel": 2,
+          "spellLevel": 2,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 15407,
+      "name": "Mind Flay",
+      "level": 10,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 136208,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 34914,
+      "name": "Vampiric Touch",
+      "level": 10,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 135978,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 47585,
+      "name": "Dispersion",
+      "level": 13,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 237563,
+      "spellLevels": [
+        {
+          "baseLevel": 13,
+          "spellLevel": 13,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 228264,
+      "name": "Voidform",
+      "level": 23,
+      "source": "class-baseline",
+      "passive": true,
+      "iconFileDataId": 1386550,
+      "spellLevels": [
+        {
+          "baseLevel": 23,
+          "spellLevel": 23,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 15487,
+      "name": "Silence",
+      "level": 26,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 458230,
+      "spellLevels": [
+        {
+          "baseLevel": 26,
+          "spellLevel": 26,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 19236,
+      "name": "Desperate Prayer",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 237550,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 109012,
+          "traitTreeId": 795,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [19236],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 20304,
+              "traitCurrencyId": 2801,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 8092,
+      "name": "Mind Blast",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 136224,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 82713,
+          "traitTreeId": 795,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [8092],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": [
+            {
+              "traitCondId": 49046,
+              "grantedRanks": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spellId": 32379,
+      "name": "Shadow Word: Death",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 136149,
+      "spellLevels": [
+        {
+          "baseLevel": 14,
+          "spellLevel": 14,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 82712,
+          "traitTreeId": 795,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [32379],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 20304,
+              "traitCurrencyId": 2801,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 335467,
+      "name": "Shadow Word: Madness",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 7569529,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 82665,
+          "traitTreeId": 795,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [335467],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 228260,
+      "name": "Voidform",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1386548,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 82657,
+          "traitTreeId": 795,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [228260],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 20299,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

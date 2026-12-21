@@ -1,0 +1,193 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 62,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 62 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 62 --ids 2139,5143,30451,44425,45438,153626,321507,365350 --out packages/rotations/tests/fixtures/62-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 8,
+  "classSkillLine": 904,
+  "traitTrees": [658],
+  "spells": [
+    {
+      "spellId": 2139,
+      "name": "Counterspell",
+      "level": 7,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 135856,
+      "spellLevels": [
+        {
+          "baseLevel": 7,
+          "spellLevel": 7,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 30451,
+      "name": "Arcane Blast",
+      "level": 10,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 135735,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 44425,
+      "name": "Arcane Barrage",
+      "level": 11,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 236205,
+      "spellLevels": [
+        {
+          "baseLevel": 11,
+          "spellLevel": 11,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 5143,
+      "name": "Arcane Missiles",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 136096,
+      "spellLevels": [
+        {
+          "baseLevel": 13,
+          "spellLevel": 13,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 102467,
+          "traitTreeId": 658,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [5143],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 153626,
+      "name": "Arcane Orb",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1033906,
+      "spellLevels": [],
+      "traitNodes": [
+        {
+          "traitNodeId": 104113,
+          "traitTreeId": 658,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [153626],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 365350,
+      "name": "Arcane Surge",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 4667417,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 102449,
+          "traitTreeId": 658,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [365350],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 45438,
+      "name": "Ice Block",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135841,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 62122,
+          "traitTreeId": 658,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [45438],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 321507,
+      "name": "Touch of the Magi",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 6035311,
+      "spellLevels": [],
+      "traitNodes": [
+        {
+          "traitNodeId": 102468,
+          "traitTreeId": 658,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [321507],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 18033,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

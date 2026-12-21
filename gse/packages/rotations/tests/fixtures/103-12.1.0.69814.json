@@ -1,0 +1,312 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 103,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 103 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 103 --ids 1079,1822,5217,5221,8936,22568,61336,102543,106839,213764,285381 --out /Volumes/Samsung T9/Websites/GSE-Architect/.claude/worktrees/agent-a39f775952470c76f/packages/rotations/tests/fixtures/103-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 11,
+  "classSkillLine": 798,
+  "traitTrees": [793],
+  "spells": [
+    {
+      "spellId": 8936,
+      "name": "Regrowth",
+      "level": 3,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136085,
+      "spellLevels": [
+        {
+          "baseLevel": 3,
+          "spellLevel": 3,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 5221,
+      "name": "Shred",
+      "level": 5,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136231,
+      "spellLevels": [
+        {
+          "baseLevel": 5,
+          "spellLevel": 5,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 22568,
+      "name": "Ferocious Bite",
+      "level": 7,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132127,
+      "spellLevels": [
+        {
+          "baseLevel": 7,
+          "spellLevel": 7,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 102543,
+      "name": "Incarnation: Avatar of Ashamane",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 571586,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 82114,
+          "traitTreeId": 793,
+          "nodeType": 2,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [102543, 391528],
+          "overridesSpellId": 106951,
+          "spentGates": [
+            {
+              "traitCondId": 20233,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            },
+            {
+              "traitCondId": 20248,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 20
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 285381,
+      "name": "Primal Wrath",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1392547,
+      "spellLevels": [],
+      "traitNodes": [
+        {
+          "traitNodeId": 82120,
+          "traitTreeId": 793,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [285381],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 1822,
+      "name": "Rake",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 132122,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 82199,
+          "traitTreeId": 793,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [1822],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": [
+            {
+              "traitCondId": 20225,
+              "grantedRanks": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spellId": 1079,
+      "name": "Rip",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 132152,
+      "spellLevels": [
+        {
+          "baseLevel": 21,
+          "spellLevel": 21,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 82222,
+          "traitTreeId": 793,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [1079],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": [
+            {
+              "traitCondId": 20225,
+              "grantedRanks": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spellId": 106839,
+      "name": "Skull Bash",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 236946,
+      "spellLevels": [
+        {
+          "baseLevel": 26,
+          "spellLevel": 26,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 82242,
+          "traitTreeId": 793,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [106839],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 20238,
+              "traitCurrencyId": 2801,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 61336,
+      "name": "Survival Instincts",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 236169,
+      "spellLevels": [
+        {
+          "baseLevel": 32,
+          "spellLevel": 32,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 82116,
+          "traitTreeId": 793,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [61336],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 20233,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 213764,
+      "name": "Swipe",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 134296,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 82223,
+          "traitTreeId": 793,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [213764],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": [
+            {
+              "traitCondId": 20225,
+              "grantedRanks": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spellId": 5217,
+      "name": "Tiger's Fury",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 132242,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 82124,
+          "traitTreeId": 793,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [5217],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

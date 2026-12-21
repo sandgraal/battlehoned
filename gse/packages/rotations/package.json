@@ -1,0 +1,27 @@
+{
+  "name": "@gse/rotations",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Per-spec rotation templates with per-line provenance, and the schema that validates them.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@gse/core": "workspace:*",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@gse/eslint-config": "workspace:*",
+    "@gse/typescript-config": "workspace:*",
+    "@gse/wow-data": "workspace:*",
+    "eslint": "^9.39.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.10"
+  }
+}

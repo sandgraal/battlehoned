@@ -1,0 +1,416 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 63,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 63 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 63 --ids 133,2120,2139,2948,11366,31661,45438,55342,80353,110959,153561,190319,319836,342245 --out packages/rotations/tests/fixtures/63-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 8,
+  "classSkillLine": 904,
+  "traitTrees": [658],
+  "spells": [
+    {
+      "spellId": 319836,
+      "name": "Fire Blast",
+      "level": 2,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 135807,
+      "spellLevels": [
+        {
+          "baseLevel": 2,
+          "spellLevel": 2,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 2139,
+      "name": "Counterspell",
+      "level": 7,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 135856,
+      "spellLevels": [
+        {
+          "baseLevel": 7,
+          "spellLevel": 7,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 133,
+      "name": "Fireball",
+      "level": 10,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 135812,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 80353,
+      "name": "Time Warp",
+      "level": 49,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 458224,
+      "spellLevels": [
+        {
+          "baseLevel": 49,
+          "spellLevel": 49,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 342245,
+      "name": "Alter Time",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 609811,
+      "spellLevels": [
+        {
+          "baseLevel": 19,
+          "spellLevel": 19,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 62115,
+          "traitTreeId": 658,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [342245],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 190319,
+      "name": "Combustion",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135824,
+      "spellLevels": [
+        {
+          "baseLevel": 29,
+          "spellLevel": 29,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 100995,
+          "traitTreeId": 658,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [190319],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 31661,
+      "name": "Dragon's Breath",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 134153,
+      "spellLevels": [
+        {
+          "baseLevel": 27,
+          "spellLevel": 27,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 101883,
+          "traitTreeId": 658,
+          "nodeType": 2,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [31661, 157980],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 18031,
+              "traitCurrencyId": 2801,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 108853,
+      "name": "Fire Blast",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135807,
+      "spellLevels": [
+        {
+          "baseLevel": 32,
+          "spellLevel": 32,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 100989,
+          "traitTreeId": 658,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [108853],
+          "overridesSpellId": 319836,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 2120,
+      "name": "Flamestrike",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135826,
+      "spellLevels": [
+        {
+          "baseLevel": 12,
+          "spellLevel": 12,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 109409,
+          "traitTreeId": 658,
+          "nodeType": 2,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [2120, 1254851],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 1254851,
+      "name": "Flamestrike",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135826,
+      "spellLevels": [
+        {
+          "baseLevel": 12,
+          "spellLevel": 12,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 109409,
+          "traitTreeId": 658,
+          "nodeType": 2,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [2120, 1254851],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 110959,
+      "name": "Greater Invisibility",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 575584,
+      "spellLevels": [
+        {
+          "baseLevel": 47,
+          "spellLevel": 47,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 93524,
+          "traitTreeId": 658,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [110959],
+          "overridesSpellId": 66,
+          "spentGates": [
+            {
+              "traitCondId": 18031,
+              "traitCurrencyId": 2801,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 45438,
+      "name": "Ice Block",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135841,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 62122,
+          "traitTreeId": 658,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [45438],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 153561,
+      "name": "Meteor",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1033911,
+      "spellLevels": [],
+      "traitNodes": [
+        {
+          "traitNodeId": 101021,
+          "traitTreeId": 658,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [153561],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 55342,
+      "name": "Mirror Image",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135994,
+      "spellLevels": [
+        {
+          "baseLevel": 44,
+          "spellLevel": 44,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 62124,
+          "traitTreeId": 658,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [55342],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 11366,
+      "name": "Pyroblast",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135808,
+      "spellLevels": [
+        {
+          "baseLevel": 12,
+          "spellLevel": 12,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 100998,
+          "traitTreeId": 658,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [11366],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 2948,
+      "name": "Scorch",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 135827,
+      "spellLevels": [
+        {
+          "baseLevel": 13,
+          "spellLevel": 13,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 110322,
+          "traitTreeId": 658,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [2948],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 18033,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

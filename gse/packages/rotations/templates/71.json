@@ -1,0 +1,179 @@
+{
+  "specId": 71,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M3-04 draft)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/apl_warrior.cpp@01bd2c9c (SimulationCraft midnight branch, commit 01bd2c9caa0be581ab57b4a002e1574ff18c72ab, function arms, slayer_st list L299-L317; GPL-3.0, read as data, not vendored)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/71-12.1.0.69814.json)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Arms Warrior at 12.1.0, drafted (M3-04). Order: the SimulationCraft arms APL's Slayer single-target list (slayer_st, L299-L317), the list the default list routes a single target to for a Slayer's Dominance build (L205), reduced by the rule in templates/README.md. The Colossus (Demolish) build uses colossus_st (L239-L259) and ranks Demolish highly; a Colossus player wants a revision. Every condition on rage, procs, Colossus Smash and Sudden Death windows, cooldown timers, enemy count and target health is dropped because GSE cannot read them: this is an order, not a decision. Ids and unlocks come from DB2 build 12.1.0.69814. This is a verify-flagged draft (M3-04): duplicate-name and choice-node picks are marked verify pending in-game confirmation (owner ticket M0-04). Heroic Strike, in the APL's slayer_st list, has no matching spell row for Arms in this build's derivation and is not a line (a data gap, noted, not patched). Sweeping Strikes (spec row 260708) has no DB2 learn level and no talent node in this build's data, so it cannot be given an honest unlock and is left out. No opener.",
+  "everyClick": [
+    {
+      "line": "/startattack",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@01bd2c9c#L187",
+      "note": "The APL's auto_attack. Melee auto-attack from the sequence's Repeat block; it is not on the global cooldown."
+    }
+  ],
+  "priority": [
+    {
+      "spellId": 12294,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 90270 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@01bd2c9c#L310",
+      "note": "Mortal Strike, the core builder. slayer_st L310 casts it unconditionally; its earlier conditional appearances (none in this list) would not outrank it."
+    },
+    {
+      "spellId": 167105,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 90290,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@01bd2c9c#L305",
+      "note": "Colossus Smash. slayer_st L305 casts it behind a Sudden Death stack condition that is dropped; it sits high because it opens the damage window the APL builds around."
+    },
+    {
+      "spellId": 163201,
+      "role": "spender",
+      "tags": ["st", "execute"],
+      "unlock": { "kind": "level", "level": 10 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@01bd2c9c#L304",
+      "note": "Execute. slayer_st calls it on several conditional lines (L304, L311); plain /cast is skipped below level 10. It sits above Slam (level 1) because the APL ranks it higher."
+    },
+    {
+      "spellId": 7384,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 90271 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@01bd2c9c#L312",
+      "note": "Overpower. slayer_st L312 casts it unconditionally."
+    },
+    {
+      "spellId": 772,
+      "role": "maintenance",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 109391 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@01bd2c9c#L301",
+      "note": "Rend. slayer_st keeps a Rend up; its duration conditions are dropped."
+    },
+    {
+      "spellId": 845,
+      "role": "builder",
+      "tags": ["st", "cleave"],
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 90293,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@01bd2c9c#L300",
+      "note": "Cleave. In the Slayer single-target list it maintains Rend on a cleave build; its conditions are dropped."
+    },
+    {
+      "spellId": 1464,
+      "role": "filler",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 1 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@01bd2c9c#L315",
+      "note": "Slam, the rage filler. slayer_st L315."
+    },
+    {
+      "spellId": 384110,
+      "role": "filler",
+      "tags": ["st"],
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 90351,
+        "spentRequired": 8,
+        "traitCurrencyId": 2801
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@01bd2c9c#L316",
+      "note": "Wrecking Throw, the ranged filler. slayer_st L316 casts it for one target.",
+      "verify": true,
+      "verifyReason": "Choice node 90351 holds Shattering Throw (64382) and Wrecking Throw (384110); a player takes one. 384110 is the id the APL keys on. Not confirmed in game."
+    }
+  ],
+  "aoe": [],
+  "cooldowns": [
+    {
+      "spellId": 107574,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 110176,
+        "spentRequired": 20,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@01bd2c9c#L302",
+      "reason": "Avatar, a damage cooldown. Held behind Alt so it is spent on a target worth it, not at the end of a pull; a sequence cannot tell a boss from a trash pack."
+    },
+    {
+      "spellId": 227847,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 90441,
+        "spentRequired": 20,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@01bd2c9c#L306",
+      "reason": "Bladestorm, a channelled cooldown. Held behind Alt so the player picks when to commit it.",
+      "verify": true,
+      "verifyReason": "Choice node 90441 holds Bladestorm (227847) and Ravager (228920); a player takes one. Baseline Bladestorm (50622) also shares the name. 227847 is the talent id the APL keys on. Not confirmed in game."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 6552,
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@01bd2c9c#L189",
+      "note": "The APL's pummel line is timed against enemy casts, which a sequence cannot time."
+    },
+    {
+      "spellId": 107570,
+      "why": "Stun. Control is a decision; a sequence would spend it on whatever is targeted.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@01bd2c9c#L317"
+    },
+    {
+      "spellId": 118038,
+      "why": "Defensive cooldown. The player decides.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 97462,
+      "why": "Group cooldown (shout). The player decides when it helps.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The cooldowns in this sequence are gated on Alt. With GSE's option to pause the sequence while Alt is held switched on, a click presses nothing while Alt is held, so those lines never press: turn that option off for Alt. A change to that option needs a reload.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "specId": 255,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M10-01 draft)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/apl_hunter.cpp@774babde (SimulationCraft midnight branch, commit 774babde5ddc7c5fc9f1abb129b473f8a076df70, function survival, default L439-L445 and sentst list L470-L479; GPL-3.0, read as data, not vendored)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/255-12.1.0.69814.json)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Survival Hunter at 12.1.0, drafted (M10-01). Order: the SimulationCraft survival APL's sentst list (L470-L479), the single-target list the default routes to without Howl of the Pack Leader, reduced by the rule in templates/README.md. Every condition on Tip of the Spear stacks, Takedown cooldown, focus and recharge timers is dropped because GSE cannot read them: this is an order, not a decision. The rotation is talent nodes in build 12.1.0.69814, so a levelling Hunter presses baseline Arcane Shot (author line, not in the APL) until they are learned. This is a verify-flagged draft; in-game confirmation is owner ticket M10-02. No opener.",
+  "everyClick": [
+    {
+      "line": "/startattack",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L440",
+      "note": "The APL's auto_attack. Melee auto attack from the sequence's Repeat block; it is not on the global cooldown."
+    }
+  ],
+  "priority": [
+    {
+      "spellId": 259489,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 102255 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L470",
+      "note": "Kill Command, the focus builder that commands the pet. sentst L470 cast it behind Tip of the Spear and Takedown conditions that are dropped."
+    },
+    {
+      "spellId": 1261193,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 109324 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L471",
+      "note": "Boomstick. sentst L471 casts it with no single-target condition."
+    },
+    {
+      "spellId": 259495,
+      "role": "maintenance",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 102264 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L472",
+      "note": "Wildfire Bomb, thrown at the target on its short cooldown. sentst L472 cast it behind a Sentinel's Mark condition that is dropped."
+    },
+    {
+      "spellId": 1250646,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 109323,
+        "spentRequired": 20,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L474",
+      "note": "Takedown. sentst L474 cast it behind Tip of the Spear and Twin Fangs conditions that are dropped."
+    },
+    {
+      "spellId": 186270,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 102262 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_hunter.cpp@774babde#L476",
+      "note": "Raptor Strike, the melee spender. sentst L476 casts it with no single-target condition."
+    },
+    {
+      "spellId": 185358,
+      "role": "filler",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 2 },
+      "provenance": "author",
+      "note": "Arcane Shot, the baseline focus dump a levelling Hunter presses before the Survival melee kit is learned as talents. Not in the endgame APL; kept so the sequence has a line to press at the floor."
+    }
+  ],
+  "aoe": [],
+  "cooldowns": [],
+  "excluded": [
+    {
+      "spellId": 187707,
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 186265,
+      "why": "Defensive (damage-reduction cooldown). The player decides.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 109304,
+      "why": "Self-heal. The player decides when to spend it.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": []
+}

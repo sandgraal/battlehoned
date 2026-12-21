@@ -1,0 +1,417 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 71,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 71 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 71 --ids 772,845,1464,6552,7384,12294,97462,107570,107574,118038,163201,167105,227847,384110 --out packages/rotations/tests/fixtures/71-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 1,
+  "classSkillLine": 840,
+  "traitTrees": [850],
+  "spells": [
+    {
+      "spellId": 50622,
+      "name": "Bladestorm",
+      "level": 1,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 236303,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 1464,
+      "name": "Slam",
+      "level": 1,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132340,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 6552,
+      "name": "Pummel",
+      "level": 7,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132938,
+      "spellLevels": [
+        {
+          "baseLevel": 7,
+          "spellLevel": 7,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 163201,
+      "name": "Execute",
+      "level": 10,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 135358,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 107574,
+      "name": "Avatar",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 613534,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 110176,
+          "traitTreeId": 850,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [107574],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 22746,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            },
+            {
+              "traitCondId": 22744,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 20
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 227847,
+      "name": "Bladestorm",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 236303,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90441,
+          "traitTreeId": 850,
+          "nodeType": 2,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [227847, 228920],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 22746,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            },
+            {
+              "traitCondId": 22744,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 20
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 845,
+      "name": "Cleave",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 132338,
+      "spellLevels": [],
+      "traitNodes": [
+        {
+          "traitNodeId": 90293,
+          "traitTreeId": 850,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [845],
+          "overridesSpellId": 1680,
+          "spentGates": [
+            {
+              "traitCondId": 22746,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 167105,
+      "name": "Colossus Smash",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 2065633,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90290,
+          "traitTreeId": 850,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [167105],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 22746,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 118038,
+      "name": "Die by the Sword",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 132336,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90269,
+          "traitTreeId": 850,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [118038],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 12294,
+      "name": "Mortal Strike",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 132355,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90270,
+          "traitTreeId": 850,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [12294],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 7384,
+      "name": "Overpower",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 132223,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90271,
+          "traitTreeId": 850,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [7384],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 97462,
+      "name": "Rallying Cry",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 132351,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90331,
+          "traitTreeId": 850,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [97462],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 22745,
+              "traitCurrencyId": 2801,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 772,
+      "name": "Rend",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 132155,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 109391,
+          "traitTreeId": 850,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [772],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 107570,
+      "name": "Storm Bolt",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 613535,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90337,
+          "traitTreeId": 850,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [107570],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 384110,
+      "name": "Wrecking Throw",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 460959,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90351,
+          "traitTreeId": 850,
+          "nodeType": 2,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [64382, 384110],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 22745,
+              "traitCurrencyId": 2801,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

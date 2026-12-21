@@ -1,0 +1,236 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 259,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 259 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 259 --ids 703,1329,1766,1943,8676,31224,32645,360194,385627 --out packages/rotations/tests/fixtures/259-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 4,
+  "classSkillLine": 921,
+  "traitTrees": [852],
+  "spells": [
+    {
+      "spellId": 1766,
+      "name": "Kick",
+      "level": 6,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132219,
+      "spellLevels": [
+        {
+          "baseLevel": 6,
+          "spellLevel": 6,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 8676,
+      "name": "Ambush",
+      "level": 7,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132282,
+      "spellLevels": [
+        {
+          "baseLevel": 7,
+          "spellLevel": 7,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 703,
+      "name": "Garrote",
+      "level": 11,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 132297,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 11,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 1329,
+      "name": "Mutilate",
+      "level": 12,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 132304,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 12,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 1943,
+      "name": "Rupture",
+      "level": 13,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 132302,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 13,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 32645,
+      "name": "Envenom",
+      "level": 22,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 132287,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 22,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 31224,
+      "name": "Cloak of Shadows",
+      "level": 47,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 136177,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 47,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90697,
+          "traitTreeId": 852,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [31224],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 360194,
+      "name": "Deathmark",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 4667421,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 90769,
+          "traitTreeId": 852,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [360194],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 22763,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 385627,
+      "name": "Kingsbane",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1259291,
+      "spellLevels": [],
+      "traitNodes": [
+        {
+          "traitNodeId": 90770,
+          "traitTreeId": 852,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [385627],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 22763,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 8
+            },
+            {
+              "traitCondId": 22764,
+              "traitCurrencyId": 2800,
+              "spentAmountRequired": 20
+            }
+          ],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 5374,
+      "name": "Mutilate",
+      "level": null,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132304,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 27576,
+      "name": "Mutilate",
+      "level": null,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 132304,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 0,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    }
+  ]
+}

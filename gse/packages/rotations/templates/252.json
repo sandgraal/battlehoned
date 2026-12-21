@@ -1,0 +1,136 @@
+{
+  "specId": 252,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M3-04 draft)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/apl_death_knight.cpp@01bd2c9c (SimulationCraft midnight branch, commit 01bd2c9caa0be581ab57b4a002e1574ff18c72ab, function unholy, single_target list L383-L394 and cooldowns list L368-L372; GPL-3.0, read as data, not vendored)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/252-12.1.0.69814.json)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Unholy Death Knight at 12.1.0, drafted (M3-04). Order: the SimulationCraft unholy APL's single_target list (L383-L394), the list the default list routes a single target to (L355), reduced by the rule in templates/README.md; the burst cooldowns come from its cooldowns list (L368-L372). Every condition on runic power, wounds, Sudden Doom, Dark Transformation and Essence of the Blood Queen stacks, cooldown timers and enemy count is dropped because GSE cannot read them: this is an order, not a decision. Ids and unlocks come from DB2 build 12.1.0.69814. This is a verify-flagged draft (M3-04); in-game confirmation is owner ticket M0-04. No opener.",
+  "everyClick": [
+    {
+      "line": "/startattack",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_death_knight.cpp@01bd2c9c#L348",
+      "note": "The APL's auto_attack. Melee auto-attack from the sequence's Repeat block; it is not on the global cooldown."
+    }
+  ],
+  "priority": [
+    {
+      "spellId": 85948,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 10 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_death_knight.cpp@01bd2c9c#L394",
+      "note": "Festering Strike, the wound builder. single_target L394 casts it unconditionally; its earlier appearance (L383) is behind a Festering Scythe condition that is dropped."
+    },
+    {
+      "spellId": 55090,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 76190 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_death_knight.cpp@01bd2c9c#L384",
+      "note": "Scourge Strike, the wound spender. Its Vampiric Strike and Essence conditions are dropped."
+    },
+    {
+      "spellId": 1247378,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 108129 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_death_knight.cpp@01bd2c9c#L385",
+      "note": "Putrefy. single_target L385/L388 cast it behind a Dark Transformation condition that is dropped."
+    },
+    {
+      "spellId": 343294,
+      "role": "spender",
+      "tags": ["st", "execute"],
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 76179,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_death_knight.cpp@01bd2c9c#L389",
+      "note": "Soul Reaper. single_target L389 casts it behind health and Dark Transformation conditions that are dropped."
+    },
+    {
+      "spellId": 47541,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 2 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_death_knight.cpp@01bd2c9c#L387",
+      "note": "Death Coil, the runic-power spender. single_target L387/L390/L392 cast it behind Sudden Doom and runic-power conditions that are dropped."
+    },
+    {
+      "spellId": 77575,
+      "role": "maintenance",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 76189 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_death_knight.cpp@01bd2c9c#L370",
+      "note": "Outbreak, the disease application. The APL keeps diseases up; its disease-remaining conditions are dropped, so it sits at the bottom of the loop where it is pressed periodically."
+    }
+  ],
+  "aoe": [],
+  "cooldowns": [
+    {
+      "spellId": 1233448,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": { "kind": "talent", "traitNodeId": 76185 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_death_knight.cpp@01bd2c9c#L372",
+      "reason": "Dark Transformation, a damage cooldown. Held behind Alt so it is spent on a target worth it, not at the end of a pull.",
+      "verify": true,
+      "verifyReason": "Duplicate name: passive spec row 325554 and active talent 1233448 share the name Dark Transformation; 1233448 is the active spell on talent node 76185 and the id the APL keys on. Not confirmed in game."
+    },
+    {
+      "spellId": 42650,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 76196,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_death_knight.cpp@01bd2c9c#L371",
+      "reason": "Army of the Dead, a major summon cooldown. Held behind Alt so the player picks the pull to spend it on."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 47528,
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 48707,
+      "why": "Defensive (magic absorb). The player decides.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 49039,
+      "why": "Defensive. The player decides.",
+      "provenance": "author"
+    }
+  ],
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The cooldowns in this sequence are gated on Alt. With GSE's option to pause the sequence while Alt is held switched on, a click presses nothing while Alt is held, so those lines never press: turn that option off for Alt. A change to that option needs a reload.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    }
+  ]
+}

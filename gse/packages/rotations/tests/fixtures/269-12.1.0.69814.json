@@ -1,0 +1,347 @@
+{
+  "build": "12.1.0.69814",
+  "gameVersion": "12.1.0",
+  "specId": 269,
+  "source": "wago.tools DB2 CSV exports, build 12.1.0.69814",
+  "derivation": {
+    "baselineAndSpec": "python3 packages/wow-data/scripts/research/derive_spec_spells.py --build 12.1.0.69814 --spec 269 --top 999",
+    "fixture": "python3 packages/rotations/scripts/extract_spell_fixture.py --build 12.1.0.69814 --spec 269 --ids 100780,100784,101546,107428,116670,116705,117418,123904,124280,322109,392983 --out /Volumes/Samsung T9/Websites/GSE-Architect/.claude/worktrees/agent-a39f775952470c76f/packages/rotations/tests/fixtures/269-12.1.0.69814.json"
+  },
+  "notes": "Generated; do not hand-edit. Rows are every spell id the template uses or cites plus every other row for this spec sharing a name with one of them. level is the learn level from the class-baseline/spec join and is null for every other row. passive is SpellMisc Attributes_0 & 0x40 and iconFileDataId is SpellIconFileDataID, both from the DifficultyID 0 SpellMisc row (null when there is none). spellLevels holds the raw DifficultyID 0 SpellLevels rows as evidence; on a talent spell they are not a learn level. traitNodes holds every talent-tree node the spell sits on for this spec: spentGates are TraitCond CondType 0 rows (available after that many points of that currency are spent), granted are TraitCond CondType 2 rows (the node is granted), and entrySpellIds with more than one id means the player has one of them.",
+  "classId": 10,
+  "classSkillLine": 829,
+  "traitTrees": [1000],
+  "spells": [
+    {
+      "spellId": 117418,
+      "name": "Fists of Fury",
+      "level": 1,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 627606,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 100780,
+      "name": "Tiger Palm",
+      "level": 1,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 606551,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 124280,
+      "name": "Touch of Karma",
+      "level": 1,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 651728,
+      "spellLevels": [
+        {
+          "baseLevel": 1,
+          "spellLevel": 1,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 100784,
+      "name": "Blackout Kick",
+      "level": 2,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 574575,
+      "spellLevels": [
+        {
+          "baseLevel": 2,
+          "spellLevel": 2,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 116670,
+      "name": "Vivify",
+      "level": 4,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 1360980,
+      "spellLevels": [
+        {
+          "baseLevel": 4,
+          "spellLevel": 4,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 101546,
+      "name": "Spinning Crane Kick",
+      "level": 7,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 606543,
+      "spellLevels": [
+        {
+          "baseLevel": 7,
+          "spellLevel": 7,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 322109,
+      "name": "Touch of Death",
+      "level": 10,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 606552,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 261916,
+      "name": "Blackout Kick",
+      "level": 17,
+      "source": "spec",
+      "passive": true,
+      "iconFileDataId": 574575,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 17,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 122470,
+      "name": "Touch of Karma",
+      "level": 29,
+      "source": "spec",
+      "passive": false,
+      "iconFileDataId": 651728,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 29,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 343730,
+      "name": "Spinning Crane Kick",
+      "level": 33,
+      "source": "spec",
+      "passive": true,
+      "iconFileDataId": 1360980,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 33,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 325215,
+      "name": "Touch of Death",
+      "level": 52,
+      "source": "spec",
+      "passive": true,
+      "iconFileDataId": 606552,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 52,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": []
+    },
+    {
+      "spellId": 113656,
+      "name": "Fists of Fury",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 627606,
+      "spellLevels": [
+        {
+          "baseLevel": 12,
+          "spellLevel": 12,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 101218,
+          "traitTreeId": 1000,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [113656],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 123904,
+      "name": "Invoke Xuen, the White Tiger",
+      "level": null,
+      "source": "hero-talent",
+      "passive": false,
+      "iconFileDataId": 620832,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 42,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 101243,
+          "traitTreeId": 1000,
+          "nodeType": 0,
+          "traitSubTreeId": 64,
+          "entrySpellIds": [123904],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": [
+            {
+              "traitCondId": 27747,
+              "grantedRanks": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spellId": 107428,
+      "name": "Rising Sun Kick",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 642415,
+      "spellLevels": [
+        {
+          "baseLevel": 10,
+          "spellLevel": 10,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 101186,
+          "traitTreeId": 1000,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [107428],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": [
+            {
+              "traitCondId": 27728,
+              "grantedRanks": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spellId": 116705,
+      "name": "Spear Hand Strike",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 608940,
+      "spellLevels": [
+        {
+          "baseLevel": 0,
+          "spellLevel": 18,
+          "maxLevel": 0
+        }
+      ],
+      "traitNodes": [
+        {
+          "traitNodeId": 110098,
+          "traitTreeId": 1000,
+          "nodeType": 0,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [116705],
+          "overridesSpellId": 0,
+          "spentGates": [],
+          "granted": []
+        }
+      ]
+    },
+    {
+      "spellId": 107270,
+      "name": "Spinning Crane Kick",
+      "level": null,
+      "source": "class-baseline",
+      "passive": false,
+      "iconFileDataId": 606543,
+      "spellLevels": [],
+      "traitNodes": []
+    },
+    {
+      "spellId": 392983,
+      "name": "Strike of the Windlord",
+      "level": null,
+      "source": "talent",
+      "passive": false,
+      "iconFileDataId": 1282595,
+      "spellLevels": [],
+      "traitNodes": [
+        {
+          "traitNodeId": 101207,
+          "traitTreeId": 1000,
+          "nodeType": 2,
+          "traitSubTreeId": 0,
+          "entrySpellIds": [152175, 392983],
+          "overridesSpellId": 0,
+          "spentGates": [
+            {
+              "traitCondId": 27816,
+              "traitCurrencyId": 3625,
+              "spentAmountRequired": 8
+            }
+          ],
+          "granted": []
+        }
+      ]
+    }
+  ]
+}

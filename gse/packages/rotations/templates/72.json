@@ -1,0 +1,214 @@
+{
+  "specId": 72,
+  "gameVersion": "12.1.0",
+  "author": "GSE-Architect (M3-03)",
+  "sources": [
+    "simc-apl: engine/class_modules/apl/apl_warrior.cpp@f8352efc (SimulationCraft midnight branch, commit f8352efc008ae8036f71fc476ccb26470943fb50, function fury, L7-L151; GPL-3.0, read as data, not vendored)",
+    "gse-sample: Deprecated/OldSampleMacros/Warrior.lua@ed046ba5 (GSE-Advanced-Macro-Compiler commit ed046ba553520518df177b4c1f2cb3686996f8f2, SAM_Fury1 L13; All Rights Reserved, cited for shape only)",
+    "gse-source: Storage.lua@942d137 (GSE-Advanced-Macro-Compiler commit 942d137; pause-while-modifier click handling L2873-L2880, pause option reload L2756-L2763; All Rights Reserved, cited, never pasted)",
+    "db2: wago.tools DB2 CSV exports, build 12.1.0.69814 (tests/fixtures/72-12.1.0.69814.json)",
+    "simc-class-module: engine/class_modules/sc_warrior.cpp@f8352efc (spell-id cross-check for duplicate-name picks only)"
+  ],
+  "status": "draft",
+  "clickRate": 250,
+  "minTemplateLevel": 10,
+  "notes": "Fury Warrior at 12.1.0. Order: the SimulationCraft fury APL's Slayer single-target list (L58-L79), the first list the default list routes to (L53), reduced by the rule in templates/README.md. The Mountain Thane lists (L96-L138) rank Bloodthirst above Execute and add Thunder Clap; a Thane player may want a revision. Conditions on rage, Enrage, procs, cooldown timers, enemy count and target health are dropped because GSE cannot read them: this is an order, not a decision. Shape from SAM_Fury1: auto-attack from the sequence's Repeat block and burst cooldowns kept out of the body behind a combat gate. Ids and unlocks come from DB2 build 12.1.0.69814: a level unlock is the learn level, and a talent unlock names the talent-tree node; the generator labels a granted node as granted by the spec and any other talent line as skipped until you learn it. No opener: the sample's only castsequence (Warrior.lua L32) pairs a spender with a cooldown on a seconds-based reset, which never fires while the key is spammed, so it is not reproduced.",
+  "everyClick": [
+    {
+      "line": "/startattack",
+      "provenance": "gse-sample",
+      "source": "Deprecated/OldSampleMacros/Warrior.lua@ed046ba5#L26",
+      "note": "SAM_Fury1 starts auto-attack on every click, and the APL's auto_attack (apl_warrior.cpp L39) agrees; here it is the sequence's Repeat block. It is not on the global cooldown."
+    }
+  ],
+  "priority": [
+    {
+      "spellId": 184367,
+      "role": "spender",
+      "tags": ["st"],
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 90408,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@f8352efc#L59",
+      "note": "First Rampage in the Slayer single-target list (L59; again at L60, L64, L70 and L76). The rage and Enrage timing conditions are dropped, so the spender simply sits first. Its talent entry replaces Slam on the bar (TraitDefinition 117282 overrides 1464)."
+    },
+    {
+      "spellId": 5308,
+      "role": "builder",
+      "tags": ["st", "execute"],
+      "unlock": { "kind": "level", "level": 10 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@f8352efc#L63",
+      "note": "Slayer single-target L63, and L71 without a condition. The game allows Execute only in a window the sequence cannot see, so clicks on this line outside it do nothing; the APL still ranks it this high and the template keeps that order.",
+      "verify": true,
+      "verifyReason": "Duplicate name: class row 163201 (level 10) is overridden for Fury by this SpecializationSpells row, and SimC resolves Fury's Execute through the specialization spell (sc_warrior.cpp@f8352efc#L7487). docs/DATA_SOURCES.md records a quest-granted Execute at level 6 with no DB2 row, so levels 6-9 are not covered."
+    },
+    {
+      "spellId": 385059,
+      "role": "burst",
+      "tags": ["st"],
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 110203,
+        "spentRequired": 20,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@f8352efc#L66",
+      "note": "Slayer single-target L66, and L73 without a condition; the Recklessness condition is dropped. W_COOLDOWN_NO_COMBAT does not apply: the APL presses it in its single-target list as part of the rotation, not in a cooldowns list, and a [combat] gate would skip it on the click that starts a pull.",
+      "verify": true,
+      "verifyReason": "Duplicate name: class rows 205545, 205546 and 205547 have no learn level and no talent node; 385059 is the spell on Fury talent node 110203 (TraitDefinition 141507). Not confirmed in game."
+    },
+    {
+      "spellId": 85288,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 90396 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@f8352efc#L75",
+      "note": "Slayer single-target L75. The APL's crushing_blow (L65) has no spell row for spec 72 in this build's data and is not a separate line.",
+      "verify": true,
+      "verifyReason": "Duplicate name: class rows 85384 and 96103 carry level 14 but no talent node; 85288 is the spell on Fury talent node 90396 (TraitDefinition 117270). If 85384 and 96103 are per-hand damage components, the level-14 unlock is theirs and not the button's; not settled."
+    },
+    {
+      "spellId": 23881,
+      "role": "builder",
+      "tags": ["st"],
+      "unlock": { "kind": "talent", "traitNodeId": 90392 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@f8352efc#L77",
+      "note": "Slayer single-target L77. The APL's bloodbath (L68) is not a separate line: the only Bloodbath row for spec 72 is class row 113344 at level 1, whose relation to this button is not established."
+    },
+    {
+      "spellId": 190411,
+      "role": "filler",
+      "tags": ["st"],
+      "unlock": { "kind": "level", "level": 10 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@f8352efc#L78",
+      "note": "Slayer single-target L78, the list's last damage line.",
+      "verify": true,
+      "verifyReason": "Duplicate name: class row 1680 (level 9) is overridden for Fury by this spec row, and SimC resolves Fury's Whirlwind through the specialization spell (sc_warrior.cpp@f8352efc#L7488). A level-9 character before choosing a spec is not covered."
+    }
+  ],
+  "aoe": [
+    {
+      "spellId": 190411,
+      "role": "filler",
+      "unlock": { "kind": "level", "level": 10 },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@f8352efc#L81",
+      "note": "The Slayer AoE list opens with Whirlwind (L81) behind a stack condition GSE cannot read, and the Mountain Thane AoE list ends with it (L138). In the AoE variant it moves to the top.",
+      "verify": true,
+      "verifyReason": "Duplicate name: class row 1680 (level 9) is overridden for Fury by this spec row (sc_warrior.cpp@f8352efc#L7488). Same pick as the priority line."
+    }
+  ],
+  "cooldowns": [
+    {
+      "spellId": 1719,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 90412,
+        "spentRequired": 8,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@f8352efc#L58",
+      "reason": "Held behind Alt so it is not wasted at the end of a pull. The APL opens the Slayer list with it, which only a simulation that knows the fight's length can do."
+    },
+    {
+      "spellId": 227847,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 90415,
+        "spentRequired": 20,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@f8352efc#L62",
+      "reason": "Held behind Alt so the player chooses when to commit to it. The APL pairs it with Recklessness, a pairing a sequence cannot time.",
+      "verify": true,
+      "verifyReason": "Same choice node 90415 as Avatar 107574: a player has one of the two. Duplicate name: class row 50622 (level 1) has no talent node and its role is not established."
+    },
+    {
+      "spellId": 107574,
+      "gate": "mod:alt,combat",
+      "behindCooldownSetting": true,
+      "unlock": {
+        "kind": "talent",
+        "traitNodeId": 90415,
+        "spentRequired": 20,
+        "traitCurrencyId": 2800
+      },
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@f8352efc#L83",
+      "reason": "Held behind Alt with Recklessness so both are spent on purpose. The APL presses it early in the Slayer AoE list (L83) and the Mountain Thane list (L97).",
+      "verify": true,
+      "verifyReason": "Same choice node 90415 as Bladestorm 227847: a player has one of the two."
+    }
+  ],
+  "excluded": [
+    {
+      "spellId": 6552,
+      "why": "Interrupt. The player chooses the moment; in a one-button sequence it would be spent on nothing.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@f8352efc#L43",
+      "note": "The APL's pummel line is timed by the simulator against enemy casts; a sequence cannot time it."
+    },
+    {
+      "spellId": 184364,
+      "why": "Defensive cooldown. The player decides.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 97462,
+      "why": "Group defensive. The group decides when.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 23920,
+      "why": "Reactive defensive, useful only against a specific cast the player sees coming.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 107570,
+      "why": "Stun. Control is a decision; the APL's use is tied to Bladestorm, a pairing a sequence cannot time.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@f8352efc#L79"
+    },
+    {
+      "spellId": 5246,
+      "why": "Area fear. It scatters enemies and breaks crowd control; never automatic.",
+      "provenance": "author"
+    },
+    {
+      "spellId": 100,
+      "why": "Movement. It decides where the player stands; the APL uses it only at the pull and to close distance.",
+      "provenance": "simc-apl",
+      "source": "engine/class_modules/apl/apl_warrior.cpp@f8352efc#L40"
+    }
+  ],
+  "opener": null,
+  "activationNotes": [
+    {
+      "text": "The cooldowns in this sequence are gated on Alt. With GSE's option to pause the sequence while Alt is held switched on, a click presses nothing while Alt is held, so those lines never press: turn that option off for Alt. A change to that option needs a reload.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2873-L2880",
+      "note": "The click handling that presses nothing while a pause modifier is held is Storage.lua@942d137 L2873-L2880; the reload caveat is L2756-L2763."
+    },
+    {
+      "text": "The Alt-gated cooldowns in this sequence sit at the lowest priority in the loop, so with GSE's Alt pause turned off you may hold Alt for up to 45 clicks (about 11 seconds at a 250 ms click rate) before the loop reaches them. Hold Alt across the pull rather than tapping it.",
+      "provenance": "author",
+      "source": "Storage.lua@942d137#L2450-L2520",
+      "note": "The 45 is each route's Priority-loop step count with the cooldown setting on (9 children, 9x10/2), the step where the lowest-priority child first appears; the Priority step expansion is Storage.lua@942d137 L2450-L2520 (docs/GSE_FORMAT.md 2.4). The click count is the Priority-loop count and does not yet include the Repeat block's injected /startattack steps; once M1-05 computes Repeat injection it is the compiled total, per the item-2 decision in templates/README.md."
+    }
+  ]
+}
