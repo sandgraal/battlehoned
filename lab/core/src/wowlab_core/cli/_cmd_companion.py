@@ -261,8 +261,13 @@ def _companion_loop(
     if site is None:
         raise sync.SyncNotConfiguredError("no site is set; see `wowlab sync config`")
 
+    if flavor is not None:
+        # Rows are kept under the folder's own name, whatever case was typed.
+        inst, _ = _discover(root)
+        flavor = _select_flavor(inst, flavor).folder
+
     def set_paused(paused: bool) -> None:
-        sync.save_state(sync.read_state().model_copy(update={"paused": paused}))
+        sync.update_state(lambda s: s.model_copy(update={"paused": paused}))
 
     web = sync.web_address(site)
     seen: set[str] = set()
