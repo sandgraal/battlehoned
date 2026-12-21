@@ -3873,6 +3873,9 @@ if TYPE_CHECKING:
         _REPORT_NO_ARGUMENTS as _REPORT_NO_ARGUMENTS,
     )
     from wowlab_core.cli._cmd_sync import (
+        _REPORT_NO_SAVE as _REPORT_NO_SAVE,
+    )
+    from wowlab_core.cli._cmd_sync import (
         _kept_updates as _kept_updates,
     )
     from wowlab_core.cli._cmd_talents import (

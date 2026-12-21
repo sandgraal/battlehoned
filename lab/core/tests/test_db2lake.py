@@ -767,6 +767,36 @@ def test_constructed_a_lake_reached_through_a_link_into_an_install_is_refused(
     assert _files(install) == before, "nothing was created in the install"
 
 
+def test_constructed_a_lake_not_kept_ignores_the_kept_files(tmp_path: Path) -> None:
+    """M26-45: `keep=False` loads with the kept database and its journal hard
+    linked, and another build's beside it: nothing there is read or changed."""
+    lake_dir = tmp_path / "lake"
+    lake_dir.mkdir()
+    victim = tmp_path / "victim"
+    victim.write_bytes(b"not a database")
+    kept = lake_dir / f"{B70058}.sqlite"
+    kept.hardlink_to(victim)
+    (lake_dir / f"{B70058}.sqlite-journal").hardlink_to(victim)
+    (lake_dir / f"{B70009}.sqlite").hardlink_to(victim)
+    before = _files(lake_dir)
+    gamedata = _gamedata(tmp_path)
+    with Lake(B70058, gamedata=gamedata, lake_dir=lake_dir, keep=False) as lake:
+        assert lake.tables() == []
+        assert next(iter(lake.rows("TraitTree")))
+        assert [t.name for t in lake.tables()] == ["TraitTree"]
+        with pytest.raises(LakeError, match="in-memory"):
+            lake.attach(B70009)
+    assert _files(lake_dir) == before
+    assert victim.read_bytes() == b"not a database"
+
+
+def test_a_lake_not_kept_makes_no_directory(tmp_path: Path) -> None:
+    lake_dir = tmp_path / "lake"
+    with Lake(B70058, gamedata=_gamedata(tmp_path), lake_dir=lake_dir, keep=False) as lake:
+        assert next(iter(lake.rows("TraitTree")))
+    assert not lake_dir.exists()
+
+
 def test_constructed_a_hard_linked_lake_file_is_refused(tmp_path: Path) -> None:
     """Constructed: `<build>.sqlite` is a second name of a file inside an
     install. SQLite would write the lake into that file in place."""

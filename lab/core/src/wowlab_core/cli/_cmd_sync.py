@@ -1133,6 +1133,9 @@ _REPORT_RUN: tuple[str, ...] = tuple(k for k in syncpacket.REPORT_KINDS if k not
 _REPORT_NO_ARGUMENTS = frozenset(
     {"snap list", "snap verify", "profile list", "mcp log", "talents list", "looks list"}
 )
+# The commands that keep a file when the player runs them: `char advise` its
+# packet, `talents char` its table database.
+_REPORT_NO_SAVE = frozenset({"char advise", "talents char"})
 _REPORT_TIMEOUT_S = 300.0
 _REPORT_WORKERS = 4
 # The most of a child's output read: past it the child is stopped.
@@ -1173,6 +1176,8 @@ def _report_argv(kind: str, row: sync.CharacterScopes, name: str, install_root: 
         args = [*args, "--cached-only"]  # never downloads the game tables (M26-26)
     if kind == "live recap":
         args = [*args, "--character-only"]  # nothing of the crew book (ADR-0036)
+    if kind in _REPORT_NO_SAVE:
+        args = [*args, "--no-save"]  # building a report writes no file (M26-45)
     return [*kind.split(), *args, "--json"]
 
 

@@ -379,6 +379,9 @@ def char_advise(
     flavor: FlavorOpt = None,
     json_out: JsonOpt = False,
     notes_out: NotesOpt = False,
+    # For `wowlab sync` (M26-45): the report only; `file` is where the packet
+    # would be, and nothing is written there.
+    no_save: Annotated[bool, typer.Option("--no-save", hidden=True)] = False,
 ) -> None:
     """Write an advice packet for one character: its gear, keys and macros,
     what the macro check and the key coach found, the key-cost table, and how
@@ -439,8 +442,9 @@ def char_advise(
     finally:
         _REDACT.reset(redacting)
     text = red(text)  # the backstop: the whole text once more
+    parts = (chosen.folder, acct.folder, realm, folder)
     try:
-        path = advice.save(text, (chosen.folder, acct.folder, realm, folder))
+        path = advice.packet_path(parts) if no_save else advice.save(text, parts)
     except advice.AdviceError as exc:
         raise CliError(str(exc)) from None
     data = text.encode("utf-8")
@@ -459,7 +463,8 @@ def char_advise(
         _emit(report)
         return
     held = [*_account_words(acct), _home_words(report.file)]
-    _say_prose(f"Advice packet for {who}: {_home_words(report.file)}", keep=held)
+    where = "not saved" if no_save else _home_words(report.file)
+    _say_prose(f"Advice packet for {who}: {where}", keep=held)
     missing = [s for s in sections if not s.included]
     _say(
         f"{_plural(len(sections) - len(missing), 'part')} written"

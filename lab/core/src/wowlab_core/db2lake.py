@@ -573,6 +573,11 @@ class Lake:
     ``schema`` compare once per ``Lake`` object. ``tables`` never creates the
     file; ``load``, ``rows``, ``schema``, ``attach`` and ``query`` open it,
     and so create it (holding only the metadata) if it is not there.
+
+    With ``keep=False`` the database is in memory and is gone on close: no
+    directory and no file is made, the kept files (this build's, its journal,
+    other builds') are neither looked at, read nor written, whatever state
+    they are in, and ``attach`` is refused (M26-45).
     """
 
     def __init__(
@@ -582,16 +587,19 @@ class Lake:
         gamedata: GameData | None = None,
         lake_dir: Path | None = None,
         batch_rows: int = BATCH_ROWS,
+        keep: bool = True,
     ) -> None:
         _check_build(build)
         if batch_rows < 1:
             raise ValueError("batch_rows must be at least 1")
         self._build = build
         self._dir = Path(lake_dir) if lake_dir is not None else default_lake_dir()
-        _refuse_install(self._dir)
+        if keep:
+            _refuse_install(self._dir)
         self._path = self._dir / f"{build}.sqlite"
         self._gamedata = gamedata if gamedata is not None else GameData()
         self._batch_rows = batch_rows
+        self._keep = keep
         self._conn: sqlite3.Connection | None = None
         self._resolved = self._path
         self._attached: dict[str, str] = {}  # alias -> build
@@ -684,7 +692,7 @@ class Lake:
         and saying what is known: damaged, busy, or just the error. A stopped
         statement is ``QueryStopped`` when a budget ran out and otherwise
         Ctrl-C, raised again as ``KeyboardInterrupt``."""
-        where = path or self._path
+        where = path or (self._path if self._keep else "the in-memory lake")
         try:
             yield
         except sqlite3.Error as exc:
@@ -714,9 +722,9 @@ class Lake:
 
     # connection -----------------------------------------------------------
 
-    def _open(self, resolved: Path) -> sqlite3.Connection:
+    def _open(self, uri: str) -> sqlite3.Connection:
         conn = sqlite3.connect(
-            _uri(resolved, "rwc"),
+            uri,
             uri=True,
             isolation_level=None,  # transactions are explicit
             timeout=_BUSY_TIMEOUT_SECONDS,
@@ -739,13 +747,16 @@ class Lake:
         linked journal beside the file: even a read may open one (a hot
         journal is rolled back), so this runs before each operation."""
         if self._conn is not None:
-            _refuse_linked(self._resolved)
+            if self._keep:
+                _refuse_linked(self._resolved)
             return self._conn
         _check_sqlite()
-        _prepare_dir(self._dir)
-        resolved = _checked_file(self._path)
-        conn = self._open(resolved)
-        self._resolved = resolved
+        if self._keep:
+            _prepare_dir(self._dir)
+            self._resolved = _checked_file(self._path)
+            conn = self._open(_uri(self._resolved, "rwc"))
+        else:
+            conn = self._open("file::memory:")
         try:
             with self._sqlite_errors():
                 self._init(conn)
@@ -774,7 +785,8 @@ class Lake:
     @contextlib.contextmanager
     def _writing(self, conn: sqlite3.Connection) -> Iterator[None]:
         """One write transaction: all of it commits, or none of it does."""
-        _refuse_linked(self._resolved)  # a journal planted since the connect
+        if self._keep:
+            _refuse_linked(self._resolved)  # a journal planted since the connect
         self._set_query_only(conn, False)
         try:
             conn.execute("BEGIN IMMEDIATE")
@@ -823,7 +835,7 @@ class Lake:
     def tables(self) -> list[LoadedTable]:
         """What ``_lake_tables`` records, by name. No file yet: none, and no
         file is created."""
-        if self._conn is None and not self._path.exists():
+        if self._conn is None and not (self._keep and self._path.exists()):
             return []
         with self._sqlite_errors():
             conn = self._connect()
@@ -874,7 +886,8 @@ class Lake:
                     scan.sha256,
                     "the cached CSV is not the file its fetch record describes",
                 )
-            _refuse_install(self._path)
+            if self._keep:
+                _refuse_install(self._path)
             with self._writing(conn):
                 raced = self._loaded(conn, name)  # another process, since the check above
                 if raced is not None:
@@ -1019,6 +1032,8 @@ class Lake:
         lake must exist (load a table into it first) and must be a lake that
         records that build. Attaching the same build again is a no-op."""
         alias = attach_alias(build)
+        if not self._keep:
+            raise LakeError("an in-memory lake attaches no kept database")
         if build == self._build:
             raise LakeError(f"{build} is this lake's own build; its tables are in main")
         held = self._attached.get(alias)

@@ -83,13 +83,23 @@ import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 import _share_build
 import platformdirs
 import pytest
 
-from wowlab_core import gamedata, guard, install, looks, process, snapshot, twink
+from wowlab_core import (
+    gamedata,
+    guard,
+    install,
+    looks,
+    process,
+    snapshot,
+    sync,
+    syncpacket,
+    twink,
+)
 from wowlab_core.cli import leaftree
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -1594,6 +1604,24 @@ def test_sweep_group_changes_nothing_constructed(
         # As in the live sweep, char pvp reads an already synced crew book.
         seeded = _cli("crew", "list", "--flavor", FLAVOR, "--account", ACCOUNT, "--json")
         assert seeded.exit_code == 0, seeded.stderr
+    if group == "install":
+        # M26-45: with a character opted into every scope, `sync --dry-run`
+        # builds its reports, and building them writes nothing. The newer
+        # captured record (macos-71139) holds the name and realm a report
+        # needs.
+        record = f"WTF/Account/{ACCOUNT}/1/{CHARACTER}/SavedVariables/WowLab.lua"
+        shutil.copy2(FIXTURES / "macos-71139" / "forever" / record, root / FLAVOR / record)
+        sync.save_state(
+            sync.SyncState().with_scopes(
+                sync.CharacterScopes(
+                    flavor=FLAVOR,
+                    account=ACCOUNT,
+                    character=f"1/{CHARACTER}",
+                    scopes=list(get_args(syncpacket.Scope)),
+                    set_at="2026-12-21T00:00:00Z",
+                )
+            )
+        )
     sweep = sweep_and_compare(root, home, group=group)
     ran = {r.what: r for r in sweep.ran}
     skipped = {reason.split(":", 1)[0] for reason in sweep.skipped}
@@ -1611,6 +1639,15 @@ def test_sweep_group_changes_nothing_constructed(
     # Only these leaves are expected to skip on a fully populated capture.
     assert skipped <= {"looks compare", "char twink"}
     if group == "install":
+        (dry,) = [r for w, r in ran.items() if w.startswith("wowlab sync --dry-run")]
+        assert json.loads(dry.stdout)["packets"], dry.stdout[:3000]
+        kinds = {
+            i["kind"]
+            for p in json.loads(dry.stdout)["packets"]
+            for i in p["items"]
+            if i["type"] == "report"
+        }
+        assert "char advise" in kinds, sorted(kinds)
         assert f"--character 1/{KEPT}" in " ".join(
             w for w in ran if w.startswith("wowlab char kept")
         )
