@@ -84,3 +84,58 @@ def test_few_addons_or_a_threaded_process_scan_in_this_process_constructed(
         other.join()
     monkeypatch.setattr(addonhealth.os, "cpu_count", lambda: 1)
     assert addonhealth._scan_workers(1000) == 1
+
+
+_PARENT = """
+import os, sys, threading, time
+sys.path.insert(0, {tests!r})
+import psutil
+from test_addonhealth import _install
+from wowlab_core import addonhealth
+from pathlib import Path
+
+lay = _install(Path({tmp!r}), {{
+    f"A{{n}}": {{f"A{{n}}.toc": b"## Interface: 11500\\n", "M.lua": b"x = 1\\n"}} for n in range(10)
+}})
+addonhealth._scan_workers = lambda count: 2
+addonhealth.scan_addon = lambda *a, **k: time.sleep(600)  # forked workers inherit it
+def report():
+    time.sleep(2)
+    print(",".join(str(c.pid) for c in psutil.Process().children()), flush=True)
+threading.Thread(target=report, daemon=True).start()
+api = addonhealth.ApiCheck(state="not_read", version=None, namespaces=0, functions=0,
+                           files=0, unread_files=0, reason="x")
+addonhealth.scan_addons(lay, lay.addons(), None, api)
+"""
+
+
+def test_workers_end_when_the_parent_is_killed_constructed(tmp_path: Path) -> None:
+    import os
+    import signal
+    import subprocess
+    import sys
+    import time
+
+    import psutil
+
+    code = _PARENT.format(tests=str(Path(__file__).parent), tmp=str(tmp_path))
+    parent = subprocess.Popen(
+        [sys.executable, "-c", code], stdout=subprocess.PIPE, text=True, env=dict(os.environ)
+    )
+    assert parent.stdout is not None
+    pids = [int(p) for p in parent.stdout.readline().split(",") if p]
+    try:
+        assert len(pids) == 2
+        os.kill(parent.pid, signal.SIGKILL)
+        parent.wait(timeout=10)
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline and any(psutil.pid_exists(p) for p in pids):
+            time.sleep(0.2)
+        left = [p for p in pids if psutil.pid_exists(p)]
+        assert not left, f"workers still alive: {left}"
+    finally:
+        for p in pids:
+            if psutil.pid_exists(p):
+                os.kill(p, signal.SIGKILL)
+        if parent.poll() is None:
+            parent.kill()

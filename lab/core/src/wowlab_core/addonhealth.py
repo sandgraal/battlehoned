@@ -82,6 +82,7 @@ import multiprocessing
 import os
 import re
 import threading
+import time
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
@@ -821,6 +822,19 @@ def _scan_workers(count: int) -> int:
     return max(1, min(_PARALLEL_MAX_WORKERS, cpus // 2, count))
 
 
+def _end_with_parent(parent: int) -> None:
+    """In a worker: exit when the process that started it is gone (killed,
+    say), as a worker waiting on the pool's task queue never would: it holds
+    the queue's write end itself, so it never sees the queue close."""
+
+    def watch() -> None:
+        while os.getppid() == parent:
+            time.sleep(0.5)
+        os._exit(1)
+
+    threading.Thread(target=watch, daemon=True).start()
+
+
 def _scan_shared(index: int) -> AddonHealth:
     assert _SHARED is not None
     lay, addons, docs = _SHARED
@@ -840,7 +854,10 @@ def scan_addons(
         _SHARED = (lay, addons, docs)
         try:
             with ProcessPoolExecutor(
-                max_workers=workers, mp_context=multiprocessing.get_context("fork")
+                max_workers=workers,
+                mp_context=multiprocessing.get_context("fork"),
+                initializer=_end_with_parent,
+                initargs=(os.getpid(),),
             ) as pool:
                 found = list(pool.map(_scan_shared, range(len(addons))))
             return AddonsHealth(addons=found, api=api)

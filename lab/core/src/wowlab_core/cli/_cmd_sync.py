@@ -1315,8 +1315,10 @@ class _ReportPool:
     def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, *_: object) -> None:
-        self.executor.shutdown(wait=True)
+    def __exit__(self, exc_type: object, *_: object) -> None:
+        # On an error or Ctrl-C the reports still queued are not started (the
+        # ones running finish); nothing waits on a cancelled one.
+        self.executor.shutdown(wait=True, cancel_futures=exc_type is not None)
 
     def submit(self, argv: list[str]) -> Future[tuple[int, str]]:
         key = ("report", "\0".join(argv))
@@ -1357,7 +1359,8 @@ class _ReportsRun:
 def _progress_of(
     progress: Callable[[str], None], kind: str, _future: Future[tuple[int, str]]
 ) -> None:
-    progress(kind)
+    if not _future.cancelled():
+        progress(kind)
 
 
 def _start_reports(
@@ -1397,7 +1400,8 @@ def _finish_reports(run: _ReportsRun) -> tuple[list[syncpacket.SyncItem], list[s
     row, ref, install_root, jobs = run.row, run.ref, run.install_root, run.jobs
     outputs = [future.result() for future in run.futures]
     _note(
-        "Built {} reports for {} in {} seconds.",
+        "Built {} reports for {}, {} seconds after they were started (every character's "
+        "reports run together).",
         len(jobs),
         ref.name,
         round(time.monotonic() - run.started),
