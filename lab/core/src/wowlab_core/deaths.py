@@ -17,7 +17,11 @@ known. Who killed you is the last hit on you within `KILL_WINDOW_SECONDS`
 of the death: its source's kind from the unit flags (a player, a player's
 pet or guardian, a creature, the environment), the creature's id from its
 GUID, and its spell. A creature's kind (beast, humanoid) is not in the log.
-A player's name, or their pet's, is kept only when `player_names` is True:
+A unit with a `Player-` GUID is a player whatever its flags say (a
+mind-controlled player can be flagged as a creature's). Without
+`player_names`, a name is kept only for a creature known by the id in its
+`Creature-`, `Vehicle-` or `Pet-` GUID; a player's name, or their pet's, is
+kept only when `player_names` is True:
 `log practice --character` (what `wowlab sync` sends) leaves it out, as it
 leaves other players out of the units hit.
 
@@ -30,8 +34,9 @@ GUIDs given (`guids`).
 
 **Bounds.** The newest `MAX_DEATHS` deaths are kept (`deaths_left_out`
 counts the older ones), `MAX_DEATH_SPELLS` spells and `MAX_DEATH_DEBUFFS`
-debuffs per death, `MAX_REASONS` failure reasons per spell, and the fights
-of at most `MAX_PLAYERS` of your characters at once.
+debuffs per death, `MAX_REASONS` failure reasons per spell, `MAX_TEXT`
+characters of any name, reason or debuff, and the fights of at most
+`MAX_PLAYERS` of your characters at once.
 """
 
 from __future__ import annotations
@@ -53,6 +58,7 @@ __all__ = [
     "MAX_DEATH_SPELLS",
     "MAX_PLAYERS",
     "MAX_REASONS",
+    "MAX_TEXT",
     "Death",
     "DeathScan",
     "DeathSpell",
@@ -66,6 +72,8 @@ MAX_DEATH_SPELLS = 24
 MAX_DEATH_DEBUFFS = 10
 MAX_REASONS = 3
 MAX_PLAYERS = 64
+MAX_TEXT = 128
+"""The most characters kept of any name, reason or debuff from the log."""
 KILL_WINDOW_SECONDS = 5.0
 """The killing hit is the last hit on you at most this long before the death."""
 
@@ -196,6 +204,12 @@ def _kind(flags: int | None) -> SourceKind:
     return "unknown"
 
 
+def _clip(text: str) -> str:
+    """A log-derived string held to `MAX_TEXT` characters, so a hostile log
+    cannot grow the report past the site's limit."""
+    return text if len(text) <= MAX_TEXT else text[: MAX_TEXT - 1] + "\u2026"
+
+
 def _npc_id(guid: object) -> int | None:
     """A creature's id from its GUID (`Creature-0-14-0-15-2408-…`: the sixth
     part), or None for any other unit."""
@@ -214,7 +228,7 @@ def _spell(rec: Record) -> tuple[int, str] | None:
     sid, name = f[_SPELL_ID], f[_SPELL_NAME]
     if not isinstance(sid, str) or not _NUMBER.fullmatch(sid) or not isinstance(name, Quoted):
         return None
-    return int(sid), name.text
+    return int(sid), _clip(name.text)
 
 
 def _hit(rec: Record) -> tuple[int | None, str | None, int | None, str | None]:
@@ -405,10 +419,10 @@ def find_deaths(
                 reason = f[_FAIL_REASON] if len(f) > _FAIL_REASON else None
                 if (
                     isinstance(reason, Quoted)
-                    and reason.text not in row.reasons
+                    and _clip(reason.text) not in row.reasons
                     and len(row.reasons) < MAX_REASONS
                 ):
-                    row.reasons.append(reason.text)
+                    row.reasons.append(_clip(reason.text))
             continue
         if event == _APPLIED:
             if not on_you or by_you or src == tgt:
@@ -427,20 +441,23 @@ def find_deaths(
                 sid, sname, amount, env = _hit(rec)
                 if event == _ENVIRONMENT:
                     kind: SourceKind = "environment"
+                elif isinstance(source, str) and source.startswith("Player-"):
+                    kind = "player"  # a player's GUID, whatever its flags say
                 else:
                     kind = _kind(_flags(f[_SOURCE_FLAGS]))
+                npc = _npc_id(source) if kind == "npc" else None
                 name_field = f[_SOURCE_NAME]
-                name = name_field.text if isinstance(name_field, Quoted) else None
-                if kind in ("player", "pet", "unknown") and not player_names:
-                    name = None
-                if kind == "environment":
+                name = _clip(name_field.text) if isinstance(name_field, Quoted) else None
+                # A name is kept for a creature known by its GUID's id; a
+                # player's or a player's pet's only when asked.
+                if kind == "environment" or (not player_names and (kind != "npc" or npc is None)):
                     name = None
                 cur.last_hit = (
                     t,
                     KillingHit(
                         source=kind,
                         name=name,
-                        npc_id=_npc_id(source) if kind == "npc" else None,
+                        npc_id=npc,
                         spell_id=sid,
                         spell_name=sname,
                         melee=event.startswith("SWING_"),

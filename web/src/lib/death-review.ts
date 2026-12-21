@@ -6,7 +6,7 @@
  * on you, what hit last, and the spells on your bars you did not use in it.
  *
  * Honest about what the log proves. It writes no cooldown, range or
- * resource, so a spell not cast is "not used", never "was available". Your
+ * resource, so a spell neither cast nor tried is said so, never "was available". Your
  * bars are as last synced, not as they were in that fight. An item's use is
  * logged as its effect's spell, so the items you did not use cannot be told
  * apart. Pure functions; a body with no `deaths` list gives no view.
@@ -37,7 +37,7 @@ export interface DeathView {
   /** Tried and never went off in this fight. */
   tried: DeathSpellView[];
   debuffs: string[];
-  /** On your bars or a key and not used in this fight; null when no spells report is synced. */
+  /** On your bars or a key and neither cast nor tried in this fight; null when no spells report is synced. */
   notUsed: string[] | null;
   /** Plain advice from the facts above; each line says what it rests on. */
   advice: string[];
@@ -144,7 +144,7 @@ export function adviceFor(d: Pick<DeathView, "cast" | "tried" | "debuffs" | "not
   }
   if (d.notUsed?.length) {
     out.push(
-      `${d.notUsed.length} spell${d.notUsed.length === 1 ? "" : "s"} on your bars went unused. ` +
+      `${d.notUsed.length} spell${d.notUsed.length === 1 ? "" : "s"} on your bars ${d.notUsed.length === 1 ? "was" : "were"} neither cast nor tried. ` +
         "The log cannot tell whether each was ready or in range then; look for one that would have saved you.",
     );
   }

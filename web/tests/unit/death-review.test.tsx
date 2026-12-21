@@ -76,10 +76,10 @@ describe("your deaths against your bars", () => {
   it("shows hostile text as text (constructed)", () => {
     const hostile = structuredClone(report) as unknown as Record<string, unknown>;
     const deaths = hostile.deaths as Record<string, unknown>[];
-    (deaths[0] as Record<string, unknown>).debuffs = ["<script>a‮b</script>"];
+    (deaths[0] as Record<string, unknown>).debuffs = ["<script>a\u202eb</script>"];
     const html = renderToStaticMarkup(<Deaths view={must(deathsView(hostile as unknown as PracticeReport, spells))} />);
     expect(html).not.toContain("<script>");
-    expect(html).not.toContain("‮");
+    expect(html).not.toContain("\u202e");
   });
 
   it("advises from facts alone (constructed)", () => {

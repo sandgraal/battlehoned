@@ -452,3 +452,36 @@
 .price-days th {
   white-space: nowrap;
 }
+
+/* Your deaths (M28-14) */
+.deaths-list {
+  display: grid;
+  gap: 0.75rem;
+  padding-left: 1.25rem;
+}
+
+.death {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--line, currentColor);
+}
+
+.death-advice {
+  margin: 0.25rem 0;
+  padding-left: 1.1rem;
+}
+
+.death-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 0.75rem;
+  margin: 0.5rem 0 0;
+}
+
+.death-facts dt {
+  font-weight: 600;
+}
+
+.death-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

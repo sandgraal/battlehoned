@@ -212,3 +212,29 @@ def test_a_players_name_in_a_killing_hit_is_refused_constructed(root: Path) -> N
     # A creature's name may go.
     body["deaths"][0]["killing_hit"].update(source="npc", name="Gray Bear", npc_id=2351)
     assert _item(root, body).body["deaths"][0]["killing_hit"]["name"] == "Gray Bear"
+
+
+def test_a_creature_name_with_no_id_is_refused_constructed(root: Path) -> None:
+    body = json.loads(_practice(root, "--character", CHAR, "--json").stdout)
+    body["deaths"][0]["killing_hit"].update(source="npc", name="Somebody", npc_id=None)
+    with pytest.raises(ValueError, match="killed you"):
+        _item(root, body)
+
+
+def test_long_log_text_is_clipped_constructed() -> None:
+    long = "x" * (deaths.MAX_TEXT + 50)
+    assert len(deaths._clip(long)) == deaths.MAX_TEXT
+    assert deaths._clip("Cheap Shot") == "Cheap Shot"
+
+
+def test_an_oversized_body_drops_the_oldest_deaths_constructed(root: Path) -> None:
+    body = json.loads(_practice(root, "--character", CHAR, "--json").stdout)
+    one = body["deaths"][0]
+    big = {**one, "debuffs": ["y" * 120] * 10}
+    many = [{**big, "index": n} for n in range(1, 2001)]
+    body = {**body, "segments": [], "deaths": many, "deaths_left_out": 0}
+    sent = _item(root, body).body
+    assert syncpacket.body_bytes(sent) <= syncpacket.MAX_REPORT_BYTES
+    kept = sent["deaths"]
+    assert kept and kept[-1]["index"] == 2000  # the newest stay
+    assert sent["deaths_left_out"] + len(kept) == 2000

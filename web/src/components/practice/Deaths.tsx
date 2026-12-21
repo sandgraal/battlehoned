@@ -40,13 +40,13 @@ function OneDeath({ d }: { d: DeathView }) {
               <dd>{d.debuffs.join(", ")}</dd>
             </>
           ) : null}
-          <dt>On your bars, not used</dt>
+          <dt>On your bars, not cast or tried</dt>
           <dd data-testid="death-unused">
             {d.notUsed === null
               ? "not known: sync your spells (wowlab char spells) to see them"
               : d.notUsed.length
                 ? d.notUsed.join(", ")
-                : "none: you used every spell on your bars"}
+                : "none: you cast or tried every spell on your bars"}
           </dd>
         </dl>
       </details>
@@ -73,9 +73,13 @@ export function Deaths({ view }: { view: DeathsView }) {
           <OneDeath key={d.index} d={d} />
         ))}
       </ol>
-      {view.older ? <p className="muted small">{view.older} older deaths are not listed.</p> : null}
+      {view.older ? (
+        <p className="muted small">
+          {view.older} older {view.older === 1 ? "death is" : "deaths are"} not listed.
+        </p>
+      ) : null}
       <p className="muted small">
-        &quot;Not used&quot; means the log shows no cast of it in that fight. The log does not say whether a spell was
+        &quot;Not cast or tried&quot; means the log shows no cast of it, and no failed try, in that fight. The log does not say whether a spell was
         ready, in range or affordable, and your bars are as last synced. An item&apos;s use shows as its effect&apos;s
         spell, so unused items cannot be told apart.
       </p>
