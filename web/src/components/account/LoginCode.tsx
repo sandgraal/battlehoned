@@ -10,10 +10,7 @@ import type { CompanionSite } from "@/lib/companion";
 import { setupLine } from "@/lib/setupline";
 import { commandForms } from "@/lib/shellquote";
 
-/**
- * The commands run from a copy of the source: `wowlab sync` is newer than the
- * 0.6.0 release. Drop `uv run`, and the clone step, once a release has it.
- */
+/** The commands run the installed `wowlab`, as the README's install line sets it up. */
 const RUN = [...WOWLAB];
 
 function Command({ words, label }: { words: string[]; label: string }) {
@@ -48,10 +45,8 @@ export function SetupSteps({
   return (
     <ol data-testid="connect-steps">
       <li>
-        Get wowlab (needs git and <a href="https://docs.astral.sh/uv/">uv</a>). The <code>wowlab sync</code> commands
-        are newer than release 0.6.0, so run them from a copy of the source. Run everything below in that folder.
-        <Command words={["git", "clone", "https://github.com/sandgraal/wowlab"]} label="Download wowlab" />
-        <Command words={["cd", "wowlab"]} label="Go into its folder" />
+        Get wowlab (needs <a href="https://docs.astral.sh/uv/">uv</a>).
+        <Command words={["uv", "tool", "install", "--python", "3.12", "wowlab"]} label="Install wowlab" />
       </li>
       <li>
         With the game closed, install the lab-addon.
@@ -74,7 +69,7 @@ export function SetupSteps({
             Paste this one command. It works once, for one day, and is shown only now. Do not send it to anyone.
             <Command words={[...RUN, "sync", "setup", line]} label="Set up this computer" />
             <span data-testid="setup-prompt">
-              To keep it out of your terminal&rsquo;s history, run <code>uv run wowlab sync setup</code> with nothing
+              To keep it out of your terminal&rsquo;s history, run <code>wowlab sync setup</code> with nothing
               after it instead, and paste the line when it asks. What you paste is not shown.{" "}
               <CopyButton text={line} label="Copy the line" />
             </span>{" "}
@@ -86,7 +81,7 @@ export function SetupSteps({
       </li>
       <li>
         Reload this page. A character Blizzard listed reads &ldquo;claimed&rdquo; once one with the same name and
-        region has been sent. To add another character later, run <code>uv run wowlab sync setup</code> with nothing
+        region has been sent. To add another character later, run <code>wowlab sync setup</code> with nothing
         after it.
       </li>
     </ol>

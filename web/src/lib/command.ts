@@ -1,6 +1,6 @@
 /**
- * How every command the site offers to copy starts: from a copy of wowlab's
- * source, since no release has `wowlab sync` yet (M28-11). Change it here,
- * once, when one does.
+ * How every command the site offers to copy starts: the installed `wowlab`
+ * (release 0.7.0 and later has every command the site offers). Change it
+ * here, once.
  */
-export const WOWLAB = ["uv", "run", "wowlab"] as const;
+export const WOWLAB = ["wowlab"] as const;

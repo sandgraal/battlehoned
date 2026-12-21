@@ -115,7 +115,7 @@ describe("the plans the pages queue", () => {
     );
     expect(view.snapshots.map((s) => [s.profile, s.profileApply])).toEqual([
       [null, null],
-      ["keys", "uv run wowlab profile apply -- keys"],
+      ["keys", "wowlab profile apply -- keys"],
     ]);
   });
 });

@@ -124,7 +124,7 @@ test("backups: every snapshot, newest first, with the command that restores it",
   const snaps = page.getByTestId("snapshot");
   await expect(snaps).toHaveCount(3);
   await expect(snaps.nth(2)).toContainText("before the keybind layout");
-  await expect(page.getByTestId("restore-2")).toHaveText("uv run wowlab snap restore -- 20261214T070233.343067Z-d08d8161");
+  await expect(page.getByTestId("restore-2")).toHaveText("wowlab snap restore -- 20261214T070233.343067Z-d08d8161");
   await expect(page.getByTestId("store")).toContainText("0 changes");
   // Apply on my PC queues a plan only for a signed-in player (M26-16).
   await expect(page.locator('[data-testid^="apply-profile-"]')).toHaveCount(0);
@@ -133,7 +133,7 @@ test("backups: every snapshot, newest first, with the command that restores it",
     await page.getByTestId("copy-restore-2").click();
     await expect(page.getByTestId("copy-restore-2")).toHaveText("Copied");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      "uv run wowlab snap restore -- 20261214T070233.343067Z-d08d8161",
+      "wowlab snap restore -- 20261214T070233.343067Z-d08d8161",
     );
   }
   await expectNoHorizontalScroll(page);
@@ -148,9 +148,9 @@ test("backups: the shell switch rewrites the commands for PowerShell, copies tha
   const problems = watch(page);
   await page.goto("/backups");
   const restore = page.getByTestId("restore-2");
-  await expect(restore).toHaveText("uv run wowlab snap restore -- 20261214T070233.343067Z-d08d8161");
+  await expect(restore).toHaveText("wowlab snap restore -- 20261214T070233.343067Z-d08d8161");
   await page.getByTestId("shell-powershell").first().check();
-  await expect(restore).toHaveText("uv run wowlab snap restore '--' '20261214T070233.343067Z-d08d8161'");
+  await expect(restore).toHaveText("wowlab snap restore '--' '20261214T070233.343067Z-d08d8161'");
   await expect(restore).toHaveAttribute("data-shell", "powershell");
   expect(await page.evaluate(() => localStorage.getItem("wowlab-shell"))).toBe("powershell");
   if (info.project.name === "desktop") {
@@ -158,21 +158,21 @@ test("backups: the shell switch rewrites the commands for PowerShell, copies tha
     await page.getByTestId("copy-restore-2").click();
     await expect(page.getByTestId("copy-restore-2")).toHaveText("Copied");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      "uv run wowlab snap restore '--' '20261214T070233.343067Z-d08d8161'",
+      "wowlab snap restore '--' '20261214T070233.343067Z-d08d8161'",
     );
   }
   // Kept in this browser only: a reload shows the same form, and no cookie holds it.
   await page.reload();
-  await expect(restore).toHaveText("uv run wowlab snap restore '--' '20261214T070233.343067Z-d08d8161'");
+  await expect(restore).toHaveText("wowlab snap restore '--' '20261214T070233.343067Z-d08d8161'");
   await expect(page.getByTestId("shell-powershell").first()).toBeChecked();
   expect(await context.cookies()).toEqual([]);
   await page.getByTestId("shell-posix").first().check();
-  await expect(restore).toHaveText("uv run wowlab snap restore -- 20261214T070233.343067Z-d08d8161");
+  await expect(restore).toHaveText("wowlab snap restore -- 20261214T070233.343067Z-d08d8161");
   if (info.project.name === "desktop") {
     await page.getByTestId("copy-restore-2").click();
     await expect(page.getByTestId("copy-restore-2")).toHaveText("Copied");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      "uv run wowlab snap restore -- 20261214T070233.343067Z-d08d8161",
+      "wowlab snap restore -- 20261214T070233.343067Z-d08d8161",
     );
   }
   expect(problems).toEqual([]);
@@ -188,8 +188,8 @@ test.describe("with no choice kept", () => {
     await expect(page.getByTestId(ps ? "shell-powershell" : "shell-posix").first()).toBeChecked();
     await expect(page.getByTestId("restore-2")).toHaveText(
       ps
-        ? "uv run wowlab snap restore '--' '20261214T070233.343067Z-d08d8161'"
-        : "uv run wowlab snap restore -- 20261214T070233.343067Z-d08d8161",
+        ? "wowlab snap restore '--' '20261214T070233.343067Z-d08d8161'"
+        : "wowlab snap restore -- 20261214T070233.343067Z-d08d8161",
     );
     expect(await page.evaluate(() => localStorage.getItem("wowlab-shell"))).toBeNull();
   });
@@ -200,7 +200,7 @@ test.describe("without JavaScript", () => {
 
   test("backups: the POSIX form, and the switch disabled", async ({ page }) => {
     await page.goto("/backups");
-    await expect(page.getByTestId("restore-2")).toHaveText("uv run wowlab snap restore -- 20261214T070233.343067Z-d08d8161");
+    await expect(page.getByTestId("restore-2")).toHaveText("wowlab snap restore -- 20261214T070233.343067Z-d08d8161");
     await expect(page.getByTestId("shell-posix").first()).toBeChecked();
     await expect(page.getByTestId("shell-powershell").first()).toBeDisabled();
   });

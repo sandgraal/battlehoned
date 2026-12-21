@@ -161,12 +161,12 @@ describe("a proposal file", () => {
       renderToStaticMarkup(<ProposalResult read={read} fileName="swap.toml" spec={SPEC} setup={setup} />);
     expect(html(ON)).toContain('data-testid="apply-on-pc"');
     expect(html({ kind: "off" })).not.toContain('data-testid="apply-on-pc"');
-    expect(html({ kind: "off" })).toContain("uv run wowlab binds coach --apply swap.toml --character 1/Sandgraal-Rizzen");
+    expect(html({ kind: "off" })).toContain("wowlab binds coach --apply swap.toml --character 1/Sandgraal-Rizzen");
   });
 
   it("names the command by what changes, and never reads a file name as an option", () => {
     expect(applyWords([{ op: "macro add", scope: "account", name: "A", body: "" }], "-x.toml", null)).toEqual([
-      "uv", "run", "wowlab",
+      "wowlab",
       "macros",
       "fix",
       "--apply",

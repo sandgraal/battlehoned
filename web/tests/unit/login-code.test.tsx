@@ -184,15 +184,15 @@ describe("the steps", () => {
 
   it("writes one setup command and names the host wowlab will ask about", () => {
     const html = renderToStaticMarkup(<SetupSteps site={site} code={CODE} web={null} />);
-    expect(html).toContain("uv run wowlab addon install lab");
-    expect(html).toContain(`uv run wowlab sync setup ${setupLine(site, CODE, null)}<`);
+    expect(html).toContain("wowlab addon install lab");
+    expect(html).toContain(`wowlab sync setup ${setupLine(site, CODE, null)}<`);
     expect(html).toContain(">abcdefgh.supabase.co<");
     expect(html).not.toContain("sync config");
     expect(html).not.toContain("No copy");
     expect(html).not.toContain("wli_");
     // The combat-log step comes before the send.
     expect(html.indexOf("connect-combatlog")).toBeGreaterThan(-1);
-    expect(html.indexOf("connect-combatlog")).toBeLessThan(html.indexOf("uv run wowlab sync setup"));
+    expect(html.indexOf("connect-combatlog")).toBeLessThan(html.indexOf("wowlab sync setup"));
   });
 
   it("says so when the deployment has nothing wowlab accepts", () => {

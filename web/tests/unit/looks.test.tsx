@@ -84,7 +84,7 @@ describe("saved looks", () => {
     });
     expect(readPlan({ kind: "looks_save", body })).toEqual({ kind: "looks_save", body });
     expect(saveWords(body)).toEqual([
-      "uv", "run", "wowlab", "looks", "save", "--race=1", "--sex=0",
+      "wowlab", "looks", "save", "--race=1", "--sex=0",
       "--choice=1=2", "--choice=3=4", "--choice=8=9", "--", "edited",
     ]);
   });

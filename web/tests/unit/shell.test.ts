@@ -107,7 +107,7 @@ describe("the modifier a player holds", () => {
 describe("what needs the lab-addon", () => {
   it("is told from the command", () => {
     expect(needsAddon("char gear")).toBe(true);
-    expect(needsAddon(["uv", "run", "wowlab", "talents", "char", "--fetch"])).toBe(true);
+    expect(needsAddon(["wowlab", "talents", "char", "--fetch"])).toBe(true);
     expect(needsAddon(["wowlab", "char", "binds"])).toBe(false);
     expect(needsAddon("macros list")).toBe(false);
   });

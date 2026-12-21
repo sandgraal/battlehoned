@@ -256,8 +256,8 @@ describe("backupsView", () => {
 
   it("lists the snapshots newest first, each with its restore command", () => {
     expect(view.snapshots.map((s) => s.label)).toEqual(["", "after the arena layout", "before the keybind layout"]);
-    expect(view.snapshots[2]?.restore).toBe("uv run wowlab snap restore -- 20261214T070233.343067Z-d08d8161");
-    expect(view.snapshots[2]?.show).toBe("uv run wowlab snap show -- 20261214T070233.343067Z-d08d8161");
+    expect(view.snapshots[2]?.restore).toBe("wowlab snap restore -- 20261214T070233.343067Z-d08d8161");
+    expect(view.snapshots[2]?.show).toBe("wowlab snap show -- 20261214T070233.343067Z-d08d8161");
     expect(view.snapshots[2]?.size).toBe("173 KB");
     expect(view.store?.transactions).toBe("0 changes");
     expect(view.store?.last).toBeNull();
@@ -266,9 +266,9 @@ describe("backupsView", () => {
   it("ends the options before every id, and quotes one a shell would split", () => {
     const hostile = backupsView(body("snap list", hostileSnap), null);
     const cmds = hostile.snapshots.map((s) => s.restore);
-    for (const c of cmds) expect(c.startsWith("uv run wowlab snap restore -- ")).toBe(true);
-    expect(cmds).toContain("uv run wowlab snap restore -- --yes");
-    expect(cmds).toContain("uv run wowlab snap restore -- '20261214T070246.534340Z-fbb39228 --root /tmp/x'");
+    for (const c of cmds) expect(c.startsWith("wowlab snap restore -- ")).toBe(true);
+    expect(cmds).toContain("wowlab snap restore -- --yes");
+    expect(cmds).toContain("wowlab snap restore -- '20261214T070246.534340Z-fbb39228 --root /tmp/x'");
     // An id holding a control or format character is shown as a code and never copied.
     const unsafe = hostile.snapshots.find((s) => s.label === "unsafe id");
     expect(unsafe && copySafe(unsafe.restore)).toBe(false);
@@ -279,7 +279,7 @@ describe("backupsView", () => {
   it("quotes by the shell's rule", () => {
     expect(shellWord("abc-1.2:Z")).toBe("abc-1.2:Z");
     expect(shellWord("it's")).toBe("'it'\\''s'");
-    expect(snapCommand("restore", "a b")).toBe("uv run wowlab snap restore -- 'a b'");
+    expect(snapCommand("restore", "a b")).toBe("wowlab snap restore -- 'a b'");
     expect(formatBytes(512)).toBe("512 bytes");
     expect(formatBytes(3 * 1024 * 1024)).toBe("3.0 MB");
   });

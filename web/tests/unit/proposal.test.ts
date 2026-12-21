@@ -194,18 +194,18 @@ describe("the proposal file", () => {
 
   it("picks the command that applies it, naming the character", () => {
     expect(applyCommands(SCENARIOS["swap-keys.toml"]?.() ?? [], "f.toml", "1/Sandgraal-Rizzen")).toEqual({
-      check: "uv run wowlab char proposal --file f.toml --character 1/Sandgraal-Rizzen",
-      apply: "uv run wowlab binds coach --apply f.toml --character 1/Sandgraal-Rizzen",
+      check: "wowlab char proposal --file f.toml --character 1/Sandgraal-Rizzen",
+      apply: "wowlab binds coach --apply f.toml --character 1/Sandgraal-Rizzen",
       powershell: {
-        check: "uv run wowlab char proposal --file f.toml --character '1/Sandgraal-Rizzen'",
-        apply: "uv run wowlab binds coach --apply f.toml --character '1/Sandgraal-Rizzen'",
+        check: "wowlab char proposal --file f.toml --character '1/Sandgraal-Rizzen'",
+        apply: "wowlab binds coach --apply f.toml --character '1/Sandgraal-Rizzen'",
       },
     });
     expect(applyCommands(SCENARIOS["macros.toml"]?.() ?? [], "f.toml", "1/Sandgraal-Rizzen")?.apply).toBe(
-      "uv run wowlab macros fix --apply f.toml --character 1/Sandgraal-Rizzen",
+      "wowlab macros fix --apply f.toml --character 1/Sandgraal-Rizzen",
     );
-    expect(applyCommands([], "f.toml", "Some Realm/Zoë")?.check).toBe("uv run wowlab char proposal --file f.toml --character 'Some Realm/Zoë'");
-    expect(applyCommands([], "f.toml", "1/Zoë-Rizzen")?.check).toBe("uv run wowlab char proposal --file f.toml --character 1/Zoë-Rizzen");
+    expect(applyCommands([], "f.toml", "Some Realm/Zoë")?.check).toBe("wowlab char proposal --file f.toml --character 'Some Realm/Zoë'");
+    expect(applyCommands([], "f.toml", "1/Zoë-Rizzen")?.check).toBe("wowlab char proposal --file f.toml --character 1/Zoë-Rizzen");
     for (const bad of [null, "", "a\u202eb", "a'b", "-x", 'a"b', "a\u2019b", "a\u201cb", "a$b", "a`b", "a;b", "a\nb"]) expect(applyCommands([], "f.toml", bad)).toBeNull();
   });
 });

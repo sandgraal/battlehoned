@@ -143,7 +143,7 @@ export interface Built {
 }
 
 /**
- * The words of `uv run wowlab …` for these values. A missing required value
+ * The words of `wowlab …` for these values. A missing required value
  * stands as `<NAME>` and is named in `problems`, so it is never copied.
  */
 export function buildCommand(command: CliCommand, values: Values): Built {
