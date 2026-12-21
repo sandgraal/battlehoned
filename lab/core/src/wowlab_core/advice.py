@@ -332,15 +332,25 @@ def _keyword(m: re.Match[str]) -> str:
     return word + between + KEY if secret else m[0]
 
 
-def redactor(root: Path | None, accounts: Iterable[str] = ()) -> Callable[[str], str]:
+def redactor(
+    root: Path | None,
+    accounts: Iterable[str] = (),
+    *,
+    found: doctorredact.Identities | None = None,
+    users: list[str] | None = None,
+) -> Callable[[str], str]:
     """ADR-0032 as amended 2026-11-23: the account folders (of the install
     at `root`, wowlab's store, and `accounts`), email addresses,
     BattleTags, GUIDs, the home folder, the login name in a path and every
     key or token shape (`KEY`) are replaced; character, realm and guild
     names are not. Run it on a field's own text before `shown` escapes it,
-    so an invisible character cannot split an address from the pattern."""
-    found = doctorredact.identities(root)
-    users, _ = doctorredact.machine_names()
+    so an invisible character cannot split an address from the pattern.
+    `found` and `users` are `doctorredact.identities(root)` and the login
+    names, when the caller already read them in this pass."""
+    if found is None:
+        found = doctorredact.identities(root)
+    if users is None:
+        users, _ = doctorredact.machine_names()
     names = redact.Redactor(
         accounts=[*found.accounts, *accounts],
         users=users,

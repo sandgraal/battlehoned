@@ -685,64 +685,67 @@ def _answer_requests(
     accounts_here = set(doctorredact.identities(install_root).accounts)
     answers: list[RequestAnswer] = []
     sent_bytes = 0
-    for entry in entries:
-        request_id = syncrequest.request_id_of(entry)
-        command: str | None = None
-        result: dict[str, object] | None = None
-        reason: syncrequest.Reason | None = None
-        try:
-            request = syncrequest.parse_request(entry)
-            command = request.command
-            if syncrequest.expired(request):
-                answers.append(RequestAnswer(id=request.id, command=command, outcome="expired"))
-                continue
-            result = _request_result(request, opted, install_root, accounts_here)
-        except syncrequest.RequestError as exc:
-            if exc.waiting or request_id is None:
+    with syncpacket.cleaning_pass():
+        for entry in entries:
+            request_id = syncrequest.request_id_of(entry)
+            command: str | None = None
+            result: dict[str, object] | None = None
+            reason: syncrequest.Reason | None = None
+            try:
+                request = syncrequest.parse_request(entry)
+                command = request.command
+                if syncrequest.expired(request):
+                    answers.append(RequestAnswer(id=request.id, command=command, outcome="expired"))
+                    continue
+                result = _request_result(request, opted, install_root, accounts_here)
+            except syncrequest.RequestError as exc:
+                if exc.waiting or request_id is None:
+                    answers.append(RequestAnswer(id=request_id, command=command, outcome="waiting"))
+                    continue
+                reason = exc.reason
+            assert request_id is not None
+            try:
+                try:
+                    size = sync.answer_request(
+                        site, token, request_id, result=result, reason=reason
+                    )
+                except sync.SyncIdentifierError:
+                    reason = "withheld"
+                    size = sync.answer_request(site, token, request_id, reason=reason)
+            except sync.SyncRejectedError as exc:
+                notes.append(f"A read request was not answered: {exc}.")
                 answers.append(RequestAnswer(id=request_id, command=command, outcome="waiting"))
                 continue
-            reason = exc.reason
-        assert request_id is not None
-        try:
-            try:
-                size = sync.answer_request(site, token, request_id, result=result, reason=reason)
-            except sync.SyncIdentifierError:
-                reason = "withheld"
-                size = sync.answer_request(site, token, request_id, reason=reason)
-        except sync.SyncRejectedError as exc:
-            notes.append(f"A read request was not answered: {exc}.")
-            answers.append(RequestAnswer(id=request_id, command=command, outcome="waiting"))
-            continue
-        except sync.SyncError as exc:
-            # The site went away or refused the token: the rest wait for the
-            # next sync, and what was answered so far is logged below.
-            notes.append(f"Read requests stopped: {exc}. The rest wait on the site.")
-            answers.append(RequestAnswer(id=request_id, command=command, outcome="waiting"))
-            break
-        sent_bytes += size
-        if reason is None:
-            answers.append(RequestAnswer(id=request_id, command=command, outcome="answered"))
-        else:
-            answers.append(
-                RequestAnswer(id=request_id, command=command, outcome="refused", reason=reason)
+            except sync.SyncError as exc:
+                # The site went away or refused the token: the rest wait for the
+                # next sync, and what was answered so far is logged below.
+                notes.append(f"Read requests stopped: {exc}. The rest wait on the site.")
+                answers.append(RequestAnswer(id=request_id, command=command, outcome="waiting"))
+                break
+            sent_bytes += size
+            if reason is None:
+                answers.append(RequestAnswer(id=request_id, command=command, outcome="answered"))
+            else:
+                answers.append(
+                    RequestAnswer(id=request_id, command=command, outcome="refused", reason=reason)
+                )
+                notes.append(
+                    f"A read request ({command or 'unknown'}) was refused: {_REQUEST_WORDS[reason]}."
+                )
+        done = [a for a in answers if a.outcome in ("answered", "refused")]
+        if done:
+            entry_done = sync.LogEntry(
+                at=datetime.now(UTC).isoformat(timespec="seconds"),
+                host=site.host,
+                outcome="sent",
+                requests=len(done),
+                bytes=sent_bytes,
             )
+            sync.update_state(lambda s: s.with_log(entry_done))
+            answered = sum(a.outcome == "answered" for a in done)
             notes.append(
-                f"A read request ({command or 'unknown'}) was refused: {_REQUEST_WORDS[reason]}."
+                f"Answered {answered} of {len(entries)} read requests from {sync.site_label(site)}."
             )
-    done = [a for a in answers if a.outcome in ("answered", "refused")]
-    if done:
-        entry_done = sync.LogEntry(
-            at=datetime.now(UTC).isoformat(timespec="seconds"),
-            host=site.host,
-            outcome="sent",
-            requests=len(done),
-            bytes=sent_bytes,
-        )
-        sync.update_state(lambda s: s.with_log(entry_done))
-        answered = sum(a.outcome == "answered" for a in done)
-        notes.append(
-            f"Answered {answered} of {len(entries)} read requests from {sync.site_label(site)}."
-        )
     return answers, notes
 
 
@@ -1883,15 +1886,16 @@ def _sync_send(
     allowed: dict[str, list[syncpacket.Scope]] = {}
     skipped: list[str] = []
     cache: _MatchCache = {}
-    for row in rows:
-        found, why = _sync_items(row, root, cache, remarks=notes, dest=dest)
-        skipped += [w for w in why if w not in skipped]
-        key = json.dumps([row.flavor, row.account, row.character], ensure_ascii=False)
-        allowed[key] = list(row.scopes)
-        for item in found:
-            if item not in items:
-                items.append(item)
-                owners.append(key)
+    with syncpacket.cleaning_pass():
+        for row in rows:
+            found, why = _sync_items(row, root, cache, remarks=notes, dest=dest)
+            skipped += [w for w in why if w not in skipped]
+            key = json.dumps([row.flavor, row.account, row.character], ensure_ascii=False)
+            allowed[key] = list(row.scopes)
+            for item in found:
+                if item not in items:
+                    items.append(item)
+                    owners.append(key)
     fresh = [(i, k) for i, k in zip(items, owners, strict=True) if state.is_new(i, dest)]
     packets = sync.packets_of([i for i, _ in fresh], allowed, owners=[k for _, k in fresh])
     base: dict[str, object] = {
