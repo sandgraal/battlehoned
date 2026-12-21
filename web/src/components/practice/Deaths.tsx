@@ -59,13 +59,6 @@ function OneDeath({ d }: { d: DeathView }) {
  * last, advice, and behind a click what you cast, tried and left unused.
  */
 export function Deaths({ view }: { view: DeathsView }) {
-  if (!view.known) {
-    return (
-      <p className="muted" data-testid="deaths-old">
-        Your wowlab is older than this view: update it and sync again to see what you cast before each death.
-      </p>
-    );
-  }
   if (!view.deaths.length) {
     return (
       <p className="muted" data-testid="deaths-none">

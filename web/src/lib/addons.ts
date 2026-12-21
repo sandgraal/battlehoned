@@ -1,15 +1,13 @@
 /**
  * The addons page's view model, built from the synced `--json` reports
- * (M26-14). It follows the local `wowlab ui` Addons view
- * (`lab/core/src/wowlab_core/ui/templates/page.js`): the same chips, the
- * same Issues and the same words, so a player sees one judgement in both.
- * Every judgement is the command's; this file lays it out.
+ * (M26-14). Every judgement is the command's; this file lays it out.
  *
  * The site never writes to the player's machine (ADR-0050 decision 9). Each
- * change the local page makes with a button is a command here, to copy and
+ * change a button makes is a command here, to copy and
  * run on the player's own computer.
  */
 
+import { WOWLAB } from "./command";
 import { sourceLinks, type SourceLink } from "./addonlinks";
 import { addonsPlan, type Plan } from "./plans";
 import type {
@@ -140,7 +138,7 @@ export function fold(name: string): string {
 // ─── local commands ─────────────────────────────────────────────────────────
 
 /** How the page starts every local command (the repository's own form). */
-export const LOCAL_COMMAND = "uv run wowlab";
+export const LOCAL_COMMAND = WOWLAB.join(" ");
 
 /** One word for a POSIX shell: the shared rule (`shellquote.posixWord`). */
 export const shellWord = posixWord;

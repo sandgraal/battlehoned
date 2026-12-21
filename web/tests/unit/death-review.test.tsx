@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import deathsRow from "../../fixtures/practice/deaths/log-practice.json";
-import oldRow from "../../fixtures/reports/log-practice.json";
+import emptyRow from "../../fixtures/reports/log-practice.json";
 import spellsRow from "../../fixtures/reports/char-spells.json";
 import { Deaths } from "@/components/practice/Deaths";
 import type { CharSpellsReport, PracticeReport } from "@/generated/reports";
@@ -13,10 +13,18 @@ import { adviceFor, bareName, barSpells, deathsView, isDeathsBody } from "@/lib/
 const report = deathsRow.body as unknown as PracticeReport;
 const spells = spellsRow.body as unknown as CharSpellsReport;
 
+function must<T>(v: T | null): T {
+  if (v === null) throw new Error("no view");
+  return v;
+}
+
+function viewOf(spellsReport: CharSpellsReport | null = spells) {
+  return must(deathsView(report, spellsReport));
+}
+
 describe("your deaths against your bars", () => {
   it("lists the two deaths, newest first, with what hit last", () => {
-    const view = deathsView(report, spells);
-    expect(view.known).toBe(true);
+    const view = viewOf();
     expect(view.deaths.map((d) => d.clock)).toEqual(["13:15:38", "13:15:18"]);
     const first = view.deaths[1];
     expect(first?.killedBy).toBe("a player (melee)");
@@ -27,7 +35,7 @@ describe("your deaths against your bars", () => {
   });
 
   it("names the spells on your bars you did not use, never as available", () => {
-    const view = deathsView(report, spells);
+    const view = viewOf();
     const first = view.deaths[1];
     // Fear and Curse of Weakness sit on bars and were not pressed; spells cast
     // or tried (Shoot, Will of the Forsaken) are not listed.
@@ -42,21 +50,19 @@ describe("your deaths against your bars", () => {
   });
 
   it("says the bars are not known without a spells report", () => {
-    const view = deathsView(report, null);
+    const view = viewOf(null);
     expect(view.deaths[0]?.notUsed).toBeNull();
     expect(renderToStaticMarkup(<Deaths view={view} />)).toContain("sync your spells");
   });
 
-  it("reads a report from an older wowlab as not known, and one with no death as none", () => {
-    const old = { ...(oldRow.body as unknown as PracticeReport) } as Record<string, unknown>;
-    delete old.deaths;
-    const view = deathsView(old as unknown as PracticeReport, spells);
-    expect(view.known).toBe(false);
-    expect(isDeathsBody(old)).toBe(false);
-    expect(renderToStaticMarkup(<Deaths view={view} />)).toContain("update it and sync again");
-    const none = deathsView(oldRow.body as unknown as PracticeReport, spells);
-    expect(none.known).toBe(true);
-    expect(renderToStaticMarkup(<Deaths view={none} />)).toContain("No deaths of yours");
+  it("gives no view for a body with no deaths list, and says none for an empty one", () => {
+    const bare = { ...(emptyRow.body as unknown as PracticeReport) } as Record<string, unknown>;
+    delete bare.deaths;
+    expect(deathsView(bare as unknown as PracticeReport, spells)).toBeNull();
+    expect(isDeathsBody(bare)).toBe(false);
+    const none = deathsView(emptyRow.body as unknown as PracticeReport, spells);
+    expect(none).not.toBeNull();
+    expect(renderToStaticMarkup(<Deaths view={must(none)} />)).toContain("No deaths of yours");
   });
 
   it("matches spell names without their rank, and keeps only active spells on a bar or key", () => {
@@ -71,7 +77,7 @@ describe("your deaths against your bars", () => {
     const hostile = structuredClone(report) as unknown as Record<string, unknown>;
     const deaths = hostile.deaths as Record<string, unknown>[];
     (deaths[0] as Record<string, unknown>).debuffs = ["<script>a‮b</script>"];
-    const html = renderToStaticMarkup(<Deaths view={deathsView(hostile as unknown as PracticeReport, spells)} />);
+    const html = renderToStaticMarkup(<Deaths view={must(deathsView(hostile as unknown as PracticeReport, spells))} />);
     expect(html).not.toContain("<script>");
     expect(html).not.toContain("‮");
   });

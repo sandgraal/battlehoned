@@ -280,7 +280,7 @@ class _WowlabGroup(TyperGroup):
     `commands`, and an unknown name import every module. A lookup that registered something new
     rebuilds the tree from the app, with every group's commands in the order
     the modules were registered in when they were all imported at once
-    (`_PART_NAMES`), so help, the command reference and `wowlab ui` see the
+    (`_PART_NAMES`), so help and the command reference see the
     same tree whatever ran first."""
 
     context_class = _WowlabContext
@@ -317,7 +317,7 @@ class _WowlabGroup(TyperGroup):
 
     @override
     def list_commands(self, ctx: Context) -> list[str]:
-        # A listing (help, the command reference, `wowlab ui`'s tree) goes on
+        # A listing (help, the command reference) goes on
         # to look up every command it lists: one import of everything and one
         # rebuild, rather than one of each per group.
         self._load(None)
@@ -514,7 +514,7 @@ crew_app = typer.Typer(
 )
 app.add_typer(crew_app, name="crew", short_help="The players you grouped with (the crew book).")
 live_app = typer.Typer(
-    help="What the Live view of wowlab ui shows: your latest match from the combat log, and your "
+    help="What the live recap shows: your latest match from the combat log, and your "
     "last save, against an earlier one your backups hold.",
     no_args_is_help=True,
 )
@@ -540,18 +540,6 @@ app.add_typer(
     blizzard_app,
     name="blizzard",
     short_help="Public character profiles from Blizzard's API (own API client).",
-)
-art_app = typer.Typer(
-    help="The pictures wowlab ui shows for a character: background, hero banner, logo, crest, "
-    "class and spec icons, from your pins, your game folder and SteamGridDB, kept in wowlab's "
-    "own art folder. With none, each slot shows a gradient in the colours of the character's "
-    "side.",
-    no_args_is_help=True,
-)
-app.add_typer(
-    art_app,
-    name="art",
-    short_help="The pictures wowlab ui shows for a character.",
 )
 share_app = typer.Typer(
     help="Addon share strings (an ElvUI profile, a GSE sequence, a GRIP-EMS CVar profile, "
@@ -626,6 +614,20 @@ app.add_typer(
     sync_app, name="sync", short_help="Sync with the companion site (opt-in, per character)."
 )
 
+# No `help=`: the callback's docstring (`_cmd_companion`) is the group's help.
+companion_app = typer.Typer(invoke_without_command=True)
+app.add_typer(
+    companion_app,
+    name="companion",
+    short_help="Send each match and apply the site's plans (background).",
+)
+companion_login_app = typer.Typer(
+    help="Whether the companion starts when you log in to this computer. Off until you run "
+    "wowlab companion login on.",
+    no_args_is_help=True,
+)
+companion_app.add_typer(companion_login_app, name="login", short_help="Start it at login, or not.")
+
 # The modules of this package in the order they register their commands when
 # all are imported, which is the order `wowlab --help` lists them in. Each
 # module imports from the modules before it only.
@@ -667,13 +669,11 @@ _PART_NAMES = (
     "_cmd_live",
     "_cmd_spy",
     "_cmd_blizzard",
-    "_cmd_art",
     "_cmd_share",
     "_cmd_talents",
     "_cmd_market",
     "_cmd_mcp",
     "_cmd_state",
-    "_cmd_ui",
     "_cmd_recap",
     "_cmd_sync",
     "_cmd_companion",
@@ -686,7 +686,6 @@ _COMMAND_MODULES: dict[str, tuple[str, ...]] = {
     "tree": ("_cmd_filemap",),
     "explain": ("_cmd_filemap",),
     "undo": ("_cmd_restore",),
-    "ui": ("_cmd_ui",),
     "install": ("_cmd_install",),
     "filemap": ("_cmd_filemap",),
     "sv": ("_cmd_sv",),
@@ -724,7 +723,6 @@ _COMMAND_MODULES: dict[str, tuple[str, ...]] = {
     "recap": ("_cmd_recap",),
     "spy": ("_cmd_spy",),
     "blizzard": ("_cmd_blizzard",),
-    "art": ("_cmd_art",),
     "share": ("_cmd_share",),
     "talents": ("_cmd_talents",),
     "market": ("_cmd_market",),
@@ -1577,9 +1575,7 @@ def _bytes(n: int) -> str:
 
 CONFIRM_DECLINED = "Nothing was changed."
 """The last line `_confirm` prints on stderr when it gets no yes, before the
-command exits 1. `wowlab ui` reads a plan run of a command with no
-`--dry-run` (`undo`, `sv merge`) by it: that run is the leaf with `--json`,
-no `--yes` and stdin closed, so `_confirm` gets no answer, and the text plan
+command exits 1. A run with stdin closed gets no answer, and the text plan
 is what stderr holds before this line (docs/LAB_PLAN.md §16.1, M14-03)."""
 
 EXPECT_FIELDS: dict[tuple[str, ...], tuple[str, ...]] = {

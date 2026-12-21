@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { ItemIcon } from "@/components/character/ItemIcon";
 import { ReadinessSlots, ReadinessSummary } from "@/components/readiness/Readiness";
-import { REGIONS, type LookupView } from "@/lib/blizzard";
+import type { LookupView } from "@/lib/blizzard";
 import { formatDate } from "@/lib/format";
 import type { LookupReadiness } from "@/lib/lookupReadiness";
 
@@ -12,32 +12,6 @@ export function Missing() {
     <span className="missing" data-testid="missing">
       Not returned by Blizzard
     </span>
-  );
-}
-
-export function LookupForm({ region, name, realm }: { region?: string; name?: string; realm?: string }) {
-  return (
-    <form className="lookup-form" action="/lookup" method="get" data-testid="lookup-form">
-      <label>
-        Region
-        <select name="region" defaultValue={region ?? "us"}>
-          {REGIONS.map((r) => (
-            <option key={r} value={r}>
-              {r.toUpperCase()}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        First name
-        <input name="name" defaultValue={name ?? ""} maxLength={24} required autoComplete="off" spellCheck={false} />
-      </label>
-      <label>
-        Second name
-        <input name="realm" defaultValue={realm ?? ""} maxLength={24} required autoComplete="off" spellCheck={false} />
-      </label>
-      <button type="submit">Look up</button>
-    </form>
   );
 }
 

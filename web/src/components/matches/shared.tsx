@@ -4,20 +4,15 @@ import { SignInButton } from "@/components/account/SignIn";
 import { ResultTag } from "@/components/ResultTag";
 import { MatchScene } from "@/components/Scenery";
 import { StatusBadge } from "@/components/StatusBadge";
+import { matchHref, rivalKey } from "@/lib/anchors";
 import { formatDate, formatDuration, formatNumber } from "@/lib/format";
 import { visible } from "@/lib/safetext";
 import type { MatchSummary } from "@/lib/types";
 
 import styles from "./matches.module.css";
 
-/** `Name-Realm`, as the crew book keys a player. */
-export function rivalKey(r: { name: string; realm: string }): string {
-  return r.realm ? `${r.name}-${r.realm.replace(/\s+/g, "")}` : r.name;
-}
 
-export function matchHref(characterId: string, matchId: string): string {
-  return `/c/${encodeURIComponent(characterId)}/matches/${encodeURIComponent(matchId)}`;
-}
+export { matchHref, rivalKey };
 
 export function MatchCard({ characterId, match, big = false }: { characterId: string; match: MatchSummary; big?: boolean }) {
   return (

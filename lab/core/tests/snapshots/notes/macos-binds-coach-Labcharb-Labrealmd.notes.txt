@@ -64,8 +64,7 @@ Notes:
     record shows free that costs less than the high-cost mark (never the mouse's
     left or right button, nor a modifier on a movement key); a key bound to a
     command the record leaves out may look free. A fix changes nothing by
-    itself: the Keybinds view of wowlab ui turns it into changes you check and
-    confirm.
+    itself: a proposal turns it into changes you check and confirm.
   - To change what a key costs, put the values to change in
     ~/userconfig/wowlab/binds_coach_costs.toml (create the folder if it is
     missing); a value there replaces the shipped one.

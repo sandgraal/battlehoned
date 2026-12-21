@@ -6,6 +6,7 @@
  * value anywhere.
  */
 
+import { WOWLAB } from "./command";
 import cli from "@/generated/cli.json";
 
 import { commandForms, type ShellForms } from "./shellquote";
@@ -33,7 +34,7 @@ export interface CliCommand {
   options: CliOption[];
   asks_first: boolean;
   json_models: string[];
-  /** Why `wowlab ui` does not run it, or null. */
+  /** Why the command line only runs it, or null. */
   command_line_only: string | null;
 }
 
@@ -147,7 +148,7 @@ export interface Built {
  */
 export function buildCommand(command: CliCommand, values: Values): Built {
   const { args, options } = fieldsOf(command);
-  const words = ["uv", "run", "wowlab", ...command.command.split(" ")];
+  const words = [...WOWLAB, ...command.command.split(" ")];
   const problems: string[] = [];
   const read = (f: Field, needed: boolean): string[] => {
     const out = given(f, values);

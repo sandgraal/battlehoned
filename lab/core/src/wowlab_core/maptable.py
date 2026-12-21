@@ -3,7 +3,7 @@
 `worldpvp.in_open_world` tells the open world from dungeons, raids and
 battlegrounds by each map's `InstanceType` in the build-keyed `Map` table
 (ADR-0022). This module reads that table from the `gamedata` cache for one
-game version, for `crew scan-log`, `live recap` and the Live view alike, so
+game version, for `crew scan-log`, `live recap` and the live watcher alike, so
 the three say the same thing about it. It never fetches: `wowlab db2 fetch
 Map` downloads the table, and a table already cached is never replaced
 (L5), so a cached table that cannot be read is said as such

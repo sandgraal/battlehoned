@@ -72,7 +72,7 @@ export default async function CrewPlayerPage({ params, searchParams }: Props) {
         </ul>
         {lookup ? (
           <p className="small">
-            <Link href={lookup}>Look this character up on Blizzard&apos;s profile</Link> (the lookup page asks Blizzard
+            <Link href={lookup}>Look this character up on Blizzard&apos;s profile</Link> (Search asks Blizzard
             only when you open it).
           </p>
         ) : null}

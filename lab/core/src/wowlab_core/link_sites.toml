@@ -89,15 +89,6 @@ origin = "https://www.wowsims.com"
 name = "ForeverTwinking"
 origin = "https://forevertwinking.com"
 
-# SteamGridDB: the page of one picture the art picker shows (M23-12,
-# ADR-0041 (5): each picture names its author and links to its page). The
-# page builds `<origin>/<hero|grid|logo|icon>/<id>` from the stored image's
-# checked kind and numeric id; the address carries nothing else. wowlab's
-# own art requests go through `artsgdb`, never through this link.
-[sites.steamgriddb]
-name = "SteamGridDB"
-origin = "https://www.steamgriddb.com"
-
 # CurseForge and Wago: an addon's own page, as the addon app that installed
 # it recorded it (M25-21). The Addons page links a missing dependency to the
 # page of the addon that needs it: the address is the record's

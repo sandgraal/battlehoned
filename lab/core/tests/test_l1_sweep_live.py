@@ -1,5 +1,5 @@
-"""The L1 sweep: every read command and the UI's read endpoints, run against
-the owner's install, change nothing in it (M16-38). Never run in CI
+"""The L1 sweep: every read command, run against
+the owner's install, changes nothing in it (M16-38). Never run in CI
 (ADR-0012); the owner runs it before each release:
 
     WOWLAB_WOW_ROOT="/path/to/World of Warcraft" uv run pytest -m live lab/core/tests/test_l1_sweep_live.py -s -p no:cacheprovider
@@ -35,11 +35,7 @@ What it does, in order:
    (which always asks wago.tools), never run; `EXCLUDED` names each with
    its reason, and the summary lists them. A constructed test checks that
    every command of the CLI is run, skipped with a reason, or excluded.
-3. Starts the `wowlab ui` server in this process and makes its read
-   requests with the session key: the page shell, `/api/commands`,
-   `/api/looks-page`, `/api/live` (M22-05), and `POST /api/run` for read commands only, never with
-   a confirm token.
-4. Fingerprints again and fails on any difference in the install, then on
+3. Fingerprints again and fails on any difference in the install, then on
    any difference in the user data directory, printing the first ones. Then
    it fails if a command crashed, exited with something other than 0 or 1
    (0 ok, 1 error; §6's exit codes: 2 is a usage mistake in this test, 3 a
@@ -75,7 +71,6 @@ import contextlib
 import dataclasses
 import getpass
 import hashlib
-import http.client
 import importlib.metadata
 import json
 import os
@@ -84,7 +79,6 @@ import shutil
 import stat
 import subprocess
 import sys
-import threading
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
@@ -95,7 +89,8 @@ import _share_build
 import platformdirs
 import pytest
 
-from wowlab_core import gamedata, guard, install, looks, process, snapshot, twink, ui
+from wowlab_core import gamedata, guard, install, looks, process, snapshot, twink
+from wowlab_core.cli import leaftree
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos-70888"  # a whole captured flavor, with its .build.info
@@ -178,7 +173,6 @@ EXCLUDED: dict[str, str] = {
     "snap export": "writes a file outside the install",
     "db2 fetch": "downloads a table into wowlab's cache",
     "db2 builds": "asks wago.tools for its list of versions",
-    "ui": "its server is started in this process instead, and its read requests made",
     # M22-11: the Blizzard API client and profiles (status and show run).
     "blizzard login": "asks for the API client's secret and writes wowlab's data folder",
     "blizzard logout": "removes the API client from wowlab's data folder",
@@ -195,16 +189,6 @@ EXCLUDED: dict[str, str] = {
     "talents import-char": "writes into wowlab's user data directory",
     # M25-37: `state plan` runs; with no desired-state file kept it reads none.
     "state import": "writes into wowlab's user data directory",
-    # M23-08: show, choices, list and level (no argument) run.
-    "art fill": "fills wowlab's art folder and, with a key kept, asks SteamGridDB",
-    "art pin": "writes wowlab's art folder",
-    "art unpin": "writes wowlab's art folder",
-    "art clear": "removes from wowlab's art folder",
-    # M25-04: the player's own picture.
-    "art add": "writes the player's picture into wowlab's art folder",
-    # M23-06: the SteamGridDB key.
-    "art key set": "asks for the SteamGridDB key and writes wowlab's settings folder",
-    "art key remove": "removes the SteamGridDB key from wowlab's settings folder",
     # M25-24: the addon sites.
     "addons updates": "asks GitHub about addon releases",
     "addons key set": "asks for an addon site's key and writes wowlab's settings folder",
@@ -226,13 +210,16 @@ EXCLUDED: dict[str, str] = {
     # M26-43: one-step setup (test_cli_sync_setup.py grades it).
     "sync setup": "asks for a login code, sends to the site and writes wowlab's data folder",
     # M26-16: applies the site's plans through guard, after a yes at a terminal.
-    "companion": "a long-running loop; it sends through `wowlab sync` and writes wowlab's sync state only",
+    # M26-41: test_loginitem.py grades these on a temporary home and a fake registry.
+    "companion login on": "writes the account's login entry",
+    "companion login off": "removes the account's login entry",
+    "companion login show": "reads the account's login entry",
     "sync apply": "writes into the install, and asks the site for plans at a terminal only",
 }
 
 
 # The one named exemption of the data directory check (M20-01, docs/LAB_PLAN.md
-# §21.3): `crew list` and `crew show` (and the UI's `crew list`) sync the crew
+# §21.3): `crew list` and `crew show` sync the crew
 # book into wowlab's crew database before they answer. Under `crew/` only the
 # files the database is made of may change: a database, its `-journal`, and
 # its daily and pre-schema-change copies, one flavor folder down; the `crew/`
@@ -240,7 +227,7 @@ EXCLUDED: dict[str, str] = {
 # their time and size (a folder's size counts its entries on some systems)
 # may move. Anything else under `crew/`, or anywhere else under the data
 # directory, fails; and every command that is not a crew read is checked on
-# its own to leave `crew/` as it was (`Sweep.cli`, `_ui_run`).
+# its own to leave `crew/` as it was (`Sweep.cli`).
 CREW_FOLDER = "crew"
 CREW_FILE_RE = re.compile(
     r"[^/]+\.sqlite(-journal|\.daily-[0-9]{4}-[0-9]{2}-[0-9]{2}|\.before-schema-[0-9]+)?\Z"
@@ -551,15 +538,13 @@ def _has_combat_log(flavor_dir: Path) -> bool:
 
 def _names_cached(inst: install.Install) -> bool:
     """Whether `names fetch` would download nothing: every flavor with a
-    version has every name table and art table cached for it (a flavor with no version is
+    version has every name table cached for it (a flavor with no version is
     passed over without a request)."""
     for f in inst.flavors:
         if f.version is None:
             continue
         try:
-            # M23-06: names fetch downloads the art tables too.
-            wanted = (*gamedata.NAME_TABLES, *gamedata.ART_TABLES)
-            if gamedata.missing_tables(wanted, f.version):
+            if gamedata.missing_tables(gamedata.NAME_TABLES, f.version):
                 return False
         except (ValueError, OSError):
             return False
@@ -662,8 +647,6 @@ QUIET_RUNS = (
     "wowlab spy ",
     "wowlab sv dump ",
     "wowlab snap diff ",
-    "ui POST /api/run crew ",
-    "ui POST /api/run spy ",
 )
 
 
@@ -808,9 +791,6 @@ def run_install(inst: install.Install, sweep: Sweep) -> None:
     # and prints them: it reads the install and wowlab's state, sends nothing
     # and writes nothing (the group's callback, so no leaf names it).
     sweep.cli("sync", "--dry-run", "--json")
-    # M23-08: wowlab's art folder, read only (no argument to `level`).
-    sweep.cli("art", "list", "--json")
-    sweep.cli("art", "level", "--json")
     # M22-19: a pasted share string is read as data; nothing of the install.
     sweep.cli("share", "show", "--json", "--", _SHARE_PROFILE)
     sweep.cli("share", "diff", "--json", "--", _SHARE_PROFILE, _SHARE_PROFILE)
@@ -1008,11 +988,6 @@ def run_characters(inst: install.Install, sweep: Sweep) -> None:
         # saved it says so (`absent`) and writes nothing; asks Blizzard nothing.
         label = str(row["label"])
         sweep.cli("blizzard", "compare", *fl, "--json", "--", label, label)
-        # M23-08: the art resolver reads wowlab's art folder and the cache only.
-        sweep.cli("art", "show", *ch, "--json")
-        sweep.cli("art", "show", "--all", *fl, "--json")
-        sweep.cli("art", "icons", *fl, "--json")
-        sweep.cli("art", "choices", *ch, "--json")
         # M22-06: `char twink` downloads its game tables on a first run, so it
         # runs only when every one is already cached for this version.
         if _cached(twink.TABLES, f.version):
@@ -1027,141 +1002,6 @@ def run_characters(inst: install.Install, sweep: Sweep) -> None:
             sweep.skipped.append(f"binds coach: {f.folder} has no combat log")
 
 
-# ─── the UI's read endpoints ─────────────────────────────────────────────────
-
-
-@dataclass
-class _Ui:
-    port: int
-    token: str = field(repr=False)
-    boot: str = field(repr=False)
-
-    def request(
-        self, method: str, path: str, body: dict[str, Any] | None = None, *, key: bool = True
-    ) -> tuple[int, bytes]:
-        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=RUN_TIMEOUT_S)
-        try:
-            headers = {"X-Wowlab-Session": self.token} if key else {}
-            data = None
-            if body is not None:
-                data = json.dumps(body).encode("utf-8")
-                headers["Content-Type"] = "application/json"
-            conn.request(method, path, body=data, headers=headers)
-            response = conn.getresponse()
-            return response.status, response.read()
-        finally:
-            conn.close()
-
-
-def _serving() -> Iterator[_Ui]:
-    server = ui.make_server(timeout_s=RUN_TIMEOUT_S)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        yield _Ui(server.port, server.token, server.boot)
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=30)
-
-
-def _ui_get(sweep: Sweep, what: str, status: int, ok: bool) -> None:
-    ran = Ran(f"{what} (HTTP {status})", 0, json_out=False)
-    if not ok:
-        ran.problem = f"HTTP {status}"
-    sweep.ran.append(ran)
-
-
-def _ui_run(client: _Ui, sweep: Sweep, command: list[str], params: dict[str, Any]) -> None:
-    what = "ui POST /api/run " + " ".join(command) + (f" {params}" if params else "")
-    crew_before = None if command[:1] == ["crew"] else _crew_state()
-    status, body = client.request("POST", "/api/run", {"command": command, "params": params})
-    if crew_before is not None and _crew_state() != crew_before:
-        sweep.ran.append(Ran(what, -1, json_out=False, problem="changed wowlab's crew database"))
-        return
-    if status != 200:
-        sweep.ran.append(Ran(what, -1, json_out=False, problem=f"HTTP {status}: {body[:200]!r}"))
-        return
-    answer = json.loads(body)
-    ran = Ran(
-        what,
-        int(answer["exit_code"]),
-        stdout=str(answer.get("stdout", "")),
-        stderr=str(answer.get("stderr", "")),
-    )
-    ran.check()
-    if answer.get("timed_out") or answer.get("truncated"):
-        ran.problem = ran.problem or "timed out or cut"
-    sweep.ran.append(ran)
-
-
-def run_ui(inst: install.Install, sweep: Sweep) -> None:
-    """The UI server's read requests, all with the session key, none with a
-    confirm token."""
-    for client in _serving():
-        status, page = client.request("GET", f"/?boot={client.boot}", key=False)
-        _ui_get(sweep, "ui GET /?boot=", status, status == 200 and b"wowlab-session" in page)
-        status, _ = client.request("GET", "/", key=False)
-        _ui_get(sweep, "ui GET /", status, status == 200)
-        status, body = client.request("GET", "/api/commands")
-        _ui_get(sweep, "ui GET /api/commands", status, status == 200)
-        listed = json.loads(body) if status == 200 else {}
-        leaves = {tuple(c["path"]): c for c in listed.get("commands", [])}
-        status, body = client.request("GET", "/api/looks-page")
-        # 200 with the page `looks page` wrote; 404 `no_page` without one;
-        # 403 `not_a_page` for a file there that is not one. Never `token`.
-        _ui_get(
-            sweep,
-            "ui GET /api/looks-page",
-            status,
-            status == 200 or (status in (403, 404) and b"page" in body),
-        )
-        # M22-05: the Live view's poll, answered in the server's own process.
-        status, body = client.request("GET", "/api/live")
-        _ui_get(sweep, "ui GET /api/live", status, status == 200 and b'"found"' in body)
-        runs: list[tuple[list[str], dict[str, Any]]] = [
-            (["doctor"], {}),
-            (["install", "show"], {}),
-            (["filemap", "gaps"], {}),
-            (["tree"], {"whole_install": True}),
-            (["snap", "list"], {}),
-            (["char", "list"], {"brief": True}),
-            (["char", "kept"], {}),
-        ]
-        for f in inst.flavors:
-            fl = {"flavor": f.folder}
-            runs += [
-                (["tree"], fl),
-                (["addons", "list"], fl),
-                (["addons", "check"], fl),
-                (["addons", "scan"], fl),
-                (["addons", "crashes"], fl),
-                (["addons", "errors"], fl),
-                (["addons", "usage"], fl),
-                (["cvar", "list"], fl),
-                (["sv", "list"], fl),
-                (["char", "list"], {**fl, "summary": True}),
-                (["lookup"], {**fl, "query": "claw", "limit": "3"}),
-                (["live", "recap"], fl),
-            ]
-            accounts = _accounts(f.path)
-            for account in accounts:
-                sweep.hide("account", account)
-            runs += [(["crew", "list"], {**fl, "account": a}) for a in accounts]
-            # M25-09: the page the Crew tab reads first.
-            runs += [
-                (["crew", "list"], {**fl, "account": a, "limit": 100, "min_met": 2})
-                for a in accounts
-            ]
-            runs.append((["spy", "list"], fl))
-        for command, params in runs:
-            leaf = leaves.get(tuple(command))
-            if leaves and leaf is None:
-                sweep.ran.append(Ran("ui " + " ".join(command), -1, problem="not listed"))
-                continue
-            _ui_run(client, sweep, command, params)
-
-
 # ─── the sweep ───────────────────────────────────────────────────────────────
 
 
@@ -1172,7 +1012,6 @@ def _groups() -> dict[str, Callable[[install.Install, Sweep], None]]:
         "flavors": run_flavors,
         "accounts": run_accounts,
         "characters": run_characters,
-        "ui": run_ui,
     }
 
 
@@ -1606,10 +1445,6 @@ def captured_install(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[P
     tables.mkdir(parents=True)
     for name, recorded in PLANTED.items():
         shutil.copy2(WAGO / recorded, tables / f"{name}.csv")
-    # M23-06: the art tables `names fetch` also downloads, constructed (no
-    # recording of them is committed for this version).
-    for name in gamedata.ART_TABLES:
-        (tables / f"{name}.csv").write_bytes(f"ID,{name}Column\n1,2\n".encode())
     monkeypatch.setenv(install.ENV_ROOT, str(root))
     monkeypatch.chdir(tmp_path)
     # A character kept only in a backup (constructed): a copy of the captured
@@ -1632,7 +1467,7 @@ def _leaves() -> list[str]:
 
     from wowlab_core import cli
 
-    return [" ".join(path) for path in ui._read_tree(typer.main.get_command(cli.app))]
+    return [" ".join(path) for path in leaftree._read_tree(typer.main.get_command(cli.app))]
 
 
 # The independent cases verify that their declared CLI leaves actually ran
@@ -1646,8 +1481,6 @@ GROUP_LEAVES = {
         "sync log",
         "sync scopes",
         "sync requests",
-        "art list",
-        "art level",
         "share show",
         "share diff",
         "talents decode",
@@ -1734,12 +1567,8 @@ GROUP_LEAVES = {
         "live recap",
         "blizzard show",
         "blizzard compare",
-        "art show",
-        "art icons",
-        "art choices",
         "char twink",
     },
-    "ui": set(),
 }
 
 
@@ -1801,20 +1630,6 @@ def test_sweep_group_changes_nothing_constructed(
         assert lookups and all(r.exit_code == 0 for r in lookups)
         claw = json.loads(lookups[0].stdout)
         assert claw["questiedb"]["state"] == "read" and claw["total"] >= 1
-    if group == "ui":
-        for started in (
-            "ui GET /api/live",
-            "ui POST /api/run live recap",
-            "ui POST /api/run char list",
-            "ui POST /api/run crew list",
-            "ui POST /api/run lookup",
-            "ui POST /api/run spy list",
-        ):
-            assert any(w.startswith(started) for w in ran), started
-        if with_questiedb:
-            assert all(
-                r.exit_code == 0 for w, r in ran.items() if w.startswith("ui POST /api/run lookup")
-            )
 
 
 # ─── graders of the sweep's own checks (stand-in commands) ───────────────────
@@ -1824,8 +1639,8 @@ def test_sweep_group_changes_nothing_constructed(
 def stand_in(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> Iterator[tuple[Path, Path, dict[str, Callable[[tuple[str, ...]], int]]]]:
-    """A copied install, a data folder, and stand-ins for the commands and
-    the UI: each command only records its argv and runs the effect named
+    """A copied install, a data folder, and stand-ins for the commands:
+    each command only records its argv and runs the effect named
     for its first word, if any, which returns its exit code."""
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: tmp_path / "data")
     root = _copy_install(tmp_path)
@@ -1841,7 +1656,6 @@ def stand_in(
 
     module = sys.modules[__name__]
     monkeypatch.setattr(module, "_cli", command)
-    monkeypatch.setattr(module, "run_ui", lambda inst, sweep: None)
     yield root, data, effects
 
 
@@ -1875,7 +1689,7 @@ def test_names_fetch_runs_when_every_name_table_is_cached_constructed(
     assert version is not None
     tables = data / "gamedata" / "tables" / version
     tables.mkdir(parents=True)
-    for name in (*gamedata.NAME_TABLES, *gamedata.ART_TABLES):
+    for name in gamedata.NAME_TABLES:
         (tables / f"{name}.csv").write_bytes(b"")
     sweep = sweep_and_compare(root, data)
     assert [r.what for r in sweep.ran if r.what.startswith("wowlab names fetch")] == [
@@ -2039,7 +1853,7 @@ def test_a_failed_crew_dump_or_diff_run_prints_its_exit_code_only_constructed() 
             problem="exit 3",
         ),
         Ran("wowlab snap diff --json -- ~1 latest", 0, stdout=secret, problem="stdout is not JSON"),
-        Ran("ui POST /api/run crew list {}", 1, stderr=secret, problem="exit 1"),
+        Ran("wowlab spy list --json", 1, stderr=secret, problem="exit 1"),
         Ran("wowlab doctor --json", 2, stderr="doctor's own error", problem="exit 2"),
         Ran("wowlab crew list --json", 0),
     ]
@@ -2051,7 +1865,7 @@ def test_a_failed_crew_dump_or_diff_run_prints_its_exit_code_only_constructed() 
         "wowlab crew show --json -- player#1: exit 2 (output not shown)",
         "wowlab sv dump --install-only --json -- <root>/x.lua: exit 3 (output not shown)",
         "wowlab snap diff --json -- ~1 latest: exit 0 (output not shown)",
-        "ui POST /api/run crew list {}: exit 1 (output not shown)",
+        "wowlab spy list --json: exit 1 (output not shown)",
     ]
     assert lines[5] == "wowlab doctor --json: exit 2\ndoctor's own error"
     assert len(lines) == 6

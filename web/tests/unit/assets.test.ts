@@ -96,7 +96,20 @@ const WITH_ALPHA = new Set([
 ]);
 
 const PUBLIC = new URL("../../public/", import.meta.url);
-const LAB_FONTS = new URL("../../../lab/core/src/wowlab_core/ui/templates/fonts/", import.meta.url);
+/** SHA-256 of each font file and licence text, as ADR-0035 pins them (`scripts/check_fonts.py`). */
+const FONTS: Record<string, string> = {
+  "ibm-plex-mono-400-latin.woff2": "08949f728dc52d528e69b1667d15c89a5686a4ee9a296ff90983985f99c380f7",
+  "ibm-plex-mono-400-latin-ext.woff2": "6bc0f226a5b7884a8170e3f62c63d7675609d4631bdc5931b5cdab81821f00eb",
+  "ibm-plex-mono-500-latin.woff2": "01d285447409c8a588692162439a038b8cbd7871309ee20267b0d2d91c6e8e22",
+  "ibm-plex-mono-500-latin-ext.woff2": "6bb06407c97584b0867a959e05e8874693bfeb8c317de190811c51598f2d99ea",
+  "inter-latin.woff2": "c940764593d0fe5d596be327ca7558855e018039fb78509aa21921fd3644c3e4",
+  "inter-latin-ext.woff2": "a28eb6d3ccb534ae0c94ca999371df024aab60b08c3c8a5720ee9e32fa0faaa2",
+  "sora-latin.woff2": "3902474d3ece89c8580d5ef3325cf58753e6e45a86f9957b4dacc4fce2e7fde1",
+  "sora-latin-ext.woff2": "8d9b4a4136bf8cf8b00c65978e7801c372d14ed901fa387cc7352a40b96cd006",
+  "OFL-IBMPlexMono.txt": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
+  "OFL-Inter.txt": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57",
+  "OFL-Sora.txt": "ba0b9729c9428ba79a0459ab8ec575791b51509dbec213e383d0316d37fec299",
+};
 
 /** The chunk types of a WebP file: EXIF and XMP would be their own chunks. */
 function chunks(data: Buffer): string[] {
@@ -136,14 +149,13 @@ describe("the site's mark and share picture", () => {
 });
 
 describe("the site's fonts", () => {
-  it("are the local tool's eight files, with their three licences", () => {
-    const fonts = readdirSync(LAB_FONTS).filter((n) => !n.startsWith("."));
-    expect(fonts.filter((n) => n.endsWith(".woff2"))).toHaveLength(8);
-    expect(fonts.filter((n) => n.startsWith("OFL-"))).toHaveLength(3);
-    expect(readdirSync(new URL("fonts/", PUBLIC)).sort()).toEqual(["README.md", ...fonts].sort());
-    for (const name of fonts) {
+  it("are the eight pinned files, with their three licences, as pinned", () => {
+    expect(Object.keys(FONTS).filter((n) => n.endsWith(".woff2"))).toHaveLength(8);
+    expect(Object.keys(FONTS).filter((n) => n.startsWith("OFL-"))).toHaveLength(3);
+    expect(readdirSync(new URL("fonts/", PUBLIC)).sort()).toEqual(["README.md", ...Object.keys(FONTS)].sort());
+    for (const [name, digest] of Object.entries(FONTS)) {
       const here = readFileSync(new URL(`fonts/${name}`, PUBLIC));
-      expect(here.equals(readFileSync(new URL(name, LAB_FONTS))), name).toBe(true);
+      expect(createHash("sha256").update(here).digest("hex"), name).toBe(digest);
     }
   });
 });

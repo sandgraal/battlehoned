@@ -21,6 +21,7 @@ import {
   type Tree,
 } from "@/lib/talentplan";
 
+import { TalentGlyph } from "./TalentGlyph";
 import styles from "./talents.module.css";
 
 /** A plan the page can start from or compare: the recorded ranks, a saved one, or the edit. */
@@ -28,15 +29,6 @@ interface Source {
   id: string;
   label: string;
   picks: Picks;
-}
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter((w) => /^[A-Za-z]/.test(w) && !/^(of|the|and)$/i.test(w))
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? "")
-    .join("");
 }
 
 function Grid({
@@ -87,8 +79,8 @@ function Grid({
                 onClick={() => { onChange(step(tree, picks, node.id, 1)); }}
               >
                 <span className="talent-mark" aria-hidden="true">
-                  {initials(node.name)}
-                </span>
+<TalentGlyph name={node.name} />
+</span>
               </button>
               <span className="talent-rank" aria-hidden="true">
                 {rank}/{max}

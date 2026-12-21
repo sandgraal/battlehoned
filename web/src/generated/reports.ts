@@ -55,7 +55,7 @@ export const REPORT_SCHEMA_VERSIONS = {
   "char spells": "6c791b1f0c1e237c",
   "char simc": "4a13af1fdef613fd",
   "char pvp": "00501619a44e1021",
-  "char history": "8535dc02dd58005d",
+  "char history": "7c0591cb26ba1304",
   "char twink": "2fb32831dd97464f",
   "char binds": "0c05ca14600d74fb",
   "char macros": "3c14fae819887763",
@@ -78,8 +78,8 @@ export const REPORT_SCHEMA_VERSIONS = {
   "market history": "83cc3c9a1ca97ecd",
   "state plan": "45190d8ca9676194",
   "snap list": "45a75eb058298d95",
-  "doctor": "2275d44ab93d755b",
-  "char kept": "15810551632dd640",
+  "doctor": "9984ec128fdd3158",
+  "char kept": "d357a11ed0521f2a",
   "char sim-export": "f9030bb0136b9a8e",
   "char advise": "04f532656234cb18",
   "live recap": "43a4f38741a2bc0f",
@@ -159,8 +159,7 @@ export interface AddonHealth {
 
 /**
  * One addon site's key (M25-24, ADR-0043): whether one is kept, never
- * the key itself, and the folder it is kept in. `key_state` reads as
- * `ArtReport.key_state` does.
+ * the key itself, and the folder it is kept in (`KeyState`).
  */
 export interface AddonKeyReport {
   source: string;
@@ -296,24 +295,6 @@ export interface ApiCheck {
   files: number;
   unread_files: number;
   reason: string | null;
-}
-
-/**
- * The art `wowlab ui` shows (M23-13): whether a SteamGridDB key is kept,
- * never the key itself, and what wowlab's art folder holds.
- */
-export interface ArtReport {
-  key_set: boolean;
-  key_state: "none" | "set" | "readable_by_others" | "unusable";
-  key_safe: boolean | null;
-  key_folder: string;
-  key_move: "moved" | "old_copy_removed" | null;
-  key_old_folder: string | null;
-  store_path: string;
-  store_exists: boolean;
-  store_images: number | null;
-  store_bytes: number | null;
-  store_error: string | null;
 }
 
 export interface BindItem {
@@ -612,8 +593,8 @@ export interface CharHistoryReport {
 
 /**
  * One save as `char history`'s text output prints it (M25-13): its head
- * line and the lines under it, without their indent. The UI shows these
- * when a save is opened on the timeline, so its words are the CLI's.
+ * line and the lines under it, without their indent. Its words are the
+ * text output's.
  */
 export interface CharHistorySaveText {
   saved_at_ns: number;
@@ -1804,7 +1785,6 @@ export interface DoctorReport {
   other_dirs: string[];
   client: ClientReport | null;
   store: StoreReport;
-  art: ArtReport;
   addon_keys: AddonKeyReport[];
   problems: string[];
   first_run: FirstRunReport | null;

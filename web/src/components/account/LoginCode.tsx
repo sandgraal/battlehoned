@@ -1,5 +1,6 @@
 "use client";
 
+import { WOWLAB } from "@/lib/command";
 import { useState } from "react";
 
 import { CopyCommand } from "@/components/addons/CopyCommand";
@@ -13,7 +14,7 @@ import { commandForms } from "@/lib/shellquote";
  * The commands run from a copy of the source: `wowlab sync` is newer than the
  * 0.6.0 release. Drop `uv run`, and the clone step, once a release has it.
  */
-const RUN = ["uv", "run", "wowlab"];
+const RUN = [...WOWLAB];
 
 function Command({ words, label }: { words: string[]; label: string }) {
   const { posix, powershell } = commandForms(words);
@@ -33,8 +34,17 @@ function Command({ words, label }: { words: string[]; label: string }) {
  * holds the site's address, its public key and the login code (M28-10);
  * wowlab names the site and asks before it sends anything.
  */
-export function SetupSteps({ site, code }: { site: CompanionSite; code: string | null }) {
-  const line = code === null ? null : setupLine(site, code);
+export function SetupSteps({
+  site,
+  code,
+  web = typeof window === "undefined" ? null : window.location.origin,
+}: {
+  site: CompanionSite;
+  code: string | null;
+  /** This web app's own origin: the browser's, where the code was made. */
+  web?: string | null;
+}) {
+  const line = code === null ? null : setupLine(site, code, web);
   return (
     <ol data-testid="connect-steps">
       <li>

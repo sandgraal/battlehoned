@@ -349,7 +349,6 @@ class PracticeReport(_Out):
     # M28-14: your deaths in the log (inside the window, when one is given),
     # oldest first, each with what you cast and tried in the fight before
     # it; with --character, that character's alone and no player's name.
-    # Absent from a report of an older wowlab.
     deaths: list[Death] = Field(default_factory=list)
     deaths_left_out: int = 0
     # Whether the installed version's spell timing table is cached (`table`),

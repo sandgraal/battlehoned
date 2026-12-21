@@ -434,10 +434,19 @@ def test_the_committed_web_copy_is_current(capsys: pytest.CaptureFixture[str]) -
 def test_the_web_copy_lists_every_leaf_and_why_one_is_command_line_only() -> None:
     body = json.loads(gen.render_web())
     commands = {c["command"]: c for c in body["commands"]}
-    assert [f"wowlab {name}" for name in commands] == [
-        name for name, _ in gen.iter_leaves(gen.root_command())
-    ]
+    root = gen.root_command()
+    listed = [f"wowlab {name}" for name in commands]
+    groups = {f"wowlab {name}" for name in gen.GROUP_RUNS}
+    assert [n for n in listed if n not in groups] == [name for name, _ in gen.iter_leaves(root)]
+    # M26-41: a group with a run of its own is a command of the site too.
+    assert groups <= set(listed)
+    companion = commands["companion"]
+    assert companion["usage"] == "wowlab companion [OPTIONS]"
+    assert any("--tray" in o["names"] for o in companion["options"])
+    assert companion["command_line_only"]
+    assert listed.index("wowlab companion") < listed.index("wowlab companion login on")
     assert commands["talents list"]["json_models"] == ["TalentsSavedReport"]
     assert commands["talents list"]["command_line_only"] is None
-    assert commands["ui"]["command_line_only"]
+    assert "ui" not in commands and not any(c.startswith("art ") for c in commands)
+    assert commands["snap rm"]["command_line_only"]
     assert any("--json" in o["names"] for o in commands["looks list"]["options"])

@@ -14,25 +14,32 @@ through `wowlab sync apply`'s own path (`_take_plans`): no question is
 asked, so it runs the same with no terminal (a login item). Every install
 change goes through the write gate, with the game closed, a snapshot first
 and `wowlab undo`; while the game runs, or the companion is paused, plans
-wait on the site, and they still expire there after 24 hours. Starting at
-login is not here: it waits on the launcher's shape (ADR-0030).
+wait on the site, and they still expire there after 24 hours.
+
+`wowlab companion login on|off|show` (M26-41, ADR-0053) is the opt-in entry
+that starts `wowlab companion --tray` at login (`wowlab_core.loginitem`).
+Nothing adds it but `login on`. A run that cannot start, or stops by itself,
+keeps the reason for `login show`.
 
 The first send still shows the whole packet and asks, in `wowlab sync`:
 the companion refuses to start sending until that has happened once.
 `--tray` puts the loop's four controls in a tray or menu-bar icon
 (`wowlab_core.tray`, ADR-0053; the optional extra `wowlab[tray]`); without
 it this is a console program.
+`wowlab companion` with no command after it (the group's own callback) runs
+the loop.
 """
 
 from __future__ import annotations
 
+import os
 import webbrowser
 from pathlib import Path
 from typing import Annotated
 
 import typer
 
-from wowlab_core import companion, sync, tray
+from wowlab_core import companion, loginitem, sync, tray
 from wowlab_core.cli._cmd_log import _logs_dir
 from wowlab_core.cli._cmd_sync import _plans_blocked, _sync_send, _take_plans
 from wowlab_core.cli._common import (
@@ -48,7 +55,8 @@ from wowlab_core.cli._common import (
     _note,
     _open,
     _select_flavor,
-    app,
+    companion_app,
+    companion_login_app,
 )
 from wowlab_core.errors import WowlabError
 
@@ -183,9 +191,9 @@ def _plans_pass(
     return companion.PassResult()
 
 
-@app.command("companion", short_help="Send each match and apply the site's plans (background).")
-@_handled
-def companion_run(
+@companion_app.callback()
+def companion_main(
+    ctx: typer.Context,
     account: AccountOpt = None,
     root: RootOpt = None,
     flavor: FlavorOpt = None,
@@ -212,7 +220,36 @@ def companion_run(
     is printed, and the site is told it was applied or refused. While the
     game runs, or sending is paused, plans wait on the site, for up to 24
     hours. --account and --flavor choose where plans apply, as for `wowlab
-    sync apply`; --flavor also limits the logs watched to one game folder."""
+    sync apply`; --flavor also limits the logs watched to one game folder.
+
+    It does not start at login unless you run `wowlab companion login on`.
+    With a command after it, run that command."""
+    if ctx.invoked_subcommand is not None:
+        return
+    _handled(_companion_serve)(account=account, root=root, flavor=flavor, tray_icon=tray_icon)
+
+
+def _companion_serve(
+    account: str | None, root: Path | None, flavor: str | None, tray_icon: bool
+) -> None:
+    """Run the loop; keep why it stopped when it did not stop on request, as
+    a run started at login has no terminal to say it in."""
+    try:
+        _companion_loop(account, root, flavor, tray_icon)
+    except Exception as exc:
+        loginitem.note_stop(str(exc))
+        raise
+
+
+def _noted(result: companion.PassResult) -> companion.PassResult:
+    if result.stop and result.message:
+        loginitem.note_stop(result.message.format(*result.values))
+    return result
+
+
+def _companion_loop(
+    account: str | None, root: Path | None, flavor: str | None, tray_icon: bool
+) -> None:
     libraries = tray.load() if tray_icon else None
     state = sync.read_state()
     if not state.shown:
@@ -227,21 +264,83 @@ def companion_run(
     def set_paused(paused: bool) -> None:
         sync.save_state(sync.read_state().model_copy(update={"paused": paused}))
 
+    web = sync.web_address(site)
     seen: set[str] = set()
     loop = companion.Companion(
         watched=lambda: _watch(root, flavor),
-        sync_pass=lambda: _one_pass(root, flavor),
-        plans_pass=lambda: _plans_pass(root, flavor, seen, account),
+        sync_pass=lambda: _noted(_one_pass(root, flavor)),
+        plans_pass=lambda: _noted(_plans_pass(root, flavor, seen, account)),
         paused=lambda: sync.read_state().paused,
         set_paused=set_paused,
         say=_note,
-        open_site=lambda: _visit(f"https://{site.host}"),
+        open_site=None if web is None else lambda: _visit(web),
     )
+    if web is None and libraries is not None:
+        _note(
+            "The site's web address is not known on this computer, so the icon has no Open the "
+            "site. A new setup command from My matches gives it."
+        )
     _note(
         "Watching the combat logs and the plans you queue; syncing with {}. Control-C stops it.",
-        site.host,
+        sync.site_label(site),
     )
+    loginitem.clear_stop()
     if libraries is None:
         loop.run()
     else:
         tray.run(loop, libraries)
+
+
+@companion_login_app.command("on", short_help="Start the companion, with its icon, at login.")
+@_handled
+def companion_login_on() -> None:
+    """Start `wowlab companion --tray` each time you log in to this computer:
+    on macOS one property list in ~/Library/LaunchAgents, on Windows one
+    value under your account's Run registry key. It starts at your next
+    login, not now, and needs what that run needs today: the optional extra
+    wowlab[tray], a site login and the first packet shown once by `wowlab
+    sync`. It takes no --root: the run looks for the game in the usual
+    places. On Windows a console window stays open beside the icon, and
+    closing it stops the companion. `wowlab companion login off` removes
+    the entry."""
+    tray.load()
+    if sync.load_site() is None or sync.read_device() is None:
+        raise CliError("this computer is not logged in; run `wowlab sync login` first")
+    if not sync.read_state().shown:
+        raise CliError(
+            "the first packet has not been shown yet: run `wowlab sync --show` once first"
+        )
+    command = loginitem.turn_on()
+    _note("Start at login is on. At your next login this runs: {}", " ".join(command))
+    if os.environ.get("WOWLAB_WOW_ROOT"):
+        _note(
+            "WOWLAB_WOW_ROOT is set in this terminal; a program started at login may not see "
+            "it, and then only the usual install locations are searched."
+        )
+
+
+@companion_login_app.command("off", short_help="Do not start the companion at login.")
+@_handled
+def companion_login_off() -> None:
+    """Remove the start-at-login entry. A companion already running keeps
+    running until you quit it."""
+    if loginitem.turn_off():
+        _note("Start at login is off.")
+    else:
+        _note("Start at login was already off.")
+
+
+@companion_login_app.command("show", short_help="Whether the companion starts at login.")
+@_handled
+def companion_login_show() -> None:
+    """Say whether start at login is on and what it runs, and why the
+    companion last stopped by itself, if it did: a run started at login has
+    no terminal to say it in."""
+    command = loginitem.current()
+    if command is None:
+        _note("Start at login: off.")
+    else:
+        _note("Start at login: on. It runs: {}", command)
+    reason = loginitem.last_stop()
+    if reason is not None:
+        _note("The companion last stopped by itself, {}", reason)

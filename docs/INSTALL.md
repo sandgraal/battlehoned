@@ -29,22 +29,21 @@ The first run prints this too, before it does anything else (ADR-0031):
   your install. `wowlab doctor` prints where that is.
 
 <!-- network:begin -->
-**What leaves your machine. Only `wowlab sync` uploads, and only what you opted into: these eight are wowlab's only network traffic, and no other command makes a request.**
+**What leaves your machine. Only `wowlab sync` uploads, and only what you opted into: these seven are wowlab's only network traffic, and no other command makes a request.**
 
 - `wowlab doctor --check-builds` downloads the public list of game versions from wago.tools, a community-run public site of game data, and looks for your installed versions in it; nothing from your install is sent. Without `--check-builds`, `doctor` makes no network request.
-- `wowlab db2` and `wowlab looks` download public game data from wago.tools: its list of game versions, and tables for one version at a time. A table request names that version: your installed one, or the one you give with `--build`. `wowlab names fetch` downloads the tables that name races, classes, specs and professions the same way, for each version you have installed, and only the ones not already downloaded, with the four tables wowlab finds the art in your game folder through. `wowlab char model` downloads the tables it needs for your installed version, once, and `wowlab char twink` the item tables it scores with and the item icon tables, once. `wowlab talents` downloads the talent tables for the version it reads, your installed one or the one you give with `--build`, once; `wowlab talents char` only with `--fetch`. `wowlab lookup --fetch` downloads the item and zone tables (ItemSparse and AreaTable) for your installed version, only the ones not already downloaded; without `--fetch`, `wowlab lookup` makes no network request. In `wowlab ui`, the Character tab's Download the talent tables button, for Open my talents, downloads the talent tables, the Talents panel's button of the same name the tables `wowlab talents` reads, the Crew tab's Download the game's map table button downloads the game's map table, and the Practice tab's Download spell timings button downloads the spell timing table; `wowlab char sim-export` downloads nothing, and names the talent table it reads for `wowlab db2 fetch`. Each of these requests sends the table's name and a build string, the number of the game version the table is for, and names the program asking: wowlab, its version and its project page.
-- `wowlab blizzard fetch`, and the page's Fetch from Blizzard buttons (on the character page and a crew player's Blizzard profile panel), ask Blizzard's own API for one character's public profile, gear, guild and portrait address, only when you run it or press it; the Crew tab's Fetch portraits button looks up each player on the page it shows (a few requests each), and only then. Each asks only with the API client you created at develop.battle.net and gave to `wowlab blizzard login`: the request names your region, the game and the character's names; the client ID and secret go only to Blizzard's sign-in address; nothing else from your install is sent. Without an API client nothing is asked.
-- The pictures in `wowlab ui`, item icons on the gear and Twink rows, profession icons and a portrait on a Crew row or a character's banner, are loaded by your browser from two sites only: Wowhead's icon site (wow.zamimg.com) and Blizzard's picture site (render.worldofwarcraft.com). An icon's request names the icon, the game's own name for it, so that site can tell which item or profession you are looking at; a portrait's request is the picture's path Blizzard's API gave for that character, so Blizzard can tell whose portrait you are looking at. A portrait is shown only for a player whose Blizzard profile you fetched. Like any page, each request carries your IP address and any cookies your browser keeps for that site. wowlab itself sends nothing to either site, and without a network the page shows empty boxes.
-- `wowlab art fill` asks SteamGridDB, a community-run site of game artwork, for pictures only when the art level is `full` (the default; `wowlab art level` changes it) and you have kept a SteamGridDB key of your own with `wowlab art key set`; without a key, or at either of the other two art levels, it asks nothing. In `wowlab ui`, the Character tab runs the same `art fill` for the character shown when one of its pictures is still a plain gradient, once per character each time you open the page. Each click on Choose art, and each click on its More, runs `wowlab art fill --choices` once, which fetches up to 20 thumbnails of the pictures SteamGridDB lists for the chosen slot, in at most 20 requests (the next 20 on More). Pinning a SteamGridDB thumbnail to the background, banner or logo runs the same `art fill` once, for the character shown, to get that picture's full size; never at start, on a timer or for a character not on screen. One fill makes at most 12 requests, at most one a second, and follows no redirect: it looks up World of Warcraft by that name at www.steamgriddb.com (once; the answer is kept), asks there for the game's list of pictures of one kind by SteamGridDB's number for the game (each list is kept for 30 days), and downloads the pictures it chooses from SteamGridDB's image site (cdn2.steamgriddb.com). The requests to www.steamgriddb.com send your key, the game's name or number, the kind of picture and which page of its list, asking only for still pictures in PNG, JPEG or WebP, with adult, joke and flashing pictures left out; a picture's request sends the picture's address from that list. Every one of these requests also names the program asking: wowlab and its version. Your key goes to www.steamgriddb.com only, never to the image site; it is kept in wowlab's settings folder, readable by you only, and never shown or logged. Like any request, each carries your IP address. Nothing from your game folder and nothing about your characters is sent. Pictures from your game folder are read from the game's files on your computer and ask nothing, and the page loads every art picture from wowlab itself, never from another site.
-- `wowlab addons updates` asks GitHub's API (api.github.com) for the latest releases of the addons you name, or of every addon folder with a known GitHub repository with `--all`, only when you run it, or click it in `wowlab ui`; never at start, on a timer or in the background. One request per repository, one at a time, at most 30 in a run, and a redirect is followed only to another GitHub address wowlab lists. Each request names the repository (its owner and name, which may come from the addon's TOC file or from an addon app's record) and the program asking, wowlab and its version, and carries your GitHub token when you kept one with `wowlab addons key set github`; the token goes to api.github.com only, is kept in wowlab's settings folder, readable by you only, and is never shown or logged. Like any request, each carries your IP address. Nothing else from your game folder is sent: no character, account or realm name, and no addon you did not ask about. `addons updates` downloads and installs nothing. `wowlab addons install` and `wowlab addons update` ask the same way for the release list (`addons install` for one repository, or not at all with `--file`; `addons update` for each addon you name, or every one with `--all`), then download the release's zip archive from GitHub (github.com, which sends it on from release-assets.githubusercontent.com; a redirect to any other address is refused), at most 200 MiB each, only when you run them, or in `wowlab ui` press Show the plan for a release picked under a row's Update…, or for Update all…. The download carries no token and names the program asking, wowlab and its version. The archive is kept in wowlab's data folder, an archive kept already is not downloaded again when GitHub lists its SHA-256, and your game folder changes only after you confirm the plan.
-- `wowlab sync` uploads to the companion site you name with `wowlab sync config` (its https address and its public key) or with the setup line you give `wowlab sync setup`, which names the site and asks before anything goes to it, and only there: no redirect is followed. `wowlab sync login` and `wowlab sync setup` send the one-time invite code the site gave you, once, and keep the device token the site answers with in wowlab's data folder, readable by you only and never shown or logged; the token goes only to that site. `wowlab sync` sends, only when you run it and not while sending is paused with `wowlab sync pause`, what is new for each character you opted in with `wowlab sync scopes`, and only the scopes you chose: matches (your figures, the result, who killed you, and your record against each opponent and class), gear_talents (level, class, item ids, enchants, gems and the talent string), binds_macros (how many key bindings and macros, never their text), crew (your crew book, with the ratings and notes you wrote: each player's name, realm, class, level and guild, your record against them, the matches, the prices asked in the Trade channel and what the Spy addon saw; never a chat line, a whisper, a GUID or a combat log line; kept private to you on the site, and sent only for a character you opted into `crew`, which no other scope includes) and reports (the `--json` report of each read command the site's pages show, kept private to you on the site; most are that character's, but some cover the whole game account or this computer: `doctor`, `snap list`, every `addons` report, `sv list`, and `char pvp`, which sends the account's match tallies and fights with your opponents' names). The first send, and every `wowlab sync --show`, prints the whole of what would go and asks first, unless you add `--yes`. Account names, email addresses, BattleTags, GUIDs and your home folder's path are never sent: they are removed from reports, every path in a report is cut to its place in the game folder or a placeholder, and a send that still holds one is stopped. The crew book, ratings and notes included, is sent only under the `crew` scope. `wowlab companion`, every 30 seconds while it runs, is not paused and the game is closed, and `wowlab sync apply`, when you run it, send the device token to that site to fetch the plans you queued there with Apply on my PC, claim each one (so only one of your computers applies it, and give it back when it must wait), and tell it which were applied, with the id of the snapshot taken first, or refused; they send nothing read from your game folder, and nothing on your computer listens for the site. A plan to install or update an addon asks GitHub as above without asking you again: pressing the button on the site was your yes. Each request names the program asking, wowlab and its version, and like any request carries your IP address.
+- `wowlab db2` and `wowlab looks` download public game data from wago.tools: its list of game versions, and tables for one version at a time. A table request names that version: your installed one, or the one you give with `--build`. `wowlab names fetch` downloads the tables that name races, classes, specs and professions the same way, for each version you have installed, and only the ones not already downloaded. `wowlab char model` downloads the tables it needs for your installed version, once, and `wowlab char twink` the item tables it scores with and the item icon tables, once. `wowlab talents` downloads the talent tables for the version it reads, your installed one or the one you give with `--build`, once; `wowlab talents char` only with `--fetch`. `wowlab lookup --fetch` downloads the item and zone tables (ItemSparse and AreaTable) for your installed version, only the ones not already downloaded; without `--fetch`, `wowlab lookup` makes no network request. `wowlab db2 fetch` downloads the one table you name, only when you run it: the one the crew commands name when it is missing downloads the game's map table, and the one `wowlab log practice` names downloads the spell timing table; `wowlab talents char --fetch` downloads the talent tables, the ones `wowlab talents` reads; `wowlab char sim-export` downloads nothing, and names the talent table it reads for `wowlab db2 fetch`. Each of these requests sends the table's name and a build string, the number of the game version the table is for, and names the program asking: wowlab, its version and its project page.
+- `wowlab blizzard fetch` asks Blizzard's own API for one character's public profile, gear, guild and portrait address, only when you run it. It asks only with the API client you created at develop.battle.net and gave to `wowlab blizzard login`: the request names your region, the game and the character's names; the client ID and secret go only to Blizzard's sign-in address; nothing else from your install is sent. Without an API client nothing is asked.
+- The picture addresses in wowlab's reports, item icons on the gear and Twink rows, profession icons and a character's portrait, point at two sites only, and wowlab never opens them: whatever shows a report, such as the companion site's pages, loads them in your browser from Wowhead's icon site (wow.zamimg.com) and Blizzard's picture site (render.worldofwarcraft.com). An icon's request names the icon, the game's own name for it, so that site can tell which item or profession you are looking at; a portrait's request is the picture's path Blizzard's API gave for that character, so Blizzard can tell whose portrait you are looking at. A portrait is shown only for a player whose Blizzard profile you fetched. Like any page, each request carries your IP address and any cookies your browser keeps for that site. wowlab itself sends nothing to either site.
+- `wowlab addons updates` asks GitHub's API (api.github.com) for the latest releases of the addons you name, or of every addon folder with a known GitHub repository with `--all`, only when you run it; never at start, on a timer or in the background. One request per repository, one at a time, at most 30 in a run, and a redirect is followed only to another GitHub address wowlab lists. Each request names the repository (its owner and name, which may come from the addon's TOC file or from an addon app's record) and the program asking, wowlab and its version, and carries your GitHub token when you kept one with `wowlab addons key set github`; the token goes to api.github.com only, is kept in wowlab's settings folder, readable by you only, and is never shown or logged. Like any request, each carries your IP address. Nothing else from your game folder is sent: no character, account or realm name, and no addon you did not ask about. `addons updates` downloads and installs nothing. `wowlab addons install` and `wowlab addons update` ask the same way for the release list (`addons install` for one repository, or not at all with `--file`; `addons update` for each addon you name, or every one with `--all`), then download the release's zip archive from GitHub (github.com, which sends it on from release-assets.githubusercontent.com; a redirect to any other address is refused), at most 200 MiB each, only when you run them, or when the companion applies a plan you queued on the site (below). The download carries no token and names the program asking, wowlab and its version. The archive is kept in wowlab's data folder, an archive kept already is not downloaded again when GitHub lists its SHA-256, and your game folder changes only after you confirm the plan.
+- `wowlab sync` uploads to the companion site you name with `wowlab sync config` (its https address and its public key) or with the setup line you give `wowlab sync setup`, which names the site and asks before anything goes to it, and only there: no redirect is followed. `wowlab sync login` and `wowlab sync setup` send the one-time invite code the site gave you, once, and keep the device token the site answers with in wowlab's data folder, readable by you only and never shown or logged; the token goes only to that site. `wowlab sync` sends, only when you run it and not while sending is paused with `wowlab sync pause`, what is new for each character you opted in with `wowlab sync scopes`, and only the scopes you chose: matches (your figures, the result, who killed you, and your record against each opponent and class), gear_talents (level, class, item ids, enchants, gems and the talent string), binds_macros (how many key bindings and macros, never their text), crew (your crew book, with the ratings and notes you wrote: each player's name, realm, class, level and guild, your record against them, the matches, the prices asked in the Trade channel and what the Spy addon saw; never a chat line, a whisper, a GUID or a combat log line; kept private to you on the site, and sent only for a character you opted into `crew`, which no other scope includes) and reports (the `--json` report of each read command the site's pages show, kept private to you on the site; most are that character's, but some cover the whole game account or this computer: `doctor`, `snap list`, every `addons` report, `sv list`, and `char pvp`, which sends the account's match tallies and fights with your opponents' names). The first send, and every `wowlab sync --show`, prints the whole of what would go and asks first, unless you add `--yes`. While `wowlab companion` runs and sending is not paused, it sends each new or finished match the same way, under the same scopes, without asking each time: a provisional one at most every 15 seconds while a combat log or the lab-addon's saved data changes, and the final one once nothing has changed for 45 seconds. When a report is made, account folder names are removed from it and every path in it is cut to its place in the game folder or a placeholder; a send whose report still holds an email address, a BattleTag, a GUID or your home folder's path is stopped. The crew book, ratings and notes included, is sent only under the `crew` scope. `wowlab companion`, every 30 seconds while it runs, is not paused and the game is closed, and `wowlab sync apply`, when you run it, send the device token to that site to fetch the plans you queued there with Apply on my PC, claim each one (so only one of your computers applies it, and give it back when it must wait), and tell it which were applied, with the id of the snapshot taken first, or refused; they send nothing read from your game folder, and nothing on your computer listens for the site. A plan to install or update an addon asks GitHub as above without asking you again: pressing the button on the site was your yes. Each request names the program asking, wowlab and its version, and like any request carries your IP address.
 - A link to another site, such as a dressing room or a character's profile, opens in your own browser, and only when you click it, carrying what that page needs: a character's name, realm, region and guild, and game ids such as race, body type, class, level and equipped item and bonus ids. wowlab itself makes no request to it.
 <!-- network:end -->
 
 ## Platforms
 
-wowlab is developed on macOS. **Windows is not supported for now**: since
-2026-11-24 the test suite no longer runs on Windows. Windows support may
+wowlab is developed on macOS. **Windows is not supported for now**: the
+test suite does not run on Windows. Windows support may
 come back later; until then the wheel may still install there, untested. Linux is **untested**: a
 platform is called supported only when CI runs the test suite on it and a
 person has run the first run below on a real install of it (ADR-0031).
@@ -55,19 +54,11 @@ Proton; wowlab finds those only when you point it at them.
 
 You need [uv](https://docs.astral.sh/uv/). It brings Python 3.12 with it.
 
-Installed v0.1.0 (`wowlab-core`)? Run `uv tool uninstall wowlab-core`
-first, whichever way you install now.
-
-There is no Mac app and no Windows app: since 2026-11-30 wowlab is
-installed from PyPI (or from a release's wheel), on every platform.
-v0.2.1 to v0.5.0 also came with a Mac app, and v0.2.1 to v0.3.0 with a
-Windows app; those downloads stay on their release pages, unsupported, and
-no newer one is built.
+wowlab is installed from PyPI (or from a release's wheel), on every
+platform. There is no Mac app and no Windows app.
 
 **From PyPI.** wowlab is on PyPI, the Python package index, under the
-name `wowlab`. To try it without installing it, run
-`uvx --python 3.12 wowlab ui`: uv downloads wowlab into its own cache and
-opens the browser view. For a quick check of what wowlab sees, in the
+name `wowlab`. For a quick check of what wowlab sees, in the
 terminal and without installing it, run `uvx --python 3.12 wowlab doctor`.
 To install it, run
 `uv tool install --python 3.12 wowlab`; later, `uv tool upgrade wowlab`
@@ -80,7 +71,7 @@ With [pipx](https://pipx.pypa.io/) instead of uv, run
 pipx does not download Python: wowlab needs Python 3.12, so
 `python3.12` has to be installed already.
 
-Since v0.2.1, PyPI's files are the release's files. The release workflow
+PyPI's files are the release's files. The release workflow
 uploads to PyPI the very wheel and sdist it built for the GitHub release,
 after checking their SHA-256 against the values it recorded when it built
 them. To compare for yourself, open `https://pypi.org/pypi/wowlab/<version>/json` (for
@@ -103,15 +94,14 @@ the sdist and `SHA256SUMS`. To check a download,
 put the wheel, the sdist and `SHA256SUMS` in one folder and run `sha256sum -c SHA256SUMS --ignore-missing` (on macOS
 `shasum -a 256 -c SHA256SUMS --ignore-missing`); each file has to print
 `OK`. (`--ignore-missing` skips the lines of files you did not
-download, such as an older release's app zip.) On Windows run
+download.) On Windows run
 `Get-FileHash -Algorithm SHA256 <file>` in PowerShell for each file and
 compare the hash with its line in `SHA256SUMS`. The release workflow builds
 every file from the tagged commit, and the repository's tag rules let only
 the owner create a `v*` tag (`docs/handoffs/M13-03.md`).
 
 The install line ends in `#sha256=` and the wheel's SHA-256. Nobody types
-that hash. The v0.1.0 line's hash was taken from that release's
-`SHA256SUMS`. Since v0.2.1, the release workflow hashes the
+that hash. The release workflow hashes the
 wheel it has just built (the same file that goes into `SHA256SUMS` and onto
 the release page) and writes the install line, hash included, into the
 release notes, and the README's line is copied from there. `uv tool install`
@@ -128,8 +118,8 @@ checked:
 2. Check them. Run `sha256sum -c SHA256SUMS --ignore-missing` (macOS:
    `shasum -a 256 -c SHA256SUMS --ignore-missing`; Windows: `Get-FileHash`
    as above); each file has to print `OK`. (`--ignore-missing` skips the
-   lines of files you did not download.) Then, for a release after
-   v0.1.0, check where the wheel was built (next paragraph):
+   lines of files you did not download.) Then check where the wheel was
+   built (next paragraph):
 
    <!-- not-run: needs the network -->
    ```bash
@@ -147,10 +137,8 @@ checked:
    ```
 
 Replace `<version>` with the release's version, for example `0.6.0`.
-The v0.1.0 wheel has an older name: `wowlab_core-0.1.0-py3-none-any.whl`.
 
-**Check where a release was built.** Since v0.2.1,
-the wheel and the sdist each carry a signed build-provenance attestation:
+**Check where a release was built.** The wheel and the sdist each carry a signed build-provenance attestation:
 a record, signed through Sigstore and kept on GitHub, that names the
 repository, the workflow, the tag and the commit that built the file. The
 command in step 2 needs the [GitHub CLI](https://cli.github.com/),
@@ -159,8 +147,7 @@ from wowlab's release workflow and `--source-ref` requires the build to be
 of that release's tag; with them the command prints
 `Verification succeeded!`, or fails if the file was changed or was built
 anywhere else. (With `--repo` alone it would accept a file signed by any
-workflow in the repository.) v0.1.0 was published before attestations were
-added, so it has none: for it, `SHA256SUMS` is the check.
+workflow in the repository.)
 
 **From source**, if you want the development version:
 
@@ -358,95 +345,6 @@ would.
   again. wowlab checks again right before the snapshot, so a game started
   while it waited for your answer is still recorded. Commands that change
   files refuse until the game is closed.
-
-## The explorer in your browser
-
-`wowlab ui` opens a local page that shows your install the way `wowlab
-tree` and `wowlab explain` do, one folder at a time:
-
-<!-- not-run: `wowlab ui` does not exit -->
-```bash
-wowlab ui
-```
-
-It picks a free port, listens only on this machine, and opens your
-browser on its link; if no browser opens, the link is printed once, so
-paste it. The link, a reload of the page and a second tab keep working
-until you stop `wowlab ui` with Ctrl-C; a new `wowlab ui` makes a new
-link, and the old one stops working.
-
-`wowlab ui` is made for a single-user machine. On a computer other people
-log in to, they can see the link in their process list while your browser
-starts, and can open it too, until you stop `wowlab ui`. From the page,
-`sv dump` reads only files inside your install.
-
-Reading never changes anything. Eighteen commands can change game files; each
-shows a plan and runs only when you confirm, after a snapshot.
-
-The page reads the install exactly as the other commands do and writes
-nothing there itself. The commands that read, and the ones that save only
-to wowlab's own data, run directly; a command that asks before changing
-anything (`--yes`) runs first as a plan, and runs for real, through the
-same write gate, only when you press Confirm under that plan.
-`wowlab ui` takes no `--root`: when your install is not in a default
-location, set `WOWLAB_WOW_ROOT` first (above), or the page says no install
-was found and lists where it looked.
-
-What to look for:
-
-- **The tree.** The whole install, with each flavor folder. Click a file
-  to see what it is, who writes it, and whether wowlab may edit it, the
-  same answer `wowlab explain <path>` gives.
-- **Gaps.** Files the file map does not know yet are marked, and listed
-  together, as `wowlab filemap gaps` lists them.
-- **Snapshot facts.** For a file that is in a snapshot, whether the copy
-  on disk still matches it.
-- **Hints.** Each detail pane ends with the commands that act on that
-  file, written for your shell (`posix` or `powershell`) and copied byte
-  for byte.
-- **Previews.** For a file wowlab has a read command for, Preview runs
-  that command with `--json` and shows the result: `cvar list`,
-  `binds list`, `macros list`, `sv dump` (SavedVariables as data, never
-  run), `addons list`, `install show`, or `log tail` for the newest combat
-  log. Other files have no Preview button.
-- **The commands tab.** Runs this wowlab's commands with `--json` and shows
-  the result. Every command is offered except `ui` itself,
-  `log tail --follow`, `looks page --out` and `snap export`. The commands that change game
-  files are `snap restore`, `undo`, `profile apply`, `sv merge`,
-  `macros fix`, `addon install`, `addon remove`, `crew forget`, `crew rate`,
-  `crew note`, `crew send`, `addons disable`, `addons enable`, `cvar set`,
-  `sv remove-orphans`, `addons install`, `addons update` and `binds coach`:
-  each shows its plan first, takes a
-  snapshot before it writes, and `wowlab undo` reverses it. From the page,
-  `binds coach` and `macros fix` take a proposal as text (`--proposal`); a
-  proposal file (`--apply`) is applied only in a terminal.
-- **Character.** One character as the lab-addon last saved it, at logout
-  or `/reload`: its gear, the same answer `wowlab char gear` gives. Its key
-  bindings and macros are in the Keybinds view below. It only reads.
-- **Keybinds.** A character's keys on a drawn keyboard and mouse, one
-  modifier at a time (none, Shift, Ctrl, Alt), coloured by what is on
-  each, and its macros. Click a key to bind, unbind or swap it, or edit,
-  add or remove a macro (with its 255-character count): each change goes
-  into a list, and Check and show the plan checks the list against the
-  character and shows what would be written. Nothing changes until you
-  press Confirm with the game closed, and `wowlab undo` puts it back.
-  The keys and macros are the answers `wowlab char binds` and
-  `wowlab char macros` give, keys as the bindings file the game loads for
-  that character has them. Ask the coach runs `wowlab binds coach`; what
-  it found is listed under the map and its keys are marked on it: spells cast often on
-  a hard reach, spells cast with no key, a button on more than one key, on
-  a modifier with a movement key or on two or more modifiers. Fix adds a
-  finding's changes to the list. Copy their keys adds the changes that give
-  this character another one's keys, Macros on no action bar lists macros
-  you may remove, and Cheat sheet shows the keys one table a modifier, to
-  print.
-- **Looks.** The page `wowlab looks page` writes into wowlab's own data
-  folder: the races, body types, classes and customization options of the
-  build's tables, and your saved looks checked against that build. It
-  never touches your game folder.
-
-If something looks wrong, the useful report is the path you clicked, what
-the page said, and what `wowlab explain <that path>` says in a terminal.
 
 ## Where wowlab keeps its files
 

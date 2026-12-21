@@ -5,7 +5,7 @@ docs/LAB_PLAN.md §16.3 (amendment of 2026-10-19). `build` turns what
 equipped slots' item and bonus ids) into the address of the site's dressing
 room, so the player can open it in their own browser and see the character
 in its gear. It is a pure function: no network, no file but the shipped
-`dressing_sites.toml`, nothing from the UI. The Lab never requests the
+`dressing_sites.toml`, nothing from a page. The Lab never requests the
 address; the page shows it as a link the player may click (ADR-0019 and
 ADR-0031, amendments of 2026-10-19).
 

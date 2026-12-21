@@ -3,14 +3,14 @@
 
 A *backup* is a snapshot in wowlab's store of the flavor's whole set of
 folders, taken from this install on this computer: one the player took
-(`snap create`, the UI's Take a backup now), the first run's, or the one
+(`snap create`, the site's backup button), the first run's, or the one
 the write gate takes before a change. A saved profile (restricted to its own paths)
 and a snapshot added by `snap import` are not. The game *updated* since the
 newest backup when the client's version, as discovery reads it from
 `.build.info`, differs from the version that backup recorded; when either is
 not known, wowlab cannot tell and says nothing.
 
-`char list --summary` (the UI's Account tab) and `doctor`'s next steps both
+`char list --summary` (the account summary) and `doctor`'s next steps both
 read this, so the two never disagree. Reads the store only, never the
 install; creates nothing.
 """

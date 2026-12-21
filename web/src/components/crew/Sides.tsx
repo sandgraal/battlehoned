@@ -10,7 +10,7 @@ const WORDS = {
   friends: { title: "Friends", hint: "Grouped with you, or on your side in a match or the open world.", one: "friend", many: "friends" },
 } as const;
 
-/** The Enemies and Friends cards, as `wowlab ui` draws them. */
+/** The Enemies and Friends cards. */
 export function Sides({ cards, query }: { cards: SideCard[]; query: CrewQuery }) {
   return (
     <div className={styles.cards} data-testid="crew-sides">

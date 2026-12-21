@@ -1,8 +1,8 @@
 """`python -m wowlab_core`: the `wowlab` command, as the console script runs it.
 
-`wowlab ui` starts its runs this way, with the running interpreter by
-absolute path and `-P`, so no name is looked up on PATH and nothing in the
-working directory is imported (ADR-0029, owner rulings 2026-10-15)."""
+A child run starts this way, with the running interpreter by absolute
+path and `-P`, so no name is looked up on PATH and nothing in the working
+directory is imported."""
 
 from wowlab_core.cli import app
 

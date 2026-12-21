@@ -107,12 +107,12 @@ def test_a_name_another_module_binds_to_a_different_object_is_left_alone(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Only modules holding the package's own object follow a patch."""
-    from wowlab_core.cli import _cmd_ui
+    from wowlab_core.cli import _cmd_mcp
 
-    monkeypatch.setattr(_cmd_ui, "_m16_111_probe", "theirs", raising=False)
+    monkeypatch.setattr(_cmd_mcp, "_m16_111_probe", "theirs", raising=False)
     monkeypatch.setattr(cli, "_m16_111_probe", "ours", raising=False)
     monkeypatch.setattr(cli, "_m16_111_probe", "ours again")
-    assert _cmd_ui.__dict__["_m16_111_probe"] == "theirs"
+    assert _cmd_mcp.__dict__["_m16_111_probe"] == "theirs"
 
 
 def test_commands_are_registered_in_the_order_they_were_before_the_split() -> None:
@@ -124,9 +124,7 @@ def test_commands_are_registered_in_the_order_they_were_before_the_split() -> No
         "explain",
         "undo",
         "lookup",  # M22-08, added after the split (a command, so before the groups)
-        "ui",
         "recap",  # M26-06, a command after the split
-        "companion",  # M26-30
         "install",
         "filemap",
         "sv",
@@ -147,13 +145,13 @@ def test_commands_are_registered_in_the_order_they_were_before_the_split() -> No
         "live",  # M22-05
         "spy",  # M22-01
         "blizzard",  # M22-11
-        "art",  # M23-08
         "share",  # M22-19
         "talents",  # M25-45
         "market",  # M25-35
         "mcp",  # M25-40
         "state",  # M25-37
         "sync",  # M26-07
+        "companion",  # M26-30; a group since M26-41
     ]
     snap = root.commands["snap"]
     assert isinstance(snap, typer.core.TyperGroup)

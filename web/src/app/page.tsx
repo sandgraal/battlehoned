@@ -13,10 +13,11 @@ const IN_A_RECAP: [HomeIconName, string][] = [
   ["record", "Your record against every class and rival"],
 ];
 
-const STEPS: [HomeIconName, string, string][] = [
-  ["invite", "Get an invite", "A small group of invited players for now."],
-  ["companion", "Run the companion", "In the background where you play. No setup inside the game."],
-  ["log", "Turn on combat logging", "Sign in with your invite code and pick what it may send."],
+/** Icon, title, words, and where the step is done. */
+const STEPS: [HomeIconName, string, string, { href: string; words: string }?][] = [
+  ["invite", "Get an invite", "A small group of invited players for now.", { href: "/me", words: "Invited? Sign in" }],
+  ["companion", "Run the companion", "In the background where you play. No setup inside the game.", { href: "/me", words: "Set up your computer" }],
+  ["log", "Turn on combat logging", "Setup asks what it may send."],
   ["play", "Play", "The recap appears provisional, then final once the whole match is on disk."],
 ];
 
@@ -73,11 +74,16 @@ export default function HomePage() {
       <section className="panel" aria-labelledby="how">
         <h2 id="how">How to connect it</h2>
         <ol className="step-cards">
-          {STEPS.map(([icon, title, text]) => (
+          {STEPS.map(([icon, title, text, link]) => (
             <li key={title}>
               <HomeIcon name={icon} />
               <h3>{title}</h3>
               <p className="muted">{text}</p>
+              {link ? (
+                <p>
+                  <Link href={link.href}>{link.words}</Link>
+                </p>
+              ) : null}
             </li>
           ))}
         </ol>

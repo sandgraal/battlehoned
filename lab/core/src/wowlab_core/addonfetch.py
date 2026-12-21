@@ -17,7 +17,7 @@ rules are written once:
   its version (`USER_AGENT`), reads at most `MAX_JSON_BYTES` and ends within
   `API_DEADLINE_S`; a larger answer is refused, never cut and parsed.
 - **Keys** are the player's own, set only in a terminal
-  (`wowlab addons key set <source>`; the UI refuses it), kept one file per
+  (`wowlab addons key set <source>`; refused anywhere but a terminal), kept one file per
   source under `user_config_path("wowlab")/addon-keys/` (0600, the folder
   0700), never in argv, a log, a report or `repr`. A key file other users
   of this computer can read is refused (POSIX). The folder and the file are

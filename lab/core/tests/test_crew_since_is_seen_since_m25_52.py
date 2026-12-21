@@ -4,8 +4,7 @@ decision 2026-12-07).
 The crew list keeps one date filter, last seen anywhere (a group, a match,
 an open-world fight or the Spy addon; `_last_seen`, whose parts
 `test_crew_paging.py` checks). `--since` stays for scripts, as a value
-change: it used to count the latest group or match only. The Crew page no
-longer has its "Since" control; "Last seen since" stays.
+change: it used to count the latest group or match only.
 
 CONSTRUCTED INPUT: `test_crew_paging.py`'s 5,000-player book, built at run
 time inside a copy of a captured install (its module docstring says how).
@@ -14,18 +13,13 @@ Nothing reads or writes a real install.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 import test_crew_paging as paging
 from test_crew_paging import Book, N
 
-from wowlab_core import ui
 from wowlab_core.cli import _cmd_crew
 
 big = paging.big
-
-TEMPLATES = Path(ui.__file__).resolve().parent / "templates"
 
 
 @pytest.mark.parametrize("day", ["2020-01-01", "2026-11-01", "2030-01-01"])
@@ -56,15 +50,3 @@ def test_since_still_refuses_a_bad_date(big: Book) -> None:
 def test_the_help_says_since_is_seen_since(big: Book) -> None:
     text = " ".join(big.run("--help").stdout.split())
     assert "--since DATE The same as --seen-since" in text
-
-
-def test_the_crew_page_has_one_date_filter() -> None:
-    html = (TEMPLATES / "page.html").read_text(encoding="utf-8")
-    script = (TEMPLATES / "page.js").read_text(encoding="utf-8")
-    assert 'id="crew-since"' not in html and '"crew-since"' not in script
-    filters = script[
-        script.index("function crewFilters()") : script.index("async function loadCrew()")
-    ]
-    assert "since" in filters  # the one date filter is there
-    assert "params.since" not in filters and "params.seen_since = seen" in filters
-    assert '<label>Last seen since <input id="crew-seen-since" type="date"></label>' in html

@@ -63,7 +63,7 @@ def test_setup_logs_in_opts_in_summarises_and_sends_constructed(
     assert len(ingests(site)) == 1 and len(report_calls(site)) == 1
     sent = ingests(site)[0]["body"]
     assert sent["device_token"] == TOKEN
-    assert "Sent to" in done.output and "under Me" in done.output
+    assert "Sent to" in done.output and "under My matches" in done.output
 
 
 def test_setup_show_everything_prints_the_whole_packet_constructed(

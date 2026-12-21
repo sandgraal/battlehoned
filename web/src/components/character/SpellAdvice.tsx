@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { killedBy, oldRanks, learnedSpells, unboundSpells, type Death } from "@/lib/advice";
+import { boundNotCast, killedBy, logCasts, oldRanks, learnedSpells, unboundSpells, type Death } from "@/lib/advice";
 import { attempt } from "@/lib/character";
 import { getMatchBook } from "@/lib/matchbook";
 import type { BindsCoachReport, CharSpellsReport } from "@/lib/reports";
@@ -27,9 +27,19 @@ export async function SpellAdvice({
   coach: BindsCoachReport | null;
   characterId: string;
 }) {
-  const found = attempt(() => ({ ranks: oldRanks(learnedSpells(report)), unbound: unboundSpells(report, coach) }));
+  const found = attempt(() => {
+    const learned = learnedSpells(report);
+    const casts = logCasts(coach);
+    return {
+      ranks: oldRanks(learned),
+      unbound: unboundSpells(report, coach),
+      casts,
+      idle: casts ? boundNotCast(learned, casts) : [],
+    };
+  });
   if (!found.ok) return null;
-  const { ranks, unbound } = found.value;
+  const { ranks, unbound, casts, idle } = found.value;
+  const total = casts ? [...casts.values()].reduce((n, c) => n + c, 0) : 0;
   const killers = await deaths(characterId);
   const line = (s: (typeof unbound)[number]) => (
     <li key={s.name} data-testid="unbound-spell">
@@ -72,6 +82,37 @@ export async function SpellAdvice({
       ) : (
         <p className="muted">None found.</p>
       )}
+      <h3>Bound but not used</h3>
+      {!casts ? (
+        <p className="muted small" data-testid="idle-unknown">
+          There is no combat log of this character to tell which spells you use. Turn on /combatlog before you play.
+          Match recaps do not carry your casts.
+        </p>
+      ) : idle.length ? (
+        <>
+          <ul data-testid="idle-spells">
+            {idle.slice(0, SHOWN).map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+          {idle.length > SHOWN ? (
+            <details>
+              <summary>{idle.length - SHOWN} more</summary>
+              <ul>
+                {idle.slice(SHOWN).map((n) => (
+                  <li key={n}>{n}</li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+          <p className="muted small">
+            On a key, macro or bar, and not cast in your newest combat log ({total} of your casts). A short log says
+            little; match recaps do not carry your casts.
+          </p>
+        </>
+      ) : (
+        <p className="muted">Everything you have bound shows up in your newest combat log.</p>
+      )}
       {killers?.total ? (
         <>
           <h3>What killed you</h3>
@@ -83,7 +124,8 @@ export async function SpellAdvice({
             ))}
           </ul>
           <p className="muted small">
-            From your synced matches. A recap does not say which spells or items you still had ready when you died.
+            From your synced matches. A recap does not say which spells or items you still had ready when you died.{" "}
+            <Link href={`/c/${characterId}/practice#killers`}>What to do about them</Link>
           </p>
         </>
       ) : null}

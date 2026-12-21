@@ -253,6 +253,8 @@ When all three hold, the record keeps the command, the action slot number and th
 
 ## ADR-0027 — Generated local pages are self-contained static HTML
 
+**Amended by (2026-12-16, ADR-0055):** it stays for `looks page` only.
+
 **Status:** Accepted (2026-09-28; proposed 2026-09-28) — owner decision; the status edit was made by the conductor on the owner's explicit instruction
 
 **Context:** The owner asked for customization-sandbox (Wave 2) to have a local web page besides the CLI (2026-09-28). ADR-0020 keeps the repository Python-only and ADR-0019 keeps the Lab local, with no server and no upload. `docs/LAB_IDEAS.md` has more page-shaped ideas (explorer, alt-dashboard) that would repeat this choice.
@@ -278,6 +280,8 @@ When all three hold, the record keeps the command, the action slot number and th
 ---
 
 ## ADR-0029 — `wowlab ui`: a local UI server over the CLI
+
+**Superseded by:** ADR-0055 (2026-12-16): `wowlab ui` is removed.
 
 **Status:** Accepted (2026-09-30; proposed 2026-09-30) — owner decision; the status edit was made by the conductor on the owner's explicit instruction
 
@@ -374,6 +378,8 @@ The decision itself is unchanged. This amendment only stages it, so that the fir
 ---
 
 ## ADR-0030 — Languages: one per purpose, each admitted by an ADR
+
+**Amended by (2026-12-16, ADR-0055):** the vendored JavaScript library, the font files, the favicons and the local app's browser test tool are dropped from the list.
 
 **Status:** Accepted (2026-09-30; proposed 2026-09-30) — owner decision; the status edit was made by the conductor on the owner's explicit instruction
 
@@ -529,6 +535,8 @@ The owner asked whether `Data/` could also be edited. The conductor recommended 
 
 ## ADR-0034 — A pinned three.js, vendored inside the package and served by the UI, draws the character in `wowlab ui`
 
+**Superseded by:** ADR-0055 (2026-12-16).
+
 **Status:** Accepted (2026-10-19; proposed 2026-10-19) — owner decision in session ("accept ADR-0033 and ADR-0034", after the reviewed text of PR #305); the status edit was made by the conductor on the owner's explicit instruction
 
 **Context:** ADR-0030 admits HTML, CSS and plain JavaScript only as template text inside the Python package with no build step, and says a 3D viewer needs an ADR naming where it lives, how it is tested and what it may not do. Rendering a character needs a WebGL scene graph, materials, a glTF loader and camera controls; writing those by hand is weeks of code that an MIT-licensed library already provides.
@@ -555,6 +563,8 @@ The owner asked whether `Data/` could also be edited. The conductor recommended 
 ---
 
 ## ADR-0035 — The Wellspring fonts ship inside the package and reach the page as `data:` URLs in its own style
+
+**Superseded by:** ADR-0055 (2026-12-16). The web app keeps its own copies under `web/public/fonts`.
 
 **Status:** Accepted (2026-10-26; proposed 2026-10-26) — owner decision in session ("accept", on PR #341); the status edit was made by the conductor on the owner's explicit instruction
 
@@ -799,6 +809,8 @@ The owner wants opponents and their own characters shown as fully as the game an
 
 ## ADR-0041 — Art in `wowlab ui`: the player's own install and SteamGridDB, cached locally
 
+**Superseded by:** ADR-0055 (2026-12-16): the art tools are removed.
+
 **Status:** Accepted (2026-11-30) — owner decision in session ("Accept and merge", answering the conductor's question whether to accept ADR-0041 and merge PR #743). The text was then revised in review on the same day: the image route needs no session key (decision 4), and the picks are drafted by agents and reviewed by the owner (decision 1). The owner re-accepted the revised text in session ("Accept revised ADR"). The conductor made both status edits on the owner's explicit instruction.
 
 **Context:** On 2026-11-30 the owner asked for `wowlab ui` to become image-led and dynamic, drawing on the World of Warcraft art at SteamGridDB "and any other legal ones": heroes, logos and icons chosen by the character's race and class, and, for an Alliance character, an Alliance background across the whole UI. In the same session the owner chose three things: both sources (the player's install and SteamGridDB), SteamGridDB on whenever the player has set a key, and a wave of its own (M23). The plan is `docs/handoffs/M23-art-proposal.md`.
@@ -854,6 +866,8 @@ The forces:
 **Note (2026-12-01, M24-05, from the owner's wave pick of 2026-11-30):** decision 2's key folder moved. The key is now kept in `user_config_path("wowlab")/steamgriddb-key/key.json`, a folder that holds nothing else, because on macOS and Windows `user_config_path` and `user_data_path` are one folder and the old `steamgriddb/` also held the list cache (#791). A key left in the old folder is moved once (a hard link and an unlink, or a rename on Windows or a file system without hard links); a key already in the new folder is kept and the old file removed; 0600 and 0700 are kept, and a link or a folder inside an install is refused. Nothing else in this ADR changes, and its status stays Accepted.
 
 ## ADR-0042 — Playwright and a Chromium headless shell in CI, for the browser UI tests only
+
+**Amended by (2026-12-16, ADR-0055):** it stays for `web/`'s own browser tests; only the local app's tool under `.github/playwright` goes.
 
 **Status:** Accepted (2026-11-30). This is the owner's decision in session: the owner chose "Yes, accept it" when the conductor asked whether to admit Playwright as a CI-only test tool. The conductor made the status edit on the owner's explicit instruction.
 
@@ -935,6 +949,8 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 
 ## ADR-0045 — Linked sites' own icons, shipped as small image files
 
+**Superseded by:** ADR-0055 (2026-12-16): the icons served the local app.
+
 **Status:** Accepted (2026-12-01). The owner accepted the first text in session ("Accept ADR-0045"). Review the same day found that it did not say how the icons reach the page, so decision 2 (the route) and the licence line were added; the owner then answered "A5 yes do it" in session, accepting the decision as it now stands. The conductor made the status edits on the owner's explicit instruction.
 
 **Context:** The character page links out to the Armory, Raider.IO, Wowhead, ForeverTwinking, Journey Companion, Purist, WoWSims and wowforeverbuilds (`link_sites.toml`). They render as a row of text links that the owner called ugly, and asked for the links to "use icons from the actual site being linked if possible". Each site has a small favicon that identifies it. Loading it from each site in the browser would add an `img-src` host per site and tell each site the page was opened; ADR-0040 (1) admits only two image hosts. ADR-0035 shipped font files as data, not a language. The page's CSP is `img-src 'self'` plus those two hosts, with no `data:`.
@@ -950,6 +966,8 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - Ticket: M25-05. A site with no shipped icon shows the neutral glyph.
 
 ## ADR-0046 — `wowlab ui` may hand an uploaded image to `wowlab art add`
+
+**Superseded by:** ADR-0055 (2026-12-16).
 
 **Status:** Accepted (2026-12-01). Drafted by the conductor for M25-04 ("Use my image"), from the owner's review of 2026-12-01 ("pull more from my custom character images"). Owner decision in session ("i accept ADR-0046, ADR-0047 and ADR-0048"); the conductor made the status edit on the owner's explicit instruction.
 
@@ -1032,6 +1050,8 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 **Amendment (2026-12-06; Accepted 2026-12-06 — owner decision in session, "3 yes", answering whether match history should be readable over lab-mcp without the crew switch; the status edit was made by the conductor on the owner's explicit instruction):** decision 2 keeps "matches" among the default tools. The matches tool answers without `wowlab mcp allow crew`, though its rows name the other players on each team. Only the crew book itself (`crew_list`, `crew_show`: names, notes, ratings) stays behind the crew switch. ADR-0036's note gains the matches tool as a channel for other players' names.
 
 ## ADR-0050 — wowlab becomes a battleground companion: a public site, a background companion, and the addon
+
+**Amended by (2026-12-16, ADR-0055):** `wowlab ui`, frozen at the M25 release by the amendments below, is removed.
 
 **Status:** Accepted (2026-12-13; proposed and reshaped the same day). Accepted 2026-12-13: owner decision in session ("Accept both"). The conductor made the status edit on the owner's explicit instruction. Drafted by the conductor from two inputs. The first is the owner's answers in session on 2026-12-13. The second is the independent product review the owner asked for, `docs/handoffs/product-reckoning-2026-12-13.md`, whose direction the owner chose in session ("Reshape it").
 
@@ -1301,3 +1321,32 @@ The owner's words settle that no confirmation is asked. That no opt-in is asked 
 **Supersedes:** ADR-0050's amendment of 2026-12-14 on decision 9, in the parts that require a confirmation on the player's machine. **Amends** ADR-0043 decision 3 for site plans only: a button pressed on the site counts as the player's click and confirmation for an addon check, install or update, so the companion may fetch it. Nothing else in ADR-0043 changes: no fetch at start or on a timer, and no auto-update.
 
 **Consequences:** One click is enough while the companion runs. The confirmation was the one check that did not depend on the site: without it, someone who can act as the player on the site (a stolen session, a fault or compromise of the site) can have the player's computer do anything a plan can do: change macros, key bindings and addon settings; install or update addon code the game runs, choosing the release of an installed addon's repository or the lab-addon; restore a snapshot or undo, which can revert or remove later files; and change or clear data-folder records that have no undo. The owner accepted removing the confirmation. Site sign-in and plan queueing are now a write path and get security review. Start-at-login (ADR-0053) matters more, since plans wait, and expire, while no companion runs.
+
+---
+
+## ADR-0055 — `wowlab ui` and the local art tools are removed; the site and the command line are the product
+
+**Status:** Accepted (2026-12-16; owner decision in session: "wipe it too" for `wowlab ui`, "yes remove [the] art stack", then "accept ADR-0055"; the status edit was made by the conductor on the owner's explicit instruction)
+
+**Context:** ADR-0050 (amendments of 2026-12-14) froze `wowlab ui` at the M25 release and moved what it did to the public site (M27, M28). The owner has since decided that nobody else has used wowlab, nobody upgrades from anything, and everything is new: the first public release (v0.7.0) should carry no older way of doing things. The local web app and its supporting parts now serve nobody the site and the command line do not:
+
+- `wowlab ui` is a local server with about 2,900 lines of Python, a 16,000-line page script, vendored three.js, eight font files, favicons, and about 100 test files with a browser test tool (ADR-0027, 0029, 0034, 0035, 0042, 0045, 0046).
+- The art tools (`wowlab art`, SteamGridDB and its key, the picture cache, ADR-0041) exist to put pictures in that app. The site has its own art and its own place for the player's own pictures.
+- The parity audit of 2026-12-17 found the site or the command line cover what the app did, except what is listed under Consequences.
+
+**Decision:**
+
+1. **`wowlab ui` is removed:** the `ui` package (including `ui/_winjob.py`, the one permitted `ctypes` site of `.claude/rules/lab.md`, which goes with it and ends that exception), its templates, vendored library, fonts and icons, the `wowlab ui` command, its tests and generated files, and the Python-side browser test tool (`.github/playwright`) and its CI steps. The web app's own Playwright job under `web/` stays.
+2. **The art stack is removed:** the `wowlab art` commands, the SteamGridDB reader and its key handling, the art store and the data files that fed them, and the art lines of `doctor` and the disclosure text. `pictures.py` stays: the character and crew commands use it to read icon addresses from the player's own game tables. The site's art and the player's own pictures on the site stay.
+3. **Nothing the site and the companion use is removed.** The command-line-only reasons that the site's command list shows move to a module the command line owns before the package is deleted. The modules the command line and the companion share stay.
+4. **Applied database migrations are never edited.** The files that read the owner's own saved data (crew book, lab-addon save files, snapshots and the write gate's journal) stay; they are not "the old system".
+5. **Wording follows:** help text, documentation and the README stop naming `wowlab ui`, earlier versions, and the withdrawn Mac and Windows apps. The release notes start from the first release.
+
+**Supersedes:** ADR-0029 (the `wowlab ui` local server), ADR-0034 (vendored three.js), ADR-0035 (fonts in the package), ADR-0041 (art in `wowlab ui`), ADR-0045 (site icons for the local app), and ADR-0046 (handing an uploaded image to `wowlab art add`). **Amends:** ADR-0027 (it stays for `looks page` only), ADR-0042 (it stays for `web/`'s own browser tests; only the local app's tool under `.github/playwright` goes), ADR-0030 (the vendored-library, font and icon lines and the local app's browser test tool line are dropped), and ADR-0050 (the "frozen at M25" text becomes "removed"). ADR-0043 and ADR-0044 are unaffected.
+
+**Consequences:**
+
+- One product surface to build, review and secure; about 70,000 lines and a browser test job go. The security reviewer no longer has a local server to guard.
+- Lost, and not replaced for now: the SteamGridDB art picker and the art the local app drew from the game's files (publishing game art is forbidden anyway, AGENTS.md); `doctor --json` loses its art report, a change to the output the site's types are generated from; working with no account and no companion (the site needs a sync); "run it now" with live output (the site gives a command to copy); spell lookup until M27-32 lands; the player's own Blizzard API client fetch and crew portraits; the commands that download names, spell timings and talent tables become command-line only; the twink panel and the 3D paperdoll are partial on the site.
+- The order is: this record, a refactor that moves what must stay, the deletion, then the wording sweep and the constitution and harness lines (`AGENTS.md`, `CLAUDE.md`, `.claude/rules`, `.claude/agents`, which a subagent cannot edit).
+- This record is Accepted, so the deletion (M29-03) may merge once its reviews are clean.

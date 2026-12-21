@@ -62,6 +62,24 @@ EXEMPT_FILES: dict[str, str] = {
     "lab/core/src/wowlab_core/gamedata.py": "its own cache under the user data directory (§6.6)",
 }
 
+_LOGINITEM = "lab/core/src/wowlab_core/loginitem.py"
+_LOGIN = (
+    "`wowlab companion login` (M26-41, ADR-0053): a deliberate write outside any install, the "
+    "one property list in ~/Library/LaunchAgents, refused (refuse_install) when its path is "
+    "in or under an install"
+)
+_STOP_WHY = (
+    "why the companion last stopped (M26-41): only companion-stopped.txt in the user data "
+    "directory, refused (refuse_install) when that is in or under an install"
+)
+
+_LOGIN_TEMP = (
+    "loginitem's one writer (M26-41), for the property list and companion-stopped.txt, both "
+    "refused (refuse_install) in or under an install: a new temp name beside the file (x "
+    "mode), renamed onto it, so a link there is replaced and not followed; only a temp file "
+    "this run created is removed"
+)
+
 # (repo-relative file, the offending source line stripped) -> why it is safe.
 # An entry that no longer matches a hit fails the test too.
 _LOOKSTORE = "lab/core/src/wowlab_core/lookstore.py"
@@ -114,13 +132,6 @@ _STATE_FILE = (
     "refuses, before and after creating its folder, when it or any folder above it holds "
     ".build.info or .flavor.info"
 )
-_ARTSTORE = "lab/core/src/wowlab_core/artstore.py"
-_ART_DIR = (
-    "the art store (ADR-0041 (4), M23-05): only inside ArtStore.root, the user data "
-    "directory's art/ folder (or the folder a test gives), refused before and after it is "
-    "made when it or any folder above it holds .build.info or .flavor.info, and when it or "
-    "its images/ folder is a link"
-)
 _LOOKSPAGE = "lab/core/src/wowlab_core/lookspage.py"
 _PAGE_FILE = (
     "the looks page (§13.2, ADR-0027, M11-07): only at the file `wowlab looks page` "
@@ -158,28 +169,7 @@ _LAKE_DIR = (
     "DETACH and PRAGMA but the module's own (table_info aside), so no statement run "
     "through the lake opens another file; another build's file is attached read-only (mode=ro)"
 )
-_UI = "lab/core/src/wowlab_core/ui/__init__.py"
-_UI_RUN = (
-    "`wowlab ui` (ADR-0029, M13-24): starts only the same `wowlab` (this interpreter by "
-    "absolute path, `-P -m wowlab_core`) with an argv list and no shell, built from the "
-    "Click leaf's declared parameters; every leaf that declares --yes, `ui`, `log tail "
-    "--follow`, `looks page --out`, `casc cat --out` and `snap export` are refused, so the child writes "
-    "only what the CLI "
-    "itself writes, never into an install outside the gate; the server writes no file"
-)
 _CLI = "lab/core/src/wowlab_core/cli/_common.py"
-_CLI_UI = "lab/core/src/wowlab_core/cli/_cmd_ui.py"
-_BROWSER = (
-    "`wowlab ui` (ADR-0029, M13-24): webbrowser.open takes a URL, not a file mode; it "
-    "opens the owner's browser at the server's loopback URL and writes no file"
-)
-_WINJOB = "lab/core/src/wowlab_core/ui/_winjob.py"
-_JOB = (
-    "`wowlab ui` (ADR-0029, M13-24, fix round 1): Windows only, a Job Object around the "
-    "server's own run (kernel32 CreateJobObjectW, SetInformationJobObject, "
-    "AssignProcessToJobObject, TerminateJobObject, CloseHandle; ntdll NtResumeProcess), "
-    "all on handles the module created; it opens no other process and writes no file (L7)"
-)
 _SNAPARCHIVE = "lab/core/src/wowlab_core/snaparchive.py"
 _EXPORT_FILE = (
     "`wowlab snap export` (M16-04): only the one new file the player named, created with "
@@ -222,18 +212,6 @@ _BNET_FILES = (
     "it is made, and before anything in it is removed, when it or any folder above it holds "
     ".build.info or .flavor.info, and when it is a link; the file is refused when it is a link "
     "or not a regular file"
-)
-_ARTSGDB = "lab/core/src/wowlab_core/artsgdb.py"
-_ARTSGDB_FILES = (
-    "SteamGridDB (M23-06, ADR-0041 (2)): only <user config>/wowlab/steamgriddb-key/key.json "
-    "(the player's key, 0600, in a folder of its own since M24-05; moved there from "
-    "<user config>/wowlab/steamgriddb/key.json) and <user data>/wowlab/steamgriddb/games.json, "
-    "failed.json, "
-    "requests.lock and lists/<id>-<kind>.json (the kept search, failures, request lock and "
-    "lists); every folder is refused before and after it is made, and "
-    "before the key is removed, when it or any folder above it holds .build.info or "
-    ".flavor.info, and when it is a link; the file is refused when it is a link or not a "
-    "regular file"
 )
 _ADDONFETCH = "lab/core/src/wowlab_core/addonfetch.py"
 _ADDONFETCH_FILES = (
@@ -443,48 +421,6 @@ ALLOWED: dict[tuple[str, str], str] = {
         "O_RDONLY with O_BINARY, O_NOFOLLOW, O_NONBLOCK and O_CLOEXEC: no link followed, no "
         "wait on a pipe), checked by fstat to be the file lstat saw, and writes nothing"
     ),
-    (_ARTSGDB, "from wowlab_core.snapshot import make_private_dirs"): _ARTSGDB_FILES
-    + "; imports the folder maker for the steamgriddb folders only",
-    (_ARTSGDB, "make_private_dirs(folder, outside=outside)"): _ARTSGDB_FILES
-    + "; the steamgriddb folders and their missing parents (0700, the config folder's too)",
-    (
-        _ARTSGDB,
-        "fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _O_NOFOLLOW | _O_BINARY, 0o600)",
-    ): _ARTSGDB_FILES + "; a new temp name beside the file (O_EXCL, no link followed, 0600)",
-    (_ARTSGDB, 'with os.fdopen(fd, "wb") as handle:'): _ARTSGDB_FILES + "; that temp file",
-    (_ARTSGDB, "tmp.replace(path)"): _ARTSGDB_FILES + "; the temp file onto the file, whole",
-    (_ARTSGDB, "tmp.unlink(missing_ok=True)"): _ARTSGDB_FILES + "; its own temp file",
-    (_ARTSGDB, "fd = os.open(path, os.O_RDONLY | _O_NOFOLLOW | _O_BINARY | _O_NONBLOCK)"): (
-        _ARTSGDB_FILES + "; this opens a file read-only (O_RDONLY, no link followed, no wait on "
-        "a pipe) and writes nothing"
-    ),
-    (_ARTSGDB, "path.unlink()"): _ARTSGDB_FILES + "; `art key remove`: key.json only",
-    (_ARTSGDB, "old.rename(new)"): _ARTSGDB_FILES
-    + "; M24-05: <user config>/wowlab/steamgriddb/key.json renamed to "
-    "<user config>/wowlab/steamgriddb-key/key.json, both folders refused first (Windows, or "
-    "a POSIX file system without hard links)",
-    (_ARTSGDB, "os.link(old, new, follow_symlinks=False)  # linkat(2): a link is not followed"): (
-        _ARTSGDB_FILES + "; M24-05: <user config>/wowlab/steamgriddb/key.json hard-linked as "
-        "<user config>/wowlab/steamgriddb-key/key.json, never replacing one there, both "
-        "folders refused first"
-    ),
-    (_ARTSGDB, "old.unlink()"): _ARTSGDB_FILES
-    + "; M24-05: the old <user config>/wowlab/steamgriddb/key.json, once hard-linked into "
-    "the key's own folder",
-    (_ARTSGDB, "old.unlink(missing_ok=True)"): _ARTSGDB_FILES
-    + "; M24-05: the old <user config>/wowlab/steamgriddb/key.json only, when the key's own "
-    "folder already holds one",
-    (_ARTSGDB, "folder.chmod(0o700)"): _ARTSGDB_FILES
-    + "; the steamgriddb folder or the steamgriddb-key folder itself, made 0700 when it was "
-    "there already (POSIX)",
-    (
-        _ARTSGDB,
-        "fd = os.open(path, os.O_RDWR | os.O_CREAT | _O_NOFOLLOW | _O_BINARY, 0o600)",
-    ): _ARTSGDB_FILES + "; requests.lock, the request lock beside the kept lists (0600, no "
-    "link followed, its folder refused first)",
-    (_ARTSGDB, "os.ftruncate(fd, 0)"): _ARTSGDB_FILES + "; requests.lock only",
-    (_ARTSGDB, 'os.write(fd, f"{when:.6f}\\n".encode("ascii"))'): _ARTSGDB_FILES
-    + "; requests.lock only: the time the last request began",
     (_HTTPSGET, "with opener.open(req, timeout=timeout) as answer:"): (
         "not a file: urllib's OpenerDirector.open sends one https request (Blizzard's API for "
         "bnet, M22-11; SteamGridDB for the art client, M23-03) and opens nothing on disk"
@@ -535,7 +471,6 @@ ALLOWED: dict[tuple[str, str], str] = {
     + "; this opens each folder above the export's read-only (O_PATH, or O_RDONLY, with "
     "O_DIRECTORY) to examine it for install markers, and writes nothing",
     (_SNAPARCHIVE, "target.unlink()"): _EXPORT_CLEANUP,
-    (_UI, "import subprocess"): _UI_RUN,
     ("lab/core/src/wowlab_core/cli/_cmd_sync.py", "import subprocess"): (
         "`wowlab sync` with the reports scope (M26-11): starts only the same `wowlab` (this "
         "interpreter by absolute path, `-P -m wowlab_core`) with an argv list and no shell, "
@@ -559,9 +494,6 @@ ALLOWED: dict[tuple[str, str], str] = {
         "`share-N.txt` by wowlab, never by the request), read back by the command with "
         "`--file`; never in an install"
     ),
-    (_WINJOB, "import ctypes"): _JOB,
-    (_WINJOB, "from ctypes import wintypes"): _JOB,
-    (_CLI_UI, "opened = bool(webbrowser.open(server.url))"): _BROWSER,
     (_CLI, "devnull = os.open(os.devnull, os.O_WRONLY)"): (
         "a closed pipe on stdout (M16-14): the null device, opened to stand in for "
         "stdout once its reader has gone; it is a device, never a file in an install"
@@ -636,34 +568,6 @@ ALLOWED: dict[tuple[str, str], str] = {
     (_DESIREDSTATE, "temporary.replace(path)"): _STATE_FILE + "; the temp file onto it, whole",
     (_DESIREDSTATE, "temporary.unlink(missing_ok=True)"): _STATE_FILE + "; its own temp file",
     (_DESIREDSTATE, "path.hardlink_to(temporary)"): _STATE_FILE + "; publishes without replacing",
-    (_ARTSTORE, "from wowlab_core.snapshot import make_private_dirs"): _ART_DIR
-    + "; imports the folder maker for the art folder only",
-    (_ARTSTORE, "make_private_dirs(self.images_dir)"): _ART_DIR
-    + "; the art folder, its images/ folder and missing parents (0700 under the user data "
-    "directory)",
-    (_ARTSTORE, 'with temporary.open("xb") as out:'): _ART_DIR
-    + "; a new temp name beside index.json, art.json or an image (x mode)",
-    (_ARTSTORE, "temporary.replace(path)"): _ART_DIR
-    + "; index.json or art.json, the temp file onto it, whole",
-    (_ARTSTORE, "temporary.unlink(missing_ok=True)"): _ART_DIR + "; its own temp file",
-    (_ARTSTORE, "temporary.rename(path)  # refuses an existing name on Windows"): _ART_DIR
-    + "; publishes an image under its hash name on Windows, where rename refuses an "
-    "existing name (L5: never replaces one)",
-    (_ARTSTORE, "os.link(temporary, path)  # refuses an existing name"): _ART_DIR
-    + "; publishes an image under its hash name by a hard link, which refuses an existing "
-    "name (L5: never replaces one)",
-    (_ARTSTORE, "path.unlink(missing_ok=True)"): _ART_DIR
-    + "; evicts or sweeps a file in images/ (or a stale temp file in art/), or removes an "
-    "image its exclusive create could not finish",
-    (_ARTSTORE, "fd = os.open("): _ART_DIR
-    + "; creates or opens the store's advisory lock file, art/.lock (O_NOFOLLOW), which "
-    "is never written to",
-    (_ARTSTORE, "temporary.rename(path)  # onto an absent name, under the lock"): _ART_DIR
-    + "; publishes a whole image under its hash name on a volume without hard links, only "
-    "when lstat finds the name absent, under the store's lock",
-    (_ARTSTORE, "os.unlink(name, dir_fd=fd)"): _ART_DIR
-    + "; the sweep: one of the store's own names in images/ or art/ (an unlisted image or a "
-    "stale temporary file), unlinked through a descriptor of the folder it checked",
     (_LOOKSTORE, 'with tmp.open("xb") as handle:'): _LOOKS_DIR + "; a new temp name (x mode)",
     (_LOOKSTORE, "tmp.replace(final)"): _LOOKS_DIR + "; the temp file onto <name>.json",
     (_LOOKSTORE, "tmp.unlink(missing_ok=True)"): _LOOKS_DIR + "; its own temp file",
@@ -714,6 +618,18 @@ ALLOWED: dict[tuple[str, str], str] = {
     (_CASCFILES, "path.unlink()"): _CASC_FILE
     + "; the sweep: only a regular file (not a link) named as this module names its temp "
     "files, in the folder it writes into, last changed over a day ago",
+    # M26-41 (ADR-0053 decision 4). The registry value is no file write, so
+    # this scanner does not see it: test_loginitem.py grades it.
+    (_LOGINITEM, "from wowlab_core.snapshot import make_private_dirs, user_data_dir"): _LOGIN
+    + "; imports the folder maker for the user data directory only",
+    (_LOGINITEM, "path.parent.mkdir(parents=True, exist_ok=True)"): _LOGIN
+    + "; makes ~/Library/LaunchAgents if missing",
+    (_LOGINITEM, 'handle = temporary.open("xb")'): _LOGIN_TEMP,
+    (_LOGINITEM, "temporary.replace(path)"): _LOGIN_TEMP,
+    (_LOGINITEM, "temporary.unlink(missing_ok=True)"): _LOGIN_TEMP,
+    (_LOGINITEM, "path.unlink()"): _LOGIN + "; `login off` removes the property list",
+    (_LOGINITEM, "make_private_dirs(path.parent)"): _STOP_WHY,
+    (_LOGINITEM, "path.unlink(missing_ok=True)"): _STOP_WHY,
 }
 
 REFERENCED_NAMES = frozenset({"write_text", "write_bytes", "unlink", "rmtree"})

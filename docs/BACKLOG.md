@@ -6005,7 +6005,7 @@ Each panel says when its report was synced. Built on fixture reports produced by
 
 **Acceptance:** a claim test; reviewed also by `security-reviewer`.
 
-## [ ] M26-38 — Sync a Forever character with no realm in its record
+## [x] M26-38 — Sync a Forever character with no realm in its record
 **Size:** S · **Depends on:** M26-35, M27-03 (same sync files) · **Sources:** M26-35 code review
 
 **What:** `wowlab sync` sends no snapshot until a combat log names the character, because the record holds no realm. Send it without one.
@@ -6309,7 +6309,7 @@ until the player turns them on.
 - **Owns:** `app/addons/share/**`, `components/share/**`.
 - **Acceptance:** an over-long or non-printable string is refused before it is queued.
 
-## [ ] M27-27 — Python: crew sync
+## [x] M27-27 — Python: crew sync
 **Size:** L · **Depends on:** M26-29 and M25-65 merged (both edit `crewdb.py`), M27-23 · **Python:** yes, full CI, security review required
 - **What:**
   - A new opt-in `crew` scope, separate from `reports`, with kinds `crew list`, `crew show`, `crew matches`, `crew prices`, `spy list`.
@@ -6318,7 +6318,7 @@ until the player turns them on.
 - **Owns:** `syncpacket.py` scope, `crewdb` read adapters, `20261215150000_crew.sql`, `tests/web/test_crew_migration.py`.
 - **Acceptance:** nothing is sent without the `crew` scope; ratings and notes are private under RLS; `security-reviewer` signs off.
 
-## [ ] M27-28 — Crew pages
+## [x] M27-28 — Crew pages
 **Size:** M · **Depends on:** M27-02, M27-27 · **Python:** no
 - **What:** `/crew` mirrors the UI's crew panels:
   - the crew-book table with its filters and paging;
@@ -6365,7 +6365,7 @@ until the player turns them on.
 - **Show the game-table debugging tools** (`db2 builds`/`head`, `casc stat`, `looks races`/`options` raw, `talents trees`/`tree`) as their own pages. They are on the Commands page as copy-ready lines; that is a choice I made, not a technical limit.
 - **Show anything signed-in** until M26-09 is live, which waits on your Blizzard client. Item lookups (M27-25) also need the Blizzard keys in Vercel.
 
-## [ ] M26-40 — The companion's tray icon
+## [x] M26-40 — The companion's tray icon
 **Size:** M · **Depends on:** M26-30 (merged), ADR-0053 (accepted) · **Python:** yes
 - **What:** `wowlab companion --tray` shows a tray or menu-bar icon with Pause or Resume, Sync now, Open the site and Quit, bound to `Companion.controls()`. The tray library is the optional extra `wowlab[tray]` (`pystray`, `Pillow`, macOS pyobjc as `pystray` declares), under `[project.optional-dependencies]` in `lab/core/pyproject.toml`, bounded at the next major version like every runtime dependency; the core's dependency list is unchanged; the tray module imports lazily and, without the extra, the flag prints how to install it. macOS and Windows; Linux keeps the headless companion.
 - **First step, before the dependency lands:** check the licence fit of `pystray` (LGPL-3.0) and `Pillow` (HPND) with this Apache-2.0 repository and report to the owner if it does not fit (ADR-0053's [verify]).
@@ -6392,3 +6392,56 @@ until the player turns them on.
 **Size:** S · **Depends on:** M27-25, M27-23 · **Python:** yes (+ a migration and a page)
 - **What:** M27-25 promised spells and the merged `lookup` read searches only item, npc, quest and object. Add a `spell` kind: `lookup.SearchKind`, `syncrequest.LookupArgs`, the `_valid_request` check in a new migration (never edit 20261215140000, it is applied), the page's kind list (`LOOKUP_KINDS` and its test that reads the migration).
 - **Acceptance:** the Python and SQL shapes agree (a shared case list); the page offers spells again; reviewed by `security-reviewer`.
+
+# Milestone M28 — The site from the owner's page-by-page review (2026-12-15)
+
+The owner's review is in the conductor's memory (`site-feedback-2026-12-15`). These tickets were filed after the fact from the merged pull requests; the open ones are marked.
+
+## [x] M28-01 — Site quick fixes and a new home page (#947)
+## [x] M28-02 — Class, battleground and banner art (#949)
+## [x] M28-03 — Gear around the 3D model; talents, timeline and SimulationCraft on their own pages (#950)
+## [x] M28-04 — Site buttons are applied by the companion without a second confirmation (ADR-0054, #952)
+## [x] M28-05 — Richer talents, timeline and SimulationCraft pages (#953)
+## [x] M28-06 — Battleground history, private recaps and opponent coaching (#954)
+## [x] M28-07 — Spell, keybind and macro advice (#955)
+## [x] M28-08 — One site search; shorter addons and backups with working buttons (#956)
+## [x] M28-09 — Section icons, page banners, empty-state art, emblem and share image (#957)
+## [x] M28-10 — One setup line from the site for `wowlab sync setup` (#959)
+
+## [ ] M28-11 — The tray and messages open the website, not the database address
+**Size:** S · **Python:** yes · **PR:** #963 (in review)
+- **What:** the setup line carries the web app's own https address; `sync setup` saves it; a computer set up without one falls back to the official site only for the official database host; copied commands share one `uv run wowlab` constant; the lab-addon Apply button on My characters.
+
+## [ ] M28-12 — Codex in the timeline, Live page links and advice, Search replaces Look up
+**Size:** M · **PR:** #962 (in review)
+- Not built, needs its own change: a real third crew rating "helpful" (the `crewbook` rating type, the `crewdb` check and its migration, `crewedit`, `crewsync`, the lab-addon's `Crew.lua`, the plan model and the plan check in a new Supabase migration). A first attempt kept it in the note and was removed after review.
+
+## [ ] M28-13 — Talent identity and goal advice, readiness next steps, twink gap choices, more spell and keybind advice, SimulationCraft changes
+**Size:** M · **PR:** #961 (in review)
+- Needs data not sent today: advice per creature type (the match packet must carry it) and dungeon or raid talent advice from real runs.
+
+## [ ] M28-14 — Spells and items left unused before a death; boss fights you can revisit
+**Size:** L · **Python:** yes · branch `m28/14-deaths-and-bosses` (unfinished, no PR)
+- **What:** derive from the combat log what the player had and did not use in each life, and keep boss encounters as compact summaries; show them on Practice. Opt-in scopes and the packet shown before sending must list any new data; any migration is written, not applied, and waits for the owner.
+
+# Milestone M29 — Remove `wowlab ui` and the local art tools (ADR-0055)
+
+Owner decision, 2026-12-17: "wipe it too", "yes remove the art stack". The impact audit is in the conductor's notes; the order below is the audit's.
+
+## [ ] M29-01 — The decision record and the follow-up tickets
+**Size:** XS · docs only
+- **What:** ADR-0055 (Proposed). The owner accepts it before M29-03 merges.
+
+## [ ] M29-02 — Move what must stay out of the UI package
+**Size:** S–M · **Depends on:** nothing · **Python:** yes
+- **What:** the command-line-only reasons that `ui._EXCLUDED_LEAVES` and `ui._read_tree` hold move into a module the command line owns; `scripts/gen_command_reference.py` and `scripts/gen_ui_parity.py` read it from there. The web font test is pinned to checksums instead of reading the UI's copy. `check_fonts.py` targets `web/public/fonts`; `check_vendor.py` goes.
+- **Acceptance:** no behaviour change: `web/src/generated/cli.json` and the wiki command reference come out byte-identical (`tests/scripts/test_gen_command_reference.py`); the L1 tests still pass.
+
+## [ ] M29-03 — Delete `wowlab ui` and the art stack
+**Size:** XL by lines, L by risk · **Depends on:** M29-02 and ADR-0055 Accepted
+- **What:** the `ui` package, `cli/_cmd_ui.py` and its re-exports, the UI tests and review probes, the UI parity generator and `docs/UI_PARITY.md`, `scripts/art_timing.py`, `ui/_winjob.py` (the L7 `ctypes` exception ends), `.github/playwright` and its CI steps and dependabot entry (the web app's own Playwright job under `web/` stays); the art stack (`art.py`, `artstore.py`, `artsgdb.py`, `artinstall.py`, their data files, `cli/_cmd_art.py`) and the SteamGridDB key handling. `pictures.py` stays (used by `charmodel`, `twink`, `crewdb`, `cli/_cmd_char.py`, `cli/_cmd_charspells.py`); its art-store side goes. Remove the art report from `doctor` and `doctorredact.py` and regenerate `web/src/generated/reports.ts` and `cli.json`; remove the art lines from `disclosure.py` and the network block. Fix the pre-commit, `.gitattributes`, pyproject and conftest references and trim the mixed tests, including `test_crew_send.py`, `test_cli_crew.py` and `test_cli_crew_write.py`, which call `ui._read_tree`.
+- **Acceptance:** `test_crewdb.py`'s L1 check still proves what it proved; the release and sdist tests pass without `hatchling` only if it was UI-only; `web/`'s own Playwright job still runs; `doctor --json` change is listed as user-facing; reviewed by `code-reviewer` on Opus, and `security-reviewer` confirms no listener or write path is left.
+
+## [ ] M29-04 — The wording sweep and the constitution
+**Size:** M · **Depends on:** M29-03
+- **What:** the help and docstring strings that name `wowlab ui`, the disclosure text, regenerate `cli.json` and the command reference, README, INSTALL, LAB_PLAN, ROADMAP, the release notes and the web comments; `AGENTS.md`, `CLAUDE.md`, `.claude/rules`, `.claude/agents` and the start-ticket skill (the conductor edits these): drop the `ui/_winjob.py` FFI exception from L7 and the rules, the "Languages" lines for the vendored library, fonts, favicons and the local app's browser test tool, and the `ui` paths from the load-bearing and player-copy rules. Also the comment-only mentions in `httpsget.py`, `gear.py` and `web/src/lib/addons.ts`. Drop the "withdrawn apps", "since v0.x" and per-version history text.

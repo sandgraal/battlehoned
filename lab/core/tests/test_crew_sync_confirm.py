@@ -23,7 +23,8 @@ from typing import Any
 import typer
 from test_crewdb import KEY_A, _older, _three, make
 
-from wowlab_core import cli, ui
+from wowlab_core import cli
+from wowlab_core.cli import leaftree
 
 __all__ = ["make"]
 
@@ -99,21 +100,11 @@ def test_a_book_that_is_not_held_syncs_and_names_no_pin_constructed(make: Any) -
     assert report["target_sha256"] is None and report["plan_sha256"] is None
 
 
-def test_the_ui_offers_a_held_sync_through_the_confirm_step() -> None:
-    """The server reads the declined shape from the tree: `--yes` and
-    `--expect` are the server's, and the pin fields the CLI exports."""
-    leaf = ui._read_tree(typer.main.get_command(cli.app))[("crew", "sync")]
+def test_a_held_sync_is_a_declined_leaf() -> None:
+    """The declined shape is read from the tree: `--yes` and `--expect` are
+    the confirm step's, and the pin fields the CLI exports."""
+    leaf = leaftree._read_tree(typer.main.get_command(cli.app))[("crew", "sync")]
     assert leaf.excluded is None and leaf.confirm == "declined"
     assert leaf.pin == ("target_sha256", "plan_sha256") == cli.EXPECT_FIELDS[("crew", "sync")]
     assert "yes" not in leaf.params and "expect" not in leaf.params
     assert "adopt" in leaf.params
-
-
-def test_the_ui_mints_confirm_from_a_held_plans_report_constructed(make: Any) -> None:
-    env = _held(make)
-    _, report = _plan(env)
-    leaf = ui._read_tree(typer.main.get_command(cli.app))[("crew", "sync")]
-    offer = ui._declined_offer(leaf, report)
-    assert offer.marked and offer.pin == f"{report['target_sha256']}:{report['plan_sha256']}"
-    assert f"--expect {report['target_sha256']}:{report['plan_sha256']}" in offer.note
-    assert "nothing is synced" in offer.note

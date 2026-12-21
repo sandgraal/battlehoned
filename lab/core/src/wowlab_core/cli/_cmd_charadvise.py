@@ -17,8 +17,7 @@ is escaped, and once more over the whole text (ADR-0032 as amended
 `proposal.validate` against the character's own data: the bindings record
 and spellbook of its WowLab.lua, the account and character macros, and for
 a patch the flavor's `Interface/AddOns` folder (read only). It plans and
-writes nothing; a refused proposal exits 1 after its report. `wowlab ui`
-passes the dropped file's text as the argument and refuses `--file`.
+writes nothing; a refused proposal exits 1 after its report.
 """
 
 import hashlib

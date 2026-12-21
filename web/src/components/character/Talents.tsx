@@ -1,15 +1,8 @@
 import { dash, type TalentsView } from "@/lib/character";
 
-import { CopyButton } from "./CopyButton";
+import { TalentGlyph } from "@/components/talents/TalentGlyph";
 
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter((w) => /^[A-Za-z]/.test(w) && !/^(of|the|and)$/i.test(w))
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? "")
-    .join("");
-}
+import { CopyButton } from "./CopyButton";
 
 function SavedTrees({ folded, children }: { folded: boolean; children: React.ReactNode }) {
   if (!folded) return children;
@@ -82,13 +75,13 @@ export function Talents({ view, trees = "open" }: { view: TalentsView; trees?: "
                       {c.spellId !== null ? (
                         <a href={`https://www.wowhead.com/forever/spell=${c.spellId}`} target="_blank" rel="noopener noreferrer" tabIndex={-1}>
                           <span className="talent-mark" aria-hidden="true">
-                            {initials(c.name)}
-                          </span>
+<TalentGlyph name={c.name} />
+</span>
                         </a>
                       ) : (
                         <span className="talent-mark" aria-hidden="true">
-                          {initials(c.name)}
-                        </span>
+<TalentGlyph name={c.name} />
+</span>
                       )}
                       <span className="talent-rank" aria-hidden="true">
                         {dash(c.rank)}/{dash(c.maxRank)}

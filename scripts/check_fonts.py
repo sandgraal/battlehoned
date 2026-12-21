@@ -1,17 +1,16 @@
-"""Check the pinned UI fonts against their sources (ADR-0035, M16-51, M18-03).
+"""Check the pinned site fonts against their sources (ADR-0035, M16-51, M18-03).
 
-`wowlab ui` writes eight WOFF2 files into its page's own style; they and
-their three SIL Open Font License texts live in
-`lab/core/src/wowlab_core/ui/templates/fonts/`, copied unchanged from the
+The site serves eight WOFF2 files; they and their three SIL Open Font
+License texts live in `web/public/fonts/`, copied unchanged from the
 URLs below (ADR-0035's table and its amendments of 2026-10-26 and
 2026-11-14). This script downloads each URL and checks that the bytes
-served there, the pin below and the file in the package are one and the
-same.
+served there, the pin below and the file in `web/public/fonts/` are one and
+the same.
 
 Run by hand, never in CI and never from a test (ADR-0012): it makes
 eleven requests to fonts.gstatic.com and raw.githubusercontent.com. The
-offline check of the package files against the same pins is
-`lab/core/tests/test_ui_fonts.py`.
+offline check of the same files against the same pins is
+`web/tests/unit/assets.test.ts`.
 
     python3 scripts/check_fonts.py
 
@@ -29,7 +28,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
-FONTS = ROOT / "lab" / "core" / "src" / "wowlab_core" / "ui" / "templates" / "fonts"
+FONTS = ROOT / "web" / "public" / "fonts"
 
 _GSTATIC = "https://fonts.gstatic.com/s/"
 _OFL = (
@@ -134,6 +133,14 @@ def check(pin: Pin, served: bytes, packaged: bytes | None) -> list[str]:
     return problems
 
 
+def unpinned(directory: Path) -> list[str]:
+    """The files in `directory` that no pin names, except the folder's README."""
+    if not directory.is_dir():
+        return []
+    pinned = {pin.name for pin in PINS} | {"README.md"}
+    return sorted(p.name for p in directory.iterdir() if p.name not in pinned)
+
+
 def main(argv: list[str] | None = None) -> int:
     argparse.ArgumentParser(description=__doc__.split("\n", 1)[0]).parse_args(argv)
     failed = 0
@@ -151,10 +158,9 @@ def main(argv: list[str] | None = None) -> int:
             failed += 1
         else:
             print(f"{pin.name}: ok ({pin.size} bytes)")
-    extra = sorted(p.name for p in FONTS.iterdir()) if FONTS.is_dir() else []
-    extra = [name for name in extra if name not in {pin.name for pin in PINS}]
+    extra = unpinned(FONTS)
     for name in extra:
-        print(f"{name}: in the package but not pinned", file=sys.stderr)
+        print(f"{name}: in the folder but not pinned", file=sys.stderr)
     return 1 if failed or extra else 0
 
 

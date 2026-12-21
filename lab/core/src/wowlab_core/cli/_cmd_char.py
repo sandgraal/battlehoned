@@ -319,7 +319,7 @@ class CharListReport(_Out):
     not be read, one without with `place` `no_lab_file` (M16-35), and
     every place where character folders can be that wowlab could not look
     inside. With `--brief` every `record` is None and the rest is the same:
-    a record runs to tens of KB, and the UI's picker needs none. The command
+    a record runs to tens of KB, and a picker needs none. The command
     exits 1 when any character has an `error` or `not_looked_at` is not
     empty."""
 
@@ -1232,8 +1232,7 @@ def char_list(
     schema, the client that saved it and the spec, or why it could not be
     read. For one without: "no lab record", and how many CVars, macros and
     SavedVariables files its other files hold. With --summary, what each
-    character's record says instead (Characters in wowlab ui shows the
-    same); --notes then prints the standing notes. A file or
+    character's record says instead; --notes then prints the standing notes. A file or
     place wowlab could not read or look inside is named on stderr and the
     command then exits 1; the others are still listed.
 
@@ -1543,7 +1542,7 @@ def _saved_links(key: linkstore.CharacterKey) -> tuple[list[CharLinkRow], str | 
 # ─── today (M25-15) ──────────────────────────────────────────────────────────
 
 
-# Syndicator's file and the character's names in it, as the Live view's
+# Syndicator's file and the character's names in it, as the live
 # session recap reads them (M20-09); the Today strip's bags too.
 def _live_syndicator(lay: layout.Layout, account: str) -> layout.SavedVariablesFile | None:
     for f in lay.saved_variables("account"):
@@ -1720,7 +1719,7 @@ def _today_bags(
     except (WowlabError, luadata.LuaDataError, OSError) as exc:
         return None, f"Syndicator's file could not be read: {exc}"
     # Imported here: `live` brings the crew book's reader, which no command
-    # but the crew's and the Live view's loads at start (test_cli_crew).
+    # but the crew's and the live recap's loads at start (test_cli_crew).
     from wowlab_core import live
 
     space = live.syndicator_bags(data, _live_names(target), _bag_kinds(version))
@@ -2042,7 +2041,7 @@ def _char_names(
 
 
 def _named(label: str, name: str | None, row_id: int | None, absent: str | None) -> str:
-    """One header line as the UI's Character tab draws it (M16-31): the name
+    """One header line of the character view (M16-31): the name
     with its id, else the id, else why there is none."""
     if row_id is not None:
         ident = f"{label.lower()} id {row_id}"
@@ -2086,8 +2085,7 @@ def _header_lines(report: CharGearReport) -> list[str]:
 def _icon_tables_words(version: str) -> str:
     names = [f'"{name}"' for name in pictures.ITEM_ICON_TABLES]
     return (
-        "the item icon tables are not downloaded for this game version; the Twink panel of "
-        "wowlab ui downloads them, or run wowlab db2 fetch <table> --build "
+        "the item icon tables are not downloaded for this game version; run wowlab db2 fetch <table> --build "
         f"{version} for each of {', '.join(names[:-1])} and {names[-1]}"
     )
 
@@ -2122,8 +2120,7 @@ def _talents_line(talents: talentlink.TalentsLink) -> str:
         names = [f'"{name}"' for name in talents.download]
         listed = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
         line += (
-            "; the Character tab of wowlab ui downloads them with one click, or run wowlab db2 "
-            f"fetch <table> --build {talents.download_build} for each of {listed}"
+            f"; run wowlab db2 fetch <table> --build {talents.download_build} for each of {listed}"
         )
     return line
 
@@ -3246,7 +3243,7 @@ def char_twink(
         caveat = None
     standing = [
         *panel.notes,
-        "Each item links to its Wowhead page in --json and in wowlab ui; the planner link opens "
+        "Each item links to its Wowhead page in --json; the planner link opens "
         "ForeverTwinking. wowlab sends nothing to either.",
     ]
     _say_notes(standing, notes_out, caveat=caveat, keep=[_home_words(source.user_file)])
@@ -3436,7 +3433,7 @@ def char_binds(
 
 def _binds_left_out_note(commands: int | None, keys: int | None) -> str | None:
     """The record's two left-out counts as one sentence, which `char binds`
-    prints and `wowlab ui`'s Keys panel shows; None without both counts."""
+    prints; None without both counts."""
     if commands is None or keys is None:
         return None
     return (
@@ -3924,8 +3921,8 @@ def _say_char_macros(
 
 class CharHistorySaveText(_Out):
     """One save as `char history`'s text output prints it (M25-13): its head
-    line and the lines under it, without their indent. The UI shows these
-    when a save is opened on the timeline, so its words are the CLI's."""
+    line and the lines under it, without their indent. Its words are the
+    text output's."""
 
     saved_at_ns: int
     head: str

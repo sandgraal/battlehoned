@@ -18,12 +18,11 @@ repos:
     rev: v6.0.0
     hooks:
       # Real captures are stored byte for byte; only their index is normalised.
-      # So are the pinned font files and licence texts (ADR-0035), and the
-      # vendored three.js files (ADR-0034), which are never edited.
+      # So are the site's pinned font files and licence texts (ADR-0035).
       - id: trailing-whitespace
-        exclude: '^lab/core/tests/fixtures/|^lab/core/src/wowlab_core/ui/templates/(fonts|vendor)/|^web/public/fonts/|\.md$'
+        exclude: '^lab/core/tests/fixtures/|^web/public/fonts/|\.md$'
       - id: end-of-file-fixer
-        exclude: '^lab/core/tests/fixtures/(?!README\.md$)|^lab/core/src/wowlab_core/ui/templates/(fonts|vendor)/|^web/public/fonts/'
+        exclude: '^lab/core/tests/fixtures/(?!README\.md$)|^web/public/fonts/'
       - id: check-yaml
       - id: check-json
       - id: check-toml
@@ -39,19 +38,11 @@ repos:
         # docs/*.md has its own 4 MB ceiling (owner decision 2026-11-20:
         # the 512 KB one forced LAB_PLAN's appendix out on 2026-11-19 and was
         # about to bite again; the cap exists to stop captures, not prose).
-        # The UI's page.js has its own 1 MB ceiling (M25-21: the owner's
-        # 2026-12-06 rule that page size does not matter and a page is built
-        # whole, #827; with the Addons table it passed 512 KB). It is
-        # template text, not a capture.
-        exclude: '^lab/core/tests/fixtures/|^docs/[^/]+\.md$|^lab/core/src/wowlab_core/ui/templates/page\.js$'
+        exclude: '^lab/core/tests/fixtures/|^docs/[^/]+\.md$'
       - id: check-added-large-files
         name: check for added large files (docs, 4 MB)
         args: [--maxkb=4096, --enforce-all]
         files: '^docs/[^/]+\.md$'
-      - id: check-added-large-files
-        name: check for added large files (page.js, 1 MB)
-        args: [--maxkb=1024, --enforce-all]
-        files: '^lab/core/src/wowlab_core/ui/templates/page\.js$'
       - id: check-added-large-files
         name: check for added large files (fixtures, 16 MB)
         args: [--maxkb=16384, --enforce-all]

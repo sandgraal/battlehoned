@@ -74,9 +74,7 @@ own internal consistency.
   2026-09-21 has the full rule, including the `cmdline` shadow around
   `exe()`); only `process.py` touches psutil, and production callers use
   its default probe; no
-  `ctypes`/FFI, except the one owner-permitted site `ui/_winjob.py` (a
-  Windows Job Object for the server's own child runs; ADR-0029 ruling of
-  2026-10-16), which must stay within that ruling; nothing that reads memory, injects, sniffs or automates
+  `ctypes`/FFI of wowlab's own (the optional tray libraries' native calls are third-party code, ADR-0053); nothing that reads memory, injects, sniffs or automates
   input; nothing that writes `Data/` or an executable (reads only through `casc`, ADR-0033).
 - **L8.** Parsers are graded on real fixtures with index rows; constructed
   inputs are labelled and limited to hostile and boundary cases. Nothing
@@ -92,8 +90,8 @@ own internal consistency.
 - Every user-visible change in the diff (a command, option, help text,
   output shape in text or `--json`, generated page, addon command) is listed
   in the report's `user-facing changes:` and the PR's "User-facing surface"
-  box. An unlisted one is a finding: the owner's wiki updates and, from
-  Wave 5 (M14), the UI depend on that list.
+  box. An unlisted one is a finding: the owner's wiki updates depend on
+  that list.
 
 ## Probes
 

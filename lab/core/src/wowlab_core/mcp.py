@@ -17,8 +17,8 @@ amended 2026-11-23: the account folder names, email addresses, BattleTags,
 GUIDs, the home folder and this machine's login and host names; character,
 realm and guild names stay). The crew book tools (`crew_list`, `crew_show`:
 other players' names, notes and ratings) are refused until the player has
-run `wowlab mcp allow crew` in a terminal; no tool sets that switch, and
-`wowlab ui` does not offer the command. `crew_matches` answers without it
+run `wowlab mcp allow crew` in a terminal; no tool sets that switch.
+`crew_matches` answers without it
 (owner decision of 2026-12-06, ADR-0049 amendment).
 
 The one write-shaped tool, `write_proposal`, reads the model's text as a

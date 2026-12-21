@@ -691,43 +691,6 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
         ["blizzard", "logout"],
         # M25-33: nothing is saved in the sandbox, so compare says what to fetch.
         ["blizzard", "compare", "Sandgraal-Rizzen", "Gorvak-Rizzen", "--region", "us"],
-        # M23-08: the art commands, on the redirected (empty) art folder; the
-        # pin names an image the folder does not hold, so it is refused.
-        ["art", "show"],
-        ["art", "show", "--all"],
-        ["art", "fill"],
-        ["art", "choices", "--faction", "horde"],
-        ["art", "pin", "0" * 64, "--slot", "hero", "--faction", "horde"],
-        ["art", "unpin", "--faction", "horde"],
-        ["art", "level"],
-        ["art", "level", "install"],
-        # M25-04: one of the project's own images added and pinned, then one
-        # refused (a file that is not a picture: the test module itself).
-        [
-            "art",
-            "add",
-            str(FIXTURES / "images" / "lab-gradient-48x32.sips.png"),
-            "--slot",
-            "hero",
-            "--character",
-            next(
-                c
-                for c in chars
-                if (
-                    flavor / "WTF" / "Account" / ACCOUNT / c / "SavedVariables" / "WowLab.lua"
-                ).is_file()
-            ),
-        ],
-        ["art", "add", __file__, "--slot", "hero"],
-        ["art", "list"],
-        # M25-08: every class and race icon; the sandbox has no game
-        # tables, so it says what to download.
-        ["art", "icons"],
-        ["art", "clear"],
-        # M23-06: no key is kept in the sandbox; set, given no input, saves
-        # nothing, and remove says none is kept.
-        ["art", "key", "set"],
-        ["art", "key", "remove"],
         # M25-24: `addons updates` with nothing named asks nothing and says
         # what to name (test_cli_addons_updates.py runs it on recorded
         # replies); no key is kept, set saves nothing, remove says so.
@@ -782,7 +745,10 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
 NOT_RUN = {
     # M26-43: test_cli_sync_setup.py runs it with typed answers and a constructed site.
     ("sync", "setup"): "asks for a login code and sends to the site",
-    ("companion",): "a long-running foreground loop that sends to the site (M26-30)",
+    # M26-41: test_loginitem.py runs these on a temporary home and a fake registry.
+    ("companion", "login", "on"): "writes a login entry outside the sandbox",
+    ("companion", "login", "off"): "removes a login entry outside the sandbox",
+    ("companion", "login", "show"): "reads the account's own login entry",
     ("addon", "install"): "writes into the install",
     ("addon", "remove"): "writes into the install",
     ("profile", "apply"): "writes into the install",
@@ -813,7 +779,6 @@ NOT_RUN = {
     # M25-15: test_cli_char_note.py runs them and checks their text.
     ("char", "note", "set"): "writes into wowlab's user data directory",
     ("char", "note", "clear"): "writes into wowlab's user data directory",
-    ("ui",): "runs a local server",
 }
 
 
@@ -855,11 +820,8 @@ def test_read_output_is_player_copy(
     install_says = Install.of(root)
     problems: list[str] = []
     ran: set[tuple[str, ...]] = set()
-    added: list[tuple[int, str]] = []
     for args, result in run_read_commands(root, tmp_path):
         ran.add(_leaf(args))
-        if args[:2] == ["art", "add"]:
-            added.append((result.exit_code, result.stdout + result.stderr))
         if result.exception is not None and not isinstance(result.exception, SystemExit):
             problems.append(f"wowlab {' '.join(args)}: raised {result.exception!r}")
         for stream, text in (("stdout", result.stdout), ("stderr", result.stderr)):
@@ -867,10 +829,6 @@ def test_read_output_is_player_copy(
                 f"wowlab {' '.join(args)} ({stream}): {h}" for h in hits(text, install_says)
             ]
     assert problems == [], "\n".join(problems)
-    # M25-04: the picture was added and pinned, and the file that is not one refused.
-    (ok_code, ok_text), (no_code, no_text) = added
-    assert ok_code == 0 and "Pinned it to hero for character:" in ok_text, ok_text
-    assert no_code == 1 and "not added: the file is not a picture wowlab takes" in no_text
     leaves = {p for p, c in COMMANDS if p and not hasattr(c, "commands")}
     assert leaves - ran - set(NOT_RUN) == set(), "a leaf is neither run nor named in NOT_RUN"
 

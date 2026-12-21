@@ -625,7 +625,7 @@ _STAGE_FLAGS = (
 # no other account on the machine should be able to read it. Every directory
 # the store makes is 0700 and every file 0600, whatever the umask: each is
 # created with that mode and then set to it exactly with `fchmod`, since a
-# umask can only take bits away. A store made by an older version (0755 and
+# umask can only take bits away. A store with looser modes (0755 and
 # 0644 under the usual umask 0022) is fixed on its next write: whenever a
 # write opens the store root, the root is set private, the store's own
 # entries directly below it (guard's `lock` and `journal/` included) lose
@@ -807,7 +807,7 @@ def _privatize_below(root_fd: int) -> None:
     below the store root open on `root_fd` (`_STORE_DIRS` and `_STORE_FILES`;
     anything else the caller keeps beside them is left alone), then off
     everything below each of those directories that had any, and so on down
-    (an older version's store: every directory 0755).
+    (a store with every directory 0755).
 
     Depth first, one descriptor per level: a directory is opened when the
     walk reaches it, and its children are walked before its next sibling is

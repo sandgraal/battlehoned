@@ -22,7 +22,6 @@ from pathlib import Path
 import platformdirs
 import platformdirs.windows
 import pytest
-import test_ui_explorer as first_stage
 from _user_dirs import WINDOWS_OVERRIDES, redirect_user_dirs
 
 from wowlab_core import snapshot
@@ -31,7 +30,14 @@ ROOT = Path(__file__).resolve().parents[3]
 RUNNER_LOCAL = "C:\\Users\\runneradmin\\AppData\\Local"
 RUNNER_ROAMING = "C:\\Users\\runneradmin\\AppData\\Roaming"
 
-home = first_stage.home
+
+@pytest.fixture
+def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The shared stand-in home: a folder in tmp_path the user dirs point at."""
+    folder = tmp_path / "home"
+    folder.mkdir()
+    redirect_user_dirs(monkeypatch, folder)
+    return folder
 
 
 def _root_conftest() -> object:
@@ -127,8 +133,8 @@ def test_windows_ignores_localappdata_without_the_override_constructed(
 def test_the_shared_home_keeps_the_store_in_tmp_path_on_windows_constructed(
     windows_platformdirs: None, home: Path, tmp_path: Path
 ) -> None:
-    """The `home` fixture of test_ui_explorer, which test_ui_kept and the
-    review probes use, moves the Windows store into tmp_path."""
+    """The stand-in `home` (`redirect_user_dirs` on a tmp_path folder) moves
+    the Windows store into tmp_path."""
     data = snapshot.user_data_dir()
     assert data == home / "localappdata" / "wowlab" / "wowlab"
     assert tmp_path in data.parents

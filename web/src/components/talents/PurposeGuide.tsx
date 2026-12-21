@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 
 import { Panel } from "@/components/ui/Panel";
+import { GOALS, type Goal } from "@/lib/talentadvice";
 
 /** The player's own figures the advice can lean on. */
 export interface PurposeFacts {
   spent: number | null;
   pool: number | null;
   trees: { label: string; spent: number | null }[];
-  plans: string[];
+  /** Advice for each goal from the character's own data. */
+  lines: Record<Goal, string[]>;
   /** Null with no finished battleground synced. */
   pvp: {
     matches: number;
@@ -19,15 +21,6 @@ export interface PurposeFacts {
     faced: { name: string; matches: number }[];
   } | null;
 }
-
-type Goal = "pvp" | "solo" | "dungeon" | "raid";
-
-const GOALS: { id: Goal; label: string; plan: RegExp }[] = [
-  { id: "pvp", label: "PvP", plan: /pvp|bg|arena|twink/i },
-  { id: "solo", label: "Solo", plan: /solo|level|farm|quest/i },
-  { id: "dungeon", label: "Dungeon", plan: /dungeon|group|heroic|tank|heal/i },
-  { id: "raid", label: "Raid", plan: /raid|boss/i },
-];
 
 /** Advice that is not drawn from anything wowlab synced, and says so. */
 const GENERAL: Record<Goal, string[]> = {
@@ -68,7 +61,6 @@ export function PurposeGuide({ facts, simcHref }: { facts: PurposeFacts; simcHre
   const goal = picked ?? remembered;
   const info = GOALS.find((g) => g.id === goal);
   if (!info) return null;
-  const plans = facts.plans.filter((p) => info.plan.test(p));
 
   return (
     <Panel title="What are you speccing for?" id="purpose">
@@ -127,11 +119,9 @@ export function PurposeGuide({ facts, simcHref }: { facts: PurposeFacts; simcHre
             {goal === "dungeon" || goal === "raid" ? (
               <li>wowlab syncs nothing about your {goal}s yet, so nothing here is drawn from them.</li>
             ) : null}
-            <li>
-              {plans.length
-                ? `Saved plans that look made for this: ${plans.join(", ")}. Choose one under “Start from” below.`
-                : `No saved plan is named for this yet. Put “${goal}” in a plan's name when you save it and it shows up here.`}
-            </li>
+            {facts.lines[goal].map((line) => (
+              <li key={line}>{line}</li>
+            ))}
           </ul>
         </section>
         <section>

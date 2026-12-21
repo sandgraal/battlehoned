@@ -9,8 +9,7 @@
  * resource, so a spell not cast is "not used", never "was available". Your
  * bars are as last synced, not as they were in that fight. An item's use is
  * logged as its effect's spell, so the items you did not use cannot be told
- * apart. Pure functions; a report from an older wowlab, with no `deaths`,
- * gives `known: false`.
+ * apart. Pure functions; a body with no `deaths` list gives no view.
  */
 
 import type { CharSpellsReport, PracticeReport } from "@/generated/reports";
@@ -45,8 +44,6 @@ export interface DeathView {
 }
 
 export interface DeathsView {
-  /** False for a report from a wowlab older than the deaths (no `deaths` key). */
-  known: boolean;
   deaths: DeathView[];
   /** Deaths older than the ones listed. */
   older: number;
@@ -158,9 +155,9 @@ export function isDeathsBody(body: Record<string, unknown>): boolean {
   return Array.isArray(body.deaths);
 }
 
-export function deathsView(report: PracticeReport | null, spells: CharSpellsReport | null): DeathsView {
+export function deathsView(report: PracticeReport | null, spells: CharSpellsReport | null): DeathsView | null {
   const body = rec(report);
-  if (!report || !Array.isArray(body.deaths)) return { known: false, deaths: [], older: 0, bars: spells !== null };
+  if (!report || !Array.isArray(body.deaths)) return null;
   const bars = barSpells(spells);
   const deaths: DeathView[] = [];
   for (const raw of arr(body.deaths)) {
@@ -195,5 +192,5 @@ export function deathsView(report: PracticeReport | null, spells: CharSpellsRepo
     deaths.push(view);
   }
   deaths.reverse(); // newest first
-  return { known: true, deaths, older: num(body.deaths_left_out) ?? 0, bars: bars !== null };
+  return { deaths, older: num(body.deaths_left_out) ?? 0, bars: bars !== null };
 }

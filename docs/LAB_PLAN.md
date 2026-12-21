@@ -71,16 +71,7 @@ discovery.
   API for one character's public profile, only on a command or a click and
   only with the player's own API client: it names the region, the game and
   the character's names, and sends the client ID and secret only to
-  Blizzard's sign-in address. *Amended 2026-11-30 (M23, ADR-0041):* `artsgdb`
-  asks SteamGridDB for art with the player's own key, under ADR-0041 (2)'s
-  trigger; it sends a game name or number and the kind of picture, never a
-  character or anything from the install. Its triggers are a fill when a
-  character's art is first shown and a slot is missing, a pin's fill, and
-  each Choose art or More click, which makes at most 20 requests in all: the
-  game's lookup if it is not kept, the list pages not kept (each after the
-  first naming its `page`), and up to 20 thumbnails (M23-17, ADR-0041's
-  amendment of 2026-11-30). Every
-  request names wowlab's version in its User-Agent, as `gamedata`'s do.
+  Blizzard's sign-in address.
 - **The repository is public, so fixtures are scrubbed.** Anything captured
   from a real install passes through the scrub tool before it is committed
   (§8).
@@ -4759,120 +4750,9 @@ explorer is split so the owner can use it sooner. M13-25 (tree, badges, detail)
 needs only M13-21 and the server; M13-27 adds the whole install, gaps,
 snapshot facts, hints and previews.
 
-### 15.6 The install explorer and the first `wowlab ui` (owner decision 2026-10-14)
+### 15.6 The install explorer and the first local page
 
-The owner wants a GUI over the part of the Lab that says what every file in
-an install is and whether it is safe to touch (`wowlab explain`, `wowlab
-tree --explain`, §6.2 and §6.11). They want to use it before deciding how far
-to take it. They chose to pull `wowlab ui` (ADR-0029) forward from Wave 5,
-with the explorer as its first view, and to put it in v0.1. For a stranger,
-"what is this file, and can I touch it" is the trust model of ADR-0031 made
-visible.
-
-**The data flow.** Data goes from core to the CLI's `--json` output, and from
-there to the UI. The UI runs CLI commands as subprocesses, as ADR-0029
-decides. Every fact the explorer shows is a field in a CLI JSON model,
-computed and tested in Python. The JavaScript lays the data out and holds no
-file-map logic or game rules (D3, §14.5).
-
-**What the explorer adds to the CLI.**
-- **The verdict, in core (M13-21).** The safe-to-edit wording now lives in
-  the CLI (`_edit_words`, `_TIER_WORDS`, `_restorable`). It moves to
-  `wowlab_core.verdict` as a model,
-  `Verdict{level: gate | no | folder | not_applicable | unclassified, restorable, words}`.
-  `explain` and `tree --explain` print from that model, and their text output
-  does not change. Every Edit cell in `filemap.toml` maps to exactly one level:
-  `gate` and `gate (…)` to `gate`, `no` to `no`, `—` (a folder row) to
-  `folder`, `n/a` to `not_applicable`. `unclassified` means only "no file-map
-  row", the set `filemap gaps` lists.
-- **The whole install (M13-22).**
-  - Today `tree` covers one flavor folder. `tree --install` adds the
-    install root (the file map's `root` section) and every flavor folder,
-    and each item carries `base` and `flavor_folder`.
-  - `wowlab filemap gaps` lists the paths with no file-map row. They are
-    grouped under their nearest classified parent and ranked by file count
-    and bytes.
-  - The walk is bounded, read-only (L1), never follows a link, and reports
-    `truncated`. The gap report shows the owner where the map is thin, so
-    they can decide where to extend it.
-- **Per-path detail (M13-23).** `explain --json` gains four fields:
-  - `stat`: size and modification time.
-  - `snapshot`: the latest snapshot holding the path, and whether the live
-    file's hash differs from it.
-  - `views`: the argv of an existing read command that decodes this kind of
-    file. For example, `sv dump` for SavedVariables, `cvar list` for
-    `Config.wtf`, and `binds list`, `macros list` and `addons list` for
-    theirs. A table keyed by file-map entry id supplies these, so no new
-    decoder is written.
-  - `hints`: copyable command text, for example `wowlab snap restore ID
-    --paths P`, which `explain` never runs.
-
-**The UI, first stage.**
-- **The server (M13-24T, M13-24).** It is built exactly as ADR-0029 decides.
-  This stage runs read-only commands only. Every leaf command that declares
-  `--yes` is refused, and the set is derived from the Click tree, not from
-  a count; on 2026-10-15 that is eight, `doctor` included (its `--yes` takes
-  a first snapshot). The ADR-0029 amendment of 2026-10-15 records the
-  staging.
-- **The explorer view (M13-25, then M13-27).** M13-25 ships the tree,
-  the badges and the detail pane on one flavor folder; M13-27 adds the rest
-  below.
-  - A tree pane with a verdict badge on every item. It filters by verdict,
-    by "gaps only", or by text.
-  - A detail pane showing what the file is, who writes it, the verdict
-    words, the snapshot facts, and the hints with copy buttons.
-  - A Preview button that runs the entry's first view and draws the JSON as
-    a generic, collapsible, read-only tree.
-  - A gaps tab.
-  - All rendering uses `textContent`, and home paths are shown as `~`.
-- **Generic forms and the parity test (M13-26).** Every other read command
-  gets a form drawn from its declared parameters. A parity test in the
-  required `quality` job asserts that every leaf command is reachable or
-  excluded with a reason.
-
-**Previews show the player's own data** (character names, addon settings) on
-their own machine and nowhere else. Nothing is uploaded (ADR-0019). The
-server is bound to `127.0.0.1` and checks a token on every request.
-
-*Amended 2026-10-27 (M16-42, security:F3 and F4; the ADR-0029 amendment is the
-conductor's to write):* the URL `wowlab ui` opens carries a one-time boot key
-(`/?boot=<key>`), not the session key. The boot key opens only the shell and
-`POST /api/session`, which answers the session key once, in that response
-body, and spends the boot key (a second exchange is refused `boot_spent`, and
-the page that lost says so). Every other request carries the session key as
-`token`, as before. `page.js` calls `history.replaceState` before its first
-request, keeps the session key in memory only and never reads it from its
-own URL, so a reload needs a new `wowlab ui`. The player is told in words:
-`GET /` with the spent boot key or with no query (a reload) answers 403 with
-one plain-text sentence, a page that lost the exchange says the link was
-used, and `wowlab ui` prints one line on its terminal the first time the
-spent key comes back. From `/api/run`, `sv dump` always runs with
-`--install-only` (added by the server, never by the page), which refuses,
-with exit 3 and before reading it, a file whose real path is not in the
-install wowlab finds by itself, and a `--root` naming another install, so a
-refusal quotes none of its bytes and the page cannot plant an install around
-a file. The file read is the real path that was checked.
-
-*Amended 2026-11-11 (owner decision in session, M16-113; this supersedes the "works once" part of the 2026-10-27 amendment above):* the owner tested `wowlab ui`, and a reload showed "This wowlab ui link was already used". He ruled it too much: "get rid of this requirement". The link `wowlab ui` opens, and a reload of the page, now keep working for as long as that `wowlab ui` process runs.
-- **What stays:** the protection against other web pages and other local programs driving the server.
-  - The server is bound to `127.0.0.1` and checks its Host header as before.
-  - Every API request must still prove it comes from the browser that opened the link. The design is the implementer's. The default is an `HttpOnly`, `SameSite=Strict`, `Path=/` session cookie set when the link is first opened, which the server accepts in place of the `token` parameter, so a reload or a second tab in that browser works.
-  - A request with neither the header nor a valid token is refused, as now.
-  - Accepted risk (owner, 2026-11-11): the link is in the browser's process arguments, which another account on the same computer can read, and it opens the session until Ctrl-C; this tool is used on single-user machines, and the risk is revisited before outside users are invited (ADR-0037).
-  - *Design chosen (2026-11-11, M16-113, after the owner's security ruling that a cookie on `127.0.0.1` reaches every port):* the cookie default was replaced. The page served for the link holds the session key in one `<meta>` element, which `page.js` removes, keeps in `localStorage` (per origin, port included) and sends in the `X-Wowlab-Session` header on every request; another site's page cannot send that header without a preflight, which is refused. A bare `GET /` serves the shell with no key in it, so a reload and a second tab get the page and send the stored key.
-  - Stopping `wowlab ui` (Ctrl-C) ends the session. A new `wowlab ui` makes a new link, and the old one stops working.
-- **What goes:**
-  - the one-time boot key, and its "already used" page and terminal notice;
-  - the rule that a reload needs a new `wowlab ui`.
-- **Security review** judges whether the chosen design still stops a cross-site request (CSRF), a DNS-rebinding page, and another local user's process. A finding there goes back to the owner rather than restoring the one-time link.
-
-
-**What stays in Wave 5 (M14).** The confirm flow for every command that declares
-`--yes` (`snap restore`, `undo`, `profile apply`, `addon install`, `addon
-remove`, `sv merge`, `snap gc` and `doctor` on 2026-10-15), and the embedded
-looks, talents and character pages. *Specified 2026-10-18 in §16, with the
-owner's addition of the character view (gear, keys, macros); the talents
-page waits for char-planner (§14.8).*
+Removed (ADR-0055): the local page, `wowlab ui`, and its server no longer exist. The site under `web/` and the command line take over what it did. The commands it ran are unchanged.
 
 ## 16. Wave 5 (M14): `wowlab ui`, the confirm flow and the character
 
@@ -7248,38 +7128,9 @@ and `guard.py` and `luadata.py` are not changed, so no `[TEST]` twin is
 needed (ADR-0013). If a ticket finds it must change either file, it stops
 and reports.
 
-### 20.4 In `wowlab ui`
+### 20.4 The crew book on the local page
 
-A **Crew** tab after "All characters" and "Character": the list with a search box, the
-rating filter and the sort, drawn from `crew list --json` through
-`/api/run`; a row opens what `crew show` prints. Forget, rate and note run
-through the confirm flow (ADR-0029) like every other write in the UI. With
-the feature off the tab shows the one sentence and the in-game command.
-Names, guilds and notes are other people's text: they reach the page only
-as text nodes and through the page's existing `visible()` escaping,
-a `title` is set as a property, and no link or URL is ever built from
-crew data (an armory link would send a name off the machine). Graded on
-constructed hostile names, guilds and notes (markup, ESC and CSI
-sequences, U+009B, U+202E).
-
-*As built (2026-11-19, M19-06).* The tab is the third under Characters. Its
-search, rating filter and order are `crew list`'s own `--search`, `--rated`
-and `--sort`, so every change reads the list again and the page holds no
-matching or sorting rule. Its sentences are the CLI's: `CrewReport` gains
-`words` (the sentence the text output opens with: the book's state, or
-that it was never turned on and how to turn it on in game) and `keeps`
-(term 2's sentence, read from the CLI at run time), and `CrewShowReport`
-gains `lines`, what the text output prints, which a row opens. Show,
-rate, note and forget name the game account and flavor folder the list
-read, and the player's stored key, which the server puts after `--`.
-Confirm's note gives each pin's check (`ui._PIN_CHECKS`). The one `title`
-the tab sets is a fixed sentence; no title, class or id is made from crew
-data. No route was added: everything goes through `/api/run`.
-A stored note holding a character the page shows as a code goes into the
-note field as those codes, with one sentence beside it, before any edit:
-it holds characters that cannot be typed, and saving it replaces them with
-the codes shown (`crew note` refuses control characters, so the original
-cannot be kept). The edit is not refused.
+Removed with the local page (ADR-0055). The crew pages are on the site (M27).
 
 ### 20.5 The terms of ADR-0036, each with its proof
 

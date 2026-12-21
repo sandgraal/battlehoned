@@ -229,9 +229,8 @@ class CrewReport(_Out):
     # The match filters (§21.3, "Reading", M20-09): only players who were
     # against you (`faced`) or with you (`allied`) in a match the database
     # counts, and in a match on a map whose name holds `map`. `since`
-    # (YYYY-MM-DD) is `--since` as given: since M25-52 (g) (owner,
-    # 2026-12-07) it means what `seen_since` means, last seen anywhere on or
-    # after that date (it meant the latest group or match up to v0.6.0).
+    # (YYYY-MM-DD) is `--since` as given: it means what
+    # `seen_since` means: last seen anywhere on or after that date.
     faced: bool = False
     allied: bool = False
     map: str | None = None

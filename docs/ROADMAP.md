@@ -22,7 +22,7 @@ This page is for the owner. `docs/BACKLOG.md` is the agents' spec, with acceptan
 - **On your machine:**
   - `wowlab recap` reads your combat log and lists your real battlegrounds;
   - `wowlab sync` can build and send match summaries;
-  - the Python app and CLI do everything they did in v0.6.
+  - the command line does everything it did before.
 - **On the site, with demo data:** https://wowlab-peach.vercel.app is built to show these pages (section 3B has the full list):
   - My matches, the recap share card, bracket readiness and character lookup;
   - the roster, and the character page with its Today, Keybinds, Practice, State, Talents, Looks, Opponents and 3D views;
@@ -85,13 +85,13 @@ In order of what each one unlocks.
 
 ### B. The site takes over the app (parity, milestone M27)
 
-**Why:** you asked for the web app to be on par with the Python app (ADR-0050 amendment of 2026-12-14). Later that day you widened it to everything, 3D included ("Everything, 3D too"). No area of the app is dropped any more. `wowlab ui` stays frozen at its last release and gets fixes only. The site takes over each of its views, except what has to run on your computer.
+**Why:** you asked for the web app to be on par with the Python app (ADR-0050 amendment of 2026-12-14). Later that day you widened it to everything, 3D included ("Everything, 3D too"). No area of the app is dropped any more. The site takes over every view the local page had, except what has to run on your computer.
 
 **The rules that did not move (ADR-0050 and its amendments):**
 - The site never writes to your machine and never reads an install. A change becomes a plan (Apply on my PC) or a proposal file. Your PC fetches it with an outgoing request, shows it, asks you, and applies it through `guard` with the client closed, a snapshot first and undo.
 - Extracted game assets are never served from the site. It uses Blizzard's render URLs.
 - 3D works only on files you open in your own browser. They are never uploaded, stored or sent.
-- Art: the repository carries only your three self-added pictures (`web/public/art/`). Your own uploads would be private to you. No game-extracted or SteamGridDB art is stored or served.
+- Art: the repository carries only your three self-added pictures (`web/public/art/`). Your own uploads would be private to you. No game-extracted or third-party art is stored or served.
 - Anything that runs a program (simc) stays on your PC. The site links to WoWSims.
 - Read requests: the site may ask your PC for an allowlisted read. They are off until you turn them on locally, they write nothing, and the answer is redacted and private to you.
 - The crew book may be synced under its own opt-in `crew` scope, ratings and notes included, private to you. No other player's name appears on a public page or card.
@@ -176,11 +176,11 @@ These are not ticketed. They come from ADR-0050's 90-day plan, `docs/handoffs/M2
 
 ## 4. Decisions waiting for you
 
-1. **Decided 2026-12-14 ("Do as recommended"):** the old `wowlab ui` tickets.
+1. **Decided 2026-12-14 ("Do as recommended"):** the old local-page tickets.
    - **Closed, not built:**
      - M25-57: map art comes from game assets, and the site never stores or serves game-extracted art;
      - M22-17: simc is dropped (a later amendment keeps simc on your PC and links the site to WoWSims);
-     - M25-56 and M25-68: they belong to the frozen UI.
+     - M25-56 and M25-68: they belonged to the removed local page.
    - **Re-targeted to the site:**
      - M22-13 becomes the site's coach (section 3C);
      - M25-26: an addon patch becomes an Apply on my PC plan, with its own security review;

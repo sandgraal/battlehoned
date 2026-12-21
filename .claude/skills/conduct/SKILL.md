@@ -33,8 +33,7 @@ branch; `code-reviewer` still grades it before merge. Otherwise the only files y
   `gh run list --workflow macos.yml --branch main -L 3 --json conclusion,headSha,url`.
   The Windows suite (`windows.yml`) is paused (owner decision, ADR-0031
   amendment of 2026-11-24, M22-24): do not read or start its runs until the
-  owner resumes it. The Mac and Windows apps are withdrawn (ADR-0031
-  amendment of 2026-11-30, M22-31).
+  owner resumes it.
   A red finished run on `main` is a bug: file a ticket in the next docs PR
   (or name the open one), put it first on the frontier, and tell the owner.
   Check again before writing a wave review; a wave does not close red.
@@ -67,8 +66,8 @@ still defining"), not "might conflict".
   2026-10-17, see `AGENTS.md`): dispatch
   `test-writer` on the `[TEST]` ticket first; the `implementer` starts only
   after the `[TEST]` PR is **merged**. A ticket that changes the behaviour of
-  one of these files gets a `T` twin when it is filed. `svmerge.py`,
-  `profiles.py` and `ui` tickets go to an `implementer` like any other.
+  one of these files gets a `T` twin when it is filed. `svmerge.py`
+  and `profiles.py` tickets go to an `implementer` like any other.
 - Everything else: `Agent(subagent_type: "implementer", isolation: "worktree", run_in_background: true)`.
 - Prompt = ticket id + the verbatim ticket text + the `docs/LAB_PLAN.md`
   sections it cites + the path of any `docs/handoffs/<ticket>.md` + "report
@@ -84,8 +83,8 @@ still defining"), not "might conflict".
   change touches a format parser, the file map or `classify()`, or install
   or layout discovery (not for CLI wording alone; since 2026-10-17), and
   `security-reviewer` when it touches `guard.py`, `process.py`,
-  `luadata.py`, the `ui` server or its templates, `scripts/lab_capture.py`,
-  or `.github/`, or adds or changes a fixture under
+  `luadata.py`, `sync.py`, `syncplan.py`, `syncrequest.py`, `companion.py`,
+  `loginitem.py`, `scripts/lab_capture.py`, or `.github/`, or adds or changes a fixture under
   `lab/core/tests/fixtures/` in the same PR as a change to
   `scripts/lab_capture.py` (a fixture-only diff from the unchanged tool
   needs no security pass; since 2026-10-17). A ticket's own "Reviewed by"

@@ -1,5 +1,6 @@
 "use client";
 
+import { WOWLAB } from "@/lib/command";
 import { useState } from "react";
 
 import { PlanAction } from "@/components/ui/PlanAction";
@@ -29,7 +30,7 @@ const EMPTY: MergeInput = {
 
 /** The `sv merge` command of the same inputs, as words after `uv run wowlab`. */
 export function mergeWords(i: MergeInput): string[] {
-  const words = ["uv", "run", "wowlab", "sv", "merge", `--into=${i.character}`];
+  const words = [...WOWLAB, "sv", "merge", `--into=${i.character}`];
   if (i.source === "character") words.push(`--from=${i.sourceCharacter}`);
   if (i.source === "snapshot") {
     words.push(`--from=${i.sourceSnapshot}`);

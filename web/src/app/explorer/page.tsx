@@ -1,3 +1,4 @@
+import { WOWLAB } from "@/lib/command";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -35,7 +36,7 @@ export default async function ExplorerPage() {
             The Explorer reads your own game folder through your computer, so it needs your account. <Link href="/me">Sign in</Link>, or run it
             there now:
           </p>
-          <LocalCommand words={["uv", "run", "wowlab", "tree", "--explain"]} label="Explorer" />
+          <LocalCommand words={[...WOWLAB, "tree", "--explain"]} label="Explorer" />
         </div>
       ) : (
         <Panel id="tree" title="Look in a folder">
@@ -63,7 +64,7 @@ export default async function ExplorerPage() {
               </ul>
             </>
           ) : (
-            <EmptyReport words={["uv", "run", "wowlab", "sync"]} label="filemap gaps" unreadable={gaps.kind === "unreadable"} />
+            <EmptyReport words={[...WOWLAB, "sync"]} label="filemap gaps" unreadable={gaps.kind === "unreadable"} />
           )}
         </Panel>
       ) : null}

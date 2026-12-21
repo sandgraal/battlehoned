@@ -212,10 +212,3 @@ def test_a_players_name_in_a_killing_hit_is_refused_constructed(root: Path) -> N
     # A creature's name may go.
     body["deaths"][0]["killing_hit"].update(source="npc", name="Gray Bear", npc_id=2351)
     assert _item(root, body).body["deaths"][0]["killing_hit"]["name"] == "Gray Bear"
-
-
-def test_an_older_wowlabs_report_with_no_deaths_is_still_taken(root: Path) -> None:
-    body = json.loads(_practice(root, "--character", CHAR, "--json").stdout)
-    del body["deaths"], body["deaths_left_out"]
-    # Taken as it was sent; the site reads the missing key as an older wowlab.
-    assert "deaths" not in _item(root, body).body

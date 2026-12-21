@@ -27,7 +27,10 @@ import pytest
 from typer.testing import CliRunner
 
 from wowlab_core import cli, crashreport, install
-from wowlab_core.ui import DEFAULT_OUTPUT_CAP_BYTES
+
+# The 16 MiB a run's output was held to by the local server that ADR-0055
+# removed; kept here as the bound this probe measures the command against.
+DEFAULT_OUTPUT_CAP_BYTES = 16 * 1024 * 1024
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 FLAVOR = "_forever_"  # tests may name a flavor folder (L6)
