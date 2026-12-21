@@ -7,8 +7,8 @@ The first screen is everything above the marker comment the README carries
   pins as `INSTALL_V070`, the line `scripts/release_check.py` prints for
   v0.7.0 with the published wheel's hash, as the release notes carry it
   (2026-12-01, as M18-09 did for v0.3.0; the v0.1.0, v0.2.1, v0.3.0,
-  v0.4.0 and v0.5.0 lines, `INSTALL_V010`, `INSTALL_V021`, `INSTALL_V030`,
-  `INSTALL_V040` and `INSTALL_V050`, are history);
+  v0.4.0, v0.5.0 and v0.6.0 lines, `INSTALL_V010`, `INSTALL_V021`,
+  `INSTALL_V030`, `INSTALL_V040`, `INSTALL_V050` and `INSTALL_V060`, are history);
   beside it are the
   PyPI lines, `uvx` to try and `uv tool install wowlab` to install, added
   after the first PyPI upload (v0.2.1, 2026-11-14), and the upgrade note;
@@ -72,7 +72,7 @@ TRY_PYPI = "uvx --python 3.12 wowlab doctor"
 INSTALL_PYPI = "uv tool install --python 3.12 wowlab"
 
 
-def test_one_wheel_install_line_and_it_is_the_v060_line() -> None:
+def test_one_wheel_install_line_and_it_is_the_v070_line() -> None:
     release = rc.parse_version("0.7.0")
     assert rc.install_line("sandgraal/wowlab", release, WHEEL_V070_SHA256) == INSTALL_V070
     assert _install_lines(_readme()) == [INSTALL_PYPI, INSTALL_V070], (
