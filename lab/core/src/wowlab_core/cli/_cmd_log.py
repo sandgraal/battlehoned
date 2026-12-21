@@ -45,6 +45,7 @@ from wowlab_core.cli._common import (
     _select_account,
     log_app,
 )
+from wowlab_core.deaths import DEATH_EVENTS, Death, find_deaths
 
 # ─── log ─────────────────────────────────────────────────────────────────────
 
@@ -345,6 +346,11 @@ class PracticeReport(_Out):
     # M25-48: with --segment, the summary graded against each goal kept by
     # `log practice-goal set` (empty when none is set).
     goals: list[practicestore.GoalGrade] = Field(default_factory=list)
+    # M28-14: your deaths in the log (inside the window, when one is given),
+    # oldest first, each with what you cast and tried in the fight before
+    # it; with --character, that character's alone and no player's name.
+    deaths: list[Death] = Field(default_factory=list)
+    deaths_left_out: int = 0
     # Whether the installed version's spell timing table is cached (`table`),
     # or not (`missing`: every global cooldown is assumed 1.5 s and no
     # cooldown use is given), the version looked for, and the wowlab
@@ -390,6 +396,49 @@ def _say_segments(report: PracticeReport) -> None:
     if report.segments_left_out:
         _say(f"  and {_practice_counted(report.segments_left_out, 'more segment')} not listed")
     _say("Pick one with --segment N.")
+
+
+def _death_words(d: Death) -> str:
+    """One death in a line: when, how long the fight was, and what hit last."""
+    hit = d.killing_hit
+    if hit is None:
+        by = "no hit on you shown just before"
+    elif hit.source == "environment":
+        by = f"killed by {(hit.environment or 'the environment').lower()}"
+    else:
+        who = {
+            "player": "a player",
+            "pet": "a player's pet",
+            "npc": hit.name or "a creature",
+            "unknown": "an unknown unit",
+        }[hit.source]
+        if hit.source in ("player", "pet") and hit.name:
+            who = hit.name
+        what = "melee" if hit.melee else (hit.spell_name or "a hit")
+        by = f"last hit by {who} ({what})"
+    return f"{_practice_clock(d.at)}, after a {d.fight_seconds:.0f} s fight: {by}"
+
+
+def _say_deaths(report: PracticeReport) -> None:
+    """Each death with the spells cast and the spells tried in its fight."""
+    if not report.deaths:
+        return
+    _say(f"Deaths: {len(report.deaths) + report.deaths_left_out:,}")
+    for d in report.deaths:
+        _say(f"  {d.index}. {_death_words(d)}")
+        cast = [f"{sp.name} {sp.casts}" for sp in d.spells if sp.casts]
+        tried = [
+            f"{sp.name} ({sp.reasons[0]})" if sp.reasons else sp.name
+            for sp in d.spells
+            if sp.failed and not sp.casts
+        ]
+        _say(f"     cast: {', '.join(cast) if cast else 'nothing'}")
+        if tried:
+            _say(f"     tried, did not go off: {', '.join(tried)}")
+        if d.debuffs:
+            _say(f"     on you: {', '.join(d.debuffs)}")
+    if report.deaths_left_out:
+        _say(f"  and {_practice_counted(report.deaths_left_out, 'older death')} not listed")
 
 
 def _say_practice(report: PracticeReport, s: practice.PracticeSummary) -> None:
@@ -862,6 +911,14 @@ def log_practice(
         else None
     )
     goals, goals_unread = _practice_goals(summary)
+    died = find_deaths(
+        combatlog.read_log(path, events=DEATH_EVENTS),
+        gap=gap,
+        guids=None if mine is None else (mine,),
+        since=since,
+        until=until,
+        player_names=mine is None,
+    )
     report = PracticeReport(
         file=_rel(lay, path),
         logs=names,
@@ -884,6 +941,8 @@ def log_practice(
         comparison=comparison,
         builds_words=builds,
         goals=goals,
+        deaths=list(died.deaths),
+        deaths_left_out=died.deaths_left_out,
     )
     if builds is not None:
         report.notes.append(builds)
@@ -896,8 +955,10 @@ def log_practice(
     if not scan.segments:
         between = " between those times" if windowed else ""
         _say(f"No casts or damage of yours in {report.file}{between}.")
+        _say_deaths(report)  # a death with no action of yours still shows
     elif summary is None:
         _say_segments(report)
+        _say_deaths(report)
     else:
         if other is not None and comparison is not None:
             _say_compare(report, summary, other, comparison)

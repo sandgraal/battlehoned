@@ -1,0 +1,263 @@
+{
+  "type": "report",
+  "kind": "log practice",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "4aadc7c4aa9a754a",
+  "synced_at": "2026-12-16T12:00:00Z",
+  "body": {
+    "file": "Logs/WoWCombatLog-080227_122158.txt",
+    "logs": [
+      "WoWCombatLog-080227_122158.txt"
+    ],
+    "gap": 10.0,
+    "segments": [
+      {
+        "index": 1,
+        "guid": "<GUID>",
+        "name": "Sandgraal-Rizzen-Roleplay PvP-US",
+        "first_line": 4,
+        "last_line": 185,
+        "start": "8/2/2027 13:14:56.129-6",
+        "end": "8/2/2027 13:15:37.977-6",
+        "seconds": 41.848,
+        "casts": 9,
+        "damage": 653,
+        "targets": [
+          "Snapjaw"
+        ]
+      }
+    ],
+    "segments_left_out": 0,
+    "summary": null,
+    "since": null,
+    "until": null,
+    "of_character": "1/Sandgraal-Rizzen",
+    "segments_cut": 0,
+    "other_file": null,
+    "other": null,
+    "comparison": null,
+    "builds_words": null,
+    "goals": [],
+    "deaths": [
+      {
+        "index": 1,
+        "guid": "<GUID>",
+        "line": 115,
+        "at": "8/2/2027 13:15:18.926-6",
+        "fight_start": "8/2/2027 13:14:56.129-6",
+        "fight_seconds": 22.797,
+        "spells": [
+          {
+            "spell_id": 5019,
+            "name": "Shoot",
+            "casts": 3,
+            "failed": 0,
+            "reasons": []
+          },
+          {
+            "spell_id": 1301167,
+            "name": "Transformative Cocoon",
+            "casts": 1,
+            "failed": 3,
+            "reasons": [
+              "Can't do that while stunned",
+              "Item is not ready yet"
+            ]
+          },
+          {
+            "spell_id": 8618,
+            "name": "Skinning",
+            "casts": 1,
+            "failed": 0,
+            "reasons": []
+          },
+          {
+            "spell_id": 1014,
+            "name": "Bane of Agony",
+            "casts": 0,
+            "failed": 4,
+            "reasons": [
+              "Out of range",
+              "Can't do that while stunned"
+            ]
+          },
+          {
+            "spell_id": 8288,
+            "name": "Drain Soul",
+            "casts": 0,
+            "failed": 3,
+            "reasons": [
+              "Can't do that while stunned"
+            ]
+          },
+          {
+            "spell_id": 23542,
+            "name": "Warsong Gulch Field Ration",
+            "casts": 0,
+            "failed": 3,
+            "reasons": [
+              "Can't do that while stunned"
+            ]
+          },
+          {
+            "spell_id": 7744,
+            "name": "Will of the Forsaken",
+            "casts": 0,
+            "failed": 3,
+            "reasons": [
+              "Can't do that while stunned"
+            ]
+          },
+          {
+            "spell_id": 3698,
+            "name": "Health Funnel",
+            "casts": 0,
+            "failed": 2,
+            "reasons": [
+              "Can't do that while stunned"
+            ]
+          },
+          {
+            "spell_id": 1456,
+            "name": "Life Tap",
+            "casts": 0,
+            "failed": 2,
+            "reasons": [
+              "Can't do that while stunned"
+            ]
+          },
+          {
+            "spell_id": 20577,
+            "name": "Cannibalize",
+            "casts": 0,
+            "failed": 1,
+            "reasons": [
+              "Can't do that while stunned"
+            ]
+          },
+          {
+            "spell_id": 17919,
+            "name": "Searing Pain",
+            "casts": 0,
+            "failed": 1,
+            "reasons": [
+              "Can't do that while stunned"
+            ]
+          }
+        ],
+        "spells_left_out": 0,
+        "debuffs": [
+          "Cheap Shot"
+        ],
+        "killing_hit": {
+          "source": "player",
+          "name": null,
+          "npc_id": null,
+          "spell_id": null,
+          "spell_name": null,
+          "melee": true,
+          "environment": null,
+          "amount": 185,
+          "seconds_before": 0.001
+        }
+      },
+      {
+        "index": 2,
+        "guid": "<GUID>",
+        "line": 195,
+        "at": "8/2/2027 13:15:38.615-6",
+        "fight_start": "8/2/2027 13:15:24.023-6",
+        "fight_seconds": 14.592,
+        "spells": [
+          {
+            "spell_id": 6223,
+            "name": "Corruption",
+            "casts": 2,
+            "failed": 5,
+            "reasons": [
+              "Not yet recovered",
+              "Invalid target"
+            ]
+          },
+          {
+            "spell_id": 1014,
+            "name": "Bane of Agony",
+            "casts": 2,
+            "failed": 3,
+            "reasons": [
+              "Not yet recovered",
+              "No target"
+            ]
+          },
+          {
+            "spell_id": 1094,
+            "name": "Immolate",
+            "casts": 0,
+            "failed": 7,
+            "reasons": [
+              "Not yet recovered",
+              "Can't do that while moving",
+              "Can't do that while disoriented"
+            ]
+          },
+          {
+            "spell_id": 8288,
+            "name": "Drain Soul",
+            "casts": 0,
+            "failed": 1,
+            "reasons": [
+              "Can't do that while moving"
+            ]
+          },
+          {
+            "spell_id": 1088,
+            "name": "Shadow Bolt",
+            "casts": 0,
+            "failed": 1,
+            "reasons": [
+              "Can't do that while moving"
+            ]
+          }
+        ],
+        "spells_left_out": 0,
+        "debuffs": [
+          "Blind"
+        ],
+        "killing_hit": {
+          "source": "player",
+          "name": null,
+          "npc_id": null,
+          "spell_id": null,
+          "spell_name": null,
+          "melee": true,
+          "environment": null,
+          "amount": 93,
+          "seconds_before": 0.002
+        }
+      }
+    ],
+    "deaths_left_out": 0,
+    "timings": "missing",
+    "timing_build": "1.60.1.71139",
+    "fetch": [
+      "db2",
+      "fetch",
+      "SpellCooldowns",
+      "--build",
+      "1.60.1.71139"
+    ],
+    "notes": [
+      "the client adds to this file in batches, and only while combat logging is on: the latest events may not be on disk yet, and if logging is off, this file ends where logging was turned off or the client closed",
+      "Only what the client wrote while combat logging was on, and only what it showed you. Damage counts your own hits and your pets' and summons' as the log recorded them; what other players' hits the log recorded on the same targets is left out.",
+      "A segment is a run of your casts and of your and your pets' hits with no pause longer than 10 s; a new log header, or another of your characters, starts a new one.",
+      "Without the game's spell table every cast, auto-repeat shots included, is taken as a 1.5 s global cooldown, and cooldown use is not shown.",
+      "wowlab counts only the global cooldown of a channelled spell; it reads no channel's end.",
+      "Buffs are the ones on you, from their applied, refreshed and removed lines; one refreshed or removed with no applied line before it was on you when logging began.",
+      "Idle time is time off the global cooldown and not casting; a stretch counts in whole global cooldowns of 1.5 s, as wowlab reads no haste. A cast that failed while being cast counts as busy from its start to its failure. A channelled spell counts for its global cooldown only, so the rest of the channel shows as idle. Only a wand or auto-repeat shot's logged cast counts; the time between shots shows as idle. A spell with no row in the spell table counts as taking no time; an idle stretch says when the cast before it has no row, and how many such casts fell inside it. Each stretch names what the log shows in it: casts that failed and why, debuffs put on you, and your death."
+    ]
+  }
+}

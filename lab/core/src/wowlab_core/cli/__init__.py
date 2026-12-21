@@ -2589,6 +2589,9 @@ if TYPE_CHECKING:
         _compared_value as _compared_value,
     )
     from wowlab_core.cli._cmd_log import (
+        _death_words as _death_words,
+    )
+    from wowlab_core.cli._cmd_log import (
         _follow_log as _follow_log,
     )
     from wowlab_core.cli._cmd_log import (
@@ -2635,6 +2638,9 @@ if TYPE_CHECKING:
     )
     from wowlab_core.cli._cmd_log import (
         _say_compare as _say_compare,
+    )
+    from wowlab_core.cli._cmd_log import (
+        _say_deaths as _say_deaths,
     )
     from wowlab_core.cli._cmd_log import (
         _say_goals as _say_goals,

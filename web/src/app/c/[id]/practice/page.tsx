@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { SignedOut } from "@/components/character/SignedOut";
 import { PlanSetupProvider } from "@/components/PlanSetup";
 import { PageBanner } from "@/components/Scenery";
+import { Deaths } from "@/components/practice/Deaths";
 import { GoalEditor } from "@/components/practice/GoalEditor";
 import { Killers } from "@/components/practice/Killers";
 import { Segments } from "@/components/practice/Segments";
@@ -17,6 +18,7 @@ import { Panel } from "@/components/ui/Panel";
 import { learnedSpells } from "@/lib/advice";
 import { attempt } from "@/lib/character";
 import { isDemo } from "@/lib/characters";
+import { deathsView } from "@/lib/death-review";
 import { killerGroups } from "@/lib/killers";
 import { answers } from "@/lib/keyspells";
 import { getMatchBook } from "@/lib/matchbook";
@@ -67,6 +69,8 @@ export default async function PracticePage({ params }: Props) {
   const coach = own.kind === "ok" ? own.reports["binds coach"].report : null;
   const answered = learned?.ok ? attempt(() => answers(learned.value, coach)) : null;
   const mine = answered?.ok ? answered.value : [];
+  // M28-14: each death with what you cast and tried, against the spells on your bars.
+  const deaths = loaded?.report ? deathsView(loaded.report, spellbook) : null;
 
   return (
     <PlanSetupProvider setup={await planSetup()}>
@@ -78,6 +82,7 @@ export default async function PracticePage({ params }: Props) {
           <Link href={`/c/${id}/matches/last`}>Last battleground</Link>
           <Link href={`/c/${id}/matches`}>All history</Link>
           <Link href={`/c/${id}/opponents`}>Season and opponents</Link>
+          {deaths ? <a href="#deaths">Your deaths</a> : null}
         </nav>
 
         {trends && choices ? <NextGoals view={trends} metrics={choices.metrics} /> : null}
@@ -97,6 +102,12 @@ export default async function PracticePage({ params }: Props) {
         {segments?.segments.length ? (
           <Panel id="targets" title="What you practiced on">
             <Creatures view={segments} />
+          </Panel>
+        ) : null}
+
+        {deaths ? (
+          <Panel id="deaths" title="Your deaths" synced={loaded?.synced_at ?? null} className="report-panel">
+            <Deaths view={deaths} />
           </Panel>
         ) : null}
 

@@ -400,7 +400,10 @@ def sync_scopes(
             "bindings and macros, never their text) or reports (the --json report of each "
             "read command the site's pages show: character, kept characters, sim export, "
             "advice packet, latest match, talents, saved plans and looks, binds, macros, "
-            "addons and your last update check, practice, market, settings plan, profiles, "
+            "addons and your last update check, practice, your deaths (the time and length "
+            "of each fight, what you cast and tried with the game's reasons, the debuffs on "
+            "you, and what killed you: a creature's name, or only that it was a player), "
+            "market, settings plan, profiles, "
             "snapshots, install, file map gaps, the calls your Claude Code made (without "
             "arguments) and doctor; private to you, with "
             "account names and paths removed) or crew (your crew book: each player's "
@@ -2751,6 +2754,9 @@ _SETUP_CONSENT = (
     "with opponents' names (also from your crew records), advice about your character, practice "
     "results, market prices, settings, profiles, backups, a health check, and which wowlab "
     "tools your Claude Code used.",
+    "Your deaths in your newest combat log: the time and length of each fight, what you cast "
+    "and tried with the game's reasons, the debuffs on you, and what killed you (a creature's "
+    "name, or only that it was a player).",
     "It is private to your account. Account names and folder paths are removed. Your crew "
     "ratings and notes are not sent.",
 )

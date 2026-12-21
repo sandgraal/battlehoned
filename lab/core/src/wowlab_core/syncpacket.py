@@ -231,7 +231,9 @@ refuses a body that holds more:
 - `live recap` is the command's `--character-only` run: nothing of the crew
   book or wowlab's crew database (ADR-0036);
 - `log practice` is its `--character` run: that character's segments, with
-  no other player among the units hit. `make_report_item` drops the oldest
+  no other player among the units hit, and that character's deaths with no
+  player's name for the hit that killed them (M28-14).
+  `make_report_item` drops the oldest
   segments until the body fits, and the body says how many
   (`segments_cut`);
 - `mcp log` goes without any call's arguments, which can name other
@@ -1045,14 +1047,15 @@ def _trim_mcp_log(body: dict[str, Any]) -> dict[str, Any]:
 
 def _cut_practice(body: dict[str, Any]) -> dict[str, Any]:
     """The oldest segments left out until the body fits `MAX_REPORT_BYTES`,
-    with how many (`segments_cut`) and a note saying so."""
+    with how many (`segments_cut`) and a note saying so; then, if it still
+    does not fit, the oldest deaths, counted in `deaths_left_out` (M28-14)."""
     segments = body.get("segments")
     notes = body.get("notes")
     size = body_bytes(body)
     if size <= MAX_REPORT_BYTES or not isinstance(segments, list) or not isinstance(notes, list):
         return body
-    # Room for the note and the count written below.
-    target = MAX_REPORT_BYTES - 256
+    # Room for the notes and the counts written below.
+    target = MAX_REPORT_BYTES - 512
     cut = 0
     while cut < len(segments) and size > target:
         size -= body_bytes(segments[cut]) + 2
@@ -1061,7 +1064,22 @@ def _cut_practice(body: dict[str, Any]) -> dict[str, Any]:
         f"The oldest {cut} of {len(segments)} segments were left out, to fit the site's limit; "
         "wowlab log practice on your computer lists them all."
     )
-    return {**body, "segments": segments[cut:], "segments_cut": cut, "notes": [*notes, words]}
+    said = [words] if cut else []
+    out = {**body, "segments": segments[cut:], "segments_cut": cut, "notes": [*notes, *said]}
+    died = body.get("deaths")
+    left = body.get("deaths_left_out")
+    if size > target and isinstance(died, list) and isinstance(left, int):
+        gone = 0
+        while gone < len(died) and size > target:
+            size -= body_bytes(died[gone]) + 2
+            gone += 1
+        out["deaths"] = died[gone:]
+        out["deaths_left_out"] = left + gone
+        out["notes"] = [
+            *out["notes"],
+            f"The oldest {gone} of {len(died)} deaths were left out too, to fit the site's limit.",
+        ]
+    return out
 
 
 def _opted_kept(body: dict[str, Any], opted_in: Collection[tuple[str, str, str]]) -> dict[str, Any]:
@@ -1127,6 +1145,16 @@ def _holds_too_much(kind: str, body: Mapping[str, Any]) -> str | None:
         not body.get("of_character") or body.get("summary") or body.get("other")
     ):
         return "more than one character's segments"
+    if kind == "log practice" and any(
+        (d.get("killing_hit") or {}).get("name") is not None
+        and (
+            (d.get("killing_hit") or {}).get("source") != "npc"
+            or (d.get("killing_hit") or {}).get("npc_id") is None
+        )
+        for d in body.get("deaths") or []
+    ):
+        # Only a creature known by its id keeps its name (M28-14 review).
+        return "the name of a player who killed you"
     if kind == "live recap":
         match = body.get("match") or {}
         session = body.get("session") or {}
