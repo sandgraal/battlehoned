@@ -115,7 +115,7 @@ function useSearchKey(path: string, open: (href: string) => void) {
 }
 
 /**
- * The header's sections, as `wowlab ui` draws its own: one row that scrolls
+ * The header's sections: one row that scrolls
  * sideways, then the character picker and the account link.
  */
 export function SiteNav() {

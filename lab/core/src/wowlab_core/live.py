@@ -1,4 +1,4 @@
-"""live: what the Live view of `wowlab ui` watches and recaps (M22-05).
+"""live: what the Live view watches and recaps (M22-05).
 
 Reads only (L1). Nothing here writes a file, a cache or a lock, in the
 install or anywhere else; the watcher keeps what it learned in memory.
@@ -17,8 +17,7 @@ view shows can have changed:
   rewritten log the same way. Every other line is passed over by its event
   name, never tokenized.
 
-The page polls the server, never the game files, and the server polls these
-files only when the page asks (`/api/live`).
+A caller polls this watcher; nothing else reads the game files for it.
 
 **The match recap** (`match_recap`): the latest stay in a place that is not
 the open world (the rule `worldpvp.in_open_world` keeps) in the newest
@@ -110,7 +109,7 @@ __all__ = [
 ]
 
 POLL_SECONDS = 3
-"""How often the Live view asks the server (`/api/live`), in seconds."""
+"""How often a caller should poll the watcher, in seconds."""
 WATCH_TAIL_BYTES = 4 * 1024 * 1024
 """The most bytes of the newest log one poll reads."""
 WATCH_MAX_FILES = 4000
@@ -306,7 +305,7 @@ def _int(value: object) -> int | None:
 
 
 class Watcher:
-    """What the Live view polls: one per server, its memory the only
+    """What a caller polls: one per process, its memory the only
     state. `poll` is safe from several threads at once; they take turns."""
 
     def __init__(self, *, tail_bytes: int = WATCH_TAIL_BYTES) -> None:

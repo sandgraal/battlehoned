@@ -1,6 +1,6 @@
 """One https fetcher for wowlab's outside requests (M23-03, ADR-0041 (3), ADR-0040 (2)).
 
-`bnet` (Blizzard's API) and the art client (SteamGridDB) both fetch through
+`bnet` (Blizzard's API) and the other outside clients fetch through
 this module, so the rules for an outside request live in one place:
 
 - stdlib `urllib` only, with an opener that has an https handler and no

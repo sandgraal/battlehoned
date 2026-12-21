@@ -1,7 +1,6 @@
 /**
  * The crew pages' reading and arithmetic (M27-28): the synced `crew` bodies
- * (M27-27) read defensively, the Enemies and Friends sides as `wowlab ui`
- * draws them, the filters, the order and the paging of the table, and the
+ * (M27-27) read defensively, the Enemies and Friends sides, the filters, the order and the paging of the table, and the
  * five crew plans.
  *
  * Everything in a crew body is the player's own data and other players'

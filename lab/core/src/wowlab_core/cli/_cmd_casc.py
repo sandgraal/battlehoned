@@ -8,8 +8,6 @@ and writes it under the user data directory (`cascfiles`): by default to
 `casc/<product>-<version>/files/<fdid>-<ckey8>.bin`, never over an existing
 file; with `--out`, to another path inside that build folder, or with
 `--out -` to stdout (never to a terminal, and never with `--json`).
-`wowlab ui` refuses `cat --out` in both forms, so from the UI a file goes
-only to its default place.
 """
 
 import hashlib

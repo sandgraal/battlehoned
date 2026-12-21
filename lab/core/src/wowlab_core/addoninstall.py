@@ -28,7 +28,7 @@ files, so what is copied is what the client loads.
 
 Re-installing over a copy plans only the files whose bytes differ, and
 deletes files under `Interface/AddOns/WowLab/` that are not part of the
-sources (an older version's leftovers). `wowlab addon remove lab` deletes
+sources. `wowlab addon remove lab` deletes
 every file under that folder through the gate, and a delete the gate
 refuses refuses the whole removal. The folder itself stays: the gate
 deletes files, not folders. Neither ever touches the addon's SavedVariables

@@ -9,11 +9,9 @@ through `wowlab_core.proposal`. Nothing here writes into an install: the
 call log and kept proposals are under the user data directory, the crew
 switch under the user config directory (`mcp`).
 
-No MCP tool sets the crew switch, and `wowlab ui` refuses `mcp allow` and
-`mcp deny`. `mcp allow crew` also runs only at a terminal and asks first:
-that keeps it from being flipped by accident (a `wowlab ui` child, whose
-input is a closed pipe, or an agent's own shell, which has no terminal),
-but it is not a security boundary. A program that runs as the player can
+No MCP tool sets the crew switch. `mcp allow crew` runs only at a
+terminal and asks first: that keeps it from being flipped by accident (an
+agent's own shell has no terminal), but it is not a security boundary. A program that runs as the player can
 start it on a pseudo-terminal, or write the switch file directly.
 """
 
@@ -213,8 +211,7 @@ def mcp_allow(what: SwitchArg) -> None:
     grouped with, their names, realms and guilds, and your notes and
     ratings. Off until you run this. The matches you played (and who was on
     each side) are handed over without it. It runs only in a terminal
-    and asks first; wowlab ui does not offer it, and no MCP tool can set
-    it. wowlab mcp deny crew turns it off again."""
+    and asks first, and no MCP tool can set it. wowlab mcp deny crew turns it off again."""
     if not _mcp_terminal():
         raise CliError(
             "wowlab mcp allow runs only in a terminal, where you answer its question yourself; "
@@ -230,7 +227,7 @@ def mcp_allow(what: SwitchArg) -> None:
 @_handled
 def mcp_deny(what: SwitchArg) -> None:
     """Stop wowlab mcp handing your Claude Code the crew book (the default).
-    Runs in a terminal; wowlab ui does not offer it."""
+    Runs in a terminal."""
     if not mcp.crew_allowed():
         _say("The crew book is already off for wowlab mcp.")
         return

@@ -42,8 +42,8 @@ The first run prints this too, before it does anything else (ADR-0031):
 
 ## Platforms
 
-wowlab is developed on macOS. **Windows is not supported for now**: since
-2026-11-24 the test suite no longer runs on Windows. Windows support may
+wowlab is developed on macOS. **Windows is not supported for now**: the
+test suite does not run on Windows. Windows support may
 come back later; until then the wheel may still install there, untested. Linux is **untested**: a
 platform is called supported only when CI runs the test suite on it and a
 person has run the first run below on a real install of it (ADR-0031).
@@ -54,19 +54,11 @@ Proton; wowlab finds those only when you point it at them.
 
 You need [uv](https://docs.astral.sh/uv/). It brings Python 3.12 with it.
 
-Installed v0.1.0 (`wowlab-core`)? Run `uv tool uninstall wowlab-core`
-first, whichever way you install now.
-
-There is no Mac app and no Windows app: since 2026-11-30 wowlab is
-installed from PyPI (or from a release's wheel), on every platform.
-v0.2.1 to v0.5.0 also came with a Mac app, and v0.2.1 to v0.3.0 with a
-Windows app; those downloads stay on their release pages, unsupported, and
-no newer one is built.
+wowlab is installed from PyPI (or from a release's wheel), on every
+platform. There is no Mac app and no Windows app.
 
 **From PyPI.** wowlab is on PyPI, the Python package index, under the
-name `wowlab`. To try it without installing it, run
-`uvx --python 3.12 wowlab ui`: uv downloads wowlab into its own cache and
-opens the browser view. For a quick check of what wowlab sees, in the
+name `wowlab`. For a quick check of what wowlab sees, in the
 terminal and without installing it, run `uvx --python 3.12 wowlab doctor`.
 To install it, run
 `uv tool install --python 3.12 wowlab`; later, `uv tool upgrade wowlab`
@@ -79,7 +71,7 @@ With [pipx](https://pipx.pypa.io/) instead of uv, run
 pipx does not download Python: wowlab needs Python 3.12, so
 `python3.12` has to be installed already.
 
-Since v0.2.1, PyPI's files are the release's files. The release workflow
+PyPI's files are the release's files. The release workflow
 uploads to PyPI the very wheel and sdist it built for the GitHub release,
 after checking their SHA-256 against the values it recorded when it built
 them. To compare for yourself, open `https://pypi.org/pypi/wowlab/<version>/json` (for
@@ -102,15 +94,14 @@ the sdist and `SHA256SUMS`. To check a download,
 put the wheel, the sdist and `SHA256SUMS` in one folder and run `sha256sum -c SHA256SUMS --ignore-missing` (on macOS
 `shasum -a 256 -c SHA256SUMS --ignore-missing`); each file has to print
 `OK`. (`--ignore-missing` skips the lines of files you did not
-download, such as an older release's app zip.) On Windows run
+download.) On Windows run
 `Get-FileHash -Algorithm SHA256 <file>` in PowerShell for each file and
 compare the hash with its line in `SHA256SUMS`. The release workflow builds
 every file from the tagged commit, and the repository's tag rules let only
 the owner create a `v*` tag (`docs/handoffs/M13-03.md`).
 
 The install line ends in `#sha256=` and the wheel's SHA-256. Nobody types
-that hash. The v0.1.0 line's hash was taken from that release's
-`SHA256SUMS`. Since v0.2.1, the release workflow hashes the
+that hash. The release workflow hashes the
 wheel it has just built (the same file that goes into `SHA256SUMS` and onto
 the release page) and writes the install line, hash included, into the
 release notes, and the README's line is copied from there. `uv tool install`
@@ -127,8 +118,8 @@ checked:
 2. Check them. Run `sha256sum -c SHA256SUMS --ignore-missing` (macOS:
    `shasum -a 256 -c SHA256SUMS --ignore-missing`; Windows: `Get-FileHash`
    as above); each file has to print `OK`. (`--ignore-missing` skips the
-   lines of files you did not download.) Then, for a release after
-   v0.1.0, check where the wheel was built (next paragraph):
+   lines of files you did not download.) Then check where the wheel was
+   built (next paragraph):
 
    <!-- not-run: needs the network -->
    ```bash
@@ -146,10 +137,8 @@ checked:
    ```
 
 Replace `<version>` with the release's version, for example `0.6.0`.
-The v0.1.0 wheel has an older name: `wowlab_core-0.1.0-py3-none-any.whl`.
 
-**Check where a release was built.** Since v0.2.1,
-the wheel and the sdist each carry a signed build-provenance attestation:
+**Check where a release was built.** The wheel and the sdist each carry a signed build-provenance attestation:
 a record, signed through Sigstore and kept on GitHub, that names the
 repository, the workflow, the tag and the commit that built the file. The
 command in step 2 needs the [GitHub CLI](https://cli.github.com/),
@@ -158,8 +147,7 @@ from wowlab's release workflow and `--source-ref` requires the build to be
 of that release's tag; with them the command prints
 `Verification succeeded!`, or fails if the file was changed or was built
 anywhere else. (With `--repo` alone it would accept a file signed by any
-workflow in the repository.) v0.1.0 was published before attestations were
-added, so it has none: for it, `SHA256SUMS` is the check.
+workflow in the repository.)
 
 **From source**, if you want the development version:
 
@@ -357,95 +345,6 @@ would.
   again. wowlab checks again right before the snapshot, so a game started
   while it waited for your answer is still recorded. Commands that change
   files refuse until the game is closed.
-
-## The explorer in your browser
-
-`wowlab ui` opens a local page that shows your install the way `wowlab
-tree` and `wowlab explain` do, one folder at a time:
-
-<!-- not-run: `wowlab ui` does not exit -->
-```bash
-wowlab ui
-```
-
-It picks a free port, listens only on this machine, and opens your
-browser on its link; if no browser opens, the link is printed once, so
-paste it. The link, a reload of the page and a second tab keep working
-until you stop `wowlab ui` with Ctrl-C; a new `wowlab ui` makes a new
-link, and the old one stops working.
-
-`wowlab ui` is made for a single-user machine. On a computer other people
-log in to, they can see the link in their process list while your browser
-starts, and can open it too, until you stop `wowlab ui`. From the page,
-`sv dump` reads only files inside your install.
-
-Reading never changes anything. Eighteen commands can change game files; each
-shows a plan and runs only when you confirm, after a snapshot.
-
-The page reads the install exactly as the other commands do and writes
-nothing there itself. The commands that read, and the ones that save only
-to wowlab's own data, run directly; a command that asks before changing
-anything (`--yes`) runs first as a plan, and runs for real, through the
-same write gate, only when you press Confirm under that plan.
-`wowlab ui` takes no `--root`: when your install is not in a default
-location, set `WOWLAB_WOW_ROOT` first (above), or the page says no install
-was found and lists where it looked.
-
-What to look for:
-
-- **The tree.** The whole install, with each flavor folder. Click a file
-  to see what it is, who writes it, and whether wowlab may edit it, the
-  same answer `wowlab explain <path>` gives.
-- **Gaps.** Files the file map does not know yet are marked, and listed
-  together, as `wowlab filemap gaps` lists them.
-- **Snapshot facts.** For a file that is in a snapshot, whether the copy
-  on disk still matches it.
-- **Hints.** Each detail pane ends with the commands that act on that
-  file, written for your shell (`posix` or `powershell`) and copied byte
-  for byte.
-- **Previews.** For a file wowlab has a read command for, Preview runs
-  that command with `--json` and shows the result: `cvar list`,
-  `binds list`, `macros list`, `sv dump` (SavedVariables as data, never
-  run), `addons list`, `install show`, or `log tail` for the newest combat
-  log. Other files have no Preview button.
-- **The commands tab.** Runs this wowlab's commands with `--json` and shows
-  the result. Every command is offered except `ui` itself,
-  `log tail --follow`, `looks page --out` and `snap export`. The commands that change game
-  files are `snap restore`, `undo`, `profile apply`, `sv merge`,
-  `macros fix`, `addon install`, `addon remove`, `crew forget`, `crew rate`,
-  `crew note`, `crew send`, `addons disable`, `addons enable`, `cvar set`,
-  `sv remove-orphans`, `addons install`, `addons update` and `binds coach`:
-  each shows its plan first, takes a
-  snapshot before it writes, and `wowlab undo` reverses it. From the page,
-  `binds coach` and `macros fix` take a proposal as text (`--proposal`); a
-  proposal file (`--apply`) is applied only in a terminal.
-- **Character.** One character as the lab-addon last saved it, at logout
-  or `/reload`: its gear, the same answer `wowlab char gear` gives. Its key
-  bindings and macros are in the Keybinds view below. It only reads.
-- **Keybinds.** A character's keys on a drawn keyboard and mouse, one
-  modifier at a time (none, Shift, Ctrl, Alt), coloured by what is on
-  each, and its macros. Click a key to bind, unbind or swap it, or edit,
-  add or remove a macro (with its 255-character count): each change goes
-  into a list, and Check and show the plan checks the list against the
-  character and shows what would be written. Nothing changes until you
-  press Confirm with the game closed, and `wowlab undo` puts it back.
-  The keys and macros are the answers `wowlab char binds` and
-  `wowlab char macros` give, keys as the bindings file the game loads for
-  that character has them. Ask the coach runs `wowlab binds coach`; what
-  it found is listed under the map and its keys are marked on it: spells cast often on
-  a hard reach, spells cast with no key, a button on more than one key, on
-  a modifier with a movement key or on two or more modifiers. Fix adds a
-  finding's changes to the list. Copy their keys adds the changes that give
-  this character another one's keys, Macros on no action bar lists macros
-  you may remove, and Cheat sheet shows the keys one table a modifier, to
-  print.
-- **Looks.** The page `wowlab looks page` writes into wowlab's own data
-  folder: the races, body types, classes and customization options of the
-  build's tables, and your saved looks checked against that build. It
-  never touches your game folder.
-
-If something looks wrong, the useful report is the path you clicked, what
-the page said, and what `wowlab explain <that path>` says in a terminal.
 
 ## Where wowlab keeps its files
 

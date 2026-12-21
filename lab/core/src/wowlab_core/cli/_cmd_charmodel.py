@@ -11,9 +11,7 @@ body texture (`compositor`) → one `.glb` and its PNGs (`charmodel`,
 which a re-run replaces (§17.1's exemption for `characters/`); with
 `--out`, a path inside the same build folder outside `files/` and
 `characters/`, never over another file. No write gate and no `--yes`:
-nothing in the install changes. `wowlab ui` refuses `--out`, so from the UI
-the model goes only to its default place.
-"""
+nothing in the install changes."""
 
 import hashlib
 import os
@@ -100,8 +98,7 @@ class CharModelPng(_Out):
 
 class CharModelFacts(_Out):
     """The facts file `char model` writes beside a model in its default
-    place, `<character>.json` (M25-43), for `wowlab ui`, which shows the
-    model with what the text output says of it: `version` (the game
+    place, `<character>.json` (M25-43), which holds what the text output says of the model: `version` (the game
     version the model was drawn for), `gear_saved_ns` (the record's last
     save, at logout or /reload), `gear_drawn` and `gear_why` (why no gear
     was drawn, else None), `stand_in` (the sentence for a look that is not
@@ -439,7 +436,7 @@ def char_model(
     drawn sheathed on the back or hip. Without --character, the
     character whose WowLab.lua was written last. The model and its textures
     (PNG) go into wowlab's data folder, never into the game folder, with
-    <character>.json beside the model: the dates and notes wowlab ui shows
+    <character>.json beside the model: the dates and notes that go
     with it. A re-run replaces them. The first run for a game version downloads the game
     tables it needs from wago.tools; wowlab never downloads a game file. A
     character whose body model is not on this computer exits 1.

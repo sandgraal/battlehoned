@@ -280,7 +280,7 @@ class _WowlabGroup(TyperGroup):
     `commands`, and an unknown name import every module. A lookup that registered something new
     rebuilds the tree from the app, with every group's commands in the order
     the modules were registered in when they were all imported at once
-    (`_PART_NAMES`), so help, the command reference and `wowlab ui` see the
+    (`_PART_NAMES`), so help and the command reference see the
     same tree whatever ran first."""
 
     context_class = _WowlabContext
@@ -317,7 +317,7 @@ class _WowlabGroup(TyperGroup):
 
     @override
     def list_commands(self, ctx: Context) -> list[str]:
-        # A listing (help, the command reference, `wowlab ui`'s tree) goes on
+        # A listing (help, the command reference) goes on
         # to look up every command it lists: one import of everything and one
         # rebuild, rather than one of each per group.
         self._load(None)
@@ -514,7 +514,7 @@ crew_app = typer.Typer(
 )
 app.add_typer(crew_app, name="crew", short_help="The players you grouped with (the crew book).")
 live_app = typer.Typer(
-    help="What the Live view of wowlab ui shows: your latest match from the combat log, and your "
+    help="What the live recap shows: your latest match from the combat log, and your "
     "last save, against an earlier one your backups hold.",
     no_args_is_help=True,
 )
@@ -1575,9 +1575,7 @@ def _bytes(n: int) -> str:
 
 CONFIRM_DECLINED = "Nothing was changed."
 """The last line `_confirm` prints on stderr when it gets no yes, before the
-command exits 1. `wowlab ui` reads a plan run of a command with no
-`--dry-run` (`undo`, `sv merge`) by it: that run is the leaf with `--json`,
-no `--yes` and stdin closed, so `_confirm` gets no answer, and the text plan
+command exits 1. A run with stdin closed gets no answer, and the text plan
 is what stderr holds before this line (docs/LAB_PLAN.md §16.1, M14-03)."""
 
 EXPECT_FIELDS: dict[tuple[str, ...], tuple[str, ...]] = {

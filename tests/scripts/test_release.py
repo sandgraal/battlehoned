@@ -237,10 +237,7 @@ def test_no_app_is_built_anywhere() -> None:
 def test_the_release_notes_and_install_guide_say_the_apps_are_gone() -> None:
     notes = TEMPLATE.read_text(encoding="utf-8")
     assert "Windows is not supported for now" in notes
-    assert (
-        "There is no Mac app and no Windows app any more: install wowlab from PyPI. "
-        "Earlier releases keep their app downloads, but none is built from now on."
-    ) in notes
+    assert ("There is no Mac app and no Windows app: install wowlab from PyPI.") in notes
     assert notes.count("no Mac app and no Windows app") == 1
     # PyPI first, pipx on Python 3.12 beside it, the GitHub wheel line after.
     assert "```\nuv tool install --python 3.12 wowlab\n```" in notes
@@ -255,11 +252,8 @@ def test_the_release_notes_and_install_guide_say_the_apps_are_gone() -> None:
     for gone in (*APP_WORDS[1:], "## The Mac app", "## The Windows app"):
         assert gone not in install
     assert (
-        "There is no Mac app and no Windows app: since 2026-11-30 wowlab is\n"
-        "installed from PyPI (or from a release's wheel), on every platform.\n"
-        "v0.2.1 to v0.5.0 also came with a Mac app, and v0.2.1 to v0.3.0 with a\n"
-        "Windows app; those downloads stay on their release pages, unsupported, and\n"
-        "no newer one is built.\n"
+        "wowlab is installed from PyPI (or from a release's wheel), on every\n"
+        "platform. There is no Mac app and no Windows app.\n"
     ) in install
     assert (
         "With [pipx](https://pipx.pypa.io/) instead of uv, run\n"
@@ -271,7 +265,7 @@ def test_the_release_notes_and_install_guide_say_the_apps_are_gone() -> None:
     assert (
         "With [pipx](https://pipx.pypa.io/) instead of uv, run "
         "`pipx install --python python3.12 wowlab`.\n"
-        "There is no Mac app and no Windows app: install from PyPI as above, or\n"
+        "Install from PyPI as above, or\n"
         "install a release's own wheel from the\n"
         "[releases page](https://github.com/sandgraal/wowlab/releases), which also\n"
         "shows how to check that a download is the one wowlab's release workflow\n"

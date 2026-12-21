@@ -1,4 +1,4 @@
-"""Characters kept only in a backup (M18-06, docs/design/COMPANION.md).
+"""Characters kept only in a backup (M18-06).
 
 A character whose lab-addon record is no longer in the install (a closed
 beta's flavor folder deleted, a character folder removed) may still be held

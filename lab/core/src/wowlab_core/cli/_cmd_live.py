@@ -2,7 +2,7 @@
 what changed since the character's save before the newest one.
 
 It reads only: the install (L1), the snapshot store and wowlab's crew
-database, which it never syncs or changes. The Live view of `wowlab ui` runs
+database, which it never syncs or changes. The companion runs
 it when the files it watches change (`live.Watcher`). Every name, realm,
 zone and item name is other people's or the game's text: printed only
 through `_say`, which escapes control characters; `--json` is ASCII-escaped
@@ -432,8 +432,7 @@ def live_recap(
     save before it that your backups hold: level, gear and currencies from
     the lab-addon's record, new items from Syndicator, and the players you
     met. Without --character, the character whose lab-addon file was
-    written last. Reads only; the Live view of wowlab ui shows the same and
-    refreshes it by itself.
+    written last. Reads only.
 
     \f
     JSON: LiveRecapReport."""

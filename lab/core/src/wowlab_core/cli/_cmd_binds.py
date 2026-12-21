@@ -178,7 +178,7 @@ _COACH_NOTES = [
     "A fix moves a button to the cheapest key the record shows free that costs less than the "
     "high-cost mark (never the mouse's left or right button, nor a modifier on a movement "
     "key); a key bound to a command the record leaves out may look free. A fix changes "
-    "nothing by itself: the Keybinds view of wowlab ui turns it into changes you check and "
+    "nothing by itself: a proposal turns it into changes you check and "
     "confirm.",
 ]
 _SPAN_TIME = re.compile(r"\d{1,2}:\d{2}:\d{2}")
@@ -598,8 +598,7 @@ ApplyOpt = Annotated[
         "check against the character's own data and write, asking first.",
     ),
 ]
-# M25-19: the same proposal as text, for `wowlab ui` (which reads no file)
-# and scripts; checked, planned and written exactly as --apply's file is.
+# M25-19: the same proposal as text, for callers that read no file; checked, planned and written exactly as --apply's file is.
 ProposalTextOpt = Annotated[
     str | None,
     typer.Option(

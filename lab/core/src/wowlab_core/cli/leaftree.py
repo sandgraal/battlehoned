@@ -18,7 +18,7 @@ from typing import Any
 
 # A `--yes` leaf whose plan run has none of §16.1's three shapes is refused
 # until it declares what a plan of it is (none does on 2026-10-19).
-_EXCLUDED_YES = "--yes with no plan run the UI can confirm"
+_EXCLUDED_YES = "--yes with no plan run a page can confirm"
 # Leaves refused whole for a reason of their own, by leaf path. `snap export`
 # (M16-04) always writes the file it is named, so the reason of the owner's
 # 2026-10-15 ruling on `looks page --out` refuses all of it: its FILE is
@@ -77,13 +77,13 @@ _SHAPE_DECLINED = "declined"
 
 # Flags the server gives a leaf on every run, as it gives `--json`, and never
 # the page, by leaf path (M16-42). `sv dump` reads any file it is named, so
-# from the UI it reads only one in the install: `--install-only` refuses any
+# from a page it reads only one in the install: `--install-only` refuses any
 # other before reading a byte of it. A leaf here that does not declare its
 # flag as a plain flag is excluded (`_EXCLUDED_FORCED`), never run without it.
 _FORCED_FLAGS: Mapping[tuple[str, ...], tuple[str, ...]] = {
     ("sv", "dump"): ("--install-only",),
 }
-_EXCLUDED_FORCED = "a flag the UI always passes is missing"
+_EXCLUDED_FORCED = "a flag a page always passes is missing"
 
 
 @dataclass(frozen=True)

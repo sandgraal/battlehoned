@@ -14,7 +14,7 @@ after the rest is printed; the store then holds what the other files gave.
 their newest day, or the items named, each with its days. It reads no
 install.
 
-`wowlab ui`'s Economy view runs both (ADR-0029); neither takes a path.
+Neither takes a path.
 """
 
 from collections.abc import Sequence

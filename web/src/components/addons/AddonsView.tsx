@@ -10,7 +10,7 @@ import { PlanScope } from "./PlanScope";
 import styles from "./addons.module.css";
 
 /**
- * The addons page: the local `wowlab ui` Addons view, read from the reports
+ * The addons page, read from the reports
  * the player's own sync sent, as a list to pick from and one addon's detail
  * at a time (M28-08). Private to that player.
  */
