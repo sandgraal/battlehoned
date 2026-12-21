@@ -1,9 +1,10 @@
-"""M26-43: `--flavor` in any case, and two wowlab processes changing the sync
+"""M26-44: `--flavor` in any case, and two wowlab processes changing the sync
 state without losing each other's writes. The install and the site are
 `test_cli_sync`'s; everything here is constructed."""
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import threading
@@ -14,7 +15,9 @@ import platformdirs
 import pytest
 from test_bnet import no_network  # noqa: F401  (autouse: every socket refused)
 from test_cli_sync import (
+    CODE,
     FOREVER,
+    KEY,
     URL,
     Site,
     ingests,
@@ -189,3 +192,48 @@ def test_a_change_made_while_a_packet_is_sent_is_kept_constructed(
     else:
         # The new login has been sent nothing and shown nothing.
         assert URL not in state.sent and not state.shown
+
+
+def test_a_login_with_the_state_busy_keeps_no_new_token_constructed(
+    site: Site,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert run("config", "--url", URL, "--key", KEY).exit_code == 0
+    monkeypatch.setattr(sync, "_STATE_LOCK_WAIT_S", 0.0)
+    with sync.state_locked():
+        done = run("login", CODE)
+    assert done.exit_code == 1
+    assert "not logged in" in done.output
+    assert sync.read_device() is None
+
+
+@pytest.mark.parametrize("answer", ["taken", "refused"])
+def test_a_state_busy_after_a_send_says_what_happened_constructed(
+    site: Site,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    answer: str,
+) -> None:
+    login()
+    opt_in("--on", "gear_talents")
+    if answer == "refused":
+        site.refuse_packet = "match is malformed"
+    monkeypatch.setattr(sync, "_STATE_LOCK_WAIT_S", 0.0)
+    real = sync.ingest
+    held = sync.state_locked()
+
+    def then_busy(*args: Any, **kwargs: Any) -> sync.IngestResult:
+        try:
+            return real(*args, **kwargs)
+        finally:
+            held.__enter__()
+
+    monkeypatch.setattr(sync, "ingest", then_busy)
+    done = run("--yes", "--json")
+    held.__exit__(None, None, None)
+    assert done.exit_code == 1
+    error = json.loads(done.stdout)
+    if answer == "refused":
+        assert error["kind"] == "SyncRejectedError" and "match is malformed" in error["message"]
+    else:
+        assert "sends it again" in error["message"]
+        assert not sync.read_state().sent

@@ -286,7 +286,7 @@ ALLOWED: dict[tuple[str, str], str] = {
     (_SYNC, 'with os.fdopen(fd, "wb") as handle:'): _SYNC_FILES + "; that temp file",
     (_SYNC, "tmp.replace(path)"): _SYNC_FILES + "; the temp file onto the file, whole",
     (_SYNC, "tmp.unlink(missing_ok=True)"): _SYNC_FILES + "; its own temp file",
-    # M28-04, M26-43: the plans and state locks, beside the state, whose folder
+    # M28-04, M26-44: the plans and state locks, beside the state, whose folder
     # `_refuse_place` checked is not in an install. Opened (created empty,
     # 0600, no link followed) only to hold an advisory lock; nothing is written.
     (_SYNC, "make_private_dirs(path.parent)"): _SYNC_FILES

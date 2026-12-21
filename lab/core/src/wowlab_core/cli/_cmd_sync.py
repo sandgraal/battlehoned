@@ -47,6 +47,7 @@ runs), and sends the cleaned report, or why it was refused, back
 (`request_answer`).
 """
 
+import contextlib
 import hashlib
 import json
 import os
@@ -310,13 +311,20 @@ def _log_in(site: sync.Site, code: str) -> Path:
     """Trade the invite code for the device token and keep it (`sync login`,
     `sync setup`); the path of the kept token."""
     token = sync.redeem(site, code)
-    path = sync.save_device(token)
     # The invite may be another account's: what this site was sent before
-    # is forgotten, so the new login is sent everything again.
-    sync.update_state(
-        lambda s: s.without_sent(token.url).model_copy(update={"shown": False, "crew_shown": []})
-    )
-    return path
+    # is forgotten, so the new login is sent everything again. The state is
+    # reset before the token is kept, both under the state lock: a new token
+    # is never kept beside what the old one was shown.
+    try:
+        with sync.state_locked():
+            state = sync.read_state().without_sent(token.url)
+            sync.save_state(state.model_copy(update={"shown": False, "crew_shown": []}))
+            return sync.save_device(token)
+    except sync.SyncError as exc:
+        raise sync.SyncError(
+            f"this computer was not logged in: {exc}. The code is used up, so take a new "
+            "setup command from My matches on the site"
+        ) from None
 
 
 @sync_app.command("login", short_help="Log this computer in with a one-time invite code.")
@@ -1675,7 +1683,9 @@ def _send_packets(
             def note(disk: sync.SyncState, *, entry: sync.LogEntry = refused) -> sync.SyncState:
                 return disk.with_log(entry)
 
-            sync.update_state(note)
+            # A state that cannot be written must not hide why the send failed.
+            with contextlib.suppress(sync.SyncError):
+                sync.update_state(note)
             raise
         results.append(got)
         # Merge into what is on disk now, under the state lock: only what was
@@ -1728,7 +1738,13 @@ def _send_packets(
                 update["crew_shown"] = sorted(books)
             return state.model_copy(update=update)
 
-        sync.update_state(remember)
+        try:
+            sync.update_state(remember)
+        except sync.SyncError as exc:
+            raise sync.SyncError(
+                f"a packet was sent to {sync.site_label(site)} but not recorded here, so the "
+                f"next sync sends it again: {exc}"
+            ) from None
     return results
 
 
@@ -1749,6 +1765,11 @@ def _sync_send(
     The companion (M26-30) calls it with `on_report`, which takes the report
     instead of printing it, and `matches_only`, which narrows each
     character's scopes to match summaries for this call."""
+    if flavor is not None:
+        # Refused before anything else, paused or logged out too. Rows are
+        # kept under the folder's own name, whatever case was typed.
+        inst, _ = _discover(root)
+        flavor = _select_flavor(inst, flavor).folder
     state = sync.read_state()
     if require_shown and not state.shown and not dry_run:
         # Checked against the very state this run sends by: a login that
@@ -1827,10 +1848,6 @@ def _sync_send(
     # What was sent is kept per login's site: a dry run with no login counts
     # everything as new.
     dest = token.url if token is not None else None
-    if flavor is not None:
-        # Rows are kept under the folder's own name, whatever case was typed.
-        inst, _ = _discover(root)
-        flavor = _select_flavor(inst, flavor).folder
     rows = [r for r in state.characters if r.scopes and (flavor is None or r.flavor == flavor)]
     if matches_only:
         rows = [r.model_copy(update={"scopes": ["matches"]}) for r in rows if "matches" in r.scopes]

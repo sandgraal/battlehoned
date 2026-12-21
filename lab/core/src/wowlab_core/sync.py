@@ -118,6 +118,7 @@ __all__ = [
     "site_label",
     "site_path",
     "state_lock_path",
+    "state_locked",
     "state_path",
     "update_state",
     "urllib_send",
@@ -908,26 +909,35 @@ def state_lock_path() -> Path:
     return state_path().with_name(_STATE_LOCK)
 
 
-def update_state(change: Callable[[SyncState], SyncState]) -> SyncState:
-    """Read the kept state, apply `change` to it and save what it returns (when
-    that differs), all under the state lock, so the companion and a hand-run
-    `wowlab sync` never overwrite each other's changes. `change` must be quick
-    (no network, no question) and must not call `update_state` itself."""
+@contextlib.contextmanager
+def state_locked() -> Iterator[None]:
+    """Hold the state lock, for a change that must go with another file
+    (`sync login`'s token); `update_state` otherwise. Not reentrant: nothing
+    under it may call `update_state`. A lock that stays held is `SyncError`."""
     path = state_lock_path()
     try:
         with _locked(path, _STATE_LOCK_WAIT_S) as held:
             if not held:
                 raise SyncError(
-                    "another wowlab on this computer kept the sync state busy, so nothing "
-                    "was changed; run this again"
+                    "another wowlab on this computer kept the sync state busy, so it was "
+                    "not changed; run this again"
                 )
-            was = read_state()
-            now = change(was)
-            if now != was:
-                save_state(now)
-            return now
+            yield
     except OSError as exc:
         raise SyncError(f"{path}: {exc.strerror or exc}") from None
+
+
+def update_state(change: Callable[[SyncState], SyncState]) -> SyncState:
+    """Read the kept state, apply `change` to it and save what it returns (when
+    that differs), all under the state lock, so the companion and a hand-run
+    `wowlab sync` never overwrite each other's changes. `change` must be quick
+    (no network, no question) and must not call `update_state` itself."""
+    with state_locked():
+        was = read_state()
+        now = change(was)
+        if now != was:
+            save_state(now)
+        return now
 
 
 # ─── packets ─────────────────────────────────────────────────────────────────
