@@ -303,7 +303,9 @@ def find_deaths(
     mine: dict[str, str] = {g.upper(): g for g in guids or ()}
     fights: dict[str, _Fight] = {}
     # Your characters dead since their last death line: a cast they try
-    # then fails because they are dead, and starts no fight.
+    # then fails because they are dead, and starts no fight. Anything that
+    # shows them alive again ends it: a cast or a hit of theirs, or a hit or
+    # a debuff on them from another unit (a resurrection is not read).
     dead: set[str] = set()
     done: list[Death] = []
     left_out = seen = 0
@@ -431,12 +433,14 @@ def find_deaths(
             spell = _spell(rec)
             if aura != "DEBUFF" or spell is None:
                 continue
+            dead.discard(tgt)
             cur = fight_of(tgt, rec.timestamp, t)
             if len(cur.debuffs) < MAX_DEATH_DEBUFFS:
                 cur.debuffs.setdefault(spell[1], None)
             continue
         if event in _HITS:
             if on_you and not by_you:
+                dead.discard(tgt)
                 cur = fight_of(tgt, rec.timestamp, t)
                 sid, sname, amount, env = _hit(rec)
                 if event == _ENVIRONMENT:

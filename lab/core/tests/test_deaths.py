@@ -238,3 +238,77 @@ def test_an_oversized_body_drops_the_oldest_deaths_constructed(root: Path) -> No
     kept = sent["deaths"]
     assert kept and kept[-1]["index"] == 2000  # the newest stay
     assert sent["deaths_left_out"] + len(kept) == 2000
+
+
+# ─── constructed logs (boundary cases, labelled) ─────────────────────────────
+
+_ME = 'Player-9999-00000001,"Sandgraal-Rizzen-Roleplay PvP-US",0x511,0x80000000'
+_FOE = 'Creature-0-14-0-15-2351-000000000B,"Gray Bear",0xa48,0x80000000'
+_BLOCK = "0000000000000000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,150,150,-1,1,0,0,0,nil,nil,nil"
+_HEAD = (
+    "8/2/2027 13:15:00.000-6  COMBAT_LOG_VERSION,22,ADVANCED_LOG_ENABLED,1,"
+    "BUILD_VERSION,1.60.1,PROJECT_ID,18"
+)
+
+
+def _line(clock: str, body: str) -> str:
+    return f"8/2/2027 13:15:{clock}-6  {body}"
+
+
+def _hit(clock: str) -> str:
+    return _line(clock, f"SWING_DAMAGE,{_FOE},{_ME},{_BLOCK}")
+
+
+def _died(clock: str) -> str:
+    return _line(clock, f"UNIT_DIED,0000000000000000,nil,0x80000000,0x80000000,{_ME},0")
+
+
+def _failed(clock: str, spell: str, reason: str) -> str:
+    return _line(
+        clock,
+        f"SPELL_CAST_FAILED,{_ME},0000000000000000,nil,0x80000000,0x80000000,"
+        f'7744,"{spell}",0x1,"{reason}"',
+    )
+
+
+def _stun(clock: str) -> str:
+    return _line(clock, f'SPELL_AURA_APPLIED,{_FOE},{_ME},5211,"Bash",0x1,DEBUFF')
+
+
+def _write(tmp_path: Path, lines: list[str]) -> Path:
+    log = tmp_path / "WoWCombatLog-constructed.txt"
+    log.write_text("\n".join([_HEAD, *lines]) + "\n", encoding="utf-8")
+    return log
+
+
+def test_tries_after_a_resurrection_count_in_the_next_death_constructed(tmp_path: Path) -> None:
+    log = _write(
+        tmp_path,
+        [
+            _hit("01.000"),
+            _died("01.100"),
+            _failed("01.200", "Will of the Forsaken", "You are dead"),
+            # Back on their feet (a resurrection is not logged) and stunned
+            # at once: the tries while stunned count.
+            _stun("05.000"),
+            _failed("05.100", "Will of the Forsaken", "Can't do that while stunned"),
+            _hit("05.500"),
+            _died("06.000"),
+        ],
+    )
+    first, second = scan(log, guids=[OWNER]).deaths
+    assert first.spells == ()
+    (wotf,) = second.spells
+    assert (wotf.failed, wotf.reasons) == (1, ("Can't do that while stunned",))
+    assert second.debuffs == ("Bash",)
+
+
+def test_a_death_with_no_action_of_yours_is_printed_constructed(root: Path) -> None:
+    logs = root / "_forever_" / "Logs"
+    for old in logs.iterdir():
+        old.unlink()
+    _write(logs, [_hit("01.000"), _died("01.100")])
+    out = _practice(root, "--character", CHAR).stdout
+    assert "No casts or damage of yours" in out
+    assert "Deaths: 1" in out
+    assert "last hit by Gray Bear (melee)" in out

@@ -82,6 +82,18 @@ describe("your deaths against your bars", () => {
     expect(html).not.toContain("\u202e");
   });
 
+  it("says nothing is unused when the report left spells out of a fight (constructed)", () => {
+    const cut = structuredClone(report) as unknown as Record<string, unknown>;
+    const deaths = cut.deaths as Record<string, unknown>[];
+    (deaths[0] as Record<string, unknown>).spells_left_out = 3;
+    const v = must(deathsView(cut as unknown as PracticeReport, spells));
+    const first = v.deaths[1];
+    expect(first?.notUsed).toBeNull();
+    expect(first?.notUsedWhy).toBe("too-many");
+    expect(renderToStaticMarkup(<Deaths view={v} />)).toContain("more spells than the report keeps");
+    expect(v.deaths[0]?.notUsed).not.toBeNull();
+  });
+
   it("advises from facts alone (constructed)", () => {
     expect(adviceFor({ cast: [], tried: [], debuffs: [], notUsed: null, fightSeconds: 3 })).toEqual([
       "You cast nothing in this fight: check that your main spells are on keys you can reach.",

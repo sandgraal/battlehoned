@@ -955,6 +955,7 @@ def log_practice(
     if not scan.segments:
         between = " between those times" if windowed else ""
         _say(f"No casts or damage of yours in {report.file}{between}.")
+        _say_deaths(report)  # a death with no action of yours still shows
     elif summary is None:
         _say_segments(report)
         _say_deaths(report)

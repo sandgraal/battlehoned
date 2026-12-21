@@ -37,8 +37,10 @@ export interface DeathView {
   /** Tried and never went off in this fight. */
   tried: DeathSpellView[];
   debuffs: string[];
-  /** On your bars or a key and neither cast nor tried in this fight; null when no spells report is synced. */
+  /** On your bars or a key and neither cast nor tried in this fight; null when not known (`notUsedWhy`). */
   notUsed: string[] | null;
+  /** Why `notUsed` is null: no spells report, or the fight's spells were more than the report keeps. */
+  notUsedWhy: "no-spells" | "too-many" | null;
   /** Plain advice from the facts above; each line says what it rests on. */
   advice: string[];
 }
@@ -169,7 +171,11 @@ export function deathsView(report: PracticeReport | null, spells: CharSpellsRepo
     const cast = all.filter((s) => s.casts > 0);
     const tried = all.filter((s) => s.casts === 0 && s.failed > 0);
     const used = new Set(all.map((s) => bareName(s.name)));
-    const notUsed = bars ? bars.filter((n) => !used.has(bareName(n))) : null;
+    // With spells left out of the list, a spell on your bars may be among
+    // them, so nothing is said to be unused.
+    const partial = (num(d.spells_left_out) ?? 0) > 0;
+    const notUsed = bars && !partial ? bars.filter((n) => !used.has(bareName(n))) : null;
+    const notUsedWhy: DeathView["notUsedWhy"] = notUsed !== null ? null : bars ? "too-many" : "no-spells";
     const { words, enemy } = killedBy(d.killing_hit);
     const debuffs = arr(d.debuffs)
       .filter((x): x is string => typeof x === "string")
@@ -186,6 +192,7 @@ export function deathsView(report: PracticeReport | null, spells: CharSpellsRepo
       tried,
       debuffs,
       notUsed,
+      notUsedWhy,
       advice: [] as string[],
     };
     view.advice = adviceFor(view);
