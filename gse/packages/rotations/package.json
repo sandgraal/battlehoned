@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@gse/core": "workspace:*",
-    "zod": "^4.1.12"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@gse/eslint-config": "workspace:*",
