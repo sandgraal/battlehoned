@@ -52,10 +52,12 @@ import math
 import os
 import re
 import urllib.parse
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
+from contextvars import ContextVar
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated, Any, Final, Literal, get_args
+from typing import TYPE_CHECKING, Annotated, Any, Final, Literal, get_args
 
 from pydantic import (
     AfterValidator,
@@ -70,6 +72,9 @@ from pydantic import (
 )
 
 from wowlab_core import redact
+
+if TYPE_CHECKING:
+    from wowlab_core import doctorredact
 
 __all__ = [
     "CREW_KINDS",
@@ -101,6 +106,7 @@ __all__ = [
     "body_problem",
     "character_ref",
     "clean_body",
+    "cleaning_pass",
     "crew_schema_version",
     "holds_path",
     "make_crew_item",
@@ -1228,6 +1234,52 @@ class ReportItem(_Model):
         return self
 
 
+@dataclass(frozen=True)
+class _Scan:
+    """What cleaning reads from disk about one install."""
+
+    identities: doctorredact.Identities
+    users: list[str]
+    flavors: list[str]
+
+
+_PASS: ContextVar[dict[Path, _Scan] | None] = ContextVar("wowlab_cleaning_pass", default=None)
+
+
+@contextlib.contextmanager
+def cleaning_pass() -> Iterator[None]:
+    """While this is open, `clean_body` reads the names it redacts (every
+    snapshot manifest among them) once per install, not once per report
+    (M26-46). Scoped to one pass, because names change: the next one reads
+    them again. A pass opened inside another shares it."""
+    if _PASS.get() is not None:
+        yield
+        return
+    token = _PASS.set({})
+    try:
+        yield
+    finally:
+        _PASS.reset(token)
+
+
+def _scan(root: Path) -> _Scan:
+    from wowlab_core import doctorredact, install
+
+    held = _PASS.get()
+    if held is not None and root in held:
+        return held[root]
+    identities = doctorredact.identities(root)
+    users, _ = doctorredact.machine_names()
+    try:
+        flavors = [f.folder for f in install.discover(root).flavors]
+    except install.InstallError:
+        flavors = []
+    scan = _Scan(identities, users, flavors)
+    if held is not None:
+        held[root] = scan
+    return scan
+
+
 def clean_body(
     body: Any,
     *,
@@ -1245,16 +1297,13 @@ def clean_body(
     requests (`syncrequest`) both clean with it."""
     import platformdirs
 
-    from wowlab_core import advice, doctorredact, install
+    from wowlab_core import advice, doctorredact
 
-    replace = advice.redactor(Path(install_root), accounts)
-    try:
-        flavors = [f.folder for f in install.discover(Path(install_root)).flavors]
-    except install.InstallError:
-        flavors = []
+    scan = _scan(Path(install_root))
+    replace = advice.redactor(Path(install_root), accounts, found=scan.identities, users=scan.users)
     paths = PathSanitizer(
         install_root,
-        flavor_folders=flavors,
+        flavor_folders=scan.flavors,
         others=[
             platformdirs.user_data_path("wowlab"),
             platformdirs.user_config_path("wowlab"),

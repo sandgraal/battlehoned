@@ -36,6 +36,7 @@ lab/core/tests/review/test_review_m26_30_companion_sends_unshown_after_relogin.p
 lab/core/tests/test_companion.py
 lab/core/tests/test_cli_sync.py
 lab/core/tests/test_cli_sync_m26_44.py
+lab/core/tests/test_cli_sync_m26_46.py
 lab/core/tests/review/test_review_m26_44_paused_sync_takes_unknown_flavor.py
 lab/core/tests/test_cli_sync_setup.py
 lab/core/tests/test_cli_sync_setup_line.py
