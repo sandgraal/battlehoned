@@ -46,6 +46,11 @@ def test_enter_is_yes_for_the_official_site_constructed(web: str | None) -> None
     assert "This line connects this computer to battlehoned.com." in said
     assert f"Where the site keeps its data: {sync.OFFICIAL_HOST}" in said
     assert "not the official site" not in out
+    # A line made on someone else's page would connect this computer to their account.
+    assert (
+        "Use only a line you made yourself, on your own My account page. A line from someone "
+        "else would connect this computer to their account." in " ".join(out.split())
+    )
 
 
 @pytest.mark.parametrize(
@@ -70,6 +75,7 @@ def test_enter_is_no_for_any_other_address_and_it_says_so_constructed(
         assert f'"Open the site" will open: {web}' in said
     assert f"Connect to {_site(url).host}?" in said
     assert ENTER_NO in said
+    assert "Use only a line you made yourself" not in said  # the official site's sentence
     assert "Nothing was saved and nothing was sent." in said
     assert "To start again, run the setup command from My account on the site again" in said
 

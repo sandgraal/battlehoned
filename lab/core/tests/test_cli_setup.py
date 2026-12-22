@@ -128,6 +128,28 @@ def test_the_official_site_a_newcomer_presses_enter_and_is_asked_once_to_send_co
     print(done.output)
 
 
+def test_with_no_character_at_all_setup_says_there_is_nothing_to_send_yet_constructed(
+    site: Site,
+    reports: dict[str, Any],
+    root: Path,
+    quiet: Companion,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """M30-20: nobody was asked about sending, so the end must not say "You did not say yes"."""
+    monkeypatch.setattr(_cmd_sync, "_setup_characters", lambda *a, **k: [])
+    done = run(LINE, stdin=ALL_YES)
+    assert done.exit_code == 0, done.output
+    said = " ".join(done.output.split())
+    assert "No character was found yet. That is normal right after the Battlehoned addon" in said
+    tail = said.split("Step 4 of 4")[-1]
+    assert (
+        "There is no character to send yet. Play one for a few minutes, log out, close the game, "
+        "and run `battlehoned setup` again: it goes on from here." in tail
+    )
+    assert "You did not say yes" not in said
+    assert not quiet.login_on and quiet.started == [] and ingests(site) == []
+
+
 def test_a_second_run_goes_on_from_there_constructed(
     site: Site, reports: dict[str, Any], root: Path, quiet: Companion
 ) -> None:
