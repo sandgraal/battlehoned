@@ -61,9 +61,25 @@ _TRAY_COMMAND = 'uv tool install --python 3.12 "wowlab[tray]"'
 
 
 def _same(a: Path | None, b: Path | None) -> bool:
+    """Whether two paths are the same folder: `samefile` (another letter case on
+    a volume that folds it, a link), else the spelling."""
     if a is None or b is None:
         return False
-    return os.path.normcase(str(a.absolute())) == os.path.normcase(str(b.absolute()))
+    try:
+        return a.samefile(b)
+    except OSError:
+        return os.path.normcase(str(a.absolute())) == os.path.normcase(str(b.absolute()))
+
+
+def _login_folder_words(chosen: Path) -> str:
+    """What the companion started at login will find by itself, in a sentence
+    that starts with a space, or nothing when it is the chosen folder."""
+    found = install.found_by_itself()
+    if _same(found, chosen):
+        return ""
+    if found is None:
+        return " At login the companion will not find your game."
+    return f" At login the companion will use {found}."
 
 
 def _keep_folder(inst: install.Install) -> bool:
@@ -92,8 +108,8 @@ def _keep_folder(inst: install.Install) -> bool:
             keptroot.forget()
         except (sync.SyncError, OSError) as exc:
             _say_prose(
-                f"wowlab could not forget the folder it kept before ({exc}), so it still "
-                f"uses {kept}. Next time run {again}.",
+                f"wowlab could not forget the folder it kept before ({exc}), so wowlab and the "
+                f"companion at login still use {kept}. Next time run {again}.",
                 keep=[str(kept), again],
             )
             return False
@@ -106,8 +122,10 @@ def _keep_folder(inst: install.Install) -> bool:
     try:
         keptroot.save(chosen)
     except (sync.SyncError, OSError) as exc:
+        login = _login_folder_words(chosen)
         _say_prose(
-            f"wowlab could not keep this folder for next time ({exc}). Next time run {again}.",
+            f"wowlab could not keep this folder for next time ({exc}).{login} Next time run "
+            f"{again}.",
             keep=[again],
         )
         return False
@@ -279,7 +297,7 @@ def _start_companion(command: list[str], game: Path) -> None:
     )
 
 
-def _setup_companion(result: SetupResult, inst: install.Install, usual: bool) -> None:
+def _setup_companion(result: SetupResult, inst: install.Install) -> None:
     """Offer the companion now and at login."""
     _say("")
     if sync.read_device() is None or not _agreed():
@@ -318,12 +336,9 @@ def _setup_companion(result: SetupResult, inst: install.Install, usual: bool) ->
         except (CliError, WowlabError, OSError) as exc:
             _say_prose(f"It was not set up to start at login: {exc}")
         else:
+            # Which folder it finds at login was said when the folder was kept (or
+            # could not be); nothing more is claimed here.
             _say("Done. It starts the next time you log in.")
-            if not usual:
-                _say_prose(
-                    "At login it looks for the game only in the usual places, and yours is "
-                    "not one. Set WOWLAB_WOW_ROOT for your account to the game folder."
-                )
     if companionlock.running():
         _say("The companion is already running.")
     elif _setup_ask("Start the companion now?", default=True):
@@ -378,7 +393,7 @@ def setup(
     it.
     """
     _say("Step 1 of 5: the game")
-    inst, usual = _setup_find_game(root)
+    inst, _found = _setup_find_game(root)
     chosen = _setup_choose_flavor(inst, flavor)
     _say(f"Found the game at {_safe(str(chosen.path))}.")
     _say("")
@@ -407,4 +422,4 @@ def setup(
             return  # the companion starts once a first packet has been sent
     _say("")
     _say("Step 5 of 5: the companion")
-    _setup_companion(result, inst, usual)
+    _setup_companion(result, inst)

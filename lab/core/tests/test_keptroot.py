@@ -254,4 +254,52 @@ def test_a_settings_file_that_cannot_be_removed_ends_in_a_warning_constructed(
     assert _setup_keeps(b, monkeypatch, [b]) is False
     said = _said(capsys)
     assert "wowlab could not forget the folder it kept before (no permission)" in said
-    assert f"still uses {a}" in said
+    assert f"still use {a}" in said
+
+
+def test_a_save_that_fails_with_an_older_folder_kept_says_what_login_will_use_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    a, outside = make(tmp_path, "a"), make(tmp_path, "outside")
+    keptroot.save(a)
+
+    def refuse(root: Path) -> Path:
+        raise sync.SyncError("no permission")
+
+    monkeypatch.setattr(keptroot, "save", refuse)
+    assert _setup_keeps(outside, monkeypatch, []) is False
+    said = _said(capsys)
+    assert "wowlab could not keep this folder for next time (no permission)." in said
+    assert f"At login the companion will use {a}." in said
+    assert "Next time run" in said
+
+
+def test_a_save_that_fails_with_nothing_kept_says_login_will_not_find_the_game_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    outside = make(tmp_path, "outside")
+
+    def refuse(root: Path) -> Path:
+        raise sync.SyncError("no permission")
+
+    monkeypatch.setattr(keptroot, "save", refuse)
+    assert _setup_keeps(outside, monkeypatch, []) is False
+    assert "At login the companion will not find your game." in _said(capsys)
+
+
+def test_same_falls_back_to_the_spelling_when_a_folder_cannot_be_looked_at_constructed(
+    tmp_path: Path,
+) -> None:
+    from wowlab_core.cli import _cmd_setup
+
+    gone = tmp_path / "gone"
+    assert _cmd_setup._same(gone, gone) is True
+    assert _cmd_setup._same(gone, tmp_path / "other") is False
+    assert _cmd_setup._same(None, gone) is False
+    link = tmp_path / "link"
+    real = make(tmp_path, "real")
+    try:
+        link.symlink_to(real, target_is_directory=True)
+    except OSError:
+        return  # no links here
+    assert _cmd_setup._same(link, real) is True  # one folder, two spellings

@@ -67,3 +67,27 @@ def test_setup_root_in_a_usual_place_forgets_the_folder_kept_before_constructed(
     assert "wowlab forgot the folder it kept before" in " ".join(done.output.split())
     assert keptroot.read() is None
     assert install.discover().root == root  # what every later command and the companion find
+
+
+def test_step_five_claims_nothing_false_when_the_older_folder_could_not_be_forgotten_constructed(
+    root: Path, site: Any, quiet: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import shutil
+
+    from wowlab_core import keptroot, sync
+
+    other = tmp_path / "Other Games" / "World of Warcraft"
+    shutil.copytree(root, other)
+    keptroot.save(other)
+    monkeypatch.delenv(install.ENV_ROOT)
+    monkeypatch.setattr(install, "default_roots", lambda *a, **k: [root])
+
+    def refuse() -> bool:
+        raise sync.SyncError("no permission")
+
+    monkeypatch.setattr(keptroot, "forget", refuse)
+    done = run("--root", str(root), LINE, stdin="y\ny\ny\nn\ny\ny\ny\n")
+    assert done.exit_code == 0, done.output
+    said = " ".join(done.output.split())
+    assert f"wowlab and the companion at login still use {other}" in said
+    assert "only in the usual places" not in said and "Set WOWLAB_WOW_ROOT" not in said
