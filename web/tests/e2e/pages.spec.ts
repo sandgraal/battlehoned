@@ -83,9 +83,9 @@ for (const path of PAGES) {
 
 test("the landing page says what it does and how to connect", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("recapped automatically");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("your gear compares");
   await expect(page.getByRole("heading", { name: "How to connect it" })).toBeVisible();
-  await page.getByRole("link", { name: "See a sample recap" }).click();
+  await page.getByRole("link", { name: "See a sample match recap" }).click();
   await expect(page.getByTestId("public-recap")).toBeVisible();
 });
 

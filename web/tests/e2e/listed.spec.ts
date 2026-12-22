@@ -16,8 +16,8 @@ test("the home page has one main action and says what sign-in gives", async ({ p
   await expect(page.getByTestId("home-signin-gives")).toContainText("Anyone can sign in");
   await expect(page.locator("body")).not.toContainText(/invited|invite/i);
   await expect(page.locator("body")).toContainText("The website never writes to your computer");
-  await expect(page.locator(".step-cards li")).toHaveCount(3);
-  await expect(page.locator(".step-cards")).not.toContainText("combat logging");
+  await expect(page.locator("ol.step-cards li")).toHaveCount(3);
+  await expect(page.locator("ol.step-cards")).not.toContainText("combat logging");
   await page.screenshot({ path: `test-results/m30-01-home-${test.info().project.name}.png`, fullPage: true });
 });
 

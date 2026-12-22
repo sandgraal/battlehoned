@@ -122,15 +122,31 @@ RECORD_TEXT = (
     'if text == "" then return nil end '
     "local day = deskDay ( ) "
     'if row ~= nil and day ~= nil then text = text .. " (wowlab, " .. shown ( day ) .. ")" end '
-    "return text end"
+    "local danger = false "
+    "if row ~= nil and row . nemesis == true then danger = true end "
+    "if row ~= nil and row . kos == true then danger = true end "
+    "return text , danger end"
 )
+# M30-08: the marker, the book's line coloured by the rating, the note on its
+# own line, the record line coloured by its marks; each colour from TIP_COLORS.
 TIP_SHOW = (
     f"function tipShow ( ) {GATE} "
     'local key = hoverKey ( ) if type ( key ) ~= "string" then return end '
-    'local text = tipText ( key ) if type ( text ) == "string" then '
-    "GameTooltip : AddLine ( text , 1 , 0.82 , 0 , true ) end "
-    'local record = recordText ( key ) if type ( record ) == "string" then '
-    "GameTooltip : AddLine ( record , 1 , 0.82 , 0 , true ) end end"
+    "local text , rating , note = tipText ( key ) "
+    "local record , danger = recordText ( key ) "
+    'if type ( text ) ~= "string" and type ( note ) ~= "string" and type ( record ) ~= "string" '
+    "then return end "
+    "local head = TIP_COLORS . marker "
+    "GameTooltip : AddLine ( TIP_MARKER , head [ 1 ] , head [ 2 ] , head [ 3 ] , true ) "
+    'if type ( text ) == "string" then local color = TIP_COLORS . crew '
+    'if rating == "good" then color = TIP_COLORS . good '
+    'elseif rating == "bad" then color = TIP_COLORS . bad end '
+    "GameTooltip : AddLine ( text , color [ 1 ] , color [ 2 ] , color [ 3 ] , true ) end "
+    'if type ( note ) == "string" then local color = TIP_COLORS . note '
+    "GameTooltip : AddLine ( note , color [ 1 ] , color [ 2 ] , color [ 3 ] , true ) end "
+    'if type ( record ) == "string" then local color = TIP_COLORS . record '
+    "if danger == true then color = TIP_COLORS . danger end "
+    "GameTooltip : AddLine ( record , color [ 1 ] , color [ 2 ] , color [ 3 ] , true ) end end"
 )
 PINS = {
     "wholeCount": WHOLE_COUNT,
@@ -289,9 +305,15 @@ def _n(x: float) -> str:
 
 
 def record_text(c: Client, key: str) -> str | None:
-    """`recordText`, line for line."""
+    """`recordText`'s text (its first answer)."""
+    return record_parts(c, key)[0]
+
+
+def record_parts(c: Client, key: str) -> tuple[str | None, bool]:
+    """`recordText`, line for line: the text and (M30-08) whether the line
+    holds a Nemesis or a kill-on-sight mark, which colours it."""
     if not _gate(c):
-        return None
+        return None, False
     assert c.book is not None
     kept = c.book["players"].get(key)
     row = None
@@ -345,11 +367,12 @@ def record_text(c: Client, key: str) -> str | None:
     if row is not None and row.get("kos") is True:
         text = text + sep + "on a Spy KOS list"
     if text == "":
-        return None
+        return None, False
     day = desk_day(c)
     if row is not None and day is not None:
         text = text + " (wowlab, " + day + ")"
-    return text
+    danger = row is not None and (row.get("nemesis") is True or row.get("kos") is True)
+    return text, danger
 
 
 def tip_lines(c: Client, key: str, book_line: str | None = None) -> list[str]:

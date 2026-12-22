@@ -78,9 +78,15 @@ HOOK_TESTS = (
     'type ( TooltipDataProcessor . AddTooltipPostCall ) ~= "function"',
     'type ( Enum ) ~= "table" or type ( Enum . TooltipDataType ) ~= "table"',
 )
-TIP_ADD = "GameTooltip : AddLine ( text , 1 , 0.82 , 0 , true )"
-# M22-04: the record line, added after the book's line, the same way.
-TIP_ADD_RECORD = "GameTooltip : AddLine ( record , 1 , 0.82 , 0 , true )"
+# M30-08: the four lines, each with its colour from TIP_COLORS (the marker,
+# the book's line, the note on its own line, and, since M22-04, the record
+# line); the colours themselves are pinned in test_m30_08_tooltip_colours.py.
+TIP_ADDS = (
+    "GameTooltip : AddLine ( TIP_MARKER , head [ 1 ] , head [ 2 ] , head [ 3 ] , true )",
+    "GameTooltip : AddLine ( text , color [ 1 ] , color [ 2 ] , color [ 3 ] , true )",
+    "GameTooltip : AddLine ( note , color [ 1 ] , color [ 2 ] , color [ 3 ] , true )",
+    "GameTooltip : AddLine ( record , color [ 1 ] , color [ 2 ] , color [ 3 ] , true )",
+)
 NOTE_START = (
     "function noteStart ( note ) "
     'if type ( note ) ~= "string" then return "" end '
@@ -190,16 +196,14 @@ def tooltip_problems(text: str) -> list[str]:
     # The default tooltip: nothing but AddLine, once per line (the book's,
     # and since M22-04 the record line), in tipShow.
     uses = [k for k, x in enumerate(t) if x.kind == "name" and x.text == "GameTooltip"]
-    adds = [k for k in uses if g._render(t[k : k + len(TIP_ADD.split(" "))]) == TIP_ADD]
-    records = [
-        k for k in uses if g._render(t[k : k + len(TIP_ADD_RECORD.split(" "))]) == TIP_ADD_RECORD
-    ]
     compared = [k for k in uses if t[k - 1].text == "~=" and t[k - 2].text == "tooltip"]
-    if len(adds) != 1 or flow.function_at(adds[0]) is not flow.functions[heads["tipShow"]]:
-        problems.append("the line is not added once, by tipShow")
-    if len(records) != 1 or flow.function_at(records[0]) is not flow.functions[heads["tipShow"]]:
-        problems.append("the record line is not added once, by tipShow")
-    if len(uses) != len(adds) + len(records) + len(compared):
+    adds = 0
+    for line in TIP_ADDS:
+        found = [k for k in uses if g._render(t[k : k + len(line.split(" "))]) == line]
+        adds += len(found)
+        if len(found) != 1 or flow.function_at(found[0]) is not flow.functions[heads["tipShow"]]:
+            problems.append(f"the line `{line}` is not added once, by tipShow")
+    if len(uses) != adds + len(compared):
         problems.append("the game's tooltip is used other than for AddLine")
     # Cheap: the hook reaches only its own helpers and walks nothing.
     for label in (*HOOK, *HOOK_HELPERS):
@@ -267,7 +271,7 @@ _GATE_TIP = (
 )
 _HOVER_READ = '    local isPlayer = UnitIsPlayer("mouseover")\n'
 _TIP_LOOKUP = f"    local entry = {BOOK}.players[key]\n"
-_ADD = "    GameTooltip:AddLine(text, 1, 0.82, 0, true)\n"
+_ADD = "    GameTooltip:AddLine(TIP_MARKER, head[1], head[2], head[3], true)\n"
 
 # Each kept rule: (its edits of the real Crew.lua, the check, a word the
 # check's report must hold, so the edit fails for that rule's own reason).
@@ -539,7 +543,7 @@ def test_m20_14_the_tooltip_line_uses_the_warning_s_words() -> None:
     tip = _text(flow, head)
     (warn,) = _functions(flow, "lineFor")
     warning = _text(flow, warn)
-    for words in ("you rated", "rated good", "rated bad", '" Your note: "'):
+    for words in ("you rated", "rated good", "rated bad", 'Your note: "'):
         assert words.lower() in tip.lower() and words.lower() in warning.lower(), words
     # The matches in the owner's wording (decision of 2026-11-21).
     assert '" Battlegrounds: " .. allied .. " with you, " .. faced .. " against."' in tip

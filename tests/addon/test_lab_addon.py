@@ -2921,7 +2921,9 @@ def test_gather_does_nothing_for_a_switched_off_section() -> None:
     world through gatherDirty, `/wowlab save`, PLAYER_LOGOUT), and it returns
     before calling the section when the section is off."""
     flow = _core()
-    assert _body(flow, "gather").startswith(f"function gather ( section , event ) {OFF_GUARD}")
+    assert _body(flow, "gather").startswith(
+        f"function gather ( section , event , ... ) {OFF_GUARD}"
+    )
     called, read = [], []
     for path in SOURCES:
         tokens = _tokens(path)
@@ -2950,7 +2952,7 @@ def test_no_entry_point_marks_a_switched_off_section() -> None:
     assert "if section . on_world and not section . off then gather ( section ) end" in _body(
         flow, "ns.Refresh"
     )
-    assert _body(flow, "onEvent").startswith(f"function onEvent ( fired ) {OFF_GUARD}")
+    assert _body(flow, "onEvent").startswith(f"function onEvent ( fired , ... ) {OFF_GUARD}")
 
 
 def test_skip_list_is_read_at_addon_loaded_before_carry_and_events() -> None:
@@ -3124,7 +3126,9 @@ def test_skip_before_the_first_pass_takes_effect() -> None:
     assert "section . dirty = false" in _body(flow, "switchOff")
     dirty = _body(flow, "gatherDirty")
     assert "if section . dirty then gather ( section ) end" in dirty
-    assert _body(flow, "gather").startswith(f"function gather ( section , event ) {OFF_GUARD}")
+    assert _body(flow, "gather").startswith(
+        f"function gather ( section , event , ... ) {OFF_GUARD}"
+    )
     # M20-13: out of combat only (nothing is gathered in combat).
     assert 'if not inCombat then gatherAtLogout ( ) end ns . Write ( "logout" )' in _body(
         flow, 'ns.On("PLAYER_LOGOUT")'
@@ -3420,12 +3424,12 @@ def test_m11_29_count_only_events_are_counted_and_never_gather() -> None:
         "local counts = nil if section . count_only and ns . debug then counts = { } end"
     ), listen
     assert _body(flow, "onEvent") == (
-        f"function onEvent ( fired ) {OFF_GUARD} "
+        f"function onEvent ( fired , ... ) {OFF_GUARD} "
         "if counts then counts [ fired ] = ( ns . Number ( counts [ fired ] ) or 0 ) + 1 end "
         # M13-05: a retry event schedules a still-dirty section and returns.
         "if retries [ fired ] then if section . dirty then schedule ( ) end return end "
         "if not changes [ fired ] then return end "
-        "if section . immediate then gather ( section , fired ) "
+        "if section . immediate then gather ( section , fired , ... ) "
         "else section . dirty = true schedule ( ) end end"
     )
     assert "section . listener = onEvent section . events_received = counts" in listen
@@ -3864,6 +3868,17 @@ SECTIONLESS_API: dict[tuple[str, str, str], tuple[dict[str, int], str]] = {
     ("Core.lua", "gather", "event"): (
         {"value": 1},
         "the event name, passed through pcall to the section's gather (section code)",
+    ),
+    # M30-08: an immediate section's gather is handed the event's payload
+    # (CombatLog.lua reads the three encounter events' arguments there, each
+    # secret-tested first); Core.lua passes it on and reads none of it.
+    ("Core.lua", "onEvent", "..."): (
+        {"value": 1},
+        "the event's payload, passed on to an immediate section's gather unread (M30-08)",
+    ),
+    ("Core.lua", "gather", "..."): (
+        {"value": 1},
+        "the event's payload, passed through pcall to the section's gather (section code)",
     ),
     ("Core.lua", 'ns.On("ADDON_LOADED")', "name"): (
         {"test": 1},
@@ -5428,8 +5443,8 @@ def test_m11_37_section_code_runs_only_behind_the_off_switch() -> None:
     ), reads
     core = _core()
     assert _body(core, "gather").startswith(
-        f"function gather ( section , event ) {OFF_GUARD} "
-        "local ok , record = pcall ( section . gather , event )"
+        f"function gather ( section , event , ... ) {OFF_GUARD} "
+        "local ok , record = pcall ( section . gather , event , ... )"
     )
     assert (
         "if section . carry and not section . off then "
@@ -6490,8 +6505,8 @@ def test_m13_05_a_blocked_gather_keeps_the_record_and_stays_dirty() -> None:
         "function ns . Blocked ( reason ) return { blocked = ns . String ( reason ) } end"
     )
     assert _body(flow, "gather") == (
-        f"function gather ( section , event ) {OFF_GUARD} "
-        "local ok , record = pcall ( section . gather , event ) "
+        f"function gather ( section , event , ... ) {OFF_GUARD} "
+        "local ok , record = pcall ( section . gather , event , ... ) "
         'local blocked = ok and type ( record ) == "table" and type ( record . blocked ) == "string" '
         "local kept = blocked or ( not ok and section . retry ~= nil ) "
         "if kept and section . gathered then section . dirty = true return end "
@@ -9641,8 +9656,8 @@ _M20_13_KEPT: dict[str, tuple[Path, list[tuple[str, str]], Callable[[Path], list
         ADDON / "Core.lua",
         [
             (
-                "local function gather(section, event)\n",
-                "local function gather(section, event)\n    inCombat = false\n",
+                "local function gather(section, event, ...)\n",
+                "local function gather(section, event, ...)\n    inCombat = false\n",
             )
         ],
         _m20_13_core_combat,

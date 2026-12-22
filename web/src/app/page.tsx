@@ -4,20 +4,33 @@ import { HomeIcon, type HomeIconName } from "@/components/HomeIcon";
 import { dataSource, demoSummaries } from "@/lib/data";
 import { SITE_NAME } from "@/lib/site";
 
-const IN_A_RECAP: [HomeIconName, string][] = [
-  ["damage", "Damage"],
-  ["healing", "Healing"],
-  ["blows", "Killing blows"],
-  ["deaths", "Deaths"],
-  ["killer", "Who killed you, and with what"],
-  ["record", "Your record against every class and rival"],
+/** The three things the site leads with: icon, title, what it gives, and what it needs. */
+const LEADS: [HomeIconName, string, string, string][] = [
+  [
+    "record",
+    "Gear against the best for your bracket",
+    "Your characters, slot by slot, set against the best gear for your bracket's level, with what to chase next.",
+    "Sign-in alone shows your characters and their gear, and readiness where the site has lists.",
+  ],
+  [
+    "log",
+    "Keys and macros",
+    "Every key and macro in one place, with checks on your macros and the macros on no action bar.",
+    "Needs the app on your computer, which reads them from your game folder.",
+  ],
+  [
+    "shield",
+    "Backups of your game settings",
+    "Keep a copy of your settings and put them back when something breaks.",
+    "Needs the app on your computer, which makes and restores the backups.",
+  ],
 ];
 
 /** Icon, title, words, and where the step is done. */
 const STEPS: [HomeIconName, string, string, { href: string; words: string }?][] = [
   ["invite", "Sign in", "Sign in with Battle.net and your characters appear. Nothing to install.", { href: "/api/auth/bnet/start", words: "Sign in" }],
-  ["companion", "Add the companion", "Optional. It runs in the background where you play and adds your matches, history, talents and backups.", { href: "/me#setup", words: "Set up your computer" }],
-  ["play", "Play", "A recap appears after each battleground, provisional at first, then final once the whole match is on disk."],
+  ["companion", "Add the app", "Optional. It runs in the background on the computer you play on and adds your keys, macros, backups, matches and history.", { href: "/me#setup", words: "Set up your computer" }],
+  ["play", "Play", "After each battleground a recap appears too: first a quick one, then the final once the whole match is saved."],
 ];
 
 function Point({ icon, title, text }: { icon: HomeIconName; title: string; text: string }) {
@@ -46,32 +59,36 @@ export default function HomePage() {
           height={894}
         />
         <div className="hero-band">
-          <p className="eyebrow">For battleground regulars and twinks</p>
-          <h1>Every battleground you play, recapped automatically.</h1>
-          <p className="lead">{SITE_NAME} turns the game&apos;s own combat log into a recap, moments after the scoreboard.</p>
-          <ul className="chips" aria-label="In every recap">
-            {IN_A_RECAP.map(([icon, words]) => (
-              <li key={words}>
-                <HomeIcon name={icon} />
-                {words}
-              </li>
-            ))}
-          </ul>
+          <p className="eyebrow">For twinks and battleground players</p>
+          <h1>See how your gear compares with the best for your bracket.</h1>
+          <p className="lead">{SITE_NAME} also helps with your keys and macros, and backs up your game settings.</p>
           <div className="cta-row">
             <a className="button" href="/api/auth/bnet/start" data-testid="home-signin">
               Sign in with Battle.net
             </a>
-            {sample ? (
-              <Link className="button button-ghost" href={`/r/${sample.match_id}`}>
-                See a sample recap
-              </Link>
-            ) : null}
           </div>
           <p className="small" data-testid="home-signin-gives">
-            At sign-in you get your characters from Blizzard: portrait, level, class, guild and gear, with
-            readiness for the classes the site covers so far, with more on the way. The companion adds your match recaps and history. Anyone can sign in.
+            Signing in alone shows your characters from Blizzard (portrait, level, class, guild and gear) and
+            readiness where the site has lists. Keys, macros, backups and match recaps need the app on your
+            computer. Anyone can sign in.
           </p>
         </div>
+      </section>
+
+      <section className="panel" aria-labelledby="leads">
+        <h2 id="leads">What it does for you</h2>
+        <ul className="step-cards" data-testid="home-leads">
+          {LEADS.map(([icon, title, gives, needs]) => (
+            <li key={title}>
+              <HomeIcon name={icon} />
+              <h3>{title}</h3>
+              <p className="muted">{gives}</p>
+              <p className="small" data-testid="home-needs">
+                {needs}
+              </p>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="panel" aria-labelledby="how">
@@ -90,13 +107,18 @@ export default function HomePage() {
             </li>
           ))}
         </ol>
+        {sample ? (
+          <p>
+            <Link href={`/r/${sample.match_id}`}>See a sample match recap</Link>
+          </p>
+        ) : null}
       </section>
 
       <section className="panel feature" aria-label="Privacy">
         {/* eslint-disable-next-line @next/next/no-img-element -- the owner's own picture */}
         <img
           src="/art/frozen-fortresses.webp"
-          alt="Iron fortresses in a frozen kingdom, guarded by dragon statues under a swirling sky"
+          alt="Iron fortresses in an icy kingdom, guarded by dragon statues under a swirling sky"
           width={1200}
           height={670}
           loading="lazy"
@@ -130,7 +152,7 @@ export default function HomePage() {
             title="You stay in control"
             text="The website never writes to your computer. The companion you run applies what you choose here; a change to your game folder is backed up first and can be undone."
           />
-          <Point icon="record" title="Your record builds up" text="Match after match, against every class and rival." />
+          <Point icon="record" title="Matches come next" text="With the app, each battleground gets a recap, and your record builds up against every class and rival." />
         </ul>
       </section>
     </div>

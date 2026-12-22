@@ -103,8 +103,10 @@ __all__ = [
     "new_items",
     "saved_watch",
     "session_recap",
+    "stay_rejoins",
     "syndicator_bags",
     "syndicator_items",
+    "tail_start",
     "world_since",
 ]
 
@@ -561,9 +563,43 @@ def _same_place(a: worldpvp.ZoneState, b: worldpvp.ZoneState) -> bool:
     return (a.instance_id, a.zone, a.difficulty) == (b.instance_id, b.zone, b.difficulty)
 
 
-def _stays(log: Path) -> list[_Stay]:
+_TAIL_SCAN = 2 * 1024 * 1024
+"""How far past a tail's first byte `tail_start` looks for the end of the
+line it landed in (a combat-log line is cut at 1 MiB, so this is enough)."""
+
+
+def tail_start(log: Path, size: int, budget: int) -> int | None:
+    """The byte offset of a line start such that reading from it to the end
+    of `log` (`size` bytes) takes at most about `budget` bytes: the newest
+    part of a log too large to read whole (M30-08, since a session is now one
+    file). The first line cut by the offset is left out. None when `budget`
+    is not positive, or no line ends within `_TAIL_SCAN` bytes of the offset.
+    A read from it sees only the stays whose zone line is in that part
+    (`_stays(log, start=...)`)."""
+    if budget <= 0 or size <= budget:
+        return 0 if size <= budget else None
+    at = size - budget
+    try:
+        with log.open("rb") as handle:
+            handle.seek(at)
+            seen = 0
+            while seen < _TAIL_SCAN:
+                chunk = handle.read(64 * 1024)
+                if not chunk:
+                    return None
+                newline = chunk.find(b"\n")
+                if newline >= 0:
+                    return at + seen + newline + 1
+                seen += len(chunk)
+    except OSError:
+        return None
+    return None
+
+
+def _stays(log: Path, start: int = 0) -> list[_Stay]:
     """Every zone stay of a log, oldest first, read from its header, zone
-    and arena lines only. A zone line right after a header that names the
+    and arena lines only. `start`: a line start to read from (`tail_start`),
+    so only the stays whose zone line is at or after it. A zone line right after a header that names the
     stay's own place is the log switched on again there: the stay goes on."""
     stays: list[_Stay] = []
     open_: _Stay | None = None
@@ -573,7 +609,7 @@ def _stays(log: Path) -> list[_Stay]:
     # Seconds from the line before a header to the header, when both are known.
     header_gap: int | None = None
     header_time: int | None = None
-    for entry in combatlog.read_log(log, events=_STAY_EVENTS):
+    for entry in combatlog.read_log(log, events=_STAY_EVENTS, start=start):
         if entry.ending == "":
             break
         last_end = entry.offset + _length(entry)
@@ -627,7 +663,55 @@ def _stays(log: Path) -> list[_Stay]:
             open_.stop = last_end
     if open_ is not None and not open_.left:
         open_.stop = last_end
+    if start > 0 and stays:
+        # A read from the middle of a log (a tail): its first stay may be a
+        # match that began earlier, and so may each stay that goes on with
+        # the one before it (a reconnect: a header and a zone line). Nothing
+        # in the part proves the player was elsewhere before them, so they are
+        # left out, up to the first stay that does not go on from the one
+        # before it; every later stay is whole.
+        # The header before the first stay is not in the part, so its own
+        # flags cannot be trusted: a stay of the same place soon after it
+        # also goes on from it.
+        drop = 1
+        while drop < len(stays) and (
+            stay_rejoins(stays[drop - 1], stays[drop]) or _soon_after(stays[drop - 1], stays[drop])
+        ):
+            drop += 1
+        stays = stays[drop:]
     return stays
+
+
+def _soon_after(a: _Stay, b: _Stay) -> bool:
+    """`b` is on `a`'s place and began at most `REJOIN_SECONDS` after it."""
+    return (
+        a.state.zone is not None
+        and b.state.zone is not None
+        and a.state.zone.casefold() == b.state.zone.casefold()
+        and a.start is not None
+        and b.start is not None
+        and 0 <= b.start - a.start <= REJOIN_SECONDS
+    )
+
+
+def stay_rejoins(a: _Stay, b: _Stay) -> bool:
+    """`b` goes on with `a`'s match: the log was switched back on (a header,
+    then a zone line on the same place, soon after; or a zone line right
+    after `a`'s own header with nothing logged between). Shared by `recap`'s
+    runs and by the tail read."""
+    if a.state.zone is None or b.state.zone is None:
+        return False
+    if a.state.zone.casefold() != b.state.zone.casefold():
+        return False
+    if b.after_header and b.header_gap is not None and 0 <= b.header_gap <= REJOIN_SECONDS:
+        return True
+    return (
+        a.after_header
+        and a.lines == 0
+        and a.header_at is not None
+        and b.start is not None
+        and 0 <= b.start - a.header_at <= REJOIN_SECONDS
+    )
 
 
 def _span(log: Path, begin: int, stop: int) -> Iterator[Record | Unparsed | Skipped]:
@@ -772,32 +856,57 @@ def match_recap(
     chosen = list(logs)[-RECAP_LOGS:]
     budget = max_bytes
     looked = 0
+    spent = False  # the budget ended in a log's tail: older logs are past it
     for index in range(len(chosen) - 1, -1, -1):
+        if spent:
+            break
         log = chosen[index]
         try:
             size = log.stat().st_size
         except OSError:
             continue
+        start = 0
         if size > budget:
+            # Too large to read whole: read its newest part within what is
+            # left of the budget, then stop (older logs are past it).
+            start_at = tail_start(log, size, budget)
             if notes is not None:
                 which = "newest" if index == len(chosen) - 1 else "next older"
+                words = (
+                    f"only its newest {budget // (1024 * 1024):,} MiB was read, and the first place in "
+                    "that part is left out, as it may be a match that began earlier"
+                    if start_at is not None
+                    else "it was not read"
+                )
                 notes.append(
                     f"the {which} combat log ({size // (1024 * 1024):,} MiB) is too large to "
-                    f"read for a match recap (more than {max_bytes // (1024 * 1024):,} MiB "
-                    "in all)"
+                    f"read whole for a match recap (more than {max_bytes // (1024 * 1024):,} "
+                    f"MiB in all); {words}"
                 )
-            break
-        budget -= size
+            if start_at is None:
+                break
+            start = start_at
+            budget = 0
+            spent = True
+        else:
+            budget -= size
         try:
-            stays = _stays(log)
+            stays = _stays(log, start)
         except OSError:
             continue
         for stay in reversed(stays):
             if worldpvp.in_open_world(stay.state, pvp, maps=maps) and not stay.arena:
                 continue
-            looked += 1
-            if looked > _MAX_STAYS:
-                return None
+            if not _can_be_match(stay, pvp, maps):
+                continue  # a dungeon or raid the map table names: not a match
+            if _is_known_match(stay, pvp, maps):
+                # Only a place known to be a match uses up the stays looked
+                # at: with no map table a dungeon cannot be told from a
+                # battleground the book holds no match on, and counts for
+                # nothing (the byte budget bounds the read).
+                looked += 1
+                if looked > _MAX_STAYS:
+                    return None
             newer = chosen[index + 1] if index < len(chosen) - 1 else None
             recap = _recap(
                 stay,
@@ -814,6 +923,29 @@ def match_recap(
                     recap = recap.model_copy(update={"unknown_map": True})
                 return recap
     return None
+
+
+def _can_be_match(stay: _Stay, pvp: frozenset[int], maps: Mapping[int, int] | None) -> bool:
+    """Whether a stay that is not the open world may be a match (M30-08: a
+    dungeon or raid is logged now, and must not use up the stays a recap
+    looks at). With no map table nothing can be ruled out; a map the table
+    does not hold is not ruled out either."""
+    return (
+        stay.arena
+        or maps is None
+        or worldpvp.unknown_map(stay.state, maps)
+        or worldpvp.in_match(stay.state, pvp, maps=maps)
+    )
+
+
+def _is_known_match(stay: _Stay, pvp: frozenset[int], maps: Mapping[int, int] | None) -> bool:
+    """An arena, a map the crew book keeps a match on, or (with the map
+    table) a map it types a battleground or arena, or does not hold."""
+    return (
+        stay.arena
+        or worldpvp.unknown_map(stay.state, maps)
+        or worldpvp.in_match(stay.state, pvp, maps=maps)
+    )
 
 
 def _recap(

@@ -32,7 +32,8 @@ export default async function BackupsPage() {
       <div className="page-head" data-testid="signed-out">
         <h1>Backups</h1>
         <p>
-          Your snapshots are private to you. <Link href="/me">Sign in</Link> to see them.
+          Back up your game settings and put them back later. <Link href="/me">Sign in</Link> to see your backups; the
+          app on your computer makes them.
         </p>
       </div>
     );
@@ -62,9 +63,13 @@ export default async function BackupsPage() {
       <header className="page-head">
         <p className="private-note" data-testid="private-note">
           <span aria-hidden="true">🔒</span> Only you see this page.
-          {isDemo() ? " In this preview it shows snapshots wowlab took of a test install." : null}
+          {isDemo() ? " In this preview it shows backups taken of a test install." : null}
         </p>
         <h1>Backups</h1>
+        <p className="page-says" data-testid="page-says">
+          Back up your game settings and put them back later; this needs the app on your computer, which makes and
+          restores the backups while this page shows them and asks for one.
+        </p>
         <p className="backup-status" data-testid="backup-status">
           {newest ? (
             <>
