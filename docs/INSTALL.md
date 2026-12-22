@@ -64,7 +64,8 @@ the window and open a new one so the new command is found. Then
 `uv tool install --python 3.12 wowlab` below works as written, and `wowlab doctor`
 shows what wowlab found. For the icon in the system tray, and to start it when
 you log in to Windows, install `uv tool install --python 3.12 "wowlab[tray]"`
-instead. wowlab reads only; it changes your game folder only through the
+instead. Quit the companion (the tray icon, Quit) before `uv tool upgrade wowlab`:
+Windows does not replace a program while it runs. wowlab reads only; it changes your game folder only through the
 steps it asks you to confirm, and never while the game is running.
 
 wowlab is installed from PyPI (or from a release's wheel), on every

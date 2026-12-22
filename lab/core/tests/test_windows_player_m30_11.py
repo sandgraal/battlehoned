@@ -127,3 +127,30 @@ def test_a_stream_python_gave_no_text_wrapper_is_skipped(monkeypatch: pytest.Mon
     monkeypatch.setattr(sys, "stdout", None)  # `pythonw` has none
     monkeypatch.setattr(sys, "stderr", object())
     cli._utf8_streams("win32")
+
+
+def test_a_path_in_the_temporary_folder_is_never_moved_as_a_real_user_folder(
+    tmp_path: Path,
+) -> None:
+    """On Windows `%LOCALAPPDATA%\\Temp` lies inside the local data base, and
+    the run of 2026-12-22 moved every redirected answer out of tmp_path (66
+    failures: "the user data directory escapes tmp_path")."""
+    import tempfile
+
+    import _user_dirs
+
+    local = Path(tempfile.gettempdir()).parent  # stands for `...\\AppData\\Local`
+    asked = Path(tempfile.gettempdir()) / "pytest-x" / "localappdata" / "wowlab"
+    real = local / "wowlab"
+    answers = {"redirected": asked, "real": real}
+
+    def answer(which: str = "real") -> Path:
+        return answers[which]
+
+    moved = _user_dirs._moved("data", [local], answer)
+    _user_dirs.set_stand_in(tmp_path / "stand-in")
+    try:
+        assert moved("redirected") == asked
+        assert moved("real") == tmp_path / "stand-in" / "data" / "wowlab"
+    finally:
+        _user_dirs.set_stand_in(None)

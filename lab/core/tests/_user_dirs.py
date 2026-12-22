@@ -25,6 +25,7 @@ import contextlib
 import functools
 import inspect
 import os
+import tempfile
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
@@ -292,6 +293,15 @@ def set_stand_in(folder: Path | None) -> None:
     _stand_in = folder
 
 
+def _in_temp(path: Path) -> bool:
+    """`path` is in the machine's temporary folder: a folder a test made, never
+    a real user folder. On Windows the temporary folder is inside the base of
+    the local data folder (`%LOCALAPPDATA%\\Temp`), so a test's own redirected
+    answer would otherwise count as a real one and be moved (M30-11)."""
+    temp = Path(tempfile.gettempdir())
+    return path == temp or temp in path.parents
+
+
 def _moved(
     kind: str, bases: Sequence[Path], answer: Callable[..., str | Path]
 ) -> Callable[..., str | Path]:
@@ -310,7 +320,7 @@ def _moved(
         found = answer(**asked.arguments)
         path = Path(found)
         inside = [base for base in bases if path == base or base in path.parents]
-        if _stand_in is None or not inside:
+        if _stand_in is None or not inside or _in_temp(path):
             return answer(*args, **kwargs) if make else found
         nearest = max(inside, key=lambda base: len(base.parts))
         moved = _stand_in / kind / path.relative_to(nearest)

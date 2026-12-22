@@ -82,17 +82,6 @@ jobs:
           enable-cache: false
       - name: Install
         run: uv sync --frozen
-      # The runner's user may not make symbolic links, so about 650 tests of
-      # how wowlab treats a link in an install skipped here. Developer mode
-      # lets any process make one (the registry value Windows reads at each
-      # call); a player's PC has it off, and wowlab never makes a link.
-      - name: Let tests make symbolic links (developer mode)
-        shell: pwsh
-        run: |
-          reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock" /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1
-          uv run --frozen python -c "import os, tempfile, pathlib; d = pathlib.Path(tempfile.mkdtemp()); (d / 'f').write_text('x'); os.symlink(d / 'f', d / 'l'); print('symbolic links: yes')"
-          # A line for the log only: the tests skip, as before, where links are refused.
-          exit 0
       - name: Record whether long paths are enabled (test_desktop_paths)
         shell: pwsh
         run: |
