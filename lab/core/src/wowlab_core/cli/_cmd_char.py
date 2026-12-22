@@ -3603,18 +3603,17 @@ def _say_char_binds(
             _say(words)
         if report.intent.switch != "never":
             standing.append(report.intent.scope_note)
-        elif standing:
-            # Never switched on: behind --notes only, in a note already there, so
-            # the plain text (and its note count) is what it was before M25-34.
-            standing[-1] = f"{standing[-1]} {report.intent.how_to_turn_on}"
-        else:
-            standing.append(report.intent.how_to_turn_on)
+    notes = list(report.notes)
+    if report.intent is not None and report.intent.switch == "never" and notes:
+        # Never switched on: behind --notes only, inside a note already there, so
+        # the plain text and its note count are what they were before M25-34.
+        notes[-1] = f"{notes[-1]} {report.intent.how_to_turn_on}"
     # The one caveat: what the record left out, else that keys at the
     # client's defaults are not listed. Both say the key list may be short.
     caveat = report.left_out_note or next(
         (n for n in report.notes if n == keymap.NO_BINDINGS_NOTE), None
     )
-    _say_notes([*standing, *report.notes], show_notes, caveat)
+    _say_notes([*standing, *notes], show_notes, caveat)
 
 
 _AGREEMENTS: tuple[keymap.Agreement, ...] = (

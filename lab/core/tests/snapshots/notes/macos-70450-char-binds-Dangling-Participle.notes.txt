@@ -157,8 +157,7 @@ Notes:
     bindings.
   - Only in the record, no file line for the key: the file may hold only the
     changes from the client's defaults, or may not have been rewritten since the
-    key was set. Cast intent is not recorded. In the game type /wowlab intent
-    on, play, then log out or /reload.
+    key was set.
   - A key reaches an action slot through the default UI's action buttons: button
     n of the bar showing page p is slot (p - 1) x 12 + n. The main bar is read
     at page 1 only, the page shown with no form, stance or stealth active; the
@@ -171,4 +170,5 @@ Notes:
     says where they disagree.
   - WowLab.lua is written at logout, /reload or a clean exit (a crash writes
     nothing): this is the character as of that save, not the session in
-    progress.
+    progress. Cast intent is not recorded. In the game type /wowlab intent on,
+    play, then log out or /reload.
