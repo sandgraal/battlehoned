@@ -213,7 +213,7 @@ function MoreMenu({ section, path, here }: { section: Section; path: string; her
         </span>
       </button>
       {place ? (
-        <div id="more-list" ref={list} className="more-list" style={{ left: place.left, top: place.top }} data-testid="more-list">
+        <div id="more-list" ref={list} className="more-list" style={{ left: place.left, top: place.top, maxHeight: `calc(100dvh - ${place.top + 8}px)` }} data-testid="more-list">
           {grouped(section.tabs).map(([group, tabs]) => (
             <div key={group} role="group" aria-labelledby={`more-group-${group.replace(/\W+/g, "-")}`}>
               <p className="more-group" id={`more-group-${group.replace(/\W+/g, "-")}`}>

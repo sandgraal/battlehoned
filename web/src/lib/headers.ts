@@ -58,6 +58,8 @@ export const PRIVATE_PATHS = [
   "/addons",
   "/addons/:path*",
   "/backups",
+  "/keybinds",
+  "/matches",
   "/economy",
   "/live",
   "/sync",

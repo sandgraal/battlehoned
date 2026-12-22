@@ -48,20 +48,36 @@ test("all five entries are fully in view from 320 px up", async ({ page }) => {
 });
 
 // A jump to #something lands below the sticky header. /me#setup needs a
-// database, so the nearest section the test build draws: the macros of a
-// character's keybinds page.
+// database, so the nearest the test build draws: a panel of /sync, which has
+// no scroll margin of its own.
 test("a jump to a section lands its heading below the header", async ({ page }) => {
   for (const width of [360, 1280]) {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto(`/c/${ID}/keybinds#macros`);
-    const heading = page.locator("#macros h2").first();
-    await expect(heading).toBeVisible();
+    await page.goto("/sync#log");
+    await expect(page.locator("#log")).toBeVisible();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     const [top, headerBottom] = await page.evaluate(() => [
-      document.querySelector("#macros h2")?.getBoundingClientRect().top ?? 0,
+      document.querySelector("#log")?.getBoundingClientRect().top ?? 0,
       document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0,
     ]);
     expect(top, `${width}px`).toBeGreaterThanOrEqual(Math.max(0, headerBottom));
+  }
+});
+
+test("on a short phone the open More list scrolls, and its last link can be reached and clicked", async ({ page }) => {
+  for (const [width, height] of [[320, 640], [360, 640]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/characters");
+    await page.getByTestId("more-button").click();
+    const list = page.getByTestId("more-list");
+    await expect(list).toBeVisible();
+    const box = await list.boundingBox();
+    expect((box?.y ?? 0) + (box?.height ?? 0), `${width}x${height}`).toBeLessThanOrEqual(height);
+    const last = list.locator("a").last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await last.click();
+    await expect(page).toHaveURL(/\/privacy$/);
   }
 });
 
