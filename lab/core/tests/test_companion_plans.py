@@ -122,6 +122,17 @@ def test_a_site_that_is_down_backs_off_the_plans_constructed() -> None:
 # ─── the companion's plans pass, through the CLI's own path ──────────────────
 
 
+@pytest.fixture(autouse=True)
+def said_yes(request: pytest.FixtureRequest, user_data: Path, flavor: Path) -> None:
+    """A player who already said yes, as every v0.7.0 player has: the first
+    packet was shown (`shown`), with no consent record of setup's. The plans
+    pass needs a login that has been agreed to (M30-02). It names `user_data`
+    first: the folders are redirected before the login is made."""
+    if "site" in request.fixturenames:
+        request.getfixturevalue("site")
+        sync.update_state(lambda s: s.model_copy(update={"shown": True}))
+
+
 def _pass(seen: set[str] | None = None) -> companion.PassResult:
     return cli._cmd_companion._plans_pass(None, None, set() if seen is None else seen)
 
@@ -303,3 +314,50 @@ def test_while_a_hand_run_sync_apply_takes_plans_the_companion_takes_none(
     assert result.message is None and not result.stop and not result.retry
     assert site.requests == []
     assert guard.history() == ()
+
+
+# ─── what a login that was never agreed to does (M30-02) ─────────────────────
+
+
+def test_an_existing_player_with_no_consent_record_still_has_plans_applied(
+    site: Site, flavor: Path
+) -> None:
+    state = sync.read_state()
+    assert state.shown is True and state.consent is None  # a v0.7.0 player
+    plan = _addons_plan()
+    site.plans = [plan]
+    _pass()
+    assert site.marks == [(plan["id"], "applied")]
+
+
+def test_a_login_nobody_agreed_to_fetches_and_applies_nothing_but_does_not_stop(
+    site: Site, flavor: Path
+) -> None:
+    sync.update_state(lambda s: s.model_copy(update={"shown": False}))
+    site.plans = [_addons_plan()]
+    before = tree(flavor)
+    site.requests.clear()
+    result = _pass()
+    assert not result.stop and result.message is None
+    assert site.requests == [] and tree(flavor) == before and site.marks == []
+
+
+def test_signed_out_stops_the_loop_even_for_a_login_nobody_agreed_to(
+    site: Site, flavor: Path
+) -> None:
+    sync.update_state(lambda s: s.model_copy(update={"shown": False}))
+    assert run("sync", "logout").exit_code == 0
+    assert _pass().stop
+
+
+def test_a_revoked_login_agreed_to_by_setup_stops_the_loop(site: Site, flavor: Path) -> None:
+    sync.update_state(lambda s: s.model_copy(update={"shown": False}))
+    token = sync.read_device()
+    assert token is not None
+    row = sync.ConsentRow(
+        flavor=flavor.name, account="LABACCOUNTA", character=SPEC, scopes=["matches"]
+    )
+    sync.update_state(lambda s: s.with_consent(token, [row], "2026-12-22T00:00:00+00:00"))
+    site.tokens.clear()
+    site.plans = [_addons_plan()]
+    assert _pass().stop  # agreed to by setup's yes; the site no longer knows the token
