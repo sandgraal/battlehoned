@@ -144,7 +144,7 @@ ALLOWED: tuple[tuple[tuple[str, ...], str, str], ...] = (
     (
         ("README.md", "docs/INSTALL.md"),
         r"Up to v0\.7\.0 this project was called wowlab, and so was its command\."
-        r"|type `wowlab` where this page says `battlehoned`",
+        r"|type `wowlab` where this page says `battlehoned`|`uv tool uninstall wowlab`",
         "what a player does until the first release under the new name is out",
     ),
     (

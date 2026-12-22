@@ -448,7 +448,7 @@ def char_model(
     inst, chosen, lay = _open_char(root, flavor, account)
     acct = _select_account(lay, account)
     sv = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
-    target, how, tie = _lab_char_file(acct, sv, character)
+    target, how, tie = _lab_char_file(lay, acct, sv, character)
     realm = target.realm_folder or ""
     who = target.character_folder or ""
     if chosen.product and chosen.version:

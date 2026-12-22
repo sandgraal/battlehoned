@@ -126,6 +126,7 @@ def test_commands_are_registered_in_the_order_they_were_before_the_split() -> No
         "lookup",  # M22-08, added after the split (a command, so before the groups)
         "recap",  # M26-06, a command after the split
         "setup",  # M30-02, a command after the split
+        "move",  # M30-14, a command after the split
         "install",
         "filemap",
         "sv",

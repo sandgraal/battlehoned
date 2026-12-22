@@ -258,7 +258,7 @@ def _coach_record(
     counted."""
     files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
     try:
-        target, how, _ = _lab_char_file(acct, files, character)
+        target, how, _ = _lab_char_file(lay, acct, files, character)
     except CliError as exc:
         if exc.code == EXIT_USAGE:
             raise
@@ -1326,7 +1326,7 @@ def _apply_proposal(
     who = f"{char.realm_folder}/{char.folder}"
     files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
     try:
-        target, _, _ = _lab_char_file(acct, files, who)
+        target, _, _ = _lab_char_file(lay, acct, files, who)
         record = _listed(labaddon.read_char, lay, target.path)
         record_bytes = _listed(snapshot.read_regular_file, lay, target.path)
     except (CliError, labaddon.LabAddonError, luadata.LuaDataError, OSError) as exc:

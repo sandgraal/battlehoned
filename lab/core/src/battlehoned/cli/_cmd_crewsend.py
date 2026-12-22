@@ -102,8 +102,9 @@ _ADDON_OLD = (
 )
 _ADDON_NOT_YET_RUN = (
     "The records were not written: the Battlehoned addon is installed, but this game account has "
-    "only {}, which that addon does not read. Start the game once with the Battlehoned addon on, "
-    "log in, then log out, and send them again. Nothing was changed."
+    "only {}, which that addon does not read. Close the game and run `battlehoned move`, which "
+    "brings the records in it over, then send them again. Start the game once with the "
+    "Battlehoned addon on instead only if you do not want the old records. Nothing was changed."
 )
 _BOOK_OFF = "The line shows only while the crew book is on in game: type /battlehoned crew on."
 

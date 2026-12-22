@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any
 from xml.parsers.expat import ExpatError
 
+from battlehoned import names
 from battlehoned.errors import BattlehonedError
 from battlehoned.lookstore import refuse_install
 from battlehoned.snapshot import make_private_dirs, user_data_dir
@@ -170,17 +171,46 @@ def turn_on() -> list[str]:
 
 def turn_off() -> bool:
     """Remove the entry. Returns whether there was one."""
+    return _remove(plist_path(), VALUE)
+
+
+def old_plist_path() -> Path:
+    """Where the entry of before the rename was (M30-14)."""
+    return Path.home() / "Library" / "LaunchAgents" / f"{names.OLD_LOGIN_LABEL}.plist"
+
+
+def old_entry() -> bool:
+    """Whether the start-at-login entry of before the rename is still there;
+    False on a system that never had one."""
+    if _platform() == "win32":
+        reg = _winreg()
+        try:
+            with reg.OpenKey(reg.HKEY_CURRENT_USER, _RUN_KEY, 0, reg.KEY_QUERY_VALUE) as key:
+                reg.QueryValueEx(key, names.OLD_LOGIN_VALUE)
+        except FileNotFoundError:
+            return False
+        except OSError as exc:
+            raise LoginItemError(f"the registry value could not be read ({exc})") from exc
+        return True
+    return _platform() == "darwin" and os.path.lexists(old_plist_path())
+
+
+def remove_old_entry() -> bool:
+    """Remove the entry of before the rename. Returns whether there was one."""
+    return _remove(old_plist_path(), names.OLD_LOGIN_VALUE)
+
+
+def _remove(path: Path, value: str) -> bool:
     if _require_platform() == "win32":
         reg = _winreg()
         try:
             with reg.OpenKey(reg.HKEY_CURRENT_USER, _RUN_KEY, 0, reg.KEY_SET_VALUE) as key:
-                reg.DeleteValue(key, VALUE)
+                reg.DeleteValue(key, value)
         except FileNotFoundError:
             return False
         except OSError as exc:
             raise LoginItemError(f"the registry value could not be removed ({exc})") from exc
         return True
-    path = plist_path()
     _refuse_install(path, "the login item")
     try:
         path.unlink()

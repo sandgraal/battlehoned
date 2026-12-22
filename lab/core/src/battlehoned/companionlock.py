@@ -21,7 +21,7 @@ from battlehoned import sync
 from battlehoned.errors import BattlehonedError
 from battlehoned.snapshot import make_private_dirs, user_data_dir
 
-__all__ = ["AlreadyRunningError", "hold", "lock_path", "running"]
+__all__ = ["AlreadyRunningError", "held", "hold", "lock_path", "running"]
 
 _FILE = "companion.lock"
 _O_BINARY = getattr(os, "O_BINARY", 0)
@@ -142,3 +142,22 @@ def running() -> bool:
             return False
     except AlreadyRunningError:
         return True
+
+
+def held(path: Path) -> bool:
+    """Whether a companion holds the lock file at `path`, another folder's
+    (the one of before the rename, M30-14). The file is only read: never made,
+    and False when it is not there or is not a plain file."""
+    try:
+        if not stat.S_ISREG(os.lstat(path).st_mode):
+            return False
+        fd = os.open(path, os.O_RDONLY | _O_BINARY | _O_NOFOLLOW)
+    except OSError:
+        return False
+    try:
+        if not _try_lock(fd):
+            return True
+        _unlock(fd)
+        return False
+    finally:
+        os.close(fd)

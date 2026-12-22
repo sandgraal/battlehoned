@@ -33,7 +33,8 @@ every file under that folder through the gate, and a delete the gate
 refuses refuses the whole removal. The folder itself stays: the gate
 deletes files, not folders. Neither ever touches the addon's SavedVariables
 (`Battlehoned.lua` under `WTF/`, which holds `BattlehonedDB` and each character's
-`BattlehonedCharDB`): those are the captures. Profiles (§13.3) never touch the
+`BattlehonedCharDB`): those are the captures. (The one-time `battlehoned move`
+writes them once, from the file of before the rename: `move`.) Profiles (§13.3) never touch the
 folder or `Battlehoned.lua` either.
 
 Reads of the install are listings, and reads of the files install left
@@ -97,6 +98,8 @@ __all__ = [
     "MAX_ENTRIES",
     "MAX_SOURCE_BYTES",
     "MAX_VERSION_DIGITS",
+    "OLD_ADDON_FOLDER",
+    "OLD_ADDON_NOTE",
     "PATCH_NOTE",
     "REMOVE_REFUSED_NOTE",
     "SAVED_VARIABLES_NOTE",
@@ -122,6 +125,7 @@ __all__ = [
     "interface_version",
     "lab_addon_declares",
     "lab_addon_state",
+    "old_addon_installed",
     "plan_install",
     "plan_remove",
     "remove",
@@ -133,6 +137,8 @@ ADDON_NAME = names.LAB.addon
 ADDONS_FOLDER = "Interface/AddOns"
 ADDON_FOLDER = f"{ADDONS_FOLDER}/{ADDON_NAME}"
 """Where the addon goes, relative to the flavor folder."""
+OLD_ADDON_FOLDER = f"{ADDONS_FOLDER}/{names.OLD_LAB.addon}"
+"""Where the lab-addon was before the rename (M30-14)."""
 TOC_NAME = f"{ADDON_NAME}.toc"
 SOURCE_PARTS = ("lab", "addon", ADDON_NAME)
 """The source folder, relative to the repository root."""
@@ -190,6 +196,12 @@ LOAD_NOTE = (
     "is marked out of date now, the ## Interface: value battlehoned derived does not match this "
     "client: report it. Battlehoned.lua appears under WTF/ only after your first logout or /reload."
 )
+OLD_ADDON_NOTE = (
+    f"{{folder}} still has the lab-addon under its old name ({OLD_ADDON_FOLDER}). The game would "
+    "load both, and each would keep its own records. Close the game and run `battlehoned move`: "
+    "it carries your records over, puts the new addon in and takes the old one out."
+)
+"""`str.format` with `folder`."""
 PATCH_NOTE = (
     "The TOC says ## Interface: {interface}, derived from the client version {version} in "
     ".build.info (flavor folder {folder}). When a client update changes the first three "
@@ -665,11 +677,13 @@ def _addon_folder(flavor_dir: Path, rel_folder: str = ADDON_FOLDER) -> Path | No
     return current
 
 
-def _installed(flavor_dir: Path) -> tuple[list[str], list[LeftPath], bool]:
+def _installed(
+    flavor_dir: Path, addon_folder: str = ADDON_FOLDER
+) -> tuple[list[str], list[LeftPath], bool]:
     """The regular files under the addon folder (flavor-relative, sorted),
     the entries left alone, and whether the folder exists. Nothing is
     followed through a link; a link on the way to the folder is refused."""
-    found = _addon_folder(flavor_dir)
+    found = _addon_folder(flavor_dir, addon_folder)
     if found is None:
         return [], [], False
     current = found
@@ -687,7 +701,7 @@ def _installed(flavor_dir: Path) -> tuple[list[str], list[LeftPath], bool]:
             seen += 1
             if seen > MAX_ENTRIES:
                 raise AddonError(
-                    f"{ADDON_FOLDER} holds more than {MAX_ENTRIES} entries; nothing was changed"
+                    f"{addon_folder} holds more than {MAX_ENTRIES} entries; nothing was changed"
                 )
             path = folder / entry.name  # plain; `entry.path` may be extended-length
             rel = path.relative_to(flavor_dir).as_posix()
@@ -733,6 +747,32 @@ def _relisted(flavor_dir: Path, expected: tuple[str, ...]) -> None:
         )
 
 
+# ─── the addon of before the rename (M30-14) ─────────────────────────────────
+
+
+def old_addon_installed(flavor_dir: Path) -> bool:
+    """Whether the lab-addon of before the rename is in the flavor as an addon
+    the client can load: its folder, or what a link of that name leads to,
+    holds a `.toc`. Read only (L1). A folder that is there and cannot be listed
+    counts: the client may load it all the same."""
+    folder = flavor_dir.joinpath(*OLD_ADDON_FOLDER.split("/"))
+    try:
+        return any(e.name.casefold().endswith(".toc") for e in longpath.entries(folder))
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except OSError:
+        return True
+
+
+def _refuse_beside_old(flavor: _FlavorLike) -> None:
+    """The client would load both addons, and each would write its own file at
+    every logout. Then neither file is the whole record, and the move can no
+    longer put them together. So a second copy is refused, not warned about: a
+    warning is read after the harm."""
+    if old_addon_installed(flavor.path):
+        raise AddonError(OLD_ADDON_NOTE.format(folder=flavor.folder) + " Nothing was changed.")
+
+
 # ─── install ─────────────────────────────────────────────────────────────────
 
 
@@ -762,8 +802,10 @@ def plan_install(
 
     Raises `guard.GuardError` when the gate refuses (the client running or
     unknown, a path it will not write), `AddonVersionError` when the flavor's
-    version gives no interface version, and `AddonSourceError` when the
-    sources are missing or inconsistent."""
+    version gives no interface version, `AddonSourceError` when the sources
+    are missing or inconsistent, and `AddonError` while the addon of before
+    the rename is still installed (`_refuse_beside_old`)."""
+    _refuse_beside_old(flavor)
     interface = interface_version(flavor.version)
     version = str(flavor.version)  # not None: interface_version refused that
     folder = find_source() if source is None else source
@@ -827,6 +869,7 @@ def install(plan: InstallPlan, flavor: _FlavorLike, *, store: Path | None = None
         "nothing was changed; run the command again to see the new plan"
     )
     with guard.transaction(flavor, label=_install_label(plan.interface), store=store) as tx:
+        _refuse_beside_old(flavor)
         _relisted(flavor.path, plan.listed)
         for rel in plan.unchanged:
             try:

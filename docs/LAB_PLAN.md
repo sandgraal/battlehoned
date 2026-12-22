@@ -2450,6 +2450,15 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
 
 ### 13.1 lab-addon
 
+- **The move from the old name (2026-12-22, M30-14).** `battlehoned move`, run
+  once by a player of v0.7.0 with the game closed: it copies the old data and
+  settings folders to the new names and checks them, writes the addon's
+  records under the new variable names, carries each character's addon choice
+  in `AddOns.txt`, installs the new addon, removes the old one, and replaces
+  the login entry. The game folder changes in one `guard` transaction for each
+  flavor. The steps, and why each cut-off point is safe, are in `move.py`.
+  While the old addon is in the game, `addon install lab` refuses and `doctor`
+  names the move.
 - **Addon** `lab/addon/Battlehoned/`: a TOC template and Lua sources. It gathers
   each section during the session (at entering the world and on that
   section's change events) and writes the tables at `PLAYER_LOGOUT`
@@ -6156,6 +6165,7 @@ ADR-0032 of 2026-10-21, which the owner accepted the same day (M16-01).
    `addons enable`, `cvar set` and `sv remove-orphans` added (§6.11).
    *Amended 2026-12-07 (M25-25):* eighteen commands, with `binds coach`
    (M25-18) and `addons install` and `addons update` added (§6.11).
+   *Amended 2026-12-22 (M30-14):* nineteen commands, with `move` added.
    A test pins it. The network promise is one generated block in the same
    way.
    - `doctor` is **offline by default**.
@@ -7108,6 +7118,13 @@ root of guard's allowlist covers `Battlehoned.lua` and `Battlehoned.lua.bak`.
   not hold the player: left alone. It cannot be read, or holds a schema
   battlehoned does not know: the forget refuses, naming the file, and changes
   nothing.
+- *Amended 2026-12-22 (M30-14):* a forget covers every saved-data file of the
+  lab-addon in the account's folder, under its name now and its name before
+  the rename, `.bak` files included, and says which it changed. One that
+  cannot be read, or is a link, refuses the forget. A fifth part of the pin,
+  `other_sha256`, covers those files (`absent` when there are none; a pin of
+  four parts reads as that). The old data folder, while it exists, is named
+  among what a forget does not reach.
 - `crew rate NAME-REALM good|bad|none` and `crew note NAME-REALM TEXT`:
   the same edits the slash commands make, for a player who would rather
   type a note at the desk. A note over 2,000 bytes (200 until

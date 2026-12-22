@@ -57,7 +57,7 @@ import threading
 import unicodedata
 from collections.abc import Callable, Iterable, Sequence
 from enum import StrEnum
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import Literal, Protocol
 
 import psutil
@@ -71,6 +71,7 @@ __all__ = [
     "ProcessLike",
     "client_state",
     "running_clients",
+    "running_tools",
 ]
 
 # Process names of the client executable, as the operating system reports them
@@ -433,3 +434,54 @@ def client_state(
     if clients:
         return ClientState.UNKNOWN
     return ClientState.NOT_RUNNING
+
+
+def _runs_tool(tool: str, name: str | None, exe: Path | None, argv: Sequence[str]) -> bool:
+    """Whether a process is the command-line tool `tool`, installed by itself:
+    by its own name, by the folder its Python runs from
+    (`.../<tool>/bin/python`, as `uv tool` lays it out), or by a command line
+    that is the tool, or Python running it. A path that only holds the word
+    (an editor open on a folder of that name) is not a match."""
+    own = {_fold(tool), _fold(f"{tool}.exe")}
+    if name is not None and _fold(name) in own:
+        return True
+    if exe is not None:
+        parts = [_fold(p) for p in exe.parts]
+        if any(
+            parts[at] == _fold(tool) and parts[at + 1] in ("bin", "scripts")
+            for at in range(len(parts) - 1)
+        ):
+            return True
+    if not argv:
+        return False
+    first = _fold(PurePath(argv[0]).name)
+    if first in own:
+        return True
+    return first.startswith("python") and len(argv) > 1 and _fold(PurePath(argv[1]).name) in own
+
+
+def running_tools(tool: str, *, process_iter: ProcessIter | None = None) -> list[list[str]]:
+    """The running processes of a command-line tool installed under the name
+    `tool` (M30-14: the tool of before the rename): each one's command line,
+    empty where only its name or program could be read (on Windows always,
+    `_cmdline_is_a_listing_call`). A process that cannot be read is not
+    reported: this is for telling the player what to stop, not a gate. Lists
+    processes and nothing else (L7)."""
+    found: list[list[str]] = []
+    with _SHADOW_LOCK:
+        for proc in (process_iter or _system_processes)():
+            try:
+                name = _read_name(proc)
+                located = _read_path(proc)
+                exe = located[0] if located is not None and located[1] == "exe" else None
+                argv: list[str] = []
+                if _cmdline_is_a_listing_call():
+                    try:
+                        argv = proc.cmdline()
+                    except psutil.AccessDenied:
+                        argv = []
+                if _runs_tool(tool, name, exe, argv) and _read_status(proc) not in _GONE_STATUSES:
+                    found.append(list(argv))
+            except (_GoneError, OSError, psutil.Error):
+                continue
+    return found

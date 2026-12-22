@@ -1797,6 +1797,9 @@ if TYPE_CHECKING:
         _crew_version as _crew_version,
     )
     from battlehoned.cli._cmd_crew import (
+        _file_with_a_book as _file_with_a_book,
+    )
+    from battlehoned.cli._cmd_crew import (
         _linked as _linked,
     )
     from battlehoned.cli._cmd_crew import (
@@ -3103,6 +3106,39 @@ if TYPE_CHECKING:
     )
     from battlehoned.cli._cmd_macros import (
         macros_list as macros_list,
+    )
+    from battlehoned.cli._cmd_move import (
+        _MAX_CLAUDE_BYTES as _MAX_CLAUDE_BYTES,
+    )
+    from battlehoned.cli._cmd_move import (
+        _by_hand as _by_hand,
+    )
+    from battlehoned.cli._cmd_move import (
+        _claude_entries as _claude_entries,
+    )
+    from battlehoned.cli._cmd_move import (
+        _find_game as _find_game,
+    )
+    from battlehoned.cli._cmd_move import (
+        _login_pending as _login_pending,
+    )
+    from battlehoned.cli._cmd_move import (
+        _old_kept_root as _old_kept_root,
+    )
+    from battlehoned.cli._cmd_move import (
+        _replace_login as _replace_login,
+    )
+    from battlehoned.cli._cmd_move import (
+        _same_folder as _same_folder,
+    )
+    from battlehoned.cli._cmd_move import (
+        _show as _show,
+    )
+    from battlehoned.cli._cmd_move import (
+        _stop_first as _stop_first,
+    )
+    from battlehoned.cli._cmd_move import (
+        move_command as move_command,
     )
     from battlehoned.cli._cmd_names import (
         NamesFetchReport as NamesFetchReport,

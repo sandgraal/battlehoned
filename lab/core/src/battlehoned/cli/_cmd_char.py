@@ -215,14 +215,14 @@ def char_show(
     _, chosen, lay = _open_char(root, flavor, account)
     acct = _select_account(lay, account)
     files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
-    target, how, tie = _lab_char_file(acct, files, character)
+    target, how, tie = _lab_char_file(lay, acct, files, character)
     record = _listed(labaddon.read_char, lay, target.path)
     account_files = _newest_lab_files(f for f in files if f.scope == "account")
     account_file = account_files[0] if account_files else None
     account_variable = labaddon.ACCOUNT_VARIABLE
     if account_file is not None:
         account_variable = newest_saved([_sv_name(account_file)]).account
-        _tell_newer_old(account_file, files)
+        _tell_newer_old(lay, account_file, files)
     account_record = (
         _listed(labaddon.read_account, lay, account_file.path) if account_file else None
     )
@@ -1451,7 +1451,7 @@ def _char_list_flavor(
     read = {e.file for e in found.characters}
     for f in files:
         if f.path in read:
-            _tell_newer_old(f, files)
+            _tell_newer_old(lay, f, files)
     return acct_folder, found.characters, found.not_looked_at, True
 
 
@@ -2360,7 +2360,7 @@ def _char_gear_run(
     _, chosen, lay = _open_char(root, flavor, account)
     acct = _select_account(lay, account)
     files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
-    target, how, tie = _lab_char_file(acct, files, character)
+    target, how, tie = _lab_char_file(lay, acct, files, character)
     record = _listed(labaddon.read_char, lay, target.path)
     missing = _no_gear(record, target.path)
     if missing is not None:
@@ -2628,7 +2628,7 @@ def char_sim_export(
     _, chosen, lay = _open_char(root, flavor, account)
     acct = _select_account(lay, account)
     files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
-    target, how, tie = _lab_char_file(acct, files, character)
+    target, how, tie = _lab_char_file(lay, acct, files, character)
     record = _listed(labaddon.read_char, lay, target.path)
     identity = labaddon.identity_of(record)
     gear_absent = _no_gear(record, target.path)
@@ -2799,7 +2799,7 @@ def char_simc(
     _, chosen, lay = _open_char(root, flavor, account)
     acct = _select_account(lay, account)
     files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
-    target, how, tie = _lab_char_file(acct, files, character)
+    target, how, tie = _lab_char_file(lay, acct, files, character)
     record = _listed(labaddon.read_char, lay, target.path)
     identity = labaddon.identity_of(record)
     gear_absent = _no_gear(record, target.path)
@@ -3188,7 +3188,7 @@ def char_upgrades(
     _, chosen, lay = _open_char(root, flavor, account)
     acct = _select_account(lay, account)
     files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
-    target, how, tie = _lab_char_file(acct, files, character)
+    target, how, tie = _lab_char_file(lay, acct, files, character)
     record = _listed(labaddon.read_char, lay, target.path)
     missing = _no_gear(record, target.path)
     if missing is not None:
@@ -4316,7 +4316,7 @@ def char_history(
     _, chosen, lay = _open_char(root, flavor, account)
     acct = _select_account(lay, account)
     files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
-    target, how, tie = _lab_char_file(acct, files, character)
+    target, how, tie = _lab_char_file(lay, acct, files, character)
     try:
         table = gear.load_slot_table()
     except gear.SlotTableError as exc:

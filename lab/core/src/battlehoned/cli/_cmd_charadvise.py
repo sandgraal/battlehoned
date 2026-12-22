@@ -395,7 +395,7 @@ def char_advise(
     _, chosen, lay = _open_char(root, flavor, account)
     acct = _select_account(lay, account)
     files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
-    target, _, _ = _lab_char_file(acct, files, character)
+    target, _, _ = _lab_char_file(lay, acct, files, character)
     realm, folder = target.realm_folder or "", target.character_folder or ""
     who = f"{realm}/{folder}"
     args = (who, acct.folder, root, chosen.folder)
@@ -640,7 +640,7 @@ def char_proposal(
     _, chosen, lay = _open_char(root, flavor, account)
     acct = _select_account(lay, account)
     files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
-    target, _, _ = _lab_char_file(acct, files, character)
+    target, _, _ = _lab_char_file(lay, acct, files, character)
     realm, folder = target.realm_folder or "", target.character_folder or ""
     who = f"{realm}/{folder}"
     checked, addons = _proposal_checked_character(lay, acct, who)

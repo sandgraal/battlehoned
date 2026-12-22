@@ -1324,6 +1324,8 @@ def _doctor(
             except (OSError, wtfconfig.WtfLimitError) as exc:
                 problems.append(f"{f.folder}: cannot read the config files: {exc}")
                 sync = []
+            if addoninstall.old_addon_installed(f.path):
+                problems.append(addoninstall.OLD_ADDON_NOTE.format(folder=f.folder))
             lab_addon = addoninstall.lab_addon_state(f)
             names_missing = _names_missing(f.version)
             flavors.append(

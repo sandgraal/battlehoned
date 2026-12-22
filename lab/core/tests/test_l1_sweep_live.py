@@ -220,6 +220,8 @@ EXCLUDED: dict[str, str] = {
     # M26-43: one-step setup (test_cli_sync_setup.py grades it).
     # M30-02: `test_cli_setup.py` grades it.
     "setup": "writes into the install (the lab-addon), logs in to the site and sends to it",
+    # M30-14: `test_move.py` grades it on constructed folders.
+    "move": "writes into the install, battlehoned's own folders and the login entry",
     "sync setup": "asks for a login code, sends to the site and writes battlehoned's data folder",
     # M26-16: applies the site's plans through guard, after a yes at a terminal.
     # M26-41: test_loginitem.py grades these on a temporary home and a fake registry.

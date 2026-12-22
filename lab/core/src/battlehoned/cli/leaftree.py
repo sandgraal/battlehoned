@@ -36,6 +36,7 @@ _EXCLUDED_LEAVES: dict[tuple[str, ...], str] = {
     ("sync", "requests"): "answering the site's read requests is turned on in a terminal only",
     ("sync", "setup"): "setting up syncing asks for a login code in a terminal only",
     ("setup",): "the whole setup asks for a login code and a folder in a terminal only",
+    ("move",): "the one-time move from the old name is run once, in a terminal",
     # M26-41 (ADR-0053): the login entry is the player's own, from a terminal.
     # `battlehoned companion` itself is the group's callback, not a leaf.
     ("companion", "login", "on"): "start at login is turned on in a terminal only",

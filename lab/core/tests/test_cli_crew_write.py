@@ -616,6 +616,7 @@ def test_the_expect_fields_are_fields_of_the_report() -> None:
         "written_sha256",
         "backup_sha256",
         "backup_written_sha256",
+        "other_sha256",  # M30-14: the files under the addon's other name
     )
     for command in ("rate", "note"):
         # M20-02: the row of battlehoned's crew database joins the pin.

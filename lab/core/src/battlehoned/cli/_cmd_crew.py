@@ -43,6 +43,7 @@ from battlehoned import (
     layout,
     links,
     luadata,
+    names,
     nemesis,
     pictures,
     region,
@@ -71,6 +72,7 @@ from battlehoned.cli._common import (
     _emit,
     _given_flavor,
     _handled,
+    _is_lab_file,
     _listed,
     _map_table,
     _map_table_line,
@@ -362,7 +364,9 @@ def _accounts(lay: layout.Layout, account: str | None, alone: bool) -> list[layo
     return list(lay.wtf_walk().accounts)
 
 
-def _open_book(root: Path | None, flavor: str | None, account: str | None) -> _Opened:
+def _open_book(
+    root: Path | None, flavor: str | None, account: str | None, *, older: bool = False
+) -> _Opened:
     """The one crew book the options name, or the only one there is.
 
     Every account folder of every flavor in reach is looked in: the flavor
@@ -370,7 +374,11 @@ def _open_book(root: Path | None, flavor: str | None, account: str | None) -> _O
     place: its book, whatever it holds. Several: the one whose `Battlehoned.lua`
     holds a book or could not be read; with more than one, the candidates
     are listed and the command exits 2; with none, the never-turned-on
-    answer for every place looked in."""
+    answer for every place looked in.
+
+    With `older` (a forget), an account whose newest file holds no book is
+    looked in once more: a book that only the file of before the rename
+    holds is that account's book."""
     inst, _ = _discover(root)
     flavors = _flavors(inst, flavor)
     found: list[tuple[CrewPlace, crewbook.CrewBook | None, BaseException | None]] = []
@@ -381,10 +389,13 @@ def _open_book(root: Path | None, flavor: str | None, account: str | None) -> _O
         accounts = _accounts(lay, account, alone=len(flavors) == 1)
         if not accounts and account is None and len(flavors) == 1:
             raise CliError(f"no account folders under WTF/Account/ in {lay.flavor_path}")
-        files = _newest_lab_files(lay.saved_variables("account"))
+        every = [f for f in lay.saved_variables("account") if _is_lab_file(f)]
+        files = _newest_lab_files(every)
         for acct in accounts:
             mine = [sv for sv in files if sv.account == acct.folder]
             rel = mine[0].path if mine else None
+            if older and rel is not None:
+                rel = _file_with_a_book(lay, rel, [f.path for f in every if f not in mine])
             book: crewbook.CrewBook | None = crewbook.CrewBook(state="not_turned_on")
             error: BaseException | None = None
             data: bytes | None = None
@@ -433,7 +444,7 @@ def _open_book(root: Path | None, flavor: str | None, account: str | None) -> _O
     saved = where[at][1].saved_variables("account")
     for sv in saved:
         if sv.path == place.file:
-            _tell_newer_old(sv, saved)
+            _tell_newer_old(where[at][1], sv, saved)
     if isinstance(error, crewbook.CrewBookError):
         # The player's words; a `--json` run's message adds the field.
         words = f"{error} ({error.detail})" if _Report.json else str(error)
@@ -442,6 +453,24 @@ def _open_book(root: Path | None, flavor: str | None, account: str | None) -> _O
         raise error
     assert book is not None
     return _Opened(place, book, places, where[at], datas[at])
+
+
+def _file_with_a_book(lay: layout.Layout, newest: str, others: Sequence[str]) -> str:
+    """`newest`, or the other file of the lab-addon beside it when `newest` can
+    be read and holds no book and that one holds one, or cannot be read (the
+    forget then says so)."""
+
+    def holds(rel: str) -> bool:
+        try:
+            data = _listed(labaddon.read_file_bytes, lay, rel)
+            return crewbook.parse_book(data).state != "not_turned_on"
+        except _READ_ERRORS:
+            return True
+
+    folder = newest.rpartition("/")[0]
+    if holds(newest):
+        return newest
+    return next((r for r in others if r.rpartition("/")[0] == folder and holds(r)), newest)
 
 
 def _place_words(p: CrewPlace) -> str:
@@ -3144,6 +3173,12 @@ class CrewEditReport(_Out):
     `backup_written_sha256` (the backup as read and as it would be: the same
     when it is left alone, `absent` when there is none).
 
+    `other_files` (forget): the lab-addon's other saved files in the same
+    folder, under its other name (a `WowLab.lua` of before the rename, and
+    its backup), that hold them and are changed too. `other_sha256` is the
+    fifth part of the pin: one SHA-256 over those files, as read and as they
+    would be; `absent` when there is no such file.
+
     `database_forgotten` (forget only) is true once the players were removed
     from battlehoned's crew database and every copy it keeps (with `--all`: the
     database and its copies deleted).
@@ -3191,6 +3226,9 @@ class CrewEditReport(_Out):
     # character by the game's id (§21.3). Named in the plan and the result;
     # never forgotten with it.
     also_known_as: list[str] = pydantic.Field(default_factory=list)
+    # `forget` (M30-14): the saved files under the addon's other name.
+    other_files: list[str] = pydantic.Field(default_factory=list)
+    other_sha256: str | None = None
     # `forget` (M22-02): the players forgotten whom the Spy addon's saved
     # data still holds. battlehoned never changes Spy's files, so the next sync
     # takes what Spy holds of them again; the plan and the result say so.
@@ -3202,7 +3240,13 @@ def _sha(data: bytes) -> str:
 
 
 _EXPECT_FIELDS_OF: dict[str, tuple[str, ...]] = {
-    "forget": ("target_sha256", "written_sha256", "backup_sha256", "backup_written_sha256"),
+    "forget": (
+        "target_sha256",
+        "written_sha256",
+        "backup_sha256",
+        "backup_written_sha256",
+        "other_sha256",
+    ),
     "rate": ("target_sha256", "written_sha256", "row_sha256"),
     "note": ("target_sha256", "written_sha256", "row_sha256"),
     # M22-07: a held `crew sync`.
@@ -3219,6 +3263,8 @@ def _pin(expect: str | None, command: str) -> list[str] | None:
         return None
     fields = _EXPECT_FIELDS_OF[command]
     got = expect.split(":")
+    if command == "forget" and len(got) == len(fields) - 1:
+        got.append(ABSENT)  # a pin of before M30-14: no file under the other name
     ok = len(got) == len(fields) and all(
         _SHA256_TEXT.fullmatch(p) or (i >= _ABSENT_FROM[command] and p == ABSENT)
         for i, p in enumerate(got)
@@ -3279,6 +3325,38 @@ class _Edit:
                 )
             except (BattlehonedError, OSError) as exc:
                 self.backup_error = f"it cannot be read ({exc})"
+
+    def others(self) -> list[tuple[str, bytes]]:
+        """The lab-addon's other saved files in this folder, under either of
+        its names, `.bak` files included (M30-14): a forget clears them all, so
+        one that cannot be read, or is not a plain file, refuses the forget."""
+        folder = self.rel.rpartition("/")[0]
+        found: list[tuple[str, bytes]] = []
+        with os.scandir(self.lay.flavor_path / folder) as entries:
+            listed = sorted((e.name, e.is_file(follow_symlinks=False)) for e in entries)
+        for name, plain in listed:
+            rel = f"{folder}/{name}"
+            lua = name[:-4] if name.casefold().endswith(".bak") else name
+            if not names.is_saved_file(lua) or rel in (self.rel, self.backup_rel):
+                continue
+            why = None if plain else "it is a link or a folder, not a file"
+            if why is None:
+                try:
+                    data = _listed(labaddon.read_file_bytes, self.lay, rel)
+                    crewbook.parse_book(data)
+                    found.append((rel, data))
+                except crewbook.CrewBookError as exc:
+                    why = str(exc)
+                except luadata.LuaDataError as exc:
+                    why = f"it is not data battlehoned can read (line {exc.line}, column {exc.column})"
+                except (BattlehonedError, OSError) as exc:
+                    why = f"it cannot be read ({exc})"
+            if why is not None:
+                raise CliError(
+                    f"{rel}, the lab-addon's other saved file, cannot be used: {why}. A forget "
+                    "must clear it too, so nothing was changed."
+                )
+        return found
 
     @property
     def file_name(self) -> str:
@@ -3408,6 +3486,8 @@ def _not_reached(store: snapshot.SnapshotStore, n: int, *, done: bool, one: bool
     """What a forget does not reach (§20.3), in its plan and its result:
     the snapshots, until the player removes them with `snap rm` and runs
     `snap gc` (M19-09), and exported archives."""
+    from battlehoned import move
+
     them = "this player" if n == 1 else "these players"
     saves = "saved" if done else "saves"
     return (
@@ -3420,6 +3500,11 @@ def _not_reached(store: snapshot.SnapshotStore, n: int, *, done: bool, one: bool
         "after that hour. Archives you made with `snap export` keep theirs. Backups your "
         "system made of battlehoned's folder (Time Machine, File History, a cloud-synced folder) "
         "keep theirs too."
+        + (
+            f" So does {old}, the folder from before the rename, until you delete it."
+            if (old := move.old_data_dir()).is_dir()
+            else ""
+        )
     ) + (
         " The character's name alone, without the realm, may still be in your notes about "
         "other players: forget looks for the whole name."
@@ -3479,6 +3564,7 @@ def _write(
     pin: list[str] | None,
     label: str,
     store: snapshot.SnapshotStore,
+    others: Sequence[tuple[str, bytes, bytes]] = (),
 ) -> str:
     """Write the change through the write gate and return its journal
     record. The pin, when given, is checked again under the gate's locks: a
@@ -3491,6 +3577,8 @@ def _write(
     if new_backup is not None:
         assert edit.backup_rel is not None and edit.backup_data is not None
         writes.append((edit.backup_rel, edit.backup_data, new_backup, pin[2:4] if pin else []))
+    # Their part of the pin was checked whole (`_check_pin`).
+    writes += [(rel, was, data, [_sha(was), _sha(data)]) for rel, was, data in others]
     with guard.transaction(edit.flavor, label=label, store=store.path) as tx:
         for rel, _, data, _ in writes:
             tx.write(rel, data)
@@ -3538,6 +3626,7 @@ def _apply(
     json_out: bool,
     database: crewdb.Forgetting | crewdb.Marking | None = None,
     unfinished: Callable[[str, BattlehonedError], str] | None = None,
+    others: Sequence[tuple[str, bytes, bytes]] = (),
 ) -> None:
     """Show the plan, ask, write through the gate, say what was done. With
     `database` (a forget, a rating, a note), battlehoned's crew database is
@@ -3559,7 +3648,15 @@ def _apply(
     if database is not None:
         database.hold()  # before the write: no sync commits what it read before it
     try:
-        record = _write(edit, new=new, new_backup=new_backup, pin=pin, label=label, store=store)
+        record = _write(
+            edit,
+            new=new,
+            new_backup=new_backup,
+            pin=pin,
+            label=label,
+            store=store,
+            others=others,
+        )
         if database is not None:
             try:
                 reached = bool(database.finish())
@@ -3626,8 +3723,9 @@ def crew_forget(
     """Remove a player (or every player, with --all) from the crew book: from
     the addon's saved file and from the game's backup of it, and from the
     records crew send wrote there for the in-game tooltip, so the name is in
-    neither file afterwards. It also removes their whispers, group invites
-    and Trade-channel lines, and any kept whisper or Trade line of another
+    neither file afterwards. What the addon saved under its earlier
+    name, before battlehoned was renamed, is cleared the same way. It also removes their
+    whispers, group invites and Trade-channel lines, and any kept whisper or Trade line of another
     player that names them, from the book and battlehoned's crew database.
     Whether the book is on, and when it was started, stay as they are.
 
@@ -3643,7 +3741,7 @@ def crew_forget(
         raise CliError("name one player, or give --all (not both)", EXIT_USAGE)
     pin = _pin(expect, "forget")
     store = snapshot.SnapshotStore()
-    edit = _Edit(_open_book(root, flavor, account), "forget")
+    edit = _Edit(_open_book(root, flavor, account, older=True), "forget")
     # A writer brings an older database up to date (a copy kept first) before
     # it reads it; readers open it read-only (M25-65).
     crewdb.upgrade(edit.place.flavor_folder, edit.place.account)
@@ -3652,6 +3750,7 @@ def crew_forget(
             f"The game's backup of the crew book, {edit.backup_rel}, cannot be used: "
             f"{edit.backup_error}. A forget must clear it too, so nothing was changed."
         )
+    others_read = edit.others()
     live_keys = crewedit.keys_held(edit.data)
     backup_keys = crewedit.keys_held(edit.backup_data) if edit.backup_data is not None else []
     in_db = crewdb.holds(edit.place.flavor_folder, edit.place.account)
@@ -3661,8 +3760,10 @@ def crew_forget(
     sent = [
         *desktable.keys_held(edit.data),
         *(desktable.keys_held(edit.backup_data) if edit.backup_data is not None else []),
+        *(k for _, data in others_read for k in desktable.keys_held(data)),
     ]
-    known = list(dict.fromkeys([*live_keys, *backup_keys, *in_db, *sent]))
+    other_keys = [k for _, data in others_read for k in crewedit.keys_held(data)]
+    known = list(dict.fromkeys([*live_keys, *backup_keys, *other_keys, *in_db, *sent]))
     others: list[str] = []
     try:
         if name is None:
@@ -3682,11 +3783,27 @@ def crew_forget(
                 if edit.backup_data is not None
                 else None
             )
+        which = None if name is None else keys
+        others_new = [
+            (
+                rel,
+                data,
+                desktable.without(
+                    crewedit.forget_all(data) if which is None else crewedit.forget(data, which),
+                    which,
+                ),
+            )
+            for rel, data in others_read
+        ]
     except (crewedit.CrewEditError, desktable.DeskTableError) as exc:
         raise CliError(str(exc)) from None
     folded = {crewbook.fold(k) for k in keys}
     sent_left = any(crewbook.fold(k) in folded for k in sent)
-    for rel, after in ((edit.rel, new), (edit.backup_rel, new_backup)):
+    for rel, after in (
+        (edit.rel, new),
+        (edit.backup_rel, new_backup),
+        *((r, a) for r, _, a in others_new),
+    ):
         left = crewedit.names_left(after, keys) if after is not None and rel else []
         if left:
             raise CliError(_still_there(left[0], rel or edit.rel))
@@ -3694,7 +3811,13 @@ def crew_forget(
     outcome: BackupOutcome = (
         "absent" if edit.backup_data is None else "changed" if backup_changed else "left_alone"
     )
-    changed = new != edit.data or backup_changed
+    others_changed = [(r, was, now) for r, was, now in others_new if was != now]
+    changed = new != edit.data or backup_changed or bool(others_changed)
+    other_sha = (
+        _sha(json.dumps([[r, _sha(was), _sha(now)] for r, was, now in others_new]).encode())
+        if others_new
+        else ABSENT
+    )
     target_sha = _sha(edit.data)
     backup_sha = _sha(edit.backup_data) if edit.backup_data is not None else ABSENT
     backup_after = _sha(new_backup) if new_backup is not None and backup_changed else backup_sha
@@ -3739,6 +3862,8 @@ def crew_forget(
             database_forgotten=(written and db_has) if database is None else database,
             also_known_as=others,
             spy_keeps=in_spy,
+            other_files=[r for r, _, _ in others_changed],
+            other_sha256=other_sha,
         )
 
     # The same character under other names (§21.3): said, never taken.
@@ -3749,18 +3874,21 @@ def crew_forget(
         else None
     )
     named = ", ".join(keys)
+    file_words = " nor ".join(
+        [edit.file_name, edit.backup_name, *(r.rpartition("/")[2] for r, _ in others_read)]
+    )
     in_spy = _crew_spy_keeps(edit, keys)
     spy_words = _crew_spy_keeps_words(in_spy, one=name is not None)
 
     if not changed and db_has and (name is None or keys[0] in in_db):
         # Only battlehoned's crew database (and its copies) hold them: no file of
         # the game is written, and nothing of this can be undone.
-        _check_pin(pin, [target_sha, None, backup_sha, None], edit.rel)
+        _check_pin(pin, [target_sha, None, backup_sha, None, other_sha], edit.rel)
         show = _say if not json_out else _say_err
         who = named if name is not None else "every player"
         show(
             f"Forget {who} from battlehoned's crew database for {edit.words()}: neither "
-            f"{edit.file_name} nor {edit.backup_name} holds them. The database and every "
+            f"{file_words} holds them. The database and every "
             "copy battlehoned keeps of it are rewritten, and this cannot be undone; backups your "
             "system made of battlehoned's folder (Time Machine, File History, a cloud-synced "
             "folder) keep theirs."
@@ -3787,7 +3915,7 @@ def crew_forget(
         return
 
     if not changed:
-        _check_pin(pin, [target_sha, None, backup_sha, None], edit.rel)
+        _check_pin(pin, [target_sha, None, backup_sha, None, other_sha], edit.rel)
         if json_out:
             _emit(report())
             return
@@ -3809,6 +3937,8 @@ def crew_forget(
             show(f"  {edit.backup_rel}, the game's backup, does not hold {them}: left alone")
         else:
             show(f"  There is no {edit.backup_name} beside it.")
+        for rel, _, now in others_changed:
+            show(f"  replace  {rel}  ({_bytes(len(now))}), the lab-addon's other saved file")
         if db_has:
             show("  remove them from battlehoned's crew database and every copy it keeps")
         if sent_left:
@@ -3821,12 +3951,11 @@ def crew_forget(
 
     def done(finished: CrewEditReport) -> None:
         who = named if name is not None else _plural(len(keys), "player")
-        names = "the name" if name is not None else "their names"
+        who_words = "the name" if name is not None else "their names"
         also = ", nor battlehoned's crew database or its copies," if db_has else ""
-        _say(
-            f"Forgot {who}: neither {edit.file_name} nor {edit.backup_name}{also} holds "
-            f"{names} now."
-        )
+        _say(f"Forgot {who}: neither {file_words}{also} holds {who_words} now.")
+        if others_changed:
+            _say(f"Also changed: {', '.join(r for r, _, _ in others_changed)}.")
         if also_seen is not None:
             _say(also_seen)
         if spy_words is not None:
@@ -3840,7 +3969,8 @@ def crew_forget(
         new=new,
         new_backup=new_backup if backup_changed else None,
         pin=pin,
-        got=[target_sha, written_sha, backup_sha, backup_after],
+        got=[target_sha, written_sha, backup_sha, backup_after, other_sha],
+        others=others_changed,
         label=f"crew forget ({_plural(len(keys), 'player')})",
         question="Forget this player?" if name is not None else "Forget every player?",
         plan=plan,

@@ -216,6 +216,54 @@
       "command_line_only": null
     },
     {
+      "command": "move",
+      "usage": "battlehoned move [OPTIONS]",
+      "help": [
+        "Bring over what battlehoned kept under its old name, up to v0.7.0. Run it once, with the game closed. It shows what it will do and asks once.",
+        "It copies the old data and settings folders (your site login, crew book, snapshots, the record of changes) to the new ones, checks every copy, and leaves the old folders as they are. It never writes over newer data. In every game version it finds, it writes the addon's records to the file the new addon reads, installs the new addon and removes the old one, through the write gate: a snapshot is taken first and `battlehoned undo` puts it back. It replaces the old start-at-login entry, and names what is left for you to change by hand.",
+        "If it is interrupted, run it again: it goes on from there. Once all is moved, running it again changes nothing."
+      ],
+      "arguments": [],
+      "options": [
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "type": "flag",
+          "default": "off",
+          "help": "Print the plan and change nothing."
+        },
+        {
+          "names": [
+            "--yes",
+            "-y"
+          ],
+          "type": "flag",
+          "default": "off",
+          "help": "Do not ask before changing files."
+        },
+        {
+          "names": [
+            "--game-only"
+          ],
+          "type": "flag",
+          "default": "off",
+          "help": "Leave the data and settings folders alone; move the addon, its records and the start at login."
+        },
+        {
+          "names": [
+            "--root"
+          ],
+          "type": "path",
+          "default": "none",
+          "help": "The install folder, the one that holds .build.info. Default: $BATTLEHONED_WOW_ROOT, then the folder `battlehoned setup` kept, then the usual install locations."
+        }
+      ],
+      "asks_first": true,
+      "json_models": [],
+      "command_line_only": "the one-time move from the old name is run once, in a terminal"
+    },
+    {
       "command": "recap",
       "usage": "battlehoned recap [OPTIONS]",
       "help": [
@@ -3443,7 +3491,7 @@
       "command": "crew forget",
       "usage": "battlehoned crew forget [OPTIONS] [NAME-REALM]",
       "help": [
-        "Remove a player (or every player, with --all) from the crew book: from the addon's saved file and from the game's backup of it, and from the records crew send wrote there for the in-game tooltip, so the name is in neither file afterwards. It also removes their whispers, group invites and Trade-channel lines, and any kept whisper or Trade line of another player that names them, from the book and battlehoned's crew database. Whether the book is on, and when it was started, stay as they are.",
+        "Remove a player (or every player, with --all) from the crew book: from the addon's saved file and from the game's backup of it, and from the records crew send wrote there for the in-game tooltip, so the name is in neither file afterwards. What the addon saved under its earlier name, before battlehoned was renamed, is cleared the same way. It also removes their whispers, group invites and Trade-channel lines, and any kept whisper or Trade line of another player that names them, from the book and battlehoned's crew database. Whether the book is on, and when it was started, stay as they are.",
         "Shows the plan and asks first, then writes through the write gate: the game must be closed, a snapshot is taken first, and `battlehoned undo` brings the player back. That snapshot and the earlier ones still hold the player until you remove them with snap rm and run snap gc; archives made with snap export keep theirs."
       ],
       "arguments": [
@@ -3469,7 +3517,7 @@
           ],
           "type": "text",
           "default": "none",
-          "help": "Write only if the files are still as an earlier run's --json read them and the change would write the same bytes (its target_sha256, written_sha256, backup_sha256, backup_written_sha256, joined by ':'): else refused, exit 3, nothing written. For a plan shown by one run and confirmed by another."
+          "help": "Write only if the files are still as an earlier run's --json read them and the change would write the same bytes (its target_sha256, written_sha256, backup_sha256, backup_written_sha256, other_sha256, joined by ':'): else refused, exit 3, nothing written. For a plan shown by one run and confirmed by another."
         },
         {
           "names": [

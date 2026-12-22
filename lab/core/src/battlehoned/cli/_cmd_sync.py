@@ -457,7 +457,7 @@ def sync_scopes(
         _, chosen, lay = _open(root, flavor)
         acct = _select_account(lay, account)
         files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
-        target, _, _ = _lab_char_file(acct, files, character)
+        target, _, _ = _lab_char_file(lay, acct, files, character)
         key = f"{target.realm_folder}/{target.character_folder}"
 
         def opt(current: sync.SyncState) -> sync.SyncState:
@@ -1857,7 +1857,7 @@ def _sync_steps(
         inst, chosen, lay = _open(root, row.flavor)
         acct = _select_account(lay, row.account)
         files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
-        target, _, _ = _lab_char_file(acct, files, row.character)
+        target, _, _ = _lab_char_file(lay, acct, files, row.character)
         record = _listed(labaddon.read_char, lay, target.path)
     except (BattlehonedError, OSError) as exc:
         return [], [f"{row.character} ({row.flavor}): not read ({exc})"]

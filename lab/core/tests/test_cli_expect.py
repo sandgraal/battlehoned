@@ -92,6 +92,7 @@ def test_expect_fields_name_fields_of_the_reports() -> None:
             "written_sha256",
             "backup_sha256",
             "backup_written_sha256",
+            "other_sha256",  # M30-14
         ),
         # M20-02: the player's row in battlehoned's crew database joins the pin.
         ("crew", "rate"): ("target_sha256", "written_sha256", "row_sha256"),

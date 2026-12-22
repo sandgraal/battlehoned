@@ -278,7 +278,41 @@ _SYNC_FILES = (
     "removed, when it or any folder above it holds .build.info or .flavor.info, and when it "
     "is a link; the file is refused when it is a link or not a regular file"
 )
+_MOVE = "lab/core/src/battlehoned/move.py"
+_MOVE_COPY = (
+    "`battlehoned move` (M30-14): only the staging copy `<new folder>.moving` beside the new data "
+    "or settings folder, its rename to that folder, and the removal of that folder when it holds "
+    "nothing but empty files and folders; copy_folder() refuses (refuse_install) when the new "
+    "folder is in or under an install, and never writes the old folder. The game folder is "
+    "written through guard alone"
+)
 ALLOWED: dict[tuple[str, str], str] = {
+    (
+        _MOVE,
+        "fd = os.open(longpath.extended(path), os.O_RDONLY | _O_BINARY | _O_NOFOLLOW)",
+    ): "`battlehoned move` (M30-14): opened read-only, to copy the file or to flush a folder; nothing is written",
+    (_MOVE, "view = view[os.write(into, view) :]"): _MOVE_COPY,
+    (_MOVE, "out = os.open("): _MOVE_COPY,
+    (_MOVE, "os.utime(longpath.extended(copy), ns=(st.st_atime_ns, st.st_mtime_ns))"): _MOVE_COPY,
+    (_MOVE, "longpath.xpath(copy).chmod(stat.S_IMODE(st.st_mode))"): _MOVE_COPY,
+    (_MOVE, "shutil.rmtree(longpath.extended(staging, always=True))"): _MOVE_COPY,
+    (_MOVE, "longpath.xpath(target.joinpath(*item.rel)).unlink()"): _MOVE_COPY,
+    (_MOVE, "longpath.xpath(target.joinpath(*item.rel)).rmdir()"): _MOVE_COPY,
+    (_MOVE, "longpath.xpath(target).rmdir()"): _MOVE_COPY,
+    (_MOVE, "snapshot.make_private_dirs(move.target.parent)"): _MOVE_COPY,
+    (_MOVE, "longpath.xpath(staging).mkdir(mode=0o700)"): _MOVE_COPY,
+    (_MOVE, "longpath.xpath(staging.joinpath(*item.rel)).mkdir(mode=0o700)"): _MOVE_COPY,
+    (
+        _MOVE,
+        "longpath.xpath(staging).chmod(stat.S_IMODE(longpath.lstat(move.source).st_mode))",
+    ): _MOVE_COPY,
+    (_MOVE, "longpath.xpath(staging).rename(longpath.extended(move.target))"): _MOVE_COPY,
+    (_MOVE, "fd = os.open("): _MOVE_COPY,
+    (_MOVE, 'os.write(fd, (json.dumps(said, indent=2) + "\\n").encode())'): _MOVE_COPY,
+    (
+        "lab/core/src/battlehoned/companionlock.py",
+        "fd = os.open(path, os.O_RDONLY | _O_BINARY | _O_NOFOLLOW)",
+    ): "`companionlock.held` (M30-14): opens the lock file read-only, to see whether a companion of the old name runs; nothing is written",
     (_SYNC, "from battlehoned.snapshot import make_private_dirs"): _SYNC_FILES
     + "; imports the folder maker for the sync folders only",
     (_SYNC, "make_private_dirs(folder, outside=outside)"): _SYNC_FILES

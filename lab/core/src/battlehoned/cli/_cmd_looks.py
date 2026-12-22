@@ -1324,7 +1324,7 @@ def looks_import_char(
     _, chosen, lay = _open(root, flavor)
     acct = _select_account(lay, account)
     files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
-    target, how, tie = _lab_char_file(acct, files, character)
+    target, how, tie = _lab_char_file(lay, acct, files, character)
     who = f"{target.realm_folder}/{target.character_folder}"
     record = _listed(labaddon.read_char, lay, target.path)
     try:

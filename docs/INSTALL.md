@@ -13,11 +13,11 @@ The first run prints this too, before it does anything else (ADR-0031):
   or lock file. One side effect to know about: if a sync service (OneDrive,
   Dropbox, iCloud Drive) keeps some of your files online-only, reading one
   makes the service download it.
-- **Only eighteen commands change files in your install:** `snap restore`,
+- **Only nineteen commands change files in your install:** `snap restore`,
   `undo`, `profile apply`, `sv merge`, `macros fix`, `binds coach --apply`, `addon install`,
   `addon remove`, `crew forget`, `crew rate`, `crew note`, `crew send`,
   `addons disable`, `addons enable`, `cvar set`, `sv remove-orphans`,
-  `addons install` and `addons update`.
+  `addons install`, `addons update` and `move`.
   Each one shows what it will change and asks first (unless you pass
   `--yes`), refuses while the game is running, and takes a snapshot before
   it writes, so `battlehoned undo` can put things back.
@@ -76,6 +76,17 @@ battlehoned is installed from PyPI (or from a release's wheel), on every
 platform. There is no Mac app and no Windows app.
 
 Up to v0.7.0 this project was called wowlab, and so was its command. Until the first release under the name battlehoned is out, install v0.7.0 by its own file, as the README shows, and type `wowlab` where this page says `battlehoned`. What the addon saved before the rename stays on disk, and battlehoned still reads it.
+
+**If you used v0.7.0**, bring your data over once, before you use battlehoned for
+anything else and before you start the game with the new addon: quit the old
+companion, close the game, and run `battlehoned move`.
+It copies your site login, crew book, snapshots and settings to battlehoned's own
+folder, moves the addon and its records to the new name, and replaces the entry
+that starts the companion at login. Until you run it, the new addon starts with no
+records. It shows the plan and asks once. The old
+folder and the old saved files stay where they are, and `battlehoned undo` puts the
+game folder back. Running it again does nothing more. When all is well,
+`uv tool uninstall wowlab` removes the old command.
 
 **From PyPI.** battlehoned is on PyPI, the Python package index, under the
 name `battlehoned`. For a quick check of what battlehoned sees, in the

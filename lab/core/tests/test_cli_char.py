@@ -22,7 +22,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from battlehoned import cli, install, labaddon
+from battlehoned import addoninstall, cli, install, labaddon
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -128,7 +128,11 @@ def test_a_newer_file_of_before_the_rename_is_said_and_not_read_constructed(
     flavor: Path, command: tuple[str, ...]
 ) -> None:
     """Both files are in the folder, and the old addon saved its own later:
-    the new one is read, and one note on stderr names both (M30-14)."""
+    the new one is read, and one note on stderr names both (M30-14). Once the
+    old addon is gone the note is too: nobody could act on it."""
+    toc = flavor / addoninstall.OLD_ADDON_FOLDER / "constructed.toc"
+    toc.parent.mkdir(parents=True)
+    toc.write_bytes(b"")
     old = _lab_file(flavor, FIRST)
     new = old.with_name("Battlehoned.lua")
     new.write_bytes(old.read_bytes().replace(b"WowLab", b"Battlehoned"))
@@ -141,6 +145,9 @@ def test_a_newer_file_of_before_the_rename_is_said_and_not_read_constructed(
     assert said not in result.stdout
     if command[1] == "show":
         assert f"{FIRST}/SavedVariables/Battlehoned.lua" in result.stdout
+    toc.unlink()
+    assert "saved later" not in ok(*command).stderr
+    toc.write_bytes(b"")
     os.utime(old, ns=(now, now))  # not newer: nothing to say
     assert "saved later" not in ok(*command).stderr
 

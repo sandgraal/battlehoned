@@ -746,6 +746,8 @@ NOT_RUN = {
     # M26-43: test_cli_sync_setup.py runs it with typed answers and a constructed site.
     ("sync", "setup"): "asks for a login code and sends to the site",
     # M30-02: test_cli_setup.py runs it with typed answers, a constructed site and a copy of an install.
+    # M30-14: test_move.py runs it on constructed folders, its preview and its full run.
+    ("move",): "copies battlehoned's own folders and changes the game folder",
     ("setup",): "installs the addon, asks for a login code and sends to the site",
     # M26-41: test_loginitem.py runs these on a temporary home and a fake registry.
     ("companion", "login", "on"): "writes a login entry outside the sandbox",

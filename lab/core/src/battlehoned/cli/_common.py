@@ -41,6 +41,7 @@ from typer.core import TyperGroup
 
 from battlehoned import (
     __version__,
+    addoninstall,
     clientlists,
     crewcount,
     guard,
@@ -708,6 +709,7 @@ _PART_NAMES = (
     "_cmd_sync",
     "_cmd_companion",
     "_cmd_setup",
+    "_cmd_move",
 )
 # The modules to import before a root command or group is looked up (M15-22):
 # every module that registers that command, or a command of that group.
@@ -761,6 +763,7 @@ _COMMAND_MODULES: dict[str, tuple[str, ...]] = {
     "sync": ("_cmd_sync",),
     "companion": ("_cmd_companion",),
     "setup": ("_cmd_setup",),
+    "move": ("_cmd_move",),
 }
 
 
@@ -1637,6 +1640,7 @@ EXPECT_FIELDS: dict[tuple[str, ...], tuple[str, ...]] = {
         "written_sha256",
         "backup_sha256",
         "backup_written_sha256",
+        "other_sha256",
     ),
     ("crew", "rate"): ("target_sha256", "written_sha256", "row_sha256"),
     ("crew", "note"): ("target_sha256", "written_sha256", "row_sha256"),
@@ -2478,11 +2482,15 @@ def _newest_lab_files(
 
 
 def _tell_newer_old(
-    chosen: layout.SavedVariablesFile, files: Iterable[layout.SavedVariablesFile]
+    lay: layout.Layout,
+    chosen: layout.SavedVariablesFile,
+    files: Iterable[layout.SavedVariablesFile],
 ) -> None:
     """One note a run, on stderr so that a `--json` run has it too, when the
     file of before the rename beside `chosen` was saved after it: `chosen` is
-    read all the same (`names.newest_saved`)."""
+    read all the same (`names.newest_saved`). Only while the old addon is
+    installed: without it the game saves that file no more, and a later time
+    on it is battlehoned's own (`crew forget` clears it, `undo` puts it back)."""
     folder, _, name = chosen.path.rpartition("/")
     if _Report.old_told or name.casefold() != names.LAB.file.casefold():
         return
@@ -2492,6 +2500,7 @@ def _tell_newer_old(
             and f.path.rpartition("/")[0] == folder
             and _sv_name(f).casefold() == names.OLD_LAB.file.casefold()
             and f.mtime_ns > chosen.mtime_ns
+            and addoninstall.old_addon_installed(lay.flavor_path)
         ):
             _Report.old_told = True
             _note(
@@ -2510,6 +2519,7 @@ def _local_time(mtime_ns: int) -> str:
 
 
 def _lab_char_file(
+    lay: layout.Layout,
     acct: layout.Account,
     files: Sequence[layout.SavedVariablesFile],
     character: str | None,
@@ -2563,7 +2573,7 @@ def _lab_char_file(
                 "time, taken by path order"
             )
         how = "latest"
-    _tell_newer_old(target, char_files)
+    _tell_newer_old(lay, target, char_files)
     return target, how, tie
 
 

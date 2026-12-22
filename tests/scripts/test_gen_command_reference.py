@@ -36,6 +36,8 @@ ASKS_FIRST = {
     "battlehoned profile apply",
     "battlehoned addon install",
     "battlehoned addon remove",
+    # M30-14: the one-time move from the old name.
+    "battlehoned move",
     "battlehoned sv merge",
     "battlehoned macros fix",
     # M19-03: the crew book's write commands.

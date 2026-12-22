@@ -24,7 +24,9 @@ __all__ = [
     "ADDONS",
     "CREW_VARIABLES",
     "LAB",
+    "OLD_COMMAND",
     "OLD_DISTRIBUTIONS",
+    "OLD_ENV_PREFIX",
     "OLD_LAB",
     "OLD_LOGIN_LABEL",
     "OLD_LOGIN_VALUE",
@@ -92,6 +94,8 @@ OLD_USER_FOLDER: Final = "wowlab"
 OLD_LOGIN_LABEL: Final = "io.github.sandgraal.wowlab.companion"
 OLD_LOGIN_VALUE: Final = "wowlab companion"
 OLD_MCP_SERVER: Final = "wowlab"
+OLD_COMMAND: Final = "wowlab"
+OLD_ENV_PREFIX: Final = "WOWLAB_"
 
 # Read beside the new word, never written.
 OLD_DISTRIBUTIONS: Final = ("wowlab", "wowlab-core")

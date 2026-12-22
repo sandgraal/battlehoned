@@ -523,6 +523,7 @@ def test_a_send_into_a_file_the_new_addon_never_loads_is_refused_constructed(
     result = env.run("crew", "send", "--yes")
     assert result.exit_code == 1, (result.stdout, result.stderr)
     assert "WowLab.lua" in result.stderr
+    assert "run `battlehoned move`" in " ".join(result.stderr.split())
     assert "Start the game once with the Battlehoned addon on" in result.stderr
     assert "Nothing was changed." in result.stderr
     assert env.data() == before and guard.history() == ()

@@ -171,7 +171,7 @@ def _live_book(lay: layout.Layout, account: str) -> _LiveBook:
     files = _newest_lab_files(f for f in lay.saved_variables("account") if f.account == account)
     if not files:
         return _LiveBook([])
-    _tell_newer_old(files[0], lay.saved_variables("account"))
+    _tell_newer_old(lay, files[0], lay.saved_variables("account"))
     try:
         book = crewbook.parse_book(_listed(labaddon.read_file_bytes, lay, files[0].path))
     except _LIVE_READ_ERRORS as exc:
@@ -473,7 +473,7 @@ def live_recap(
     target: layout.SavedVariablesFile | None = None
     how: Literal["--character", "latest"] | None = None
     try:
-        target, how, _tie = _lab_char_file(acct, files, character)
+        target, how, _tie = _lab_char_file(lay, acct, files, character)
     except CliError as exc:
         if character is not None:
             raise
