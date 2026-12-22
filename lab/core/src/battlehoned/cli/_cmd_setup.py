@@ -320,6 +320,12 @@ def _start_companion(command: list[str], game: Path) -> None:
 def _setup_companion(result: SetupResult, inst: install.Install) -> None:
     """Offer the companion now and at login."""
     _say("")
+    if result.none_found:
+        _say_prose(
+            "There is no character to send yet. Play one for a few minutes, log out, close the game, "
+            "and run `battlehoned setup` again: it goes on from here."
+        )
+        return
     if sync.read_device() is None or not _agreed():
         _say_prose(
             "You did not say yes to sending yet, so the companion has nothing to do. Run "

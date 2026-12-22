@@ -418,7 +418,7 @@ def sync_scopes(
             help="A scope to opt the character into: matches (your figures, the result, who "
             "killed you, your record against each opponent and class), gear_talents (level, "
             "class, item ids, enchants, gems and talent string) or binds_macros (only how many "
-            "key bindings and macros you have, as two numbers: the bindings and the macros' text "
+            "key bindings and macros you have; the bindings and the macros' text "
             "are not in it, they go with reports) or reports (the --json report of each "
             "read command the site's pages show: character, kept characters, sim export, "
             "advice packet, latest match, talents, saved plans and looks, binds (your key "
@@ -3427,6 +3427,10 @@ def _setup_ask_site(site: sync.Site, web: str | None) -> None:
         )
     if official:
         _say_prose(
+            "Use only a line you made yourself, on your own My account page. A line from someone "
+            "else would connect this computer to their account."
+        )
+        _say_prose(
             "This is the official site. A connected site receives what you choose to send, and "
             "changes queued on it are applied to your game on this computer without asking again."
         )
@@ -3669,6 +3673,8 @@ class SetupResult:
     sent: bool
     declined: bool = False
     """The player said no at the last question, so nothing was sent."""
+    none_found: bool = False
+    """No character folder was found at all, so nobody was asked anything."""
 
 
 class _SendDeclinedError(Exception):
@@ -3844,7 +3850,13 @@ def _sync_setup_run(
         )
     if sync.read_state().paused:
         _say("Sending is paused; nothing was sent. `battlehoned sync resume` starts it again.")
-        return SetupResult(paused=True, waiting=_waiting_count(waiting), no_realm=0, sent=False)
+        return SetupResult(
+            paused=True,
+            waiting=_waiting_count(waiting),
+            no_realm=0,
+            sent=False,
+            none_found=not found,
+        )
     try:
         no_realm, sent = _setup_first_send(
             site,
@@ -3859,7 +3871,13 @@ def _sync_setup_run(
         return SetupResult(
             paused=False, waiting=_waiting_count(waiting), no_realm=0, sent=False, declined=True
         )
-    return SetupResult(paused=False, waiting=_waiting_count(waiting), no_realm=no_realm, sent=sent)
+    return SetupResult(
+        paused=False,
+        waiting=_waiting_count(waiting),
+        no_realm=no_realm,
+        sent=sent,
+        none_found=not found,
+    )
 
 
 def _setup_tables_wanted() -> tuple[str, ...]:
