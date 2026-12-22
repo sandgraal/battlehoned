@@ -6478,7 +6478,7 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 - **Limits:** no database change; Blizzard's answers stay in the server's memory cache (30 days at most) and are credited; one character's failure never blanks the page; lookups are bounded in number and run in parallel with a limit.
 - **Acceptance:** unit and Playwright tests from constructed answers for: five listed and none synced, some synced, none listed, one below level 10 (no public profile), Blizzard busy; phone and desktop widths; reviewed by `code-reviewer`.
 
-## [ ] M30-02 — `wowlab setup`: one command does the whole setup
+## [x] M30-02 — `wowlab setup`: one command does the whole setup
 **Size:** M · **Depends on:** M28-10, M26-41, M25-72
 - **Why:** joining takes five steps in a terminal, including a manual `/combatlog` and a fight before the first sync.
 - **What:** `wowlab setup [LINE]` runs, in order and each only when needed: find the game (or ask for its folder in plain words), install or update the lab-addon through `guard`, connect with the site's line (the `sync setup` code path with its host question), choose characters, first sync, and offer to start the companion now and at login. It can be run again at any time and picks up where it stopped. When a character's realm is not known yet it says what to do in one sentence and leaves the companion to finish by itself after the next play session, instead of ending in an error.
@@ -6489,6 +6489,7 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 **Size:** S · **Depends on:** M30-01, M30-02
 - **What:** the steps become: press the button, paste one line, play. For each system the line installs uv when it is missing, installs `wowlab[tray]`, and runs `wowlab setup` with the player's line. The page says when the first data arrives and shows by itself that the computer is connected.
 - **Acceptance:** the line is tested for quoting in each shell; Playwright for the waiting and connected states; reviewed by `code-reviewer` and `security-reviewer`.
+- **State (2026-12-22):** built and reviewed in PR 1013, which stays a draft. The line installs a version that is not on PyPI yet, so the PR merges right after the release (M30-06), with the names M30-14 gives. Tickets that needed it built no longer wait for the merge.
 
 ## [ ] M30-04 — A new README
 **Size:** M · **Depends on:** M30-02, M30-14, M30-15
@@ -6496,12 +6497,12 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 - **Acceptance:** the README tests are rewritten to hold the facts, not the old layout; every command and link checked; reviewed by `code-reviewer`.
 
 ## [ ] M30-05 — The wiki from the ground up
-**Size:** M · **Depends on:** M30-01, M30-02, M30-03, M30-14, M30-15
+**Size:** M · **Depends on:** M30-01, M30-02, M30-14, M30-15
 - **What:** a player's guide in task order (join, set up, your gear, your keys and macros, backups, your first battleground, the site's other pages, the addon in game, fixing problems, privacy, removing everything), and the command reference kept apart for people who want the terminal. Conductor publishes it to the wiki repository when the release is out.
 - **Acceptance:** every link and command checked by script; a reviewer who has read nothing else follows the first-run page and reports every point where they had to guess.
 
 ## [ ] M30-06 — Release v0.8.0
-**Size:** S · **Depends on:** M30-01 to M30-05, M30-07 to M30-15, M25-73
+**Size:** S · **Depends on:** M30-01, M30-02, M30-04, M30-05, M30-07 to M30-15, M25-73
 - **What:** one release with the kept-gear fix, the faster sync and M30. It takes the place of v0.7.1, which was prepared and not published.
 - **Acceptance:** the live L1 sweep on the commit to be tagged; the release notes reviewed; the owner tags and approves.
 
@@ -6516,18 +6517,18 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 - **What:** the addon keeps the log on in dungeons, raids and every other instance, whatever the group is; in the open world the rule is unchanged, so the log stays off in a raid group. It also keeps a short list of boss fights from the client's encounter events, so a boss can be recognised if the log holds no marker. The tooltip's crew lines get their own bright colours, by meaning.
 - **Acceptance:** addon tests; an owner check in one dungeon, which also settles whether the Forever client writes encounter markers; reviewed by `code-reviewer` and `domain-reviewer`.
 
-## [ ] M30-09 — The game folder is kept, and one companion at a time
+## [x] M30-09 — The game folder is kept, and one companion at a time
 **Size:** S · **Depends on:** M30-02
 - **What:** a folder outside the usual places, once given to `setup`, is kept in wowlab's own settings and used by every command and by the companion started at login, after `--root` and `WOWLAB_WOW_ROOT`. A second companion says the first is running and stops.
 - **Acceptance:** tests for the order of discovery, a kept folder that is gone, a crash that leaves no stale lock, and simulated Windows; reviewed by `code-reviewer` and `security-reviewer`.
 
-## [ ] M30-10 — The companion sends everything the player opted into
+## [x] M30-10 — The companion sends everything the player opted into
 **Size:** M · **Depends on:** M30-09
 - **Why:** it sends match summaries only, so gear, talents and reports stay old until `wowlab sync` is run by hand.
 - **What:** after the game has closed and a character's saved data has changed, the companion sends the other opted-in scopes and answers site read requests where they are on. Matches keep their timing. The crew book keeps its own opt-in.
 - **Acceptance:** tests for game open then closed, unchanged data, each scope off, paused, a first record appearing, and one report failing; reviewed by `code-reviewer` and `security-reviewer`.
 
-## [ ] M30-11 — Windows is supported again
+## [x] M30-11 — Windows is supported again
 **Size:** M · **Depends on:** M30-02
 - **Why:** the owner thinks the first new player uses Windows; the Windows suite was paused on 2026-11-24.
 - **What:** the Windows suite runs and is green on `main`; install discovery, the PowerShell line, the tray, start at login and the game-closed check are audited; wording that says Windows is paused goes.
@@ -6546,7 +6547,7 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 - **Acceptance:** Playwright for the menu at phone and desktop widths, signed in and out; every old address still opens; reviewed by `code-reviewer`.
 
 ## [ ] M30-14 — wowlab becomes Battlehoned in the code, the command and the addon
-**Size:** L · **Depends on:** M30-02, M30-03, M30-08, M30-09, M30-10, M30-11, M30-13
+**Size:** L · **Depends on:** M30-02, M30-08, M30-09, M30-10, M30-11, M30-13
 - **Why:** the owner renamed the project on 2026-12-22 (ADR-0050 amendment). Everyone is a new user, so there is no old name to support; only the owner has data to carry over.
 - **What:** the package, import name, command (`battlehoned`), environment variables, data folder, tray and login entry, addon folder, slash command and saved data, the MCP server, `doctor` and disclosure texts, hooks, `Makefile`, tests, scripts, workflows and the ruleset take the new name in one change. Links to the repository change with the repository itself (M30-15). `char twink` gets a name without "twink", and so does every place that shows its report to a player; the stored report kind stays. Real captures and records of the past are not edited. A one-time move, run by the owner with the game closed, carries over the data folder (sync login, crew book, snapshots, journal) and the addon's records; it goes through `guard` for anything in the install, copies before it switches, and leaves the old data in place. It also replaces the old login entry, and names the old environment variables and Claude MCP entry for the owner to change.
 - **In the game folder:** the client would load both addons, so the move installs `Battlehoned`, writes the old records from `WowLab.lua` under the new variable names into the new saved-data file, and removes the old addon folder, all through `guard` with a snapshot. `WowLab.lua` itself stays. The promise in `addoninstall.py` to leave saved data alone is reworded for this one step. Real captures named `WowLab.lua` stay as they are, and the tests that read them are on the allowed list.
@@ -6565,3 +6566,9 @@ Withdrawn on 2026-12-22 (ADR-0050 amendment "the glue"): Forever Leveling BiS an
 
 ## Withdrawn: M30-17 — One bright keep-or-sell line on items
 Withdrawn by the owner on 2026-12-22, before any code was pushed: ItemTree already shows it. See the ADR-0050 amendment "the glue".
+
+## [ ] M30-18 — The symlink tests run on Windows
+**Size:** S · **Depends on:** M30-11, M30-14
+- **Why:** about 650 tests that make a symlink are skipped on Windows, so what `guard`, `snapshot` and the readers do with a link is not proven there. Not needed for the release.
+- **What:** one shared marker in place of the skips spread over about 55 test files. It asks the machine whether it can make a symlink instead of asking for its name, so the tests run wherever they can, and the Windows workflow runs them if the runner allows links.
+- **Acceptance:** the number of skipped tests in `lab (windows)` before and after; no test loses a check; a test that fails on Windows is reported as a finding, not skipped again; reviewed by `code-reviewer`, and `security-reviewer` if `.github/` changes.

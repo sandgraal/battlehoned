@@ -27,13 +27,13 @@ branch; `code-reviewer` still grades it before merge. Otherwise the only files y
   restricted to M10; explicit ids = those that are on the frontier. An id
   that is not on the frontier is not dispatched — name the open predecessor
   and ask, since the owner may know something the backlog does not.
-- Check macOS. `lab (macos)` (`macos.yml`) runs nightly and on demand, never
-  on pull requests (ADR-0014 amendments of 2026-10-15 and 2026-11-17). It is
-  not required, so nothing blocks on it and the conductor owns noticing it:
-  `gh run list --workflow macos.yml --branch main -L 3 --json conclusion,headSha,url`.
-  The Windows suite (`windows.yml`) is paused (owner decision, ADR-0031
-  amendment of 2026-11-24, M22-24): do not read or start its runs until the
-  owner resumes it.
+- Check macOS and Windows. `lab (macos)` (`macos.yml`) and `lab (windows)`
+  (`windows.yml`, back since 2026-12-22, M30-11) run nightly and on demand,
+  never on pull requests (ADR-0014 amendments of 2026-10-15 and 2026-11-17).
+  They are not required, so nothing blocks on them and the conductor owns
+  noticing them:
+  `gh run list --workflow macos.yml --branch main -L 3 --json conclusion,headSha,url`,
+  and the same with `windows.yml`.
   A red finished run on `main` is a bug: file a ticket in the next docs PR
   (or name the open one), put it first on the frontier, and tell the owner.
   Check again before writing a wave review; a wave does not close red.
