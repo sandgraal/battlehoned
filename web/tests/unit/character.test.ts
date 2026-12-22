@@ -51,6 +51,8 @@ describe("small helpers", () => {
     expect(nsToIso(1796090400000000000)).toBe("2026-12-01T02:00:00.000Z");
     expect(nsToIso(null)).toBeNull();
     expect(nsToIso(0)).toBeNull();
+    // M25-73: a time beyond what a Date reaches is no date, not a RangeError.
+    expect(nsToIso(1e13 * 1e9)).toBeNull();
   });
 
   it("accepts only wow.zamimg.com icons, as the large size", () => {
@@ -369,5 +371,12 @@ describe("banner on gear the lab-addon kept (M25-73)", () => {
     const kept = banner({ ...gear, gear_kept: true, gear_gathered_at_ns: 1797789600 * 1e9 });
     expect(kept.gearKeptAt).toBe("2026-12-20T18:00:00.000Z");
     expect(kept.savedAt).toBe(plain.savedAt);
+  });
+});
+
+describe("kept gear with a time no date holds (M25-73)", () => {
+  it("reads as no date in the banner and the readiness view", () => {
+    const huge = 1e13 * 1e9;
+    expect(banner({ ...gear, gear_kept: true, gear_gathered_at_ns: huge }).gearKeptAt).toBeNull();
   });
 });

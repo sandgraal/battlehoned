@@ -28,7 +28,9 @@ import { visible, visibleLines } from "./safetext";
 /** A report's nanosecond epoch as ISO 8601, or null. */
 export function nsToIso(ns: unknown): string | null {
   if (typeof ns !== "number" || !Number.isFinite(ns) || ns <= 0) return null;
-  return new Date(Math.floor(ns / 1e6)).toISOString();
+  const when = new Date(Math.floor(ns / 1e6));
+  // A damaged or edited record can hold a time no Date reaches (toISOString throws).
+  return Number.isNaN(when.getTime()) ? null : when.toISOString();
 }
 
 const ICON = /^https:\/\/wow\.zamimg\.com\/images\/wow\/icons\/(?:small|medium|large)\/([a-z0-9_-]{1,96})\.jpg$/i;

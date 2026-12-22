@@ -218,4 +218,10 @@ describe("a gear section the lab-addon kept (M25-73)", () => {
     expect(kept.keptAt).toBe("2026-12-20T18:00:00.000Z");
     expect(kept.savedAt).toBe(none.savedAt);
   });
+
+  it("reads a time no date holds as no date", () => {
+    const view = readinessView({ ...body(m11TwinkRow), gear_kept: true, gear_gathered_at_ns: 1e13 * 1e9 });
+    expect(view.keptAt).toBeNull();
+    expect(view.savedAt).not.toBeNull();
+  });
 });
