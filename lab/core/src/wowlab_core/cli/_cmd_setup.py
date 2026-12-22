@@ -51,10 +51,23 @@ from wowlab_core.snapshot import make_private_dirs, user_data_dir
 _TRAY_COMMAND = 'uv tool install --python 3.12 "wowlab[tray]"'
 
 
+def _holds_a_secret(text: str) -> bool:
+    """Whether `text` holds a setup line or a login code, bare, in quotes or as
+    the whole command (`wowlab setup wls1.…`): never quoted back."""
+    flat = text.strip().strip("\"'` ").strip()
+    return "wls1." in flat or "wli_" in flat or sync.is_setup_line(flat)
+
+
 def _setup_find_game(root: Path | None) -> tuple[install.Install, bool]:
     """The install, and whether it was found in a usual place. When none is
     found, ask for its folder in plain words (at a terminal); the answer is
     used for this run only."""
+    if root is not None and _holds_a_secret(str(root)):
+        raise CliError(
+            "--root wants the folder that holds the game, not the setup line; run wowlab setup "
+            "LINE, and give --root a folder",
+            EXIT_USAGE,
+        )
     try:
         inst, how = _discover(root)
         return inst, how == "a default location"
@@ -75,7 +88,7 @@ def _setup_find_game(root: Path | None) -> tuple[install.Install, bool]:
                 "naming the folder that holds the game",
                 EXIT_USAGE,
             ) from first
-        if sync.is_setup_line(answer) or answer.strip().startswith("wli_"):
+        if _holds_a_secret(answer):
             # Never quoted back: it holds the one-time login code.
             _say_prose(
                 "That is the setup line from the site, not a folder. It is already used "
