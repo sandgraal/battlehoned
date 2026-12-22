@@ -883,7 +883,8 @@ def _kept_root() -> Path | None:
 def is_default_root(root: Path | str) -> bool:
     """Whether `root` is one of the usual places a search looks in."""
     mine = os.path.normcase(str(Path(root).absolute()))
-    return any(os.path.normcase(str(Path(c).absolute())) == mine for c in default_roots())
+    # Lazily: the volumes listed last are not touched once a place matches.
+    return any(os.path.normcase(str(Path(c).absolute())) == mine for c in default_roots(lazy=True))
 
 
 def _resolve(

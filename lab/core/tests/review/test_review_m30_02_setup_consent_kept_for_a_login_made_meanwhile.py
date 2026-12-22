@@ -60,7 +60,8 @@ def test_positive_control_the_yes_counts_when_no_login_came_between_constructed(
     done = run(LINE, stdin=ALL_YES)
     assert done.exit_code == 0, done.output
     assert "Allow wowlab to send these" in done.output
-    assert sync.read_state().shown is True
+    state = sync.read_state()
+    assert state.shown is False and state.any_consent(sync.read_device())
 
 
 def test_a_login_made_while_the_question_waited_is_not_agreed_to_constructed(
@@ -73,4 +74,5 @@ def test_a_login_made_while_the_question_waited_is_not_agreed_to_constructed(
     kept = sync.read_device()
     assert kept is not None and kept.secret() == OTHER_TOKEN
     # The player agreed for login A; login B was never asked about.
-    assert sync.read_state().shown is False
+    state = sync.read_state()
+    assert state.shown is False and not state.any_consent(kept)

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from collections.abc import Iterator
 from pathlib import Path
 
 import platformdirs
@@ -118,3 +119,19 @@ def test_usual_places_are_told_from_others_constructed(
     monkeypatch.setattr(install, "default_roots", lambda *a, **k: [usual])
     assert install.is_default_root(usual)
     assert not install.is_default_root(tmp_path / "elsewhere")
+
+
+def test_a_usual_place_is_found_without_walking_the_places_after_it_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    usual = make(tmp_path, "usual")
+    walked: list[Path] = []
+
+    def places(*a: object, **k: object) -> Iterator[Path]:
+        for place in (usual, tmp_path / "second", tmp_path / "third"):
+            walked.append(place)
+            yield place
+
+    monkeypatch.setattr(install, "default_roots", places)
+    assert install.is_default_root(usual)
+    assert walked == [usual]  # the volumes listed after it were never touched

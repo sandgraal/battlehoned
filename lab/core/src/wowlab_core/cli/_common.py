@@ -986,6 +986,7 @@ class _Report:
     json = False
     printed = False
     lines = False
+    kept_told = False  # the kept folder's note was printed in this run
 
 
 def _new_report(json_out: bool = False) -> None:
@@ -994,6 +995,7 @@ def _new_report(json_out: bool = False) -> None:
     _Report.json = json_out
     _Report.printed = False
     _Report.lines = False
+    _Report.kept_told = False
 
 
 def _later_marker(match: re.Match[str]) -> str:
@@ -1973,14 +1975,25 @@ def _found_by(root: Path | None, found: Path | None = None) -> str:
 
 
 def _discover(root: Path | None) -> tuple[install.Install, str]:
-    inst = install.discover(root)
-    how = _found_by(root, inst.root)
-    if root is None and how == "a default location":
-        # A kept folder that cannot be used is said once per run (M30-09).
-        from wowlab_core import keptroot
+    from wowlab_core import keptroot
 
+    try:
+        inst = install.discover(root)
+    except WowlabError as exc:
+        if root is None and not os.environ.get(install.ENV_ROOT, "").strip():
+            # No game anywhere: a kept folder that is gone is named, with how to
+            # give the new one (M30-09).
+            said = keptroot.problem()
+            if said is not None:
+                exc.add_note(said)
+        raise
+    how = _found_by(root, inst.root)
+    if root is None and how == "a default location" and not _Report.kept_told:
+        # A kept folder that cannot be used is said once per run (the companion
+        # looks at the game every 2 seconds).
         said = keptroot.problem()
         if said is not None:
+            _Report.kept_told = True
             _note("{}", said)
     return inst, how
 
