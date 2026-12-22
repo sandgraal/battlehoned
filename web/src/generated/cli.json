@@ -287,6 +287,51 @@
       "command_line_only": null
     },
     {
+      "command": "setup",
+      "usage": "wowlab setup [OPTIONS] [[LINE]]",
+      "help": [
+        "Do the whole setup with plain questions: find the game, put the lab-addon in it, connect this computer to the site with the setup line, choose your characters and send the first batch, then offer to start the companion now and at login. Each step runs only when it is needed, so run it again at any time and it goes on from where it stopped.",
+        "The questions are the ones `wowlab addon install lab` and `wowlab sync setup` ask: the game must be closed to install the addon, the addon is saved first and `wowlab undo` puts it back, the site is named and agreed to before anything goes to it, and nothing about a character is sent without your yes. A character you have not yet played with the lab-addon on is opted in too, and its data goes after you play it once and log out. The login entry needs the optional extra wowlab[tray]; without it the one command that adds it is printed. The crew book is never part of it."
+      ],
+      "arguments": [
+        {
+          "name": "[LINE]",
+          "type": "text",
+          "default": "none",
+          "help": "The setup line the site shows (wls1....). Without it, it is asked for, hidden, so it stays out of your shell history; if this computer is already connected, that step is skipped."
+        }
+      ],
+      "options": [
+        {
+          "names": [
+            "--account"
+          ],
+          "type": "text",
+          "default": "none",
+          "help": "Account folder under WTF/Account/. Implied when there is one."
+        },
+        {
+          "names": [
+            "--root"
+          ],
+          "type": "path",
+          "default": "none",
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+        },
+        {
+          "names": [
+            "--flavor"
+          ],
+          "type": "text",
+          "default": "none",
+          "help": "The flavor folder to use, as `wowlab install show` lists it. Default: $WOWLAB_FLAVOR; implied when the install has only one."
+        }
+      ],
+      "asks_first": false,
+      "json_models": [],
+      "command_line_only": "the whole setup asks for a login code and a folder in a terminal only"
+    },
+    {
       "command": "tree",
       "usage": "wowlab tree [OPTIONS] [path]",
       "help": [

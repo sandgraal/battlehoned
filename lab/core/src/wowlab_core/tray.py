@@ -60,6 +60,11 @@ def _platform() -> str:
     return sys.platform
 
 
+def supported() -> bool:
+    """Whether this system can show a tray icon at all (macOS and Windows)."""
+    return _platform() in _PLATFORMS
+
+
 def load() -> Libraries:
     """Import the tray libraries, or say why there is no tray."""
     platform = _platform()

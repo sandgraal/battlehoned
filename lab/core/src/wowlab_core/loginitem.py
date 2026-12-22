@@ -101,6 +101,12 @@ def _replace_with(path: Path, data: bytes) -> None:
         temporary.unlink(missing_ok=True)
 
 
+def command() -> list[str]:
+    """The command a login runs: this install's `wowlab` and the companion's
+    arguments (`wowlab setup` starts the same one right away)."""
+    return [str(program()), *_ARGUMENTS]
+
+
 def turn_on() -> list[str]:
     """Write the entry, replacing wowlab's own earlier one. Returns the
     command it runs."""

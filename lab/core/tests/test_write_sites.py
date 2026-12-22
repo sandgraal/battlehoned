@@ -471,6 +471,12 @@ ALLOWED: dict[tuple[str, str], str] = {
     + "; this opens each folder above the export's read-only (O_PATH, or O_RDONLY, with "
     "O_DIRECTORY) to examine it for install markers, and writes nothing",
     (_SNAPARCHIVE, "target.unlink()"): _EXPORT_CLEANUP,
+    ("lab/core/src/wowlab_core/cli/_cmd_setup.py", "import subprocess"): (
+        "`wowlab setup` (M30-02): on the player's yes starts only the companion, the command "
+        "`loginitem.command()` names (this install's `wowlab companion --tray`), with an argv "
+        "list, no shell and its input and output closed; the companion writes into an install "
+        "only through the gate"
+    ),
     ("lab/core/src/wowlab_core/cli/_cmd_sync.py", "import subprocess"): (
         "`wowlab sync` with the reports scope (M26-11): starts only the same `wowlab` (this "
         "interpreter by absolute path, `-P -m wowlab_core`) with an argv list and no shell, "

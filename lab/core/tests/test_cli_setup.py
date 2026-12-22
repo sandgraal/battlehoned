@@ -1,0 +1,300 @@
+# ruff: noqa: F811
+"""`wowlab setup` (M30-02): the whole setup in one command, on the capture-based
+install and the constructed site of `test_cli_sync`. The game-open check, the
+tray libraries, the login entry and the companion's start are replaced; the
+addon goes into a copy of the fixture install through the real write gate."""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+from test_cli_sync import (  # noqa: F401  (autouse fixtures)
+    CODE,
+    FOREVER,
+    KEY,
+    URL,
+    Site,
+    ingests,
+    reports,
+    root,
+    site,
+    user_data,
+)
+from test_cli_sync import runner as runner
+from test_cli_sync_setup_line import make
+from test_loginitem import RUN, FakeRegistry
+
+from wowlab_core import cli, install, loginitem, sync, tray
+from wowlab_core.cli import _cmd_companion, _cmd_setup, _cmd_sync
+
+_ORIGINAL_START = _cmd_setup._start_companion
+_REAL_LOGIN = (loginitem.current, loginitem.command, loginitem.turn_on)
+LINE = make(URL, KEY, CODE)
+# addon yes, connect yes, opt in yes, show everything no, send yes,
+# start at login yes, start now yes
+ALL_YES = "y\ny\ny\nn\ny\ny\ny\n"
+
+
+class Companion:
+    """What the companion step did, instead of doing it."""
+
+    def __init__(self) -> None:
+        self.login_on = False
+        self.started: list[list[str]] = []
+
+
+def run(*args: str, stdin: str | None = None) -> Any:
+    return runner.invoke(cli.app, ["setup", *args], input=stdin)
+
+
+@pytest.fixture(autouse=True)
+def quiet(monkeypatch: pytest.MonkeyPatch) -> Companion:
+    seen = Companion()
+    monkeypatch.setattr(_cmd_sync, "_setup_missing", lambda *a, **k: {})
+    monkeypatch.setattr(_cmd_setup, "_client_running", lambda *a, **k: False)
+    monkeypatch.setattr(tray, "_platform", lambda: "darwin")
+    monkeypatch.setattr(tray, "load", lambda: object())
+    monkeypatch.setattr(_cmd_setup.loginitem, "current", lambda: "on" if seen.login_on else None)
+    monkeypatch.setattr(_cmd_setup.loginitem, "command", lambda: ["/x/wowlab", "companion"])
+
+    def turn_on() -> list[str]:
+        seen.login_on = True
+        return ["/x/wowlab"]
+
+    monkeypatch.setattr(_cmd_companion.loginitem, "turn_on", turn_on)
+    monkeypatch.setattr(_cmd_setup, "_start_companion", lambda c, g: seen.started.append(c))
+    return seen
+
+
+def addon_dir(root: Path) -> Path:
+    return root / FOREVER / "Interface" / "AddOns" / "WowLab"
+
+
+def test_a_first_run_does_every_step_constructed(
+    site: Site, reports: dict[str, Any], root: Path, quiet: Companion
+) -> None:
+    done = run(LINE, stdin=ALL_YES)
+    print(done.output)
+    assert done.exit_code == 0, done.output
+    assert addon_dir(root).is_dir() and (addon_dir(root) / "WowLab.toc").is_file()
+    assert len(ingests(site)) == 1
+    assert sync.read_state().shown is True
+    assert quiet.login_on and quiet.started == [["/x/wowlab", "companion"]]
+    assert CODE not in done.output and LINE not in done.output and KEY not in done.output
+    for step in ("Step 1 of 5", "Step 2 of 5", "Steps 3 and 4 of 5", "Step 5 of 5"):
+        assert step in done.output
+
+
+def test_a_second_run_goes_on_from_there_constructed(
+    site: Site, reports: dict[str, Any], root: Path, quiet: Companion
+) -> None:
+    assert run(LINE, stdin=ALL_YES).exit_code == 0
+    done = run(stdin="")
+    assert done.exit_code == 0, done.output
+    assert "already installed and up to date" in done.output
+    assert "already logged in" in done.output
+    assert "No new character to add" in done.output
+    assert "already starts when you log in" in done.output
+    assert len(ingests(site)) == 1
+
+
+def test_the_game_open_stops_before_the_line_is_used_constructed(
+    site: Site, root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(_cmd_setup, "_client_running", lambda *a, **k: True)
+    done = run(LINE, stdin="y\ny\n")
+    assert done.exit_code == 1
+    assert "Close the game" in done.output
+    assert not addon_dir(root).exists()
+    assert site.requests == [] and not sync.site_path().exists()
+
+
+def test_game_not_found_asks_for_the_folder_and_says_it_is_not_kept_constructed(
+    site: Site, reports: dict[str, Any], root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv(install.ENV_ROOT)
+    monkeypatch.setattr(install, "default_roots", lambda *a, **k: [])
+    done = run(LINE, stdin=f"{root}\n" + ALL_YES)
+    assert done.exit_code == 0, done.output
+    said = " ".join(done.output.split())
+    assert "could not find your World of Warcraft folder" in said
+    assert "no place to keep this folder" in said
+    assert "only in the usual places" in said
+    assert len(ingests(site)) == 1
+
+
+def test_game_not_found_and_no_answer_stops_constructed(
+    site: Site, root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv(install.ENV_ROOT)
+    monkeypatch.setattr(install, "default_roots", lambda *a, **k: [])
+    done = run(LINE, stdin="")
+    assert done.exit_code != 0
+    assert "wowlab setup --root" in done.output
+    assert site.requests == []
+
+
+def test_a_wrong_folder_stops_constructed(
+    site: Site, root: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv(install.ENV_ROOT)
+    monkeypatch.setattr(install, "default_roots", lambda *a, **k: [])
+    done = run(LINE, stdin=f"{tmp_path}\n")
+    assert done.exit_code != 0
+    assert "does not hold the game" in done.output
+    assert site.requests == []
+
+
+def test_a_character_with_no_record_yet_says_so_and_still_succeeds_constructed(
+    site: Site, reports: dict[str, Any], root: Path, quiet: Companion
+) -> None:
+    (root / FOREVER / "WTF" / "Account" / "LABACCOUNTA" / "1" / "Newcomer").mkdir()
+    done = run(LINE, stdin=ALL_YES)
+    assert done.exit_code == 0, done.output
+    said = " ".join(done.output.split())
+    assert "Newcomer: not played with the lab-addon yet" in said
+    assert "play each new character once" in said
+    rows = {r.character for r in sync.read_state().characters}
+    assert "1/Newcomer" in rows and "1/Sandgraal-Rizzen" in rows
+
+
+def test_a_refused_host_changes_nothing_but_the_addon_constructed(
+    site: Site, root: Path, quiet: Companion
+) -> None:
+    done = run(LINE, stdin="y\nn\n")
+    assert done.exit_code == 1, done.output
+    assert "Nothing was saved and nothing was sent" in done.output
+    assert site.requests == []
+    assert not sync.site_path().exists() and not sync.device_path().exists()
+    assert not quiet.login_on and quiet.started == []
+
+
+def test_no_tray_extra_says_the_one_command_and_succeeds_constructed(
+    site: Site,
+    reports: dict[str, Any],
+    root: Path,
+    quiet: Companion,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def missing() -> object:
+        raise tray.TrayUnavailableError("no")
+
+    monkeypatch.setattr(tray, "load", missing)
+    done = run(LINE, stdin="y\ny\ny\nn\ny\n")
+    assert done.exit_code == 0, done.output
+    assert 'uv tool install --python 3.12 "wowlab[tray]"' in " ".join(done.output.split())
+    assert not quiet.login_on and quiet.started == []
+    assert len(ingests(site)) == 1
+
+
+def test_declining_the_addon_goes_on_constructed(
+    site: Site, reports: dict[str, Any], root: Path, quiet: Companion
+) -> None:
+    done = run(LINE, stdin="n\ny\ny\nn\ny\ny\ny\n")
+    assert done.exit_code == 0, done.output
+    assert not addon_dir(root).exists()
+    assert "wowlab addon install lab" in done.output
+    assert len(ingests(site)) == 1
+
+
+def test_sync_setup_still_leaves_a_character_with_no_record_for_later_constructed(
+    site: Site, reports: dict[str, Any], root: Path
+) -> None:
+    (root / FOREVER / "WTF" / "Account" / "LABACCOUNTA" / "1" / "Newcomer").mkdir()
+    done = runner.invoke(cli.app, ["sync", "setup", LINE], input="y\ny\nn\ny\n")
+    assert done.exit_code == 0, done.output
+    assert {r.character for r in sync.read_state().characters} == {"1/Sandgraal-Rizzen"}
+
+
+# ─── Windows (simulated: paths, shell, registry and process flags) ───────────
+
+
+def test_a_game_under_program_files_x86_with_spaces_is_found_constructed(
+    site: Site, reports: dict[str, Any], root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    spaced = tmp_path / "Program Files (x86)" / "World of Warcraft"
+    spaced.parent.mkdir()
+    shutil.copytree(root, spaced)
+    monkeypatch.delenv(install.ENV_ROOT)
+    monkeypatch.setattr(install, "default_roots", lambda *a, **k: [spaced])
+    done = run(LINE, stdin=ALL_YES)
+    assert done.exit_code == 0, done.output
+    assert (addon_dir(spaced) / "WowLab.toc").is_file()
+    assert "only in the usual places" not in " ".join(done.output.split())
+
+
+def test_the_windows_default_places_hold_program_files_x86_constructed() -> None:
+    got = install.default_roots("win32", drives=["C:\\"], environ={})
+    assert any("Program Files (x86)" in str(p) for p in got)
+
+
+def test_a_typed_windows_folder_in_quotes_with_crlf_is_taken_constructed(
+    site: Site, reports: dict[str, Any], root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv(install.ENV_ROOT)
+    monkeypatch.setattr(install, "default_roots", lambda *a, **k: [])
+    monkeypatch.setattr(_cmd_setup, "_shell", lambda: "powershell")
+    done = run(LINE, stdin=f'"{root}"\r\n' + ALL_YES)
+    assert done.exit_code == 0, done.output
+    said = " ".join(done.output.split())
+    # PowerShell quoting for the path with a space in it
+    assert f"wowlab setup --root '{root}'" in said
+
+
+def test_windows_login_writes_the_run_value_and_starts_the_exe_detached_constructed(
+    site: Site,
+    reports: dict[str, Any],
+    root: Path,
+    tmp_path: Path,
+    quiet: Companion,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    registry = FakeRegistry()
+    tool = tmp_path / "tool bin"
+    tool.mkdir()
+    for name in ("python", "wowlab.exe"):
+        (tool / name).write_text("", encoding="utf-8")
+    monkeypatch.setattr(sys, "executable", str(tool / "python"))
+    monkeypatch.setattr(tray, "_platform", lambda: "win32")
+    monkeypatch.setattr(loginitem, "_platform", lambda: "win32")
+    monkeypatch.setattr(loginitem, "_winreg", lambda: registry)
+    monkeypatch.setattr(_cmd_setup.loginitem, "current", _REAL_LOGIN[0])
+    monkeypatch.setattr(_cmd_setup.loginitem, "command", _REAL_LOGIN[1])
+    monkeypatch.setattr(_cmd_companion.loginitem, "turn_on", _REAL_LOGIN[2])
+    done = run(LINE, stdin=ALL_YES)
+    assert done.exit_code == 0, done.output
+    line = f'"{tool / "wowlab.exe"}" companion --tray'
+    assert registry.keys[RUN][loginitem.VALUE] == (line, 1)
+    assert quiet.started == [[str(tool / "wowlab.exe"), "companion", "--tray"]]
+
+
+def test_windows_starts_the_companion_in_its_own_console_constructed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    seen: dict[str, Any] = {}
+
+    def popen(command: list[str], **kwargs: Any) -> SimpleNamespace:
+        seen.update(kwargs, command=command)
+        return SimpleNamespace()
+
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    _ORIGINAL_START(["C:\\tool bin\\wowlab.exe", "companion", "--tray"], tmp_path)
+    assert seen["creationflags"] == 0x10 | 0x200
+    assert "start_new_session" not in seen and seen["shell"] is False
+    assert seen["env"][install.ENV_ROOT] == str(tmp_path)
+
+
+def test_no_tray_on_another_system_says_so_and_succeeds_constructed(
+    site: Site, reports: dict[str, Any], root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(tray, "_platform", lambda: "linux")
+    done = run(LINE, stdin="y\ny\ny\nn\ny\n")
+    assert done.exit_code == 0, done.output
+    assert "macOS and Windows" in " ".join(done.output.split())

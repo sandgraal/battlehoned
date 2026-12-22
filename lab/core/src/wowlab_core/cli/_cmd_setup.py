@@ -1,0 +1,250 @@
+"""`wowlab setup` (M30-02): one command for the whole setup.
+
+It runs five steps in order and each only when needed: find the game, put
+the lab-addon in it, connect to the site with its setup line, choose the
+characters and send the first batch, and offer the companion now and at
+login. It writes nothing itself: the addon goes in through
+`addoninstall.install` (the write gate), the connection and the first send are
+`sync setup`'s own steps (`_sync_setup_run`), the login entry is
+`companion login on`'s (`_login_on_checked`). Every question those steps ask
+is still asked. Run it again at any time: a step already done says so.
+
+The folder a player types when the game is not found cannot be kept: wowlab
+has no place for an install folder (`--root` and `$WOWLAB_WOW_ROOT` are the
+only ways to name one), and this command invents none.
+"""
+
+import os
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from wowlab_core import addoninstall, guard, install, loginitem, sync, tray
+from wowlab_core.cli._cmd_companion import _login_on_checked
+from wowlab_core.cli._cmd_sync import SetupResult, _setup_ask, _sync_setup_run
+from wowlab_core.cli._common import (
+    EXIT_USAGE,
+    AccountOpt,
+    CliError,
+    FlavorOpt,
+    RootOpt,
+    _client_running,
+    _discover,
+    _handled,
+    _powershell_join,
+    _safe,
+    _say,
+    _say_prose,
+    _select_flavor,
+    _shell,
+    app,
+)
+from wowlab_core.errors import WowlabError
+
+_TRAY_COMMAND = 'uv tool install --python 3.12 "wowlab[tray]"'
+
+
+def _setup_find_game(root: Path | None) -> tuple[install.Install, bool]:
+    """The install, and whether it was found in a usual place. When none is
+    found, ask for its folder in plain words (at a terminal); the answer is
+    used for this run only."""
+    try:
+        inst, how = _discover(root)
+        return inst, how == "a default location"
+    except WowlabError as exc:
+        if root is not None:
+            raise
+        _say_prose("wowlab could not find your World of Warcraft folder.")
+        first = exc
+    try:
+        answer = typer.prompt(
+            "Type the folder that holds the game (the one with .build.info in it)", err=True
+        )
+    except typer.Abort:
+        raise CliError(
+            "the game was not found, so nothing was set up; run wowlab setup --root FOLDER, "
+            "naming the folder that holds the game",
+            EXIT_USAGE,
+        ) from first
+    typed = Path(answer.strip().strip("\"'")).expanduser()
+    try:
+        inst, _ = _discover(typed)
+    except WowlabError as exc:
+        raise CliError(
+            f"that folder does not hold the game ({exc}); nothing was set up. Check the folder "
+            "and run wowlab setup again",
+            EXIT_USAGE,
+        ) from exc
+    argv = ["wowlab", "setup", "--root", str(inst.root)]
+    again = _powershell_join(argv) if _shell() == "powershell" else shlex.join(argv)
+    _say_prose(
+        "Found it. wowlab has no place to keep this folder yet, so next time run "
+        f"{again} (or set WOWLAB_WOW_ROOT to it).",
+        keep=[again],
+    )
+    return inst, False
+
+
+def _setup_addon(inst: install.Install, chosen: install.Flavor) -> bool:
+    """Put the lab-addon into the game, or say it is there. False when the
+    game is open and the addon has to go in, so nothing else should start."""
+    plan = addoninstall.plan_install(chosen)
+    if not plan.plan:
+        _say("The lab-addon is already installed and up to date.")
+        return True
+    if _client_running(inst, chosen) is not False:
+        _say_prose(
+            "The game is open, or wowlab cannot tell. Close the game, then run the same "
+            "command again. Nothing was changed."
+        )
+        return False
+    _say_prose(
+        f"The lab-addon goes into {chosen.path / addoninstall.ADDON_FOLDER}: "
+        f"{len(plan.plan)} file change(s). It is copied through wowlab's safe writer, which "
+        "saves a copy of what was there first. `wowlab undo` puts it back.",
+        keep=[str(chosen.path / addoninstall.ADDON_FOLDER)],
+    )
+    if not _setup_ask("Install the lab-addon?", default=True):
+        _say("Skipped. `wowlab addon install lab` installs it later.")
+        return True
+    try:
+        addoninstall.install(plan, chosen)
+    except guard.ClientRunningError:
+        _say_prose("The game is open. Close it, then run the same command again.")
+        return False
+    _say("Installed the lab-addon.")
+    if addoninstall.LOAD_NOTE in plan.notes:
+        _say_prose(addoninstall.LOAD_NOTE)
+    return True
+
+
+def _start_companion(command: list[str], game: Path) -> None:
+    """Start the companion now, apart from this terminal, with the game
+    folder this run found."""
+    env = dict(os.environ)
+    env[install.ENV_ROOT] = str(game)
+    extra: dict[str, object] = {}
+    if sys.platform == "win32":
+        # New console (0x10) and its own process group (0x200).
+        extra["creationflags"] = 0x10 | 0x200
+    else:
+        extra["start_new_session"] = True
+    subprocess.Popen(
+        command,
+        env=env,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        shell=False,
+        **extra,  # type: ignore[call-overload]
+    )
+
+
+def _setup_companion(result: SetupResult, inst: install.Install, usual: bool) -> None:
+    """Offer the companion now and at login."""
+    _say("")
+    if sync.read_device() is None or not sync.read_state().shown:
+        _say_prose(
+            "The companion starts once your first data has been shown and sent. Run wowlab "
+            "setup again then."
+        )
+        return
+    if not tray.supported():
+        _say_prose(
+            "The companion's icon is for macOS and Windows. `wowlab companion` runs it in this "
+            "terminal."
+        )
+        return
+    try:
+        tray.load()
+    except tray.TrayUnavailableError:
+        _say_prose(
+            "The companion needs one more piece to show its icon. Add it with this one "
+            f"command, then run wowlab setup again: {_TRAY_COMMAND}",
+            keep=[_TRAY_COMMAND],
+        )
+        return
+    _say_prose(
+        "The companion sends your matches by itself while you play. It runs in the menu bar or "
+        "the tray, and you can pause it there."
+    )
+    if loginitem.current() is not None:
+        _say("It already starts when you log in to this computer.")
+    elif _setup_ask("Start the companion each time you log in to this computer?", default=True):
+        try:
+            _login_on_checked()
+        except (CliError, WowlabError, OSError) as exc:
+            _say_prose(f"It was not set up to start at login: {exc}")
+        else:
+            _say("Done. It starts the next time you log in.")
+            if not usual:
+                _say_prose(
+                    "At login it looks for the game only in the usual places, and yours is "
+                    "not one. Set WOWLAB_WOW_ROOT for your account to the game folder."
+                )
+    if _setup_ask("Start the companion now?", default=True):
+        try:
+            _start_companion(loginitem.command(), inst.root)
+        except (WowlabError, OSError) as exc:
+            _say_prose(f"It could not be started: {exc}. `wowlab companion --tray` starts it.")
+        else:
+            _say("Started. Look for its icon. If you started it before, quit that one first.")
+    if result.waiting or result.no_realm:
+        _say("")
+        _say_prose(
+            "One thing is left: play each new character once with the lab-addon on and log out. "
+            "wowlab then learns its realm, and the companion sends its first data by itself "
+            "after that."
+        )
+
+
+@app.command(short_help="Set up everything in one go: the game, the addon, the site.")
+@_handled
+def setup(
+    code: Annotated[
+        str | None,
+        typer.Argument(
+            metavar="[LINE]",
+            help="The setup line the site shows (wls1....). Without it, it is asked for, "
+            "hidden, so it stays out of your shell history; if this computer is already "
+            "connected, that step is skipped.",
+        ),
+    ] = None,
+    account: AccountOpt = None,
+    root: RootOpt = None,
+    flavor: FlavorOpt = None,
+) -> None:
+    """Do the whole setup with plain questions: find the game, put the
+    lab-addon in it, connect this computer to the site with the setup line,
+    choose your characters and send the first batch, then offer to start the
+    companion now and at login. Each step runs only when it is needed, so run
+    it again at any time and it goes on from where it stopped.
+
+    The questions are the ones `wowlab addon install lab` and `wowlab sync
+    setup` ask: the game must be closed to install the addon, the addon is
+    saved first and `wowlab undo` puts it back, the site is named and agreed
+    to before anything goes to it, and nothing about a character is sent
+    without your yes. A character you have not yet played with the lab-addon
+    on is opted in too, and its data goes after you play it once and log
+    out. The login entry needs the optional extra wowlab[tray]; without it
+    the one command that adds it is printed. The crew book is never part of
+    it.
+    """
+    _say("Step 1 of 5: the game")
+    inst, usual = _setup_find_game(root)
+    chosen = _select_flavor(inst, flavor)
+    _say(f"Found the game at {_safe(str(chosen.path))}.")
+    _say("")
+    _say("Step 2 of 5: the lab-addon")
+    if not _setup_addon(inst, chosen):
+        raise typer.Exit(1)
+    _say("")
+    _say("Steps 3 and 4 of 5: connect, choose characters, first send")
+    result = _sync_setup_run(code, account, inst.root, chosen.folder, include_waiting=True)
+    _say("")
+    _say("Step 5 of 5: the companion")
+    _setup_companion(result, inst, usual)

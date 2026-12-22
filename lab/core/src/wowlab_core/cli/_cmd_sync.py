@@ -61,6 +61,7 @@ import threading
 import time
 from collections.abc import Callable, Generator, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
@@ -3000,8 +3001,10 @@ class _SetupCharacter:
         self.class_name = class_name
         self.has_record = has_record
 
-    def describe(self) -> str:
+    def describe(self, *, later: bool = False) -> str:
         if not self.has_record:
+            if later:
+                return f"{self.name}: not played with the lab-addon yet, so it is sent after you do"
             return f"{self.name}: no record yet (log in on it, then log out once)"
         bits = []
         if self.level is not None:
@@ -3203,6 +3206,33 @@ def sync_setup(
     it. Run it again later to add new characters. Nothing is written into
     your game folder.
     """
+    _sync_setup_run(code, account, root, flavor)
+
+
+@dataclass(frozen=True)
+class SetupResult:
+    """What a `_sync_setup_run` left to say: whether sending is paused, the
+    characters with no lab-addon record yet, the ones whose realm is not known
+    yet, and whether anything was sent."""
+
+    paused: bool
+    waiting: int
+    no_realm: int
+    sent: bool
+
+
+def _sync_setup_run(
+    code: str | None,
+    account: str | None,
+    root: Path | None,
+    flavor: str | None,
+    *,
+    include_waiting: bool = False,
+) -> SetupResult:
+    """`sync setup`'s steps; `wowlab setup` runs them too. With
+    `include_waiting`, a character with no lab-addon record yet is opted in
+    as well (its data goes after it is next played); `sync setup` leaves it
+    for a later run."""
     # The line holds the code: neither is ever printed or put in a message.
     setup_line = (
         sync.parse_setup_line(code) if code is not None and sync.is_setup_line(code) else None
@@ -3268,9 +3298,13 @@ def sync_setup(
     known = {(r.flavor, r.account, r.character) for r in state.characters}
     # A character that already has a row (even with no scope) was decided
     # before: setup offers only the new ones.
-    fresh = [c for c in found if c.has_record and (c.flavor, c.account, c.key) not in known]
+    fresh = [
+        c
+        for c in found
+        if (c.has_record or include_waiting) and (c.flavor, c.account, c.key) not in known
+    ]
     waiting = [c for c in found if not c.has_record]
-    for c in waiting:
+    for c in waiting if not include_waiting else []:
         _say(c.describe())
     if not fresh:
         _say(
@@ -3282,7 +3316,7 @@ def sync_setup(
     else:
         _say("Characters found:")
         for c in fresh:
-            _say(f"  {c.describe()}")
+            _say(f"  {c.describe(later=include_waiting)}")
         for line in _SETUP_CONSENT:
             _say_prose(line)
         if _setup_ask(
@@ -3318,8 +3352,9 @@ def sync_setup(
             _say("Nothing was changed for those characters. Run this again to choose.")
     if sync.read_state().paused:
         _say("Sending is paused; nothing was sent. `wowlab sync resume` starts it again.")
-        return
-    _setup_first_send(site, token, root, flavor)
+        return SetupResult(paused=True, waiting=len(waiting), no_realm=0, sent=False)
+    no_realm, sent = _setup_first_send(site, token, root, flavor)
+    return SetupResult(paused=False, waiting=len(waiting), no_realm=no_realm, sent=sent)
 
 
 def _setup_tables_wanted() -> tuple[str, ...]:
@@ -3418,24 +3453,25 @@ def _setup_rows(state: sync.SyncState, flavor: str | None) -> list[sync.Characte
 
 def _setup_first_send(
     site: sync.Site, token: sync.DeviceToken, root: Path | None, flavor: str | None
-) -> None:
+) -> tuple[int, bool]:
     """Build what is new for every opted-in character, summarise it, offer
     the whole packet, ask, send (the steps of `_sync_send`, built on the same
-    public functions). Nothing is built twice."""
+    public functions). Nothing is built twice. Returns how many characters
+    were left out for want of a realm, and whether anything was sent."""
     # Nothing to send means no download to ask about.
     if not _setup_rows(sync.read_state(), flavor):
         _say("No character is opted into sync, so nothing was sent.")
-        return
+        return 0, False
     _setup_game_tables(root, flavor)
     # Read after the question above, so what changed while it waited counts.
     state = sync.read_state()
     if state.paused:
         _say("Sending is paused; nothing was sent. `wowlab sync resume` starts it again.")
-        return
+        return 0, False
     rows = _setup_rows(state, flavor)
     if not rows:
         _say("No character is opted into sync, so nothing was sent.")
-        return
+        return 0, False
     _note("Reading your characters; this can take a few minutes.")
     items: list[syncpacket.SyncItem] = []
     owners: list[str] = []
@@ -3458,9 +3494,14 @@ def _setup_first_send(
     # M26-38: a borrowed realm is said here, before either question.
     for line in [*skipped, *remarks]:
         _say_prose(line)
+    no_realm = sum(
+        "realm is not known" in line
+        and ("snapshot was not sent" in line or "reports were not sent" in line)
+        for line in skipped
+    )
     if not packets:
         _say("Nothing new to send.")
-        return
+        return no_realm, False
     _say("")
     _say("Ready to send to " + sync.site_label(site) + ":")
     for line in _packet_summary(packets):
@@ -3485,3 +3526,4 @@ def _setup_first_send(
     _say(
         f"Open {where} and look under My matches to see it. `wowlab sync log` lists what was sent."
     )
+    return no_realm, True

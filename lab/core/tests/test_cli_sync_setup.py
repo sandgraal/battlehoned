@@ -291,7 +291,7 @@ def test_setup_counts_only_the_characters_it_opted_in_constructed(
         return asked(question, default=default)
 
     monkeypatch.setattr(_cmd_sync, "_setup_ask", decide_then_ask)
-    monkeypatch.setattr(_cmd_sync, "_setup_first_send", lambda *a, **k: None)
+    monkeypatch.setattr(_cmd_sync, "_setup_first_send", lambda *a, **k: (0, False))
     done = run("setup", CODE, stdin="y\n")
     assert done.exit_code == 0, done.output
     assert "Done: 0 characters opted in." in done.output
@@ -306,7 +306,7 @@ def test_setup_uses_a_given_code_although_already_logged_in_constructed(
     sync.save_state(sync.read_state().model_copy(update={"shown": True}))
     second = "wli_" + "ef" * 32  # constructed
     site.codes.add(second)
-    monkeypatch.setattr(_cmd_sync, "_setup_first_send", lambda *a, **k: None)
+    monkeypatch.setattr(_cmd_sync, "_setup_first_send", lambda *a, **k: (0, False))
     done = run("setup", second, stdin="n\n")
     assert done.exit_code == 0, done.output
     assert [r["body"]["code"] for r in site.requests] == [CODE, second]

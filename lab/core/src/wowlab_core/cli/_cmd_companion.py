@@ -296,6 +296,19 @@ def _companion_loop(
         tray.run(loop, libraries)
 
 
+def _login_on_checked() -> list[str]:
+    """What `companion login on` does, and what `wowlab setup` does at its
+    last step: the checks the run at login will need, then the entry."""
+    tray.load()
+    if sync.load_site() is None or sync.read_device() is None:
+        raise CliError("this computer is not logged in; run `wowlab sync login` first")
+    if not sync.read_state().shown:
+        raise CliError(
+            "the first packet has not been shown yet: run `wowlab sync --show` once first"
+        )
+    return loginitem.turn_on()
+
+
 @companion_login_app.command("on", short_help="Start the companion, with its icon, at login.")
 @_handled
 def companion_login_on() -> None:
@@ -308,14 +321,7 @@ def companion_login_on() -> None:
     places. On Windows a console window stays open beside the icon, and
     closing it stops the companion. `wowlab companion login off` removes
     the entry."""
-    tray.load()
-    if sync.load_site() is None or sync.read_device() is None:
-        raise CliError("this computer is not logged in; run `wowlab sync login` first")
-    if not sync.read_state().shown:
-        raise CliError(
-            "the first packet has not been shown yet: run `wowlab sync --show` once first"
-        )
-    command = loginitem.turn_on()
+    command = _login_on_checked()
     _note("Start at login is on. At your next login this runs: {}", " ".join(command))
     if os.environ.get("WOWLAB_WOW_ROOT"):
         _note(
