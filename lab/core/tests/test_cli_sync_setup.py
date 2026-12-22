@@ -410,6 +410,55 @@ def test_ten_computers_already_connected_is_said_in_plain_words_constructed(site
     assert second in site.codes  # the code was not used up
 
 
+def _reply(status: int, code: str | None, message: str) -> Any:
+    from wowlab_core import httpsget
+
+    body: dict[str, Any] = {"details": None, "hint": None, "message": message}
+    if code is not None:
+        body["code"] = code
+    return httpsget.Reply(status, json.dumps(body).encode())
+
+
+_LIMIT = "a player keeps at most 10 devices; remove one first"
+
+
+@pytest.mark.parametrize("status", [500, 400])
+def test_the_device_limit_is_told_by_its_code_whatever_the_http_status_constructed(
+    status: int,
+) -> None:
+    configure()
+    site_ = sync.load_site()
+    assert site_ is not None
+    with pytest.raises(sync.SyncRejectedError) as raised:
+        sync.redeem(site_, CODE, send=lambda _r: _reply(status, "54000", _LIMIT))
+    assert "ten computers are already connected" in str(raised.value)
+
+
+def test_another_refusal_naming_the_devices_table_keeps_its_own_wording_constructed() -> None:
+    configure()
+    site_ = sync.load_site()
+    assert site_ is not None
+    with pytest.raises(sync.SyncError) as raised:
+        sync.redeem(
+            site_,
+            CODE,
+            send=lambda _r: _reply(403, "42501", "permission denied for table devices"),
+        )
+    assert "ten computers" not in str(raised.value)
+    with pytest.raises(sync.SyncError) as raised:
+        sync.redeem(site_, CODE, send=lambda _r: _reply(500, "54000", "too many open invites"))
+    assert "ten computers" not in str(raised.value)
+
+
+def test_a_server_error_without_the_code_is_still_the_site_not_answering_constructed() -> None:
+    configure()
+    site_ = sync.load_site()
+    assert site_ is not None
+    with pytest.raises(sync.SyncUnavailableError) as raised:
+        sync.redeem(site_, CODE, send=lambda _r: _reply(500, None, _LIMIT))
+    assert "ten computers" not in str(raised.value)
+
+
 def test_setup_takes_the_flavor_in_any_case_constructed(
     site: Site, reports: dict[str, Any]
 ) -> None:

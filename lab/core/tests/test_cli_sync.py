@@ -85,17 +85,14 @@ class Site:
         function = request.url.rsplit("/", 1)[1]
         if function == "redeem_invite":
             if self.full:
+                # PostgREST answers SQLSTATE class 54 with HTTP 500.
                 return self._error(
-                    400, "54000", "a player keeps at most 10 devices; remove one first"
+                    500, "54000", "a player keeps at most 10 devices; remove one first"
                 )
             if body.get("code") not in self.codes:
                 return self._error(403, "28000", "invalid invite")
             self.codes.discard(body["code"])
             return httpsget.Reply(200, json.dumps(TOKEN).encode())
-        if function == "requests_pending":
-            if body.get("device_token") not in self.tokens:
-                return self._error(403, "28000", "invalid device token")
-            return httpsget.Reply(200, json.dumps({"requests": [], "more": False}).encode())
         if function == "sync_ingest":
             if body.get("device_token") not in self.tokens:
                 return self._error(403, "28000", "invalid device token")
