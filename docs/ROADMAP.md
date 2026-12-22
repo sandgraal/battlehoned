@@ -2,11 +2,11 @@
 
 This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec for each ticket. The conductor updates this page in the same PR that ticks a ticket there. The long roadmap of 2026-12-15 is in this file's git history.
 
-*Last updated 2026-12-22, when the owner chose the smaller plan, then set the purpose and reopened the name (ADR-0050, amendments of that date).*
+*Last updated 2026-12-22, when the owner chose the smaller plan, then set the purpose and the name Battlehoned (ADR-0050, amendments of that date).*
 
 ## The plan
 
-**The goal:** the owner and their friends use the app (wowlab until the rename), and a friend can join from a link without help.
+**The goal:** the owner and their friends use Battlehoned (wowlab until the rename), and a friend can join from a link without help.
 
 **What it is for:** becoming as powerful as you can throughout your adventure in Forever: seeing how your gear compares with the best for your level and what to get next, getting your keybinds and macros right, and backing up and restoring your game settings. Match recaps come after those.
 
@@ -22,7 +22,7 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 | The site leads with gear, keybinds and backups | The first page shows what it is for | M30-13 |
 | Readiness for every class | Gear help for more than warlocks | M26-31 |
 | Bright tooltip, boss fights logged | Finished because it was under way | M30-08 |
-| The new name everywhere (the owner picks it; not Sandgraal), and words for every player | Nobody installs under the old name | M30-14, M30-15 |
+| Battlehoned: the new name everywhere, and words for every player | Nobody installs under the old name | M30-14, M30-15 |
 | Your next upgrade (dropped first if the week runs short) | What to get next for your level | M30-16 |
 | README, wiki, release v0.8.0 | A link the owner can send | M30-04, M30-05, M30-06 |
 
@@ -49,7 +49,7 @@ These keep working and get bug fixes only: match recaps, the crew book, 3D, look
 - [ ] Create the new PyPI project and let the release workflow publish to it. The conductor gives you the steps.
 - [ ] Tag v0.8.0 and approve the two release jobs.
 - [ ] Send the link to the first friend by 2027-01-05, and only watch.
-- [ ] Pick the new name (M30-14 and M30-15 wait for it). Then decide on a web address, add it to the Battle.net client when the conductor asks, and run the one-time data move with the game closed.
+- [ ] Battlehoned (picked 2026-12-22): decide on a web address, add it to the Battle.net client when the conductor asks, and run the one-time data move with the game closed.
 - [ ] After the testing period: make "Web: lint, typecheck, tests" a required check in `.github/rulesets/main.json`, then run `scripts/bootstrap-github.sh`. It guards merges to the site.
 
 Done since the last version of this page: the Battle.net client is registered, sign-in and character lookups run live (so the two Blizzard keys are set), and v0.7.0 is published.

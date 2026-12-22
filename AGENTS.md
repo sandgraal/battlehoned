@@ -18,8 +18,7 @@ companion (ADR-0050).
 
 **wowlab (ADR-0050) is a companion for a player's whole journey through
 Forever, helping them become as powerful as they can.** It is being renamed
-(M30-14, M30-15). The owner has not picked the name yet, and it is not
-Sandgraal, so nothing is renamed until they do. It has three parts:
+to Battlehoned (M30-14, M30-15), not Sandgraal. It has three parts:
 - a public site under `web/` (Vercel and Supabase, Battle.net sign-in),
   whose name contains neither "WoW" nor "Warcraft";
 - a background companion, built from this package, that tails the combat log
