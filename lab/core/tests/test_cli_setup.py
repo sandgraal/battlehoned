@@ -33,7 +33,7 @@ from test_cli_sync import runner as runner
 from test_cli_sync_setup_line import make
 from test_loginitem import RUN, FakeRegistry
 
-from wowlab_core import cli, install, loginitem, sync, tray
+from wowlab_core import cli, companionlock, install, keptroot, loginitem, sync, tray
 from wowlab_core.cli import _cmd_companion, _cmd_setup, _cmd_sync
 
 _ORIGINAL_START = _cmd_setup._start_companion
@@ -129,8 +129,9 @@ def test_game_not_found_asks_for_the_folder_and_says_it_is_not_kept_constructed(
     assert done.exit_code == 0, done.output
     said = " ".join(done.output.split())
     assert "could not find your World of Warcraft folder" in said
-    assert "no place to keep this folder" in said
-    assert "only in the usual places" in said
+    assert "keeps its folder" in said
+    assert "only in the usual places" not in said
+    assert keptroot.read() == root
     assert len(ingests(site)) == 1
 
 
@@ -484,3 +485,112 @@ def test_a_login_that_cannot_reach_the_site_says_what_to_do_constructed(
     assert done.exit_code != 0
     said = " ".join(done.output.split())
     assert "internet connection" in said and "wowlab setup again" in said
+
+
+# ─── M30-09: the kept folder, one companion, a declined send ─────────────────
+
+
+def test_a_folder_outside_the_usual_places_is_kept_and_said_constructed(
+    site: Site, reports: dict[str, Any], root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(install, "default_roots", lambda *a, **k: [])
+    done = run(LINE, stdin=ALL_YES)
+    assert done.exit_code == 0, done.output
+    said = " ".join(done.output.split())
+    assert "keeps its folder" in said and "nothing is written in the game" in said
+    assert keptroot.read() == root
+    assert root not in keptroot.kept_path().parents  # never in the install
+    assert '"flavor' not in keptroot.kept_path().read_text()
+    # next time, with nothing named, the kept folder is found
+    monkeypatch.delenv(install.ENV_ROOT)
+    again = runner.invoke(cli.app, ["install", "show"])
+    assert "found by the folder wowlab kept" in again.output
+
+
+def test_a_usual_place_is_not_kept_constructed(
+    site: Site, reports: dict[str, Any], root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(install, "default_roots", lambda *a, **k: [root])
+    done = run(LINE, stdin=ALL_YES)
+    assert done.exit_code == 0, done.output
+    assert keptroot.read() is None and "keeps its folder" not in done.output
+
+
+def test_setup_root_changes_the_kept_folder_constructed(
+    site: Site,
+    reports: dict[str, Any],
+    root: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(install, "default_roots", lambda *a, **k: [])
+    other = tmp_path / "Other Games" / "World of Warcraft"
+    shutil.copytree(root, other)
+    keptroot.save(other)
+    monkeypatch.delenv(install.ENV_ROOT)
+    done = run("--root", str(root), LINE, stdin=ALL_YES)
+    assert done.exit_code == 0, done.output
+    assert "It replaces" in " ".join(done.output.split())
+    assert keptroot.read() == root
+
+
+def test_a_kept_folder_that_is_gone_is_said_and_the_usual_places_are_tried_constructed(
+    root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    keptroot.save(tmp_path / "gone" / "World of Warcraft")
+    monkeypatch.delenv(install.ENV_ROOT)
+    monkeypatch.setattr(install, "default_roots", lambda *a, **k: [root])
+    done = runner.invoke(cli.app, ["install", "show"])
+    assert done.exit_code == 0, done.output
+    said = " ".join(done.output.split())
+    assert "is not there any more" in said and "found by a default location" in said
+
+
+def test_an_already_running_companion_is_said_and_not_started_again_constructed(
+    site: Site,
+    reports: dict[str, Any],
+    root: Path,
+    quiet: Companion,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(companionlock, "running", lambda: True)
+    done = run(LINE, stdin="y\ny\ny\nn\ny\ny\n")
+    assert done.exit_code == 0, done.output
+    assert "The companion is already running." in done.output
+    assert "Start the companion now?" not in done.output
+    assert quiet.started == []
+
+
+def test_a_no_to_the_send_says_nothing_was_sent_and_a_rerun_goes_on_constructed(
+    site: Site, reports: dict[str, Any], root: Path, quiet: Companion
+) -> None:
+    done = run(LINE, stdin="y\ny\ny\nn\nn\n")
+    assert done.exit_code == 0, done.output
+    said = " ".join(done.output.split())
+    assert "Nothing was sent. Run wowlab setup again and it goes on from here" in said
+    assert ingests(site) == [] and not quiet.login_on and quiet.started == []
+    assert "Step 5 of 5" not in done.output
+    # the second run: addon current, already logged in, this time yes
+    second = run(stdin="n\ny\ny\ny\n")
+    assert second.exit_code == 0, second.output
+    assert "already installed" in second.output and len(ingests(site)) == 1
+    assert quiet.login_on
+
+
+def test_a_no_to_the_send_still_offers_the_companion_when_a_packet_was_shown_before_constructed(
+    site: Site, reports: dict[str, Any], root: Path, quiet: Companion
+) -> None:
+    assert run(LINE, stdin="y\ny\ny\nn\nn\n").exit_code == 0
+    sync.update_state(lambda s: s.model_copy(update={"shown": True}))
+    done = run(stdin="n\nn\ny\ny\n")
+    assert done.exit_code == 0, done.output
+    assert "Nothing was sent" in done.output and "Step 5 of 5" in done.output
+    assert quiet.login_on
+
+
+def test_the_same_no_in_sync_setup_still_ends_the_command_constructed(
+    site: Site, reports: dict[str, Any], root: Path
+) -> None:
+    done = runner.invoke(cli.app, ["sync", "setup", LINE], input="y\ny\nn\nn\n")
+    assert ingests(site) == []
+    assert "Step 5" not in done.output

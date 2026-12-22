@@ -17,7 +17,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -104,7 +104,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -182,7 +182,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -253,7 +253,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -291,7 +291,7 @@
       "usage": "wowlab setup [OPTIONS] [[LINE]]",
       "help": [
         "Do the whole setup with plain questions: find the game, put the lab-addon in it, connect this computer to the site with the setup line, choose your characters and send the first batch, then offer to start the companion now and at login. Each step runs only when it is needed, so run it again at any time and it goes on from where it stopped.",
-        "The questions are the ones `wowlab addon install lab` and `wowlab sync setup` ask: the game must be closed to install the addon, the addon is saved first and `wowlab undo` puts it back, the site is named and agreed to before anything goes to it, and nothing about a character is sent without your yes. A character you have not yet played with the lab-addon on is opted in too, and its data goes after you play it once and log out. The login entry needs the optional extra wowlab[tray]; without it the one command that adds it is printed. The crew book is never part of it."
+        "The questions are the ones `wowlab addon install lab` and `wowlab sync setup` ask: the game must be closed to install the addon, the addon is saved first and `wowlab undo` puts it back, the site is named and agreed to before anything goes to it, and nothing about a character is sent without your yes. A character you have not yet played with the lab-addon on is opted in too, and its data goes after you play it once and log out. A game folder outside the usual places, once found, is kept in wowlab's own settings (never in the game), so every command and the companion find it later; `--root` changes it. A second companion exits at once, so starting it twice is safe. The login entry needs the optional extra wowlab[tray]; without it the one command that adds it is printed. The crew book is never part of it."
       ],
       "arguments": [
         {
@@ -316,7 +316,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -368,7 +368,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -477,7 +477,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -541,7 +541,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -580,7 +580,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -627,7 +627,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -723,7 +723,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -803,7 +803,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -842,7 +842,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -946,7 +946,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -985,7 +985,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -1047,7 +1047,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -1093,7 +1093,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -1173,7 +1173,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -1235,7 +1235,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -1282,7 +1282,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -1447,7 +1447,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -1511,7 +1511,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -1571,7 +1571,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -1625,7 +1625,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -1733,7 +1733,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -1811,7 +1811,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -1858,7 +1858,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -1913,7 +1913,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -1976,7 +1976,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -2039,7 +2039,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -2102,7 +2102,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -2165,7 +2165,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -2220,7 +2220,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -2300,7 +2300,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -2379,7 +2379,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -2457,7 +2457,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -2520,7 +2520,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -2583,7 +2583,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -2654,7 +2654,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -2725,7 +2725,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -2788,7 +2788,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -2851,7 +2851,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -2962,7 +2962,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -3034,7 +3034,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -3106,7 +3106,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -3178,7 +3178,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -3259,7 +3259,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -3331,7 +3331,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -3380,7 +3380,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -3419,7 +3419,7 @@
       "command": "companion login on",
       "usage": "wowlab companion login on [OPTIONS]",
       "help": [
-        "Start `wowlab companion --tray` each time you log in to this computer: on macOS one property list in ~/Library/LaunchAgents, on Windows one value under your account's Run registry key. It starts at your next login, not now, and needs what that run needs today: the optional extra wowlab[tray], a site login and the first packet shown once by `wowlab sync`. It takes no --root: the run looks for the game in the usual places. On Windows a console window stays open beside the icon, and closing it stops the companion. `wowlab companion login off` removes the entry."
+        "Start `wowlab companion --tray` each time you log in to this computer: on macOS one property list in ~/Library/LaunchAgents, on Windows one value under your account's Run registry key. It starts at your next login, not now, and needs what that run needs today: the optional extra wowlab[tray], a site login and the first packet shown once by `wowlab sync`. It takes no --root: the run looks for the game in the folder `wowlab setup` kept, else the usual places. On Windows a console window stays open beside the icon, and closing it stops the companion. `wowlab companion login off` removes the entry."
       ],
       "arguments": [],
       "options": [],
@@ -3494,7 +3494,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -3701,7 +3701,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -3779,7 +3779,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -3865,7 +3865,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -3919,7 +3919,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -4005,7 +4005,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -4059,7 +4059,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -4132,7 +4132,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -4194,7 +4194,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -4275,7 +4275,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -4345,7 +4345,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -4408,7 +4408,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -4478,7 +4478,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -4563,7 +4563,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -4626,7 +4626,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -4665,7 +4665,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -4696,7 +4696,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -4743,7 +4743,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -4871,7 +4871,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -4967,7 +4967,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -5080,7 +5080,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -5281,7 +5281,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -5367,7 +5367,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -5460,7 +5460,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -5515,7 +5515,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -5562,7 +5562,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -5656,7 +5656,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -5710,7 +5710,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -5766,7 +5766,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -5864,7 +5864,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -5928,7 +5928,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -6045,7 +6045,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -6100,7 +6100,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -6198,7 +6198,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -6264,7 +6264,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -6388,7 +6388,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -6488,7 +6488,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -6652,7 +6652,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -6892,7 +6892,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -7111,7 +7111,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -7173,7 +7173,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -7252,7 +7252,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -7315,7 +7315,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -7401,7 +7401,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -7472,7 +7472,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -7608,7 +7608,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -7689,7 +7689,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -7753,7 +7753,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -7802,7 +7802,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -8062,7 +8062,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -8116,7 +8116,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -8177,7 +8177,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -8245,7 +8245,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -8315,7 +8315,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -8401,7 +8401,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -8518,7 +8518,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -8580,7 +8580,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -8643,7 +8643,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [
@@ -8698,7 +8698,7 @@
           ],
           "type": "path",
           "default": "none",
-          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the usual install locations."
+          "help": "The install folder, the one that holds .build.info. Default: $WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install locations."
         },
         {
           "names": [

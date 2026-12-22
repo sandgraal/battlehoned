@@ -146,7 +146,7 @@ _FLAVOR_INFO_READ_LIMIT = 4096
 
 _BOM = "\ufeff"
 
-Source = Literal["argument", "environment", "default"]
+Source = Literal["argument", "environment", "kept", "default"]
 Reason = Literal["missing", "not_regular", "unreadable"]
 # Why a child named `_*_` was not taken as a flavor folder (M13-45): it is a
 # link (never followed); it holds no regular `.flavor.info`; its `lstat` was
@@ -869,6 +869,23 @@ def _read_build_info(root: Path, source: Source, probed: os.stat_result) -> byte
         raise NotAnInstallError(root, source, reason, exc.strerror or str(exc)) from exc
 
 
+def _kept_root() -> Path | None:
+    """The folder `wowlab setup` kept (M30-09), None when none is kept or the
+    setting cannot be read (`keptroot.problem` says which)."""
+    from wowlab_core import keptroot, sync
+
+    try:
+        return keptroot.read()
+    except (sync.SyncError, OSError):
+        return None
+
+
+def is_default_root(root: Path | str) -> bool:
+    """Whether `root` is one of the usual places a search looks in."""
+    mine = os.path.normcase(str(Path(root).absolute()))
+    return any(os.path.normcase(str(Path(c).absolute())) == mine for c in default_roots())
+
+
 def _resolve(
     root: Path | str | None,
     environ: Mapping[str, str] | None,
@@ -884,6 +901,14 @@ def _resolve(
         chosen = _as_path(from_env)
         _probe(chosen, "environment")
         return chosen, "environment"
+    kept = _kept_root() if environ is None and defaults is None else None
+    if kept is not None:
+        try:
+            _probe(kept, "kept")
+        except NotAnInstallError:
+            pass  # said by `keptroot.problem`; the usual places are searched
+        else:
+            return kept, "kept"
     # Lazily: a location is produced only when the ones before it hold no
     # install, so the volumes listed last are not touched when one is found.
     listed: Iterable[PurePath | str] = (
@@ -931,6 +956,7 @@ def resolve_root(
     defaults: Sequence[PurePath | str] | None = None,
 ) -> Path:
     """The install root to use: `root`, else `$WOWLAB_WOW_ROOT`, else the
+    folder `wowlab setup` kept (when it still holds a `.build.info`), else the
     first default that holds a `.build.info`.
 
     `environ` defaults to `os.environ`; an empty variable counts as unset.

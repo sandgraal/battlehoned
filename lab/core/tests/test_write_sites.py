@@ -484,6 +484,30 @@ ALLOWED: dict[tuple[str, str], str] = {
         "companion it starts, if it is not there yet; `make_private_dirs` makes folders under "
         "the user data directory only, never in an install"
     ),
+    (
+        "lab/core/src/wowlab_core/companionlock.py",
+        "from wowlab_core.snapshot import make_private_dirs, user_data_dir",
+    ): (
+        "`companionlock` (M30-09): the companion's one-at-a-time lock file in the user data directory, never in an install (its folder is refused when it holds one, as `sync` does); the process id is written for a human and the lock itself is the system's"
+    ),
+    ("lab/core/src/wowlab_core/companionlock.py", "make_private_dirs(path.parent)"): (
+        "`companionlock` (M30-09): the companion's one-at-a-time lock file in the user data directory, never in an install (its folder is refused when it holds one, as `sync` does); the process id is written for a human and the lock itself is the system's"
+    ),
+    (
+        "lab/core/src/wowlab_core/companionlock.py",
+        "return os.open(path, os.O_RDWR | os.O_CREAT | _O_BINARY | _O_NOFOLLOW, 0o600)",
+    ): (
+        "`companionlock` (M30-09): the companion's one-at-a-time lock file in the user data directory, never in an install (its folder is refused when it holds one, as `sync` does); the process id is written for a human and the lock itself is the system's"
+    ),
+    ("lab/core/src/wowlab_core/companionlock.py", "os.ftruncate(fd, 0)"): (
+        "`companionlock` (M30-09): the companion's one-at-a-time lock file in the user data directory, never in an install (its folder is refused when it holds one, as `sync` does); the process id is written for a human and the lock itself is the system's"
+    ),
+    (
+        "lab/core/src/wowlab_core/companionlock.py",
+        'os.write(fd, f"{os.getpid()}\\n".encode("ascii"))',
+    ): (
+        "`companionlock` (M30-09): the companion's one-at-a-time lock file in the user data directory, never in an install (its folder is refused when it holds one, as `sync` does); the process id is written for a human and the lock itself is the system's"
+    ),
     ("lab/core/src/wowlab_core/cli/_cmd_setup.py", "import subprocess"): (
         "`wowlab setup` (M30-02): on the player's yes starts only the companion, the command "
         "`loginitem.command()` names (this install's `wowlab companion --tray`), with an argv "

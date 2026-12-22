@@ -23,7 +23,16 @@ from typing import Annotated
 
 import typer
 
-from wowlab_core import addoninstall, guard, install, loginitem, sync, tray
+from wowlab_core import (
+    addoninstall,
+    companionlock,
+    guard,
+    install,
+    keptroot,
+    loginitem,
+    sync,
+    tray,
+)
 from wowlab_core.cli._cmd_addon import _show_install_plan
 from wowlab_core.cli._cmd_companion import _agreed, _login_on_checked
 from wowlab_core.cli._cmd_sync import SetupResult, _setup_ask, _sync_setup_run
@@ -51,13 +60,45 @@ from wowlab_core.snapshot import make_private_dirs, user_data_dir
 _TRAY_COMMAND = 'uv tool install --python 3.12 "wowlab[tray]"'
 
 
+def _keep_folder(inst: install.Install) -> bool:
+    """Keep the game folder for next time when it is outside the usual places
+    (M30-09), after saying so. Whether wowlab will find it by itself from now
+    on, the companion started at login included."""
+    if install.is_default_root(inst.root):
+        return True
+    try:
+        kept = keptroot.read()
+    except sync.SyncError:
+        kept = None
+    if kept == inst.root:
+        return True
+    argv = ["wowlab", "setup", "--root", str(inst.root)]
+    again = _powershell_join(argv) if _shell() == "powershell" else shlex.join(argv)
+    try:
+        keptroot.save(inst.root)
+    except (sync.SyncError, OSError) as exc:
+        _say_prose(
+            f"wowlab could not keep this folder for next time ({exc}). Next time run {again}.",
+            keep=[again],
+        )
+        return False
+    replaces = f" It replaces {kept}." if kept is not None else ""
+    _say_prose(
+        f"Your game is not in a usual place, so wowlab keeps its folder, {inst.root}, in its own "
+        "settings (nothing is written in the game). Every wowlab command and the companion "
+        f"find it from now on.{replaces} Run {again} to change it.",
+        keep=[str(inst.root), str(kept) if kept else None, again],
+    )
+    return True
+
+
 def _setup_find_game(root: Path | None) -> tuple[install.Install, bool]:
-    """The install, and whether it was found in a usual place. When none is
-    found, ask for its folder in plain words (at a terminal); the answer is
-    used for this run only."""
+    """The install, and whether wowlab will find it by itself next time. When
+    none is found, ask for its folder in plain words (at a terminal). A folder
+    outside the usual places that proved to be a game is kept."""
     try:
         inst, how = _discover(root)
-        return inst, how == "a default location"
+        return inst, _keep_folder(inst) if how != "a default location" else True
     except WowlabError as exc:
         if root is not None:
             raise
@@ -99,14 +140,8 @@ def _setup_find_game(root: Path | None) -> tuple[install.Install, bool]:
             "and run wowlab setup again",
             EXIT_USAGE,
         ) from exc
-    argv = ["wowlab", "setup", "--root", str(inst.root)]
-    again = _powershell_join(argv) if _shell() == "powershell" else shlex.join(argv)
-    _say_prose(
-        "Found it. wowlab has no place to keep this folder yet, so next time run "
-        f"{again} (or set WOWLAB_WOW_ROOT to it).",
-        keep=[again],
-    )
-    return inst, False
+    _say("Found it.")
+    return inst, _keep_folder(inst)
 
 
 def _setup_choose_flavor(inst: install.Install, flavor: str | None) -> install.Flavor:
@@ -239,13 +274,15 @@ def _setup_companion(result: SetupResult, inst: install.Install, usual: bool) ->
                     "At login it looks for the game only in the usual places, and yours is "
                     "not one. Set WOWLAB_WOW_ROOT for your account to the game folder."
                 )
-    if _setup_ask("Start the companion now?", default=True):
+    if companionlock.running():
+        _say("The companion is already running.")
+    elif _setup_ask("Start the companion now?", default=True):
         try:
             _start_companion(loginitem.command(), inst.root)
         except (WowlabError, OSError) as exc:
             _say_prose(f"It could not be started: {exc}. `wowlab companion --tray` starts it.")
         else:
-            _say("Started. Look for its icon. If you started it before, quit that one first.")
+            _say("Started. Look for its icon.")
     if result.waiting or result.no_realm:
         _say("")
         _say_prose(
@@ -284,7 +321,10 @@ def setup(
     to before anything goes to it, and nothing about a character is sent
     without your yes. A character you have not yet played with the lab-addon
     on is opted in too, and its data goes after you play it once and log
-    out. The login entry needs the optional extra wowlab[tray]; without it
+    out. A game folder outside the usual places, once found, is kept in
+    wowlab's own settings (never in the game), so every command and the
+    companion find it later; `--root` changes it. A second companion exits
+    at once, so starting it twice is safe. The login entry needs the optional extra wowlab[tray]; without it
     the one command that adds it is printed. The crew book is never part of
     it.
     """
@@ -299,7 +339,9 @@ def setup(
     _say("")
     _say("Steps 3 and 4 of 5: connect, choose characters, first send")
     try:
-        result = _sync_setup_run(code, account, inst.root, chosen.folder, include_waiting=True)
+        result = _sync_setup_run(
+            code, account, inst.root, chosen.folder, include_waiting=True, go_on_if_declined=True
+        )
     except sync.SyncUnavailableError as exc:
         _say_prose(
             f"The site could not be reached ({exc}). Nothing was sent. Check this computer's "
@@ -307,6 +349,13 @@ def setup(
             "be found, copy a new setup command from My matches on the site."
         )
         raise typer.Exit(1) from exc
+    if result.declined:
+        _say_prose(
+            "Nothing was sent. Run wowlab setup again and it goes on from here: it will not ask "
+            "about the site or the addon again."
+        )
+        if not sync.read_state().shown:
+            return  # the companion starts once a first packet has been sent
     _say("")
     _say("Step 5 of 5: the companion")
     _setup_companion(result, inst, usual)

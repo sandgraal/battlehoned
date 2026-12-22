@@ -39,7 +39,7 @@ from typing import Annotated
 
 import typer
 
-from wowlab_core import companion, loginitem, sync, syncplan, tray
+from wowlab_core import companion, companionlock, loginitem, sync, syncplan, tray
 from wowlab_core.cli._cmd_log import _logs_dir
 from wowlab_core.cli._cmd_sync import _plans_blocked, _sync_send, _take_plans
 from wowlab_core.cli._common import (
@@ -273,15 +273,20 @@ def _companion_serve(
     """Run the loop; keep why it stopped when it did not stop on request, as
     a run started at login has no terminal to say it in."""
     try:
-        _companion_loop(account, root, flavor, tray_icon)
-    except sync.SyncStateUnreadableError:
-        # A state this wowlab cannot read (written by a newer one): stop with a
-        # plain line, not a traceback every pass.
-        loginitem.note_stop(_UPDATED)
-        _note(_UPDATED)
-    except Exception as exc:
-        loginitem.note_stop(str(exc))
-        raise
+        with companionlock.hold():
+            try:
+                _companion_loop(account, root, flavor, tray_icon)
+            except sync.SyncStateUnreadableError:
+                # A state this wowlab cannot read (written by a newer one): stop with a
+                # plain line, not a traceback every pass.
+                loginitem.note_stop(_UPDATED)
+                _note(_UPDATED)
+            except Exception as exc:
+                loginitem.note_stop(str(exc))
+                raise
+    except companionlock.AlreadyRunningError:
+        # Not a failure (M30-09): the first one goes on, this one has nothing to do.
+        _note("The companion is already running.")
 
 
 def _noted(result: companion.PassResult) -> companion.PassResult:
@@ -357,8 +362,8 @@ def companion_login_on() -> None:
     value under your account's Run registry key. It starts at your next
     login, not now, and needs what that run needs today: the optional extra
     wowlab[tray], a site login and the first packet shown once by `wowlab
-    sync`. It takes no --root: the run looks for the game in the usual
-    places. On Windows a console window stays open beside the icon, and
+    sync`. It takes no --root: the run looks for the game in the folder
+    `wowlab setup` kept, else the usual places. On Windows a console window stays open beside the icon, and
     closing it stops the companion. `wowlab companion login off` removes
     the entry."""
     command = _login_on_checked()
@@ -366,7 +371,8 @@ def companion_login_on() -> None:
     if os.environ.get("WOWLAB_WOW_ROOT"):
         _note(
             "WOWLAB_WOW_ROOT is set in this terminal; a program started at login may not see "
-            "it, and then only the usual install locations are searched."
+            "it, and then only the folder `wowlab setup` kept and the usual install locations are "
+            "searched."
         )
 
 

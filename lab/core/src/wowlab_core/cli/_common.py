@@ -798,7 +798,8 @@ RootOpt = Annotated[
         parser=_RootArg.parse,
         metavar="<path>",
         help="The install folder, the one that holds .build.info. Default: "
-        "$WOWLAB_WOW_ROOT, then the usual install locations.",
+        "$WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install "
+        "locations.",
     ),
 ]
 FlavorOpt = Annotated[
@@ -1960,16 +1961,27 @@ class ErrorReport(_Out):
 # ─── install, flavor, account, character ────────────────────────────────────
 
 
-def _found_by(root: Path | None) -> str:
+def _found_by(root: Path | None, found: Path | None = None) -> str:
     if root is not None:
         return "--root"
     if os.environ.get(install.ENV_ROOT, "").strip():
         return f"${install.ENV_ROOT}"
+    if found is not None and install._kept_root() == found:
+        return "the folder wowlab kept"
     return "a default location"
 
 
 def _discover(root: Path | None) -> tuple[install.Install, str]:
-    return install.discover(root), _found_by(root)
+    inst = install.discover(root)
+    how = _found_by(root, inst.root)
+    if root is None and how == "a default location":
+        # A kept folder that cannot be used is said once per run (M30-09).
+        from wowlab_core import keptroot
+
+        said = keptroot.problem()
+        if said is not None:
+            _note("{}", said)
+    return inst, how
 
 
 def _flavor_list(inst: install.Install) -> str:

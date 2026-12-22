@@ -2181,7 +2181,7 @@ def _sync_send(
 
     The companion (M26-30) calls it with `on_report`, which takes the report
     instead of printing it, and `matches_only`, which narrows each
-    character's scopes to match summaries for this call."""
+    character's scopes to match summaries for this call.."""
     if flavor is not None:
         # Refused before anything else, paused or logged out too. Rows are
         # kept under the folder's own name, whatever case was typed.
@@ -3585,6 +3585,12 @@ class SetupResult:
     waiting: int
     no_realm: int
     sent: bool
+    declined: bool = False
+    """The player said no at the last question, so nothing was sent."""
+
+
+class _SendDeclinedError(Exception):
+    """The player said no to "Send this?" in a run that goes on (`wowlab setup`)."""
 
 
 def _waiting_count(waiting: Sequence[_SetupCharacter]) -> int:
@@ -3601,6 +3607,7 @@ def _sync_setup_run(
     flavor: str | None,
     *,
     include_waiting: bool = False,
+    go_on_if_declined: bool = False,
 ) -> SetupResult:
     """`sync setup`'s steps; `wowlab setup` runs them too. With
     `include_waiting`, a character with no lab-addon record yet is opted in
@@ -3749,9 +3756,20 @@ def _sync_setup_run(
     if sync.read_state().paused:
         _say("Sending is paused; nothing was sent. `wowlab sync resume` starts it again.")
         return SetupResult(paused=True, waiting=_waiting_count(waiting), no_realm=0, sent=False)
-    no_realm, sent = _setup_first_send(
-        site, token, root, flavor, setup_flow=include_waiting, listed=listed
-    )
+    try:
+        no_realm, sent = _setup_first_send(
+            site,
+            token,
+            root,
+            flavor,
+            setup_flow=include_waiting,
+            listed=listed,
+            go_on_if_declined=go_on_if_declined,
+        )
+    except _SendDeclinedError:
+        return SetupResult(
+            paused=False, waiting=_waiting_count(waiting), no_realm=0, sent=False, declined=True
+        )
     return SetupResult(paused=False, waiting=_waiting_count(waiting), no_realm=no_realm, sent=sent)
 
 
@@ -3967,6 +3985,7 @@ def _setup_first_send(
     *,
     setup_flow: bool = False,
     listed: bool = False,
+    go_on_if_declined: bool = False,
 ) -> tuple[int, bool]:
     """Build what is new for every opted-in character, summarise it, offer
     the whole packet, ask, send (the steps of `_sync_send`, built on the same
@@ -4042,7 +4061,11 @@ def _setup_first_send(
     # A yes to the question below, which follows the summary and the offer of
     # the whole packet, marks the first packet shown whether or not the full
     # view was opened (ADR-0050 amendment of 2026-12-15).
-    _confirm(f"Send this to {sync.site_label(site)}?", False)
+    if go_on_if_declined:
+        if not _setup_ask(f"Send this to {sync.site_label(site)}?", default=False):
+            raise _SendDeclinedError
+    else:
+        _confirm(f"Send this to {sync.site_label(site)}?", False)
     # The yes covers these characters and scopes for this login (kept apart
     # from `shown`, which the 2026-12-15 amendment's summary yes also sets).
     _record_consent(token, rows)
