@@ -137,3 +137,72 @@ def test_constructed_a_file_without_the_switch_prints_no_line() -> None:
 def test_constructed_a_value_out_of_shape_is_refused(field: str, value: object) -> None:
     with pytest.raises(labaddon.LabAddonError):
         m16._char(_raw(**{field: value}))
+
+
+# ─── M30-08: the boss fights ────────────────────────────────────────────────
+
+
+def _boss(**fields: object) -> dict[str, object]:
+    return {"id": 2625, "name": "Test Boss", "difficulty": 8, "size": 5, **fields}
+
+
+def test_constructed_a_file_with_boss_fights_is_read_and_shown() -> None:
+    bosses = [
+        _boss(started_at=AT - 300, ended_at=AT - 60, success=False),
+        _boss(started_at=AT - 50, ended_at=AT, success=True, killed=True),
+    ]
+    char = m16._char(_raw(bosses=bosses, last_to="on", last_why="entered a dungeon"))
+    assert isinstance(char, labaddon.CharDBV5)
+    assert isinstance(char.combatlog, labaddon.CombatLog)
+    assert [b.id for b in char.combatlog.bosses or []] == [2625, 2625]
+    assert labaddon.unknown_keys(char) == []
+    lines = labaddon.describe(char)
+    assert any(
+        "boss fights kept: 2 (1 kill, 1 wipe), the last at 2026-11-22 18:03 UTC" in x for x in lines
+    )
+    assert any("(entered a dungeon)" in x for x in lines)
+
+
+def test_constructed_a_boss_entry_with_only_what_a_missed_start_leaves() -> None:
+    """A /reload mid-fight leaves an end with no start; a kill event alone
+    has no times but its own."""
+    char = m16._char(_raw(bosses=[{"id": 9, "ended_at": AT, "success": True}, {"id": 11}]))
+    assert isinstance(char, labaddon.CharDBV5)
+    assert isinstance(char.combatlog, labaddon.CombatLog)
+    first, second = char.combatlog.bosses or []
+    assert first.started_at is None and first.success is True and second.ended_at is None
+    assert labaddon.unknown_keys(char) == []
+
+
+def test_constructed_a_record_from_before_the_boss_list_reads_as_it_did() -> None:
+    """The M20-19 record (old off reasons, no `bosses`) is read as before and
+    prints no boss line."""
+    for why in ("entered an instance", "in a raid group"):
+        char = m16._char(_raw(last_why=why))
+        assert isinstance(char, labaddon.CharDBV5)
+        assert isinstance(char.combatlog, labaddon.CombatLog)
+        assert char.combatlog.bosses is None and char.combatlog.last_why == why
+        assert not any("boss fights" in x for x in labaddon.describe(char))
+
+
+@pytest.mark.parametrize(
+    "boss",
+    [
+        {"name": "no id"},
+        {"id": "7"},
+        {"id": 7, "success": 1},
+        {"id": 7, "killed": "yes"},
+        {"id": 7, "size": True},
+        {"id": 7, "name": "bell\x07"},
+    ],
+)
+def test_constructed_a_boss_entry_out_of_shape_is_refused(boss: dict[str, object]) -> None:
+    with pytest.raises(labaddon.LabAddonError):
+        m16._char(_raw(bosses=[boss]))
+
+
+def test_constructed_more_boss_fights_than_the_addon_keeps_is_refused() -> None:
+    ok = [{"id": n} for n in range(labaddon.MAX_BOSS_FIGHTS)]
+    assert m16._char(_raw(bosses=ok)) is not None
+    with pytest.raises(labaddon.LabAddonError):
+        m16._char(_raw(bosses=[*ok, {"id": 999}]))

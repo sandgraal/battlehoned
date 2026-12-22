@@ -1,29 +1,34 @@
--- The combat-log switch (docs/LAB_PLAN.md §21.3; ADR-0026, note of
--- 2026-11-22): the addon turns the client's combat log on in the open world,
--- in a battleground and in an arena, and off in a dungeon or raid, in a raid
--- group and after an idle time, by time and place only. Nothing about other
--- players or the PvP flag decides it.
+-- The combat-log switch (docs/LAB_PLAN.md §21.3; ADR-0026, notes of
+-- 2026-11-22 and 2026-12-21): the addon turns the client's combat log on in
+-- the open world, in a battleground, in an arena, in a dungeon and in a raid
+-- (any instance), and off after an idle time in the open world, by time and
+-- place only. Nothing about other players or the PvP flag decides it.
 --
 -- The rule, at each check out of combat:
---   - in a battleground or an arena (M22-15): on, whatever the idle time;
---     on leaving, the place you arrive in decides;
---   - in any other instance (a dungeon, a raid), or in a raid group: off;
---   - in the open world: on, except after the addon turned it off for idling
---     there, when only the next fight turns it back on;
+--   - in any instance (a battleground, an arena, a dungeon, a raid, or any
+--     other kind the client names; M22-15, M30-08): on, whatever the idle
+--     time. Dungeons and raids were off until M30-08: the owner's visit to
+--     a dungeon left no boss fight in any log. On leaving, the place you
+--     arrive in decides, and the idle time counts from the arrival;
+--   - in the open world: on, whatever the raid group (a group outside an
+--     instance changes nothing the log holds), except after the addon turned
+--     it off for idling there, when only the next fight turns it back on;
 --   - the idle time (IDLE_MINUTES by default, a saved setting) with no combat
---     since the log went on or the last fight ended: off.
--- In combat it does one thing only: at the start of a fight, a log it turned
--- off for idling in the open world goes back on (so the hit that started the
--- fight is not in the log). A zone or group change in combat is checked when
--- the fight ends.
+--     since the log went on or the last fight ended, in the open world: off.
+-- Every place wants the log on, so a short zone change at a dungeon door
+-- switches nothing. In combat it does one thing only: at the start of a
+-- fight, a log it turned off for idling in the open world goes back on (so
+-- the hit that started the fight is not in the log). A zone change in combat
+-- is checked when the fight ends.
 --
--- It turns off only a log it turned on itself (`mine`, per character; the
--- log is the client's, for every character). A log found on that it did not
--- turn on is left on, never turned off, and said once. A log it turned on
--- that was turned off outside WowLab stays off for the rest of the session,
--- said once. Another addon that switches the combat log by itself will fight
--- this one. It never changes the Advanced Combat Logging setting; it says
--- once a session when that setting is off.
+-- Boss fights (M30-08): independent of the log, the section keeps a short
+-- list of the client's own ENCOUNTER_START, ENCOUNTER_END and BOSS_KILL
+-- events (`bosses`: the encounter's id and name, difficulty and group size,
+-- the time, whether it was a kill), so a boss fight is known even when the
+-- log holds no marker. It reads the event's own arguments and nothing else
+-- from the client, each tested for a secret value first. The payloads are
+-- [verify]: the repository's event list (forever_api/event.txt) names the
+-- three events and gives no arguments.
 --
 -- `/wowlab combatlog off` and `on` pause and resume the switch at once and
 -- are saved in its record, which keeps the count, the last switch and `mine`
@@ -37,8 +42,9 @@
 -- for addons there and a call from an addon switches the log, in and out of
 -- combat; that LoggingCombat() with no argument answers true or false; that
 -- the log stays on across /reload and across characters; IsInInstance in the
--- open world, and its second answer in a battleground and an arena
--- (MATCH_PLACES, M22-15); the advancedCombatLogging setting's name; that
+-- open world, and its second answer in an instance (INSTANCE_PLACES: pvp,
+-- arena, party, raid; any other answer is an instance too, M22-15, M30-08);
+-- the advancedCombatLogging setting's name; that
 -- C_ChatInfo.IsLoggingCombat, read first since M21-11, answers addons with
 -- the log's state and the advanced flag. Where LoggingCombat
 -- is missing, or the log does not change when asked out of combat, the switch
@@ -68,7 +74,6 @@ local TRIGGERS = {
     PLAYER_ENTERING_WORLD = "arrive",
     WOWLAB_COMBATLOG_ENTER = "start",
     ZONE_CHANGED_NEW_AREA = "enter",
-    GROUP_ROSTER_UPDATE = "enter",
     PLAYER_REGEN_DISABLED = "combat",
     PLAYER_REGEN_ENABLED = "calm",
     WOWLAB_COMBATLOG_IDLE = "idle",
@@ -78,32 +83,52 @@ local TRIGGERS = {
 local WHY_WORLD = "open world"
 local WHY_COMBAT = "combat in the open world"
 local WHY_INSTANCE = "entered an instance"
-local WHY_RAID = "in a raid group"
+local WHY_DUNGEON = "entered a dungeon"
+local WHY_RAID_INSTANCE = "entered a raid"
 local WHY_IDLE = "no combat for the idle time"
 local WHY_BATTLEGROUND = "entered a battleground"
 local WHY_ARENA = "entered an arena"
+-- A record from before M30-08 may still say "in a raid group" (the log was
+-- turned off for one then).
 local WHY_KNOWN = {
     ["open world"] = true,
     ["combat in the open world"] = true,
     ["entered an instance"] = true,
+    ["entered a dungeon"] = true,
+    ["entered a raid"] = true,
     ["in a raid group"] = true,
     ["no combat for the idle time"] = true,
     ["entered a battleground"] = true,
     ["entered an arena"] = true,
 }
--- The instances the log goes on in (M22-15), by IsInInstance's second
--- answer [verify], as `place` names them: the answer is read as a key here,
--- never as a unit.
-local MATCH_PLACES = {
+-- The kinds of instance the client names, by IsInInstance's second answer
+-- [verify], as `place` names them (M22-15, M30-08): the answer is read as a
+-- key here, never as a unit. Any other answer is "instance".
+local INSTANCE_PLACES = {
     pvp = "battleground",
     arena = "arena match",
+    party = "dungeon",
+    raid = "raid instance",
 }
 -- Where the log goes on, and why, as `place` names it.
 local WHY_ON = {
     ["world"] = WHY_WORLD,
     ["battleground"] = WHY_BATTLEGROUND,
     ["arena match"] = WHY_ARENA,
+    ["dungeon"] = WHY_DUNGEON,
+    ["raid instance"] = WHY_RAID_INSTANCE,
+    ["instance"] = WHY_INSTANCE,
 }
+
+-- Boss fights (M30-08): the client's own encounter events, kept as a short
+-- list in the record. What each event does to the list.
+local BOSS_EVENTS = {
+    ENCOUNTER_START = "start",
+    ENCOUNTER_END = "end",
+    BOSS_KILL = "kill",
+}
+local MAX_BOSSES = 40
+local BOSS_NAME_MAX = 128
 
 -- Kept in the record, so they survive a /reload or a logout: read back from
 -- the carried record at the first gather of the session.
@@ -112,6 +137,8 @@ local lastAt = nil
 local lastTo = nil
 local lastWhy = nil
 local idleMinutes = IDLE_MINUTES
+-- The boss fights seen, oldest first, at most MAX_BOSSES (kept in the record).
+local bosses = {}
 -- The log is on because this addon turned it on (the log stays on across a
 -- /reload [verify], and stays the addon's to turn off).
 local mine = false
@@ -132,6 +159,7 @@ local active = nil -- time() the idle time counts from: switch on, fight start o
 local idleTimerAt = nil -- time() the last idle timer asked for ends
 local arrivedAt = nil -- time() of the last loading screen
 local fighting = false
+local away = false -- the last check was in an instance
 local logOn = nil -- the log's state at the last check
 local advanced = nil -- Advanced Combat Logging at the last switch on
 local stateFrom = nil -- the call that said the log's state at the last read (M21-11)
@@ -154,6 +182,126 @@ local function inCombatNow()
     end
     local ok, locked = pcall(InCombatLockdown)
     return ok and locked == true
+end
+
+-- Boss fights (M30-08) ----------------------------------------------------
+
+-- A value an event handed over, or nil when the client marks it secret (or
+-- cannot say). `isSecret` is the client's issecretvalue, looked up in
+-- `gather`; without it nothing is marked, as in Crew.lua.
+local function plain(isSecret, value)
+    if isSecret then
+        local ok, hidden = pcall(isSecret, value)
+        if not ok or hidden == true then
+            return nil
+        end
+    end
+    return value
+end
+
+-- A boss entry rebuilt from checked values only; nil without an id.
+local function cleanBoss(entry)
+    if type(entry) ~= "table" or type(entry.id) ~= "number" then
+        return nil
+    end
+    local name = ns.String(entry.name)
+    if name and (#name < 1 or #name > BOSS_NAME_MAX) then
+        name = nil
+    end
+    return {
+        id = ns.Number(entry.id),
+        name = name,
+        difficulty = ns.Number(entry.difficulty),
+        size = ns.Number(entry.size),
+        started_at = ns.Number(entry.started_at),
+        ended_at = ns.Number(entry.ended_at),
+        success = ns.Bool(entry.success),
+        killed = ns.Bool(entry.killed),
+    }
+end
+
+local function cleanBosses(list)
+    local out = {}
+    if type(list) ~= "table" then
+        return out
+    end
+    for _, entry in ipairs(list) do
+        local boss = cleanBoss(entry)
+        if boss then
+            out[#out + 1] = boss
+        end
+        if #out >= MAX_BOSSES then
+            break
+        end
+    end
+    return out
+end
+
+-- The latest entry for encounter `id`; `open` only one not yet ended.
+local function latestBoss(id, open)
+    for index = #bosses, 1, -1 do
+        local boss = bosses[index]
+        if boss.id == id and (not open or boss.ended_at == nil) then
+            return boss
+        end
+    end
+    return nil
+end
+
+-- One encounter event: ENCOUNTER_START(id, name, difficulty, size),
+-- ENCOUNTER_END(id, name, difficulty, size, success), BOSS_KILL(id, name)
+-- [verify]. Only its own arguments are read, in or out of combat.
+local function noteBoss(isSecret, kind, id, name, difficulty, size, success)
+    local code = plain(isSecret, id)
+    if type(code) == "number" then
+        local now = ns.Number(time())
+        local boss = nil
+        local fresh = false
+        if kind == "start" then
+            boss = { id = code, started_at = now }
+            fresh = true
+        elseif kind == "end" then
+            boss = latestBoss(code, true)
+            if not boss then
+                boss = { id = code }
+                fresh = true
+            end
+            boss.ended_at = now
+            -- `success` is 1 or 0 [verify]; a boolean is read the same.
+            local flag = plain(isSecret, success)
+            if flag == true or flag == 1 then
+                boss.success = true
+            elseif flag == false or flag == 0 then
+                boss.success = false
+            end
+        else
+            -- BOSS_KILL: the id and the name only.
+            boss = latestBoss(code, false)
+            if not boss then
+                boss = { id = code, ended_at = now }
+                fresh = true
+            end
+            boss.killed = true
+        end
+        local text = plain(isSecret, name)
+        if boss.name == nil and type(text) == "string" and #text >= 1 and #text <= BOSS_NAME_MAX then
+            boss.name = text
+        end
+        local level = plain(isSecret, difficulty)
+        if boss.difficulty == nil and type(level) == "number" then
+            boss.difficulty = level
+        end
+        local group = plain(isSecret, size)
+        if boss.size == nil and type(group) == "number" then
+            boss.size = group
+        end
+        if fresh then
+            bosses[#bosses + 1] = boss
+            while #bosses > MAX_BOSSES do
+                table.remove(bosses, 1)
+            end
+        end
+    end
 end
 
 -- Reads what the carried record kept, once; and the idle time and the pause,
@@ -194,6 +342,7 @@ local function readBack()
         lastWhy = held.last_why
     end
     mine = held.mine == true
+    bosses = cleanBosses(held.bosses)
 end
 
 -- The log's state as the client says it: true, false, or nil when it says
@@ -221,12 +370,14 @@ local function logState()
     return nil
 end
 
--- "battleground", "arena match", "instance", "raid group" or "world"; nil
--- when the client cannot say. IsInInstance's second answer names the
--- instance's kind (MATCH_PLACES) [verify]; any other, or none, is an
--- instance (a dungeon or raid), where the log stays off.
+-- "battleground", "arena match", "dungeon", "raid instance", "instance" or "world";
+-- nil when the client cannot say. IsInInstance's second answer names the
+-- instance's kind (INSTANCE_PLACES) [verify]; any other, or none, is an
+-- "instance". Every instance keeps the log on. A raid group outside an
+-- instance is the open world: what the log holds there does not depend on
+-- the group.
 local function place()
-    if type(IsInInstance) ~= "function" or type(IsInRaid) ~= "function" then
+    if type(IsInInstance) ~= "function" then
         return nil
     end
     local okInstance, inside, kind = pcall(IsInInstance)
@@ -234,14 +385,7 @@ local function place()
         return nil
     end
     if inside then
-        return type(kind) == "string" and MATCH_PLACES[kind] or "instance"
-    end
-    local okRaid, raid = pcall(IsInRaid)
-    if not okRaid then
-        return nil
-    end
-    if raid == true then
-        return "raid group"
+        return type(kind) == "string" and INSTANCE_PLACES[kind] or "instance"
     end
     return "world"
 end
@@ -352,15 +496,15 @@ end
 -- What the log should be after a check out of combat: "on", "off", or nil
 -- to leave it as it is.
 local function want(trigger, where)
-    -- A match is logged whole: the idle time leaves the log as it is there,
-    -- and asks for no further idle check until the next fight.
-    if where == "battleground" or where == "arena match" then
+    -- An instance is logged whole: the idle time leaves the log as it is
+    -- there, and asks for no further idle check until the next fight.
+    if where ~= "world" then
         if trigger == "idle" then
             return nil
         end
         return "on"
     end
-    if where ~= "world" or trigger == "idle" then
+    if trigger == "idle" then
         return "off"
     end
     if idled then
@@ -397,7 +541,11 @@ local function check(trigger)
     end
     if where ~= "world" then
         idled = false
+    elseif away then
+        -- Back from an instance: the time spent there is not idle time.
+        active = ns.Number(time())
     end
+    away = where ~= "world"
     if handsOff then
         return
     end
@@ -411,13 +559,7 @@ local function check(trigger)
     elseif wanted == "off" and on and mine and turn(false) then
         mine = false
         idled = trigger == "idle"
-        if where == "instance" then
-            noted("off", WHY_INSTANCE)
-        elseif where == "raid group" then
-            noted("off", WHY_RAID)
-        else
-            noted("off", WHY_IDLE)
-        end
+        noted("off", WHY_IDLE)
     end
 end
 
@@ -528,6 +670,7 @@ local function record()
         advanced_from = ns.String(advancedFrom),
         dormant = ns.String(dormant),
         refused_in_combat = refusedInCombat > 0 and ns.Number(refusedInCombat) or nil,
+        bosses = #bosses > 0 and cleanBosses(bosses) or nil,
     }
 end
 
@@ -537,9 +680,11 @@ ns.Section({
     events = {
         "PLAYER_ENTERING_WORLD",
         "ZONE_CHANGED_NEW_AREA",
-        "GROUP_ROSTER_UPDATE",
         "PLAYER_REGEN_DISABLED",
         "PLAYER_REGEN_ENABLED",
+        "ENCOUNTER_START",
+        "ENCOUNTER_END",
+        "BOSS_KILL",
     },
     immediate = true,
     -- What the last session kept, rebuilt from checked values; the first
@@ -574,10 +719,24 @@ ns.Section({
         if r.paused == true then
             out.paused = true
         end
+        local kept = cleanBosses(r.bosses)
+        if #kept > 0 then
+            out.bosses = kept
+        end
         return out
     end,
-    gather = function(event)
+    gather = function(event, ...)
         readBack()
+        -- Boss fights: independent of the log, so also when the switch is
+        -- dormant; `/wowlab combatlog off` pauses them with the rest.
+        local boss = BOSS_EVENTS[event]
+        if boss then
+            if not paused then
+                local isSecret = type(issecretvalue) == "function" and issecretvalue or nil
+                noteBoss(isSecret, boss, ...)
+            end
+            return record()
+        end
         if dormant or paused then
             return record()
         end
@@ -608,9 +767,9 @@ function ns.CombatLogStatus(off)
     end
     local minutes = type(held.idle_minutes) == "number" and held.idle_minutes or IDLE_MINUTES
     local count = type(held.switches) == "number" and held.switches or 0
-    local text = "the combat-log switch is on: on in the open world, battlegrounds and arenas, off in dungeons, raids, a raid group outside a battleground and after "
+    local text = "the combat-log switch is on: on in the open world and in every instance (battlegrounds, arenas, dungeons, raids), off after "
         .. minutes
-        .. " min with no combat; "
+        .. " min with no combat in the open world; "
         .. count
         .. " switches"
     if held.paused == true then
@@ -620,6 +779,9 @@ function ns.CombatLogStatus(off)
     end
     if type(held.last_to) == "string" and type(held.last_why) == "string" then
         text = text .. ", the last " .. held.last_to .. " (" .. held.last_why .. ")"
+    end
+    if type(held.bosses) == "table" and #held.bosses > 0 then
+        text = text .. "; " .. #held.bosses .. " boss events kept"
     end
     ns.Say(text .. ".")
 end

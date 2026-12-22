@@ -1797,6 +1797,31 @@ class IdentityV5(Identity):
     guild_set_aside: Reason | None = None
 
 
+class BossFight(_Record):
+    """One boss fight the client announced (M30-08), kept by the lab-addon
+    from its own `ENCOUNTER_START`, `ENCOUNTER_END` and `BOSS_KILL` events,
+    so a fight is known even when the combat log holds no marker. `id` is the
+    encounter's id; `name`, `difficulty` and `size` (the group's size) come
+    from the event when it gave them; `started_at` and `ended_at` are
+    `time()` (an entry whose start was missed, or a kill event alone, has no
+    `started_at`); `success` is the end event's answer (`True` a kill, `False`
+    a wipe) and `killed` is set by `BOSS_KILL`. The event arguments are not
+    yet confirmed on the owner's client [verify]."""
+
+    id: Int
+    name: OwnText | None = None
+    difficulty: Int | None = None
+    size: Int | None = None
+    started_at: Int | None = None
+    ended_at: Int | None = None
+    success: bool | None = None
+    killed: bool | None = None
+
+
+# The addon keeps at most this many boss fights (CombatLog.lua, MAX_BOSSES).
+MAX_BOSS_FIGHTS = 40
+
+
 class CombatLog(_Section):
     """`combatlog` (schema 5, M20-19): the lab-addon's combat-log switch.
     `switches` counts every switch it made, kept across sessions; `last_at`
@@ -1811,7 +1836,12 @@ class CombatLog(_Section):
     earlier file): `state_from`, the call that last said the log's state
     (`IsLoggingCombat`, the documented `C_ChatInfo.IsLoggingCombat`, or
     `LoggingCombat`); `advanced_from`, where `advanced` came from
-    (`IsLoggingCombat` or `setting`)."""
+    (`IsLoggingCombat` or `setting`). M30-08 (absent from an earlier file):
+    the switch is on in every kind of instance, so `last_why` may be
+    "entered a dungeon", "entered a raid" or "entered an instance" for an
+    "on", and an older file's "off" for an instance or a raid group is read
+    as before; `bosses`, the boss fights seen, oldest first, at most
+    `MAX_BOSS_FIGHTS`."""
 
     idle_minutes: Annotated[int, Field(ge=1, le=120)] | None = None
     switches: Count | None = None
@@ -1827,6 +1857,7 @@ class CombatLog(_Section):
     advanced_from: Literal["IsLoggingCombat", "setting"] | None = None
     dormant: Reason | None = None
     refused_in_combat: Count | None = None
+    bosses: Annotated[Lst[BossFight], Field(max_length=MAX_BOSS_FIGHTS)] | None = None
 
 
 # ─── addon errors and resource use (M25-23, ADR-0047) ────────────────────────
@@ -4224,6 +4255,16 @@ def _combatlog(record: CombatLog) -> list[str]:
         state.append("Advanced Combat Logging was off")
     if state:
         lines.append("  " + "; ".join(state))
+    if record.bosses:
+        kills = sum(1 for boss in record.bosses if boss.success is True or boss.killed is True)
+        wipes = sum(1 for boss in record.bosses if boss.success is False and not boss.killed)
+        last = record.bosses[-1]
+        stamp = last.ended_at if last.ended_at is not None else last.started_at
+        when = f", the last at {_utc_minute(stamp)}" if stamp is not None else ""
+        lines.append(
+            f"  boss fights kept: {len(record.bosses)} ({_count(kills, 'kill')}, "
+            f"{_count(wipes, 'wipe')}){when}; each one's name, id and times are in --json"
+        )
     return lines
 
 

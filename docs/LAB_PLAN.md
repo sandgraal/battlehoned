@@ -8049,12 +8049,11 @@ them with the database.
 *As built (2026-11-22, M20-19; ADR-0026, note of 2026-11-22): the lab-addon
 switches the combat log.* A new section, `combatlog` (`CombatLog.lua`),
 calls `LoggingCombat` by time and place only: **on** in the open world
-(`IsInInstance` false) and not in a raid group (`IsInRaid`), checked 15 s
+(`IsInInstance` false), checked 15 s
 after each loading screen (the first after login waits as the first
 recording pass does, so `/wowlab skip combatlog` typed in that window stops
-the first call), on `ZONE_CHANGED_NEW_AREA` and `GROUP_ROSTER_UPDATE`;
-**off** in an instance, in a raid group, and after the idle time with no
-combat (`IDLE_MINUTES`, 10 by default, a saved setting from 1 to 120, from
+the first call), and on `ZONE_CHANGED_NEW_AREA`; **off** only after the idle
+time with no combat in the open world (`IDLE_MINUTES`, 10 by default, a saved setting from 1 to 120, from
 when the log went on or the last fight ended). After an idle switch-off only
 the next fight (`PLAYER_REGEN_DISABLED`) turns it back on, and that is the
 one thing it does in combat; a zone or group change in combat is checked
@@ -8113,6 +8112,31 @@ across a logout to another character, whether a switch-on starts a new
 file, a switch in combat. The first run checks the chat lines (login, an
 instance, an idle, a fight) and counts the files in `Logs/` after a
 session. `doctor` does not show the switch; `char show` does.
+
+*Note (2026-12-21, M30-08; owner request: "i shouldnt have to type anything to
+make or help you recognize a boss").* The rule above is changed: the log is on
+in a dungeon, a raid and any other instance kind the client names
+(`IsInInstance`'s second answer; `party`, `raid`, any other answer; the chat
+reasons "entered a dungeon", "entered a raid", "entered an instance"), as in a
+battleground and an arena, and the idle time leaves it as it is there. A raid
+group outside an instance is the open world (a battleground's group is a raid
+too, and what the log holds does not depend on the group), so
+`GROUP_ROSTER_UPDATE` is no longer listened to and `IsInRaid` is no longer
+read. Every place wants the log on, so a short zone change at a dungeon door
+switches nothing; the idle time counts from the arrival in the open world.
+The old rule's reason (M20-19, M22-15) was that world PvP is read from the
+open world only and the log was kept to that; nothing still depends on it:
+`worldpvp.in_open_world` tells an instance from the open world by the Map
+table (M22-22). Without a cached Map table it still falls back to the
+difficulty-0 reading, which counts a dungeon's fights as open world, but only
+hostile players are counted and a dungeon holds none. Larger logs are the
+cost. `/wowlab combatlog off` pauses the switch and the boss list as before.
+The section also keeps `bosses`: the client's own `ENCOUNTER_START`,
+`ENCOUNTER_END` and `BOSS_KILL` events (id, name, difficulty, group size,
+`success`, `killed`, times; at most 40; each argument secret-tested first),
+so a boss fight is known even when the log holds no marker; the argument
+order is **[verify]**. The boss recap itself waits for a real log with
+markers (L8).
 
 *Fix round 2 (2026-11-22, M20-19).* At the end of a fight the owed place
 check runs before a retry of a switch refused in combat, so a retry never
@@ -8193,7 +8217,7 @@ so the advice is to type it after WowLab's chat line says the log is off,
 and the game then answers that combat is being logged. That advice changes
 when M22-15 lets the addon log battlegrounds itself. *Note (2026-11-30):*
 M22-15 has landed: the lab-addon now turns the log on in a battleground
-and an arena itself and off in a dungeon or raid, so the `/combatlog`
+and an arena itself and (until M30-08, 2026-12-21) off in a dungeon or raid, so the `/combatlog`
 advice above no longer applies to battlegrounds (`wowlab live` says not to
 type it there). Which places are the
 open world stays `worldpvp.in_open_world`'s (difficulty 0 is not enough:
@@ -8453,8 +8477,10 @@ a battleground and an arena, by `IsInInstance`'s second answer (`pvp`,
 idle time leaves it as it is there and asks no further idle check until the
 next fight. On leaving, the place arrived in decides (the open world keeps
 it on, a raid group or a dungeon turns it off). Dungeons, raids and any
-other instance kind stay off. The `/combatlog` advice of M22-05 no longer
-applies to battlegrounds. **The read.** `worldpvp.in_match` (an arena span,
+other instance kind stay off *(superseded 2026-12-21, M30-08: the log is on
+in every instance kind, and a raid group outside an instance is the open
+world; see the note after the M20-19 text above)*. The `/combatlog` advice
+of M22-05 no longer applies to battlegrounds. **The read.** `worldpvp.in_match` (an arena span,
 a map the database keeps a match on, or by the map table `InstanceType` 3,
 or 4 **[verify]**) is where `crew scan-log` keeps no encounter but your
 killing blows and deaths (`worldpvp.BattlegroundKill`, `WorldScan.battleground`):
