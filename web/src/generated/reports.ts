@@ -546,13 +546,13 @@ export interface CharGearReport {
   saved_links: CharLinkRow[];
   item_icons: CharItemIcon[];
   icons_absent: string | null;
+  gear_kept: boolean | null;
+  gear_gathered_at_ns: number | null;
   today: CharToday | null;
   talents: TalentsLink;
   links: CharProfileLinks;
   item_links: CharItemLink[];
   purist: LookLink | NoLink;
-  gear_kept: boolean | null;
-  gear_gathered_at_ns: number | null;
   flavor_folder: string;
   dressing: DressingLink | DressingItems;
 }

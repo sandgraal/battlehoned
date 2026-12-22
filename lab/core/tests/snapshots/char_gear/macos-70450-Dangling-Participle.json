@@ -284,6 +284,8 @@
   "saved_links": [],
   "item_icons": [],
   "icons_absent": "the item icon tables are not downloaded for this game version; run wowlab db2 fetch <table> --build 1.60.1.69913 for each of \"Item\", \"ItemModifiedAppearance\", \"ItemAppearance\" and \"ManifestInterfaceData\"",
+  "gear_kept": null,
+  "gear_gathered_at_ns": null,
   "today": {
     "saved_ns": 1700000000000000000,
     "rested_absent": "no file wowlab reads records rested XP",
@@ -473,8 +475,6 @@
       "the face and hair: the record holds no barber-shop visit"
     ]
   },
-  "gear_kept": null,
-  "gear_gathered_at_ns": null,
   "flavor_folder": "_classic_beta_",
   "dressing": {
     "url": "https://www.wowhead.com/forever/dressing-room#fM80R0a89c877Qz2L808zTO808zSo87czpEj808AK808558084K808LE808zHl87s",

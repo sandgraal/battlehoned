@@ -1937,6 +1937,14 @@ class CharGearReport(_Out):
     # read. The page loads each picture from the icon CDN itself.
     item_icons: list[CharItemIcon] = Field(default_factory=list)
     icons_absent: str | None = None
+    # M25-73: when the lab-addon kept the gear section from an earlier session
+    # (no normal pass gathered it in the session that wrote the file),
+    # `gear_kept` is True and `gear_gathered_at_ns` is that section's own time
+    # (nanoseconds since the epoch, as `mtime_ns`), not the file's save time.
+    # Both are None for a section that was not kept, and for a record from an
+    # older addon, so such a report reads as before.
+    gear_kept: bool | None = None
+    gear_gathered_at_ns: int | None = None
     # The Today strip under the banner (M25-15): rested XP where recorded,
     # the bags, each profession against its cap, the player's note and the
     # copy "Save a copy of this character" saves. `char gear` only: None for
@@ -1958,14 +1966,6 @@ class CharGearReport(_Out):
     # Annotated with the imported names: inside this class `links` is the
     # field above, not the module.
     purist: LookLink | NoLink
-    # M25-73: when the lab-addon kept the gear section from an earlier session
-    # (no normal pass gathered it in the session that wrote the file),
-    # `gear_kept` is True and `gear_gathered_at_ns` is that section's own time
-    # (nanoseconds since the epoch, as `mtime_ns`), not the file's save time.
-    # Both are None for a section that was not kept, and for a record from an
-    # older addon, so such a report reads as before.
-    gear_kept: bool | None = None
-    gear_gathered_at_ns: int | None = None
     # The flavor folder read, as the other `char` reports name it; just
     # before `dressing`, which stays last (M16-114).
     flavor_folder: str
