@@ -310,20 +310,6 @@ def _site_or_raise() -> sync.Site:
     return site
 
 
-def _kept_login_works(site: sync.Site, token: sync.DeviceToken | None) -> bool:
-    """Whether the login this computer keeps is for `site` and the site still
-    accepts it (one small read of the site's requests, which changes nothing
-    but the device's last-seen time). Any failure reads as "no", and the
-    caller then logs in with the code it was given."""
-    if token is None or token.url != site.url:
-        return False
-    try:
-        sync.pending_requests(site, token)
-    except sync.SyncError:
-        return False
-    return True
-
-
 def _log_in(site: sync.Site, code: str) -> Path:
     """Trade the invite code for the device token and keep it (`sync login`,
     `sync setup`); the path of the kept token."""
@@ -3552,7 +3538,7 @@ def _packet_readable(packets: list[syncpacket.SyncPacket]) -> list[str]:
         if len(shown) > _READABLE_MATCHES:
             lines.append(f"  and {len(shown) - _READABLE_MATCHES} more matches")
         if reports.get(who):
-            kinds = sorted(set(reports[who]))
+            kinds = sorted({_kind_words(k) for k in reports[who]})
             lines.append(f"  {_plural(len(kinds), 'report')}: " + ", ".join(kinds))
         if who in crew:
             book = crew[who]
@@ -3708,36 +3694,28 @@ def _sync_setup_run(
         )
     else:
         site = found_site
-    code_unused = False
-    if not logged_in:
-        assert code is not None
-        sync.check_code(code)
-        # Each login takes one of the player's ten places on the site, and this
-        # computer stays one computer: when the login it keeps still works, the
-        # code is left unused instead of making a second login for it.
-        logged_in = code_unused = _kept_login_works(site, token)
-        if code_unused and setup_line is not None:
-            sync.save_site(setup_line.url, setup_line.key, setup_line.web)
     if logged_in:
         _say(f"This computer is already logged in to {sync.site_label(site)}.")
-        if code_unused:
-            _say_prose(
-                "The code was not used (it stays good for a day). To log in as another "
-                "account, run `wowlab sync logout` first and then this again."
-            )
     else:
         assert code is not None
+        sync.check_code(code)
         # A refused code stays a refusal: the kept token may be another
         # account's on the same project, so nothing goes on with it.
         try:
             had_requests = sync.read_state().requests
         except sync.SyncError:
             had_requests = False
+        replaces_login = token is not None and token.url == site.url
         _log_in(site, code)
         if setup_line is not None:
             sync.save_site(setup_line.url, setup_line.key, setup_line.web)
         token = sync.read_device()
         _say(f"Logged in to {sync.site_label(site)}.")
+        if replaces_login:
+            _say_prose(
+                "This computer's earlier connection may still be listed on the site. To remove "
+                "it, open Sync and setup there and press Remove next to it under Your computers."
+            )
         if had_requests:
             _say_prose(
                 "A new login switches the site's read requests off. `wowlab sync requests on` "

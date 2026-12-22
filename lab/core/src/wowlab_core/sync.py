@@ -1389,6 +1389,16 @@ def redeem(site: Site, code: str, *, send: Send | None = None) -> DeviceToken:
             "the site refused the invite code: it is wrong, used, or more than a day old. "
             f"To get a new one, {NEW_SETUP}"
         ) from None
+    except SyncRejectedError as exc:
+        if "devices" in str(exc):
+            # The site keeps ten computers per player (`redeem_invite`, 54000).
+            raise SyncRejectedError(
+                "ten computers are already connected to your account, so this one was not "
+                "logged in and the code was not used. On the site, open Sync and setup, "
+                "press Remove next to a computer you no longer use under Your computers, "
+                "then run this again"
+            ) from None
+        raise
     if not isinstance(answer, str):
         raise SyncUnavailableError("the site did not answer with a device token")
     return DeviceToken(answer, site.url, _now())

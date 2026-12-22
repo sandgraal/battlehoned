@@ -67,6 +67,8 @@ class Site:
         self.tokens = {TOKEN}
         self.refuse_packet: str | None = None
         self.down = False
+        self.full = False
+        """Constructed: the player already has ten computers (`redeem_invite`, 54000)."""
 
     @staticmethod
     def _error(status: int, code: str, message: str) -> httpsget.Reply:
@@ -82,6 +84,10 @@ class Site:
             return self._error(401, "PGRST301", "No suitable key or wrong key type")
         function = request.url.rsplit("/", 1)[1]
         if function == "redeem_invite":
+            if self.full:
+                return self._error(
+                    400, "54000", "a player keeps at most 10 devices; remove one first"
+                )
             if body.get("code") not in self.codes:
                 return self._error(403, "28000", "invalid invite")
             self.codes.discard(body["code"])

@@ -279,17 +279,12 @@ def test_the_companion_opens_the_web_address_never_the_database_constructed(
 
 
 def test_a_used_line_is_refused_and_nothing_is_saved_or_sent_constructed(
-    site: Site, reports: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+    site: Site, reports: dict[str, Any]
 ) -> None:
     assert run("setup", make(URL, KEY, CODE), stdin="y\ny\nn\ny\n").exit_code == 0
     kept, token, state = sync.read_site_file(), sync.read_device(), sync.read_state()
     sent = len(site.requests)
-
-    def revoked(*a: Any, **k: Any) -> list[object]:
-        raise sync.SyncAuthError("revoked (constructed)")
-
-    # The kept login was revoked on the site, so the line is tried, and it is used up.
-    monkeypatch.setattr(sync, "pending_requests", revoked)
+    # The same site and code again, with a web address: the code is used up.
     done = run("setup", make(URL, KEY, CODE, WEB), stdin="y\ny\ny\n")
     assert done.exit_code != 0
     assert CODE not in done.output
@@ -298,21 +293,6 @@ def test_a_used_line_is_refused_and_nothing_is_saved_or_sent_constructed(
     assert sync.read_state() == state
     # Only the refused redeem went out: no characters opted in, no packet.
     assert [r["body"].get("code") for r in site.requests[sent:]] == [CODE]
-
-
-def test_a_used_line_on_a_connected_computer_logs_in_nowhere_constructed(
-    site: Site, reports: dict[str, Any]
-) -> None:
-    assert run("setup", make(URL, KEY, CODE), stdin="y\ny\nn\ny\n").exit_code == 0
-    token = sync.read_device()
-    assert token is not None
-    sent = len(site.requests)
-    done = run("setup", make(URL, KEY, CODE, WEB), stdin="y\nn\n")
-    assert done.exit_code == 0, done.output
-    assert CODE not in done.output and "already logged in" in done.output
-    assert "redeem_invite" not in [r["url"].rsplit("/", 1)[1] for r in site.requests[sent:]]
-    kept = sync.read_device()
-    assert kept is not None and kept.secret() == token.secret()
 
 
 def test_a_used_code_for_another_site_keeps_nothing_constructed(

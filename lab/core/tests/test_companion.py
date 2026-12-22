@@ -249,8 +249,14 @@ def test_the_command_starts_idle_before_the_first_yes_and_sends_nothing_construc
 
 
 def run_companion(*args: str) -> Any:
+    import importlib
+
     from typer.testing import CliRunner
 
+    # The command modules load lazily by the first word typed (`_common`'s
+    # table); `invoke` skips that, so an earlier test's import used to decide
+    # whether `--tray` existed. A player's `wowlab companion` always loads it.
+    importlib.import_module("wowlab_core.cli._cmd_companion")
     return CliRunner().invoke(cli.app, ["companion", *args])
 
 

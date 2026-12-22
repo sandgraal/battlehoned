@@ -312,11 +312,7 @@ def test_setup_counts_only_the_characters_it_opted_in_constructed(
     assert sync.read_state().characters[0].scopes == ["matches"]
 
 
-def _logins(site: Site) -> list[str]:
-    return [r["body"]["code"] for r in site.requests if r["url"].endswith("redeem_invite")]
-
-
-def test_setup_with_a_new_code_on_a_connected_computer_keeps_the_login_constructed(
+def test_setup_uses_a_given_code_although_already_logged_in_constructed(
     site: Site, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     configure()
@@ -327,51 +323,91 @@ def test_setup_with_a_new_code_on_a_connected_computer_keeps_the_login_construct
     monkeypatch.setattr(_cmd_sync, "_setup_first_send", lambda *a, **k: (0, False))
     done = run("setup", second, stdin="n\n")
     assert done.exit_code == 0, done.output
-    assert _logins(site) == [CODE]  # the new code was never redeemed: no second place used
-    assert second in site.codes
-    assert "already logged in" in done.output and "code was not used" in done.output
-    assert second not in done.output and TOKEN not in done.output
+    assert [r["body"]["code"] for r in site.requests] == [CODE, second]
+    assert "already logged in" not in done.output
+    assert sync.read_state().shown is False
+
+
+def test_setup_with_a_refused_code_keeps_the_old_login_constructed(site: Site) -> None:
+    configure()
+    assert run("login", CODE).exit_code == 0
+    done = run("setup", "wli_" + "ef" * 32)  # constructed: the site refuses it
+    assert done.exit_code != 0
     token = sync.read_device()
     assert token is not None and token.secret() == TOKEN
-    assert sync.read_state().shown is True  # still the same login: nothing starts over
 
 
-def test_setup_without_a_code_on_a_connected_computer_logs_in_nowhere_constructed(
+def _redeems(site: Site) -> list[str]:
+    return [r["body"]["code"] for r in site.requests if r["url"].endswith("redeem_invite")]
+
+
+def test_a_repeated_plain_setup_redeems_nothing_constructed(
     site: Site, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     configure()
     assert run("login", CODE).exit_code == 0
     monkeypatch.setattr(_cmd_sync, "_setup_first_send", lambda *a, **k: (0, False))
-    done = run("setup", stdin="n\n")
-    assert done.exit_code == 0, done.output
-    assert _logins(site) == [CODE] and "already logged in" in done.output
+    for _ in range(2):
+        done = run("setup", stdin="n\n")
+        assert done.exit_code == 0, done.output
+        assert "already logged in" in done.output
+    assert _redeems(site) == [CODE]
 
 
-def test_setup_with_a_code_after_the_login_was_revoked_logs_in_again_constructed(
+def test_a_given_line_is_redeemed_on_a_connected_computer_and_says_where_to_remove_the_old_one_constructed(
     site: Site, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     configure()
     assert run("login", CODE).exit_code == 0
-    site.tokens.clear()  # revoked on the site: it frees its place there
     second = "wli_" + "ef" * 32  # constructed
     site.codes.add(second)
     monkeypatch.setattr(_cmd_sync, "_setup_first_send", lambda *a, **k: (0, False))
     done = run("setup", second, stdin="n\n")
     assert done.exit_code == 0, done.output
-    assert _logins(site) == [CODE, second]
-    assert "code was not used" not in done.output
+    assert _redeems(site) == [CODE, second]
+    said = " ".join(done.output.split())
+    assert "earlier connection may still be listed on the site" in said
+    assert "Sync and setup" in said and "Remove" in said and "Your computers" in said
+    assert second not in done.output and TOKEN not in done.output
 
 
-def test_setup_with_a_refused_code_and_a_revoked_login_keeps_the_old_login_constructed(
+def test_a_first_login_does_not_say_there_is_an_earlier_connection_constructed(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    configure()
+    monkeypatch.setattr(_cmd_sync, "_setup_first_send", lambda *a, **k: (0, False))
+    done = run("setup", CODE, stdin="n\n")
+    assert done.exit_code == 0, done.output
+    assert "earlier connection" not in done.output
+
+
+def test_an_unreachable_site_keeps_the_old_login_when_a_line_is_given_constructed(
     site: Site,
 ) -> None:
     configure()
     assert run("login", CODE).exit_code == 0
-    site.tokens.clear()  # revoked on the site
-    done = run("setup", "wli_" + "ef" * 32)  # constructed: the site refuses it
+    site.down = True
+    done = run("setup", "wli_" + "ef" * 32)  # constructed
     assert done.exit_code != 0
     token = sync.read_device()
     assert token is not None and token.secret() == TOKEN
+
+
+def test_ten_computers_already_connected_is_said_in_plain_words_constructed(site: Site) -> None:
+    configure()
+    assert run("login", CODE).exit_code == 0
+    site.full = True
+    second = "wli_" + "ef" * 32  # constructed
+    site.codes.add(second)
+    done = run("setup", second)
+    assert done.exit_code != 0
+    said = " ".join(done.output.split())
+    assert "ten computers are already connected" in said
+    assert "Sync and setup" in said and "Remove" in said and "Your computers" in said
+    assert "the packet" not in said and second not in done.output
+    token = sync.read_device()
+    assert token is not None and token.secret() == TOKEN
+    assert second in site.codes  # the code was not used up
 
 
 def test_setup_takes_the_flavor_in_any_case_constructed(

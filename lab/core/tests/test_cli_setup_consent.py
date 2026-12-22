@@ -159,18 +159,11 @@ def test_a_new_login_is_not_covered_by_an_old_yes_constructed(
 
 
 def test_a_new_login_says_it_switched_the_read_requests_off_constructed(
-    root: Path, site: Site, reports: dict[str, Any], quiet: Any, monkeypatch: pytest.MonkeyPatch
+    root: Path, site: Site, reports: dict[str, Any], quiet: Any
 ) -> None:
     covered_run(root)
     assert runner.invoke(cli.app, ["sync", "requests", "on"]).exit_code == 0
     site.codes.add(CODE)
-
-    def revoked(*a: Any, **k: Any) -> list[object]:
-        raise sync.SyncAuthError("revoked (constructed)")
-
-    # A kept login the site still accepts is kept; a new login happens only
-    # when it no longer is.
-    monkeypatch.setattr(sync, "pending_requests", revoked)
     again = run(LINE, stdin="y\ny\n")
     said = " ".join(again.output.split())
     assert "switches the site's read requests off" in said
