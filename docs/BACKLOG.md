@@ -6486,7 +6486,7 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 - **Acceptance:** tests for a first run, a re-run, game open, game not found, addon current, no realm yet, a refused host and no `[tray]` extra; a full-suite run in CI; reviewed by `code-reviewer` and `security-reviewer`.
 
 ## [ ] M30-03 — The site's setup page is one paste
-**Size:** S · **Depends on:** M30-01, M30-02
+**Size:** S · **Depends on:** M30-01, M30-02, M30-06, M30-14
 - **What:** the steps become: press the button, paste one line, play. For each system the line installs uv when it is missing, installs `wowlab[tray]`, and runs `wowlab setup` with the player's line. The page says when the first data arrives and shows by itself that the computer is connected.
 - **Acceptance:** the line is tested for quoting in each shell; Playwright for the waiting and connected states; reviewed by `code-reviewer` and `security-reviewer`.
 - **State (2026-12-22):** built and reviewed in PR 1013, which stays a draft. The line installs a version that is not on PyPI yet, so the PR merges right after the release (M30-06), with the names M30-14 gives. Tickets that needed it built no longer wait for the merge.
