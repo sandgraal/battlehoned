@@ -21,7 +21,8 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 | Tests cannot touch real settings | wowlab is safe to work on | M30-12 |
 | The site leads with gear, keybinds and backups | The first page shows what it is for | M30-13 |
 | Readiness for every class | Gear help for more than warlocks | M26-31 |
-| Bright tooltip, boss fights logged | Finished because it was under way | M30-08 |
+| Bright tooltip, boss fights logged | Finished because it was under way | M30-08, done |
+| Keep or sell, on the item | One bright line that says what an item is for | M30-17 |
 | Battlehoned: the new name everywhere, and words for every player | Nobody installs under the old name | M30-14, M30-15 |
 | Your next upgrade (dropped first if the week runs short) | What to get next for your level | M30-16 |
 | README, wiki, release v0.8.0 | A link the owner can send | M30-04, M30-05, M30-06 |
