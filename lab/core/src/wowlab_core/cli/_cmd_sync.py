@@ -3303,7 +3303,12 @@ def _sync_setup_run(
         for c in found
         if (c.has_record or include_waiting) and (c.flavor, c.account, c.key) not in known
     ]
-    waiting = [c for c in found if not c.has_record]
+    # A character the player declined earlier (a row with no scope) is not
+    # one that is waiting.
+    declined = {(r.flavor, r.account, r.character) for r in state.characters if not r.scopes}
+    waiting = [
+        c for c in found if not c.has_record and (c.flavor, c.account, c.key) not in declined
+    ]
     for c in waiting if not include_waiting else []:
         _say(c.describe())
     if not fresh:
@@ -3494,10 +3499,14 @@ def _setup_first_send(
     # M26-38: a borrowed realm is said here, before either question.
     for line in [*skipped, *remarks]:
         _say_prose(line)
-    no_realm = sum(
-        "realm is not known" in line
-        and ("snapshot was not sent" in line or "reports were not sent" in line)
-        for line in skipped
+    # Characters, not lines: one character may have two notes.
+    no_realm = len(
+        {
+            line.split(":", 1)[0]
+            for line in skipped
+            if "realm is not known" in line
+            and ("snapshot was not sent" in line or "reports were not sent" in line)
+        }
     )
     if not packets:
         _say("Nothing new to send.")

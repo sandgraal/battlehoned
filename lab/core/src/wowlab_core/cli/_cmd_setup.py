@@ -24,6 +24,7 @@ from typing import Annotated
 import typer
 
 from wowlab_core import addoninstall, guard, install, loginitem, sync, tray
+from wowlab_core.cli._cmd_addon import _show_install_plan
 from wowlab_core.cli._cmd_companion import _login_on_checked
 from wowlab_core.cli._cmd_sync import SetupResult, _setup_ask, _sync_setup_run
 from wowlab_core.cli._common import (
@@ -34,6 +35,7 @@ from wowlab_core.cli._common import (
     RootOpt,
     _client_running,
     _discover,
+    _given_flavor,
     _handled,
     _powershell_join,
     _safe,
@@ -89,6 +91,33 @@ def _setup_find_game(root: Path | None) -> tuple[install.Install, bool]:
     return inst, False
 
 
+def _setup_choose_flavor(inst: install.Install, flavor: str | None) -> install.Flavor:
+    """The game version to set up. When several are installed (retail beside
+    another is normal) and none was named, ask in plain words which; never
+    rebuild the command line, which may hold the setup line."""
+    if flavor is not None or _given_flavor(None) is not None or len(inst.flavors) < 2:
+        return _select_flavor(inst, flavor)
+    _say("More than one game version is installed here:")
+    for number, one in enumerate(inst.flavors, 1):
+        _say(f"  {number}. {_safe(one.folder)}")
+    _say("wowlab sets up one at a time. Run wowlab setup again for another.")
+    for _ in range(3):
+        try:
+            answer = typer.prompt("Which one? Type its number or its name", err=True).strip()
+        except typer.Abort:
+            break
+        by_number = [f for n, f in enumerate(inst.flavors, 1) if answer == str(n)]
+        by_name = [f for f in inst.flavors if f.folder.casefold() == answer.casefold()]
+        if by_number or by_name:
+            return (by_number or by_name)[0]
+        _say("That is not one of them.")
+    raise CliError(
+        "several game versions are installed, so nothing was set up; run wowlab setup again "
+        "with --flavor and the name of one of them",
+        EXIT_USAGE,
+    )
+
+
 def _setup_addon(inst: install.Install, chosen: install.Flavor) -> bool:
     """Put the lab-addon into the game, or say it is there. False when the
     game is open and the addon has to go in, so nothing else should start."""
@@ -102,11 +131,10 @@ def _setup_addon(inst: install.Install, chosen: install.Flavor) -> bool:
             "command again. Nothing was changed."
         )
         return False
+    _show_install_plan(_say, chosen, plan)
     _say_prose(
-        f"The lab-addon goes into {chosen.path / addoninstall.ADDON_FOLDER}: "
-        f"{len(plan.plan)} file change(s). It is copied through wowlab's safe writer, which "
-        "saves a copy of what was there first. `wowlab undo` puts it back.",
-        keep=[str(chosen.path / addoninstall.ADDON_FOLDER)],
+        "It is copied through wowlab's safe writer, which saves a copy of what was there "
+        "first. `wowlab undo` puts it back."
     )
     if not _setup_ask("Install the lab-addon?", default=True):
         _say("Skipped. `wowlab addon install lab` installs it later.")
@@ -169,8 +197,9 @@ def _setup_companion(result: SetupResult, inst: install.Install, usual: bool) ->
         )
         return
     _say_prose(
-        "The companion sends your matches by itself while you play. It runs in the menu bar or "
-        "the tray, and you can pause it there."
+        "The companion sends your match recaps by itself while you play. It runs in the menu bar "
+        "or the tray, and you can pause it there. Gear, talents and reports go when you run "
+        "`wowlab sync`."
     )
     if loginitem.current() is not None:
         _say("It already starts when you log in to this computer.")
@@ -196,9 +225,10 @@ def _setup_companion(result: SetupResult, inst: install.Install, usual: bool) ->
     if result.waiting or result.no_realm:
         _say("")
         _say_prose(
-            "One thing is left: play each new character once with the lab-addon on and log out. "
-            "wowlab then learns its realm, and the companion sends its first data by itself "
-            "after that."
+            "One thing is left: play each new character for a few minutes with the lab-addon on, "
+            "fight something, then log out. wowlab then learns its realm, and the companion "
+            "sends your match recaps by itself; run `wowlab sync` after that to send gear and "
+            "talents."
         )
 
 
@@ -236,7 +266,7 @@ def setup(
     """
     _say("Step 1 of 5: the game")
     inst, usual = _setup_find_game(root)
-    chosen = _select_flavor(inst, flavor)
+    chosen = _setup_choose_flavor(inst, flavor)
     _say(f"Found the game at {_safe(str(chosen.path))}.")
     _say("")
     _say("Step 2 of 5: the lab-addon")

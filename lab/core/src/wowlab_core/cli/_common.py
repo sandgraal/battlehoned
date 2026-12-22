@@ -2039,6 +2039,9 @@ def _with_flavor_lines(inst: install.Install) -> str:
     if args is None:
         ctx = get_current_context(silent=True)
         args = ctx.command_path.split()[1:] if ctx is not None else []
+    # A setup line or a login code is never put into a message: the command
+    # shown asks for it instead (hidden), as `sync setup` does.
+    args = [a for a in args if not a.strip().startswith(("wls1.", "wli_"))]
     lines = []
     for f in inst.flavors:
         # Before a `--`: after it, --flavor would be read as an argument.
