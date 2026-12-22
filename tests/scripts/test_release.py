@@ -140,6 +140,17 @@ INSTALL_V070 = (
     f"wowlab-0.7.0-py3-none-any.whl#sha256={WHEEL_V070_SHA256}"
 )
 
+# The SHA-256 of the v0.7.1 wheel: the wheel's line in the release's own
+# SHA256SUMS (PLACEHOLDER of zeros until v0.7.1 is published; see docs handoff).
+WHEEL_V071_SHA256 = "0000000000000000000000000000000000000000000000000000000000000000"
+
+# The line the README gives for v0.7.1: what `install_line` prints for 0.7.1.
+INSTALL_V071 = (
+    "uv tool install --python 3.12 "
+    "https://github.com/sandgraal/wowlab/releases/download/v0.7.1/"
+    f"wowlab-0.7.1-py3-none-any.whl#sha256={WHEEL_V071_SHA256}"
+)
+
 
 # ─── the workflow ─────────────────────────────────────────────────────────────
 

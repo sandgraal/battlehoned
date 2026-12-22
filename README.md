@@ -1,7 +1,7 @@
 <p align="center">
   <a href="https://github.com/sandgraal/wowlab/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/sandgraal/wowlab/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white">
-  <a href="https://github.com/sandgraal/wowlab/releases/tag/v0.7.0"><img alt="Current release, v0.7.0" src="https://img.shields.io/badge/release-v0.7.0-2ea44f"></a>
+  <a href="https://github.com/sandgraal/wowlab/releases/tag/v0.7.1"><img alt="Current release, v0.7.1" src="https://img.shields.io/badge/release-v0.7.1-2ea44f"></a>
   <a href="LICENSE"><img alt="License Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
 </p>
 
@@ -45,7 +45,7 @@ Or install the release's own file from GitHub, named by its fingerprint:
 
 <!-- not-run: an install, from the network -->
 ```bash
-uv tool install --python 3.12 https://github.com/sandgraal/wowlab/releases/download/v0.7.0/wowlab-0.7.0-py3-none-any.whl#sha256=f745d2370596de40a49261d765ea9bc244d559df6d9c738d571d8bdddd2fc163
+uv tool install --python 3.12 https://github.com/sandgraal/wowlab/releases/download/v0.7.1/wowlab-0.7.1-py3-none-any.whl#sha256=0000000000000000000000000000000000000000000000000000000000000000
 ```
 
 PyPI holds the same two files as the release, byte for byte. The `#sha256=` part is the download's fingerprint, the same as its line in the release's `SHA256SUMS`. `uv tool install` does not check it for you: [the install guide](docs/INSTALL.md) shows how to check the download and install that very file, and what to do when your game is not in the usual place (set `WOWLAB_WOW_ROOT`).
