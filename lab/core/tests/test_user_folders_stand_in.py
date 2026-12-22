@@ -1,0 +1,70 @@
+"""No test reaches the machine's real wowlab folders, whatever order its
+fixtures run in (M30-12). A login fixture that ran before the redirecting one
+replaced the owner's real site login on 2026-12-21."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import platformdirs
+import pytest
+
+from wowlab_core import sync
+
+FUNCTIONS = ("data", "config", "cache", "state", "log")
+
+seen_by_a_module_fixture: list[Path] = []
+seen_by_an_early_fixture: list[Path] = []
+
+
+def _base(factory: pytest.TempPathFactory) -> Path:
+    return factory.getbasetemp() / "user-folders"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def a_wide_fixture() -> None:
+    seen_by_a_module_fixture.append(sync.site_path())
+
+
+@pytest.fixture(autouse=True)
+def a_login_before_any_redirect() -> None:
+    seen_by_an_early_fixture.append(sync.site_path())
+
+
+def test_fixtures_that_redirect_nothing_get_a_stand_in(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    base = _base(tmp_path_factory)
+    assert seen_by_a_module_fixture and base in seen_by_a_module_fixture[-1].parents
+    assert seen_by_an_early_fixture and base in seen_by_an_early_fixture[-1].parents
+
+
+@pytest.mark.parametrize("kind", FUNCTIONS)
+def test_every_user_folder_is_a_stand_in(
+    kind: str, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    base = _base(tmp_path_factory)
+    path = getattr(platformdirs, f"user_{kind}_path")("wowlab")
+    text = getattr(platformdirs, f"user_{kind}_dir")("wowlab")
+    assert isinstance(path, Path) and base in path.parents
+    assert isinstance(text, str) and Path(text) == path
+
+
+def test_a_folder_asked_to_exist_is_made_in_the_stand_in() -> None:
+    assert platformdirs.user_data_path("wowlab-made", ensure_exists=True).is_dir()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows ignores the variable")
+def test_a_folder_the_test_moved_itself_is_left_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "mine"))
+    assert platformdirs.user_data_path("wowlab") == tmp_path / "mine" / "wowlab"
+
+
+@pytest.mark.parametrize("turn", (1, 2))
+def test_two_tests_do_not_share_a_folder(turn: int) -> None:
+    folder = platformdirs.user_data_path("wowlab")
+    assert not folder.exists()
+    folder.mkdir(parents=True)

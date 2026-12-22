@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import os
 import sys
+import uuid
 from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 
@@ -395,6 +396,47 @@ def _load_user_dirs() -> object:
 _USER_DIRS = _load_user_dirs()
 if _USER_DIRS is not None and _USER_DIRS.note_real_manager_folders():  # type: ignore[attr-defined]
     sys.addaudithook(_USER_DIRS.audit_manager_opens)  # type: ignore[attr-defined]
+
+
+# ─── wowlab's own user folders are never the real ones (M30-12) ──────────────
+
+if _USER_DIRS is not None:
+    _USER_DIRS.wrap_user_folders()  # type: ignore[attr-defined]
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _user_folders_for_wide_fixtures(
+    request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
+) -> Iterator[None]:
+    """The stand-in for session and module fixtures. A run that selected an
+    `@live` test keeps the real folders here: its wide fixtures read them."""
+    if _USER_DIRS is not None and not any(
+        item.get_closest_marker("live") for item in request.session.items
+    ):
+        _USER_DIRS.set_stand_in(  # type: ignore[attr-defined]
+            tmp_path_factory.getbasetemp() / "user-folders" / "wide"
+        )
+    yield
+    if _USER_DIRS is not None:
+        _USER_DIRS.set_stand_in(None)  # type: ignore[attr-defined]
+
+
+@pytest.fixture(autouse=True)
+def _no_real_user_folders(
+    request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
+) -> Iterator[None]:
+    """Give this test its own empty user folders before any other fixture can
+    write into the real ones; an `@live` test keeps the real ones."""
+    if _USER_DIRS is None:
+        yield
+        return
+    before = _USER_DIRS._stand_in  # type: ignore[attr-defined]
+    live = request.node.get_closest_marker("live") is not None
+    _USER_DIRS.set_stand_in(  # type: ignore[attr-defined]
+        None if live else tmp_path_factory.getbasetemp() / "user-folders" / uuid.uuid4().hex
+    )
+    yield
+    _USER_DIRS.set_stand_in(before)  # type: ignore[attr-defined]
 
 
 @pytest.fixture(autouse=True)
