@@ -1,0 +1,84 @@
+# Probe from review of m30/02-setup-command; reproduces a first run (no record yet) or an unknown realm ending setup with no companion and no next step
+# ruff: noqa: F811
+"""M30-02 says: "When a character's realm is not known yet it says what to do
+in one sentence and leaves the companion to finish by itself after the next
+play session, instead of ending in an error."
+
+On the capture-based Forever install, two runs of `wowlab setup` with every
+answer yes:
+
+- a first-time player: the lab-addon was just installed, so no character has
+  a WowLab.lua yet (the usual first run);
+- a character whose record holds no realm (the real 71139 record:
+  `realm_absent`) and no combat log naming it.
+
+Both end with nothing sent, `shown` still False, so the companion is neither
+set to start at login nor started, and the last thing said is "Run wowlab
+setup again then", with no word of playing a character. The companion cannot
+finish anything by itself: it never runs. The positive control is the
+committed first run with a record and a log, where the companion is set up.
+"""
+
+from __future__ import annotations
+
+import shutil
+import sys
+from pathlib import Path
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from test_cli_setup import ALL_YES, LINE, Companion, quiet, run  # noqa: F401
+from test_cli_sync import (  # noqa: F401
+    FOREVER,
+    Site,
+    ingests,
+    reports,
+    root,
+    site,
+    user_data,
+)
+
+from wowlab_core import sync
+
+
+def _said(output: str) -> str:
+    return " ".join(output.split())
+
+
+def _the_companion_is_left_to_finish(said: str, quiet: Companion) -> bool:
+    return (quiet.login_on or bool(quiet.started)) and "play" in said.split("Step 5 of 5")[-1]
+
+
+def test_positive_control_record_and_log_set_up_the_companion_constructed(
+    site: Site, reports: dict[str, Any], root: Path, quiet: Companion
+) -> None:
+    done = run(LINE, stdin=ALL_YES)
+    assert done.exit_code == 0, done.output
+    assert sync.read_state().shown is True
+    assert quiet.login_on and quiet.started
+
+
+def test_a_first_time_player_is_left_with_a_next_step_constructed(
+    site: Site, reports: dict[str, Any], root: Path, quiet: Companion
+) -> None:
+    for f in (root / FOREVER / "WTF").rglob("WowLab.lua"):
+        if f.parent.parent.name != "LABACCOUNTA":  # the character records only
+            f.unlink()
+    done = run(LINE, stdin=ALL_YES)
+    assert done.exit_code == 0, done.output
+    said = _said(done.output)
+    # Expected: the companion set up to finish after the next play session,
+    # or at least one sentence saying to play the character, then log out.
+    assert _the_companion_is_left_to_finish(said, quiet), said.split("Step 5 of 5")[-1]
+
+
+def test_a_realm_not_known_yet_leaves_the_companion_to_finish_constructed(
+    site: Site, reports: dict[str, Any], root: Path, quiet: Companion
+) -> None:
+    shutil.rmtree(root / FOREVER / "Logs")
+    done = run(LINE, stdin=ALL_YES)
+    assert done.exit_code == 0, done.output
+    said = _said(done.output)
+    assert "realm is not known" in said
+    assert _the_companion_is_left_to_finish(said, quiet), said.split("Step 5 of 5")[-1]

@@ -66,14 +66,26 @@ def test_setup_logs_in_opts_in_summarises_and_sends_constructed(
     assert "Sent to" in done.output and "under My matches" in done.output
 
 
-def test_setup_show_everything_prints_the_whole_packet_constructed(
-    site: Site, reports: dict[str, Any]
+def test_setup_show_everything_prints_a_short_readable_list_not_json_constructed(
+    site: Site, reports: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """The short list replaces the raw packet and the pager (the owner took the
+    pager's `:` for a hang); the packet word for word is `sync --dry-run --json`."""
+    import pydoc
+
+    def no_pager(*_a: object, **_k: object) -> None:
+        raise AssertionError("setup opened a pager")
+
+    monkeypatch.setattr(pydoc, "pager", no_pager)
     configure()
-    done = run("setup", CODE, stdin="y\ny\ny\n")
+    done = run("setup", CODE, stdin="y\ny\ny\ny\n")
     assert done.exit_code == 0, done.output
-    assert '"schema_version"' in done.output
-    assert '"gear"' in done.output
+    assert '"schema_version"' not in done.output and '"gear"' not in done.output
+    said = " ".join(done.output.split())
+    assert "Sandgraal-Rizzen: level 30, Warlock" in said
+    assert "gear and talents:" in said and "reports:" in said
+    assert "sync --dry-run --json" in said
+    assert len(done.output.splitlines()) < 400
 
 
 def test_setup_declining_the_send_sends_nothing_constructed(
@@ -97,7 +109,9 @@ def test_setup_says_a_borrowed_realm_before_it_asks_constructed(
     assert done.exit_code == 0, done.output
     said = " ".join(done.output.split())
     assert said.count("no realm in its record") == 1
-    assert said.index("no realm in its record") < said.index("Show everything first?")
+    assert said.index("no realm in its record") < said.index(
+        "Show a short list of everything first?"
+    )
     assert said.index("no realm in its record") < said.index("Send this to")
 
 
@@ -291,7 +305,7 @@ def test_setup_counts_only_the_characters_it_opted_in_constructed(
         return asked(question, default=default)
 
     monkeypatch.setattr(_cmd_sync, "_setup_ask", decide_then_ask)
-    monkeypatch.setattr(_cmd_sync, "_setup_first_send", lambda *a, **k: None)
+    monkeypatch.setattr(_cmd_sync, "_setup_first_send", lambda *a, **k: (0, False))
     done = run("setup", CODE, stdin="y\n")
     assert done.exit_code == 0, done.output
     assert "Done: 0 characters opted in." in done.output
@@ -306,7 +320,7 @@ def test_setup_uses_a_given_code_although_already_logged_in_constructed(
     sync.save_state(sync.read_state().model_copy(update={"shown": True}))
     second = "wli_" + "ef" * 32  # constructed
     site.codes.add(second)
-    monkeypatch.setattr(_cmd_sync, "_setup_first_send", lambda *a, **k: None)
+    monkeypatch.setattr(_cmd_sync, "_setup_first_send", lambda *a, **k: (0, False))
     done = run("setup", second, stdin="n\n")
     assert done.exit_code == 0, done.output
     assert [r["body"]["code"] for r in site.requests] == [CODE, second]

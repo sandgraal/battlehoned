@@ -227,11 +227,25 @@ def test_nothing_is_sent_without_the_matches_scope_constructed(
     assert ingests(site) == []
 
 
-def test_the_command_refuses_before_the_packet_was_shown_constructed(site: Site) -> None:
+def test_the_command_starts_idle_before_the_first_yes_and_sends_nothing_constructed(
+    site: Site, matches: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """M30-10: a login that was never agreed to no longer ends the companion
+    (a login item has no terminal to say why); it says what is needed and
+    waits. The loop is cut to two ticks here."""
     login()
     opt_in("--on", "matches")
+    matches.append(constructed_match("final"))
+
+    def two_ticks(self: companion.Companion) -> None:
+        self.tick()
+        self.tick()
+
+    monkeypatch.setattr(companion.Companion, "run", two_ticks)
     done = run_companion()
-    assert done.exit_code != 0
+    assert done.exit_code == 0, done.output
+    assert done.output.count("Finish the setup") == 1
+    assert ingests(site) == []
 
 
 def run_companion(*args: str) -> Any:
@@ -369,13 +383,14 @@ def test_text_with_braces_from_the_site_never_breaks_the_loop_constructed(
         assert hostile in capsys.readouterr().err
 
 
-def test_a_relogin_stops_the_companion_constructed(site: Site, matches: list[Any]) -> None:
+def test_a_relogin_idles_the_companion_constructed(site: Site, matches: list[Any]) -> None:
     login()
     opt_in("--on", "matches")
     sync.save_state(sync.read_state().model_copy(update={"shown": False}))
     matches.append(constructed_match("final"))
     result = cli._cmd_companion._one_pass(None, None)
-    assert result.stop and ingests(site) == []
+    assert result.idle and not result.stop and ingests(site) == []
+    assert "connected again" in (result.message or "")
 
 
 def test_a_pause_and_an_opt_out_made_during_a_pass_are_kept_constructed(
@@ -476,7 +491,7 @@ def test_a_login_landing_between_the_check_and_the_send_sends_nothing_constructe
 
     monkeypatch.setattr(cli._cmd_companion, "_sync_send", late)
     result = cli._cmd_companion._one_pass(None, None)
-    assert result.stop
+    assert result.idle and not result.stop
     assert ingests(site) == []
     assert sync.read_state().shown is False
 

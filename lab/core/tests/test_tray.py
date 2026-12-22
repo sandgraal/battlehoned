@@ -383,12 +383,38 @@ def test_linux_keeps_the_headless_companion_constructed(monkeypatch: pytest.Monk
     assert "macOS and Windows" in result.output
 
 
-def test_the_first_packet_gate_holds_before_any_icon_constructed(fake: Mach, site: Site) -> None:
+def test_a_login_waiting_for_its_yes_runs_idle_with_an_icon_and_sends_nothing_constructed(
+    fake: Mach, site: Site
+) -> None:
     login()
+
+    def script(icon: Icon) -> None:
+        icon.click("Quit")
+
+    Icon.script = script
     result = run_companion("--tray")
-    assert result.exit_code == 1
-    assert "wowlab sync --show" in " ".join(result.output.split())
-    assert Icon.last is None and ingests(site) == []
+    assert result.exit_code == 0, result.output
+    finished()
+    assert Icon.last is not None and ingests(site) == []
+
+
+def test_the_icon_says_what_was_last_sent_in_its_hover_text_constructed(
+    fake: Mach, site: Site
+) -> None:
+    login()
+    sync.save_state(sync.read_state().model_copy(update={"shown": True, "paused": True}))
+    titles: list[str] = []
+
+    def script(icon: Icon) -> None:
+        until(lambda: "Nothing sent yet" in icon.title)
+        titles.append(icon.title)
+        icon.click("Quit")
+
+    Icon.script = script
+    result = run_companion("--tray")
+    assert result.exit_code == 0, result.output
+    finished()
+    assert titles and titles[0].endswith("Nothing sent yet")
 
 
 def test_the_tray_sends_what_the_loop_sends_and_nothing_while_paused_constructed(

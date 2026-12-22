@@ -603,7 +603,7 @@ sync_app = typer.Typer(
     help="Sync with the battleground companion's site: log this computer in with a "
     "one-time invite code, opt each character into scopes (match summaries, gear and talents, "
     "binds and macros), and send what is new. wowlab sync, with no command after it, sends; "
-    "the first time, and with --show, it prints the whole packet and asks first. Nothing is "
+    "the first time, and with --show, it lists what the packet holds and asks first. Nothing is "
     "sent without a login, a scope and your yes; without a login everything else works "
     "offline. The crew book, account folders, paths, raw combat logs and other players' "
     "accounts are never sent. wowlab sync log lists what was sent, and wowlab sync pause "
@@ -677,6 +677,7 @@ _PART_NAMES = (
     "_cmd_recap",
     "_cmd_sync",
     "_cmd_companion",
+    "_cmd_setup",
 )
 # The modules to import before a root command or group is looked up (M15-22):
 # every module that registers that command, or a command of that group.
@@ -729,6 +730,7 @@ _COMMAND_MODULES: dict[str, tuple[str, ...]] = {
     "mcp": ("_cmd_mcp",),
     "sync": ("_cmd_sync",),
     "companion": ("_cmd_companion",),
+    "setup": ("_cmd_setup",),
 }
 
 
@@ -796,7 +798,8 @@ RootOpt = Annotated[
         parser=_RootArg.parse,
         metavar="<path>",
         help="The install folder, the one that holds .build.info. Default: "
-        "$WOWLAB_WOW_ROOT, then the usual install locations.",
+        "$WOWLAB_WOW_ROOT, then the folder `wowlab setup` kept, then the usual install "
+        "locations.",
     ),
 ]
 FlavorOpt = Annotated[
@@ -983,6 +986,7 @@ class _Report:
     json = False
     printed = False
     lines = False
+    kept_told = False  # the kept folder's note was printed in this run
 
 
 def _new_report(json_out: bool = False) -> None:
@@ -991,6 +995,7 @@ def _new_report(json_out: bool = False) -> None:
     _Report.json = json_out
     _Report.printed = False
     _Report.lines = False
+    _Report.kept_told = False
 
 
 def _later_marker(match: re.Match[str]) -> str:
@@ -1959,16 +1964,38 @@ class ErrorReport(_Out):
 # ─── install, flavor, account, character ────────────────────────────────────
 
 
-def _found_by(root: Path | None) -> str:
+def _found_by(root: Path | None, found: Path | None = None) -> str:
     if root is not None:
         return "--root"
     if os.environ.get(install.ENV_ROOT, "").strip():
         return f"${install.ENV_ROOT}"
+    if found is not None and install._kept_root() == found:
+        return "the folder wowlab kept"
     return "a default location"
 
 
 def _discover(root: Path | None) -> tuple[install.Install, str]:
-    return install.discover(root), _found_by(root)
+    from wowlab_core import keptroot
+
+    try:
+        inst = install.discover(root)
+    except WowlabError as exc:
+        if root is None and not os.environ.get(install.ENV_ROOT, "").strip():
+            # No game anywhere: a kept folder that is gone is named, with how to
+            # give the new one (M30-09).
+            said = keptroot.problem()
+            if said is not None:
+                exc.add_note(said)
+        raise
+    how = _found_by(root, inst.root)
+    if root is None and how == "a default location" and not _Report.kept_told:
+        # A kept folder that cannot be used is said once per run (the companion
+        # looks at the game every 2 seconds).
+        said = keptroot.problem()
+        if said is not None:
+            _Report.kept_told = True
+            _note("{}", said)
+    return inst, how
 
 
 def _flavor_list(inst: install.Install) -> str:
@@ -2038,6 +2065,9 @@ def _with_flavor_lines(inst: install.Install) -> str:
     if args is None:
         ctx = get_current_context(silent=True)
         args = ctx.command_path.split()[1:] if ctx is not None else []
+    # A setup line or a login code is never put into a message: the command
+    # shown asks for it instead (hidden), as `sync setup` does.
+    args = [a for a in args if not a.strip().startswith(("wls1.", "wli_"))]
     lines = []
     for f in inst.flavors:
         # Before a `--`: after it, --flavor would be read as an argument.
@@ -2653,7 +2683,7 @@ def main(
 def sync_main(
     ctx: typer.Context,
     show: Annotated[
-        bool, typer.Option("--show", help="Print the whole packet and ask before sending it.")
+        bool, typer.Option("--show", help="List what the packet holds and ask before sending it.")
     ] = False,
     yes: Annotated[
         bool,
@@ -2672,8 +2702,9 @@ def sync_main(
     json_out: JsonOpt = False,
 ) -> None:
     """Send what is new for every character you opted in, to the site this
-    computer is logged in to. The first time, and with --show, it prints the
-    whole packet and asks first. An item the site already has is not sent
+    computer is logged in to. The first time, and with --show, it lists what
+    the packet holds, in short, and asks first; `--dry-run --json` prints the
+    whole packet word for word. An item the site already has is not sent
     again. With a command after it, run that command.
 
     \f

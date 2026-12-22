@@ -218,6 +218,8 @@ EXCLUDED: dict[str, str] = {
     "sync pause": "writes wowlab's sync state in its user data directory",
     "sync resume": "writes wowlab's sync state in its user data directory",
     # M26-43: one-step setup (test_cli_sync_setup.py grades it).
+    # M30-02: `test_cli_setup.py` grades it.
+    "setup": "writes into the install (the lab-addon), logs in to the site and sends to it",
     "sync setup": "asks for a login code, sends to the site and writes wowlab's data folder",
     # M26-16: applies the site's plans through guard, after a yes at a terminal.
     # M26-41: test_loginitem.py grades these on a temporary home and a fake registry.

@@ -8,6 +8,7 @@ import typer
 from wowlab_core import (
     addoninstall,
     guard,
+    install,
 )
 from wowlab_core.cli._cmd_snap import (
     _plan_line,
@@ -88,6 +89,32 @@ def _print_left(show: Callable[[str], None], left: Sequence[addoninstall.LeftPat
             show(f"    {lp.path}  ({lp.reason})")
 
 
+def _show_install_plan(
+    show: Callable[[str], None], chosen: install.Flavor, plan: addoninstall.InstallPlan
+) -> None:
+    """What `addon install lab` lists before it asks: the folder, each file
+    to change or delete, the files left alone and the notes (`wowlab setup`
+    lists the same through this)."""
+    target = addoninstall.ADDON_FOLDER
+    show(
+        f"Install the lab-addon into {chosen.path / target}: {len(plan.plan)} change(s), "
+        f"## Interface: {plan.interface}, ## Version: {plan.addon_version}"
+    )
+    show(f"  from {plan.source}")
+    for item in plan.plan:
+        line = _plan_line(item)
+        if item.after is None:
+            line += "  (not part of the lab-addon's sources)"
+        show(line)
+    if plan.unchanged and plan.plan:
+        show(f"  {len(plan.unchanged)} file(s) already up to date.")
+    _print_left(show, plan.left)
+    # The load note is for after an install that happened.
+    for n in plan.notes:
+        if n != addoninstall.LOAD_NOTE:
+            show(n)
+
+
 @addon_app.command("install", short_help="Copy the lab-addon into the game (asks first).")
 @_handled
 def addon_install(
@@ -143,23 +170,7 @@ def addon_install(
         )
 
     if not json_out or (prompting and plan.plan):
-        show(
-            f"Install the lab-addon into {chosen.path / target}: {len(plan.plan)} change(s), "
-            f"## Interface: {plan.interface}, ## Version: {plan.addon_version}"
-        )
-        show(f"  from {plan.source}")
-        for item in plan.plan:
-            line = _plan_line(item)
-            if item.after is None:
-                line += "  (not part of the lab-addon's sources)"
-            show(line)
-        if plan.unchanged and plan.plan:
-            show(f"  {len(plan.unchanged)} file(s) already up to date.")
-        _print_left(show, plan.left)
-        # The load note is for after an install that happened.
-        for n in plan.notes:
-            if n != addoninstall.LOAD_NOTE:
-                show(n)
+        _show_install_plan(show, chosen, plan)
     if not plan.plan:
         if json_out:
             _emit(report(applied=False))
