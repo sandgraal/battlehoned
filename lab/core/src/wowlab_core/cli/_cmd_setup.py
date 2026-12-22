@@ -60,22 +60,51 @@ from wowlab_core.snapshot import make_private_dirs, user_data_dir
 _TRAY_COMMAND = 'uv tool install --python 3.12 "wowlab[tray]"'
 
 
+def _same(a: Path | None, b: Path | None) -> bool:
+    if a is None or b is None:
+        return False
+    return os.path.normcase(str(a.absolute())) == os.path.normcase(str(b.absolute()))
+
+
 def _keep_folder(inst: install.Install) -> bool:
-    """Keep the game folder for next time when it is outside the usual places
-    (M30-09), after saying so. Whether wowlab will find it by itself from now
-    on, the companion started at login included."""
-    if install.is_default_root(inst.root):
-        return True
+    """After setup, discovery with no `--root` and no `$WOWLAB_WOW_ROOT` must find
+    the folder setup just used (M30-09), the companion started at login
+    included. Asks what discovery would find by itself: the kept folder stands
+    before the usual places, so a kept folder that is another one is dropped when
+    the usual search finds the chosen folder, and replaced by it when it does not;
+    with nothing kept, the chosen folder is kept only when the usual places would
+    not find it. One sentence says what was kept, replaced or forgotten. Whether
+    wowlab will find the folder by itself from now on."""
+    chosen = inst.root
     try:
         kept = keptroot.read()
-    except sync.SyncError:
+    except (sync.SyncError, OSError):
         kept = None
-    if kept == inst.root:
+    if _same(kept, chosen):
         return True
-    argv = ["wowlab", "setup", "--root", str(inst.root)]
+    usual = install.found_by_itself(use_kept=False)
+    argv = ["wowlab", "setup", "--root", str(chosen)]
     again = _powershell_join(argv) if _shell() == "powershell" else shlex.join(argv)
+    if _same(usual, chosen):
+        if kept is None:
+            return True  # the usual places find it: nothing is kept, nothing is said
+        try:
+            keptroot.forget()
+        except (sync.SyncError, OSError) as exc:
+            _say_prose(
+                f"wowlab could not forget the folder it kept before ({exc}), so it still "
+                f"uses {kept}. Next time run {again}.",
+                keep=[str(kept), again],
+            )
+            return False
+        _say_prose(
+            f"wowlab forgot the folder it kept before, {kept}: {chosen} is in a usual place, so "
+            "wowlab finds it by itself.",
+            keep=[str(kept), str(chosen)],
+        )
+        return True
     try:
-        keptroot.save(inst.root)
+        keptroot.save(chosen)
     except (sync.SyncError, OSError) as exc:
         _say_prose(
             f"wowlab could not keep this folder for next time ({exc}). Next time run {again}.",
@@ -83,11 +112,16 @@ def _keep_folder(inst: install.Install) -> bool:
         )
         return False
     replaces = f" It replaces {kept}." if kept is not None else ""
+    why = (
+        "Your game is not in a usual place"
+        if usual is None
+        else f"wowlab would find another game folder by itself ({usual})"
+    )
     _say_prose(
-        f"Your game is not in a usual place, so wowlab keeps its folder, {inst.root}, in its own "
-        "settings (nothing is written in the game). Every wowlab command and the companion "
-        f"find it from now on.{replaces} Run {again} to change it.",
-        keep=[str(inst.root), str(kept) if kept else None, again],
+        f"{why}, so wowlab keeps its folder, {chosen}, in its own settings (nothing is written "
+        f"in the game). Every wowlab command and the companion find it from now on.{replaces} "
+        f"Run {again} to change it.",
+        keep=[str(chosen), str(kept) if kept else None, str(usual) if usual else None, again],
     )
     return True
 
@@ -110,13 +144,14 @@ def _setup_find_game(root: Path | None) -> tuple[install.Install, bool]:
             EXIT_USAGE,
         )
     try:
-        inst, how = _discover(root)
-        return inst, _keep_folder(inst) if how != "a default location" else True
+        inst, _ = _discover(root)
     except WowlabError as exc:
         if root is not None:
             raise
         _say_prose("wowlab could not find your World of Warcraft folder.")
         first = exc
+    else:
+        return inst, _keep_folder(inst)
     answer = ""
     for _ in range(3):
         try:

@@ -135,3 +135,123 @@ def test_a_usual_place_is_found_without_walking_the_places_after_it_constructed(
     monkeypatch.setattr(install, "default_roots", places)
     assert install.is_default_root(usual)
     assert walked == [usual]  # the volumes listed after it were never touched
+
+
+# ─── `wowlab setup`: after it, discovery finds the folder it used ────────────
+
+
+def _setup_keeps(chosen: Path, monkeypatch: pytest.MonkeyPatch, usual: list[Path]) -> bool:
+    from wowlab_core.cli import _cmd_setup
+
+    monkeypatch.setattr(install, "default_roots", lambda *a, **k: list(usual))
+    return _cmd_setup._keep_folder(install.read_install(chosen))
+
+
+def _said(capsys: pytest.CaptureFixture[str]) -> str:
+    return " ".join(capsys.readouterr().out.split())
+
+
+def test_a_kept_folder_is_forgotten_when_the_chosen_one_is_in_a_usual_place_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    a, b = make(tmp_path, "a"), make(tmp_path, "b")
+    keptroot.save(a)
+    assert _setup_keeps(b, monkeypatch, [b]) is True
+    assert keptroot.read() is None
+    assert install.discover().root == b  # no --root, no environment
+    said = _said(capsys)
+    assert f"wowlab forgot the folder it kept before, {a}: {b} is in a usual place" in said
+
+
+def test_with_two_usual_places_the_chosen_second_one_is_kept_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first, second = make(tmp_path, "first"), make(tmp_path, "second")
+    assert _setup_keeps(second, monkeypatch, [first, second]) is True
+    assert keptroot.read() == second
+    monkeypatch.setattr(install, "default_roots", lambda *a, **k: [first, second])
+    assert install.discover().root == second
+    said = _said(capsys)
+    assert (
+        f"wowlab would find another game folder by itself ({first}), so wowlab keeps its folder, {second}"
+        in said
+    )
+
+
+def test_a_kept_folder_that_is_replaced_by_a_chosen_second_usual_place_says_so_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    a, first, second = (make(tmp_path, n) for n in ("a", "first", "second"))
+    keptroot.save(a)
+    assert _setup_keeps(second, monkeypatch, [first, second]) is True
+    assert keptroot.read() == second
+    assert f"It replaces {a}." in _said(capsys)
+
+
+def test_a_kept_folder_that_is_gone_is_forgotten_when_the_chosen_one_is_usual_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    b = make(tmp_path, "b")
+    keptroot.save(tmp_path / "gone")
+    assert _setup_keeps(b, monkeypatch, [b]) is True
+    assert keptroot.read() is None
+    assert "forgot the folder it kept before" in _said(capsys)
+    assert install.discover().root == b
+
+
+def test_nothing_kept_and_a_usual_place_writes_no_file_and_says_nothing_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    b = make(tmp_path, "b")
+    assert _setup_keeps(b, monkeypatch, [b]) is True
+    assert not keptroot.kept_path().exists()
+    assert _said(capsys) == ""
+
+
+def test_a_folder_found_only_through_the_environment_is_kept_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    a, outside = make(tmp_path, "a"), make(tmp_path, "outside")
+    keptroot.save(a)
+    monkeypatch.setenv(install.ENV_ROOT, str(outside))
+    assert _setup_keeps(outside, monkeypatch, []) is True
+    assert keptroot.read() == outside  # not lost: the commands without the variable find it
+    monkeypatch.delenv(install.ENV_ROOT)
+    assert install.discover().root == outside
+    assert f"It replaces {a}." in _said(capsys)
+
+
+def test_the_kept_folder_alone_is_left_as_it_is_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    a = make(tmp_path, "a")
+    keptroot.save(a)
+    assert _setup_keeps(a, monkeypatch, []) is True
+    assert keptroot.read() == a and _said(capsys) == ""
+
+
+def test_a_settings_file_that_cannot_be_read_or_written_ends_in_the_warning_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    outside = make(tmp_path, "outside")
+    keptroot.kept_path().mkdir(parents=True)  # a folder where the file should be
+    assert _setup_keeps(outside, monkeypatch, []) is False  # no crash
+    said = _said(capsys)
+    assert "wowlab could not keep this folder for next time" in said
+    assert "Next time run" in said and "--root" in said
+
+
+def test_a_settings_file_that_cannot_be_removed_ends_in_a_warning_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    a, b = make(tmp_path, "a"), make(tmp_path, "b")
+    keptroot.save(a)
+
+    def refuse() -> bool:
+        raise sync.SyncError("no permission")
+
+    monkeypatch.setattr(keptroot, "forget", refuse)
+    assert _setup_keeps(b, monkeypatch, [b]) is False
+    said = _said(capsys)
+    assert "wowlab could not forget the folder it kept before (no permission)" in said
+    assert f"still uses {a}" in said

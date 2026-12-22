@@ -48,3 +48,22 @@ def test_the_line_given_as_the_root_option_is_never_quoted_constructed(
     assert done.exit_code != 0
     assert LINE not in "".join(done.output.split()).replace(LINE, "", 0)
     assert "".join(done.output.split()).count(LINE) == 0
+
+
+def test_setup_root_in_a_usual_place_forgets_the_folder_kept_before_constructed(
+    root: Path, site: Any, quiet: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import shutil
+
+    from wowlab_core import keptroot
+
+    other = tmp_path / "Other Games" / "World of Warcraft"
+    shutil.copytree(root, other)
+    keptroot.save(other)
+    monkeypatch.delenv(install.ENV_ROOT)
+    monkeypatch.setattr(install, "default_roots", lambda *a, **k: [root])
+    done = run("--root", str(root), LINE, stdin="y\ny\ny\nn\ny\ny\ny\n")
+    assert done.exit_code == 0, done.output
+    assert "wowlab forgot the folder it kept before" in " ".join(done.output.split())
+    assert keptroot.read() is None
+    assert install.discover().root == root  # what every later command and the companion find

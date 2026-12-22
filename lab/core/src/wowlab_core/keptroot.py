@@ -48,7 +48,10 @@ def read() -> Path | None:
     """The kept folder, None when none is kept. A file wowlab cannot read
     raises `sync.SyncError`."""
     path = kept_path()
-    data = sync._read_private(path, owner_only=False)
+    try:
+        data = sync._read_private(path, owner_only=False)
+    except OSError as exc:  # a folder where the file should be, a refused read
+        raise sync.SyncError(f"{path} could not be read ({exc.strerror or exc})") from None
     if data is None:
         return None
     try:

@@ -880,6 +880,26 @@ def _kept_root() -> Path | None:
         return None
 
 
+def found_by_itself(*, use_kept: bool = True) -> Path | None:
+    """The folder discovery finds with no `--root` and no `$WOWLAB_WOW_ROOT`: the
+    kept folder first (when `use_kept` and it still holds a game), then the usual
+    places. None when nothing is found. Never raises: `wowlab setup` asks it what
+    the commands will find after it (M30-09)."""
+    if use_kept:
+        kept = _kept_root()
+        if kept is not None:
+            try:
+                _probe(kept, "kept")
+            except NotAnInstallError:
+                pass
+            else:
+                return kept
+    try:
+        return _resolve(None, {}, None)[0]
+    except (InstallNotFoundError, NotAnInstallError, OSError):
+        return None
+
+
 def is_default_root(root: Path | str) -> bool:
     """Whether `root` is one of the usual places a search looks in."""
     mine = os.path.normcase(str(Path(root).absolute()))
