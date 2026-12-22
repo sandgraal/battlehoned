@@ -51,12 +51,12 @@ export type ReportKind = (typeof REPORT_KINDS)[number];
 /** The report shape these types were generated for (ReportItem.schema_version). */
 export const REPORT_SCHEMA_VERSIONS = {
   "char show": "1aac9387ac0297cd",
-  "char gear": "1a85474e845bc5a7",
+  "char gear": "b0c880557b675893",
   "char spells": "6c791b1f0c1e237c",
   "char simc": "4a13af1fdef613fd",
   "char pvp": "00501619a44e1021",
   "char history": "7c0591cb26ba1304",
-  "char twink": "2fb32831dd97464f",
+  "char twink": "2e0e2654ad9755d0",
   "char binds": "0c05ca14600d74fb",
   "char macros": "3c14fae819887763",
   "talents char": "2f2ad3e802be2a8a",
@@ -79,7 +79,7 @@ export const REPORT_SCHEMA_VERSIONS = {
   "state plan": "45190d8ca9676194",
   "snap list": "45a75eb058298d95",
   "doctor": "9984ec128fdd3158",
-  "char kept": "d357a11ed0521f2a",
+  "char kept": "56a5e085605a2f5c",
   "char sim-export": "f9030bb0136b9a8e",
   "char advise": "04f532656234cb18",
   "live recap": "43a4f38741a2bc0f",
@@ -551,6 +551,8 @@ export interface CharGearReport {
   links: CharProfileLinks;
   item_links: CharItemLink[];
   purist: LookLink | NoLink;
+  gear_kept: boolean | null;
+  gear_gathered_at_ns: number | null;
   flavor_folder: string;
   dressing: DressingLink | DressingItems;
 }
@@ -1173,6 +1175,8 @@ export interface CharTwinkReport {
   config_source: "default" | "user";
   downloaded: string[];
   icons_absent: string | null;
+  gear_kept: boolean | null;
+  gear_gathered_at_ns: number | null;
 }
 
 /** One character folder's `AddOns.txt` line for an addon. */

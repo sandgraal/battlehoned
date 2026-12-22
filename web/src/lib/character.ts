@@ -209,6 +209,8 @@ export interface Banner {
   guildUrl: string | null;
   region: string | null;
   savedAt: string | null;
+  /** The gear's own time when the lab-addon kept it from an earlier session; else null. */
+  gearKeptAt: string | null;
   line: string;
 }
 
@@ -247,6 +249,7 @@ export function banner(gear: CharGearReport): Banner {
     guildUrl: linkUrl(links.guild_link),
     region: region && /^[a-z]{2}$/i.test(region) ? region.toUpperCase() : null,
     savedAt: nsToIso(rec(g.today).saved_ns ?? g.mtime_ns),
+    gearKeptAt: g.gear_kept === true ? nsToIso(g.gear_gathered_at_ns) : null,
     line: parts.join(" · "),
   };
 }

@@ -6,12 +6,14 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "1a85474e845bc5a7",
+  "schema_version": "b0c880557b675893",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "character": "1/Sandgraal-Rizzen",
     "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
     "mtime_ns": 1797228189540090051,
+    "gear_kept": null,
+    "gear_gathered_at_ns": null,
     "spec": {
       "id": 1490,
       "index": 1,

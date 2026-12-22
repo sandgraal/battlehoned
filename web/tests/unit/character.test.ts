@@ -361,3 +361,13 @@ describe("the review's edge cases (constructed: fixtures/character/edge)", () =>
     expect(banner(g).name).toBe("Sandgraal Rizzen");
   });
 });
+
+describe("banner on gear the lab-addon kept (M25-73)", () => {
+  it("keeps Last saved as the file's save and adds the gear's own time", () => {
+    const plain = banner(gear);
+    expect(plain.gearKeptAt).toBeNull();
+    const kept = banner({ ...gear, gear_kept: true, gear_gathered_at_ns: 1797789600 * 1e9 });
+    expect(kept.gearKeptAt).toBe("2026-12-20T18:00:00.000Z");
+    expect(kept.savedAt).toBe(plain.savedAt);
+  });
+});
