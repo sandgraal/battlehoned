@@ -294,12 +294,21 @@ def set_stand_in(folder: Path | None) -> None:
 
 
 def _in_temp(path: Path) -> bool:
-    """`path` is in the machine's temporary folder: a folder a test made, never
-    a real user folder. On Windows the temporary folder is inside the base of
-    the local data folder (`%LOCALAPPDATA%\\Temp`), so a test's own redirected
-    answer would otherwise count as a real one and be moved (M30-11)."""
-    temp = Path(tempfile.gettempdir())
-    return path == temp or temp in path.parents
+    """`path` is in the machine's temporary folder, or in pytest's base
+    folder: a folder a test made, never a real user folder. On Windows the
+    temporary folder is inside the base of the local data folder
+    (`%LOCALAPPDATA%\\Temp`), so a test's own redirected answer would otherwise
+    count as a real one and be moved (M30-11). Both sides are resolved: the
+    runner's temporary folder is spelled with a short name
+    (`C:\\Users\\RUNNER~1`) where its tests' paths use the long one."""
+    roots = [Path(tempfile.gettempdir())]
+    if _stand_in is not None:
+        roots.append(_stand_in.parent.parent)  # pytest's base folder
+    try:
+        here = path.resolve()
+        return any(here == r.resolve() or r.resolve() in here.parents for r in roots)
+    except (OSError, RuntimeError):
+        return False
 
 
 def _moved(
