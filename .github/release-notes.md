@@ -11,6 +11,14 @@ wowlab {{VERSION}} runs on your own machine against your own World of Warcraft i
 
 *An unofficial tool: not affiliated with or endorsed by Blizzard Entertainment.*
 
+## New in {{VERSION}}
+
+- **A short login no longer blanks the saved character.** If you logged out before the lab-addon's first pass (about 15 seconds in), it used to replace the earlier full record with empty sections. It now keeps the last good record, with its original date, and `wowlab char show` says which sections were kept and from when. To get this, run `wowlab addon install lab` once with the game closed; until you do, the game keeps running the older addon.
+- **`wowlab sync` builds its reports much faster.** On one Mac a dry run for five characters went from 196 seconds to about 70. What is sent is unchanged. The progress lines now interleave across characters, and `wowlab addons scan` uses a few extra processes on a large addon folder.
+- **`wowlab companion --tray` names the right command** when the optional tray extra is missing: `uv tool install --python 3.12 "wowlab[tray]"`.
+<!-- REMOVABLE if M25-73 is not in the tagged commit: delete the next line. -->
+- **Kept gear shows its real date.** The site and `--json` give the date the gear was recorded, not the date of the file that kept it.
+
 ## What is in it
 
 It reads an install and tells you what each file is (and says so when it does not know), keeps snapshots of your setup, and puts them back.
@@ -73,3 +81,7 @@ Since v0.6.0:
 - **Removed:** `wowlab art` and `wowlab ui`, and the art models with them. `DoctorReport` no longer has `art`, and `NamesFetchReport` no longer reports `art_tables` for each flavor. A script that read any of these has to stop.
 - **Fields added:** `DoctorReport` `addon_keys`; `AddonsReport` `sizes`; `AddonsCheckReport` `first_names`; `BindsCoachReport` `duplicate_keys`, `layout_cannot_judge`, `modifier_overload` and `movement_conflicts`, and `fix` and `no_fix` on its findings; `MacrosCheckReport` `mouseover` and `suggestions`; `CharBindsReport` `bindings_in_use`; `CharGearReport` `today`; `CharShowReport` and `CharListReport` `errors` and `resources` on `record`; `CharMacrosReport` `on_no_bar` and `shared_on_no_bar` on a macro; `CharHistoryReport` `icons_absent`, `item_icons` and `texts`, and on a row `profession_changes`, `professions_not_compared`, `spec_changed_from`, `spec_changed_from_name`, `talents_changed` and `talents_not_compared`; `CharSummaryReport` `icon` on a profession; `CharModelReport` `facts_path`; `CharTwinkReport` `verdict` on a slot, `item_level` on the worn item, `score_gain` and `stat_changes` on a candidate; `CrewReport` `below_min_met`, `class_token`, `limit`, `matched`, `max_level`, `min_level`, `min_met`, `offset` and `seen_since`; `BlizzardProfileReport` `armor`, `dps`, `inventory_type` and `stats` on an item; `LiveRecapReport` `crew_book`, `crew_words`, `result_words` and `crew` on an opponent; `PracticeReport` `builds_words`, `comparison`, `deaths`, `deaths_left_out`, `goals`, `of_character`, `other`, `other_file`, `segments_cut`, `since` and `until`, `debuffs`, `log_patch` and `timeline` on a summary, and `drift`, `first_use`, `ready_from`, `ready_unused` and `ready_unused_share` on a cooldown. A script that ignores unknown keys needs no change.
 - The models of commands that are new in this release are new.
+
+Since v0.7.0:
+
+- **Fields added:** on `CharShowReport` and `CharListReport`, each `gathered` entry of `record` can carry `kept` and `build` (a section the lab-addon kept from an earlier session). A script that ignores unknown keys needs no change.
