@@ -6510,7 +6510,7 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 - **What:** one reviewed branch in place of the seven Dependabot PRs (979, 982 to 987), with the lockfile of the stored `gse/` code brought past every open alert.
 - **Acceptance:** each alert's patched version is met; CI green; reviewed by `code-reviewer`.
 
-## [ ] M30-08 — Boss fights are logged with nothing typed, and bright crew lines in the tooltip
+## [x] M30-08 — Boss fights are logged with nothing typed, and bright crew lines in the tooltip
 **Size:** S · **Depends on:** M25-72
 - **Why:** the lab-addon logs the open world, battlegrounds and arenas, and turns the combat log off in every other instance, so no boss fight was ever recorded (68 logs, no encounter marker). The owner asked for boss recognition with nothing typed, and for crew notes in "a crazy color".
 - **What:** the addon keeps the log on in dungeons, raids and every other instance, whatever the group is; in the open world the rule is unchanged, so the log stays off in a raid group. It also keeps a short list of boss fights from the client's encounter events, so a boss can be recognised if the log holds no marker. The tooltip's crew lines get their own bright colours, by meaning.
@@ -6546,7 +6546,7 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 - **Acceptance:** Playwright for the menu at phone and desktop widths, signed in and out; every old address still opens; reviewed by `code-reviewer`.
 
 ## [ ] M30-14 — wowlab becomes Battlehoned in the code, the command and the addon
-**Size:** L · **Depends on:** M30-02, M30-03, M30-08, M30-09, M30-10, M30-11, M30-13
+**Size:** L · **Depends on:** M30-02, M30-03, M30-08, M30-09, M30-10, M30-11, M30-13, M30-17
 - **Why:** the owner renamed the project on 2026-12-22 (ADR-0050 amendment). Everyone is a new user, so there is no old name to support; only the owner has data to carry over.
 - **What:** the package, import name, command (`battlehoned`), environment variables, data folder, tray and login entry, addon folder, slash command and saved data, the MCP server, `doctor` and disclosure texts, hooks, `Makefile`, tests, scripts, workflows and the ruleset take the new name in one change. Links to the repository change with the repository itself (M30-15). `char twink` gets a name without "twink", and so does every place that shows its report to a player; the stored report kind stays. Real captures and records of the past are not edited. A one-time move, run by the owner with the game closed, carries over the data folder (sync login, crew book, snapshots, journal) and the addon's records; it goes through `guard` for anything in the install, copies before it switches, and leaves the old data in place. It also replaces the old login entry, and names the old environment variables and Claude MCP entry for the owner to change.
 - **In the game folder:** the client would load both addons, so the move installs `Battlehoned`, writes the old records from `WowLab.lua` under the new variable names into the new saved-data file, and removes the old addon folder, all through `guard` with a snapshot. `WowLab.lua` itself stays. The promise in `addoninstall.py` to leave saved data alone is reworded for this one step. Real captures named `WowLab.lua` stay as they are, and the tests that read them are on the allowed list.
@@ -6564,3 +6564,13 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 **Size:** S · **Depends on:** M30-15
 - **What:** one view on each character: your level and the gear worth getting next, from the list for the next level that has one (19, 29, 39, 49 or 59; the view says which), from the readiness data the site already has. The first piece dropped if the week runs short; v0.8.0 does not wait for it.
 - **Acceptance:** works at sign-in with nothing installed; a character at or past the last bracket, or without a list, gets a true sentence; reviewed by `code-reviewer`.
+
+## [ ] M30-17 — One bright keep-or-sell line on items
+**Size:** S · **Depends on:** M30-08
+- **Why:** the owner asked in session on 2026-12-22 for help in game with what an item is for, built on addons that exist and not a copy of them ("Yes, add it"). It is an exception to the freeze, asked for by name. It lands before M30-14, which then renames it with the rest of the lab-addon.
+- **What:** out of combat, an item's tooltip gains at most one line from the lab-addon, in a bright colour by meaning: keep it and why, with the count where one is known (`KEEP: 5 for the Darkmoon Faire, you have 3`), or sell it and where (vendor or auction house). The answer is ItemTree's, asked through its public `ItemTreeAPI` (version 1: `GetItemFacts`, `GetHeldCounts`), and the line says so.
+- **Source for the API:** the file `ItemTree/API.md` and the `LICENSE` that ship in the ItemTree folder, version 1.4.7, read in the owner's install on 2026-12-22. How it behaves in game is **[verify]** until the owner check.
+- **Read-only display:** the lab-addon asks and shows. It never writes to ItemTree, never reads its saved data, and sends nothing. Every call goes through `pcall`, and every answer it shows is tested with `issecretvalue` first.
+- **No line** when ItemTree is missing, off, not ready, of another API version, or has no advice; when the player chose Off for that item in ItemTree; when a value is secret; and in combat.
+- **Limits:** no ItemTree data or code is copied (its licence keeps all rights not granted). Nothing about items is saved or sent. `GetItemSources` is never called on a hover. One setting turns the line off, kept with the lab-addon's other settings.
+- **Acceptance:** stub-client tests for each kind of advice, for every no-line case, and for an API call that raises; at most one line however often the tooltip refreshes; an owner check in game on Torn Bear Pelt, which v0.8.0 does not wait for; reviewed by `code-reviewer` and `domain-reviewer`.
