@@ -280,12 +280,15 @@ def _start_companion(command: list[str], game: Path) -> None:
     env[loginitem.ENV_LOG] = "1"
     extra: dict[str, object] = {}
     if sys.platform == "win32":
-        # Detached from this console (DETACHED_PROCESS, 0x8): no window of its
-        # own, and closing this terminal does not end it. Its own process group
+        # No window (CREATE_NO_WINDOW, 0x08000000), and not this terminal's
+        # console: closing the terminal does not end it. Its own process group
         # (CREATE_NEW_PROCESS_GROUP, 0x200): a Ctrl-C here does not reach it.
         # The command is `pythonw.exe` (`loginitem.command`), which has no
-        # console either (M30-11).
-        extra["creationflags"] = 0x8 | 0x200
+        # console at all. DETACHED_PROCESS is not used: a console program
+        # started detached, and the venv's `python.exe` is one that starts the
+        # real interpreter, opens a new visible console (seen on the Windows
+        # runner, M30-11).
+        extra["creationflags"] = 0x08000000 | 0x200
     else:
         extra["start_new_session"] = True
     # Its working folder is wowlab's own data folder, not this terminal's (on

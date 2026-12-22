@@ -292,9 +292,9 @@ def test_windows_starts_the_companion_detached_with_no_console_constructed(
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setattr(subprocess, "Popen", popen)
     _ORIGINAL_START(["C:\\tool bin\\wowlab.exe", "companion", "--tray"], tmp_path)
-    # DETACHED_PROCESS and CREATE_NEW_PROCESS_GROUP; never CREATE_NEW_CONSOLE
+    # CREATE_NO_WINDOW and CREATE_NEW_PROCESS_GROUP; never CREATE_NEW_CONSOLE
     # (0x10), a window whose closing stopped the companion (M30-11).
-    assert seen["creationflags"] == 0x8 | 0x200
+    assert seen["creationflags"] == 0x08000000 | 0x200
     assert "start_new_session" not in seen and seen["shell"] is False
     assert seen["env"][install.ENV_ROOT] == str(tmp_path)
 

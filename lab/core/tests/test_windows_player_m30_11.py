@@ -396,7 +396,7 @@ def test_setup_starts_the_companion_detached_with_no_window_on_windows(
     _cmd_setup._start_companion(["pythonw.exe"], tmp_path)
     flags = seen["creationflags"]
     assert isinstance(flags, int)
-    assert flags & 0x8 and flags & 0x200  # DETACHED_PROCESS, CREATE_NEW_PROCESS_GROUP
+    assert flags & 0x08000000 and flags & 0x200  # CREATE_NO_WINDOW, CREATE_NEW_PROCESS_GROUP
     assert not flags & 0x10  # never CREATE_NEW_CONSOLE
     assert seen["stdin"] is not None and "start_new_session" not in seen
 
@@ -546,21 +546,25 @@ def test_setup_gives_its_child_the_log_though_its_streams_are_the_null_device(
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="consoles are a Windows matter")
-def test_a_console_program_started_detached_gets_no_console_window(tmp_path: Path) -> None:
-    """The fallback without `pythonw.exe` runs the console `wowlab.exe`; with
-    the flags `wowlab setup` uses (DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP)
-    Windows gives it no console, so no window (a reviewer's open question)."""
+def test_a_console_program_started_the_way_setup_starts_it_has_no_console_window(
+    tmp_path: Path,
+) -> None:
+    """The fallback without `pythonw.exe` runs a console program. Started
+    DETACHED_PROCESS, the venv's `python.exe` (which starts the real
+    interpreter) got a visible console on the runner (value 328030 in the
+    first try), so setup uses CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP:
+    `GetConsoleWindow` is then 0, no window to close."""
     import subprocess
 
     out = tmp_path / "console.txt"
     code = (
-        "import ctypes, sys\n"
+        "import ctypes\n"
         "w = ctypes.windll.kernel32.GetConsoleWindow()\n"
-        f"open({str(out)!r}, 'w').write(str(w))\n"
+        f"open({str(out)!r}, 'w').write(str(w or 0))\n"
     )
     done = subprocess.run(
         [sys.executable, "-c", code],
-        creationflags=0x8 | 0x200,
+        creationflags=0x08000000 | 0x200,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
