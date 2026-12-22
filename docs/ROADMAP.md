@@ -22,7 +22,7 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 | The site leads with gear, keybinds and backups | The first page shows what it is for | M30-13 |
 | Readiness for every class | Gear help for more than warlocks | M26-31 |
 | Bright tooltip, boss fights logged | Finished because it was under way | M30-08 |
-| Sandgraal: the new name everywhere, and words for every player | Nobody installs under the old name | M30-14, M30-15 |
+| Sandgraal: the new name everywhere, his story, and words for every player | Nobody installs under the old name | M30-14, M30-15 |
 | Your next 9 (dropped first if the week runs short) | What to get before 19, 29, 39 and so on | M30-16 |
 | README, wiki, release v0.8.0 | A link the owner can send | M30-04, M30-05, M30-06 |
 
