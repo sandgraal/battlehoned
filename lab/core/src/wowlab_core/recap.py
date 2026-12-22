@@ -316,17 +316,7 @@ def _lead_in(a: live._Stay, b: live._Stay, is_pvp: Callable[[worldpvp.ZoneState]
 def _rejoins(a: live._Stay, b: live._Stay) -> bool:
     """`b` goes on with `a`'s match: the log was switched back on (see the
     module docstring)."""
-    if _key(a.state.zone) != _key(b.state.zone) or b.state.zone is None:
-        return False
-    if b.after_header and b.header_gap is not None and 0 <= b.header_gap <= REJOIN_SECONDS:
-        return True
-    return (
-        a.after_header
-        and a.lines == 0
-        and a.header_at is not None
-        and b.start is not None
-        and 0 <= b.start - a.header_at <= REJOIN_SECONDS
-    )
+    return live.stay_rejoins(a, b)
 
 
 def cut(

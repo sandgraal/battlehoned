@@ -422,12 +422,12 @@ class Switch:
             return on
         return None
 
-    def place(self) -> str:
+    def place(self) -> str | None:
         self.c.call("IsInInstance")
         if self.c.instance:
             return INSTANCE_PLACES.get(self.c.instance_type or "", "instance")
         if not self.c.has_raid_fn:
-            return None  # type: ignore[return-value]
+            return None
         self.c.call("IsInRaid")
         return "raid group" if self.c.raid else "world"
 
@@ -520,6 +520,8 @@ class Switch:
                 self.hands_off = True
                 self.say_once("hands off", "the combat log was turned off outside WowLab")
         where = self.place()
+        if where is None:
+            return
         if where != "world":
             self.idled = False
         elif self.away:

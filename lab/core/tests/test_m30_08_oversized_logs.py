@@ -124,3 +124,60 @@ def test_constructed_recap_matches_reads_the_newest_part_of_an_oversized_log(
     assert len(notes) == 1 and "only its newest" in notes[0]
     whole = recap.matches([path], OWNERS, is_pvp=is_pvp)
     assert len(whole) == 2
+
+
+def test_constructed_every_tail_of_a_reconnecting_match_gives_only_what_the_whole_read_gives(
+    tmp_path: Path,
+) -> None:
+    """Sweep: a match with two reconnects (a header, then zone lines on the
+    battleground and on 0 at the same time), a tail starting at every line
+    start; each match a tail returns is one the whole read returns, with the
+    same start and figures."""
+    from _world_lines import HEADER, _at  # type: ignore[attr-defined]
+
+    def rejoin(t: int) -> list[str]:
+        return [
+            _at(HEADER, t),
+            zone(t, instance=BG, name=BG_NAME),
+            zone(t, instance=0, name=BG_NAME),
+            you_hit(FOE_D, t + 2),
+            you_kill(FOE_D, t + 3),
+        ]
+
+    between = [you_hit(FOE_B, 80 + n % 5) for n in range(5)]
+    lines = [
+        zone(10, instance=BG, name=BG_NAME),
+        you_hit(FOE_D, 15),
+        you_kill(FOE_D, 16),
+        *[you_hit(FOE_B, 20 + n % 50) for n in range(30)],
+        *rejoin(75),
+        *between,
+        *rejoin(90),
+        *between,
+        *rejoin(100),
+        you_hit(FOE_B, 105),
+        zone(2000),
+    ]
+    data = log(*lines)
+    path = tmp_path / "WoWCombatLog-040126_021630.txt"
+    path.write_bytes(data)
+
+    def is_pvp(state: object) -> bool:
+        return getattr(state, "instance_id", None) == BG
+
+    def figures(budget: int | None) -> set[tuple[int | None, int]]:
+        found = (
+            recap.matches([path], OWNERS, is_pvp=is_pvp)
+            if budget is None
+            else recap.matches([path], OWNERS, is_pvp=is_pvp, max_bytes=budget)
+        )
+        return {(m.started_at, m.player.killing_blows) for m in found}
+
+    whole = figures(None)
+    assert whole  # the control: the whole read gives the match
+    starts = [0]
+    for line in data.split(b"\n")[:-1]:
+        starts.append(starts[-1] + len(line) + 1)
+    for begin in starts[1:-1]:
+        got = figures(len(data) - begin + 1)
+        assert got <= whole, (begin, got, whole)

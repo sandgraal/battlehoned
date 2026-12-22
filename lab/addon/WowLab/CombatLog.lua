@@ -12,7 +12,7 @@
 --     arrive in decides, and the idle time counts from the arrival;
 --   - in a raid group outside an instance: off (the owner's rule of
 --     2026-11-22, kept in M30-08; every instance logs whatever the group);
---   - in the open world: on, except after the addon turned it off for
+--   - in the open world outside a raid group: on, except after the addon turned it off for
 --     idling there, when only the next fight turns it back on;
 --   - the idle time (IDLE_MINUTES by default, a saved setting) with no combat
 --     since the log went on or the last fight ended, in the open world: off.

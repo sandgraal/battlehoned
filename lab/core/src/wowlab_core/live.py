@@ -103,6 +103,7 @@ __all__ = [
     "new_items",
     "saved_watch",
     "session_recap",
+    "stay_rejoins",
     "syndicator_bags",
     "syndicator_items",
     "tail_start",
@@ -664,12 +665,53 @@ def _stays(log: Path, start: int = 0) -> list[_Stay]:
         open_.stop = last_end
     if start > 0 and stays:
         # A read from the middle of a log (a tail): its first stay may be a
-        # match that began earlier, rejoined by a header and a zone line, and
-        # would be read as a shorter one. Nothing in the part proves the
-        # player was elsewhere before it, so it is left out; every later stay
-        # is whole.
-        stays = stays[1:]
+        # match that began earlier, and so may each stay that goes on with
+        # the one before it (a reconnect: a header and a zone line). Nothing
+        # in the part proves the player was elsewhere before them, so they are
+        # left out, up to the first stay that does not go on from the one
+        # before it; every later stay is whole.
+        # The header before the first stay is not in the part, so its own
+        # flags cannot be trusted: a stay of the same place soon after it
+        # also goes on from it.
+        drop = 1
+        while drop < len(stays) and (
+            stay_rejoins(stays[drop - 1], stays[drop]) or _soon_after(stays[drop - 1], stays[drop])
+        ):
+            drop += 1
+        stays = stays[drop:]
     return stays
+
+
+def _soon_after(a: _Stay, b: _Stay) -> bool:
+    """`b` is on `a`'s place and began at most `REJOIN_SECONDS` after it."""
+    return (
+        a.state.zone is not None
+        and b.state.zone is not None
+        and a.state.zone.casefold() == b.state.zone.casefold()
+        and a.start is not None
+        and b.start is not None
+        and 0 <= b.start - a.start <= REJOIN_SECONDS
+    )
+
+
+def stay_rejoins(a: _Stay, b: _Stay) -> bool:
+    """`b` goes on with `a`'s match: the log was switched back on (a header,
+    then a zone line on the same place, soon after; or a zone line right
+    after `a`'s own header with nothing logged between). Shared by `recap`'s
+    runs and by the tail read."""
+    if a.state.zone is None or b.state.zone is None:
+        return False
+    if a.state.zone.casefold() != b.state.zone.casefold():
+        return False
+    if b.after_header and b.header_gap is not None and 0 <= b.header_gap <= REJOIN_SECONDS:
+        return True
+    return (
+        a.after_header
+        and a.lines == 0
+        and a.header_at is not None
+        and b.start is not None
+        and 0 <= b.start - a.header_at <= REJOIN_SECONDS
+    )
 
 
 def _span(log: Path, begin: int, stop: int) -> Iterator[Record | Unparsed | Skipped]:
