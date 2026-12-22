@@ -991,13 +991,13 @@ tray = [
 [package.metadata]
 requires-dist = [
     { name = "httpx", specifier = ">=0.28,<1" },
-    { name = "pillow", marker = "(sys_platform == 'darwin' or sys_platform == 'win32') and extra == 'tray'", specifier = ">=11,<14" },
+    { name = "pillow", marker = "(sys_platform == 'darwin' and extra == 'tray') or (sys_platform == 'win32' and extra == 'tray')", specifier = ">=11,<14" },
     { name = "platformdirs", specifier = ">=4.3,<5" },
     { name = "psutil", specifier = ">=7.0,<8" },
     { name = "pydantic", specifier = ">=2.12,<3" },
     { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin' and extra == 'tray'", specifier = ">=11,<14" },
     { name = "pyobjc-framework-quartz", marker = "sys_platform == 'darwin' and extra == 'tray'", specifier = ">=11,<14" },
-    { name = "pystray", marker = "(sys_platform == 'darwin' or sys_platform == 'win32') and extra == 'tray'", specifier = ">=0.19.5,<1" },
+    { name = "pystray", marker = "(sys_platform == 'darwin' and extra == 'tray') or (sys_platform == 'win32' and extra == 'tray')", specifier = ">=0.19.5,<1" },
     { name = "typer", specifier = ">=0.29.1,<0.30" },
 ]
 provides-extras = ["tray"]
