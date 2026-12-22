@@ -15,10 +15,9 @@ const IN_A_RECAP: [HomeIconName, string][] = [
 
 /** Icon, title, words, and where the step is done. */
 const STEPS: [HomeIconName, string, string, { href: string; words: string }?][] = [
-  ["invite", "Sign in with Battle.net", "Your characters show up straight away. Nothing to install.", { href: "/api/auth/bnet/start", words: "Sign in" }],
-  ["companion", "Add the companion", "Optional. It runs in the background where you play and adds your matches, gear history and more.", { href: "/me#setup", words: "Set up your computer" }],
-  ["log", "Turn on combat logging", "Setup asks what it may send."],
-  ["play", "Play", "The recap appears provisional, then final once the whole match is on disk."],
+  ["invite", "Sign in", "Sign in with Battle.net and your characters appear. Nothing to install.", { href: "/api/auth/bnet/start", words: "Sign in" }],
+  ["companion", "Add the companion", "Optional. It runs in the background where you play and adds your matches, history, talents and backups.", { href: "/me#setup", words: "Set up your computer" }],
+  ["play", "Play", "A recap appears after each battleground, provisional at first, then final once the whole match is on disk."],
 ];
 
 function Point({ icon, title, text }: { icon: HomeIconName; title: string; text: string }) {

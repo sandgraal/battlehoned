@@ -16,6 +16,8 @@ test("the home page has one main action and says what sign-in gives", async ({ p
   await expect(page.getByTestId("home-signin-gives")).toContainText("Anyone can sign in");
   await expect(page.locator("body")).not.toContainText(/invited|invite/i);
   await expect(page.locator("body")).toContainText("never changes anything on your computer");
+  await expect(page.locator(".step-cards li")).toHaveCount(3);
+  await expect(page.locator(".step-cards")).not.toContainText("combat logging");
   await page.screenshot({ path: "test-results/m30-01-home.png", fullPage: true });
 });
 
@@ -31,6 +33,15 @@ test("five listed characters, none synced: each a card with its own answer", asy
   // Below level 10: no public profile, said plainly; Blizzard busy: said plainly. The rest of the page stands.
   await expect(listed.filter({ hasText: "Tiny Newcomer" }).getByTestId("listed-note")).toContainText("below level 10");
   await expect(listed.filter({ hasText: "Busy Example" }).getByTestId("listed-note")).toContainText("busy");
+  // The class icon and portrait show once known; no link or gear promise where the page has nothing to add.
+  await expect(example.getByTestId("listed-class-icon")).toHaveAttribute("src", /classicon_warlock/);
+  await expect(listed.filter({ hasText: "Frostbolt Demo" }).getByTestId("listed-portrait")).toHaveAttribute("src", /frostbolt-demo/);
+  const tiny = listed.filter({ hasText: "Tiny Newcomer" });
+  await expect(tiny.getByRole("link")).toHaveCount(0);
+  const busy = listed.filter({ hasText: "Busy Example" });
+  await expect(busy).not.toContainText("gear");
+  await expect(busy.getByRole("link")).toHaveCount(1);
+  await expect(example.getByRole("link", { name: "See gear and readiness" })).toBeVisible();
   await expect(page.getByTestId("roster-card")).toHaveCount(2);
   await expect(page.getByTestId("setup-note")).toHaveCount(1);
   await expect(page.locator("body")).not.toContainText(/claimed/i);
@@ -46,7 +57,9 @@ test("a listed character opens its gear and readiness", async ({ page }) => {
   await expect(page.getByTestId("lookup-result")).toBeVisible();
   await expect(page.getByTestId("lookup-items")).toBeVisible();
   await expect(page.getByTestId("lookup-readiness")).toBeVisible();
-  await expect(page.getByTestId("lookup-fetched")).toContainText("Fetched from Blizzard");
+  await expect(page.getByTestId("lookup-fetched")).toContainText("From Blizzard, fetched");
+  await expect(page.getByRole("heading", { name: /Constructed Example/ })).toHaveCount(1);
+  await expect(page.getByTestId("missing")).toHaveCount(0);
   await expect(page.getByTestId("setup-button")).toHaveAttribute("href", "/me#setup");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);

@@ -114,6 +114,13 @@ describe("the listed card", () => {
     expect(html).not.toMatch(/error|claimed/i);
   });
 
+  it("shows the class icon and keeps the portrait when Blizzard gives one", async () => {
+    const got = (await demoLookup({ region: "us", first: "Frostbolt", second: "Demo" }));
+    const html = renderToStaticMarkup(<ListedBody profile={got} />);
+    expect(html).toContain("classicon_mage");
+    expect(html).toContain("listed-portrait");
+  });
+
   it("explains a character below level 10", () => {
     expect(renderToStaticMarkup(<ListedBody profile={{ status: "not-found" }} />)).toContain("below level 10");
   });
@@ -156,5 +163,16 @@ describe("the roster", () => {
     const html = renderToStaticMarkup(<Roster result={{ kind: "ok", synced: [synced("Mine")], listed: null }} />);
     expect(html).toContain("roster-listed-unavailable");
     expect(html).not.toContain("roster-none");
+  });
+});
+
+describe("the one quiet note for what Blizzard left out", () => {
+  it("names only what the companion adds", async () => {
+    const { missingNote } = await import("@/components/readiness/Lookup");
+    expect(missingNote(["specialization", "item level of each item", "guild", "portrait"])).toBe(
+      "Blizzard's public profile has no specialization or item levels for this character; the companion adds them.",
+    );
+    expect(missingNote(["guild", "faction"])).toBeNull();
+    expect(missingNote(["equipment"])).toBe("Blizzard's public profile has no gear for this character; the companion adds it.");
   });
 });

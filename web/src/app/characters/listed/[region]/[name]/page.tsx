@@ -63,9 +63,10 @@ export default async function ListedCharacterPage({ params, searchParams }: Prop
       <p className="small">
         <Link href="/characters">← My characters</Link>
       </p>
-      <h1>{card.name}</h1>
+      {result.status !== "ok" ? <h1>{card.name}</h1> : null}
       {result.status === "ok" ? (
         <LookupResultView
+          heading="h1"
           view={result.view}
           cached={result.cached}
           readiness={lookupReadiness(result.view, parseBracket(typeof sp.bracket === "string" ? sp.bracket : undefined))}

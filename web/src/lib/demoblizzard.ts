@@ -20,6 +20,8 @@ interface Scenario {
   cls?: { id: number; name: string };
   race?: { id: number; name: string };
   guild?: string | null;
+  /** A portrait on Blizzard's render host (made up). */
+  portrait?: string;
 }
 
 const SCENARIOS: Record<string, Scenario> = {
@@ -30,6 +32,7 @@ const SCENARIOS: Record<string, Scenario> = {
     cls: { id: 8, name: "Mage" },
     race: { id: 1, name: "Human" },
     guild: null,
+    portrait: "https://render.worldofwarcraft.com/forever-us/character/frostbolt-demo/112/1234567-avatar.jpg",
   },
   "plain gearless": { profile: "ok", gear: false, level: 12, cls: { id: 4, name: "Rogue" }, race: { id: 5, name: "Undead" } },
   "tiny newcomer": { profile: 404 },
@@ -55,7 +58,9 @@ function answer(url: string): Response {
   const part = m?.[3];
   if (sc.profile !== "ok") return json(sc.profile, {});
   if (part === "/equipment") return sc.gear === false ? json(404, {}) : json(200, equipment);
-  if (part === "/character-media") return json(200, { assets: [] });
+  if (part === "/character-media") {
+    return json(200, { assets: sc.portrait ? [{ key: "avatar", value: sc.portrait }] : [] });
+  }
   const [first = "", second = ""] = (m ? [decodeURIComponent(m[1] ?? ""), decodeURIComponent(m[2] ?? "")] : []).map(
     (s) => s.charAt(0).toUpperCase() + s.slice(1),
   );

@@ -6,13 +6,21 @@ import type { LookupView } from "@/lib/blizzard";
 import { formatDate } from "@/lib/format";
 import type { LookupReadiness } from "@/lib/lookupReadiness";
 
-/** "Not returned by Blizzard": a field the API did not give, shown as missing, never guessed. */
-export function Missing() {
-  return (
-    <span className="missing" data-testid="missing">
-      Not returned by Blizzard
-    </span>
-  );
+/** What the companion really adds that a missing public-profile field leaves out. */
+const COMPANION_ADDS: Record<string, string> = {
+  specialization: "specialization",
+  "average item level": "item levels",
+  "equipped item level": "item levels",
+  "item level of each item": "item levels",
+  equipment: "gear",
+};
+
+/** The one quiet line at the end: only what is missing and what the companion adds. */
+export function missingNote(missing: string[]): string | null {
+  const what = [...new Set(missing.flatMap((m) => COMPANION_ADDS[m] ?? []))];
+  if (what.length === 0) return null;
+  const list = what.length === 1 ? (what[0] as string) : `${what.slice(0, -1).join(", ")} or ${what.at(-1)}`;
+  return `Blizzard's public profile has no ${list} for this character; the companion adds ${what.length === 1 ? "it" : "them"}.`;
 }
 
 /** The links to the other brackets the table has for this character. */
@@ -80,15 +88,19 @@ export function LookupReadinessView({
 
 export function LookupResultView({
   view,
-  cached,
   readiness,
   bracketHref,
+  heading = "h2",
 }: {
   view: LookupView;
-  cached: boolean;
+  /** Kept for callers: the page no longer says how long the site keeps an answer. */
+  cached?: boolean;
+  /** The name's heading level: the page's only `h1` where the page has no other. */
+  heading?: "h1" | "h2";
   readiness: LookupReadiness;
   bracketHref: (bracket: number) => string;
 }) {
+  const Heading = heading;
   return (
     <section className="panel" data-testid="lookup-result" aria-labelledby="lookup-name">
       <div className="lookup-card">
@@ -105,18 +117,19 @@ export function LookupResultView({
           />
         ) : null}
         <div>
-          <h2 id="lookup-name" data-testid="lookup-name">
+          <Heading id="lookup-name" data-testid="lookup-name">
             {view.name} <span className="muted small">{view.region.toUpperCase()}</span>
-          </h2>
+          </Heading>
           <p className="small muted" data-testid="lookup-fetched">
-            Fetched from Blizzard <time dateTime={view.fetchedAt}>{formatDate(view.fetchedAt)}</time>
-            {cached ? " (this site keeps an answer for a day, never more than 30)" : ""}.
+            From Blizzard, fetched <time dateTime={view.fetchedAt}>{formatDate(view.fetchedAt)}</time>
           </p>
           <dl className="lookup-fields" data-testid="lookup-fields">
-            {view.fields.map((f) => (
+            {view.fields
+              .filter((f) => f.value !== null)
+              .map((f) => (
               <div key={f.key} style={{ display: "contents" }} data-testid={`field-${f.key}`}>
                 <dt>{f.label}</dt>
-                <dd>{f.value === null ? <Missing /> : f.key === "last_login" ? formatDate(f.value) : f.value}</dd>
+                <dd>{f.key === "last_login" && f.value ? formatDate(f.value) : f.value}</dd>
               </div>
             ))}
           </dl>
@@ -124,11 +137,7 @@ export function LookupResultView({
       </div>
 
       <h3>Equipped</h3>
-      {view.items === null ? (
-        <p>
-          <Missing />
-        </p>
-      ) : view.items.length === 0 ? (
+      {view.items === null || view.items.length === 0 ? (
         <p className="muted">Blizzard lists nothing equipped.</p>
       ) : (
         <ul className="lookup-items" data-testid="lookup-items">
@@ -146,10 +155,12 @@ export function LookupResultView({
                     <span className={`q-${it.quality}`}>{it.name ?? "Unnamed item"}</span>
                   )}
                 </span>
-                <span className="small" data-testid={`lookup-ilvl-${it.slot}`}>
-                  {" "}
-                  Item level: {it.itemLevel !== null ? it.itemLevel : <Missing />}
-                </span>
+                {it.itemLevel !== null ? (
+                  <span className="small" data-testid={`lookup-ilvl-${it.slot}`}>
+                    {" "}
+                    Item level: {it.itemLevel}
+                  </span>
+                ) : null}
                 {it.enchantments.length ? <span className="small muted"> · {it.enchantments.join(", ")}</span> : null}
               </span>
             </li>
@@ -157,10 +168,9 @@ export function LookupResultView({
         </ul>
       )}
 
-      {view.missing.length ? (
+      {missingNote(view.missing) ? (
         <p className="small muted" data-testid="lookup-missing">
-          Blizzard did not return: {view.missing.join(", ")}. Nothing here is filled in from anywhere
-          else.
+          {missingNote(view.missing)}
         </p>
       ) : null}
 

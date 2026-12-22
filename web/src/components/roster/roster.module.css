@@ -98,3 +98,9 @@
   margin: 0;
   font-weight: 600;
 }
+
+.classIcon {
+  vertical-align: middle;
+  margin-right: 0.3rem;
+  border-radius: var(--radius-sm);
+}
