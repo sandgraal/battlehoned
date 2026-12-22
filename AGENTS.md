@@ -16,8 +16,9 @@ change it back. Its base is a Python library and a CLI (`wowlab_core`,
 nothing except what the player opted into through `wowlab sync` and the
 companion (ADR-0050).
 
-**wowlab (ADR-0050) is the battleground companion for Forever.**
-It has three parts:
+**wowlab (ADR-0050) is a companion for a player's whole journey through
+Forever.** It is being renamed to Sandgraal (M30-14, M30-15). It has three
+parts:
 - a public site under `web/` (Vercel and Supabase, Battle.net sign-in),
   whose name contains neither "WoW" nor "Warcraft";
 - a background companion, built from this package, that tails the combat log
@@ -35,8 +36,12 @@ Its rules:
   computer, which the CLI and the companion do. 3D works only on files the
   player opens in their own browser. No game-extracted or third-party art is
   published.
-- The core loop is match recap, history, readiness, opponents and coach. It
-  no longer holds back other web features.
+- Gear for the player's bracket, keybinds and macros, and backups come first.
+  Recaps, the crew book, 3D, looks, market, practice and the coach's further
+  parts are frozen: bug fixes only, until the owner picks the next work after
+  the two tests (ADR-0050, amendments of 2026-12-22).
+- Nothing a player reads says "twink". Sandgraal's story and voice are in
+  `docs/SANDGRAAL.md`.
 
 ## Hard invariants
 
