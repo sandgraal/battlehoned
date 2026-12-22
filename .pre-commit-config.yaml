@@ -24,6 +24,9 @@ repos:
       - id: end-of-file-fixer
         exclude: '^lab/core/tests/fixtures/(?!README\.md$)|^web/public/fonts/'
       - id: check-yaml
+        # pnpm 12 writes gse/pnpm-lock.yaml as two YAML documents; pnpm
+        # generates the file and nobody edits it by hand (M30-07).
+        exclude: '^gse/pnpm-lock\.yaml$'
       - id: check-json
       - id: check-toml
       - id: check-merge-conflict
