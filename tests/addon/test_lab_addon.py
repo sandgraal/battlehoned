@@ -1339,6 +1339,25 @@ def _crew_book_walk(path: Path, tokens: list[Token], i: int) -> bool:
     )
 
 
+_COPY_CHECKED_CALLS: list[tuple[str | None, str]] = [
+    ("copyChecked", "copyChecked ( item , depth + 1 )"),
+    ("loadKept", "copyChecked ( savedAt ( saved , section . path ) , 0 )"),
+]
+
+
+def _balanced(tokens: list[Token], start: int, j: int) -> bool:
+    """True when tokens[start : j + 1] is one balanced parenthesised group."""
+    if tokens[start].text != "(":
+        return j == start - 1
+    depth = 0
+    for x in tokens[start : j + 1]:
+        if x.text == "(":
+            depth += 1
+        elif x.text == ")":
+            depth -= 1
+    return depth == 0 and j > start
+
+
 def _kept_copy_walk(path: Path, tokens: list[Token], i: int) -> bool:
     """M25-72: Core.lua's `copyChecked` walks `value`, a table of the file the
     addon itself wrote last session, once, to copy it scalar by scalar into a
@@ -1347,11 +1366,26 @@ def _kept_copy_walk(path: Path, tokens: list[Token], i: int) -> bool:
     if path.name != "Core.lua":
         return False
     flow = _Flow(path, tokens)
-    return (
+    if not (
         tokens[i].text == "pairs"
         and flow.label_at(i) == "copyChecked"
         and [x.text for x in tokens[i + 1 : i + 4]] == ["(", "value", ")"]
-    )
+    ):
+        return False
+    # Review of M25-72: what `copyChecked` is handed is pinned, not only its
+    # name. Every mention of it is its definition, its own recursion over a
+    # field of the table it walks, or the one call in loadKept over the saved
+    # file's section record; any other mention (a call with an API result, or
+    # the function passed as a value) takes the exemption away.
+    seen: list[tuple[str | None, str]] = []
+    for k, tok in enumerate(tokens):
+        if tok.kind != "name" or tok.text != "copyChecked" or _is_field(tokens, k):
+            continue
+        if tokens[k - 1].text == "function":
+            continue
+        end = next((j for j in range(k + 1, len(tokens)) if _balanced(tokens, k + 1, j)), k)
+        seen.append((flow.label_at(k), _render(tokens[k : end + 1])))
+    return sorted(seen, key=str) == sorted(_COPY_CHECKED_CALLS, key=str)
 
 
 def _pairs_problems(path: Path, tokens: list[Token]) -> list[str]:

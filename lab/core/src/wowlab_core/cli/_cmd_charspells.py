@@ -632,7 +632,12 @@ def _say_char_spells(
         picked = " (written last; choose another with --character)" * (report.chosen_by == "latest")
         _say(f"Character: {report.character} in account {report.account}{picked}")
     _say_record(
-        report.record_file, report.record_error, report.record_schema, report.record_mtime_ns, keep
+        report.record_file,
+        report.record_error,
+        report.record_schema,
+        report.record_mtime_ns,
+        keep,
+        ("spellbook", "bindings", "actionbars"),
     )
     if report.absent is not None:
         _say_prose(f"Spellbook: none ({report.absent})", keep=keep)

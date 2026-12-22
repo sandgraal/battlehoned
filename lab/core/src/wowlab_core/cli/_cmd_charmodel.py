@@ -575,9 +575,18 @@ def _say_char_model(
         _say(f"Textures beside it: {', '.join(p.name for p in report.pngs)} (PNG)")
     saved = _local_time(report.mtime_ns)
     if report.gear_as_of.source == "record":
-        _say_prose(
-            f"Gear as of this character's last logout or /reload (the file was last saved {saved})."
-        )
+        gathered = report.gear_as_of.saved_at
+        if gathered is not None and abs(gathered.timestamp() - report.mtime_ns / 1e9) > 1:
+            # M25-72: the addon kept the gear from an earlier session.
+            _say_prose(
+                f"Gear as of {_local_time(int(gathered.timestamp() * 1_000_000_000))}, kept "
+                f"from an earlier session (the file was last saved {saved})."
+            )
+        else:
+            _say_prose(
+                "Gear as of this character's last logout or /reload "
+                f"(the file was last saved {saved})."
+            )
     else:
         _say_prose(f"No gear drawn: {report.gear_as_of.why}.")
     _say_prose(_look_words(report.look_as_of, saved))

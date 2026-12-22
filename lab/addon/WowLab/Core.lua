@@ -796,7 +796,11 @@ local function loadKept(saved)
                 -- is not this session's: Write puts this session's.
                 record.events_unregistered = nil
                 record.events_received = nil
-                local build = client.build
+                -- "<version>.<build>", as the reader's client_build spells it.
+                local build = nil
+                if type(client.version) == "string" and type(client.build) == "string" then
+                    build = client.version .. "." .. client.build
+                end
                 if entry.kept == true then
                     build = entry.build
                 end

@@ -59,6 +59,7 @@ from wowlab_core.cli._common import (
     _player_copy,
     _plural,
     _say,
+    _say_kept_sections,
     _say_notes,
     _select_account,
     talents_app,
@@ -1559,7 +1560,7 @@ def talents_import_char(
     who = f"{target.realm_folder}/{target.character_folder}"
     record = _listed(labaddon.read_char, lay, target.path)
     config_id, tree = _class_tree(record, f"{who}{_picked_words(how, tie)}")
-    client = labaddon.client_build(record)
+    client = labaddon.section_build(record, "talents.class")
     spec = record.spec
     spec_id = spec.id if isinstance(spec, labaddon.Spec) else None
     with _open_gamedata() as data:
@@ -1613,6 +1614,7 @@ def talents_import_char(
         _say(f"Character: {who} in account {acct.folder}{_picked_words(how, tie)}")
         _say(f"File: {target.path}")
         _say(f"Written: {_local_time(target.mtime_ns)} (the file's modification time)")
+        _say_kept_sections(record, ("spec", "talents.class"))
         if class_id is not None:
             _say(f"Class: {class_name or 'unnamed'} ({class_id})")
         heading = (
@@ -2219,7 +2221,7 @@ def talents_char(
     target, how, tie = _lab_char_file(acct, files, character)
     who = f"{target.realm_folder}/{target.character_folder}"
     record = _listed(labaddon.read_char, lay, target.path)
-    client = labaddon.client_build(record)
+    client = labaddon.section_build(record, "talents.class")
     level = dressing.level_of(record)
     spec = record.spec
     spec_id = spec.id if isinstance(spec, labaddon.Spec) else None
@@ -2336,6 +2338,7 @@ def talents_char(
         _say(f"Character: {who} in account {acct.folder}{_picked_words(how, tie)}")
         _say(f"File: {target.path}")
         _say(f"Written: {_local_time(target.mtime_ns)} (the file's modification time)")
+        _say_kept_sections(record, ("spec", "talents.class"))
         _say_char_talents(report, model)
         for remark in remarks:
             _say(_player_copy(remark))

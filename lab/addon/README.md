@@ -59,7 +59,7 @@ WowLabCharDB = {
   skip = { "<section key>", ... },            -- sections the owner switched off; left out when none (M11-21)
   debug = true,                               -- schema 5: /wowlab debug on; left out when off
   announced = <schema>,                       -- schema 5: the schema whose first-pass line was last printed in a session the addon wrote
-  gathered = { { section = "<key>", at = <time()>, at_logout = true?, again_at_logout = "realm"?, kept = true?, build = "<n>"? } },  -- schema 5: each section's last gather this session; at_logout (M20-17): gathered by the pass at logout; again_at_logout: only that field's keys came from a read at logout; kept (M25-72): no normal pass gathered it this session, so the record is the one the file held, `at` is its original time, `build` the client build the earlier file named (the top-level `client` is the writing session's, not the kept section's)
+  gathered = { { section = "<key>", at = <time()>, at_logout = true?, again_at_logout = "realm"?, kept = true?, build = "<version>.<build>"? } },  -- schema 5: each section's last gather this session; at_logout (M20-17): gathered by the pass at logout; again_at_logout: only that field's keys came from a read at logout; kept (M25-72): no normal pass gathered it this session, so the record is the one the file held, `at` is its original time, `build` the client build the earlier file named, spelled as `GetBuildInfo` version and build joined by a dot (the top-level `client` is the writing session's, not the kept section's)
   written_at = <time()>, written_by = "logout"|"save",  -- schema 5: this write, and what made it
   client = { version, build, interface },     -- GetBuildInfo(); its date is not kept
   spec = { index, id?, api } | { absent },
@@ -2139,7 +2139,7 @@ and the write replaced the earlier full record.
   `events_received` are dropped (this session's are written instead).
 - A section no normal pass gathered by the write (`section.gathered` false)
   is written with that record, its original `at` and `at_logout` /
-  `again_at_logout` marks, `kept = true`, and `build` (the build the earlier
+  `again_at_logout` marks, `kept = true`, and `build` ("<version>.<build>" the earlier
   file's `client` named, or the one its own kept entry named, so two short
   sessions in a row keep the original). The pass at logout does not read such a
   section. It still reads one with nothing to keep, as a last resort.

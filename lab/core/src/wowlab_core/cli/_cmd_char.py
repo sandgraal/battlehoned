@@ -94,6 +94,7 @@ from wowlab_core.cli._common import (
     _hidden_account,
     _home_words,
     _is_lab_file,
+    _kept_note_at,
     _lab_char_file,
     _listed,
     _local_time,
@@ -107,6 +108,7 @@ from wowlab_core.cli._common import (
     _safe,
     _say,
     _say_err,
+    _say_kept_sections,
     _say_note,
     _say_notes,
     _say_prose,
@@ -2403,6 +2405,7 @@ def char_gear(
     )
     _say(f"File: {target.path}")
     _say(f"Written: {_local_time(target.mtime_ns)} ({_SAVED_AT})")
+    _say_kept_sections(record, ("gear",))
     _say(_region_text(report.region, report.region_absent))
     for line in _profile_link_lines(report.links):
         _say(line)
@@ -2610,7 +2613,7 @@ def char_sim_export(
         raise CliError(f"the shipped {simexport.FORMAT_FILE} cannot be used: {exc}") from exc
     except simexport.SimExportError as exc:
         raise CliError(f"{target.path}: no export: {exc}") from exc
-    record_build = labaddon.client_build(record)
+    record_build = labaddon.section_build(record, "talents.class")
     table, table_build, table_absent, hotfixes = _talent_table([record_build, chosen.version], lay)
     talents = simexport.talents_of(
         simexport.purchased(record),
@@ -2783,7 +2786,7 @@ def char_simc(
             name=name if isinstance(name, str) else None,
             level=dressing.level_of(record),
             talents=simcprofile.talents_of(record),
-            record_build=labaddon.client_build(record),
+            record_build=labaddon.section_build(record, "talents.class"),
             gear_absent=gear_absent,
         )
     except simcprofile.FormatError as exc:
@@ -3211,6 +3214,7 @@ def char_twink(
         keep=held,
     )
     _say(f"Written: {_local_time(target.mtime_ns)} ({_SAVED_AT})")
+    _say_kept_sections(record, ("gear", "spec", "talents.class"))
     weights_from = "yours" if source.source == "user" else "shipped"
     _say(
         f"Twink gaps for the level {panel.bracket} bracket{_TWINK_FROM[panel.bracket_from]}, "
@@ -3465,6 +3469,7 @@ def _say_record(
     schema: int | None,
     mtime_ns: int | None,
     keep: Sequence[str],
+    sections: Sequence[str] = (),
 ) -> None:
     """The Record line of `char binds` and `char macros`, wrapped, its paths
     and folder names kept whole."""
@@ -3479,6 +3484,9 @@ def _say_record(
             f"Record: {path} (schema {schema}), written {_local_time(mtime_ns)} ({_SAVED_AT})",
             keep=held,
         )
+        note = _kept_note_at(path, sections)
+        if note is not None:
+            _say_prose(note)
 
 
 def _file_note(label: str, note: str) -> str:
@@ -3501,7 +3509,12 @@ def _say_char_binds(
         picked = " (written last; choose another with --character)" * (report.chosen_by == "latest")
         _say(f"Character: {report.character} in account {report.account}{picked}")
     _say_record(
-        report.record_file, report.record_error, report.record_schema, report.record_mtime_ns, keep
+        report.record_file,
+        report.record_error,
+        report.record_schema,
+        report.record_mtime_ns,
+        keep,
+        ("bindings", "actionbars"),
     )
     for f in report.files:
         label = "Account bindings" if f.scope == "account" else "Character bindings"
@@ -3861,7 +3874,12 @@ def _say_char_macros(
         picked = " (written last; choose another with --character)" * (report.chosen_by == "latest")
         _say(f"Character: {report.character} in account {report.account}{picked}")
     _say_record(
-        report.record_file, report.record_error, report.record_schema, report.record_mtime_ns, keep
+        report.record_file,
+        report.record_error,
+        report.record_schema,
+        report.record_mtime_ns,
+        keep,
+        ("macros", "actionbars"),
     )
     for f in report.files:
         label = f"{f.scope.capitalize()} macros"
