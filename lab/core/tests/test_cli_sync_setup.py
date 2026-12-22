@@ -205,7 +205,7 @@ def test_setup_declining_the_game_tables_downloads_nothing_and_says_what_stays_e
     assert done.exit_code == 0, done.output
     assert fake_data.asked == []
     assert "wowlab char twink" in " ".join(done.output.split())
-    assert "twink gaps stay empty" in " ".join(done.output.split())
+    assert "gear upgrades you still miss stay empty" in " ".join(done.output.split())
     assert len(ingests(site)) == 1
 
 
@@ -335,6 +335,128 @@ def test_setup_with_a_refused_code_keeps_the_old_login_constructed(site: Site) -
     assert done.exit_code != 0
     token = sync.read_device()
     assert token is not None and token.secret() == TOKEN
+
+
+def _redeems(site: Site) -> list[str]:
+    return [r["body"]["code"] for r in site.requests if r["url"].endswith("redeem_invite")]
+
+
+def test_a_repeated_plain_setup_redeems_nothing_constructed(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    configure()
+    assert run("login", CODE).exit_code == 0
+    monkeypatch.setattr(_cmd_sync, "_setup_first_send", lambda *a, **k: (0, False))
+    for _ in range(2):
+        done = run("setup", stdin="n\n")
+        assert done.exit_code == 0, done.output
+        assert "already logged in" in done.output
+    assert _redeems(site) == [CODE]
+
+
+def test_a_given_line_is_redeemed_on_a_connected_computer_and_says_where_to_remove_the_old_one_constructed(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    configure()
+    assert run("login", CODE).exit_code == 0
+    second = "wli_" + "ef" * 32  # constructed
+    site.codes.add(second)
+    monkeypatch.setattr(_cmd_sync, "_setup_first_send", lambda *a, **k: (0, False))
+    done = run("setup", second, stdin="n\n")
+    assert done.exit_code == 0, done.output
+    assert _redeems(site) == [CODE, second]
+    said = " ".join(done.output.split())
+    assert "earlier connection may still be listed on the site" in said
+    assert "Sync and setup" in said and "Remove" in said and "Your computers" in said
+    assert second not in done.output and TOKEN not in done.output
+
+
+def test_a_first_login_does_not_say_there_is_an_earlier_connection_constructed(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    configure()
+    monkeypatch.setattr(_cmd_sync, "_setup_first_send", lambda *a, **k: (0, False))
+    done = run("setup", CODE, stdin="n\n")
+    assert done.exit_code == 0, done.output
+    assert "earlier connection" not in done.output
+
+
+def test_an_unreachable_site_keeps_the_old_login_when_a_line_is_given_constructed(
+    site: Site,
+) -> None:
+    configure()
+    assert run("login", CODE).exit_code == 0
+    site.down = True
+    done = run("setup", "wli_" + "ef" * 32)  # constructed
+    assert done.exit_code != 0
+    token = sync.read_device()
+    assert token is not None and token.secret() == TOKEN
+
+
+def test_ten_computers_already_connected_is_said_in_plain_words_constructed(site: Site) -> None:
+    configure()
+    assert run("login", CODE).exit_code == 0
+    site.full = True
+    second = "wli_" + "ef" * 32  # constructed
+    site.codes.add(second)
+    done = run("setup", second)
+    assert done.exit_code != 0
+    said = " ".join(done.output.split())
+    assert "ten computers are already connected" in said
+    assert "Sync and setup" in said and "Remove" in said and "Your computers" in said
+    assert "the packet" not in said and second not in done.output
+    token = sync.read_device()
+    assert token is not None and token.secret() == TOKEN
+    assert second in site.codes  # the code was not used up
+
+
+def _reply(status: int, code: str | None, message: str) -> Any:
+    from wowlab_core import httpsget
+
+    body: dict[str, Any] = {"details": None, "hint": None, "message": message}
+    if code is not None:
+        body["code"] = code
+    return httpsget.Reply(status, json.dumps(body).encode())
+
+
+_LIMIT = "a player keeps at most 10 devices; remove one first"
+
+
+@pytest.mark.parametrize("status", [500, 400])
+def test_the_device_limit_is_told_by_its_code_whatever_the_http_status_constructed(
+    status: int,
+) -> None:
+    configure()
+    site_ = sync.load_site()
+    assert site_ is not None
+    with pytest.raises(sync.SyncRejectedError) as raised:
+        sync.redeem(site_, CODE, send=lambda _r: _reply(status, "54000", _LIMIT))
+    assert "ten computers are already connected" in str(raised.value)
+
+
+def test_another_refusal_naming_the_devices_table_keeps_its_own_wording_constructed() -> None:
+    configure()
+    site_ = sync.load_site()
+    assert site_ is not None
+    with pytest.raises(sync.SyncError) as raised:
+        sync.redeem(
+            site_,
+            CODE,
+            send=lambda _r: _reply(403, "42501", "permission denied for table devices"),
+        )
+    assert "ten computers" not in str(raised.value)
+    with pytest.raises(sync.SyncError) as raised:
+        sync.redeem(site_, CODE, send=lambda _r: _reply(500, "54000", "too many open invites"))
+    assert "ten computers" not in str(raised.value)
+
+
+def test_a_server_error_without_the_code_is_still_the_site_not_answering_constructed() -> None:
+    configure()
+    site_ = sync.load_site()
+    assert site_ is not None
+    with pytest.raises(sync.SyncUnavailableError) as raised:
+        sync.redeem(site_, CODE, send=lambda _r: _reply(500, None, _LIMIT))
+    assert "ten computers" not in str(raised.value)
 
 
 def test_setup_takes_the_flavor_in_any_case_constructed(

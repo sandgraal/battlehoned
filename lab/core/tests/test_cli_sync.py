@@ -67,6 +67,8 @@ class Site:
         self.tokens = {TOKEN}
         self.refuse_packet: str | None = None
         self.down = False
+        self.full = False
+        """Constructed: the player already has ten computers (`redeem_invite`, 54000)."""
 
     @staticmethod
     def _error(status: int, code: str, message: str) -> httpsget.Reply:
@@ -82,6 +84,11 @@ class Site:
             return self._error(401, "PGRST301", "No suitable key or wrong key type")
         function = request.url.rsplit("/", 1)[1]
         if function == "redeem_invite":
+            if self.full:
+                # PostgREST answers SQLSTATE class 54 with HTTP 500.
+                return self._error(
+                    500, "54000", "a player keeps at most 10 devices; remove one first"
+                )
             if body.get("code") not in self.codes:
                 return self._error(403, "28000", "invalid invite")
             self.codes.discard(body["code"])
@@ -1207,7 +1214,7 @@ def test_char_twink_with_no_cached_tables_is_left_out_and_said(
     kinds = {i["kind"] for p in report["packets"] for i in p["items"]}
     assert "char twink" not in kinds and "char show" in kinds
     (note,) = [s for s in report["skipped"] if "reports were not sent" in s]
-    assert "char twink (its game tables are not cached" in note
+    assert "the gear upgrades still missing (the game's item data is not downloaded yet" in note
 
 
 def test_a_report_that_cannot_be_read_is_left_out_and_said(reports: dict[str, Any]) -> None:
@@ -1325,7 +1332,10 @@ def test_no_report_a_sync_runs_asks_the_network(
     else:
         # M26-26: nothing cached, so `char twink` is refused, not downloaded.
         assert sorted(printed) == sorted(k for k in cli._REPORT_RUN if k != "char twink")
-        assert any("char twink (its game tables are not cached" in n for n in notes)
+        assert any(
+            "the gear upgrades still missing (the game's item data is not downloaded yet" in n
+            for n in notes
+        )
         assert "char twink" not in [i.kind for i in items]
     # The hook ran in every child: one file per process started.
     assert len(list(loaded.iterdir())) >= len(cli._REPORT_RUN)

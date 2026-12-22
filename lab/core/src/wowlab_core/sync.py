@@ -1378,17 +1378,45 @@ def _call(site: Site, function: str, args: Mapping[str, object], send: Send | No
     raise SyncRejectedError(f"the site refused the packet{said}")
 
 
+_DEVICE_LIMIT = re.compile(r"a player keeps at most [0-9]+ devices; remove one first")
+
+
+def _is_device_limit(reply: httpsget.Reply) -> bool:
+    """Whether `reply` is `redeem_invite` refusing an eleventh computer."""
+    code, message = _error_of(reply)
+    return code == "54000" and message is not None and _DEVICE_LIMIT.fullmatch(message) is not None
+
+
 def redeem(site: Site, code: str, *, send: Send | None = None) -> DeviceToken:
     """Trade a one-time invite code for this computer's device token
     (`redeem_invite`). An invalid, used or expired code is `SyncAuthError`."""
     checked = check_code(code)
+    replies: list[httpsget.Reply] = []
+
+    def tap(request: RpcRequest) -> httpsget.Reply:
+        reply = (send or urllib_send)(request)
+        replies.append(reply)
+        return reply
+
     try:
-        answer = _call(site, "redeem_invite", {"code": checked}, send)
-    except SyncAuthError:
-        raise SyncAuthError(
-            "the site refused the invite code: it is wrong, used, or more than a day old. "
-            f"To get a new one, {NEW_SETUP}"
-        ) from None
+        answer = _call(site, "redeem_invite", {"code": checked}, tap)
+    except SyncError as exc:
+        # The device limit is SQLSTATE 54000 with its own message, whatever the
+        # HTTP status (PostgREST answers class 54 with 500) and so whatever
+        # exception `_call` made of it; `create_invite`'s 54000 is another message.
+        if replies and _is_device_limit(replies[-1]):
+            raise SyncRejectedError(
+                "ten computers are already connected to your account, so this one was not "
+                "logged in and the code was not used. On the site, open Sync and setup, "
+                "press Remove next to a computer you no longer use under Your computers, "
+                "then run this again"
+            ) from None
+        if isinstance(exc, SyncAuthError):
+            raise SyncAuthError(
+                "the site refused the invite code: it is wrong, used, or more than a day old. "
+                f"To get a new one, {NEW_SETUP}"
+            ) from None
+        raise
     if not isinstance(answer, str):
         raise SyncUnavailableError("the site did not answer with a device token")
     return DeviceToken(answer, site.url, _now())

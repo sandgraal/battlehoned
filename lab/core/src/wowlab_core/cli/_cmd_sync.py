@@ -1498,6 +1498,12 @@ def _start_reports(
     return _ReportsRun(row, ref, install_root, jobs, futures, started)
 
 
+def _kind_words(kind: str) -> str:
+    """A report kind as the player reads it in a note. The stored kind
+    (`char twink`) is unchanged; only what is printed is in plain words."""
+    return "the gear upgrades still missing" if kind == "char twink" else kind
+
+
 def _finish_reports(run: _ReportsRun) -> tuple[list[syncpacket.SyncItem], list[str]]:
     """Wait for the character's reports and wrap each, cleaned by
     `syncpacket.make_report_item`; and why any was left out. A command that
@@ -1527,19 +1533,19 @@ def _finish_reports(run: _ReportsRun) -> tuple[list[syncpacket.SyncItem], list[s
         except ValueError:
             body = None
         if code == _REPORT_TOO_LARGE:
-            left.append(f"{kind} (too large)")
+            left.append(f"{_kind_words(kind)} (too large)")
             continue
         if code == _REPORT_TIMED_OUT:
-            left.append(f"{kind} (did not finish in time)")
+            left.append(f"{_kind_words(kind)} (did not finish in time)")
             continue
         if kind == "char twink" and code == EXIT_REFUSED:
             left.append(
-                "char twink (its game tables are not cached; run wowlab char twink once, "
-                "then sync again)"
+                "the gear upgrades still missing (the game's item data is not downloaded yet; "
+                "run `wowlab char twink` once, then sync again)"
             )
             continue
         if not isinstance(body, dict):
-            left.append(f"{kind} (exit {code}, no report)")
+            left.append(f"{_kind_words(kind)} (exit {code}, no report)")
             continue
         try:
             items.append(
@@ -1554,7 +1560,7 @@ def _finish_reports(run: _ReportsRun) -> tuple[list[syncpacket.SyncItem], list[s
             )
         except (ValidationError, ValueError):
             # The error names the field, never the body; say only which.
-            left.append(f"{kind} (a report the site does not take)")
+            left.append(f"{_kind_words(kind)} (a report the site does not take)")
     updates, why = _kept_updates(row, ref, install_root)
     if updates is not None:
         items.append(updates)
@@ -3532,7 +3538,7 @@ def _packet_readable(packets: list[syncpacket.SyncPacket]) -> list[str]:
         if len(shown) > _READABLE_MATCHES:
             lines.append(f"  and {len(shown) - _READABLE_MATCHES} more matches")
         if reports.get(who):
-            kinds = sorted(set(reports[who]))
+            kinds = sorted({_kind_words(k) for k in reports[who]})
             lines.append(f"  {_plural(len(kinds), 'report')}: " + ", ".join(kinds))
         if who in crew:
             book = crew[who]
@@ -3699,11 +3705,17 @@ def _sync_setup_run(
             had_requests = sync.read_state().requests
         except sync.SyncError:
             had_requests = False
+        replaces_login = token is not None and token.url == site.url
         _log_in(site, code)
         if setup_line is not None:
             sync.save_site(setup_line.url, setup_line.key, setup_line.web)
         token = sync.read_device()
         _say(f"Logged in to {sync.site_label(site)}.")
+        if replaces_login:
+            _say_prose(
+                "This computer's earlier connection may still be listed on the site. To remove "
+                "it, open Sync and setup there and press Remove next to it under Your computers."
+            )
         if had_requests:
             _say_prose(
                 "A new login switches the site's read requests off. `wowlab sync requests on` "
@@ -3862,13 +3874,13 @@ def _setup_game_tables(root: Path | None, flavor: str | None) -> None:
         return
     _say("")
     _say_prose(
-        "To show your twink gaps on the site, wowlab needs the game's item data. It is "
+        "To show the gear upgrades you still miss on the site, wowlab needs the game's item data. It is "
         "downloaded once for your game version from wago.tools, is not personal, and is kept in "
         "wowlab's data folder (it can take a few minutes)."
     )
     if not _setup_ask("Download it now?", default=True):
         _say_prose(
-            "Skipped. The twink gaps stay empty on the site. `wowlab char twink --character NAME` "
+            "Skipped. The gear upgrades you still miss stay empty on the site. `wowlab char twink --character NAME` "
             "downloads the item data later; then run `wowlab sync`."
         )
         return

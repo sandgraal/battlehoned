@@ -107,6 +107,14 @@ def _keep_folder(inst: install.Install) -> bool:
         try:
             keptroot.forget()
         except (sync.SyncError, OSError) as exc:
+            if _same(install.found_by_itself(), chosen):
+                # The kept folder no longer holds a game, so discovery skips it.
+                _say_prose(
+                    f"wowlab could not forget the folder it kept before ({exc}), but {kept} no "
+                    f"longer holds a game, so wowlab ignores it and finds {chosen} by itself.",
+                    keep=[str(kept), str(chosen)],
+                )
+                return True
             _say_prose(
                 f"wowlab could not forget the folder it kept before ({exc}), so wowlab and the "
                 f"companion at login still use {kept}. Next time run {again}.",
