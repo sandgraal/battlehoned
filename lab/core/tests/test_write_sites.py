@@ -471,6 +471,19 @@ ALLOWED: dict[tuple[str, str], str] = {
     + "; this opens each folder above the export's read-only (O_PATH, or O_RDONLY, with "
     "O_DIRECTORY) to examine it for install markers, and writes nothing",
     (_SNAPARCHIVE, "target.unlink()"): _EXPORT_CLEANUP,
+    (
+        "lab/core/src/wowlab_core/cli/_cmd_setup.py",
+        "from wowlab_core.snapshot import make_private_dirs, user_data_dir",
+    ): (
+        "`wowlab setup` (M30-02): makes wowlab's own user data folder, the working folder of the "
+        "companion it starts, if it is not there yet; `make_private_dirs` makes folders under "
+        "the user data directory only, never in an install"
+    ),
+    ("lab/core/src/wowlab_core/cli/_cmd_setup.py", "make_private_dirs(work)"): (
+        "`wowlab setup` (M30-02): makes wowlab's own user data folder, the working folder of the "
+        "companion it starts, if it is not there yet; `make_private_dirs` makes folders under "
+        "the user data directory only, never in an install"
+    ),
     ("lab/core/src/wowlab_core/cli/_cmd_setup.py", "import subprocess"): (
         "`wowlab setup` (M30-02): on the player's yes starts only the companion, the command "
         "`loginitem.command()` names (this install's `wowlab companion --tray`), with an argv "

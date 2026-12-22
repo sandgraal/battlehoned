@@ -164,6 +164,12 @@ class SyncIdentifierError(SyncError):
     named."""
 
 
+class SyncStateUnreadableError(SyncError):
+    """The kept state holds something this wowlab does not know (a newer
+    wowlab wrote it, or a fault): a running companion stops with a plain line
+    instead of failing every pass."""
+
+
 class SyncUnavailableError(SyncError):
     """The site could not be reached or answered with an error."""
 
@@ -715,6 +721,20 @@ def token_digest(token: DeviceToken) -> str:
     return hashlib.sha256(token.secret().encode("ascii")).hexdigest()
 
 
+class RealmSearched(_Model):
+    """That the older combat logs were searched for a character's realm and
+    named none, when the newest log was `newest_ns` old and there were `count`
+    logs: the search is made again only when a new log appears (M30-02)."""
+
+    install: str = Field(max_length=1024)
+    flavor: str = Field(max_length=256)
+    account: str = Field(max_length=256)
+    character: str = Field(max_length=512)
+    guid_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    count: int = Field(ge=0)
+    newest_ns: int = Field(ge=0)
+
+
 class SentItem(_Model):
     """One item the site accepted: its SHA-256 as sent, its status (a
     match's `provisional` or `final`, None for a character), and when."""
@@ -801,6 +821,7 @@ class SyncState(_Model):
     `MAX_PLANS_DONE`: so no plan runs twice, and each outcome is told once."""
     consent: Consent | None = None
     """`wowlab setup`'s yes for this login (M30-02); None after a new login."""
+    searched: list[RealmSearched] = Field(default_factory=list, max_length=2000)
     realms: list[KeptRealm] = Field(default_factory=list, max_length=2000)
     """Realms kept from combat logs (M30-02); a state file without them loads."""
 
@@ -822,7 +843,7 @@ class SyncState(_Model):
                 flavor=f,
                 account=a,
                 character=c,
-                scopes=[x for x in syncpacket.SCOPES if x in scopes],
+                scopes=[x for x in SCOPES if x in scopes],
             )
             for (f, a, c), scopes in sorted(held.items())
         ]
@@ -866,6 +887,29 @@ class SyncState(_Model):
             and (c.url, c.token_sha256) == (token.url, token_digest(token))
             and bool(c.rows)
         )
+
+    def searched_for(
+        self, install: str, flavor: str, account: str, character: str, guid_sha256: str
+    ) -> RealmSearched | None:
+        for row in self.searched:
+            if (row.install, row.flavor, row.account, row.character, row.guid_sha256) == (
+                install,
+                flavor,
+                account,
+                character,
+                guid_sha256,
+            ):
+                return row
+        return None
+
+    def with_searched(self, row: RealmSearched) -> SyncState:
+        rest = [
+            r
+            for r in self.searched
+            if (r.install, r.flavor, r.account, r.character)
+            != (row.install, row.flavor, row.account, row.character)
+        ]
+        return self.model_copy(update={"searched": [*rest, row][-2000:]})
 
     def kept_realm(
         self, install: str, flavor: str, account: str, character: str, guid_sha256: str
@@ -1028,7 +1072,7 @@ def read_state() -> SyncState:
     try:
         return SyncState.model_validate(_migrate_state(json.loads(data.decode("utf-8"))))
     except (ValidationError, ValueError, UnicodeDecodeError):
-        raise SyncError(
+        raise SyncStateUnreadableError(
             f"{path} is not a sync state wowlab can read; nothing was sent. Move it aside and "
             "set your scopes again with `wowlab sync scopes`"
         ) from None

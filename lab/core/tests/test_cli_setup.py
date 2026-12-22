@@ -325,7 +325,12 @@ def test_a_first_run_with_no_record_asks_once_and_sets_up_the_companion_construc
     assert "not read (" not in said and "Nothing new to send" not in said
     assert "Nothing is ready to send yet" in said
     assert "Look at an example of a packet first?" in said
-    assert sync.read_state().shown is True and ingests(site) == []
+    state = sync.read_state()
+    # setup's yes is its own record, tied to this login; `shown` is `wowlab sync`'s
+    assert state.shown is False and state.consent is not None and ingests(site) == []
+    assert [(r.character, r.scopes) for r in state.consent.rows] == [
+        ("1/Sandgraal-Rizzen", ["matches", "gear_talents", "reports"])
+    ]
     assert quiet.login_on and quiet.started
     tail = said.split("Step 5 of 5")[-1]
     assert "play each new character for a few minutes" in tail and "wowlab sync" in tail
@@ -337,7 +342,7 @@ def test_the_example_packet_is_labelled_made_up_constructed(
     _no_records(root)
     done = run(LINE, stdin="y\ny\ny\ny\ny\ny\ny\n")
     assert done.exit_code == 0, done.output
-    assert "An example with made-up values:" in done.output and "Yourcharacter" in done.output
+    assert "An example with made-up values" in done.output and "Yourcharacter" in done.output
 
 
 def test_a_no_to_the_consent_changes_nothing_and_says_what_to_do_constructed(

@@ -39,7 +39,7 @@ from typing import Annotated
 
 import typer
 
-from wowlab_core import companion, loginitem, sync, tray
+from wowlab_core import companion, loginitem, sync, syncplan, tray
 from wowlab_core.cli._cmd_log import _logs_dir
 from wowlab_core.cli._cmd_sync import _plans_blocked, _sync_send, _take_plans
 from wowlab_core.cli._common import (
@@ -82,6 +82,7 @@ def _folders(root: Path | None, flavor: str | None) -> list[Path]:
     return out
 
 
+_UPDATED = "wowlab was updated. Start the companion again."
 _NOT_SHOWN = (
     "Stopped: you have not yet agreed to what this login sends, so wowlab shows it to you "
     "first. Run `wowlab setup` once (or `wowlab sync --show`), then start the companion again."
@@ -120,12 +121,25 @@ def _watch(root: Path | None, flavor: str | None) -> companion.Fingerprint:
     return tuple(sorted({*companion.fingerprint(_folders(root, flavor)), *extra}))
 
 
+def _agreed() -> bool:
+    """Whether this login has been agreed to for anything: the first packet was
+    shown by `wowlab sync`, or setup's yes covers something (`SyncState.any_consent`)."""
+    try:
+        token = sync.read_device()
+    except sync.SyncError:
+        token = None
+    return sync.read_state().any_consent(token)
+
+
 def _one_pass(root: Path | None, flavor: str | None) -> companion.PassResult:
     reports: list[object] = []
     # The login may have been renewed while this runs: `sync login` makes the
     # next send show its whole packet, and only `wowlab sync` shows it.
-    if not sync.read_state().shown:
-        return companion.PassResult(message=_NOT_SHOWN, stop=True)
+    try:
+        if not _agreed():
+            return companion.PassResult(message=_NOT_SHOWN, stop=True)
+    except sync.SyncStateUnreadableError:
+        return companion.PassResult(message=_UPDATED, stop=True)
     try:
         _sync_send(
             show=False,
@@ -142,6 +156,8 @@ def _one_pass(root: Path | None, flavor: str | None) -> companion.PassResult:
         return companion.PassResult(message=_NOT_SHOWN, stop=True)
     except (sync.SyncNotLoggedInError, sync.SyncAuthError) as exc:
         return companion.PassResult(message="Stopped: {}", values=(exc,), stop=True)
+    except sync.SyncStateUnreadableError:
+        return companion.PassResult(message=_UPDATED, stop=True)
     except sync.SyncUnavailableError as exc:
         return companion.PassResult(message=_UNREACHABLE, values=(exc,), retry=True)
     except (sync.SyncError, WowlabError, OSError) as exc:
@@ -155,6 +171,25 @@ def _one_pass(root: Path | None, flavor: str | None) -> companion.PassResult:
     return companion.PassResult()
 
 
+def _plan_gate(plan: syncplan.Plan) -> bool:
+    """Whether the player's yes covers the character a plan is for (a plan for
+    none is covered by the login's yes), through `SyncState.may_send`."""
+    character = getattr(plan.body, "character", None)
+    if character is None:
+        return True
+    try:
+        token = sync.read_device()
+    except sync.SyncError:
+        return False
+    state = sync.read_state()
+    return any(
+        state.may_send(token, r.flavor, r.account, r.character, scope)
+        for r in state.characters
+        if r.character == character
+        for scope in r.scopes
+    )
+
+
 def _plans_pass(
     root: Path | None, flavor: str | None, seen: set[str], account: str | None = None
 ) -> companion.PassResult:
@@ -162,8 +197,8 @@ def _plans_pass(
     does, unless sending is paused or the game is not known to be closed
     (they wait on the site). `seen` is the run's own: a plan left waiting is
     printed once."""
-    if sync.read_state().paused:
-        return companion.PassResult()
+    if sync.read_state().paused or not _agreed():
+        return companion.PassResult()  # nothing happens before this login is agreed to
     site = sync.load_site()
     token = sync.read_device()
     if site is None or token is None:
@@ -177,7 +212,9 @@ def _plans_pass(
             _select_flavor(inst, flavor)
         if _plans_blocked(inst) is not None:
             return companion.PassResult()
-        tally = _take_plans(site, token, account=account, root=root, flavor=flavor, seen=seen)
+        tally = _take_plans(
+            site, token, account=account, root=root, flavor=flavor, seen=seen, gate=_plan_gate
+        )
     except (sync.SyncNotLoggedInError, sync.SyncAuthError) as exc:
         return companion.PassResult(message="Stopped: {}", values=(exc,), stop=True)
     except sync.SyncUnavailableError as exc:
@@ -237,6 +274,11 @@ def _companion_serve(
     a run started at login has no terminal to say it in."""
     try:
         _companion_loop(account, root, flavor, tray_icon)
+    except sync.SyncStateUnreadableError:
+        # A state this wowlab cannot read (written by a newer one): stop with a
+        # plain line, not a traceback every pass.
+        loginitem.note_stop(_UPDATED)
+        _note(_UPDATED)
     except Exception as exc:
         loginitem.note_stop(str(exc))
         raise
@@ -252,11 +294,10 @@ def _companion_loop(
     account: str | None, root: Path | None, flavor: str | None, tray_icon: bool
 ) -> None:
     libraries = tray.load() if tray_icon else None
-    state = sync.read_state()
-    if not state.shown:
+    if not _agreed():
         raise CliError(
-            "the first packet has not been shown yet: run `wowlab sync --show` once, then "
-            "start the companion"
+            "this login has not been agreed to yet: run `wowlab setup` once (or `wowlab sync "
+            "--show`), then start the companion"
         )
     site = sync.load_site()
     if site is None:
@@ -303,10 +344,8 @@ def _login_on_checked() -> list[str]:
     tray.load()
     if sync.load_site() is None or sync.read_device() is None:
         raise CliError("this computer is not logged in; run `wowlab sync login` first")
-    if not sync.read_state().shown:
-        raise CliError(
-            "the first packet has not been shown yet: run `wowlab sync --show` once first"
-        )
+    if not _agreed():
+        raise CliError("this login has not been agreed to yet: run `wowlab setup` once first")
     return loginitem.turn_on()
 
 

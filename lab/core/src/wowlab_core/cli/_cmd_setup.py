@@ -25,7 +25,7 @@ import typer
 
 from wowlab_core import addoninstall, guard, install, loginitem, sync, tray
 from wowlab_core.cli._cmd_addon import _show_install_plan
-from wowlab_core.cli._cmd_companion import _login_on_checked
+from wowlab_core.cli._cmd_companion import _agreed, _login_on_checked
 from wowlab_core.cli._cmd_sync import SetupResult, _setup_ask, _sync_setup_run
 from wowlab_core.cli._common import (
     EXIT_USAGE,
@@ -46,6 +46,7 @@ from wowlab_core.cli._common import (
     app,
 )
 from wowlab_core.errors import WowlabError
+from wowlab_core.snapshot import make_private_dirs, user_data_dir
 
 _TRAY_COMMAND = 'uv tool install --python 3.12 "wowlab[tray]"'
 
@@ -62,13 +63,30 @@ def _setup_find_game(root: Path | None) -> tuple[install.Install, bool]:
             raise
         _say_prose("wowlab could not find your World of Warcraft folder.")
         first = exc
-    try:
-        answer = typer.prompt(
-            "Type the folder that holds the game (the one with .build.info in it)", err=True
-        )
-    except typer.Abort:
+    answer = ""
+    for _ in range(3):
+        try:
+            answer = typer.prompt(
+                "Type the folder that holds the game (the one with .build.info in it)", err=True
+            )
+        except typer.Abort:
+            raise CliError(
+                "the game was not found, so nothing was set up; run wowlab setup --root FOLDER, "
+                "naming the folder that holds the game",
+                EXIT_USAGE,
+            ) from first
+        if sync.is_setup_line(answer) or answer.strip().startswith("wli_"):
+            # Never quoted back: it holds the one-time login code.
+            _say_prose(
+                "That is the setup line from the site, not a folder. It is already used "
+                "or waits for the next question. Type the folder that holds the game."
+            )
+            answer = ""
+            continue
+        break
+    if not answer:
         raise CliError(
-            "the game was not found, so nothing was set up; run wowlab setup --root FOLDER, "
+            "no game folder was given, so nothing was set up; run wowlab setup --root FOLDER, "
             "naming the folder that holds the game",
             EXIT_USAGE,
         ) from first
@@ -162,8 +180,13 @@ def _start_companion(command: list[str], game: Path) -> None:
         extra["creationflags"] = 0x10 | 0x200
     else:
         extra["start_new_session"] = True
+    # Its working folder is wowlab's own data folder, not this terminal's (on
+    # Windows a program holds its working folder open: the game folder, say).
+    work = user_data_dir()
+    make_private_dirs(work)
     subprocess.Popen(
         command,
+        cwd=work,
         env=env,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
@@ -176,10 +199,10 @@ def _start_companion(command: list[str], game: Path) -> None:
 def _setup_companion(result: SetupResult, inst: install.Install, usual: bool) -> None:
     """Offer the companion now and at login."""
     _say("")
-    if sync.read_device() is None or not sync.read_state().shown:
+    if sync.read_device() is None or not _agreed():
         _say_prose(
-            "The companion starts once your first data has been shown and sent. Run wowlab "
-            "setup again then."
+            "You did not say yes to sending yet, so the companion has nothing to do. Run "
+            "wowlab setup again when you want to be asked once more."
         )
         return
     if not tray.supported():
