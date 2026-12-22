@@ -138,6 +138,12 @@ ALLOWED: tuple[tuple[tuple[str, ...], str, str], ...] = (
         "tests that the site reads both",
     ),
     (
+        (".github/release-notes.md",),
+        r"called wowlab up to v0\.7\.0|The old `wowlab` (?:command|package)"
+        r"|`uv tool uninstall wowlab`|was `wowlab(?:_change)?`",
+        "what a v0.7.0 player does, and the JSON names a script of theirs may read",
+    ),
+    (
         ("README.md", "docs/INSTALL.md"),
         r"Up to v0\.7\.0 this project was called wowlab, and so was its command\."
         r"|type `wowlab` where this page says `battlehoned`|`uv tool uninstall wowlab`",
