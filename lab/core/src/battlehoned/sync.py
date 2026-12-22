@@ -313,7 +313,7 @@ NEW_SETUP: Final = (
 )
 """What every message about a missing or refused login tells the player to do."""
 OFFICIAL_HOST: Final = "prfydbxypuuhdctkehzx.supabase.co"
-OFFICIAL_WEB: Final = "https://wowlab-peach.vercel.app"
+OFFICIAL_WEB: Final = "https://battlehoned.com"
 """The official project's database host and the web app players visit for it:
 the one pair battlehoned knows without being told (`web_address`)."""
 MAX_SETUP_LINE: Final = 2048

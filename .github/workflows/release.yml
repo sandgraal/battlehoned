@@ -268,8 +268,8 @@ jobs:
       # SLSA build provenance for the two files, signed through Sigstore with
       # the job's OIDC token and stored on the repository: it names this
       # workflow, the tag and the commit. A player checks it with
-      # `gh attestation verify <file> --repo sandgraal/wowlab
-      # --signer-workflow sandgraal/wowlab/.github/workflows/release.yml
+      # `gh attestation verify <file> --repo sandgraal/battlehoned
+      # --signer-workflow sandgraal/battlehoned/.github/workflows/release.yml
       # --source-ref refs/tags/<tag>` (docs/INSTALL.md). Before `gh release create`, so a failed
       # attestation publishes nothing.
       - name: Attest the wheel and the sdist

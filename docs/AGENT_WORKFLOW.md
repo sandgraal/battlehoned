@@ -172,7 +172,7 @@ removes or changes a command, an option, an output shape (text or
 `--json`), a generated page or an addon command lists them in the
 implementer report's `user-facing changes:` field and in the PR body's
 "User-facing surface" box, with the wiki pages they affect. The wiki
-(`sandgraal/wowlab.wiki`) describes what is on `main`; implementers do not
+(`sandgraal/battlehoned.wiki`) describes what is on `main`; implementers do not
 edit it. (Until 2026-11-04 the daily wiki job read merged PRs and
 documented them; it ran Claude and was deleted by owner decision that day.)
 *Owner ruling, 2026-11-09:* a wiki item in a ticket's acceptance is met when

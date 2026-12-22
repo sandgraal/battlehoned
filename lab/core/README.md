@@ -29,7 +29,7 @@ battlehoned doctor
 With [pipx](https://pipx.pypa.io/) instead of uv, run `pipx install --python python3.12 battlehoned`.
 Install from PyPI as above, or
 install a release's own wheel from the
-[releases page](https://github.com/sandgraal/wowlab/releases), which also
+[releases page](https://github.com/sandgraal/battlehoned/releases), which also
 shows how to check that a download is the one battlehoned's release workflow
 built. Windows is supported, with the caution in the platform table of the
 main README: nobody has yet run it on a real Windows PC.
@@ -37,5 +37,5 @@ main README: nobody has yet run it on a real Windows PC.
 ## More
 
 The full guide, the list of commands and the platform notes are in the
-[project README](https://github.com/sandgraal/wowlab#readme). Licensed under
+[project README](https://github.com/sandgraal/battlehoned#readme). Licensed under
 Apache-2.0.

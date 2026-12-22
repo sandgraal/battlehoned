@@ -116,7 +116,7 @@ the bytes are the same, the `gh attestation verify` check below works on a
 wheel downloaded from PyPI too.
 
 PyPI also keeps its own signed attestation for each file, made when the
-release workflow uploaded it. It names the repository `sandgraal/wowlab`,
+release workflow uploaded it. For v0.7.0 it names the repository `sandgraal/wowlab`, as the repository was then called,
 the workflow `release.yml` and the environment `release`, and is at
 `https://pypi.org/integrity/battlehoned/<version>/<file name>/provenance`.
 
@@ -157,10 +157,14 @@ checked:
    <!-- not-run: needs the network -->
    ```bash
    gh attestation verify battlehoned-<version>-py3-none-any.whl \
-     --repo sandgraal/wowlab \
-     --signer-workflow sandgraal/wowlab/.github/workflows/release.yml \
+     --repo sandgraal/battlehoned \
+     --signer-workflow sandgraal/battlehoned/.github/workflows/release.yml \
      --source-ref refs/tags/v<version>
    ```
+
+   v0.7.0 was signed when the repository was still called `sandgraal/wowlab`.
+   If the check refuses it under the new name, put the old name in both
+   `--repo` and `--signer-workflow`.
 
 3. Install the file you checked, not the address:
 
@@ -186,8 +190,8 @@ workflow in the repository.)
 
 <!-- not-run: a source checkout, from the network -->
 ```bash
-git clone https://github.com/sandgraal/wowlab
-cd wowlab
+git clone https://github.com/sandgraal/battlehoned
+cd battlehoned
 uv sync --frozen
 uv run battlehoned doctor
 ```

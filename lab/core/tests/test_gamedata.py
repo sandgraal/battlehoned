@@ -142,7 +142,7 @@ def test_request_shape_matches_the_recording(make: Callable[..., Harness]) -> No
     assert str(request.url) == f"https://wago.tools/db2/{TABLE}/csv?build={BUILD}"
     agent = request.headers["user-agent"]
     assert agent.startswith("battlehoned/")
-    assert "https://github.com/sandgraal/wowlab" in agent
+    assert "https://github.com/sandgraal/battlehoned" in agent
 
 
 def test_cache_key_is_table_and_full_build_string(make: Callable[..., Harness]) -> None:

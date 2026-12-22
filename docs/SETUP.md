@@ -111,22 +111,22 @@ deleted that day. What they left behind on GitHub, for the owner to remove.
 Deleting a secret only makes GitHub forget its copy; it does not revoke the
 token it held, so each credential is also revoked at its source.
 
-1. `gh secret delete CLAUDE_CODE_OAUTH_TOKEN --repo sandgraal/wowlab`. A
+1. `gh secret delete CLAUDE_CODE_OAUTH_TOKEN --repo sandgraal/battlehoned`. A
    `claude setup-token` token stays valid until it expires (a year after it
    was minted) and has no self-service revocation; if it ever leaked, ask
    Anthropic support (support.claude.com) to revoke it.
 2. `ANTHROPIC_API_KEY`, if it is still set: revoke the key in the Claude
    Console (API keys), then `gh secret delete ANTHROPIC_API_KEY --repo
-   sandgraal/wowlab`.
+   sandgraal/battlehoned`.
 3. `WIKI_PUSH_TOKEN`, if it was ever created: revoke the fine-grained token
    at GitHub, Settings, Developer settings, Personal access tokens, then
-   `gh secret delete WIKI_PUSH_TOKEN --repo sandgraal/wowlab`.
+   `gh secret delete WIKI_PUSH_TOKEN --repo sandgraal/battlehoned`.
 4. The `WIKI_DAILY_PUBLISH` variable:
-   `gh variable delete WIKI_DAILY_PUBLISH -R sandgraal/wowlab`.
+   `gh variable delete WIKI_DAILY_PUBLISH -R sandgraal/battlehoned`.
 5. The `wiki-daily` label and any open report issue: close the issue
-   (`gh issue list -R sandgraal/wowlab --label wiki-daily`, then
-   `gh issue close <n> -R sandgraal/wowlab`) and
-   `gh label delete wiki-daily -R sandgraal/wowlab --yes`.
+   (`gh issue list -R sandgraal/battlehoned --label wiki-daily`, then
+   `gh issue close <n> -R sandgraal/battlehoned`) and
+   `gh label delete wiki-daily -R sandgraal/battlehoned --yes`.
 6. The Claude GitHub App: uninstall it, or remove this repository from it,
    at GitHub, Settings, Applications, Installed GitHub Apps.
 
@@ -143,6 +143,15 @@ repository; set each in Vercel (and `.env` for local runs).
    URI too to sign in on a preview, and leave `NEXT_PUBLIC_SITE_URL` unset
    for the Preview environment. A sign-in started on any other host is moved
    to the site origin first.
+   While the site moves from `wowlab-peach.vercel.app` to `battlehoned.com`
+   (M30-15), register the callback of both addresses at Battle.net. Supabase
+   needs nothing: the site turns its own magic link into a session on the
+   server and never follows it, so its redirect list is not consulted. The
+   sign-in callback and a page's own POSTs are accepted on either address.
+   `REDIRECT_OLD_SITE_ADDRESS=1` (a server variable, off when unset) makes
+   the old address send its pages, and only its pages, to the same path on
+   `battlehoned.com`: never `/api`, `/sync/revoke`, `/live/feed`, a POST or a
+   call with an `Authorization` header. Set it only after the domain answers.
 2. `SUPABASE_SERVICE_ROLE_KEY`: the secret (`sb_secret_…`) or `service_role`
    key, never the publishable one, which the site refuses. Server only; the sign-in route uses it to
    create the player, open the session, record Blizzard's list and delete an

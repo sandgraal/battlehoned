@@ -29,10 +29,6 @@ OLD = re.compile(r"wow[-_ ]?lab", re.IGNORECASE)
 
 # Taken out of every line first: these are addresses, or somebody else's names.
 ANYWHERE = {
-    # The repository's address, until the owner renames it (M30-15).
-    "the repository": r"sandgraal/wowlab(?:\.wiki)?",
-    # The site's address, and Supabase and Vercel projects, until it moves (M30-15).
-    "the site": r"wowlab-peach",
     # Blizzard's own functions and enums, in the recorded API lists.
     "the game's own names": r"(?:C_|In|Is|Set|Select|Query|Get|Enum\.|Confirmed)*Wo[Ww]Labs\w*",
 }
@@ -233,6 +229,59 @@ ALLOWED: tuple[tuple[tuple[str, ...], str, str], ...] = (
         (".claude/agents/pr-shepherd.md", "tests/harness/test_hooks.py"),
         r'(?:repo: |r=|name:")wowlab' + END,
         "the repository's name as GitHub's API takes it, until the owner renames it (M30-15)",
+    ),
+    (
+        (
+            "README.md",
+            "docs/INSTALL.md",
+            "lab/core/tests/test_doc_examples.py",
+            "tests/scripts/test_release.py",
+        ),
+        r"sandgraal/wowlab(?=/releases/(?:download|tag)/(?:v0\.[0-9]\.[0-9]|\"$))",
+        "a published release's own files, at the address it was made under; GitHub sends it on "
+        "to the new name (M30-15)",
+    ),
+    (
+        ("docs/INSTALL.md",),
+        r"(?<=For v0\.7\.0 it names the repository `)sandgraal/wowlab(?=`)"
+        r"|(?<=was still called `)sandgraal/wowlab(?=`)",
+        "what release 0.7.0 was signed under, and what to try if its check refuses the new name",
+    ),
+    (
+        (
+            "tests/scripts/test_release.py",
+            "tests/scripts/test_readme.py",
+            "tests/scripts/test_check_wiki.py",
+        ),
+        r"sandgraal/wowlab(?:\.wiki)?",
+        "a repository name handed to the release tool as data, and the address the wiki fixture was "
+        "taken from: both are what was true then",
+    ),
+    (
+        (
+            ".claude/settings.json",
+            "AGENTS.md",
+            "scripts/wait_checks.py",
+            "tests/harness/test_hooks.py",
+        ),
+        r"sandgraal/wowlab(?:\.wiki)?",
+        "the harness and the constitution, which only the owner edits, and the check-waiting script "
+        "(GitHub's API sends the old name on to the new one): all follow the rename (M30-15 report)",
+    ),
+    (
+        ("web/src/lib/site.ts", "web/tests/unit/", "tests/repo/test_site_address.py"),
+        r"wowlab-peach\.vercel\.app",
+        "the old site address: it is kept to send page visitors on and to accept sign-in on it",
+    ),
+    (
+        ("web/tests/unit/page-words.test.ts",),
+        ANY,
+        "the tests that look for the old names in what a page shows",
+    ),
+    (
+        ("web/tests/unit/site.test.ts",),
+        r"\|wowlab\|",
+        "the same look, on the description",
     ),
     (("tests/repo/test_old_name.py",), ANY, "this file"),
 )

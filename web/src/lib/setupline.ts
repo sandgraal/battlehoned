@@ -10,6 +10,8 @@
  */
 
 import type { CompanionSite } from "./companion";
+import { configuredOrigin } from "./origin";
+import { OLD_HOSTS } from "./site";
 
 const CODE = /^wli_[0-9a-f]{64}$/;
 // What `check_url` in `battlehoned/sync.py` takes: https and a host name only.
@@ -21,4 +23,22 @@ export function setupLine(site: CompanionSite, code: string, web: string | null)
   const fields = [site.url, site.key, code, ...(web !== null && ORIGIN.test(web) ? [web] : [])];
   const packed = btoa(fields.join("\n"));
   return `wls1.${packed.replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "")}`;
+}
+
+/**
+ * The web address a setup line carries (M30-15): the page's own origin, but a
+ * page on an old address (`OLD_HOSTS`) carries the configured one
+ * (`NEXT_PUBLIC_SITE_URL`) when that is another host, so a computer set up
+ * from the old page keeps the new address, not the one that is going away.
+ */
+export function setupWeb(pageOrigin: string, configured: string | undefined): string {
+  let host = "";
+  try {
+    host = new URL(pageOrigin).hostname;
+  } catch {
+    return pageOrigin;
+  }
+  if (!OLD_HOSTS.includes(host)) return pageOrigin;
+  const own = configuredOrigin({ NEXT_PUBLIC_SITE_URL: configured });
+  return own !== null && !OLD_HOSTS.includes(new URL(own).hostname) ? own : pageOrigin;
 }

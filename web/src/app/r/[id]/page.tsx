@@ -6,6 +6,7 @@ import { PublicRecapView } from "@/components/PublicRecapView";
 import { dataSource } from "@/lib/data";
 import { formatNumber, resultLabel } from "@/lib/format";
 import { siteOrigin } from "@/lib/origin";
+import { SITE_NAME } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ...(base
       ? {
           metadataBase: new URL(base),
-          openGraph: { title, description, url: `/r/${recap.match_id}`, type: "article" },
+          openGraph: { siteName: SITE_NAME, title, description, url: `/r/${recap.match_id}`, type: "article" },
         }
       : {}),
   };

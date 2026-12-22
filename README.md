@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/sandgraal/wowlab/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/sandgraal/wowlab/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/sandgraal/battlehoned/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/sandgraal/battlehoned/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white">
   <a href="https://github.com/sandgraal/wowlab/releases/tag/v0.7.0"><img alt="Current release, v0.7.0" src="https://img.shields.io/badge/release-v0.7.0-2ea44f"></a>
   <a href="LICENSE"><img alt="License Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
@@ -12,7 +12,7 @@
   <a href="#first-steps">First steps</a> ·
   <a href="#the-battleground-companion">The companion</a> ·
   <a href="#what-it-will-and-will-not-do">Safety</a> ·
-  <a href="https://github.com/sandgraal/wowlab/wiki">The wiki</a>
+  <a href="https://github.com/sandgraal/battlehoned/wiki">The wiki</a>
 </p>
 
 *An unofficial tool: not affiliated with or endorsed by Blizzard Entertainment.*
@@ -62,7 +62,7 @@ battlehoned char list --summary  # every character you have played, in one table
 
 SavedVariables are written by the game only at logout or `/reload`, so battlehoned shows you the previous session, and the game overwrites any edit made to those files while it runs. For the lab-addon, which records what only the game can see (the keys on your action bars, your talents, your scoreboard), run `battlehoned addon install lab`, then log out or `/reload` once; install it with the game closed. `battlehoned char list --summary` lists every character you have played.
 
-Everything is a command, and `battlehoned --help` lists them. [The wiki](https://github.com/sandgraal/wowlab/wiki) has a page for each. A few more to start with:
+Everything is a command, and `battlehoned --help` lists them. [The wiki](https://github.com/sandgraal/battlehoned/wiki) has a page for each. A few more to start with:
 
 ```bash
 battlehoned char history     # a character's level and item level over time
@@ -127,7 +127,7 @@ When you press **Update** or **Restore** on the site, the companion applies it o
 
 battlehoned is built and tested on Forever on macOS; retail and Windows SavedVariables are untested.
 
-**The guide:** [the wiki](https://github.com/sandgraal/wowlab/wiki) has a page for every command, the safety rules in plain words and the first run step by step. What is planned is on [its Roadmap page](https://github.com/sandgraal/wowlab/wiki/Roadmap); nothing there is promised until it is on `main`.
+**The guide:** [the wiki](https://github.com/sandgraal/battlehoned/wiki) has a page for every command, the safety rules in plain words and the first run step by step. What is planned is on [its Roadmap page](https://github.com/sandgraal/battlehoned/wiki/Roadmap); nothing there is promised until it is on `main`.
 
 <!-- The first screen ends here (tests/scripts/test_readme.py). -->
 
@@ -139,7 +139,7 @@ Players install a release with the lines under Install. A clone is for trying `m
 
 <!-- not-run: a source checkout, from the network -->
 ```bash
-git clone https://github.com/sandgraal/wowlab && cd wowlab
+git clone https://github.com/sandgraal/battlehoned && cd battlehoned
 uv sync --frozen
 uv run battlehoned doctor        # finds your install and checks everything
 uv run battlehoned --help        # every command
@@ -188,7 +188,7 @@ docs/        spec, formats, file map, ideas, decisions, backlog, glossary, workf
 
 | Document | What it holds |
 |---|---|
-| [The wiki](https://github.com/sandgraal/wowlab/wiki) | Guides for every command, the safety rules in plain words, a command reference, notes on the Forever beta, a glossary and the roadmap. |
+| [The wiki](https://github.com/sandgraal/battlehoned/wiki) | Guides for every command, the safety rules in plain words, a command reference, notes on the Forever beta, a glossary and the roadmap. |
 | [`docs/INSTALL.md`](docs/INSTALL.md) | Installing, checking the download, pointing battlehoned at your game, and your first run. |
 | [`docs/LAB_PLAN.md`](docs/LAB_PLAN.md) | The spec: purpose, architecture, every module, testing. |
 | [`docs/LAB_FILE_MAP.md`](docs/LAB_FILE_MAP.md) | Every path in an install: what it is, who writes it, whether it is safe to edit. |

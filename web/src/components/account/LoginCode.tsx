@@ -7,7 +7,7 @@ import { CopyCommand } from "@/components/addons/CopyCommand";
 import { CopyButton } from "@/components/character/CopyButton";
 import { ShellSwitch } from "@/components/shell/ShellSwitch";
 import type { CompanionSite } from "@/lib/companion";
-import { setupLine } from "@/lib/setupline";
+import { setupLine, setupWeb } from "@/lib/setupline";
 import { commandForms } from "@/lib/shellquote";
 
 /** The commands run the installed `battlehoned`, as the README's install line sets it up. */
@@ -34,11 +34,11 @@ function Command({ words, label }: { words: string[]; label: string }) {
 export function SetupSteps({
   site,
   code,
-  web = typeof window === "undefined" ? null : window.location.origin,
+  web = typeof window === "undefined" ? null : setupWeb(window.location.origin, process.env.NEXT_PUBLIC_SITE_URL),
 }: {
   site: CompanionSite;
   code: string | null;
-  /** This web app's own origin: the browser's, where the code was made. */
+  /** This web app's own origin: the browser's, where the code was made (the new address, on an old page). */
   web?: string | null;
 }) {
   const line = code === null ? null : setupLine(site, code, web);

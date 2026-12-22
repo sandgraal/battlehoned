@@ -114,7 +114,7 @@ __all__ = [
     "table",
 ]
 
-REPO_URL = "https://github.com/sandgraal/wowlab"
+REPO_URL = "https://github.com/sandgraal/battlehoned"
 USER_AGENT = f"battlehoned/{__version__} (+{REPO_URL}; local personal tool; cached by build)"
 WAGO_BASE_URL = "https://wago.tools"
 

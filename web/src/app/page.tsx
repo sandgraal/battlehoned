@@ -8,9 +8,9 @@ import { SITE_NAME } from "@/lib/site";
 const LEADS: [HomeIconName, string, string, string][] = [
   [
     "record",
-    "Gear against the best for your bracket",
-    "Your characters, slot by slot, set against the best gear for your bracket's level, with what to chase next.",
-    "Sign-in alone shows your characters and their gear, and readiness where the site has lists.",
+    "How your gear compares",
+    "Each character, slot by slot, set against the best gear for its level, with what to chase next.",
+    "Sign-in alone shows your characters and their gear, and the comparison wherever the site has lists.",
   ],
   [
     "log",
@@ -30,7 +30,7 @@ const LEADS: [HomeIconName, string, string, string][] = [
 const STEPS: [HomeIconName, string, string, { href: string; words: string }?][] = [
   ["invite", "Sign in", "Sign in with Battle.net and your characters appear. Nothing to install.", { href: "/api/auth/bnet/start", words: "Sign in" }],
   ["companion", "Add the app", "Optional. It runs in the background on the computer you play on and adds your keys, macros, backups, matches and history.", { href: "/me#setup", words: "Set up your computer" }],
-  ["play", "Play", "After each battleground a recap appears too: first a quick one, then the final once the whole match is saved."],
+  ["play", "Play", "Your history builds up as you play, and each battleground gets a recap: first a quick one, then the final once the whole match is saved."],
 ];
 
 function Point({ icon, title, text }: { icon: HomeIconName; title: string; text: string }) {
@@ -59,9 +59,9 @@ export default function HomePage() {
           height={894}
         />
         <div className="hero-band">
-          <p className="eyebrow">For battleground players</p>
-          <h1>See how your gear compares with the best for your bracket.</h1>
-          <p className="lead">{SITE_NAME} also helps with your keys and macros, and backs up your game settings.</p>
+          <p className="eyebrow">For your whole adventure in Forever</p>
+          <h1>See how your character is doing, and what makes it stronger next.</h1>
+          <p className="lead">{SITE_NAME} sets your gear against the best for your level, helps with your keys and macros, and backs up your game settings.</p>
           <div className="cta-row">
             <a className="button" href="/api/auth/bnet/start" data-testid="home-signin">
               Sign in with Battle.net
@@ -69,7 +69,7 @@ export default function HomePage() {
           </div>
           <p className="small" data-testid="home-signin-gives">
             Signing in alone shows your characters from Blizzard (portrait, level, class, guild and gear) and
-            readiness where the site has lists. Keys, macros, backups and match recaps need the app on your
+            the gear comparison wherever the site has lists. Keys, macros, backups and match recaps need the app on your
             computer. Anyone can sign in.
           </p>
         </div>

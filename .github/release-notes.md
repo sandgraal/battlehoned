@@ -58,7 +58,7 @@ The `#sha256=` at the end of the install line is the wheel's hash from `SHA256SU
 2. Check them. Run `sha256sum -c SHA256SUMS` (on macOS, `shasum -a 256 -c SHA256SUMS`); each file has to print `OK`. On Windows, run `Get-FileHash -Algorithm SHA256 <file>` in PowerShell for each file and compare the hash with its line in `SHA256SUMS` (the case of the letters does not matter). Then check where the wheel was built: the wheel and the sdist each carry a signed build-provenance attestation. With the [GitHub CLI](https://cli.github.com/) run
 
    ```
-   gh attestation verify battlehoned-{{VERSION}}-py3-none-any.whl --repo sandgraal/wowlab --signer-workflow sandgraal/wowlab/.github/workflows/release.yml --source-ref refs/tags/{{TAG}}
+   gh attestation verify battlehoned-{{VERSION}}-py3-none-any.whl --repo sandgraal/battlehoned --signer-workflow sandgraal/battlehoned/.github/workflows/release.yml --source-ref refs/tags/{{TAG}}
    ```
 
    It has to print `Verification succeeded!`; it fails if the file was changed or was built anywhere but battlehoned's release workflow from the tag {{TAG}}.

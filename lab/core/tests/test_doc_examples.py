@@ -84,13 +84,17 @@ SKIPS: tuple[tuple[str, str, str], ...] = (
         "f745d2370596de40a49261d765ea9bc244d559df6d9c738d571d8bdddd2fc163",
         "an install, from the network",
     ),
-    ("README.md", "git clone https://github.com/sandgraal/wowlab && cd wowlab", _FROM_SOURCE),
+    (
+        "README.md",
+        "git clone https://github.com/sandgraal/battlehoned && cd battlehoned",
+        _FROM_SOURCE,
+    ),
     ("README.md", "uv sync --frozen", _FROM_SOURCE),
     (
         "docs/INSTALL.md",
         "gh attestation verify battlehoned-<version>-py3-none-any.whl "
-        "--repo sandgraal/wowlab "
-        "--signer-workflow sandgraal/wowlab/.github/workflows/release.yml "
+        "--repo sandgraal/battlehoned "
+        "--signer-workflow sandgraal/battlehoned/.github/workflows/release.yml "
         "--source-ref refs/tags/v<version>",
         "needs the network",
     ),
@@ -99,8 +103,8 @@ SKIPS: tuple[tuple[str, str, str], ...] = (
         "uv tool install --python 3.12 ./battlehoned-<version>-py3-none-any.whl",
         "an install, from the network",
     ),
-    ("docs/INSTALL.md", "git clone https://github.com/sandgraal/wowlab", _FROM_SOURCE),
-    ("docs/INSTALL.md", "cd wowlab", _FROM_SOURCE),
+    ("docs/INSTALL.md", "git clone https://github.com/sandgraal/battlehoned", _FROM_SOURCE),
+    ("docs/INSTALL.md", "cd battlehoned", _FROM_SOURCE),
     ("docs/INSTALL.md", "uv sync --frozen", _FROM_SOURCE),
     (
         "docs/INSTALL.md",

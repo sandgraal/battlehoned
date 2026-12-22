@@ -12,7 +12,7 @@ import { playerClient } from "@/lib/account";
 import { ACCESS_COOKIE } from "@/lib/authRoutes";
 import { cookieValue } from "@/lib/bnetauth";
 import { supabaseConfig, type SupabaseConfig } from "@/lib/data";
-import { siteOrigin } from "@/lib/origin";
+import { ownOrigin } from "@/lib/origin";
 
 import { isDeviceId } from "./rows";
 
@@ -52,7 +52,7 @@ async function namedDevice(request: Request): Promise<string | null> {
 /** POST `{"id": "<device uuid>"}` from this site's own origin. */
 export async function handleRevoke(request: Request, deps: RevokeDeps = {}): Promise<Response> {
   const env = deps.env ?? process.env;
-  const origin = siteOrigin(env, request.headers);
+  const origin = ownOrigin(env, request.headers);
   const config = supabaseConfig(env);
   if (!origin || !config) return json(503, { error: "not-configured" });
   if (request.headers.get("origin") !== origin) return json(403, { error: "forbidden" });

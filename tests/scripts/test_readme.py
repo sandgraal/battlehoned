@@ -45,7 +45,7 @@ ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "README.md"
 WORKFLOWS = ROOT / ".github" / "workflows"
 FIRST_SCREEN_END = "<!-- The first screen ends here"
-WIKI = "https://github.com/sandgraal/wowlab/wiki"
+WIKI = "https://github.com/sandgraal/battlehoned/wiki"
 FIRST_COMMANDS = ("battlehoned doctor", "battlehoned char list", "battlehoned snap create")
 # ADR-0031's human half for macOS: the owner's recorded first run on a real install.
 MACOS_RECORD = ROOT / "docs" / "handoffs" / "M13-10-macos.md"

@@ -280,7 +280,7 @@ def test_the_release_notes_and_install_guide_say_the_apps_are_gone() -> None:
         "`pipx install --python python3.12 battlehoned`.\n"
         "Install from PyPI as above, or\n"
         "install a release's own wheel from the\n"
-        "[releases page](https://github.com/sandgraal/wowlab/releases), which also\n"
+        "[releases page](https://github.com/sandgraal/battlehoned/releases), which also\n"
         "shows how to check that a download is the one battlehoned's release workflow\n"
         "built. Windows is supported, with the caution in the platform table of the\n"
         "main README: nobody has yet run it on a real Windows PC.\n"
@@ -637,8 +637,8 @@ def test_the_notes_template_has_a_section_for_json_model_changes() -> None:
     # M16-43: the attestation check names the release workflow and the tag,
     # and the checked file, not the address, is what gets installed.
     assert (
-        "gh attestation verify battlehoned-{{VERSION}}-py3-none-any.whl --repo sandgraal/wowlab "
-        "--signer-workflow sandgraal/wowlab/.github/workflows/release.yml "
+        "gh attestation verify battlehoned-{{VERSION}}-py3-none-any.whl --repo sandgraal/battlehoned "
+        "--signer-workflow sandgraal/battlehoned/.github/workflows/release.yml "
         "--source-ref refs/tags/{{TAG}}"
     ) in text
     assert "`uv tool install --python 3.12 ./battlehoned-{{VERSION}}-py3-none-any.whl`" in text
