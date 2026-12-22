@@ -2083,7 +2083,12 @@ def _kept_gear_time(char: labaddon.CharDB) -> datetime | None:
     """When the gear was gathered, for a gear section the addon kept from an
     earlier session; None otherwise (the file's time stands)."""
     at = labaddon.section_gathered_at(char, "gear")
-    return None if at is None else datetime.fromtimestamp(at, tz=UTC)
+    if at is None:
+        return None
+    try:
+        return datetime.fromtimestamp(at, tz=UTC)
+    except (ValueError, OverflowError, OSError):  # a time no date holds: the file's stands
+        return None
 
 
 def plan_for_record(

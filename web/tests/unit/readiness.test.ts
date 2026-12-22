@@ -204,3 +204,24 @@ describe("gates", () => {
     expect(slot(view, 7).best?.wowheadUrl).toMatch(/^https:\/\/www\.wowhead\.com\/forever\/item=\d+$/);
   });
 });
+
+describe("a gear section the lab-addon kept (M25-73)", () => {
+  const KEPT_NS = 1797789600 * 1e9;
+
+  it("dates the gear by its own time, and says nothing for an older report", () => {
+    const old = readinessView(body(twinkRow)); // no gear_kept field at all
+    expect(old.keptAt).toBeNull();
+    expect(old.savedAt).not.toBeNull();
+    const none = readinessView({ ...body(m11TwinkRow), gear_kept: null, gear_gathered_at_ns: null });
+    expect(none.keptAt).toBeNull();
+    const kept = readinessView({ ...body(m11TwinkRow), gear_kept: true, gear_gathered_at_ns: KEPT_NS });
+    expect(kept.keptAt).toBe("2026-12-20T18:00:00.000Z");
+    expect(kept.savedAt).toBe(none.savedAt);
+  });
+
+  it("reads a time no date holds as no date", () => {
+    const view = readinessView({ ...body(m11TwinkRow), gear_kept: true, gear_gathered_at_ns: 1e13 * 1e9 });
+    expect(view.keptAt).toBeNull();
+    expect(view.savedAt).not.toBeNull();
+  });
+});

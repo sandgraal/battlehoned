@@ -308,6 +308,8 @@
   "saved_links": [],
   "item_icons": [],
   "icons_absent": "the item icon tables are not downloaded for this game version; run wowlab db2 fetch <table> --build 1.60.1.69913 for each of \"Item\", \"ItemModifiedAppearance\", \"ItemAppearance\" and \"ManifestInterfaceData\"",
+  "gear_kept": null,
+  "gear_gathered_at_ns": null,
   "today": {
     "saved_ns": 1700000000000000000,
     "rested_absent": "no file wowlab reads records rested XP",
