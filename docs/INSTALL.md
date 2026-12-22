@@ -68,7 +68,7 @@ instead; `wowlab companion login on` then starts it at each login with no consol
 what it would print goes to `companion.log` in `%LOCALAPPDATA%\wowlab\wowlab\` (`wowlab companion
 login show` says why it last stopped). To upgrade, first right-click the companion's tray icon and choose Quit (Windows
 does not replace a program while it runs, so the upgrade would stop with
-"Access is denied"), then run `uv tool install --upgrade "wowlab[tray]"`,
+"Access is denied"), then run `uv tool upgrade wowlab`,
 then `wowlab setup` to start it again. wowlab reads only; it changes your game folder only through the
 steps it asks you to confirm, and never while the game is running.
 

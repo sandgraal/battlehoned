@@ -26,8 +26,10 @@ from __future__ import annotations
 
 import contextlib
 import importlib
+import io
 import os
 import plistlib
+import stat
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -251,37 +253,151 @@ def last_stop() -> str | None:
 
 _LOG = "companion.log"
 _LOG_LIMIT = 512 * 1024
+# Set by a program that starts the companion with its streams on the null
+# device (`wowlab setup`): the run then logs to the file all the same.
+ENV_LOG = "WOWLAB_COMPANION_LOG"
 
 
 def log_path() -> Path:
     return user_data_dir() / _LOG
 
 
+def _open_log_file(path: Path) -> int | None:
+    """A descriptor for appending to `path`, or None. A symbolic link, anything
+    that is not a regular file, and a file with more than one hard link are
+    refused, as `mcp.CallLog` and `crewdb` refuse them: a link must never carry
+    the log into another file, an install's included (L1). Never raises."""
+    flags = (
+        os.O_WRONLY
+        | os.O_CREAT
+        | os.O_APPEND
+        | getattr(os, "O_NOFOLLOW", 0)
+        | getattr(os, "O_BINARY", 0)
+        | getattr(os, "O_CLOEXEC", 0)
+    )
+    try:
+        try:
+            before = os.lstat(path)
+        except FileNotFoundError:
+            before = None
+        if before is not None and (
+            not stat.S_ISREG(before.st_mode) or bool(getattr(before, "st_reparse_tag", 0))
+        ):
+            return None
+        fd = os.open(path, flags, 0o600)
+    except OSError:
+        return None
+    try:
+        opened = os.fstat(fd)
+        if not stat.S_ISREG(opened.st_mode) or opened.st_nlink > 1:
+            raise OSError("not a plain log file")
+        if os.name == "nt":
+            # No O_NOFOLLOW there: the file at the path is the one opened.
+            after = os.lstat(path)
+            if after.st_ino != opened.st_ino or bool(getattr(after, "st_reparse_tag", 0)):
+                raise OSError("the log file changed as it was opened")
+    except OSError:
+        os.close(fd)
+        return None
+    return fd
+
+
+class _LogRaw(io.RawIOBase):
+    """The log as a raw stream that keeps the file to `_LOG_LIMIT`: before a
+    write that would pass it, the file moves to `companion.log.old` and a new
+    one starts. Where that fails (Windows will not move a file another process
+    has open) the file is emptied in place; where that fails too, writes are
+    dropped until it works. No write raises, and nothing here stops the
+    companion. Two processes may have the file open."""
+
+    def __init__(self, path: Path, fd: int) -> None:
+        self._path = path
+        self._fd: int | None = fd
+
+    def writable(self) -> bool:
+        return True
+
+    def fileno(self) -> int:
+        if self._fd is None:
+            raise OSError("the log is closed")
+        return self._fd
+
+    def _make_room(self, extra: int) -> bool:
+        """Whether `extra` bytes may be written now."""
+        if self._fd is None:
+            self._fd = _open_log_file(self._path)
+            if self._fd is None:
+                return False
+        if os.fstat(self._fd).st_size + extra <= _LOG_LIMIT:
+            return True
+        os.close(self._fd)
+        self._fd = None
+        with contextlib.suppress(OSError):
+            self._path.replace(self._path.with_name(_LOG + ".old"))
+        self._fd = _open_log_file(self._path)
+        if self._fd is None:
+            return False
+        if os.fstat(self._fd).st_size + extra > _LOG_LIMIT:
+            try:
+                os.ftruncate(self._fd, 0)
+            except OSError:
+                return False
+        return True
+
+    def write(self, b: Any) -> int:
+        data = bytes(b)
+        try:
+            if self._make_room(len(data)) and self._fd is not None:
+                view = memoryview(data)
+                while view:
+                    view = view[os.write(self._fd, view) :]
+        except (OSError, ValueError):
+            pass
+        return len(data)
+
+    def close(self) -> None:
+        if self._fd is not None:
+            with contextlib.suppress(OSError):
+                os.close(self._fd)
+            self._fd = None
+        super().close()
+
+
 def use_log_when_no_console() -> Path | None:
     """A program with no console (`pythonw.exe`, which the login entry runs on
     Windows) has no `sys.stdout` or `sys.stderr`: they are `None`, so a
-    `print` is lost and a `logging` handler on the stream stops. Where either
-    is `None`, both become the one file `companion.log` in the user data
-    directory, appended, one line at a time, and kept to a size (the earlier
-    log moves to `companion.log.old`). Returns the file, or None when both
-    streams exist or the file could not be opened: this never raises, and
+    `print` is lost and a `logging` handler on the stream stops. Each stream
+    that is `None` becomes the one file `companion.log` in the user data
+    directory (appended, one line at a time, kept to a size while the run
+    goes on); a stream that exists is left alone. A start with `ENV_LOG` set
+    (`wowlab setup`, which gives its child the null device) replaces both
+    instead, and takes the variable out of the environment so no child of this
+    run sees it. Returns the file, or None when nothing was replaced or the
+    file could not be opened: this never raises, never follows a link, and
     never writes inside an install."""
-    if sys.stdout is not None and sys.stderr is not None:
+    forced = os.environ.pop(ENV_LOG, "") != ""
+    if sys.stdout is not None and sys.stderr is not None and not forced:
         return None
     path = log_path()
     try:
         _refuse_install(path, "the companion's log")
         make_private_dirs(path.parent)
-        with contextlib.suppress(OSError):
-            if path.stat().st_size > _LOG_LIMIT:
-                path.replace(path.with_name(_LOG + ".old"))
-        stream = path.open("a", encoding="utf-8", errors="replace", buffering=1)
     except (OSError, WowlabError):
         return None
+    fd = _open_log_file(path)
+    if fd is None:
+        return None
+    stream = io.TextIOWrapper(
+        io.BufferedWriter(_LogRaw(path, fd), buffer_size=1),
+        encoding="utf-8",
+        errors="replace",
+        line_buffering=True,
+        write_through=True,
+    )
     when = datetime.now().astimezone().isoformat(timespec="seconds")
     stream.write(f"--- {when}: the companion started with no console (process {os.getpid()})\n")
-    if sys.stdout is None:
+    if sys.stdout is None or forced:
         sys.stdout = stream
-    if sys.stderr is None:
+    if sys.stderr is None or forced:
         sys.stderr = stream
     return path

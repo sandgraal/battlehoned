@@ -399,3 +399,173 @@ def test_setup_starts_the_companion_detached_with_no_window_on_windows(
     assert flags & 0x8 and flags & 0x200  # DETACHED_PROCESS, CREATE_NEW_PROCESS_GROUP
     assert not flags & 0x10  # never CREATE_NEW_CONSOLE
     assert seen["stdin"] is not None and "start_new_session" not in seen
+
+
+# ─── the log never follows a link, and stays small (M30-11 review) ───────────
+
+
+def _log_world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    from wowlab_core import loginitem
+
+    data = tmp_path / "data"
+    data.mkdir()
+    monkeypatch.setattr(loginitem, "user_data_dir", lambda: data)
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(sys, "stderr", None)
+    return data
+
+
+def _install(tmp_path: Path) -> Path:
+    """A constructed install: a `.build.info` and a SavedVariables-like file."""
+    game = tmp_path / "game"
+    game.mkdir()
+    (game / ".build.info").write_text("Branch!STRING:0\n", encoding="utf-8")
+    target = game / "important.lua"
+    target.write_bytes(b"KEEP = 1\n")
+    return target
+
+
+def _link(make: object, *args: Path) -> None:
+    try:
+        make(*args)  # type: ignore[operator]
+    except (OSError, NotImplementedError):
+        pytest.skip("this account cannot make that kind of link here")
+
+
+@pytest.mark.parametrize("into_install", (False, True))
+def test_a_symbolic_link_as_the_log_is_not_written_through(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, into_install: bool
+) -> None:
+    import os
+
+    from wowlab_core import loginitem
+
+    data = _log_world(tmp_path, monkeypatch)
+    if into_install:
+        target = _install(tmp_path)
+    else:
+        target = tmp_path / "elsewhere.txt"
+        target.write_bytes(b"KEEP = 1\n")
+    _link(os.symlink, target, data / "companion.log")
+    assert loginitem.use_log_when_no_console() is None
+    assert sys.stdout is None
+    assert target.read_bytes() == b"KEEP = 1\n"
+
+
+def test_a_hard_link_to_an_install_file_as_the_log_is_not_appended_to(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import os
+
+    from wowlab_core import loginitem
+
+    data = _log_world(tmp_path, monkeypatch)
+    target = _install(tmp_path)
+    _link(os.link, target, data / "companion.log")
+    assert loginitem.use_log_when_no_console() is None
+    assert sys.stdout is None
+    assert target.read_bytes() == b"KEEP = 1\n"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no mode bits")
+def test_the_log_is_private_to_the_player(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import stat
+
+    from wowlab_core import loginitem
+
+    _log_world(tmp_path, monkeypatch)
+    path = loginitem.use_log_when_no_console()
+    assert path is not None
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+def test_a_long_run_keeps_the_log_to_its_size(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from wowlab_core import loginitem
+
+    data = _log_world(tmp_path, monkeypatch)
+    monkeypatch.setattr(loginitem, "_LOG_LIMIT", 4000)
+    assert loginitem.use_log_when_no_console() is not None
+    for n in range(400):
+        print(f"line {n:04d} " + "x" * 80)
+    sys.stdout.flush()
+    log, old = data / "companion.log", data / "companion.log.old"
+    assert log.stat().st_size <= 4000
+    assert old.stat().st_size <= 4000
+    assert "line 0399" in log.read_text(encoding="utf-8")  # the newest is kept
+
+
+def test_a_rotation_that_cannot_move_the_file_empties_it_and_never_raises(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Windows will not move a file another process has open; here the move is
+    made to fail, and a second descriptor holds the file as a second process
+    would."""
+    import os
+
+    from wowlab_core import loginitem
+
+    data = _log_world(tmp_path, monkeypatch)
+    monkeypatch.setattr(loginitem, "_LOG_LIMIT", 2000)
+    assert loginitem.use_log_when_no_console() is not None
+
+    def refuse(self: Path, target: object) -> None:
+        raise PermissionError("in use by another process")
+
+    monkeypatch.setattr(Path, "replace", refuse)
+    other = os.open(data / "companion.log", os.O_RDONLY | getattr(os, "O_BINARY", 0))
+    try:
+        for n in range(200):
+            print(f"line {n:04d} " + "x" * 60)
+        sys.stdout.flush()
+    finally:
+        os.close(other)
+    assert (data / "companion.log").stat().st_size <= 2000
+    assert not (data / "companion.log.old").exists()
+
+
+def test_setup_gives_its_child_the_log_though_its_streams_are_the_null_device(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import io
+
+    from wowlab_core import loginitem
+
+    data = _log_world(tmp_path, monkeypatch)
+    monkeypatch.setattr(sys, "stdout", io.StringIO())
+    monkeypatch.setattr(sys, "stderr", io.StringIO())
+    assert loginitem.use_log_when_no_console() is None  # streams exist: left alone
+    monkeypatch.setenv(loginitem.ENV_LOG, "1")
+    assert loginitem.use_log_when_no_console() == data / "companion.log"
+    print("from the child")
+    assert "from the child" in (data / "companion.log").read_text(encoding="utf-8")
+    import os
+
+    assert loginitem.ENV_LOG not in os.environ  # no child of the run inherits it
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="consoles are a Windows matter")
+def test_a_console_program_started_detached_gets_no_console_window(tmp_path: Path) -> None:
+    """The fallback without `pythonw.exe` runs the console `wowlab.exe`; with
+    the flags `wowlab setup` uses (DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP)
+    Windows gives it no console, so no window (a reviewer's open question)."""
+    import subprocess
+
+    out = tmp_path / "console.txt"
+    code = (
+        "import ctypes, sys\n"
+        "w = ctypes.windll.kernel32.GetConsoleWindow()\n"
+        f"open({str(out)!r}, 'w').write(str(w))\n"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code],
+        creationflags=0x8 | 0x200,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        timeout=60,
+        check=False,
+    )
+    assert done.returncode == 0
+    assert out.read_text(encoding="utf-8") == "0"

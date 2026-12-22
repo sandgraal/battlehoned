@@ -190,7 +190,7 @@ together with the command set of its era
 command no longer breaks CI. A new command is documented on the wiki by the
 owner, from `docs/handoffs/wiki-pending.md` (ruling of 2026-11-09).
 
-**Windows after merge (2026-10-15, owner decision; paused since 2026-11-24, see the last amendment below).** `lab (windows)` is not
+**Windows after merge (2026-10-15, owner decision; paused 2026-11-24 to 2026-12-22, see the amendments below).** `lab (windows)` is not
 a required check; it runs in `windows.yml` after each merge to `main`,
 nightly, and on demand for a branch (`gh workflow run windows.yml --ref
 <branch>`). Nothing blocks on it, so the conductor owns noticing it: at the
@@ -228,7 +228,7 @@ frontier. A ticket that touches path handling, `guard`, `snapshot` or
 - **Keep an implementer's worktree until its PR's reviews are done (2026-11-12).** A fix round goes back to the implementer that has the context; once its worktree is removed it cannot be resumed and a fresh agent has to start cold (M16-118, #504). Reviewers' worktrees can go as soon as they report.
 - **Temp folders (2026-11-12).** Every dispatch brief names the agent's own `TMPDIR`, `<scratchpad>/tmp-<ticket-or-PR>` (for example `tmp-m1690`, `tmp-cr498`). The agent creates it and removes only it. On 2026-11-11 two agents shared `<scratchpad>/tmp`, and one's cleanup deleted the other's test files mid-run (#494).
 - **Commits from a conductor worktree (2026-11-12).** The conductor makes each commit from a fresh worktree on `origin/main` or the PR head, checks `git diff --cached --stat` before committing, and removes that worktree once the branch is pushed, before any agent pushes to the same branch. A reused worktree's stale index reverted an agent's work twice on 2026-11-11 (efac00c, aefdc32).
-- **Windows before merging a test that writes (2026-11-12; since 2026-11-17 by an on-demand run, `gh workflow run windows.yml --ref <branch>`, as the job no longer runs on pull requests; paused since 2026-11-24 with the Windows suite, ADR-0031 amendment of that date: no pull request waits on it until Windows resumes).** `lab (windows)` is not a required check, but a PR that adds tests reaching the write gate waits for it (this narrows "Nothing blocks on it" under *Windows after merge* above). #496 merged with it still running, and two of its tests failed on the Windows runner, whose process table can read as unknown; `main` stayed red there until #499.
+- **Windows before merging a test that writes (2026-11-12; since 2026-11-17 by an on-demand run, `gh workflow run windows.yml --ref <branch>`, as the job no longer runs on pull requests; paused 2026-11-24 to 2026-12-22 with the Windows suite, ADR-0031 amendment of the first date, and in force again since the amendment of 2026-12-22 above).** `lab (windows)` is not a required check, but a PR that adds tests reaching the write gate waits for it (this narrows "Nothing blocks on it" under *Windows after merge* above). #496 merged with it still running, and two of its tests failed on the Windows runner, whose process table can read as unknown; `main` stayed red there until #499.
 
 **Shared scratchpad (2026-10-15).** Parallel agents share one session
 scratchpad and overwrote each other's `ci.log` and PR-body files. Every agent

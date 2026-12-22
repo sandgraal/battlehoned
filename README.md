@@ -34,7 +34,7 @@ You need [uv](https://docs.astral.sh/uv/); it brings Python 3.12. To try wowlab 
 uvx --python 3.12 wowlab doctor
 ```
 
-To install it, so that `wowlab` works in any new terminal (`uv tool upgrade wowlab` updates it later; with [pipx](https://pipx.pypa.io/) instead of uv, `pipx install --python python3.12 wowlab`):
+To install it, so that `wowlab` works in any new terminal (`uv tool upgrade wowlab` updates it later, after you quit the companion from its tray icon on Windows; with [pipx](https://pipx.pypa.io/) instead of uv, `pipx install --python python3.12 wowlab`):
 
 <!-- not-run: an install, from the network -->
 ```bash

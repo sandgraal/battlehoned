@@ -275,6 +275,9 @@ def _start_companion(command: list[str], game: Path) -> None:
     folder this run found."""
     env = dict(os.environ)
     env[install.ENV_ROOT] = str(game)
+    # Its streams are the null device, so what it prints would be lost: it logs
+    # to companion.log all the same (`loginitem.use_log_when_no_console`, M30-11).
+    env[loginitem.ENV_LOG] = "1"
     extra: dict[str, object] = {}
     if sys.platform == "win32":
         # Detached from this console (DETACHED_PROCESS, 0x8): no window of its
