@@ -5599,7 +5599,7 @@ A login that ended before the addon's 15-second first pass recorded the characte
 ## [ ] M25-73 — The site and `--json` date kept gear by its own time
 **Size:** S · **Depends on:** M25-72 · **Sources:** review of PR #991
 
-`char gear --json` and `char twink --json` carry only the file's save time, and the site shows it ("From the game's save of …" on the readiness page, "Saved …" on the character page). After a short session the gear shown is right but its date is the short session's. Add the kept mark and the section's own time to the two reports as optional fields, regenerate the web types, and have the site use them.
+`char gear --json` and `char twink --json` carry only the file's save time, and the site shows it ("From the game's save of …" on the readiness page, "Last saved" on the character page). After a short session the gear shown is right but its date is the short session's. Add the kept mark and the section's own time to the two reports as optional fields, regenerate the web types, and have the site use them.
 
 **Acceptance:** a kept gear section shows its own time in both reports and on both pages; output for a section that was not kept is unchanged; a report from an older wowlab still renders.
 
