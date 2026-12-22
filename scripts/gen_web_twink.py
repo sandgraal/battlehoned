@@ -32,8 +32,8 @@ No file holds an asset byte, art or an icon.
 - 1.60.1.71542: the whole `Item`, `ItemSparse`, `ItemXBonusTree`,
   `ItemBonusTreeNode`, `Faction`, `RandPropPoints`, `ItemBonus` and
   `ItemNameDescription` tables, as `wowlab char twink` fetched them from
-  wago.tools (one request per table) on 22 December 2026 UTC; gzip for the two
-  large ones. With them every class, race and weight set of `twink.toml` and
+  wago.tools (one request per table) on 22 December 2026 UTC; gzip (`Item`) and xz
+  (`ItemSparse`) for the two large ones. With them every class, race and weight set of `twink.toml` and
   every bracket it lists has lists. A class or race the shipped config has no
   weights or planner word for gets nothing, and the site says so.
 
@@ -58,6 +58,7 @@ import csv
 import gzip
 import io
 import json
+import lzma
 import sys
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -120,6 +121,7 @@ def _recorded(table: str, build: str) -> Path:
     for name in (
         f"{table}.{build}.csv",
         f"{table}.{build}.csv.gz",
+        f"{table}.{build}.csv.xz",
         f"{table}.{build}.subset.csv",
     ):
         if (WAGO / name).is_file():
@@ -130,8 +132,9 @@ def _recorded(table: str, build: str) -> Path:
 def _reader(build: str) -> Any:
     def rows(table: str) -> Iterator[dict[str, str]]:
         path = _recorded(table, build)
-        if path.suffix == ".gz":
-            text = gzip.decompress(path.read_bytes()).decode("utf-8")
+        if path.suffix in (".gz", ".xz"):
+            unpack = gzip.decompress if path.suffix == ".gz" else lzma.decompress
+            text = unpack(path.read_bytes()).decode("utf-8")
             yield from csv.DictReader(io.StringIO(text, newline=""))
             return
         with path.open(encoding="utf-8", newline="") as handle:
