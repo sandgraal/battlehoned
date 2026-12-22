@@ -1245,6 +1245,8 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - The list leaves out the contents of each report, the talent string itself, and matches after the first 15. It names the command that prints everything, `wowlab sync --dry-run --json`.
 - Unchanged: nothing is sent before the yes, and the crew book needs its own yes.
 
+**Amendment (2026-12-22, owner decision in session; recorded by the conductor on the owner's explicit instruction): M30-17 is an exception to the freeze.** Asked whether to add one bright keep-or-sell line on items to this week's build, the owner said "Yes, add it". It is a read-only display in the lab-addon (ADR-0026) that asks another installed addon, ItemTree, through the API that addon publishes for this. It stores and sends nothing. The rest of the freeze stands.
+
 ---
 
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`
