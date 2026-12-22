@@ -25,16 +25,17 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from battlehoned import luadata
+from battlehoned import luadata, names
 
-# The book's variable (`crewbook.CREW_VARIABLE`), spelled here so a file
-# that does not name it never loads the reader.
-_NAME = "WowLabCrewDB"
-_NAME_BYTES = _NAME.encode("ascii")
+# The book's variable under both its names, taken from `names` so a file that
+# holds neither never loads the reader. With one name, a book under the other
+# would go through with no warning.
+_NAMES = tuple(n.crew for n in names.ADDONS)
+_NAME_BYTES = tuple(n.encode("ascii") for n in _NAMES)
 # A file that names the book but is not data `luadata` reads (addon code, a
 # `.toc`) carries no book; one that assigns it at the start of a line, as
 # the client writes it, and still cannot be read is said to be unreadable.
-_ASSIGNED = re.compile(rb"(?m)^" + _NAME_BYTES + rb"[ \t]*=[ \t]*\{")
+_ASSIGNED = re.compile(rb"(?m)^(?:" + rb"|".join(_NAME_BYTES) + rb")[ \t]*=[ \t]*\{")
 
 
 class CrewBookCarried(BaseModel):
@@ -74,7 +75,7 @@ _UNREADABLE = _Found("unreadable", frozenset(), None)
 def names_the_book(data: bytes) -> bool:
     """Whether `data` holds the book's name at all: the cheap test before
     any parse; a file without it carries no book."""
-    return _NAME_BYTES in data
+    return any(name in data for name in _NAME_BYTES)
 
 
 def _read_found(data: bytes) -> _Found | None:
@@ -88,7 +89,18 @@ def _read_found(data: bytes) -> _Found | None:
         values = luadata.parse(data).to_python()
     except luadata.LuaDataError:
         return _UNREADABLE if _ASSIGNED.search(data) else None
-    value = values.get(_NAME)
+    # Each name on its own: an empty book under one never hides the other's.
+    books = [f for n in _NAMES if (f := _read_value(values.get(n))) is not None]
+    if len(books) < 2:
+        return books[0] if books else None
+    if _UNREADABLE.state in {b.state for b in books}:
+        return _Found("unreadable", frozenset(), [b.value for b in books])
+    state: State = "on" if "on" in {b.state for b in books} else "off"
+    return _Found(state, books[0].keys | books[1].keys, [b.value for b in books])
+
+
+def _read_value(value: object) -> _Found | None:
+    """The book in one variable's value, or None when it holds none."""
     if value is None:
         return None
     from battlehoned import crewbook  # only now: a file names the book

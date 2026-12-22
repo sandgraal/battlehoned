@@ -83,14 +83,14 @@ words or more, or of FREE_TEXT_MIN_LETTERS non-ASCII letters or more, is
 flagged "free text, review by hand", with its place and never its text; the
 flag is a note, not a refusal.
 
-The lab-addon's files (M20-13, M21-01): in a file holding `WowLabCharDB`
-or `WowLabCrewDB`, a player GUID that is not the owner's (a crafter's in an
+The lab-addon's files (M20-13, M21-01): in a file holding `BattlehonedCharDB`
+or `BattlehonedCrewDB`, a player GUID that is not the owner's (a crafter's in an
 item link, a recorded player's `guid`) gets an invented GUID, as another
 player's does in a combat log (labaddon_other_guids). Macro text, binding
 commands, guild names and times are kept as captured (owner's ruling,
 2026-11-20).
 
-The crew book (`WowLabCrewDB`, the crew and PvP records) is captured like
+The crew book (`BattlehonedCrewDB`, the crew and PvP records) is captured like
 any other lab-addon file: M19-04's refusal was removed by M21-01 when the
 owner lifted ADR-0036 term 3 (note of 2026-11-23). Names, realms, guilds,
 notes and ratings are kept as captured; only the GUIDs are invented, as
@@ -1779,7 +1779,7 @@ class OtherPlayers:
 # ─── another player's GUID in the lab-addon's file (M20-13) ──────────────────
 
 # Since schema 5 (ADR-0026, note of 2026-11-20, and its correction of that
-# day) the lab-addon's per-character `WowLabCharDB` keeps an item link as the
+# day) the lab-addon's per-character `BattlehonedCharDB` keeps an item link as the
 # client gives it, and a crafted item's link can carry its crafter's player
 # GUID. The owner's own GUID is replaced as in every file; any other player
 # GUID in a file holding that variable gets the invented form a combat log
@@ -1789,18 +1789,23 @@ class OtherPlayers:
 # players in two files of a run), byte-level, so the owner's capture is not refused for wearing
 # a crafted item. Macro text, binding commands, guild names and times are
 # not secret (the owner's ruling of 2026-11-20) and are kept as captured.
-# The account-wide crew book (`WowLabCrewDB`, beside `WowLabDB`) keeps a
+# The addon was `WowLab` before 2026-12-22 (M30-14), and a file it saved then
+# is still captured, so each of these checks takes both names: with one, a
+# file under the other would go into the public repository unscrubbed.
+# The account-wide crew book (`BattlehonedCrewDB`, beside `BattlehonedDB`) keeps a
 # `guid` for every player it records; since M21-01 lets a book be captured,
 # a file holding it gets the same treatment, so its names, realms, guilds,
 # notes and ratings pass through unchanged and only the GUIDs are invented.
-LABADDON_VARIABLE_RE = re.compile(rb"(?m)^(?:WowLabCharDB|WowLabCrewDB)\s*=")
+LAB_ADDON_NAMES = (b"Battlehoned", b"WowLab")
+_ANY_LAB_ADDON = rb"(?:" + rb"|".join(LAB_ADDON_NAMES) + rb")"
+LABADDON_VARIABLE_RE = re.compile(rb"(?m)^" + _ANY_LAB_ADDON + rb"(?:CharDB|CrewDB)\s*=")
 
 
 def labaddon_other_guids(
     data: bytes, identity: Identity, players: OtherPlayers | None = None
 ) -> OtherUnits | None:
     """Invented GUIDs for every player GUID in `data` that is not one of
-    the owner's, when `data` holds `WowLabCharDB` or `WowLabCrewDB`; None
+    the owner's, when `data` holds `BattlehonedCharDB` or `BattlehonedCrewDB`; None
     otherwise. `players` is the run's registry (`run` always passes one);
     without one, the file is numbered on its own."""
     if LABADDON_VARIABLE_RE.search(data) is None:
@@ -3102,7 +3107,7 @@ def _sqlite_journal(data: bytes) -> bool:
 # lab-addon keeps whispers and Trade-channel lines, other people's words,
 # with the `|` of their links removed, so PLAYER_LINK_RE never sees them, and
 # under `who` and `text` fields no identifier pattern finds. A file holding
-# `WowLabCrewDB` whose `whispers` or `trades` list is not empty is refused
+# `BattlehonedCrewDB` whose `whispers` or `trades` list is not empty is refused
 # unless `--sv` and `--confirm-free-text` both name it (check_free_text_svs).
 # By bytes, never by parsing: the list's key, as the client writes it, then
 # `{` and anything but its `}`.
@@ -3111,7 +3116,8 @@ CREW_CHAT_LABEL = (
     "scrub finds; read them, then pass --sv and --confirm-free-text with this file's name "
     "to capture it"
 )
-_CREW_BOOK_RE = re.compile(rb"(?m)^(?:\xef\xbb\xbf)?\s*WowLabCrewDB\s*=")
+_CREW_BOOK_RE = re.compile(rb"(?m)^(?:\xef\xbb\xbf)?\s*" + _ANY_LAB_ADDON + rb"CrewDB\s*=")
+_CREW_BOOK_NAMES = tuple(name + b"CrewDB" for name in LAB_ADDON_NAMES)
 # What Lua lets stand between tokens: blanks, a line comment, a long
 # comment, each bounded to 256 bytes (so a crafted file with no line break
 # cannot make the scan quadratic; the client writes no comment there but a
@@ -3221,7 +3227,7 @@ def _lua_short_string(body: bytes) -> bytes | None:
 
 
 def _book_holds_chat(data: bytes) -> bool:
-    """Whether a file that names `WowLabCrewDB` has a `whispers` or `trades`
+    """Whether a file that names `BattlehonedCrewDB` has a `whispers` or `trades`
     table that is not empty, in any spelling of its key: `["whispers"]`, a
     hand-written `['whispers']`, an escaped `"whisp\\101rs"`, a long
     bracket, or a bare `whispers = {` (fix round 2, security review). By
@@ -3244,8 +3250,8 @@ def crew_chat_problems(data: bytes, name: str, confirmed: Collection[str] = ()) 
     """Why `data` (a file named `name`) may not be captured for the crew
     book's chat; empty when it holds none, or when `confirmed` (the run's
     `--confirm-free-text` names) names the file. The byte check, then, for
-    any file that names `WowLabCrewDB`, every spelling of the two keys."""
-    if not _CREW_BOOK_RE.search(data) and b"WowLabCrewDB" not in data:
+    any file that names `BattlehonedCrewDB`, every spelling of the two keys."""
+    if not _CREW_BOOK_RE.search(data) and not any(n in data for n in _CREW_BOOK_NAMES):
         return []
     if not _CREW_CHAT_LIST_RE.search(data) and not _book_holds_chat(data):
         return []

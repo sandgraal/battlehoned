@@ -33,8 +33,8 @@ The rules, each held here and again by the database:
   reads are theirs (`invocation`). A listing never names another account's
   folder: entries under one are left out, and a report that still names one
   is refused (`clean_result`).
-- **No other players.** The crew book (`WowLabCrewDB`), the lab-addon's
-  tooltip records (`WowLabDeskDB`) and Spy's players (`SpyDB`,
+- **No other players.** The crew book (`BattlehonedCrewDB`), the lab-addon's
+  tooltip records (`BattlehonedDeskDB`) and Spy's players (`SpyDB`,
   `SpyPerCharDB`) never leave in a read: a request whose value path names
   one, or for Spy's file, is refused, and every result is stripped of them
   (`clean_result`). They wait for the `crew` scope.
@@ -74,7 +74,7 @@ from pydantic import (
     model_validator,
 )
 
-from battlehoned import syncpacket
+from battlehoned import names, syncpacket
 from battlehoned.errors import BattlehonedError
 
 __all__ = [
@@ -218,9 +218,10 @@ def _sv_file(text: str) -> str:
     return text
 
 
-CREW_VARIABLES: Final[tuple[str, ...]] = ("WowLabCrewDB", "WowLabDeskDB", "SpyDB", "SpyPerCharDB")
+CREW_VARIABLES: Final[tuple[str, ...]] = (*names.CREW_VARIABLES, "SpyDB", "SpyPerCharDB")
 """The SavedVariables that hold other players (the crew book, ADR-0036; the
-lab-addon's tooltip records; Spy's players and notes): never in a result.
+lab-addon's tooltip records, both under the addon's new and old names;
+Spy's players and notes): never in a result.
 They go to the site only under the `crew` scope, never as a read request."""
 CREW_FILES: Final[tuple[str, ...]] = ("spy", "spy.lua")
 """SavedVariables files that are nothing but other players (Spy's), by name
@@ -228,7 +229,7 @@ folded to lower case; a request for one is refused."""
 _CREW_IN_TEXT = re.compile("|".join(re.escape(v) for v in CREW_VARIABLES), re.IGNORECASE)
 _CREW_PATH = re.compile(r"^(?:" + "|".join(re.escape(v) for v in CREW_VARIABLES) + r")(?:[.\[]|$)")
 # A crew variable named as a value's path anywhere in a text (`snap diff`'s
-# lines, `  WowLabCrewDB.players["x"]: 1 -> 2`): the name, not inside a longer
+# lines, `  BattlehonedCrewDB.players["x"]: 1 -> 2`): the name, not inside a longer
 # one, then `.`, `[`, `:` or `=`, or the end. Prose that names one in
 # backquotes (the file map's notes) is not a value of it.
 _CREW_REF = re.compile(
