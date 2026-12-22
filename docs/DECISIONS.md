@@ -1232,6 +1232,13 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - **Later (conductor's suggested order):** a comic, a video and a game. None is a ticket yet, none is an app feature, and the smaller plan's freeze is unchanged; the owner picks what comes first.
 - **His world is original.** It takes no places, characters, story or art from Warcraft or any other work.
 
+**Amendment (2026-12-22, 10:27 UTC, the owner's words in the hub project, recorded by the session there): the app is not named Sandgraal, and it is about getting stronger.** This replaces the name and the wording in the two amendments above. The owner wrote: "the app no, i want that to be more normally named not sandgraal my name that is for uniqueness, i do like battleground and think we shoul back away from the idea of [the word in question] and never say it again. this app is for u to use during your wow advenbture, always seeking to ber th most pwerful you can."
+- **The name: Battlehoned**, picked by the owner on a decision card at 10:34 UTC the same day, from three names searched for first. "The new name" in the tickets means it; the command, package and import name are `battlehoned`. No project uses it on PyPI, npm or GitHub. A wider web search after the pick found it as the name of an ability in the game Neverwinter; no app, addon or company was found. Told this, the owner kept the name on a second card (10:36 UTC). The CurseForge and Wago sites could not be opened from that session, so the owner checks both by hand before the rename starts. The method, order and traps already written down stay as they are.
+- **The purpose:** a companion for your whole adventure that helps you become as powerful as you can. Battlegrounds are one place you use that power.
+- **The words:** the idea of holding a character back at a level for easy fights is dropped, along with its word. This session's reading, for the owner to correct: gear lists for the levels ending in 9 stay as data, shown as gear for your level, and "your next 9" becomes "your next upgrade".
+- **Not decided:** whether Sandgraal stays as the character and voice of the site. His story says he "prefers to stop just short" of real power, which now contradicts the purpose, so no story page is built until the owner says.
+- **Unchanged:** the freeze and the two tests. The purpose allows for quests, dungeons, talents and professions later; it does not start them.
+
 ---
 
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`
