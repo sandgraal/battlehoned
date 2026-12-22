@@ -322,3 +322,56 @@ def test_a_report_child_of_a_console_less_companion_runs_on_the_console_python(
     assert cli._NO_WINDOW != 0
     code, out = cli._run_report(["--version"])
     assert code == 0 and "wowlab" in out.lower(), (code, out)
+
+
+def test_command_is_the_login_command_and_has_no_console_on_windows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`wowlab setup` starts what a login starts (`loginitem.command`)."""
+    from wowlab_core import loginitem
+
+    tool = tmp_path / "tool"
+    tool.mkdir()
+    for name in ("python", "pythonw.exe", "wowlab", "wowlab.exe"):
+        (tool / name).write_text("", encoding="utf-8")
+    monkeypatch.setattr(sys, "executable", str(tool / "python"))
+    monkeypatch.setattr(loginitem, "_platform", lambda: "win32")
+    assert loginitem.command() == [
+        str(tool / "pythonw.exe"),
+        "-P",
+        "-m",
+        "wowlab_core",
+        "companion",
+        "--tray",
+    ]
+    monkeypatch.setattr(loginitem, "_platform", lambda: "darwin")
+    assert loginitem.command() == [str(tool / "wowlab"), "companion", "--tray"]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="what Windows does with a running program")
+def test_windows_will_not_replace_or_delete_a_program_while_it_runs(tmp_path: Path) -> None:
+    """Why `uv tool install --upgrade wowlab` fails while the companion runs:
+    its pythonw.exe is held. The instruction is to quit the companion first
+    (the tray icon, Quit). This proves what Windows does, not what uv does."""
+    import shutil
+    import subprocess
+    import time
+
+    tool = tmp_path / "tool"
+    tool.mkdir()
+    held = tool / "pythonw.exe"
+    shutil.copy2(Path(sys.executable).with_name("pythonw.exe"), held)
+    child = subprocess.Popen([str(held), "-c", "import time; time.sleep(120)"])
+    try:
+        time.sleep(1.0)
+        assert child.poll() is None
+        replacement = tool / "new.exe"
+        replacement.write_bytes(b"new")
+        with pytest.raises(PermissionError):
+            replacement.replace(held)
+        with pytest.raises(PermissionError):
+            held.unlink()
+    finally:
+        child.kill()
+        child.wait(timeout=30)
+    held.unlink()  # once it has quit, it goes

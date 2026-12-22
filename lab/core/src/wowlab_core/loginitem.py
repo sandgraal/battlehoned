@@ -85,6 +85,15 @@ def program() -> Path:
     return path
 
 
+def command() -> list[str]:
+    """The command a login runs, and what `wowlab setup` starts right away:
+    on Windows `windows_command()` (no console), elsewhere the installed
+    tool's `wowlab` and the companion's arguments."""
+    if _platform() == "win32":
+        return windows_command()
+    return [str(program()), *_ARGUMENTS]
+
+
 def windows_command() -> list[str]:
     """What Windows runs at login: the tool's `pythonw.exe` (no console), the
     working folder kept off the import path (`-P`) and the package's own
@@ -124,8 +133,8 @@ def turn_on() -> list[str]:
     command it runs."""
     platform = _require_platform()
     if platform == "win32":
-        command = windows_command()
-        line = f'"{command[0]}" {" ".join(command[1:])}'
+        run = windows_command()
+        line = f'"{run[0]}" {" ".join(run[1:])}'
         if len(line) > _RUN_LIMIT:
             raise LoginItemError(
                 f"the command is longer than the {_RUN_LIMIT} characters Windows runs at login: "
@@ -137,7 +146,7 @@ def turn_on() -> list[str]:
                 reg.SetValueEx(key, VALUE, 0, reg.REG_SZ, line)
         except OSError as exc:
             raise LoginItemError(f"the registry value could not be written ({exc})") from exc
-        return command
+        return run
     command = [str(program()), *_ARGUMENTS]
     entry = {
         "Label": LABEL,

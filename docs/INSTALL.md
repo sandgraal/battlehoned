@@ -66,8 +66,10 @@ shows what wowlab found. For the icon in the system tray, and to start it when
 you log in to Windows, install `uv tool install --python 3.12 "wowlab[tray]"`
 instead; `wowlab companion login on` then starts it at each login with no console window, and
 what it would print goes to `companion.log` in `%LOCALAPPDATA%\wowlab\wowlab\` (`wowlab companion
-login show` says why it last stopped). Quit the companion (the tray icon, Quit) before `uv tool upgrade wowlab`:
-Windows does not replace a program while it runs. wowlab reads only; it changes your game folder only through the
+login show` says why it last stopped). To upgrade, first right-click the companion's tray icon and choose Quit (Windows
+does not replace a program while it runs, so the upgrade would stop with
+"Access is denied"), then run `uv tool install --upgrade "wowlab[tray]"`,
+then `wowlab setup` to start it again. wowlab reads only; it changes your game folder only through the
 steps it asks you to confirm, and never while the game is running.
 
 wowlab is installed from PyPI (or from a release's wheel), on every
