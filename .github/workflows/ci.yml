@@ -62,8 +62,8 @@ jobs:
   # required job reports as passing). `.claude/**`, `.github/**`, AGENTS.md
   # and CLAUDE.md are never docs-only: they are agent instructions and the
   # harness, and changes to them must be validated. README.md is not
-  # docs-only either: tests/scripts/test_readme.py grades its first screen
-  # (M13-10), so a README-only PR runs the suite. The same holds for every
+  # docs-only either: tests/scripts/test_readme.py grades the facts it states
+  # (M13-10, M30-04), so a README-only PR runs the suite. The same holds for every
   # doc a test reads (`doc_tests` below, M16-83): a PR touching only one of
   # them runs the tests that grade it. tests/repo/test_doc_tests_filter.py
   # fails when a test starts reading a doc this list leaves out.
@@ -127,8 +127,8 @@ jobs:
               - 'docs/LAB_FILE_MAP.md'
               - 'docs/LAB_FORMATS.md'
               - 'docs/LAB_PLAN.md'
+              - 'docs/NETWORK.md'
               - 'docs/handoffs/M11-03.md'
-              - 'docs/handoffs/M13-10-macos.md'
             addon_probes:
               - 'lab/addon/**'
               - 'tests/addon/**'

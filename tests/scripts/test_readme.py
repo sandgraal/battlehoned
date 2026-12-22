@@ -179,8 +179,18 @@ def test_the_quick_start_has_three_steps_and_says_what_step_one_gives() -> None:
     one = quick.split("2. **", 1)[0]
     assert "Nothing is installed" in one, "what works after step 1 alone"
     two = quick.split("2. **", 1)[1].split("3. **", 1)[0]
-    for word in ("Close the game", "one line", "PowerShell", "Terminal"):
+    for word in (
+        "Close the game",
+        "**Set up your computer**",
+        "**Make my setup line**",
+        "PowerShell",
+        "Terminal",
+    ):
         assert word in two, word
+    three = quick.split("3. **", 1)[1]
+    assert "When you quit the game, the companion sends" in three
+    assert "as long as it is running" in three
+    assert "log out" not in three
 
 
 def test_the_three_leads_come_in_the_owners_order() -> None:
@@ -299,27 +309,31 @@ AFFILIATION = (
     "Entertainment, Inc.; all other names and marks belong to their owners."
 )
 TESTED_ON = (
-    "Battlehoned is built and tested on Forever on macOS; retail and Windows SavedVariables "
-    "are untested."
+    "Battlehoned is built and tested on Forever, on a Mac. Other versions of the game are "
+    "untested. Nobody has run it on a real Windows PC yet"
 )
 
 
 def test_the_safety_promise_names_each_thing_it_promises() -> None:
     text = _words(_readme().split("## What it does and does not do", 1)[1].split("\n## ", 1)[0])
     for phrase in (
-        "It reads your game folder",
-        "It does not play for you: no key presses",
-        "It does not read the game's memory",
-        "does not touch the game's program files or anything under `Data/`",
+        "It reads your game folder and does not play for you",
+        "It never presses a key for you, never reads the game's memory",
+        "never changes the game's program files or anything under `Data/`",
         "It changes your game folder only when you say so, and backs up first",
-        "It refuses while the game is running",
+        "A command shows what it will change and asks. On the site, pressing a button such as "
+        "Update, Restore or Apply on my PC is your yes: the app does it the next time the game "
+        "is closed, without asking again on your computer.",
+        "Either way it refuses while the game is running and takes a backup before it writes",
         "`battlehoned undo` puts things back",
         "a backup cannot restore them",
         "Nothing about you leaves your computer until you say yes",
         "You choose per character and per kind of data",
-        "`battlehoned sync pause`",
-        "A few commands fetch public game data when you run them",
-        "They send nothing from your game folder",
+        "`battlehoned sync log` lists each send, when and how much, not its content",
+        "`battlehoned sync pause` stops sending",
+        "The companion also asks the site whether a request is waiting for it",
+        "The game version goes to wago.tools, the addons you ask about go to GitHub, and a "
+        "character's name and region go to Blizzard. Nothing else from your game folder is sent.",
     ):
         assert phrase in text, phrase
 
@@ -445,7 +459,8 @@ def test_the_platform_claims_match_ci() -> None:
     # have run it on a real PC. The apps stay withdrawn.
     assert _suite_runners("windows.yml") == {"windows-latest"}
     assert set(_windows_triggers()) == {"schedule", "workflow_dispatch"}
-    assert "The tests pass on Windows every night" in text
+    assert text.count("Nobody has run it on a real Windows PC yet") == 1, "said once"
+    assert "SavedVariables" not in text
     assert "Paused" not in text
 
 
@@ -454,3 +469,34 @@ def test_redacted_output_is_not_promised_for_later() -> None:
         text = " ".join((ROOT / name).read_text(encoding="utf-8").split())
         assert "`battlehoned doctor --redact`" in text, name
         assert "once it ships" not in text, name
+
+
+def test_the_backups_say_the_games_own_sync_can_replace_them() -> None:
+    """The game's settings sync (`synchronizeConfig` and its two siblings) can put
+    server-side copies back at login, so a restore is not the last word."""
+    text = _words(_readme().split("## What you get", 1)[1])
+    assert (
+        "The game's own settings sync can still replace restored keys, macros or settings "
+        "at your next login." in text
+    )
+
+
+def test_the_install_guide_tells_the_same_truth_about_asking() -> None:
+    text = _words(INSTALL.read_text(encoding="utf-8"))
+    assert (
+        "On the site, pressing a button such as Update, Restore or Apply on my PC is your yes: "
+        "the app does it the next time the game is closed, without asking again on your "
+        "computer." in text
+    )
+    assert (
+        "never changes a program file or anything under `Data/` (a few commands read there)" in text
+    )
+
+
+def test_the_help_part_says_where_to_type_and_how_to_update() -> None:
+    help_part = _words(_readme().split("## Help", 1)[1].split("\n## ", 1)[0])
+    assert (
+        "In PowerShell (Windows) or Terminal (Mac), type `battlehoned doctor` and press Enter"
+        in help_part
+    )
+    assert "`uv tool upgrade battlehoned`" in help_part and "(docs/INSTALL.md)" in _readme()

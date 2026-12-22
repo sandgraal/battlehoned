@@ -18,11 +18,15 @@ The first run prints this too, before it does anything else (ADR-0031):
   `addon remove`, `crew forget`, `crew rate`, `crew note`, `crew send`,
   `addons disable`, `addons enable`, `cvar set`, `sv remove-orphans`,
   `addons install`, `addons update` and `move`.
-  Each one shows what it will change and asks first (unless you pass
-  `--yes`), refuses while the game is running, and takes a snapshot before
-  it writes, so `battlehoned undo` can put things back.
-- **It never touches the game itself.** Nothing under `Data/`, no program
-  file, no game memory, no network traffic of the game's, no key presses.
+  A command shows what it will change and asks first (unless you pass
+  `--yes`). On the site, pressing a button such as Update, Restore or
+  Apply on my PC is your yes: the app does it the next time the game is
+  closed, without asking again on your computer. Either way it refuses while
+  the game is running and takes a snapshot before it writes, so
+  `battlehoned undo` can put things back.
+- **It never changes the game itself.** It never changes a program file or
+  anything under `Data/` (a few commands read there), and it never reads the
+  game's memory, touches the game's network traffic or presses a key.
   It never runs code from your files: SavedVariables are read as data.
 - **Its own files stay in its own folder.** Snapshots, the record of every
   change and downloaded game tables live in battlehoned's data folder, never in

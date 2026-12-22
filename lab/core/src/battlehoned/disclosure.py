@@ -2,13 +2,11 @@
 
 `docs/LAB_PLAN.md` §18.1 item 2. The one statement of what battlehoned sends over
 the network. Its text lives here and nowhere else: `doctor`'s first-run
-intro prints `lines()`, and docs/INSTALL.md carries `render_markdown()`
+intro prints `lines()`, and docs/NETWORK.md carries `render_markdown()`
 between the `<!-- network:begin -->` and `<!-- network:end -->` markers,
 rewritten by `scripts/gen_network_block.py`. A drift test
-(`lab/core/tests/test_disclosure.py`) fails when that copy differs.
-README.md carries the same markers, but it describes the latest release, so
-its copy is rewritten when a release is published
-(`scripts/gen_network_block.py --write --readme`), not on every change here.
+(`lab/core/tests/test_disclosure.py`) fails when that copy differs. The
+README and docs/INSTALL.md hold no copy, only a link to that page (M30-04).
 
 The words are player copy (`.claude/rules/player-copy.md`): commands in
 backticks, which read the same in a terminal and in Markdown, and no ticket,

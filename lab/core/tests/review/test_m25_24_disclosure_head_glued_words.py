@@ -1,13 +1,14 @@
 # Probe from review of m25/24-addon-source-github; reproduces the disclosure head printing "battlehoned's onlynetwork traffic" (a lost space).
 """The disclosure head (ADR-0031) is printed on the first run and copied
-into docs/INSTALL.md between the network markers. M25-24 changed "six" to
+into docs/NETWORK.md between the network markers. M25-24 changed "six" to
 "seven" in `disclosure.HEAD` and dropped the space at the end of the first
 string piece, so the two implicit-concatenated pieces glue into
-"onlynetwork". The drift test passes because INSTALL.md is regenerated from
+"onlynetwork". The drift test passes because NETWORK.md is regenerated from
 the same text.
 
-Positive control: README.md, which follows the latest release (M21-01) and
-still carries the pre-M25-24 head, reads "only network traffic".
+Positive control: a head with the lost space, built in the test, is caught
+by the same phrase check (the README's old copy, which served until M30-04,
+is gone: the page now follows `main`).
 """
 
 from __future__ import annotations
@@ -20,8 +21,9 @@ REPO = Path(__file__).resolve().parents[4]
 PHRASE = "battlehoned's only network traffic"
 
 
-def test_positive_control_the_release_readme_has_the_phrase() -> None:
-    assert PHRASE in (REPO / "README.md").read_text(encoding="utf-8")
+def test_positive_control_a_glued_head_lacks_the_phrase_constructed() -> None:
+    glued = disclosure.HEAD.replace(PHRASE, "battlehoned's onlynetwork traffic")
+    assert "onlynetwork" in glued and PHRASE not in glued
 
 
 def test_the_head_keeps_the_space_between_only_and_network() -> None:
@@ -29,7 +31,7 @@ def test_the_head_keeps_the_space_between_only_and_network() -> None:
     assert PHRASE in disclosure.HEAD
 
 
-def test_install_md_keeps_the_space_between_only_and_network() -> None:
-    text = (REPO / "docs" / "INSTALL.md").read_text(encoding="utf-8")
+def test_network_md_keeps_the_space_between_only_and_network() -> None:
+    text = (REPO / "docs" / "NETWORK.md").read_text(encoding="utf-8")
     assert "onlynetwork" not in text
     assert PHRASE in text
