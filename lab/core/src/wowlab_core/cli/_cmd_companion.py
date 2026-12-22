@@ -36,11 +36,20 @@ import os
 import webbrowser
 from datetime import datetime
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
-from wowlab_core import companion, companionlock, loginitem, sync, syncplan, tray
+from wowlab_core import (
+    companion,
+    companionlock,
+    install,
+    layout,
+    loginitem,
+    sync,
+    syncplan,
+    tray,
+)
 from wowlab_core.cli._cmd_log import _logs_dir
 from wowlab_core.cli._cmd_sync import (
     _answer_requests,
@@ -71,7 +80,43 @@ def _visit(url: str) -> None:
     webbrowser.open_new_tab(url)
 
 
-def _folders(root: Path | None, flavor: str | None) -> list[Path]:
+class _LookOpened:
+    """The installs and saved-data listings one look at the game opened, once
+    per flavor: the companion looks every 2 seconds, and each opted-in
+    character used to open the install, and list the saved data, again."""
+
+    def __init__(self, root: Path | None) -> None:
+        self.root = root
+        self._got: dict[str, Any] = {}
+        self._listed: dict[str, Any] = {}
+
+    def __call__(self, flavor: str) -> tuple[install.Install, install.Flavor, layout.Layout]:
+        if flavor not in self._got:
+            try:
+                self._got[flavor] = _open(self.root, flavor)
+            except (WowlabError, OSError) as exc:
+                self._got[flavor] = exc
+        got = self._got[flavor]
+        if isinstance(got, BaseException):
+            raise got
+        return got  # type: ignore[no-any-return]
+
+    def saved(self, flavor: str) -> list[layout.SavedVariablesFile]:
+        if flavor not in self._listed:
+            try:
+                self._listed[flavor] = list(self(flavor)[2].saved_variables())
+            except (WowlabError, OSError) as exc:
+                self._listed[flavor] = exc
+        got = self._listed[flavor]
+        if isinstance(got, BaseException):
+            raise got
+        return got  # type: ignore[no-any-return]
+
+
+def _folders(
+    root: Path | None, flavor: str | None, opened: _LookOpened | None = None
+) -> list[Path]:
+    opened = opened or _LookOpened(root)
     out: list[Path] = []
     for row in sync.read_state().characters:
         if not row.scopes or "matches" not in row.scopes:
@@ -79,7 +124,7 @@ def _folders(root: Path | None, flavor: str | None) -> list[Path]:
         if flavor is not None and row.flavor != flavor:
             continue
         try:
-            _, _, lay = _open(root, row.flavor)
+            _, _, lay = opened(row.flavor)
             folder = _logs_dir(lay)
         except (WowlabError, OSError):
             continue
@@ -90,9 +135,10 @@ def _folders(root: Path | None, flavor: str | None) -> list[Path]:
 
 _UPDATED = "wowlab was updated. Start the companion again."
 _NOT_SHOWN = (
-    "This computer was connected again. Finish the setup to go on sending: run `wowlab setup` "
-    "(or `wowlab sync --show`) once and say yes. Nothing is sent until then; the companion "
-    "goes on by itself after that."
+    "This computer is connected, but this login has not been agreed to yet (it was just "
+    "connected again, or setup was not finished). Finish the setup to go on sending: run "
+    "`wowlab setup` (or `wowlab sync --show`) once and say yes. Nothing is sent until then; "
+    "the companion goes on by itself after that."
 )
 _UNREACHABLE = (
     "The site could not be reached ({}). wowlab tries again by itself. If it keeps saying this, "
@@ -108,11 +154,12 @@ def _watch(root: Path | None, flavor: str | None) -> companion.Fingerprint:
     are saved at logout or `/reload`, with no combat-log change)."""
     extra: list[tuple[str, int, int]] = []
     seen: set[str] = set()
+    opened = _LookOpened(root)
     for row in sync.read_state().characters:
         if "matches" not in row.scopes or (flavor is not None and row.flavor != flavor):
             continue
         try:
-            inst, chosen, lay = _open(root, row.flavor)
+            inst, chosen, _lay = opened(row.flavor)
         except (WowlabError, OSError):
             continue
         if row.flavor not in seen:
@@ -120,12 +167,12 @@ def _watch(root: Path | None, flavor: str | None) -> companion.Fingerprint:
             running = _client_running(inst, chosen)
             extra.append((f"client:{row.flavor}", {True: 1, False: 0, None: 2}[running], 0))
         try:
-            for f in lay.saved_variables():
+            for f in opened.saved(row.flavor):
                 if f.account == row.account and _is_lab_file(f):
                     extra.append((str(f.path), f.size, f.mtime_ns))
         except (WowlabError, OSError):
             continue
-    return tuple(sorted({*companion.fingerprint(_folders(root, flavor)), *extra}))
+    return tuple(sorted({*companion.fingerprint(_folders(root, flavor, opened)), *extra}))
 
 
 def _agreed() -> bool:
@@ -212,12 +259,13 @@ def _saved_watch(
     seen: dict[str, bool | None] = {}
     files: set[tuple[str, int, int]] = set()
     wanted = 0
+    opened = _LookOpened(root)
     for row in sync.read_state().characters:
         if not _SAVED_SCOPES & set(row.scopes) or (flavor is not None and row.flavor != flavor):
             continue
         wanted += 1
         try:
-            inst, chosen, lay = _open(root, row.flavor)
+            inst, chosen, _lay = opened(row.flavor)
         except (WowlabError, OSError):
             # The game folder could not be opened: whether the game runs is
             # not known, and not known counts as running.
@@ -226,7 +274,7 @@ def _saved_watch(
         if row.flavor not in seen:
             seen[row.flavor] = _client_running(inst, chosen)
         try:
-            for f in lay.saved_variables():
+            for f in opened.saved(row.flavor):
                 if f.account == row.account and _is_lab_file(f):
                     files.add((str(f.path), f.size, f.mtime_ns))
         except (WowlabError, OSError):

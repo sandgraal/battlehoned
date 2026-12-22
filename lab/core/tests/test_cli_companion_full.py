@@ -314,3 +314,45 @@ def test_the_full_pass_does_not_run_while_the_game_state_is_unknown_constructed(
     for _ in range(3):
         loop.tick()
     assert ran == []
+
+
+def _several_characters(count: int) -> None:
+    flavor = sync.read_state().characters[0].flavor if sync.read_state().characters else None
+    if flavor is None:
+        flavor = FOREVER
+    for n in range(count):
+        row = sync.CharacterScopes(
+            flavor=flavor,
+            account=ACCOUNT,
+            character=f"1/Extra{n}",
+            scopes=["matches", "gear_talents"],
+            set_at="2026-12-22T00:00:00+00:00",
+        )
+        sync.update_state(lambda s, r=row: s.with_scopes(r))  # type: ignore[misc]
+
+
+def test_a_look_opens_the_install_once_however_many_characters_constructed(
+    site: Site, root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opt_in("--on", "matches", "--on", "gear_talents")
+    _several_characters(4)
+    assert len(sync.read_state().characters) == 5
+    opened: list[str] = []
+    real = _cmd_companion._open
+
+    def counting(root_: Any, flavor: Any) -> Any:
+        opened.append(flavor)
+        return real(root_, flavor)
+
+    monkeypatch.setattr(_cmd_companion, "_open", counting)
+    _cmd_companion._watch(None, None)
+    assert len(opened) == 1  # five characters, one flavor, one open
+    opened.clear()
+    _cmd_companion._saved_watch(None, None)
+    assert len(opened) == 1
+
+
+def test_the_idle_line_is_true_for_a_login_never_agreed_to_too_constructed() -> None:
+    said = _cmd_companion._NOT_SHOWN
+    assert "was just connected again, or setup was not finished" in said
+    assert "wowlab setup" in said and "Nothing is sent until then" in said
