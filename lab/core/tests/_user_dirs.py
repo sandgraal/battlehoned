@@ -25,7 +25,7 @@ import contextlib
 import functools
 import inspect
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import pytest
@@ -292,7 +292,13 @@ def set_stand_in(folder: Path | None) -> None:
     _stand_in = folder
 
 
-def _moved(kind: str, real: Path, answer: Callable[..., str | Path]) -> Callable[..., str | Path]:
+def _moved(
+    kind: str, bases: Sequence[Path], answer: Callable[..., str | Path]
+) -> Callable[..., str | Path]:
+    """`answer`, moved into the stand-in when it lies in one of `bases`: every
+    kind's base, not only its own, because an app's folder need not lie under
+    its own kind's (on Linux wowlab's logs are in `state/wowlab/log`, and the
+    logs' base is `state/log`)."""
     signature = inspect.signature(answer)
 
     @functools.wraps(answer)
@@ -303,9 +309,11 @@ def _moved(kind: str, real: Path, answer: Callable[..., str | Path]) -> Callable
         make = bool(asked.arguments.pop("ensure_exists", False))
         found = answer(**asked.arguments)
         path = Path(found)
-        if _stand_in is None or not (path == real or real in path.parents):
+        inside = [base for base in bases if path == base or base in path.parents]
+        if _stand_in is None or not inside:
             return answer(*args, **kwargs) if make else found
-        moved = _stand_in / kind / path.relative_to(real)
+        nearest = max(inside, key=lambda base: len(base.parts))
+        moved = _stand_in / kind / path.relative_to(nearest)
         if make:
             moved.mkdir(parents=True, exist_ok=True)
         return moved if isinstance(found, Path) else str(moved)
@@ -321,8 +329,8 @@ def wrap_user_folders() -> None:
         return
     if getattr(platformdirs, "_wowlab_wrapped", False):
         return
+    bases = [Path(getattr(platformdirs, f"user_{kind}_path")()) for kind in _USER_FOLDERS]
     for kind in _USER_FOLDERS:
-        real = Path(getattr(platformdirs, f"user_{kind}_path")())
         for name in (f"user_{kind}_path", f"user_{kind}_dir"):
-            setattr(platformdirs, name, _moved(kind, real, getattr(platformdirs, name)))
+            setattr(platformdirs, name, _moved(kind, bases, getattr(platformdirs, name)))
     platformdirs._wowlab_wrapped = True  # type: ignore[attr-defined]

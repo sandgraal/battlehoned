@@ -10,8 +10,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import _user_dirs
 import platformdirs
 import pytest
+from platformdirs.unix import Unix
 
 from wowlab_core import sync
 
@@ -52,6 +54,23 @@ def test_every_user_folder_is_a_stand_in(
     text = getattr(platformdirs, f"user_{kind}_dir")("wowlab")
     assert isinstance(path, Path) and base in path.parents
     assert isinstance(text, str) and Path(text) == path
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the Linux rules need a POSIX system")
+@pytest.mark.parametrize("kind", FUNCTIONS)
+def test_every_folder_moves_under_the_linux_rules(
+    kind: str, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """On Linux wowlab's log folder is not under the logs' base folder."""
+
+    def under_linux(which: str, app: str | None = None) -> Path:
+        return Path(getattr(Unix(app), f"user_{which}_path"))
+
+    bases = [under_linux(which) for which in FUNCTIONS]
+    moved = _user_dirs._moved(kind, bases, lambda app: under_linux(kind, app))
+    answer = Path(moved("wowlab"))
+    assert _base(tmp_path_factory) in answer.parents
+    assert "wowlab" in answer.parts
 
 
 @pytest.mark.parametrize("positional", (False, True))
