@@ -40,7 +40,7 @@ export default async function MePage({ searchParams }: Props) {
         <div className="page-head" data-testid="signed-out">
           <h1>My matches</h1>
           <SignInFailure word={signin} />
-          <p>Sign in to see your matches, claim your characters and manage your account.</p>
+          <p>Sign in to see your characters and matches and manage your account.</p>
           <SignInButton />
         </div>
         <LiveMatches setup={{ kind: "off", reason: "signed-out" }} initial={[]} />

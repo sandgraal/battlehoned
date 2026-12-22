@@ -491,6 +491,11 @@ export class LookupCache {
 
 const sharedCache = new LookupCache();
 
+/** Whether this server already holds a fresh answer for the character (a lookup then asks Blizzard nothing). */
+export function isCached(q: LookupQuery, now: number = Date.now()): boolean {
+  return sharedCache.get(q, now) !== null;
+}
+
 /**
  * Look a character up: from the cache when it holds a fresh answer, else
  * from Blizzard (a token, then the profile, then the equipment and the

@@ -15,10 +15,9 @@ const IN_A_RECAP: [HomeIconName, string][] = [
 
 /** Icon, title, words, and where the step is done. */
 const STEPS: [HomeIconName, string, string, { href: string; words: string }?][] = [
-  ["invite", "Get an invite", "A small group of invited players for now.", { href: "/me", words: "Invited? Sign in" }],
-  ["companion", "Run the companion", "In the background where you play. No setup inside the game.", { href: "/me", words: "Set up your computer" }],
-  ["log", "Turn on combat logging", "Setup asks what it may send."],
-  ["play", "Play", "The recap appears provisional, then final once the whole match is on disk."],
+  ["invite", "Sign in", "Sign in with Battle.net and your characters appear. Nothing to install.", { href: "/api/auth/bnet/start", words: "Sign in" }],
+  ["companion", "Add the companion", "Optional. It runs in the background where you play and adds your matches, history, talents and backups.", { href: "/me#setup", words: "Set up your computer" }],
+  ["play", "Play", "A recap appears after each battleground, provisional at first, then final once the whole match is on disk."],
 ];
 
 function Point({ icon, title, text }: { icon: HomeIconName; title: string; text: string }) {
@@ -59,15 +58,19 @@ export default function HomePage() {
             ))}
           </ul>
           <div className="cta-row">
+            <a className="button" href="/api/auth/bnet/start" data-testid="home-signin">
+              Sign in with Battle.net
+            </a>
             {sample ? (
-              <Link className="button" href={`/r/${sample.match_id}`}>
+              <Link className="button button-ghost" href={`/r/${sample.match_id}`}>
                 See a sample recap
               </Link>
             ) : null}
-            <Link className="button button-ghost" href="/me">
-              My matches
-            </Link>
           </div>
+          <p className="small" data-testid="home-signin-gives">
+            At sign-in you get your characters from Blizzard: portrait, level, class, guild and gear, with
+            readiness for the classes the site covers so far, with more on the way. The companion adds your match recaps and history. Anyone can sign in.
+          </p>
         </div>
       </section>
 
@@ -124,8 +127,8 @@ export default function HomePage() {
         <ul className="points">
           <Point
             icon="shield"
-            title="Nothing changes in your game"
-            text="The site never writes to your computer. The game itself is never touched."
+            title="You stay in control"
+            text="The website never writes to your computer. The companion you run applies what you choose here; a change to your game folder is backed up first and can be undone."
           />
           <Point icon="record" title="Your record builds up" text="Match after match, against every class and rival." />
         </ul>

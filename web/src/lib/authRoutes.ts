@@ -116,8 +116,8 @@ export async function handleCallback(request: Request, deps: AuthRouteDeps = {})
   if (!result.ok) return fail(result.failure, origin);
   const s = secure(origin);
   const flags = `Path=/; HttpOnly; SameSite=Lax${s ? "; Secure" : ""}`;
-  const where = result.listed ? `/me?signin=ok&claimed=${result.claimed}` : "/me?signin=ok&claimed=none";
-  return redirect(where, [
+  // The player lands on their characters; failures stay on /me (M30-01).
+  return redirect("/characters?signin=ok", [
     clearStateCookieHeader(s),
     `${ACCESS_COOKIE}=${result.session.accessToken}; Max-Age=${Math.max(60, Math.min(result.session.expiresIn, 86400))}; ${flags}`,
   ]);

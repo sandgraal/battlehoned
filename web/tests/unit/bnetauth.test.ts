@@ -183,7 +183,7 @@ describe("callback", () => {
   it("signs in on a constructed answer, claims the Forever characters, and sets session cookies", async () => {
     const { res, c, asked } = await run();
     expect(res.status).toBe(303);
-    expect(res.headers.get("location")).toBe("/me?signin=ok&claimed=2");
+    expect(res.headers.get("location")).toBe("/characters?signin=ok");
     expect(c.emails).toEqual([accountEmail("123456789", PEPPER)]);
     expect(c.emails[0]).not.toContain("123456789");
     // The server, not the player, supplies the list, for the id it just signed in.
@@ -211,7 +211,7 @@ describe("callback", () => {
 
   it("claims nothing when the profile lists no Forever characters", async () => {
     const { res, c } = await run({ profile: empty });
-    expect(res.headers.get("location")).toBe("/me?signin=ok&claimed=none");
+    expect(res.headers.get("location")).toBe("/characters?signin=ok");
     expect(c.claimed).toEqual([]);
     expect(c.emails.length).toBe(1);
   });
@@ -260,7 +260,7 @@ describe("a failed claim", () => {
       }),
       { env: ENV, fetch: blizzard(), store: { ...base, claim: () => Promise.reject(new Error("claim_characters")) } },
     );
-    expect(res.headers.get("location")).toMatch(/^\/me\?signin=ok/);
+    expect(res.headers.get("location")).toMatch(/^\/characters\?signin=ok/);
     expect(res.headers.getSetCookie().join("\n")).toContain("wl_access=ACCESSTOKEN123");
   });
 
@@ -285,7 +285,7 @@ describe("a region that fails", () => {
         store: { ...store(c), hasListing: () => Promise.resolve(existing) },
       },
     );
-    expect(res.headers.get("location")).toMatch(/^\/me\?signin=ok/);
+    expect(res.headers.get("location")).toMatch(/^\/characters\?signin=ok/);
     return c.claimed.length;
   }
 
@@ -345,7 +345,7 @@ describe("what a failure says and logs", () => {
     const r = await fail(blizzard(), {
       claim: () => Promise.reject(new StoreError("claim_characters", { status: 404, code: "PGRST202" })),
     });
-    expect(r.to).toMatch(/^\/me\?signin=ok/);
+    expect(r.to).toMatch(/^\/characters\?signin=ok/);
     expect(r.lines).toEqual(["bnet sign-in: step=claim_characters status=404 code=PGRST202"]);
   });
 });

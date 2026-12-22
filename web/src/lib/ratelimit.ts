@@ -99,3 +99,9 @@ export function clientKey(headers: { get(name: string): string | null }): string
 
 /** The lookup's limit: 10 lookups a minute per address, shared by the page and the route. */
 export const lookupLimiter = new RateLimiter(10, 60_000);
+
+/**
+ * Uncached Blizzard lookups for a player's own listed characters (M30-01):
+ * a page of twelve is one view, so this allows more than `lookupLimiter`.
+ */
+export const listedLimiter = new RateLimiter(60, 60_000);
