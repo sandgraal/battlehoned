@@ -131,6 +131,14 @@ export function CharacterBanner({
             <dt>Last saved</dt>
             <dd>{banner.savedAt ? <time dateTime={banner.savedAt}>{formatDate(banner.savedAt).replace(/, .*$/, "")}</time> : "—"}</dd>
           </div>
+          {banner.gearKeptAt ? (
+            <div data-testid="char-gear-kept">
+              <dt>Gear from</dt>
+              <dd>
+                <time dateTime={banner.gearKeptAt}>{formatDate(banner.gearKeptAt).replace(/, .*$/, "")}</time>
+              </dd>
+            </div>
+          ) : null}
         </dl>
       </div>
       <div className="char-hero-foot">

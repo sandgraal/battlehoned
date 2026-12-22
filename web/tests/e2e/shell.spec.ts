@@ -54,37 +54,44 @@ for (const scheme of ["dark", "light"] as const) {
 
 test("every link in the header and its tabs resolves", async ({ page, request }) => {
   const seen = new Set<string>();
-  for (const start of [`/c/${ID}`, `/c/${ID}/keybinds`, "/addons", "/backups", "/live", "/sync"]) {
+  for (const start of [`/c/${ID}`, `/c/${ID}/keybinds`, `/c/${ID}/matches`, "/addons", "/backups", "/live", "/sync"]) {
     await page.goto(start);
     const hrefs = await page
       .locator('nav[aria-label="Site"] a, [data-testid="section-tabs"] a, [data-testid="account-link"]')
       .evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""));
     for (const href of hrefs) seen.add(href);
   }
-  expect(seen.size).toBeGreaterThan(20);
+  expect(seen.size).toBeGreaterThan(15);
   for (const href of seen) expect((await request.get(href)).status(), href).toBe(200);
 });
 
 test("the header marks the section and the tab the page is in", async ({ page }) => {
   const nav = page.getByRole("navigation", { name: "Site" });
   await page.goto("/addons");
-  await expect(nav.locator('[aria-current="page"]')).toHaveText("Addons");
-  await nav.getByRole("link", { name: "Advanced" }).click();
-  await expect(nav.locator('[aria-current="page"]')).toHaveText("Advanced");
+  await expect(nav.locator('[aria-current="page"]')).toHaveText(/More/);
+  await page.goto("/backups");
+  await expect(nav.locator('[aria-current="page"]')).toHaveText("Backups");
+  await page.goto("/sync");
   const tabs = page.getByTestId("section-tabs");
   await tabs.getByRole("link", { name: "Privacy" }).click();
   await expect(tabs.locator('[aria-current="page"]')).toHaveText("Privacy");
 });
 
-test("the header is as tall as --header-h says, also on the narrowest phone", async ({ page }) => {
-  for (const width of [360, 412, 1280]) {
+test("the header is as tall as --header-h says where it is sticky, and scrolls away on a phone", async ({ page }) => {
+  for (const width of [320, 360, 412, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(`/c/${ID}`);
-    const [drawn, said] = await page.evaluate(() => [
+    const [drawn, said, position] = await page.evaluate(() => [
       document.querySelector(".site-header")?.getBoundingClientRect().height ?? 0,
       parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")),
+      getComputedStyle(document.querySelector(".site-header") as Element).position,
     ]);
-    expect(Math.abs(drawn - said), `${width}px: ${drawn} drawn, ${said} said`).toBeLessThanOrEqual(8);
+    if (width < 760) {
+      expect(position, `${width}px`).toBe("static");
+      expect(said, `${width}px`).toBe(0);
+    } else {
+      expect(Math.abs(drawn - said), `${width}px: ${drawn} drawn, ${said} said`).toBeLessThanOrEqual(8);
+    }
   }
 });
 

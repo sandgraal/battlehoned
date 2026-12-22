@@ -2,11 +2,12 @@
  * Readiness for a looked-up character (M26-22, ADR-0050 decision 4).
  *
  * A lookup has the character's gear from Blizzard but none of the game
- * tables that pick a bracket's best items. `src/generated/twink-best.json`
+ * tables that pick a bracket's best items. `src/generated/twink-best/`
  * carries them: `scripts/gen_web_twink.py` runs the local `char twink` over
  * recorded wago.tools game tables (build-keyed, L5) and writes, per build,
  * class, race and weight set, each bracket slot's best items and a score for
- * every weapon and armour piece of those tables. Never edit it by hand.
+ * every weapon and armour piece of those tables, in files a request reads
+ * only in part (`twinkTable.ts`). Never edit them by hand.
  *
  * This module sets the looked-up gear against that table in the shape of a
  * synced `char twink` report and hands it to the same `readinessView` the
@@ -19,14 +20,14 @@
  * whose suffix Blizzard did not name, and a class, race or bracket the table
  * has no lists for are all said in words.
  *
- * Server-only: the table is about 300 KiB, so only server components import
+ * Server-only: the files hold about 12 MB, so only server components import
  * this module, and only the rendered view reaches a page.
  */
 
-import generated from "@/generated/twink-best.json";
 import type { LookupItem, LookupView } from "./blizzard";
 import { wowheadItem } from "./links";
 import { readinessView, type ReadinessView } from "./readiness";
+import { loadTable, tableBracketList } from "./twinkTable";
 import type { CharTwinkReport, TwinkCandidate, TwinkSlot, TwinkWorn } from "@/generated/reports";
 
 // ─── the generated table ─────────────────────────────────────────────────────
@@ -56,6 +57,8 @@ export interface TableScope {
   weights_name: string;
   weight_sets: string[];
   weights: Record<string, number>;
+  /** Every bracket the build has lists for this class; `brackets` holds the ones loaded. */
+  available: number[];
   brackets: Record<string, TableBracket>;
   items: Record<string, TableItem>;
 }
@@ -65,10 +68,14 @@ export interface BestTable {
   top: number;
   notes: string[];
   builds: Record<string, { recorded: string; scopes: TableScope[] }>;
+  /** The classes the tables have lists for, in the planner's words. */
+  has: string[];
+  /** Whether any build lists this class, and whether any lists this race (for the words of a gap). */
+  classKnown: boolean;
+  raceKnown: boolean;
+  /** A list file could not be read: said as "no lists right now". */
+  unreadable: boolean;
 }
-
-/** The generated table. Its shape is the generator's; `tests/unit/lookupReadiness.test.ts` checks it. */
-export const BEST_TABLE = generated as unknown as BestTable;
 
 // ─── Blizzard's slots ────────────────────────────────────────────────────────
 
@@ -140,7 +147,7 @@ const SOURCES_ABSENT =
   "the site's best-item table does not say where items come from; the wowlab app on your computer reads that from the QuestieDB addon";
 
 /** "1.60.1.70888" before "1.60.1.71037": by each dotted part as a number. */
-function newerFirst(a: string, b: string): number {
+export function newerFirst(a: string, b: string): number {
   const pa = a.split(".").map(Number);
   const pb = b.split(".").map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
@@ -164,10 +171,10 @@ export function defaultBracket(
 }
 
 /** A bracket the visitor asked for: one of the table's brackets, else null. */
-export function parseBracket(v: unknown, table: BestTable = BEST_TABLE): number | null {
+export function parseBracket(v: unknown, brackets: readonly number[] = tableBracketList()): number | null {
   if (typeof v !== "string" || !/^[0-9]{1,4}$/.test(v)) return null;
   const n = Number(v);
-  return table.brackets.includes(n) ? n : null;
+  return brackets.includes(n) ? n : null;
 }
 
 function round2(n: number): number {
@@ -276,7 +283,7 @@ export function lookupReport(
   scope: TableScope,
   bracket: number,
   bracketFrom: LookupReadinessReady["bracketFrom"],
-  table: BestTable = BEST_TABLE,
+  table: BestTable,
 ): CharTwinkReport {
   const lists = scope.brackets[String(bracket)];
   if (lists === undefined) throw new Error(`no bracket ${bracket} in the table`);
@@ -305,6 +312,8 @@ export function lookupReport(
     config_source: "default",
     downloaded: [],
     icons_absent: null,
+    gear_kept: null,
+    gear_gathered_at_ns: null,
     twink: {
       bracket,
       brackets: [...table.brackets],
@@ -336,6 +345,20 @@ export function lookupReport(
   };
 }
 
+/** Why the table has no scope for this class and race, naming what is missing: the race when only it is. */
+function noLists(view: LookupView, table: BestTable): string {
+  if (table.unreadable) return "The site has no best-item lists right now. Try again in a little while.";
+  const classes = `It has lists for these classes: ${table.has.join(", ") || "none yet"}.`;
+  if (table.classKnown && !table.raceKnown) {
+    const race = view.raceName ?? `race ${String(view.raceId)}`;
+    return `The site's best-item table has no lists for this character's race (${race}) yet; it does have this class's lists for other races.`;
+  }
+  if (table.classKnown) {
+    return "The site's best-item table has no lists for this character's class and race together yet.";
+  }
+  return `The site's best-item table has no lists for this character's class yet. ${classes}`;
+}
+
 function scopeWords(scope: TableScope): string {
   return `${scope.race_word} ${scope.class_word}, ${scope.weights_name} weights`;
 }
@@ -348,7 +371,11 @@ function scopeWords(scope: TableScope): string {
 export function lookupReadiness(
   view: LookupView,
   asked: number | null = null,
-  table: BestTable = BEST_TABLE,
+  load: (classId: number, raceId: number, bracket: number | null) => BestTable = (c, r, b) =>
+    loadTable(c, r, {
+      brackets: b === null ? [] : [b],
+      itemIds: (view.items ?? []).flatMap((i) => (i.itemId === null ? [] : [i.itemId])),
+    }),
 ): LookupReadiness {
   if (view.items === null) {
     return {
@@ -366,6 +393,7 @@ export function lookupReadiness(
       brackets: [],
     };
   }
+  const table = load(view.classId, view.raceId, asked ?? defaultBracket(tableBracketList(), view.level)?.bracket ?? null);
   const chosen = asked !== null ? { bracket: asked, from: "asked" as const } : defaultBracket(table.brackets, view.level);
   const bracket = chosen?.bracket ?? null;
   const matches = Object.entries(table.builds)
@@ -375,19 +403,16 @@ export function lookupReadiness(
         .filter((s) => s.class_id === view.classId && s.race_id === view.raceId)
         .map((scope) => ({ build, recorded: b.recorded, scope })),
     );
-  const covered = [...new Set(matches.flatMap((m) => Object.keys(m.scope.brackets).map(Number)))].sort((a, b) => a - b);
+  const covered = [...new Set(matches.flatMap((m) => m.scope.available))].sort((a, b) => a - b);
   if (matches.length === 0) {
-    const has = Object.values(table.builds)
-      .flatMap((b) => b.scopes.map(scopeWords))
-      .filter((w, i, all) => all.indexOf(w) === i);
     return {
       status: "missing",
-      reason: `The site's best-item table has no lists for this character's class and race yet. It has lists for: ${has.join("; ") || "nothing yet"}.`,
+      reason: noLists(view, table),
       bracket,
       brackets: [],
     };
   }
-  const hit = bracket === null ? undefined : matches.find((m) => String(bracket) in m.scope.brackets);
+  const hit = bracket === null ? undefined : matches.find((m) => m.scope.available.includes(bracket) && String(bracket) in m.scope.brackets);
   if (hit === undefined || bracket === null || chosen === null) {
     return {
       status: "missing",

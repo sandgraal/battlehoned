@@ -1482,8 +1482,9 @@ class _SafeLogFormatter(logging.Formatter):
         if self.usesTime():
             record.asctime = self.formatTime(record, self.datefmt)
         lines = [self.formatMessage(record)]
-        if record.exc_info is not None and record.exc_info[1] is not None:
-            lines.extend(_traceback_text(record.exc_info[1]))
+        exc_info = record.exc_info
+        if exc_info and exc_info[1] is not None:
+            lines.extend(_traceback_text(exc_info[1]))
         if record.stack_info:
             lines.extend(record.stack_info.split("\n"))
         return "\n".join(_safe(line) for line in lines)

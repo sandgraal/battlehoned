@@ -5596,7 +5596,7 @@ A login that ended before the addon's 15-second first pass recorded the characte
 
 **Acceptance:** the earlier record survives a short session, a logout in combat before the first pass, and several short sessions in a row; a normal pass always replaces it, even an empty one; `char show` says what was kept and from when.
 
-## [ ] M25-73 — The site and `--json` date kept gear by its own time
+## [x] M25-73 — The site and `--json` date kept gear by its own time
 **Size:** S · **Depends on:** M25-72 · **Sources:** review of PR #991
 
 `char gear --json` and `char twink --json` carry only the file's save time, and the site shows it ("From the game's save of …" on the readiness page, "Last saved" on the character page). After a short session the gear shown is right but its date is the short session's. Add the kept mark and the section's own time to the two reports as optional fields, regenerate the web types, and have the site use them.
@@ -5931,7 +5931,7 @@ Each panel says when its report was synced. Built on fixture reports produced by
 - a measured time from the scoreboard to the provisional sync on the owner's Windows machine (owner check);
 - reviewed by `security-reviewer`.
 
-## [ ] M26-31 — Lookup readiness for every class
+## [x] M26-31 — Lookup readiness for every class
 **Size:** M · **Depends on:** M26-22 · **When:** before the public announcement, not before · **Sources:** M26-22 report
 
 **Why:** lookup readiness (M26-22) covers only an Undead warlock at levels 19 and 29, because the repo holds only ID-filtered subsets of the item tables. A looked-up player of any other class or race sees "no lists yet".
@@ -6465,6 +6465,8 @@ Owner decision, 2026-12-17: "wipe it too", "yes remove the art stack". The impac
 
 The owner gave one week of building, then 3 to 4 weeks of testing only. The measure for every ticket: a player who has never opened a terminal, sent only the site's link, gets something useful at sign-in and can add the companion and the addon without help.
 
+**The smaller plan (owner, 2026-12-22; ADR-0050 amendment of that date).** Until about 2026-12-28 only M30 is built, centred on gear and twink help, keybinds and macros, and backups, together with M26-31 (readiness for every class), which M30-13 needs. Every other open ticket is frozen: it is not dispatched, whatever the frontier says, until the two tests in that amendment are read on 2027-01-26 or the owner asks for it by name. Bug fixes from real use are always allowed. M25-34 is built and parked on its draft PR (998).
+
 ## [x] M30-01 — Sign in and see your characters, with nothing installed
 **Size:** M · **Depends on:** M26-09, M26-10, M26-22, M27-04
 - **Why:** sign-in reads the player's character list from Blizzard, then shows only bare names and "not claimed until your computer syncs it". The site can already look up a character's public profile, gear and portrait.
@@ -6489,21 +6491,21 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 - **Acceptance:** the line is tested for quoting in each shell; Playwright for the waiting and connected states; reviewed by `code-reviewer` and `security-reviewer`.
 
 ## [ ] M30-04 — A new README
-**Size:** M · **Depends on:** M30-02
-- **What:** written for a player first: the emblem, one sentence, real screenshots of the site, a three-step quick start, what you get, a short plain safety promise, then help, contributing and how it is built. The full network list moves to its own page under `docs/`, linked from the safety part, and its generator and tests move with it. Release-pinned install lines move to `docs/INSTALL.md`.
+**Size:** M · **Depends on:** M30-02, M30-14, M30-15
+- **What:** written for a player first, under the name Sandgraal, around gear for your bracket, keybinds and macros, and backups: the emblem, one sentence, real screenshots of the site, a three-step quick start, what you get, a short plain safety promise, then help, contributing and how it is built. The full network list moves to its own page under `docs/`, linked from the safety part, and its generator and tests move with it. Release-pinned install lines move to `docs/INSTALL.md`.
 - **Acceptance:** the README tests are rewritten to hold the facts, not the old layout; every command and link checked; reviewed by `code-reviewer`.
 
 ## [ ] M30-05 — The wiki from the ground up
-**Size:** M · **Depends on:** M30-01, M30-02, M30-03
-- **What:** a player's guide in task order (join, set up, your first battleground, each page of the site, the addon in game, fixing problems, privacy, removing everything), and the command reference kept apart for people who want the terminal. Conductor publishes it to the wiki repository when the release is out.
+**Size:** M · **Depends on:** M30-01, M30-02, M30-03, M30-14, M30-15
+- **What:** a player's guide in task order (join, set up, your gear, your keys and macros, backups, your first battleground, the site's other pages, the addon in game, fixing problems, privacy, removing everything), and the command reference kept apart for people who want the terminal. Conductor publishes it to the wiki repository when the release is out.
 - **Acceptance:** every link and command checked by script; a reviewer who has read nothing else follows the first-run page and reports every point where they had to guess.
 
 ## [ ] M30-06 — Release v0.8.0
-**Size:** S · **Depends on:** M30-01 to M30-04, M30-07 to M30-11, M25-73
+**Size:** S · **Depends on:** M30-01 to M30-05, M30-07 to M30-15, M25-73
 - **What:** one release with the kept-gear fix, the faster sync and M30. It takes the place of v0.7.1, which was prepared and not published.
 - **Acceptance:** the live L1 sweep on the commit to be tagged; the release notes reviewed; the owner tags and approves.
 
-## [ ] M30-07 — Dependency updates, and the 43 alerts in `gse/`
+## [x] M30-07 — Dependency updates, and the 43 alerts in `gse/`
 **Size:** S · **Depends on:** nothing
 - **What:** one reviewed branch in place of the seven Dependabot PRs (979, 982 to 987), with the lockfile of the stored `gse/` code brought past every open alert.
 - **Acceptance:** each alert's patched version is met; CI green; reviewed by `code-reviewer`.
@@ -6511,7 +6513,7 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 ## [ ] M30-08 — Boss fights are logged with nothing typed, and bright crew lines in the tooltip
 **Size:** S · **Depends on:** M25-72
 - **Why:** the lab-addon logs the open world, battlegrounds and arenas, and turns the combat log off in every other instance, so no boss fight was ever recorded (68 logs, no encounter marker). The owner asked for boss recognition with nothing typed, and for crew notes in "a crazy color".
-- **What:** the addon keeps the log on in dungeons and raids. The tooltip's crew lines get their own bright colours, by meaning.
+- **What:** the addon keeps the log on in dungeons, raids and every other instance, whatever the group is; in the open world the rule is unchanged, so the log stays off in a raid group. It also keeps a short list of boss fights from the client's encounter events, so a boss can be recognised if the log holds no marker. The tooltip's crew lines get their own bright colours, by meaning.
 - **Acceptance:** addon tests; an owner check in one dungeon, which also settles whether the Forever client writes encounter markers; reviewed by `code-reviewer` and `domain-reviewer`.
 
 ## [ ] M30-09 — The game folder is kept, and one companion at a time
@@ -6530,3 +6532,34 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 - **Why:** the owner thinks the first new player uses Windows; the Windows suite was paused on 2026-11-24.
 - **What:** the Windows suite runs and is green on `main`; install discovery, the PowerShell line, the tray, start at login and the game-closed check are audited; wording that says Windows is paused goes.
 - **Acceptance:** a green `lab (windows)` run; one check on a real Windows computer is owed by the first player who has one; reviewed by `code-reviewer`, and `security-reviewer` for `.github/`.
+
+## [x] M30-12 — No test can reach the machine's real wowlab folders
+**Size:** S · **Depends on:** nothing
+- **Why:** on 2026-12-21 a new test logged in before the fixture that redirects the user folders had run, and replaced the owner's real site login.
+- **What:** every test in this process gets its own empty data, config, cache, state and log folders, whatever its fixtures do. `@live` tests keep the real ones.
+- **Acceptance:** tests for a fixture that runs first, module fixtures, every folder kind and the Linux rules; reviewed by `code-reviewer`.
+
+## [x] M30-13 — The site leads with gear, keybinds and backups
+**Size:** S · **Depends on:** M30-01, M26-31
+- **Why:** the site opens with match recaps, which need the companion and a battleground. The owner's picks are gear and twink help, keybinds and macros, and backups, and gear already works at sign-in.
+- **What:** the home page, the landing page after sign-in and the menu lead with those three. Matches comes next. Frozen areas (crew, 3D, looks, economy, live, practice) move under one "More" entry; no page or address is removed. Each main page says in one sentence what it gives the player and what it needs.
+- **Acceptance:** Playwright for the menu at phone and desktop widths, signed in and out; every old address still opens; reviewed by `code-reviewer`.
+
+## [ ] M30-14 — wowlab becomes Sandgraal in the code, the command and the addon
+**Size:** L · **Depends on:** M30-02, M30-03, M30-08, M30-09, M30-10, M30-11, M30-13
+- **Why:** the owner renamed the project on 2026-12-22 (ADR-0050 amendment). Everyone is a new user, so there is no old name to support; only the owner has data to carry over.
+- **What:** the package, import name, command (`sandgraal`), environment variables, data folder, tray and login entry, addon folder, slash command and saved data, the MCP server, `doctor` and disclosure texts, hooks, `Makefile`, tests, scripts, workflows and the ruleset take the new name in one change. Links to the repository change with the repository itself (M30-15). `char twink` and its report get a name without "twink". Real captures and records of the past are not edited. A one-time move, run by the owner with the game closed, carries over the data folder (sync login, crew book, snapshots, journal) and the addon's records; it goes through `guard` for anything in the install, copies before it switches, and leaves the old data in place. It also replaces the old login entry, and names the old environment variables and Claude MCP entry for the owner to change.
+- **In the game folder:** the client would load both addons, so the move installs `Sandgraal`, writes the old records from `WowLab.lua` under the new variable names into the new saved-data file, and removes the old addon folder, all through `guard` with a snapshot. `WowLab.lua` itself stays. The promise in `addoninstall.py` to leave saved data alone is reworded for this one step. Real captures named `WowLab.lua` stay as they are, and the tests that read them are on the allowed list.
+- **Owner:** a new PyPI project with its trusted publisher, before the release.
+- **Two meanings:** Sandgraal is also the owner's character and GitHub account, and appears that way in captures, tests and links. Text that could mean either says which.
+- **Acceptance:** a repository test fails on the old name outside a short list of allowed places, each with its reason; the move is tested on a constructed old folder, twice in a row and after being cut short; `undo`, `snap show` and the journal still work on records made before the move, absolute paths included; the full suite is green on all three systems; reviewed by `code-reviewer`, `security-reviewer` and `domain-reviewer`.
+
+## [ ] M30-15 — Sandgraal on the site, in new words
+**Size:** M · **Depends on:** M30-13, M30-14
+- **What:** the site's name, titles, share cards and setup command change, and the words speak to anyone enjoying Forever: how your character is doing, what to get next, ready for the next 9. No page says "twink". Sandgraal himself gives the site its voice: a short story page, linked from the front page, and single lines where `docs/SANDGRAAL.md` allows them, with buttons, setup, errors and consent in plain words. The repository and the Vercel project are renamed (`sandgraal/sandgraal` is the owner's GitHub profile and is not touched, so the repository takes another name), the old site address sends visitors to the new one, and sign-in keeps working on it (the owner adds the new address to the Battle.net client). The Supabase project's address does not change.
+- **Acceptance:** a test fails on "twink" and on the old name in anything a page shows; every sentence is true of what the site does; the story page matches `docs/SANDGRAAL.md`, and a new player can set up without reading it; old links and the owner's sign-in work after the move; Playwright at phone and desktop widths; reviewed by `code-reviewer`.
+
+## [ ] M30-16 — Your next 9
+**Size:** S · **Depends on:** M30-15
+- **What:** one view on each character: your level, the next level ending in 9, and the gear worth getting on the way, from the readiness data the site already has. The first piece dropped if the week runs short; v0.8.0 does not wait for it.
+- **Acceptance:** works at sign-in with nothing installed; a character at or past the last bracket, or without a list, gets a true sentence; reviewed by `code-reviewer`.

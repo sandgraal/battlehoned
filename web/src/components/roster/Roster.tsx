@@ -56,6 +56,9 @@ function Card({ card }: { card: SyncedCard }) {
         <Link href={`/c/${card.id}`}>{card.name}</Link>
       </h2>
       <p className="muted">{[card.realm, card.region?.toUpperCase()].filter(Boolean).join(" · ")}</p>
+      <p className="small" data-testid="roster-ways">
+        <Link href={`/c/${card.id}`}>Gear</Link> · <Link href={`/c/${card.id}/readiness`}>Readiness</Link>
+      </p>
       <ul className={styles.tokens}>
         <Token kind="class" of={card.cls} />
         <Token kind="race" of={card.race} />
@@ -96,7 +99,10 @@ export function Roster({
     return (
       <div className="page-head" data-testid="signed-out">
         <h1>My characters</h1>
-        <p>Sign in with Battle.net to see your characters.</p>
+        <p className="page-says" data-testid="page-says">
+          Sign in with Battle.net to see your characters, their gear and how it compares for your bracket; nothing to
+          install.
+        </p>
         <SignInButton />
       </div>
     );
@@ -106,6 +112,10 @@ export function Roster({
     <>
       <div className="page-head">
         <h1>My characters</h1>
+        <p className="page-says" data-testid="page-says">
+          Your characters and their gear, with readiness where the site has lists, from sign-in alone; keys, macros and
+          backups need the app on your computer.
+        </p>
         {justSignedIn ? <p role="status" data-testid="signed-in-note">Signed in with Battle.net.</p> : null}
       </div>
       {listed === null ? (
@@ -119,7 +129,7 @@ export function Roster({
           Blizzard lists no characters for your account, and none has been sent from a computer yet.
         </p>
       ) : null}
-      <SetupNote adds="Setting up the companion adds each character's gear history, talents, matches and backups, and installs the lab-addon." />
+      <SetupNote adds="Setting up the app on your computer adds each character's keys and macros, gear history, talents, matches and backups." />
       <ul className={styles.grid}>
         {synced.map((card) => (
           <Card key={card.id} card={card} />

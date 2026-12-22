@@ -170,7 +170,7 @@ describe("the proposal file", () => {
       const changes = make();
       expect(proposalProblems(folder, changes)).toEqual([]);
       const doc = proposalDocument(folder, changes);
-      expect(validate(doc, schema as Schema)).toEqual([]);
+      expect(validate(doc, schema)).toEqual([]);
       const text = proposalToml(doc);
       if (process.env.WEB_WRITE_PROPOSALS === "1") writeFileSync(`${DIR}${file}`, text);
       expect(readFileSync(`${DIR}${file}`, "utf8")).toBe(text);
@@ -179,7 +179,7 @@ describe("the proposal file", () => {
 
   it("the schema check refuses what the format refuses", () => {
     const ok = proposalDocument("A-B", [{ op: "unbind", key: "Q" }]);
-    expect(validate(ok, schema as Schema)).toEqual([]);
+    expect(validate(ok, schema)).toEqual([]);
     const bad: unknown[] = [
       { character: "A-B", change: [] },
       { character: "A-B", change: [{ op: "unbind", key: "Q", command: "X" }] },
@@ -189,7 +189,7 @@ describe("the proposal file", () => {
       { change: [{ op: "unbind", key: "Q" }] },
       { ...ok, extra: "x" },
     ];
-    for (const b of bad) expect(validate(b, schema as Schema), JSON.stringify(b)).not.toEqual([]);
+    for (const b of bad) expect(validate(b, schema), JSON.stringify(b)).not.toEqual([]);
   });
 
   it("picks the command that applies it, naming the character", () => {
@@ -248,7 +248,7 @@ describe("copying another character's keys", () => {
     // Movement and the bar buttons no key there holds: left.
     expect(r.left).toBeGreaterThan(10);
     const folder = "Sandgraal-Rizzen";
-    expect(validate(proposalDocument(folder, r.changes), schema as Schema)).toEqual([]);
+    expect(validate(proposalDocument(folder, r.changes), schema)).toEqual([]);
     expect(proposalProblems(folder, r.changes)).toEqual([]);
   });
 });

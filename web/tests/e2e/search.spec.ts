@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 
 test("the header opens the search, and Look up and Items are gone from the tabs", async ({ page }) => {
   await page.goto("/characters");
-  const tabs = page.getByRole("navigation", { name: "Characters pages" });
+  const tabs = page.getByRole("navigation", { name: "Characters & gear pages" });
   await expect(tabs.getByRole("link", { name: "Look up" })).toHaveCount(0);
   await expect(tabs.getByRole("link", { name: "Items" })).toHaveCount(0);
   await page.getByTestId("search-link").click();

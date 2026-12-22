@@ -67,31 +67,39 @@ bracket, counted by the same `readinessView` as a synced character's
 readiness page (`src/lib/lookupReadiness.ts`). The bracket is the one of the
 character's level, or `?bracket=` when the visitor picks another.
 
-The best items come from `src/generated/twink-best.json`, which
+The best items come from `src/generated/twink-best/` (M26-31), which
 `uv run python scripts/gen_web_twink.py` writes and CI checks with `--check`
 (`tests/scripts/test_gen_web_twink.py`). Never edit it by hand.
 
 - **Data source.** The generator runs the local `char twink`
   (`wowlab_core.twink`, with the shipped `twink.toml`) over the wago.tools
-  game tables recorded in `lab/core/tests/fixtures/wago/`, build 1.60.1.70888
-  (recorded 2026-11-23; provenance in `lab/core/tests/fixtures/README.md`).
-  The table is keyed by build (L5) and holds item ids, names, scores, stats,
-  required levels and Wowhead and ForeverTwinking addresses: no icon, no art,
-  no extracted asset.
-- **Scope.** The recordings are subsets cut to the items an Undead warlock's
-  lists (affliction weights) need at brackets 19 and 29, where the fixture
-  index records that the subsets give the full tables' lists. So the table
-  has lists for that class, race and those brackets only; for anything else
-  the page says it has none, and offers the brackets it has. Widening it needs
-  a recording of the full tables.
+  game tables recorded in `lab/core/tests/fixtures/wago/` (provenance in
+  `lab/core/tests/fixtures/README.md`). Build 1.60.1.71542 is the whole
+  tables, so every class, race, weight set and bracket of `twink.toml` has
+  lists. Build 1.60.1.70888 stays as recorded (L5): ID-filtered subsets that
+  give the full lists for an Undead warlock (affliction) at 19 and 29 only.
+  The newest build that has the class, race and bracket is used. Files hold
+  item ids, names, scores, stats, required levels and Wowhead and
+  ForeverTwinking addresses: no icon, no art, no extracted asset.
+- **Layout.** `index.json` (classes, weights, races, brackets per build);
+  per build `items.json` (name, level, suffix names), per class and weight
+  set `<CLASS>.<weights>.scores.json` (score of every weapon and armour
+  piece) and `<CLASS>.<weights>.<bracket>.json` (the best items per slot, one
+  list per distinct race group). A request reads one bracket's file, the
+  items file and one scores file, once per server process (`src/lib/twinkTable.ts`).
+  Lookup uses a class's first weight set, as `char twink` does.
+- **Scope.** A class or race `twink.toml` has no weights or planner word for
+  (a death knight, a goblin) gets no lists, and the page says so plainly.
 - **Missing, never guessed.** A worn item the table does not hold, or a
   random-suffix item whose suffix Blizzard did not name (`bonus_list`), is
   listed as not scored, with why, and left out of the percentage. The table
   has neither the game's hotfix cache nor QuestieDB, which only a player's
   own game folder has: items only the hotfix cache knows are absent, and no
   item says where it comes from.
-- **Server only.** The table is about 330 KB, so only server components read
-  it; a page gets the rendered view.
+- **Server only.** The files hold about 12 MB; only server components read
+  them. Next's tracer finds the files by itself; `next.config.ts` also lists
+  them for each page that reads them, as a fallback, and
+  `tests/unit/nextTraceKeys.test.ts` fails if a page that reads them has no key.
 
 ## The shell (M27-02)
 
