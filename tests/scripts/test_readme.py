@@ -334,7 +334,7 @@ def test_the_safety_promise_names_each_thing_it_promises() -> None:
         "`battlehoned sync pause` stops sending",
         "The companion also asks the site whether a request is waiting for it",
         "The game version goes to wago.tools, the addons you ask about go to GitHub, and a "
-        "character's name, realm and region go to Blizzard. Nothing else from your game folder is sent.",
+        "character's first and second name and region go to Blizzard. Nothing else from your game folder is sent.",
     ):
         assert phrase in text, phrase
 
