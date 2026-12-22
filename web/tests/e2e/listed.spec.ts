@@ -15,10 +15,10 @@ test("the home page has one main action and says what sign-in gives", async ({ p
   await expect(page.getByTestId("home-signin")).toHaveAttribute("href", "/api/auth/bnet/start");
   await expect(page.getByTestId("home-signin-gives")).toContainText("Anyone can sign in");
   await expect(page.locator("body")).not.toContainText(/invited|invite/i);
-  await expect(page.locator("body")).toContainText("never changes anything on your computer");
+  await expect(page.locator("body")).toContainText("The website never writes to your computer");
   await expect(page.locator(".step-cards li")).toHaveCount(3);
   await expect(page.locator(".step-cards")).not.toContainText("combat logging");
-  await page.screenshot({ path: "test-results/m30-01-home.png", fullPage: true });
+  await page.screenshot({ path: `test-results/m30-01-home-${test.info().project.name}.png`, fullPage: true });
 });
 
 test("five listed characters, none synced: each a card with its own answer", async ({ page }) => {
@@ -47,7 +47,7 @@ test("five listed characters, none synced: each a card with its own answer", asy
   await expect(page.locator("body")).not.toContainText(/claimed/i);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
-  await page.screenshot({ path: "test-results/m30-01-characters.png", fullPage: true });
+  await page.screenshot({ path: `test-results/m30-01-characters-${test.info().project.name}.png`, fullPage: true });
 });
 
 test("a listed character opens its gear and readiness", async ({ page }) => {
@@ -63,7 +63,7 @@ test("a listed character opens its gear and readiness", async ({ page }) => {
   await expect(page.getByTestId("setup-button")).toHaveAttribute("href", "/me#setup");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
-  await page.screenshot({ path: "test-results/m30-01-listed-character.png", fullPage: true });
+  await page.screenshot({ path: `test-results/m30-01-listed-character-${test.info().project.name}.png`, fullPage: true });
 });
 
 test("a listed character below level 10 and one Blizzard is busy on keep their page", async ({ page }) => {

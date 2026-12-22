@@ -2,6 +2,7 @@ import { WOWLAB } from "@/lib/command";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { LocalCommand } from "@/components/ui/LocalCommand";
 import { Panel } from "@/components/ui/Panel";
+import { SetupNote } from "@/components/ui/SetupNote";
 import { formatDate } from "@/lib/format";
 import type { LoadedReport } from "@/lib/reportstore";
 
@@ -22,9 +23,7 @@ export function Devices({ devices, canRemove }: { devices: Device[] | null; canR
         UNREAD
       ) : devices.length === 0 ? (
         <div data-testid="no-devices">
-          <p className="muted">
-            No computer is connected. Follow &ldquo;Set up your computer&rdquo; on <a href="/me">My matches</a>.
-          </p>
+          <SetupNote adds="No computer is connected yet. Setting up the companion connects one and adds the lab-addon." />
         </div>
       ) : (
         <>

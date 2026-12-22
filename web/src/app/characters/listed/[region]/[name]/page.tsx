@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -6,9 +7,10 @@ import { SignInButton } from "@/components/account/SignIn";
 import { PageBanner } from "@/components/Scenery";
 import { LookupResultView } from "@/components/readiness/Lookup";
 import { SetupNote } from "@/components/ui/SetupNote";
-import { OUTCOME_WORDS, parseLookup } from "@/lib/blizzard";
-import { defaultLookup, listedKey } from "@/lib/listed";
+import { parseLookup } from "@/lib/blizzard";
+import { gatedLookup, LISTED_WORDS, listedKey } from "@/lib/listed";
 import { lookupReadiness, parseBracket } from "@/lib/lookupReadiness";
+import { clientKey } from "@/lib/ratelimit";
 import { getRoster } from "@/lib/roster";
 
 import "../../../../c/character.css";
@@ -55,7 +57,7 @@ export default async function ListedCharacterPage({ params, searchParams }: Prop
     notFound();
   }
 
-  const result = await defaultLookup()(parsed.query);
+  const result = await gatedLookup({ key: clientKey(await headers()) })(parsed.query);
   const base = `/characters/listed/${encodeURIComponent(card.region)}/${encodeURIComponent(card.name)}`;
   return (
     <div className="char-page" data-testid="listed-page">
@@ -73,9 +75,9 @@ export default async function ListedCharacterPage({ params, searchParams }: Prop
           bracketHref={(b) => `${base}?bracket=${b}`}
         />
       ) : (
-        <p data-testid={`lookup-${result.status}`}>{OUTCOME_WORDS[result.status]}</p>
+        <p data-testid={`lookup-${result.status}`}>{LISTED_WORDS[result.status]}</p>
       )}
-      <SetupNote adds="Your computer adds this character's full history, talents and matches, which Blizzard's profile does not have." />
+      <SetupNote adds="Setting up the companion adds this character's gear history, talents, matches and backups, and installs the lab-addon." />
     </div>
   );
 }

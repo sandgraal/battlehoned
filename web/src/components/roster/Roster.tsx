@@ -119,7 +119,7 @@ export function Roster({
           Blizzard lists no characters for your account, and none has been sent from a computer yet.
         </p>
       ) : null}
-      <SetupNote adds="Your computer adds each character's gear, history and matches, which Blizzard's profile does not have." />
+      <SetupNote adds="Setting up the companion adds each character's gear history, talents, matches and backups, and installs the lab-addon." />
       <ul className={styles.grid}>
         {synced.map((card) => (
           <Card key={card.id} card={card} />

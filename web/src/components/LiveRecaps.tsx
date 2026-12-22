@@ -115,7 +115,7 @@ export function LiveMatches({ setup, initial }: { setup: LiveSetup; initial: Liv
       {list.recaps.length === 0 ? (
         <>
           <p className="muted">No matches yet.</p>
-          <SetupNote adds="Matches appear here once the companion on your computer has read your combat log." />
+          <SetupNote adds="Matches appear here once the companion on your computer has read your combat log. Setting it up also installs the lab-addon." />
         </>
       ) : (
         <ul className="match-list" data-testid="match-list">

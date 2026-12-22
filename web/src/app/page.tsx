@@ -68,8 +68,8 @@ export default function HomePage() {
             ) : null}
           </div>
           <p className="small" data-testid="home-signin-gives">
-            At sign-in you get your characters from Blizzard: portrait, level, class, guild and gear, with readiness where
-            the site has the tables. The companion adds your match recaps and history. Anyone can sign in.
+            At sign-in you get your characters from Blizzard: portrait, level, class, guild and gear, with
+            readiness for the classes the site covers so far, with more on the way. The companion adds your match recaps and history. Anyone can sign in.
           </p>
         </div>
       </section>
@@ -127,8 +127,8 @@ export default function HomePage() {
         <ul className="points">
           <Point
             icon="shield"
-            title="Nothing changes in your game"
-            text="This website never changes anything on your computer. Only the companion you choose to run can, and it keeps a backup first."
+            title="You stay in control"
+            text="The website never writes to your computer. The companion you run applies what you choose here; a change to your game folder is backed up first and can be undone."
           />
           <Point icon="record" title="Your record builds up" text="Match after match, against every class and rival." />
         </ul>

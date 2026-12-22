@@ -8,7 +8,8 @@ import { ListedBody } from "@/components/roster/ListedCard";
 import { Roster } from "@/components/roster/Roster";
 import { lookupView, type LookupResult } from "@/lib/blizzard";
 import { DEMO_LISTED_NAMES, demoLookup } from "@/lib/demoblizzard";
-import { listedKey, lookupListed, type ListedProfile } from "@/lib/listed";
+import { FailureMemo, gatedLookup, listedKey, lookupListed, type ListedProfile } from "@/lib/listed";
+import { RateLimiter } from "@/lib/ratelimit";
 import type { ListedCard, SyncedCard } from "@/lib/roster";
 
 // Every answer is constructed (fixtures/blizzard/README.md); nothing reaches Blizzard.
@@ -174,5 +175,86 @@ describe("the one quiet note for what Blizzard left out", () => {
     );
     expect(missingNote(["guild", "faction"])).toBeNull();
     expect(missingNote(["equipment"])).toBe("Blizzard's public profile has no gear for this character; the companion adds it.");
+  });
+});
+
+describe("the bounds over repeated views", () => {
+  const MISSING = { status: "not-found" } as const;
+
+  it("asks Blizzard once for a character without a profile, however often the page is viewed", async () => {
+    let calls = 0;
+    const memo = new FailureMemo();
+    const limiter = new RateLimiter(60, 60_000);
+    let t = 1_000_000;
+    const view = () =>
+      lookupListed(cards(12), {
+        live: true,
+        memo,
+        limiter,
+        cached: () => false,
+        now: () => t,
+        lookup: () => {
+          calls += 1;
+          return Promise.resolve(MISSING);
+        },
+      });
+    for (let i = 0; i < 5; i += 1) await Promise.all(view().values());
+    expect(calls).toBe(12);
+    // After the memory runs out (not-found: five minutes) it asks again, once.
+    t += 5 * 60_000 + 1;
+    await Promise.all(view().values());
+    expect(calls).toBe(24);
+  });
+
+  it("remembers busy for about a minute only", async () => {
+    let calls = 0;
+    const memo = new FailureMemo();
+    let t = 0;
+    const ask = gatedLookup({
+      live: true,
+      memo,
+      limiter: new RateLimiter(60, 60_000),
+      cached: () => false,
+      now: () => t,
+      lookup: () => {
+        calls += 1;
+        return Promise.resolve({ status: "busy" });
+      },
+    });
+    const q = { region: "us", first: "Aaa", second: "Bbb" } as const;
+    await ask(q);
+    await ask(q);
+    expect(calls).toBe(1);
+    t += 61_000;
+    await ask(q);
+    expect(calls).toBe(2);
+  });
+
+  it("puts uncached lookups on the limiter; a card says to try again and the rest answer", async () => {
+    let calls = 0;
+    const list = cards(5);
+    const got = lookupListed(list, {
+      live: true,
+      memo: new FailureMemo(),
+      limiter: new RateLimiter(3, 60_000),
+      cached: () => false,
+      key: "client",
+      lookup: () => {
+        calls += 1;
+        return Promise.resolve(OK);
+      },
+    });
+    const statuses = (await Promise.all([...got.values()])).map((a) => a.status);
+    expect(calls).toBe(3);
+    expect(statuses.filter((s) => s === "rate-limited")).toHaveLength(2);
+    expect(statuses.filter((s) => s === "ok")).toHaveLength(3);
+    expect(renderToStaticMarkup(<ListedBody profile={{ status: "rate-limited" }} />)).toContain("Try again shortly");
+  });
+
+  it("does not spend the limiter on an answer the cache holds", async () => {
+    const limiter = new RateLimiter(1, 60_000);
+    const ask = gatedLookup({ live: true, memo: new FailureMemo(), limiter, cached: () => true, lookup: () => Promise.resolve(OK) });
+    const q = { region: "us", first: "Aaa", second: "Bbb" } as const;
+    for (let i = 0; i < 5; i += 1) expect((await ask(q)).status).toBe("ok");
   });
 });
