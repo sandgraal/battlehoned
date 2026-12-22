@@ -160,6 +160,33 @@ class _PipeSafeStream:
         return getattr(self._stream, name)
 
 
+def _utf8_streams(platform: str | None = None) -> None:
+    """Output that holds any name, on Windows (M30-11). A character name or a
+    realm can be Korean, Cyrillic or accented; python writes a redirected or
+    piped stream in the legacy code page (cp1252 on most English PCs), which
+    raises `UnicodeEncodeError` on such a name halfway through a report, and
+    `--json > file` is the usual way a player keeps one. So there a stream that
+    is not a console is written in UTF-8, and every stream replaces what it
+    still cannot hold rather than stopping. A console is left to Python (it
+    writes UTF-16 to the console API). `PYTHONIOENCODING` and `PYTHONUTF8`
+    are the player's own choice and are kept. Elsewhere nothing changes."""
+    if (sys.platform if platform is None else platform) != "win32":
+        return
+    chosen = bool(os.environ.get("PYTHONIOENCODING") or os.environ.get("PYTHONUTF8"))
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            console = stream.isatty()
+            if console or chosen:
+                reconfigure(errors="replace")
+            else:
+                reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):
+            continue
+
+
 def _ignore_sigpipe() -> None:
     """SIGPIPE ignored, so a write to a closed pipe raises an error that
     `_PipeSafeStream` handles instead of killing the process mid-write.
@@ -201,6 +228,7 @@ class _WowlabApp(typer.Typer):
     def __call__(self, *args: Any, **kwargs: Any) -> Any:
         hook = sys.excepthook
         _ignore_sigpipe()
+        _utf8_streams()
         stdout = sys.stdout
         guarded = stdout is not None and not isinstance(stdout, _PipeSafeStream)
         if guarded:

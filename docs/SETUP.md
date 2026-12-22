@@ -88,6 +88,11 @@ that holds `.build.info`:
 export WOWLAB_WOW_ROOT="/path/to/World of Warcraft"
 ```
 
+On Windows, in PowerShell: `$env:WOWLAB_WOW_ROOT = "D:\Games\World of Warcraft"`
+(this window only), or `setx WOWLAB_WOW_ROOT "D:\Games\World of Warcraft"` for
+new windows. Windows is supported; nobody has yet run wowlab on a real
+Windows PC (`docs/INSTALL.md`, "Platforms").
+
 `.env.example` documents the variable; an explicit `--root` argument wins
 over it. There are no credentials anywhere in this project: wowlab reads a
 local install and public game tables, and uploads nothing.

@@ -4320,6 +4320,9 @@ if TYPE_CHECKING:
         _unprintable as _unprintable,
     )
     from wowlab_core.cli._common import (
+        _utf8_streams as _utf8_streams,
+    )
+    from wowlab_core.cli._common import (
         _width as _width,
     )
     from wowlab_core.cli._common import (

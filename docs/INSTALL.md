@@ -42,17 +42,30 @@ The first run prints this too, before it does anything else (ADR-0031):
 
 ## Platforms
 
-wowlab is developed on macOS. **Windows is not supported for now**: the
-test suite does not run on Windows. Windows support may
-come back later; until then the wheel may still install there, untested. Linux is **untested**: a
-platform is called supported only when CI runs the test suite on it and a
-person has run the first run below on a real install of it (ADR-0031).
+wowlab is developed on macOS. **Windows is supported, and not yet run by a
+person on a real PC**: CI runs the test suite on Windows every night, but
+nobody has run the first run below on a real Windows install. The first
+Windows player is the first check, so if something here does not match what
+you see, say so. Linux is **untested**: a
+platform is called supported with no caution only when CI runs the test suite
+on it and a person has run the first run below on a real install of it
+(ADR-0031); Windows has the first and not yet the second.
 There is no native Linux client, so a Linux install means Wine, Lutris or
 Proton; wowlab finds those only when you point it at them.
 
 ## Getting wowlab
 
 You need [uv](https://docs.astral.sh/uv/). It brings Python 3.12 with it.
+
+**On Windows**, open PowerShell (Start menu, type `powershell`) and, if `uv` is
+not installed yet, run uv's own installer line from
+[its page](https://docs.astral.sh/uv/getting-started/installation/), then close
+the window and open a new one so the new command is found. Then
+`uv tool install --python 3.12 wowlab` below works as written, and `wowlab doctor`
+shows what wowlab found. For the icon in the system tray, and to start it when
+you log in to Windows, install `uv tool install --python 3.12 "wowlab[tray]"`
+instead. wowlab reads only; it changes your game folder only through the
+steps it asks you to confirm, and never while the game is running.
 
 wowlab is installed from PyPI (or from a release's wheel), on every
 platform. There is no Mac app and no Windows app.

@@ -262,7 +262,7 @@ def run(*args: str, input: str | None = None) -> Any:
 
 def tree(path: Path) -> dict[str, str]:
     return {
-        str(p.relative_to(path)): hashlib.sha256(p.read_bytes()).hexdigest()
+        p.relative_to(path).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
         for p in sorted(path.rglob("*"))
         if p.is_file()
     }
