@@ -1247,6 +1247,20 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 
 **Amendment (2026-12-22, owner decision in session; recorded by the conductor on the owner's explicit instruction): M30-17 is an exception to the freeze.** Asked whether to add one bright keep-or-sell line on items to this week's build, the owner said "Yes, add it". It is a read-only display in the lab-addon (ADR-0026) that asks another installed addon, ItemTree, through the API that addon publishes for this. It stores and sends nothing. The rest of the freeze stands.
 
+**Amendment (2026-12-22, owner decision in session; recorded by the conductor on the owner's explicit instruction): the glue, not another addon.** This withdraws the amendment just above, and M30-17 with it. The owner wrote: "my addon isnt for keep or sell tooltips, there are already many good ones [...] part of the project initiative is we use what we have, build when nothing exists" (spelling tidied), and then "Yes, the glue".
+
+- **The rule:** use what exists, and build only when nothing does the job. A proposal or ticket for a new feature names what was searched and what was found. Showing again what another addon already shows is a duplicate, even when the answer comes from that addon.
+- **What it is:** Battlehoned uses the addons a player already runs, brings what they know together in one place, and changes a player's setup from outside the game, with a backup first and an undo.
+- **The lab-addon** records only what no other addon saves. It gets no new in-game displays.
+- **Withdrawn:** M30-16 (Forever Leveling BiS and UpgradeScout do it) and M30-17 (ItemTree does it).
+- **Nothing already built is removed yet.** Candidates to hand over, each only after the owner has tried the replacement in game: notes on a player's tooltip (Social Diary), battleground history and nemesis (Forever Sentinel PVP, NemesisPvP), boss logging (DBM's own option, off by default; whether it covers normal dungeons is **[verify]**).
+- **What a search on 2026-12-22 found for the two halves of the glue** (project pages read, nothing tested):
+  - Reading a character out of the game is common: ForeverLink, WoW Tools Forever and others do it. Only WoW Tools Forever states that it reads other addons' data, and that is auction prices.
+  - Copying a whole setup is covered: Copycat Settings in game, with a backup and undo, and SyncCrate for the `AddOns` and `WTF` folders between computers.
+  - Not found: changing single keybinds or macros from a website with advice, a backup and an undo; and one place that combines several addons' data for a player.
+- **Limits when reading another addon's saved data:** read only, and each source is opted into before anything from it is sent. No addon's code or shipped data is copied, and other players' names stay private to the uploader.
+- **Unchanged:** the freeze, the two tests, and the setup, Windows and rename work under way. No glue feature is built before the owner picks one.
+
 ---
 
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`
