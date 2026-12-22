@@ -5,7 +5,6 @@ import equipment from "../../fixtures/blizzard/equipment.json";
 import profile from "../../fixtures/blizzard/profile.json";
 import { lookupView, type LookupView } from "@/lib/blizzard";
 import {
-  BEST_TABLE,
   BLIZZARD_SLOT,
   defaultBracket,
   lookupReadiness,
@@ -13,6 +12,7 @@ import {
   type LookupReadinessReady,
 } from "@/lib/lookupReadiness";
 import type { ReadinessSlot } from "@/lib/readiness";
+import { loadTable, tableBracketList } from "@/lib/twinkTable";
 
 // Readiness for a looked-up character (M26-22). Every Blizzard answer here is
 // constructed (fixtures/blizzard/README.md); the variants each test makes of
@@ -20,6 +20,24 @@ import type { ReadinessSlot } from "@/lib/readiness";
 // the generated src/generated/twink-best.json (scripts/gen_web_twink.py, from
 // the recorded wago.tools tables of 1.60.1.70888). Nothing reaches a live
 // service.
+
+const SUBSET = "1.60.1.70888";
+const NEWEST = "1.60.1.71542";
+
+/** The recorded subset's table only: the Undead warlock at 19 and 29, as before M26-31. */
+function onSubset(v: LookupView) {
+  return (classId: number, raceId: number, bracket: number | null) =>
+    loadTable(classId, raceId, {
+      brackets: bracket === null ? [] : [bracket],
+      itemIds: (v.items ?? []).flatMap((i) => (i.itemId === null ? [] : [i.itemId])),
+      builds: [SUBSET],
+    });
+}
+
+/** Readiness against the subset build alone. */
+function onSubsetReadiness(v: LookupView, asked: number | null = null) {
+  return lookupReadiness(v, asked, onSubset(v));
+}
 
 const FETCHED = "2026-12-14T12:00:00.000Z";
 const Q = { region: "us" as const, first: "Sandgraal", second: "Rizzen" };
@@ -59,24 +77,29 @@ function row(type: string, id: number, name: string, extra: Record<string, unkno
   };
 }
 
-describe("the generated best-item table", () => {
-  it("is keyed by full build strings, each with its recorded source", () => {
-    const builds = Object.keys(BEST_TABLE.builds);
-    expect(builds.length).toBeGreaterThan(0);
+describe("the generated best-item tables", () => {
+  it("are keyed by full build strings, each with its recorded source", () => {
+    const t = loadTable(9, 5, { brackets: [], itemIds: [] });
+    const builds = Object.keys(t.builds);
+    expect(builds).toEqual([NEWEST, SUBSET]);
     for (const b of builds) {
       expect(b).toMatch(/^\d+\.\d+\.\d+\.\d+$/);
-      expect(BEST_TABLE.builds[b]?.recorded).toContain("wago.tools");
+      expect(t.builds[b]?.recorded).toContain("wago.tools");
     }
-    expect(BEST_TABLE.brackets).toEqual([19, 29, 39, 49, 59]);
+    expect(t.brackets).toEqual([19, 29, 39, 49, 59]);
+    expect(tableBracketList()).toEqual(t.brackets);
   });
 
-  it("holds ids, scores and levels only: no icon, no asset, no item source", () => {
-    for (const b of Object.values(BEST_TABLE.builds)) {
+  it("hold ids, scores and levels only: no icon, no asset, no item source", () => {
+    const t = loadTable(9, 5, { brackets: "all", itemIds: [] });
+    let seen = 0;
+    for (const b of Object.values(t.builds)) {
       for (const scope of b.scopes) {
         for (const lists of Object.values(scope.brackets)) {
           for (const s of lists.slots) {
-            expect(s.candidates.length).toBeLessThanOrEqual(BEST_TABLE.top);
+            expect(s.candidates.length).toBeLessThanOrEqual(t.top);
             for (const c of s.candidates) {
+              seen += 1;
               expect(c.icon).toBeNull();
               expect(c.sources).toEqual([]);
               expect(Number.isInteger(c.item_id)).toBe(true);
@@ -88,9 +111,35 @@ describe("the generated best-item table", () => {
         }
       }
     }
+    expect(seen).toBeGreaterThan(100);
   });
 
-  it("names every Blizzard slot word with a client slot number", () => {
+  it("cover every class and race of the shipped config in the newest build, at every bracket", () => {
+    const classes = [1, 2, 3, 4, 5, 7, 8, 9, 11];
+    for (const c of classes) {
+      for (const race of [1, 2, 3, 4, 5, 6, 7, 8]) {
+        const t = loadTable(c, race, { brackets: "all", itemIds: [] });
+        const scope = t.builds[NEWEST]?.scopes[0];
+        expect(scope, `class ${c} race ${race}`).toBeDefined();
+        expect(Object.keys(scope?.brackets ?? {})).toEqual(["19", "29", "39", "49", "59"]);
+      }
+    }
+  });
+
+  it("load only the bracket and items asked for", () => {
+    const t = loadTable(8, 1, { brackets: [29], itemIds: [4368] });
+    const scope = t.builds[NEWEST]?.scopes[0];
+    expect(Object.keys(scope?.brackets ?? {})).toEqual(["29"]);
+    expect(scope?.available).toEqual([19, 29, 39, 49, 59]);
+    expect(Object.keys(scope?.items ?? {}).length).toBeLessThanOrEqual(1);
+  });
+
+  it("have a class or race the config has no lists for as no scope (constructed ids)", () => {
+    expect(loadTable(6, 5, { brackets: "all", itemIds: [] }).builds[NEWEST]?.scopes).toEqual([]);
+    expect(loadTable(9, 10, { brackets: "all", itemIds: [] }).builds[NEWEST]?.scopes).toEqual([]);
+  });
+
+  it("name every Blizzard slot word with a client slot number", () => {
     expect(Object.values(BLIZZARD_SLOT).sort((a, b) => a - b)).toEqual(Array.from({ length: 19 }, (_, i) => i + 1));
   });
 });
@@ -132,7 +181,7 @@ describe("the lookup reads what readiness needs", () => {
 
 describe("readiness for the constructed Undead warlock (level 30)", () => {
   it("says the table has no level 39 lists, and offers 19 and 29", () => {
-    const r = lookupReadiness(view());
+    const r = onSubsetReadiness(view());
     expect(r.status).toBe("missing");
     if (r.status !== "missing") return;
     expect(r.bracket).toBe(39);
@@ -140,7 +189,7 @@ describe("readiness for the constructed Undead warlock (level 30)", () => {
     expect(r.reason).toContain("no level 39 bracket");
   });
 
-  const r = ready(lookupReadiness(view(), 29));
+  const r = ready(onSubsetReadiness(view(), 29));
 
   it("builds the level 29 view from the table, with the planner and the build", () => {
     expect(r.bracket).toBe(29);
@@ -201,7 +250,7 @@ describe("readiness for the constructed Undead warlock (level 30)", () => {
 
 describe("readiness rules on constructed gear", () => {
   it("counts a worn item needing a level above the bracket's as nothing (constructed: level 19)", () => {
-    const r = ready(lookupReadiness(view(), 19));
+    const r = ready(onSubsetReadiness(view(), 19));
     const feet = slot(r, 8);
     expect(feet.worn?.aboveCap).toBe(true);
     expect(feet.worn?.requiredLevel).toBe(20);
@@ -211,7 +260,7 @@ describe("readiness rules on constructed gear", () => {
 
   it("marks the slot at its best when the worn item is the best (constructed)", () => {
     const eq = withItem(row("NECK", 288926, "Constructed Neck"));
-    const r = ready(lookupReadiness(view({ equipment: eq }), 29));
+    const r = ready(onSubsetReadiness(view({ equipment: eq }), 29));
     const neck = slot(r, 2);
     expect(neck.verdict).toBe("best");
     expect(neck.gap).toBe(0);
@@ -219,7 +268,7 @@ describe("readiness rules on constructed gear", () => {
   });
 
   it("does not guess a random suffix Blizzard did not name (constructed)", () => {
-    const r = ready(lookupReadiness(view({ equipment: withItem(row("OFF_HAND", 15972, "Ritual Stein of the Eagle")) }), 29));
+    const r = ready(onSubsetReadiness(view({ equipment: withItem(row("OFF_HAND", 15972, "Ritual Stein of the Eagle")) }), 29));
     const off = slot(r, 17);
     expect(off.verdict).toBe("unknown");
     expect(off.unscored).toContain("Blizzard did not say which one");
@@ -227,37 +276,69 @@ describe("readiness rules on constructed gear", () => {
 
   it("scores a random-suffix item with the suffix its bonus_list names (constructed)", () => {
     const eq = withItem(row("OFF_HAND", 15972, "Ritual Stein of the Eagle", { bonus_list: [12718] }));
-    const off = slot(ready(lookupReadiness(view({ equipment: eq }), 29)), 17);
+    const off = slot(ready(onSubsetReadiness(view({ equipment: eq }), 29)), 17);
     expect(off.worn?.score).toBe(3.6);
     expect(off.verdict).toBe("upgrade");
     expect(off.gap).toBe(Math.round(((off.best?.score ?? 0) - 3.6) * 100) / 100);
   });
 
   it("says why when Blizzard returned no equipment (constructed)", () => {
-    const r = lookupReadiness(view({ equipment: null }), 29);
+    const r = onSubsetReadiness(view({ equipment: null }), 29);
     expect(r.status).toBe("missing");
     if (r.status === "missing") expect(r.reason).toContain("did not return what the character wears");
   });
 
   it("says why when the class or race is missing (constructed)", () => {
-    const r = lookupReadiness(view({ profile: { ...profile, race: undefined } }), 29);
+    const r = onSubsetReadiness(view({ profile: { ...profile, race: undefined } }), 29);
     expect(r.status).toBe("missing");
     if (r.status === "missing") expect(r.reason).toContain("class or race");
   });
 
-  it("says the table has no lists for another class, and whom it has them for (constructed: a mage)", () => {
+  it("says the subset build has no lists for another class, and which it has (constructed: a mage)", () => {
     const mage = { ...profile, character_class: { ...profile.character_class, id: 8, name: "Mage" } };
-    const r = lookupReadiness(view({ profile: mage }), 29);
+    const r = onSubsetReadiness(view({ profile: mage }), 29);
     expect(r.status).toBe("missing");
     if (r.status !== "missing") return;
     expect(r.reason).toContain("no lists for this character's class and race");
-    expect(r.reason).toContain("undead warlock, affliction weights");
+    expect(r.reason).toContain("these classes: warlock");
     expect(r.brackets).toEqual([]);
   });
 
   it("sets a hostile item name as text, never markup (constructed)", () => {
     const eq = withItem(row("NECK", 288926, "a\u202eb<script>"));
-    const neck = slot(ready(lookupReadiness(view({ equipment: eq }), 29)), 2);
+    const neck = slot(ready(onSubsetReadiness(view({ equipment: eq }), 29)), 2);
     expect(neck.worn?.name).not.toContain("\u202e");
+  });
+});
+
+describe("readiness on the whole tables of the newest build (M26-31)", () => {
+  it("covers a mage of another race at level 39, which the subset never did (constructed: a human mage)", () => {
+    const mage = {
+      ...profile,
+      level: 36,
+      character_class: { ...profile.character_class, id: 8, name: "Mage" },
+      race: { ...profile.race, id: 1, name: "Human" },
+    };
+    const r = ready(lookupReadiness(view({ profile: mage })));
+    expect(r.build).toBe(NEWEST);
+    expect(r.bracket).toBe(39);
+    expect(r.bracketFrom).toBe("level");
+    expect(r.brackets).toEqual([19, 29, 39, 49, 59]);
+    expect(r.scopeWords).toBe("human mage, frost weights");
+    expect(r.view.planner).toBe("https://forevertwinking.com/planner?class=mage&race=human&bracket=l39");
+  });
+
+  it("gives the Undead warlock the newest build's lists, scoring the worn boots from its tables", () => {
+    const r = ready(lookupReadiness(view(), 29));
+    expect(r.build).toBe(NEWEST);
+    expect(slot(r, 8).worn?.name).toBe("Spidersilk Boots");
+    expect(slot(r, 8).worn?.score).toBe(11.8);
+  });
+
+  it("still says plainly when a class has no lists (constructed: class id 6)", () => {
+    const dk = { ...profile, character_class: { ...profile.character_class, id: 6, name: "Death Knight" } };
+    const r = lookupReadiness(view({ profile: dk }), 29);
+    expect(r.status).toBe("missing");
+    if (r.status === "missing") expect(r.reason).toContain("no lists for this character's class and race");
   });
 });

@@ -1,52 +1,62 @@
-"""Write the bracket best-item table the site's lookup reads (M26-22).
+"""Write the bracket best-item tables the site's lookup reads (M26-22, M26-31).
 
 ADR-0050 decision 4: a looked-up character shows the bracket readiness view.
 The site has no game tables, so this script runs the local `char twink`
 (`wowlab_core.twink.build_panel`, with the shipped `twink.toml`) over the
 recorded wago.tools game tables in `lab/core/tests/fixtures/wago/` and writes
-what readiness needs into one JSON file:
+what readiness needs under `web/src/generated/twink-best/`, split so that a
+request loads only what it needs (the site reads these files on the server and
+never ships them to a browser):
 
-- `web/src/generated/twink-best.json`, keyed by the full build string (L5:
-  one entry per build, and a build's entry is never replaced by another's).
-  Each build holds its scopes (a class, a race, a weight set); each scope
-  holds, per bracket, each slot's best items in `TwinkCandidate`'s shape
-  (ids, names, scores, stats, required levels, Wowhead addresses), the
-  ForeverTwinking planner address, and an `items` map that scores every
-  weapon and armour piece of the tables with the scope's weights, as
-  `twink.score_worn` scores a worn one, so the site can score the items a
-  looked-up character wears. It holds no asset bytes, no art and no icon.
+- `index.json`: the brackets, the notes, and per build (L5: one entry per build,
+  a build's entry is never replaced by another's) each class's weight sets,
+  weights, planner words and the races it has lists for;
+- `<build>/items.json`: per item id, what does not depend on the weights: name,
+  required level, where its stats came from, and the names of its suffixes;
+- `<build>/<CLASS>.<weights>.scores.json`: per item id, its score with those
+  weights, as `twink.score_worn` scores a worn one (and with each suffix);
+- `<build>/<CLASS>.<weights>.<bracket>.json`: the bracket's best items per slot
+  (`TwinkCandidate`'s shape, ids, names, scores, stats, required levels,
+  Wowhead addresses) and the ForeverTwinking planner address. A race changes a
+  list only through what it may wear and the factions it may earn, so the file
+  holds each distinct list once and says which one each race has.
 
-**Where the data comes from, and why the scope is narrow.** The recorded
-tables are ID-filtered subsets (`lab/core/tests/fixtures/README.md`, the
-`wago/*.1.60.1.70888*` rows): every item `twink` ranks in the top five of a
-slot for an Undead warlock with the affliction weights at brackets 19 and
-29 on the full tables of build 1.60.1.70888, and the README records that on
-the subsets those two brackets' lists are the full tables' (checked by
-running both). For any other class, race, weight set or bracket the subsets
-would give a short and wrong list, so `SOURCES` names only that scope, and
-the site says plainly that it has no table for anything else. Widening it
-needs a recording of the full tables (a hand-run fetch, ADR-0012), not a
-change here beyond `SOURCES`.
+No file holds an asset byte, art or an icon.
 
-What the table does not have, because it lives only on a player's computer:
-the game's hotfix cache (items the server sends as hotfixes, which
-wago.tools' copy lacks; M22-23) and the QuestieDB addon (where each item
-comes from; M22-30). The local tool reads both; the site says it has
-neither.
+**Where the data comes from.** Two builds are recorded:
 
-    uv run python scripts/gen_web_twink.py           # write the file
-    uv run python scripts/gen_web_twink.py --check   # exit 1 if it is stale
+- 1.60.1.70888: ID-filtered subsets (`lab/core/tests/fixtures/README.md`, the
+  `wago/*.1.60.1.70888*` rows) that give the full tables' lists for an Undead
+  warlock with the affliction weights at brackets 19 and 29, and nothing else.
+  Its entry stays (L5) and says only that.
+- 1.60.1.71542: the whole `Item`, `ItemSparse`, `ItemXBonusTree`,
+  `ItemBonusTreeNode`, `Faction`, `RandPropPoints`, `ItemBonus` and
+  `ItemNameDescription` tables, as `wowlab char twink` fetched them from
+  wago.tools (one request per table) on 22 December 2026 UTC; gzip for the two
+  large ones. With them every class, race and weight set of `twink.toml` and
+  every bracket it lists has lists. A class or race the shipped config has no
+  weights or planner word for gets nothing, and the site says so.
+
+What the tables do not have, because it lives only on a player's computer: the
+game's hotfix cache (items the server sends as hotfixes, which wago.tools' copy
+lacks; M22-23) and the QuestieDB addon (where each item comes from; M22-30).
+The local tool reads both; the site says it has neither.
+
+    uv run python scripts/gen_web_twink.py           # write the files
+    uv run python scripts/gen_web_twink.py --check   # exit 1 if they are stale
 
 `tests/scripts/test_gen_web_twink.py` runs `--check` in the test suite. Reads
 nothing but the package and the recorded fixtures; no install, no network.
-The script is not library code (L6 binds `wowlab_core`): the build and the
-scope below are its recorded inputs.
+The script is not library code (L6 binds `wowlab_core`): the builds and scopes
+below are its recorded inputs.
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
+import gzip
+import io
 import json
 import sys
 from collections.abc import Iterator
@@ -57,44 +67,40 @@ from typing import Any
 from wowlab_core import gear, twink
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT_FILE = ROOT / "web" / "src" / "generated" / "twink-best.json"
+OUT_DIR = ROOT / "web" / "src" / "generated" / "twink-best"
 WAGO = ROOT / "lab" / "core" / "tests" / "fixtures" / "wago"
 GENERATOR = "scripts/gen_web_twink.py"
 TOP = twink.TOP_DEFAULT
+# ChrClasses and ChrRaces ids do not move between builds; the nearest recording.
+CLASSES_BUILD = "1.60.1.70058"
 
-
-@dataclass(frozen=True)
-class Scope:
-    class_file: str  # twink.toml's class token
-    class_id: int  # ChrClasses.ID, the id Blizzard's profile gives as `character_class.id`
-    race_id: int  # ChrRaces.ID, Blizzard's `race.id`
-    weights: str  # a weight set of twink.toml for the class
-    brackets: tuple[int, ...]  # the brackets the recorded tables cover in full
+# What the site fills in itself: constant in a table built without a player's install.
+_SITE_FILLS = ("worn", "score_gain", "stat_changes", "icon", "source", "sources", "source_counts")
 
 
 @dataclass(frozen=True)
 class Source:
     build: str
     recorded: str  # where the tables came from, in a player's words (shown on the page)
-    scopes: tuple[Scope, ...]
+    # None: every class, weight set, race of twink.toml and every bracket it lists.
+    # Else (class token, weight set, race id, brackets) for the recorded subsets' one scope.
+    only: tuple[str, str, int, tuple[int, ...]] | None
 
 
-# The recorded inputs. Each scope is one the fixture index vouches for: on
-# the recorded subsets, its lists are the full tables' (module docstring).
+# The recorded inputs, oldest first. Each is one the fixture index vouches for.
 SOURCES: tuple[Source, ...] = (
     Source(
         build="1.60.1.70888",
-        # Shown on the page (player copy: no paths). The provenance is the
-        # fixture index's wago/*.1.60.1.70888 rows.
         recorded=(
             "wago.tools' copy of the game tables, saved on 23 November 2026 and cut to the "
             "items an Undead warlock's lists at levels 19 and 29 need"
         ),
-        scopes=(
-            Scope(
-                class_file="WARLOCK", class_id=9, race_id=5, weights="affliction", brackets=(19, 29)
-            ),
-        ),
+        only=("WARLOCK", "affliction", 5, (19, 29)),
+    ),
+    Source(
+        build="1.60.1.71542",
+        recorded="wago.tools' copy of the whole game tables of this build, saved on 22 December 2026",
+        only=None,
     ),
 )
 
@@ -111,37 +117,54 @@ NOTES = (
 
 
 def _recorded(table: str, build: str) -> Path:
-    whole = WAGO / f"{table}.{build}.csv"
-    path = whole if whole.is_file() else WAGO / f"{table}.{build}.subset.csv"
-    if not path.is_file():
-        raise SystemExit(f"no recorded {table} table of build {build} under {WAGO}")
-    return path
+    for name in (
+        f"{table}.{build}.csv",
+        f"{table}.{build}.csv.gz",
+        f"{table}.{build}.subset.csv",
+    ):
+        if (WAGO / name).is_file():
+            return WAGO / name
+    raise SystemExit(f"no recorded {table} table of build {build} under {WAGO}")
 
 
 def _reader(build: str) -> Any:
     def rows(table: str) -> Iterator[dict[str, str]]:
-        with _recorded(table, build).open(encoding="utf-8", newline="") as handle:
+        path = _recorded(table, build)
+        if path.suffix == ".gz":
+            text = gzip.decompress(path.read_bytes()).decode("utf-8")
+            yield from csv.DictReader(io.StringIO(text, newline=""))
+            return
+        with path.open(encoding="utf-8", newline="") as handle:
             yield from csv.DictReader(handle)
 
     return rows
 
 
+def _class_ids() -> dict[str, int]:
+    """Blizzard's `character_class.id` for each class token: the recorded ChrClasses rows."""
+    path = _recorded("ChrClasses", CLASSES_BUILD)
+    with path.open(encoding="utf-8", newline="") as handle:
+        return {r["Filename"]: int(r["ID"]) for r in csv.DictReader(handle)}
+
+
 def _candidate(c: twink.TwinkCandidate) -> dict[str, Any]:
-    """A candidate as the table keeps it: the panel's, with the fields that
-    are set against a worn item (`worn`, `score_gain`, `stat_changes`) left
-    for the site to fill, and no icon or sources (neither is in the tables)."""
+    """A candidate as the table keeps it: the panel's, without the fields the
+    site fills in itself (`_SITE_FILLS`: set against a worn item, or absent
+    from the tables: no icon, no sources)."""
     out = c.model_dump(mode="json")
-    out.update(worn=False, score_gain=None, stat_changes=None, icon=None, source=None)
-    out.update(sources=[], source_counts={})
+    for key in _SITE_FILLS:
+        out.pop(key)
     return out
 
 
-def _items(
-    tables: twink.TwinkTables, config: twink.TwinkConfig, scope: Scope, build: str
-) -> dict[str, Any]:
-    """Every weapon and armour piece of the tables, scored with the scope's
-    weights as a worn one is: with no suffix, and with each of its suffixes."""
-    out: dict[str, Any] = {}
+def _item_rows(
+    tables: twink.TwinkTables, config: twink.TwinkConfig, class_file: str, weights: str, build: str
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Every weapon and armour piece of the tables scored with the weights as a
+    worn one is (with no suffix, and with each of its suffixes): the facts that
+    do not depend on the weights, and the scores."""
+    facts: dict[str, Any] = {}
+    scores: dict[str, Any] = {}
     for item_id in sorted(tables.items):
         item_name = tables.items[item_id].name
 
@@ -152,128 +175,180 @@ def _items(
                 item_id=item_id,
                 name=name,
                 bonus_ids=bonus,
-                class_file=scope.class_file,
-                weights_name=scope.weights,
+                class_file=class_file,
+                weights_name=weights,
                 bracket=config.brackets[-1],
                 version=build,
             )
 
         plain = scored([])
-        suffixes = {}
+        suffix_names: dict[str, Any] = {}
+        suffix_scores: dict[str, Any] = {}
         for list_id in tables.suffix_options.get(item_id, ()):
             worn = scored([list_id])
             assert worn.suffix is not None
-            suffixes[str(list_id)] = {
-                "name": worn.suffix.name,
-                "score": worn.score,
-                "suffix_score": worn.suffix.score,
-            }
-        out[str(item_id)] = {
-            "name": plain.name,
-            "required_level": plain.required_level,
-            "score": plain.score,
-            "unscored": plain.unscored,
-            "stats_from": plain.stats_from,
-            "suffixes": suffixes,
-        }
-    return out
+            suffix_names[str(list_id)] = worn.suffix.name
+            suffix_scores[str(list_id)] = [worn.score, worn.suffix.score]
+        facts[str(item_id)] = [plain.name, plain.required_level, plain.stats_from, suffix_names]
+        scores[str(item_id)] = [plain.score, plain.unscored, suffix_scores]
+    return facts, scores
 
 
-def _scope(
+def _bracket_file(
     tables: twink.TwinkTables,
     config: twink.TwinkConfig,
     slot_names: dict[int, str],
-    scope: Scope,
+    class_file: str,
+    class_id: int,
+    weights: str,
+    races: tuple[int, ...],
+    bracket: int,
     build: str,
 ) -> dict[str, Any]:
-    brackets: dict[str, Any] = {}
-    for bracket in scope.brackets:
+    variants: list[Any] = []
+    by_race: dict[str, Any] = {}
+    for race_id in races:
         panel = twink.build_panel(
             tables,
             config,
             filled=[],
             slot_names=slot_names,
-            class_file=scope.class_file,
-            class_id=scope.class_id,
-            race_id=scope.race_id,
+            class_file=class_file,
+            class_id=class_id,
+            race_id=race_id,
             level=None,
             bracket=bracket,
-            weights_name=scope.weights,
+            weights_name=weights,
             weights_source="default",
             version=build,
             top=TOP,
         )
-        brackets[str(bracket)] = {
-            "planner": panel.planner,
-            "planner_absent": panel.planner_absent,
-            "slots": [
-                {
-                    "slot": s.slot,
-                    "slot_name": s.slot_name,
-                    "candidates": [_candidate(c) for c in s.candidates],
-                }
-                for s in panel.slots
-            ],
-        }
-    sets = config.weights[scope.class_file]
-    return {
-        "class_file": scope.class_file,
-        "class_id": scope.class_id,
-        "race_id": scope.race_id,
-        # The planner's words for the class and race (twink.toml's [planner]),
-        # which the site uses to say whom the lists are for.
-        "class_word": config.planner.classes[scope.class_file],
-        "race_word": config.planner.races[scope.race_id],
-        "weights_name": scope.weights,
-        "weight_sets": list(sets),
-        "weights": dict(sets[scope.weights]),
-        "brackets": brackets,
-        "items": _items(tables, config, scope, build),
-    }
+        slots = [
+            {
+                "slot": s.slot,
+                "slot_name": s.slot_name,
+                "candidates": [_candidate(c) for c in s.candidates],
+            }
+            for s in panel.slots
+        ]
+        if slots not in variants:
+            variants.append(slots)
+        by_race[str(race_id)] = [variants.index(slots), panel.planner, panel.planner_absent]
+    return {"variants": variants, "races": by_race}
 
 
-def build() -> dict[str, Any]:
-    """The JSON the web app reads."""
+def _dump(obj: Any) -> str:
+    return json.dumps(obj, separators=(",", ":"), ensure_ascii=True) + "\n"
+
+
+def build() -> dict[str, str]:
+    """Every file to write, by path under `OUT_DIR`."""
     config = twink.shipped_config()
     slot_names = gear.shipped_slot_table().slots
+    class_ids = _class_ids()
+    files: dict[str, str] = {}
     builds: dict[str, Any] = {}
     for source in SOURCES:
         if source.build in builds:
             raise SystemExit(f"build {source.build} is listed twice")
         tables = twink.load_tables(source.build, _reader(source.build))
-        builds[source.build] = {
-            "recorded": source.recorded,
-            "scopes": [_scope(tables, config, slot_names, s, source.build) for s in source.scopes],
+        classes: dict[str, Any] = {}
+        facts: dict[str, Any] | None = None
+        for class_file, sets in config.weights.items():
+            if source.only is not None and class_file != source.only[0]:
+                continue
+            races = tuple(sorted(config.planner.races))
+            brackets = tuple(config.brackets)
+            names = list(sets)
+            if source.only is not None:
+                names = [source.only[1]]
+                races = (source.only[2],)
+                brackets = source.only[3]
+            for weights in names:
+                got_facts, scores = _item_rows(tables, config, class_file, weights, source.build)
+                if facts is None:
+                    facts = got_facts
+                elif got_facts != facts:
+                    raise SystemExit(f"item facts of {class_file} {weights} differ from the first")
+                path = f"{source.build}/{class_file}.{weights}"
+                files[f"{path}.scores.json"] = _dump(scores)
+                for bracket in brackets:
+                    files[f"{path}.{bracket}.json"] = _dump(
+                        _bracket_file(
+                            tables,
+                            config,
+                            slot_names,
+                            class_file,
+                            class_ids[class_file],
+                            weights,
+                            races,
+                            bracket,
+                            source.build,
+                        )
+                    )
+            classes[class_file] = {
+                "class_id": class_ids[class_file],
+                # The planner's words for the class and races (twink.toml's
+                # [planner]), which the site uses to say whom the lists are for.
+                "class_word": config.planner.classes[class_file],
+                "weight_sets": names,
+                "weights": {n: dict(sets[n]) for n in names},
+                "races": {str(r): config.planner.races[r] for r in races},
+                "brackets": list(brackets),
+            }
+        assert facts is not None
+        files[f"{source.build}/items.json"] = _dump(facts)
+        builds[source.build] = {"recorded": source.recorded, "classes": classes}
+    files["index.json"] = _dump(
+        {
+            "$comment": (
+                f"Generated by {GENERATOR} from wowlab_core's twink.toml and the recorded "
+                "wago.tools game tables under lab/core/tests/fixtures/wago/; do not edit by hand."
+            ),
+            "brackets": list(config.brackets),
+            "top": TOP,
+            "notes": list(NOTES),
+            "builds": builds,
         }
-    return {
-        "$comment": (
-            f"Generated by {GENERATOR} from wowlab_core's twink.toml and the recorded "
-            "wago.tools game tables under lab/core/tests/fixtures/wago/; do not edit by hand."
-        ),
-        "brackets": list(config.brackets),
-        "top": TOP,
-        "notes": list(NOTES),
-        "builds": builds,
-    }
+    )
+    return files
 
 
-def render() -> str:
-    return json.dumps(build(), indent=1, ensure_ascii=True) + "\n"
+def _on_disk(out_dir: Path) -> set[str]:
+    if not out_dir.is_dir():
+        return set()
+    return {p.relative_to(out_dir).as_posix() for p in out_dir.rglob("*.json")}
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--check", action="store_true", help="exit 1 if the file is stale")
+    parser.add_argument("--check", action="store_true", help="exit 1 if the files are stale")
     args = parser.parse_args(argv)
-    text = render()
+    files = build()
+    out_dir = OUT_DIR
     if args.check:
-        have = OUT_FILE.read_text(encoding="utf-8") if OUT_FILE.exists() else None
-        if have != text:
-            print(f"{OUT_FILE.name} is stale: run uv run python {GENERATOR}")
+        have = _on_disk(out_dir)
+        stale = sorted(have ^ set(files))
+        stale += sorted(
+            name
+            for name, text in files.items()
+            if name in have and (out_dir / name).read_text(encoding="utf-8") != text
+        )
+        if stale:
+            shown = ", ".join(stale[:5]) + (" ..." if len(stale) > 5 else "")
+            print(
+                f"{out_dir.name}/ is stale ({len(stale)} files: {shown}): run uv run python {GENERATOR}"
+            )
             return 1
         return 0
-    OUT_FILE.write_text(text, encoding="utf-8")
-    print(f"wrote {OUT_FILE}")
+    for name in _on_disk(out_dir) - set(files):
+        (out_dir / name).unlink()
+    for name, text in files.items():
+        path = out_dir / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    total = sum(len(t) for t in files.values())
+    print(f"wrote {len(files)} files, {total} bytes, under {out_dir}")
     return 0
 
 

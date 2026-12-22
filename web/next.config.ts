@@ -6,7 +6,13 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   // lib/reportstore reads this folder in demo mode, so it ships with the server.
-  outputFileTracingIncludes: { "/**": ["./fixtures/reports/*.json"] },
+  outputFileTracingIncludes: {
+    "/**": ["./fixtures/reports/*.json"],
+    // The best-item tables (M26-31) are read on the server, only by the pages that set gear against them.
+    "/search": ["./src/generated/twink-best/**/*.json"],
+    "/search/example": ["./src/generated/twink-best/**/*.json"],
+    "/c/[id]": ["./src/generated/twink-best/**/*.json"],
+  },
   // Pages that moved: the 3D viewer is in the centre of the character page (M28-03),
   // the codex is the timeline's look back and Look up is Search (M28-12).
   redirects() {
