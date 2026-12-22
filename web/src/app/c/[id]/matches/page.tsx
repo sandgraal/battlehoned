@@ -67,6 +67,10 @@ export default async function MatchesPage({ params, searchParams }: Props) {
           Battlegrounds
           {name ? <span className="sub-name"> · {name}</span> : null}
         </h1>
+        <p className="muted page-says" data-testid="page-says">
+          One recap for each battleground you play, with damage, healing and deaths; this needs the app on your computer
+          to read your game&apos;s combat log.
+        </p>
         <nav className="char-jump" aria-label="Character">
           <Link href={`/c/${id}`}>← Character</Link>
           <Link href={`/c/${id}/opponents`}>Season and opponents</Link>

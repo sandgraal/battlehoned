@@ -18,9 +18,9 @@ function pageFile(href: string): string {
 }
 
 describe("the header's sections", () => {
-  it("are these five, in order", () => {
+  it("are these five, in order: gear, keys, backups, matches, then More", () => {
     expect(sections("/", SIGNED_OUT).map((s) => s.label)).toEqual([
-      "Characters", "Addons", "Backups", "Live", "Advanced",
+      "Characters & gear", "Keybinds & macros", "Backups", "Matches", "More",
     ]);
   });
 
@@ -30,10 +30,13 @@ describe("the header's sections", () => {
     }
   });
 
-  it("keeps a character's keybinds among the Characters tabs and links Economy nowhere", () => {
+  it("leads with a character's keybinds, keeps the other pages under More and links Economy nowhere", () => {
     const all = sections("/", player);
-    const characters = all.find((x) => x.key === "characters");
-    expect(characters?.tabs.map((t) => t.href)).toContain("/c/abc/keybinds");
+    expect(all.find((x) => x.key === "keybinds")?.href).toBe("/c/abc/keybinds");
+    const more = all.find((x) => x.key === "more")?.tabs.map((t) => t.href) ?? [];
+    for (const href of ["/crew", "/live", "/c/abc/looks", "/c/abc/practice", "/addons", "/sync", "/privacy"]) {
+      expect(more).toContain(href);
+    }
     expect(all.flatMap((x) => [x.href, ...x.tabs.map((t) => t.href)])).not.toContain("/economy");
   });
 
@@ -42,11 +45,22 @@ describe("the header's sections", () => {
     expect(hrefs.filter((h) => h.startsWith("/c/"))).toEqual([]);
   });
 
+  it("sends keys and matches to their say-what-it-needs pages when signed out with no character", () => {
+    const all = sections("/", SIGNED_OUT);
+    expect(all.find((x) => x.key === "keybinds")?.href).toBe("/keybinds");
+    expect(all.find((x) => x.key === "matches")?.href).toBe("/matches");
+  });
+
   it("knows the section and keeps the page on a character switch", () => {
-    expect(sectionOf("/c/a/keybinds/sheet")).toBe("characters");
+    expect(sectionOf("/c/a/keybinds/sheet")).toBe("keybinds");
     expect(sectionOf("/c/a/state")).toBe("backups");
-    expect(sectionOf("/c/a/looks")).toBe("characters");
-    expect(sectionOf("/sync")).toBe("advanced");
+    expect(sectionOf("/c/a/matches/last")).toBe("matches");
+    expect(sectionOf("/c/a")).toBe("characters");
+    expect(sectionOf("/c/a/looks")).toBe("more");
+    expect(sectionOf("/crew/spy")).toBe("more");
+    expect(sectionOf("/sync")).toBe("more");
+    expect(sectionOf("/keybinds")).toBe("keybinds");
+    expect(sectionOf("/matches")).toBe("matches");
     expect(sectionOf("/")).toBeNull();
     expect(switchCharacter("/c/a/practice", "b")).toBe("/c/b/practice");
     expect(switchCharacter("/addons", "b")).toBe("/c/b");

@@ -364,12 +364,12 @@ test("typing in a field leaves the layer alone", async ({ page }) => {
   await expect(page.locator("#typing-probe")).toHaveValue("A");
 });
 
-test("Keybinds sits under Characters, not in the top row", async ({ page }) => {
+test("Keybinds & macros is in the top row, also on the cheat sheet", async ({ page }) => {
+  const top = page.getByRole("navigation", { name: "Site" });
   await page.goto("/c/sandgraal-rizzen");
-  await expect(page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Keybinds" })).toHaveCount(0);
-  const tabs = page.getByTestId("section-tabs");
-  await tabs.getByRole("link", { name: "Keybinds" }).click();
-  await expect(tabs.locator('[aria-current="page"]')).toHaveText("Keybinds");
+  await top.getByRole("link", { name: "Keybinds & macros" }).click();
+  await expect(page).toHaveURL(/\/c\/sandgraal-rizzen\/keybinds$/);
+  await expect(top.locator('[aria-current="page"]')).toHaveText("Keybinds & macros");
   await page.goto("/c/sandgraal-rizzen/keybinds/sheet");
-  await expect(tabs.locator('[aria-current="page"]')).toHaveText("Keybinds");
+  await expect(top.locator('[aria-current="page"]')).toHaveText("Keybinds & macros");
 });
