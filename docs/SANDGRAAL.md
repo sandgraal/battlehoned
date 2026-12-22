@@ -1,5 +1,9 @@
 # Sandgraal: the story and the voice
 
+> **On hold, 2026-12-22.** The app is not named Sandgraal (ADR-0050, last
+> amendment), and the owner has not said whether he stays as its voice. The
+> story below is kept as approved. Build nothing from it until they answer.
+
 The one source for who Sandgraal is. The site, the README, the wiki, and any
 later comic, video or game take him from here. The owner approved the story on
 2026-12-22 ("Yes, that's him"). Changing the story is the owner's decision.
