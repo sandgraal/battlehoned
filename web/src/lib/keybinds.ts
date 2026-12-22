@@ -218,6 +218,8 @@ export interface KeyRow {
   from: ("bindings file" | "coach" | "spellbook")[];
   /** May a change name this key? */
   editable: boolean;
+  /** How often its spell ends in a cast (M25-34); set by the page from `char binds`' `intent`. */
+  intent?: { state: "few" | "failing" | "fine"; text: string };
 }
 
 function kindOf(command: string): { kind: KeyKind; what: string } {

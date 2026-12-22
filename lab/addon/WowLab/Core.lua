@@ -1236,6 +1236,13 @@ SlashCmdList.WOWLAB = function(message)
             -- (wake's guard); in combat, when the fight ends.
             wake("resources", "PLAYER_REGEN_ENABLED")
         end
+    elseif command == "intent" then
+        -- How often a pressed spell ends in a cast (Intent.lua, M25-34).
+        if not ns.probe then
+            say("not loaded yet.")
+            return
+        end
+        ns.IntentCommand(key)
     elseif command == "crew" then
         -- The crew book (Crew.lua), handed the whole typed text: a name and a
         -- note are not lowercased.
@@ -1253,6 +1260,10 @@ SlashCmdList.WOWLAB = function(message)
         say(
             "/wowlab resources on|off  samples each addon's memory, and CPU where scriptProfile is 1, once a minute "
                 .. "out of combat (off by default); /wowlab resources  its state."
+        )
+        say(
+            "/wowlab intent on|off|clear  counts, per spell, the presses that end in a cast and why the others "
+                .. "fail, as counts only (off by default); /wowlab intent  its state."
         )
         say("/wowlab crew  the crew book of players you group with: off until you turn it on.")
     end

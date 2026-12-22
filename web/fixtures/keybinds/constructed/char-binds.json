@@ -1,0 +1,2508 @@
+{
+  "type": "report",
+  "kind": "char binds",
+  "character": {
+    "name": "Sandgraal",
+    "realm": "Rizzen",
+    "region": "us"
+  },
+  "schema_version": "d9117328439a40b0",
+  "synced_at": "2026-12-14T12:00:00Z",
+  "body": {
+    "flavor_folder": "_forever_",
+    "account": "<ACCOUNT>",
+    "character": "1/Sandgraal-Rizzen",
+    "chosen_by": "--character",
+    "files": [
+      {
+        "scope": "account",
+        "path": "WTF/Account/<ACCOUNT>/bindings-cache.wtf",
+        "mtime_ns": 1797915247122867004,
+        "bind_lines": 0,
+        "unknown_lines": 0,
+        "note": "(account bindings; a character with character-specific key bindings on uses its own file instead [verify]. The server can replace this file at login when binding sync is on; see wowlab doctor)"
+      },
+      {
+        "scope": "character",
+        "path": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/bindings-cache.wtf",
+        "mtime_ns": 1797915247107906882,
+        "bind_lines": 8,
+        "unknown_lines": 0,
+        "note": "(the server can replace this file at login when binding sync is on; see wowlab doctor)"
+      }
+    ],
+    "record_file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
+    "record_mtime_ns": 1797915247107648291,
+    "record_schema": 4,
+    "record_error": null,
+    "bindings_in_use": null,
+    "keys": [
+      {
+        "key": "1",
+        "command": "ACTIONBUTTON1",
+        "slot": 1,
+        "page_note": "Action Bar (the main bar) button 1, page 1, the page shown with no form, stance or stealth active; paging, a form, stance or stealth, or a possess, override or vehicle bar [verify] shows another page, and the key then presses that page's slot (not followed)",
+        "holds": {
+          "type": "spell",
+          "id": 172,
+          "sub_type": "spell",
+          "name": "Corruption",
+          "subtext": "Rank 1"
+        },
+        "does": "casts Corruption (Rank 1, spell 172)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Action Button 1 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "2",
+        "command": "ACTIONBUTTON2",
+        "slot": 2,
+        "page_note": "Action Bar (the main bar) button 2, page 1, the page shown with no form, stance or stealth active; paging, a form, stance or stealth, or a possess, override or vehicle bar [verify] shows another page, and the key then presses that page's slot (not followed)",
+        "holds": {
+          "type": "spell",
+          "id": 980,
+          "sub_type": "spell",
+          "name": "Bane of Agony",
+          "subtext": "Rank 1"
+        },
+        "does": "casts Bane of Agony (Rank 1, spell 980)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Action Button 2 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "3",
+        "command": "ACTIONBUTTON3",
+        "slot": 3,
+        "page_note": "Action Bar (the main bar) button 3, page 1, the page shown with no form, stance or stealth active; paging, a form, stance or stealth, or a possess, override or vehicle bar [verify] shows another page, and the key then presses that page's slot (not followed)",
+        "holds": {
+          "type": "spell",
+          "id": 707,
+          "sub_type": "spell",
+          "name": "Immolate",
+          "subtext": "Rank 2"
+        },
+        "does": "casts Immolate (Rank 2, spell 707)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Action Button 3 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "4",
+        "command": "ACTIONBUTTON4",
+        "slot": 4,
+        "page_note": "Action Bar (the main bar) button 4, page 1, the page shown with no form, stance or stealth active; paging, a form, stance or stealth, or a possess, override or vehicle bar [verify] shows another page, and the key then presses that page's slot (not followed)",
+        "holds": {
+          "type": "spell",
+          "id": 1120,
+          "sub_type": "spell",
+          "name": "Drain Soul",
+          "subtext": "Rank 1"
+        },
+        "does": "casts Drain Soul (Rank 1, spell 1120)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Action Button 4 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "5",
+        "command": "ACTIONBUTTON5",
+        "slot": 5,
+        "page_note": "Action Bar (the main bar) button 5, page 1, the page shown with no form, stance or stealth active; paging, a form, stance or stealth, or a possess, override or vehicle bar [verify] shows another page, and the key then presses that page's slot (not followed)",
+        "holds": {
+          "type": "spell",
+          "id": 695,
+          "sub_type": "spell",
+          "name": "Shadow Bolt",
+          "subtext": "Rank 2"
+        },
+        "does": "casts Shadow Bolt (Rank 2, spell 695)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Action Button 5 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "6",
+        "command": "ACTIONBUTTON6",
+        "slot": 6,
+        "page_note": "Action Bar (the main bar) button 6, page 1, the page shown with no form, stance or stealth active; paging, a form, stance or stealth, or a possess, override or vehicle bar [verify] shows another page, and the key then presses that page's slot (not followed)",
+        "holds": {
+          "type": "spell",
+          "id": 5019,
+          "sub_type": "spell",
+          "name": "Shoot",
+          "subtext": null
+        },
+        "does": "casts Shoot (spell 5019)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Action Button 6 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "7",
+        "command": "ACTIONBUTTON7",
+        "slot": 7,
+        "page_note": "Action Bar (the main bar) button 7, page 1, the page shown with no form, stance or stealth active; paging, a form, stance or stealth, or a possess, override or vehicle bar [verify] shows another page, and the key then presses that page's slot (not followed)",
+        "holds": {
+          "type": "spell",
+          "id": 1454,
+          "sub_type": "spell",
+          "name": "Life Tap",
+          "subtext": "Rank 1"
+        },
+        "does": "casts Life Tap (Rank 1, spell 1454)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Action Button 7 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "8",
+        "command": "ACTIONBUTTON8",
+        "slot": 8,
+        "page_note": "Action Bar (the main bar) button 8, page 1, the page shown with no form, stance or stealth active; paging, a form, stance or stealth, or a possess, override or vehicle bar [verify] shows another page, and the key then presses that page's slot (not followed)",
+        "holds": {
+          "type": "spell",
+          "id": 20577,
+          "sub_type": "spell",
+          "name": "Cannibalize",
+          "subtext": "Racial"
+        },
+        "does": "casts Cannibalize (Racial, spell 20577)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Action Button 8 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "9",
+        "command": "ACTIONBUTTON9",
+        "slot": 9,
+        "page_note": "Action Bar (the main bar) button 9, page 1, the page shown with no form, stance or stealth active; paging, a form, stance or stealth, or a possess, override or vehicle bar [verify] shows another page, and the key then presses that page's slot (not followed)",
+        "holds": null,
+        "does": "empty slot (nothing recorded in it)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Action Button 9 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "0",
+        "command": "ACTIONBUTTON10",
+        "slot": 10,
+        "page_note": "Action Bar (the main bar) button 10, page 1, the page shown with no form, stance or stealth active; paging, a form, stance or stealth, or a possess, override or vehicle bar [verify] shows another page, and the key then presses that page's slot (not followed)",
+        "holds": {
+          "type": "item",
+          "id": 1251,
+          "sub_type": null,
+          "name": null,
+          "subtext": null
+        },
+        "does": "uses item 1251",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Action Button 10 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "-",
+        "command": "ACTIONBUTTON11",
+        "slot": 11,
+        "page_note": "Action Bar (the main bar) button 11, page 1, the page shown with no form, stance or stealth active; paging, a form, stance or stealth, or a possess, override or vehicle bar [verify] shows another page, and the key then presses that page's slot (not followed)",
+        "holds": {
+          "type": "spell",
+          "id": 6201,
+          "sub_type": "spell",
+          "name": "Create Healthstone",
+          "subtext": "Rank 1"
+        },
+        "does": "casts Create Healthstone (Rank 1, spell 6201)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Action Button 11 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "=",
+        "command": "ACTIONBUTTON12",
+        "slot": 12,
+        "page_note": "Action Bar (the main bar) button 12, page 1, the page shown with no form, stance or stealth active; paging, a form, stance or stealth, or a possess, override or vehicle bar [verify] shows another page, and the key then presses that page's slot (not followed)",
+        "holds": {
+          "type": "item",
+          "id": 5512,
+          "sub_type": null,
+          "name": null,
+          "subtext": null
+        },
+        "does": "uses item 5512",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Action Button 12 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "Q",
+        "command": "MULTIACTIONBAR1BUTTON1",
+        "slot": 61,
+        "page_note": "Action Bar 2 (bottom left) button 1, page 6",
+        "holds": {
+          "type": "spell",
+          "id": 7744,
+          "sub_type": "spell",
+          "name": "Will of the Forsaken",
+          "subtext": "Racial"
+        },
+        "does": "casts Will of the Forsaken (Racial, spell 7744)",
+        "sources": [
+          "character file",
+          "record"
+        ],
+        "agreement": "both",
+        "disagrees": false,
+        "note": null,
+        "command_label": "Action Bar 2 Button 1",
+        "client_command": true
+      },
+      {
+        "key": "BUTTON3",
+        "command": "MULTIACTIONBAR1BUTTON2",
+        "slot": 62,
+        "page_note": "Action Bar 2 (bottom left) button 2, page 6",
+        "holds": {
+          "type": "spell",
+          "id": 1108,
+          "sub_type": "spell",
+          "name": "Curse of Weakness",
+          "subtext": "Rank 2"
+        },
+        "does": "casts Curse of Weakness (Rank 2, spell 1108)",
+        "sources": [
+          "character file",
+          "record"
+        ],
+        "agreement": "both",
+        "disagrees": false,
+        "note": null,
+        "command_label": "Action Bar 2 Button 2",
+        "client_command": true
+      },
+      {
+        "key": "E",
+        "command": "MULTIACTIONBAR1BUTTON3",
+        "slot": 63,
+        "page_note": "Action Bar 2 (bottom left) button 3, page 6",
+        "holds": {
+          "type": "spell",
+          "id": 5782,
+          "sub_type": "spell",
+          "name": "Fear",
+          "subtext": "Rank 1"
+        },
+        "does": "casts Fear (Rank 1, spell 5782)",
+        "sources": [
+          "character file",
+          "record"
+        ],
+        "agreement": "both",
+        "disagrees": false,
+        "note": null,
+        "command_label": "Action Bar 2 Button 3",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-1",
+        "command": "ACTIONPAGE1",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "shows main-bar page 1",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Action Page 1 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-2",
+        "command": "ACTIONPAGE2",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "shows main-bar page 2",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Action Page 2 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-3",
+        "command": "ACTIONPAGE3",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "shows main-bar page 3",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Action Page 3 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-4",
+        "command": "ACTIONPAGE4",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "shows main-bar page 4",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Action Page 4 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-5",
+        "command": "ACTIONPAGE5",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "shows main-bar page 5",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Action Page 5 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-6",
+        "command": "ACTIONPAGE6",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "shows main-bar page 6",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Action Page 6 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-V",
+        "command": "ALLNAMEPLATES",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Show All Nameplates (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Show All Nameplates (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "F",
+        "command": "ASSISTTARGET",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Assist Target (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Assist Target (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "T",
+        "command": "ATTACKTARGET",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Attack Target (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Attack Target (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-1",
+        "command": "BONUSACTIONBUTTON1",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "pet bar button 1 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Pet Action Button 1 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-0",
+        "command": "BONUSACTIONBUTTON10",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "pet bar button 10 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Pet Action Button 10 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-2",
+        "command": "BONUSACTIONBUTTON2",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "pet bar button 2 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Pet Action Button 2 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-3",
+        "command": "BONUSACTIONBUTTON3",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "pet bar button 3 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Pet Action Button 3 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-4",
+        "command": "BONUSACTIONBUTTON4",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "pet bar button 4 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Pet Action Button 4 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-5",
+        "command": "BONUSACTIONBUTTON5",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "pet bar button 5 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Pet Action Button 5 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-6",
+        "command": "BONUSACTIONBUTTON6",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "pet bar button 6 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Pet Action Button 6 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-7",
+        "command": "BONUSACTIONBUTTON7",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "pet bar button 7 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Pet Action Button 7 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-8",
+        "command": "BONUSACTIONBUTTON8",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "pet bar button 8 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Pet Action Button 8 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-9",
+        "command": "BONUSACTIONBUTTON9",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "pet bar button 9 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Pet Action Button 9 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "MOUSEWHEELUP",
+        "command": "CAMERAZOOMIN",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Zoom In (Camera)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Zoom In (Camera)",
+        "client_command": true
+      },
+      {
+        "key": "MOUSEWHEELDOWN",
+        "command": "CAMERAZOOMOUT",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Zoom Out (Camera)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Zoom Out (Camera)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-PAGEDOWN",
+        "command": "CHATBOTTOM",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Chat Bottom",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Chat Bottom",
+        "client_command": true
+      },
+      {
+        "key": "PAGEDOWN",
+        "command": "CHATPAGEDOWN",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Chat Page Down",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Chat Page Down",
+        "client_command": true
+      },
+      {
+        "key": "PAGEUP",
+        "command": "CHATPAGEUP",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Chat Page Up",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Chat Page Up",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-SHIFT-PAGEDOWN",
+        "command": "COMBATLOGBOTTOM",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Combat Log Bottom (Chat)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Combat Log Bottom (Chat)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-PAGEDOWN",
+        "command": "COMBATLOGPAGEDOWN",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Combat Log Page Down (Chat)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Combat Log Page Down (Chat)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-PAGEUP",
+        "command": "COMBATLOGPAGEUP",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Combat Log Page Up (Chat)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Combat Log Page Up (Chat)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-V",
+        "command": "FRIENDNAMEPLATES",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Show Friendly Nameplates (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Show Friendly Nameplates (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-C",
+        "command": "ITEMCOMPARISONCYCLING",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Item Comparison Cycling (Miscellaneous)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Item Comparison Cycling (Miscellaneous)",
+        "client_command": true
+      },
+      {
+        "key": "ALT-I",
+        "command": "ITEMTREE_OPEN",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "an addon's key binding: the game's own interface has no such command (interface code 1.60.1.71037, strings 1.60.1.70938)",
+        "sources": [
+          "character file"
+        ],
+        "agreement": "file only",
+        "disagrees": true,
+        "note": "the record has no command on ALT-I",
+        "command_label": null,
+        "client_command": false
+      },
+      {
+        "key": "CTRL-F12",
+        "command": "ITEMTREE_OPEN",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "an addon's key binding: the game's own interface has no such command (interface code 1.60.1.71037, strings 1.60.1.70938)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": null,
+        "client_command": false
+      },
+      {
+        "key": "NUMPAD0",
+        "command": "JUMP",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Jump (Movement Keys)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Jump (Movement Keys)",
+        "client_command": true
+      },
+      {
+        "key": "SPACE",
+        "command": "JUMP",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Jump (Movement Keys)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Jump (Movement Keys)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL--",
+        "command": "MASTERVOLUMEDOWN",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Master Volume Down (Miscellaneous)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Master Volume Down (Miscellaneous)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-=",
+        "command": "MASTERVOLUMEUP",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Master Volume Up (Miscellaneous)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Master Volume Up (Miscellaneous)",
+        "client_command": true
+      },
+      {
+        "key": "DOWN",
+        "command": "MOVEBACKWARD",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Move Backward (Movement Keys)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Move Backward (Movement Keys)",
+        "client_command": true
+      },
+      {
+        "key": "S",
+        "command": "MOVEBACKWARD",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Move Backward (Movement Keys)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Move Backward (Movement Keys)",
+        "client_command": true
+      },
+      {
+        "key": "UP",
+        "command": "MOVEFORWARD",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Move Forward (Movement Keys)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Move Forward (Movement Keys)",
+        "client_command": true
+      },
+      {
+        "key": "W",
+        "command": "MOVEFORWARD",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Move Forward (Movement Keys)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Move Forward (Movement Keys)",
+        "client_command": true
+      },
+      {
+        "key": "V",
+        "command": "NAMEPLATES",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Show Enemy Nameplates (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Show Enemy Nameplates (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-DOWN",
+        "command": "NEXTACTIONPAGE",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Next Action Bar (Action Bar)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Next Action Bar (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-MOUSEWHEELDOWN",
+        "command": "NEXTACTIONPAGE",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Next Action Bar (Action Bar)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Next Action Bar (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "END",
+        "command": "NEXTVIEW",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Next View (Camera)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Next View (Camera)",
+        "client_command": true
+      },
+      {
+        "key": "BUTTON5",
+        "command": "NONE",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "clears the key (NONE) [verify]",
+        "sources": [
+          "character file"
+        ],
+        "agreement": "cleared",
+        "disagrees": false,
+        "note": "the record has no command on this key either",
+        "command_label": null,
+        "client_command": null
+      },
+      {
+        "key": "NUMPADMINUS",
+        "command": "NONE",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "clears the key (NONE) [verify]",
+        "sources": [
+          "character file"
+        ],
+        "agreement": "cleared",
+        "disagrees": false,
+        "note": "the record has no command on this key either",
+        "command_label": null,
+        "client_command": null
+      },
+      {
+        "key": "NUMPADPLUS",
+        "command": "NONE",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "clears the key (NONE) [verify]",
+        "sources": [
+          "character file"
+        ],
+        "agreement": "cleared",
+        "disagrees": false,
+        "note": "the record has no command on this key either",
+        "command_label": null,
+        "client_command": null
+      },
+      {
+        "key": "SHIFT-B",
+        "command": "OPENALLBAGS",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Open All Bags (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Open All Bags (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "ENTER",
+        "command": "OPENCHAT",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Open Chat (Chat)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Open Chat (Chat)",
+        "client_command": true
+      },
+      {
+        "key": "/",
+        "command": "OPENCHATSLASH",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Open Chat Slash (Chat)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Open Chat Slash (Chat)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-T",
+        "command": "PETATTACK",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Pet Attack (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Pet Attack (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "DELETE",
+        "command": "PITCHDOWN",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Pitch Down (Movement Keys)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Pitch Down (Movement Keys)",
+        "client_command": true
+      },
+      {
+        "key": "INSERT",
+        "command": "PITCHUP",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Pitch Up (Movement Keys)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Pitch Up (Movement Keys)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-MOUSEWHEELUP",
+        "command": "PREVIOUSACTIONPAGE",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Previous Action Bar (Action Bar)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Previous Action Bar (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-UP",
+        "command": "PREVIOUSACTIONPAGE",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Previous Action Bar (Action Bar)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Previous Action Bar (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "HOME",
+        "command": "PREVVIEW",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Previous View (Camera)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Previous View (Camera)",
+        "client_command": true
+      },
+      {
+        "key": ";",
+        "command": "QUESTIE_TOGGLE_JOURNEY",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "an addon's key binding: the game's own interface has no such command (interface code 1.60.1.71037, strings 1.60.1.70938)",
+        "sources": [
+          "character file",
+          "record"
+        ],
+        "agreement": "both",
+        "disagrees": false,
+        "note": null,
+        "command_label": null,
+        "client_command": false
+      },
+      {
+        "key": "R",
+        "command": "REPLY",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Chat Reply",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Chat Reply",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-R",
+        "command": "REPLY2",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Re-Whisper (Chat)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Re-Whisper (Chat)",
+        "client_command": true
+      },
+      {
+        "key": "PRINTSCREEN",
+        "command": "SCREENSHOT",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Screen Shot (Miscellaneous)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Screen Shot (Miscellaneous)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-F1",
+        "command": "SHAPESHIFTBUTTON1",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "stance bar button 1 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Special Action Button 1 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-F10",
+        "command": "SHAPESHIFTBUTTON10",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "stance bar button 10 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Special Action Button 10 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-F2",
+        "command": "SHAPESHIFTBUTTON2",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "stance bar button 2 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Special Action Button 2 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-F3",
+        "command": "SHAPESHIFTBUTTON3",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "stance bar button 3 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Special Action Button 3 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-F4",
+        "command": "SHAPESHIFTBUTTON4",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "stance bar button 4 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Special Action Button 4 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-F5",
+        "command": "SHAPESHIFTBUTTON5",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "stance bar button 5 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Special Action Button 5 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-F6",
+        "command": "SHAPESHIFTBUTTON6",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "stance bar button 6 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Special Action Button 6 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-F7",
+        "command": "SHAPESHIFTBUTTON7",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "stance bar button 7 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Special Action Button 7 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-F8",
+        "command": "SHAPESHIFTBUTTON8",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "stance bar button 8 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Special Action Button 8 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-F9",
+        "command": "SHAPESHIFTBUTTON9",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "stance bar button 9 (not followed) [verify]",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Special Action Button 9 (Action Bar)",
+        "client_command": true
+      },
+      {
+        "key": "X",
+        "command": "SITORSTAND",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Sit/Move Down (Movement Keys)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Sit/Move Down (Movement Keys)",
+        "client_command": true
+      },
+      {
+        "key": "A",
+        "command": "STRAFELEFT",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Strafe Left (Movement Keys)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Strafe Left (Movement Keys)",
+        "client_command": true
+      },
+      {
+        "key": "D",
+        "command": "STRAFERIGHT",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Strafe Right (Movement Keys)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Strafe Right (Movement Keys)",
+        "client_command": true
+      },
+      {
+        "key": "G",
+        "command": "TARGETLASTHOSTILE",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Target Last Hostile (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Target Last Hostile (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "TAB",
+        "command": "TARGETNEARESTENEMY",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Target Nearest Enemy (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Target Nearest Enemy (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-TAB",
+        "command": "TARGETNEARESTFRIEND",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Target Nearest Friend (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Target Nearest Friend (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "F2",
+        "command": "TARGETPARTYMEMBER1",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Target Party Member 1 (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Target Party Member 1 (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "F3",
+        "command": "TARGETPARTYMEMBER2",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Target Party Member 2 (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Target Party Member 2 (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "F4",
+        "command": "TARGETPARTYMEMBER3",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Target Party Member 3 (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Target Party Member 3 (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "F5",
+        "command": "TARGETPARTYMEMBER4",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Target Party Member 4 (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Target Party Member 4 (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-F2",
+        "command": "TARGETPARTYPET1",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Target Party Pet 1 (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Target Party Pet 1 (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-F3",
+        "command": "TARGETPARTYPET2",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Target Party Pet 2 (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Target Party Pet 2 (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-F4",
+        "command": "TARGETPARTYPET3",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Target Party Pet 3 (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Target Party Pet 3 (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-F5",
+        "command": "TARGETPARTYPET4",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Target Party Pet 4 (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Target Party Pet 4 (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-F1",
+        "command": "TARGETPET",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Target Pet (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Target Pet (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-TAB",
+        "command": "TARGETPREVIOUSENEMY",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Target Previous Enemy (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Target Previous Enemy (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-SHIFT-TAB",
+        "command": "TARGETPREVIOUSFRIEND",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Target Previous Friend (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Target Previous Friend (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "F1",
+        "command": "TARGETSELF",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Target Self (Targeting)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Target Self (Targeting)",
+        "client_command": true
+      },
+      {
+        "key": "BUTTON4",
+        "command": "TOGGLEAUTORUN",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Autorun (Movement Keys)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Autorun (Movement Keys)",
+        "client_command": true
+      },
+      {
+        "key": "NUMLOCK",
+        "command": "TOGGLEAUTORUN",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Autorun (Movement Keys)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Autorun (Movement Keys)",
+        "client_command": true
+      },
+      {
+        "key": "B",
+        "command": "TOGGLEBACKPACK",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Backpack (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Backpack (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "F12",
+        "command": "TOGGLEBACKPACK",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Backpack (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Backpack (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "F8",
+        "command": "TOGGLEBAG1",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Bag 1 (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Bag 1 (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "F9",
+        "command": "TOGGLEBAG2",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Bag 2 (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Bag 2 (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "F10",
+        "command": "TOGGLEBAG3",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Bag 3 (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Bag 3 (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "F11",
+        "command": "TOGGLEBAG4",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Bag 4 (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Bag 4 (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-M",
+        "command": "TOGGLEBATTLEFIELDMINIMAP",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Zone Map (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Zone Map (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "C",
+        "command": "TOGGLECHARACTER0",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Character Pane (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Character Pane (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "U",
+        "command": "TOGGLECHARACTER2",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Reputation Pane (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Reputation Pane (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "H",
+        "command": "TOGGLECHARACTER4",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle PVP Pane (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle PVP Pane (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-P",
+        "command": "TOGGLECOLLECTIONS",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Collections (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Collections (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-R",
+        "command": "TOGGLEFPS",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Framerate Display (Miscellaneous)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Framerate Display (Miscellaneous)",
+        "client_command": true
+      },
+      {
+        "key": "ESCAPE",
+        "command": "TOGGLEGAMEMENU",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Game Menu (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Game Menu (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "I",
+        "command": "TOGGLEGROUPFINDER",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Group Finder (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Group Finder (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "J",
+        "command": "TOGGLEGUILDTAB",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Guild & Communities (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Guild & Communities (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "Y",
+        "command": "TOGGLELEGACYSYSTEM",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Legacy Pane (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Legacy Pane (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-M",
+        "command": "TOGGLEMUSIC",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Music (Miscellaneous)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Music (Miscellaneous)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-I",
+        "command": "TOGGLEPETBOOK",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Pet Spellbook (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Pet Spellbook (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "K",
+        "command": "TOGGLEPROFESSIONBOOK",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Profession Book (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Profession Book (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "L",
+        "command": "TOGGLEQUESTLOG",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Quest Log (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Quest Log (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "NUMPADDIVIDE",
+        "command": "TOGGLERUN",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Run/Walk (Movement Keys)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Run/Walk (Movement Keys)",
+        "client_command": true
+      },
+      {
+        "key": "Z",
+        "command": "TOGGLESHEATH",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Sheath/Unsheath Weapon (Movement Keys)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Sheath/Unsheath Weapon (Movement Keys)",
+        "client_command": true
+      },
+      {
+        "key": "O",
+        "command": "TOGGLESOCIAL",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Social Pane (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Social Pane (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "CTRL-S",
+        "command": "TOGGLESOUND",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Sound (Miscellaneous)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Sound (Miscellaneous)",
+        "client_command": true
+      },
+      {
+        "key": "P",
+        "command": "TOGGLESPELLBOOK",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Spellbook (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Spellbook (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "N",
+        "command": "TOGGLETALENTS",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Talent Pane (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Talent Pane (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "ALT-Z",
+        "command": "TOGGLEUI",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle User Interface (Miscellaneous)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle User Interface (Miscellaneous)",
+        "client_command": true
+      },
+      {
+        "key": "M",
+        "command": "TOGGLEWORLDMAP",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle World Map Pane (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle World Map Pane (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "SHIFT-SPACE",
+        "command": "TOGGLEWORLDSTATESCORES",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Toggle Score Screen (Interface Panel)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Toggle Score Screen (Interface Panel)",
+        "client_command": true
+      },
+      {
+        "key": "LEFT",
+        "command": "TURNLEFT",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Turn Left (Movement Keys)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Turn Left (Movement Keys)",
+        "client_command": true
+      },
+      {
+        "key": "RIGHT",
+        "command": "TURNRIGHT",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Turn Right (Movement Keys)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Turn Right (Movement Keys)",
+        "client_command": true
+      },
+      {
+        "key": "NUMPAD5",
+        "command": "VEHICLEEXIT",
+        "slot": null,
+        "page_note": null,
+        "holds": null,
+        "does": "Exit Vehicle (Vehicle Controls)",
+        "sources": [
+          "record"
+        ],
+        "agreement": "not in a file",
+        "disagrees": false,
+        "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
+        "command_label": "Exit Vehicle (Vehicle Controls)",
+        "client_command": true
+      }
+    ],
+    "unreached_slots": [
+      {
+        "slot": 49,
+        "page_note": "Action Bar 3 (bottom right) button 1, page 5",
+        "unfollowed_page": false,
+        "holds": {
+          "type": "spell",
+          "id": 5019,
+          "sub_type": "spell",
+          "name": "Shoot",
+          "subtext": null
+        },
+        "does": "casts Shoot (spell 5019)"
+      },
+      {
+        "slot": 53,
+        "page_note": "Action Bar 3 (bottom right) button 5, page 5",
+        "unfollowed_page": false,
+        "holds": {
+          "type": "summonmount",
+          "id": 3111,
+          "sub_type": null,
+          "name": null,
+          "subtext": null
+        },
+        "does": "holds summonmount 3111"
+      },
+      {
+        "slot": 66,
+        "page_note": "Action Bar 2 (bottom left) button 6, page 6",
+        "unfollowed_page": false,
+        "holds": {
+          "type": "macro",
+          "id": 149,
+          "sub_type": null,
+          "name": null,
+          "subtext": null
+        },
+        "does": "runs macro 149 (a macro index [verify]); the record keeps no macro name or body"
+      },
+      {
+        "slot": 67,
+        "page_note": "Action Bar 2 (bottom left) button 7, page 6",
+        "unfollowed_page": false,
+        "holds": {
+          "type": "macro",
+          "id": 147,
+          "sub_type": null,
+          "name": null,
+          "subtext": null
+        },
+        "does": "runs macro 147 (a macro index [verify]); the record keeps no macro name or body"
+      },
+      {
+        "slot": 68,
+        "page_note": "Action Bar 2 (bottom left) button 8, page 6",
+        "unfollowed_page": false,
+        "holds": {
+          "type": "macro",
+          "id": 1,
+          "sub_type": null,
+          "name": null,
+          "subtext": null
+        },
+        "does": "runs macro 1 (a macro index [verify]); the record keeps no macro name or body"
+      },
+      {
+        "slot": 69,
+        "page_note": "Action Bar 2 (bottom left) button 9, page 6",
+        "unfollowed_page": false,
+        "holds": {
+          "type": "spell",
+          "id": 696,
+          "sub_type": "spell",
+          "name": "Demon Skin",
+          "subtext": "Rank 2"
+        },
+        "does": "casts Demon Skin (Rank 2, spell 696)"
+      },
+      {
+        "slot": 70,
+        "page_note": "Action Bar 2 (bottom left) button 10, page 6",
+        "unfollowed_page": false,
+        "holds": {
+          "type": "summonpet",
+          "id": null,
+          "sub_type": null,
+          "name": null,
+          "subtext": null
+        },
+        "does": "holds summonpet"
+      },
+      {
+        "slot": 71,
+        "page_note": "Action Bar 2 (bottom left) button 11, page 6",
+        "unfollowed_page": false,
+        "holds": {
+          "type": "spell",
+          "id": 697,
+          "sub_type": "spell",
+          "name": "Summon Voidwalker",
+          "subtext": "Summon"
+        },
+        "does": "casts Summon Voidwalker (Summon, spell 697)"
+      },
+      {
+        "slot": 72,
+        "page_note": "Action Bar 2 (bottom left) button 12, page 6",
+        "unfollowed_page": false,
+        "holds": {
+          "type": "spell",
+          "id": 688,
+          "sub_type": "spell",
+          "name": "Summon Imp",
+          "subtext": "Summon"
+        },
+        "does": "casts Summon Imp (Summon, spell 688)"
+      }
+    ],
+    "commands_left_out": 0,
+    "keys_left_out": 0,
+    "left_out_note": "Left out of the bindings record, counted with no list: 0 commands not named in plain upper case (a key bound straight to a spell, macro, item or click may be one), and 0 keys not printable ASCII.",
+    "cannot_place": null,
+    "cannot_compare": null,
+    "notes": [
+      "A key reaches an action slot through the default UI's action buttons: button n of the bar showing page p is slot (p - 1) x 12 + n [verify]. The main bar is read at page 1 only, the page shown with no form, stance or stealth active; the pages shown by paging, a form, stance or stealth, or a possess, override or vehicle bar [verify], the pet and stance bars and an addon's buttons are not followed.",
+      "The bindings files are what the client last wrote; the record is what GetBindingKey returned at the lab-addon's last save. Neither is taken as the truth: each row names the sources that have that key on that command, and says where they disagree.",
+      "WowLab.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress."
+    ],
+    "intent": {
+      "switch": "on",
+      "since": 1765000000,
+      "minimum_presses": 20,
+      "secret": 0,
+      "dropped": 0,
+      "spells": [
+        {
+          "spell_id": 172,
+          "spell_name": "Corruption",
+          "presses": 40,
+          "successes": 28,
+          "failures": 12,
+          "failure_share": 0.3,
+          "top_reason": "Out of range",
+          "top_reason_count": 12
+        },
+        {
+          "spell_id": 980,
+          "spell_name": "Bane of Agony",
+          "presses": 6,
+          "successes": 4,
+          "failures": 2,
+          "failure_share": null,
+          "top_reason": "Spell is not ready yet",
+          "top_reason_count": 2
+        },
+        {
+          "spell_id": 707,
+          "spell_name": "Immolate",
+          "presses": 60,
+          "successes": 59,
+          "failures": 1,
+          "failure_share": 0.016666666666666666,
+          "top_reason": "Out of range",
+          "top_reason_count": 1
+        },
+        {
+          "spell_id": 1120,
+          "spell_name": "Drain Soul",
+          "presses": 25,
+          "successes": 25,
+          "failures": 0,
+          "failure_share": 0.0,
+          "top_reason": null,
+          "top_reason_count": null
+        }
+      ],
+      "keys": [
+        {
+          "key": "1",
+          "command": "ACTIONBUTTON1",
+          "spell_id": 172
+        },
+        {
+          "key": "2",
+          "command": "ACTIONBUTTON2",
+          "spell_id": 980
+        },
+        {
+          "key": "3",
+          "command": "ACTIONBUTTON3",
+          "spell_id": 707
+        },
+        {
+          "key": "4",
+          "command": "ACTIONBUTTON4",
+          "spell_id": 1120
+        }
+      ],
+      "scope_note": "Counted per spell: the game's cast events do not say which key or macro was pressed, so the same figures show beside every key that casts the spell, and a macro's casts count under each spell it casts. A cast made by an addon or by the game itself may count too [verify].",
+      "how_to_turn_on": "Type /wowlab intent on in the game, play, then log out or /reload."
+    }
+  }
+}

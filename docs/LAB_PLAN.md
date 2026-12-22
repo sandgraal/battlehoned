@@ -3274,6 +3274,60 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
   addons by memory at the newest sample, both shown on the Addons page.
   Graded on constructed records until the owner's run (M25-O1); the field
   list is in `lab/addon/README.md`.
+- **Intent log** (M25-34, ADR-0047; still schema 5, one new section `intent`
+  in `Intent.lua`, off by default, so every older record reads as before):
+  how often a spell the player presses ends in a cast. `/wowlab intent
+  on|off|clear` switch it. While off no frame, hook or unit event of its own
+  exists; turned on it makes one frame and registers the five
+  `UNIT_SPELLCAST_*` events below for the unit `player` and
+  `UI_ERROR_MESSAGE`. It hooks nothing, replaces nothing and touches no
+  secure frame, so it cannot taint. Its handler reads only the event's
+  payload (never game state, so it runs in combat), tests each value with
+  `issecretvalue` first, and drops and counts (`secret`) an event with a
+  secret value; the target of a cast is never read. Definitions, which the
+  reader and the site use:
+  - **Counted by spell id**, not by key, macro or action slot. No client
+    event names the button or macro that was pressed, and learning it needs
+    a hook on a secure function, which the addon does not make. `intentlog`
+    joins a spell to the keys whose action slot holds it (`char binds`'
+    `intent`); a spell on two keys shows the same figures beside both, and a
+    macro's casts count under each spell it casts, never as the macro's own.
+    The output says so (`intent.scope_note`). **[verify]** whether a cast
+    from a macro, an addon or the client itself can be told from a key
+    press: here it cannot.
+  - **Press**: one cast attempt that reaches an outcome (one attempt, one
+    cast GUID; a repeated event adds nothing). **Success**:
+    `UNIT_SPELLCAST_SUCCEEDED` for a cast GUID seen in
+    `UNIT_SPELLCAST_SENT`; with none (an automatic or instant cast the
+    client made itself) it is not a press. **Failure**:
+    `UNIT_SPELLCAST_FAILED` or `_FAILED_QUIET` (also with no earlier
+    `SENT`: the client refused the press itself) or
+    `UNIT_SPELLCAST_INTERRUPTED` (broken by an enemy, by moving or
+    cancelled: the event does not say which, so one reason,
+    `interrupted or cancelled`). Spam during the global cooldown: a press
+    the client refuses is a failure with the client's reason ("not ready"
+    in its language), a press it queues is one press when it ends; a press
+    that starts nothing at all is not seen. A cast not from a tracked slot
+    is counted like any other, since the addon does not know the slot.
+  - **Reason**: the text of `UI_ERROR_MESSAGE` within one second before or
+    after the failure, as the client wrote it (its language), cut at 64
+    bytes, at most 6 distinct per spell; else `no reason given`.
+  - **[verify]** until the owner's run: that `FAILED` fires for a press the
+    client refuses before sending; the order of `UI_ERROR_MESSAGE` and
+    `FAILED`; that a cancelled cast fires `INTERRUPTED`; that `SUCCEEDED`
+    fires once for a channelled spell.
+  - **Kept (M25-72)**: it has a carry, so a kept record is never added into
+    new counts twice: the file's counts are rebuilt once at `ADDON_LOADED`
+    and are the table written back; a short session writes back what it
+    loaded. Counts live until `/wowlab intent clear`; at most 200 spells.
+  - **Reader and display**: `labaddon.Intent` reads it (additive, no schema
+    bump), `intentlog.summarize` joins it to the keys and `char binds`
+    carries it as `intent` (so the site's synced `char binds` report
+    does); the page words it per key: "Fails 30% of the time (12 of 40): out
+    of range", under `intentlog.MIN_PRESSES` (20) presses the count and no
+    percentage, and with the switch never on one line saying how to turn it
+    on. Graded on records labelled `constructed` until the owner's run.
+
 
 ### 13.2 customization-sandbox (data-only)
 

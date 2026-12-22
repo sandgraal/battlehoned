@@ -37,6 +37,8 @@ import kbCheck from "../../fixtures/keybinds/constructed/macros-check.json";
 import kbMacros from "../../fixtures/keybinds/constructed/macros-list.json";
 import hostileBinds from "../../fixtures/keybinds/hostile/binds-list.json";
 import hostileMacros from "../../fixtures/keybinds/hostile/macros-list.json";
+import m11CharBinds from "../../fixtures/reports/char-binds.json";
+import kbCharBinds from "../../fixtures/keybinds/constructed/char-binds.json";
 import m11Binds from "../../fixtures/reports/binds-list.json";
 import m11Coach from "../../fixtures/reports/binds-coach.json";
 import m11Check from "../../fixtures/reports/macros-check.json";
@@ -119,10 +121,12 @@ const DEMO_ROWS: Record<string, unknown> = {
   "hostile/char-simc": hostileSimc,
   "hostile/talents-char": hostileTalents,
   "damaged/char-gear": damagedGear,
+  "reports/char-binds": m11CharBinds,
   "reports/binds-list": m11Binds,
   "reports/binds-coach": m11Coach,
   "reports/macros-list": m11Macros,
   "reports/macros-check": m11Check,
+  "keybinds/constructed/char-binds": kbCharBinds,
   "keybinds/constructed/binds-list": kbBinds,
   "keybinds/constructed/binds-coach": kbCoach,
   "keybinds/constructed/macros-list": kbMacros,

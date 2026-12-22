@@ -12,6 +12,7 @@ import { getCharacter, getKeySources, isDemo } from "@/lib/characters";
 import { planSetup } from "@/lib/player";
 import { assistantText, fixFirst, keyLabels, learnedSpells, macroAdvice, macroIdeas, oldRanks, suggestionsOf, type MacroAdvice } from "@/lib/advice";
 import { answers } from "@/lib/keyspells";
+import { intentView } from "@/lib/intent";
 import { characterFolder, characterSpec, coachView, keyRows, macroCheckView, macroViews, unusedView } from "@/lib/keybinds";
 import type { PageKind } from "@/lib/reports";
 import { visible } from "@/lib/safetext";
@@ -64,7 +65,15 @@ export default async function KeybindsPage({ params }: Props) {
   const spellsBody = reports["char spells"]?.body ?? null;
   const labels = view("char spells", () => keyLabels(spellsBody)) ?? undefined;
   const learned = (spellsBody ? view("char spells", () => learnedSpells(spellsBody)) : null) ?? [];
-  const keys = view("binds list", () => (binds ? [...keyRows(binds, coachV ? coach : null, labels).values()] : null));
+  const intent = view("char binds", () => intentView(reports["char binds"]?.body ?? null));
+  const keys = view("binds list", () =>
+    binds
+      ? [...keyRows(binds, coachV ? coach : null, labels).values()].map((row) => {
+          const line = intent?.byKey[row.key];
+          return line ? { ...row, intent: line } : row;
+        })
+      : null,
+  );
   const macros = view("macros list", () => (list ? macroViews(list, check) : null));
   const checkV = view("macros check", () => (check ? macroCheckView(check) : null));
   const unused = view("macros check", () => (check ? unusedView(check) : null));
@@ -127,6 +136,7 @@ export default async function KeybindsPage({ params }: Props) {
         characterSpec={characterSpec(binds, list, coach, check)}
         sources={sources}
         keys={keys}
+        intent={intent ? { say: intent.say, scope: intent.scope } : null}
         bindNotes={(binds?.notes ?? []).filter((n): n is string => typeof n === "string").map(visible)}
         macros={macros}
         check={checkV}

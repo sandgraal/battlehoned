@@ -24,6 +24,7 @@ from wowlab_core import (
     gear,
     hotfix,
     install,
+    intentlog,
     itemlink,
     keymap,
     labaddon,
@@ -3296,6 +3297,9 @@ class CharBindsReport(_Out):
     cannot_place: str | None
     cannot_compare: str | None
     notes: list[str]
+    # M25-34: how often each spell on a key ends in a cast, from the lab-addon's
+    # intent log; None without a lab-addon record. Absent from older reports.
+    intent: intentlog.IntentSummary | None = None
 
 
 def _char_binds_file(
@@ -3405,6 +3409,7 @@ def _char_binds_read(
         cannot_place=found.cannot_place,
         cannot_compare=found.cannot_compare,
         notes=[*found.notes, _CHAR_NOTES[0]],
+        intent=intentlog.summarize(record, found.keys),
     )
     if record is not None:
         report._kept = labaddon.kept_note(record, ("bindings", "actionbars"))
@@ -3593,6 +3598,10 @@ def _say_char_binds(
                 _say(
                     f"  slot {u.slot:>3}  {_player_copy(u.does, _held_words(u.holds))}  ({u.page_note})"
                 )
+    if report.intent is not None:
+        for words in intentlog.lines(report.intent):
+            _say(words)
+        standing.append(report.intent.scope_note)
     # The one caveat: what the record left out, else that keys at the
     # client's defaults are not listed. Both say the key list may be short.
     caveat = report.left_out_note or next(

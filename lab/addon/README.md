@@ -103,6 +103,9 @@ WowLabCharDB = {
              list = { { message, stack?, addon?, count, first_seen, last_seen, clipped? } } } | { absent },
   resources = { on, cpu = "on"|"off"?, cpu_absent?, carried?, dormant?, sampled_at = { <time()>, ... },
                 addons = { { name, kib = { <n>, ... }, cpu_ms = { <n>, ... }? } } } | { absent },
+  -- schema 5 (M25-34, ADR-0047), the intent log (off by default); counts per spell, never a list of presses:
+  intent = { on, since?, secret?, dropped?, missed?, dormant?,
+             spells = { { id, presses, successes, failures, reasons = { { text, count } }, other_reasons? } } } | { absent },
 }
 probes = { { api, present, calls, errors, answered, secret } }  -- one per API the section asks, in a fixed order, then issecretvalue, C_Secrets, canaccessvalue
 <config> = { id, type, trees = { { id, system_id, currencies = { { id, quantity, max_quantity, spent } }, nodes = { { id, ranks_purchased, active_rank, current_rank, max_ranks, is_visible, entries, sub_tree, active_entry, active_entry_rank } } } } }
@@ -651,6 +654,7 @@ hold several sections:
 - `Identity.lua`: `identity`
 - `CombatLog.lua`: `combatlog`
 - `Diagnostics.lua`: `errors`, `resources`
+- `Intent.lua`: `intent`
 - `Core.lua` holds no section: events, tables and the slash command.
 - `Crew.lua` holds no section: the crew book, switched by `/wowlab crew on`
   and `off` ("The crew book" below).
@@ -868,6 +872,73 @@ neither; the Lab reads it as before):
   stack); that BugGrabber refuses `seterrorhandler` (if so, its callback
   `BugGrabber_BugGrabbed` could feed WowLab in a later ticket); that
   `GetAddOnCPUUsage` answers with profiling on; and the two costs above.
+
+### The intent log
+
+`Intent.lua` (M25-34; ADR-0047) counts how often a spell the player presses
+ends in a cast. It is the `intent` section, with its own switch, **off by
+default**: `/wowlab intent on` turns it on (saved), `/wowlab intent off`
+turns it off and keeps what it counted, `/wowlab intent clear` forgets the
+counts, `/wowlab intent` says its state. Still schema 5; an older file has
+no `intent` and the Lab reads it as before.
+
+- **While off, nothing of its own is registered**: no frame, no hook, no
+  unit event. The section itself only listens, through Core.lua, for two
+  events Core.lua listens for anyway (`PLAYER_REGEN_ENABLED`,
+  `PLAYER_LOGOUT`), and its gather returns at once when the switch is off.
+  Turned on, it makes one frame of its own and registers on it
+  `UNIT_SPELLCAST_SENT`, `_SUCCEEDED`, `_FAILED`, `_FAILED_QUIET` and
+  `_INTERRUPTED` for the unit `player` only (`RegisterUnitEvent`) and
+  `UI_ERROR_MESSAGE`. Turned off, `UnregisterAllEvents`.
+- **No taint**: it uses no `hooksecurefunc`, replaces no client function,
+  and touches no secure frame and no action button. Its frame is its own.
+- **Secret values**: the handler reads only the event's payload, never game
+  state, so it runs in combat too (as the error handler does, ADR-0047). It
+  tests each payload value it uses with `issecretvalue` before anything else
+  touches it; an event with a secret or untestable value is dropped and
+  counted in `secret`. The cast's target is never read. The handler only
+  queues (at most 1000 events, more counted in `missed`); the section's
+  gather, at the end of a fight and at logout (after Core.lua's write, into
+  the same table), turns the queue into counts.
+- **What is counted** (`docs/LAB_PLAN.md` §13.1 holds the same definitions).
+  By **spell id**, never by key, macro or action slot: the client's cast
+  events do not say which button was pressed, and learning that would need
+  a hook on a secure function. The Lab joins a spell to the keys whose
+  action slot holds it. A *press* is one cast attempt that reaches an
+  outcome, one attempt being one cast GUID, so a repeated event adds
+  nothing. A *success* is `UNIT_SPELLCAST_SUCCEEDED` for a cast GUID seen
+  sent; one with no earlier `UNIT_SPELLCAST_SENT` (an instant cast the
+  client made itself) is not a press. A *failure* is
+  `UNIT_SPELLCAST_FAILED` or `_FAILED_QUIET` (counted even with no earlier
+  `SENT`: the client refused the press itself, out of range, not ready, no
+  resource) or `UNIT_SPELLCAST_INTERRUPTED` (broken by an enemy, by moving,
+  or cancelled; the event does not say which). Spam during the global
+  cooldown: a press the client refuses is a failure with the client's own
+  reason; one it queues is a press when it ends. A macro with several
+  casts counts each cast under its own spell, not as the macro. A press
+  that starts nothing (no cast event at all) is not seen. Casts that did not
+  come from a key (a macro, an addon, an automatic cast) are counted the
+  same way when the client sends them as the player's casts.
+  The *reason* of a failure is the text of `UI_ERROR_MESSAGE` within one
+  second before or after it, as the client wrote it, cut at 64 bytes, at
+  most 6 distinct per spell (the rest in `other_reasons`); else `no reason
+  given`; an interruption is `interrupted or cancelled`.
+- **[verify]** until the owner's run: whether `UNIT_SPELLCAST_FAILED` fires
+  for a press the client refuses before sending; whether
+  `UI_ERROR_MESSAGE` comes before or after it; whether a cancelled cast
+  fires `INTERRUPTED`; whether a macro's or an addon's cast is told apart
+  from a key press (it is not, here); whether `UNIT_SPELLCAST_SUCCEEDED`
+  fires once for a channelled spell, and for a spell with a cast time.
+- **Kept, never twice (M25-72)**: the section has a carry, so Core.lua's
+  kept-record path leaves it alone. The counts the file held are rebuilt
+  once at `ADDON_LOADED` (each number checked and bounded) and are the one
+  table written back, so a short session writes back what it loaded and a
+  kept count is never added into a new one twice. Counts live until
+  `/wowlab intent clear`. At most 200 spells.
+- Saved: per spell `id`, `presses`, `successes`, `failures` and
+  `reasons = { { text, count } }`, plus `since` (`time()` of the first `on`
+  or last clear), `secret`, `dropped` (spells past the cap) and `missed`.
+  Never a time per press, never a target, never a list of presses.
 
 ### The crew book
 

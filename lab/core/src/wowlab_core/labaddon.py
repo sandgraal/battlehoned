@@ -207,6 +207,9 @@ __all__ = [
     "GearV5",
     "Identity",
     "IdentityV5",
+    "Intent",
+    "IntentReason",
+    "IntentSpell",
     "LabAddonError",
     "LegacyConfig",
     "LegacyTalents",
@@ -281,6 +284,8 @@ SECTION_KEYS: tuple[str, ...] = (
     # Schema 5 (M25-23): addon errors and resource use.
     "errors",
     "resources",
+    # Schema 5 (M25-34): the intent log.
+    "intent",
 )
 
 # The addon's absent reason for a section in the skip list (Core.lua).
@@ -1998,6 +2003,72 @@ class Resources(_Section):
         return self
 
 
+INTENT_SPELL_LIMIT = 200
+INTENT_REASON_LIMIT = 6
+
+
+class IntentReason(_Record):
+    """One failure reason of a spell in `intent`: the client's own words, as
+    the lab-addon kept them (cut to 64 bytes), and how many failures gave it."""
+
+    text: OwnText
+    count: Annotated[int, Field(ge=1, le=INT_BOUND)]
+
+
+class IntentSpell(_Record):
+    """One spell in `intent.spells` (M25-34): `presses` is what ended in a
+    cast (`successes`) or did not (`failures`, with the reasons the client
+    gave). Counted by spell id: the client's cast events do not say which
+    key, macro or action slot was pressed."""
+
+    id: Annotated[int, Field(ge=1, le=2**31 - 1)]
+    presses: Count
+    successes: Count
+    failures: Count
+    reasons: Annotated[Lst[IntentReason], Field(max_length=INTENT_REASON_LIMIT)] = Field(
+        default_factory=list
+    )
+    other_reasons: Count | None = None
+
+    @model_validator(mode="after")
+    def _adds_up(self) -> Self:
+        if self.successes + self.failures != self.presses:
+            raise ValueError("presses is not successes plus failures")
+        if sum(r.count for r in self.reasons) + (self.other_reasons or 0) > self.failures:
+            raise ValueError("the reasons count more failures than there were")
+        return self
+
+
+class Intent(_Section):
+    """`intent` (M25-34, ADR-0047): per spell, how many presses the client's
+    cast events show ended in a cast, kept by the lab-addon while `on`
+    (`/wowlab intent on`, off by default) as counts only, across sessions
+    until `/wowlab intent clear`. `since` is `time()` of the first `on` (or
+    of the last clear); `secret` counts events dropped because a value in
+    them was secret, `dropped` spells not kept because the table was full;
+    `dormant` says why the client could not be asked."""
+
+    on: bool
+    since: Int | None = None
+    secret: Count | None = None
+    dropped: Count | None = None
+    missed: Count | None = None
+    dormant: Reason | None = None
+    spells: Annotated[Lst[IntentSpell], Field(max_length=INTENT_SPELL_LIMIT)] = Field(
+        default_factory=list
+    )
+
+    reason_fields: ClassVar[tuple[str, ...]] = ("dormant",)
+    dormant_clipped: ClippedReason | None = None
+
+    @model_validator(mode="after")
+    def _unique(self) -> Self:
+        ids = [s.id for s in self.spells]
+        if len(ids) != len(set(ids)):
+            raise ValueError("a spell is listed twice")
+        return self
+
+
 class Gathered(_Record):
     """One entry of `gathered`: a section key and `time()` at its last
     gather in the session that wrote the file. `at_logout` (M20-17): True
@@ -2082,6 +2153,10 @@ class CharDBV5(CharDBV4):
     ) = None
     resources: (
         Annotated[Annotated[Resources, Tag(_P)] | Annotated[AbsentSection, Tag(_A)], _SPLIT] | None
+    ) = None
+    # M25-34: from a lab-addon with the intent log; absent before it.
+    intent: (
+        Annotated[Annotated[Intent, Tag(_P)] | Annotated[AbsentSection, Tag(_A)], _SPLIT] | None
     ) = None
 
 

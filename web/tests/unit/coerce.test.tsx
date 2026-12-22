@@ -11,6 +11,7 @@ import talentsRow from "../../fixtures/character/level-30/talents-char.json";
 import kbCoachRow from "../../fixtures/keybinds/constructed/binds-coach.json";
 import kbBindsRow from "../../fixtures/keybinds/constructed/binds-list.json";
 import kbCheckRow from "../../fixtures/keybinds/constructed/macros-check.json";
+import charBindsRow from "../../fixtures/reports/char-binds.json";
 import kbMacrosRow from "../../fixtures/keybinds/constructed/macros-list.json";
 import { CharacterBanner } from "@/components/character/Banner";
 import { Paperdoll, TwinkList, TwinkNotes, TwinkSummary } from "@/components/character/Gear";
@@ -49,6 +50,7 @@ const BODIES: Record<PageKind, unknown> = {
   "binds coach": kbCoachRow.body,
   "macros list": kbMacrosRow.body,
   "macros check": kbCheckRow.body,
+  "char binds": charBindsRow.body,
 };
 
 const good = {

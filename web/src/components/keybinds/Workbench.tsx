@@ -58,6 +58,8 @@ export interface WorkbenchProps {
   /** Not read since M27-14: copying another character's keys is `AddToChanges`, from the panel below. */
   sources?: KeySource[];
   keys: KeyRow[] | null;
+  /** The cast-intent line for the keys panel (M25-34): how to turn it on, or what its figures are of; null without a `char binds` report. */
+  intent?: { say: string; scope: string } | null;
   bindNotes: string[];
   macros: MacroView[] | null;
   check: MacroCheckView | null;
@@ -135,6 +137,11 @@ export function Workbench(props: WorkbenchProps) {
       <AdvicePanel advice={props.advice} warning={props.coach?.warning ?? null} changes={changes} setChanges={setChanges} />
 
       <ReportPanel id="keys" title="Your keys" kind="binds list" character={props.characterSpec ?? props.character} synced={synced("binds list")} unreadable={bad("binds list")}>
+        {props.intent?.say ? (
+          <p className="small muted" data-testid="intent-say">
+            {props.intent.say}
+          </p>
+        ) : null}
         {props.keys ? <KeyMap rows={rows} notes={props.bindNotes} sheetHref={props.sheetHref} changes={changes} setChanges={setChanges} /> : null}
       </ReportPanel>
 
@@ -581,6 +588,15 @@ function KeyDetail({
             <>
               <dt>Command</dt>
               <dd className="mono">{visible(row.command)}</dd>
+            </>
+          ) : null}
+          {row.intent ? (
+            <>
+              <dt>Casts</dt>
+              <dd data-testid="key-intent" data-state={row.intent.state}>
+                {row.intent.text}
+                <span className="muted"> (per spell; the game does not say which key or macro was pressed)</span>
+              </dd>
             </>
           ) : null}
           <dt>Read from</dt>

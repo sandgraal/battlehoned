@@ -6,7 +6,7 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "0c05ca14600d74fb",
+  "schema_version": "d9117328439a40b0",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "flavor_folder": "_forever_",
@@ -17,7 +17,7 @@
       {
         "scope": "account",
         "path": "WTF/Account/<ACCOUNT>/bindings-cache.wtf",
-        "mtime_ns": 1797228189545133565,
+        "mtime_ns": 1797915247122867004,
         "bind_lines": 0,
         "unknown_lines": 0,
         "note": "(account bindings; a character with character-specific key bindings on uses its own file instead [verify]. The server can replace this file at login when binding sync is on; see wowlab doctor)"
@@ -25,14 +25,14 @@
       {
         "scope": "character",
         "path": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/bindings-cache.wtf",
-        "mtime_ns": 1797228189540464139,
+        "mtime_ns": 1797915247107906882,
         "bind_lines": 8,
         "unknown_lines": 0,
         "note": "(the server can replace this file at login when binding sync is on; see wowlab doctor)"
       }
     ],
     "record_file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
-    "record_mtime_ns": 1797228189540090051,
+    "record_mtime_ns": 1797915247107648291,
     "record_schema": 4,
     "record_error": null,
     "bindings_in_use": null,
@@ -2430,6 +2430,17 @@
       "A key reaches an action slot through the default UI's action buttons: button n of the bar showing page p is slot (p - 1) x 12 + n [verify]. The main bar is read at page 1 only, the page shown with no form, stance or stealth active; the pages shown by paging, a form, stance or stealth, or a possess, override or vehicle bar [verify], the pet and stance bars and an addon's buttons are not followed.",
       "The bindings files are what the client last wrote; the record is what GetBindingKey returned at the lab-addon's last save. Neither is taken as the truth: each row names the sources that have that key on that command, and says where they disagree.",
       "WowLab.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress."
-    ]
+    ],
+    "intent": {
+      "switch": "never",
+      "since": null,
+      "minimum_presses": 20,
+      "secret": 0,
+      "dropped": 0,
+      "spells": [],
+      "keys": [],
+      "scope_note": "Counted per spell: the game's cast events do not say which key or macro was pressed, so the same figures show beside every key that casts the spell, and a macro's casts count under each spell it casts. A cast made by an addon or by the game itself may count too [verify].",
+      "how_to_turn_on": "Type /wowlab intent on in the game, play, then log out or /reload."
+    }
   }
 }

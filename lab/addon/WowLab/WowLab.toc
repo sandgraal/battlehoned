@@ -1,6 +1,6 @@
 ## Interface: @WOWLAB_INTERFACE@
 ## Title: WowLab
-## Notes: Records this character's gear, talents, appearance choices, collections, currencies, professions, spellbook, action bars, key bindings, macros, name, realm, guild, race, body type and class, and the Lua errors addons raise, for the local wowlab tools, on this computer only; nothing is sent anywhere. Other players only if you turn the crew book on (/wowlab crew on). Addon memory use only if you turn it on (/wowlab resources on).
+## Notes: Records this character's gear, talents, appearance choices, collections, currencies, professions, spellbook, action bars, key bindings, macros, name, realm, guild, race, body type and class, and the Lua errors addons raise, for the local wowlab tools, on this computer only; nothing is sent anywhere. Other players only if you turn the crew book on (/wowlab crew on). Addon memory use only if you turn it on (/wowlab resources on). How often a spell you press ends in a cast, as counts only, only if you turn it on (/wowlab intent on).
 ## SavedVariables: WowLabDB, WowLabCrewDB, WowLabDeskDB
 ## SavedVariablesPerCharacter: WowLabCharDB
 
@@ -19,4 +19,5 @@ Actions.lua
 Identity.lua
 CombatLog.lua
 Diagnostics.lua
+Intent.lua
 Crew.lua

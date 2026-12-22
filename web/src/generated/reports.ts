@@ -57,7 +57,7 @@ export const REPORT_SCHEMA_VERSIONS = {
   "char pvp": "00501619a44e1021",
   "char history": "7c0591cb26ba1304",
   "char twink": "2fb32831dd97464f",
-  "char binds": "0c05ca14600d74fb",
+  "char binds": "d9117328439a40b0",
   "char macros": "3c14fae819887763",
   "talents char": "2f2ad3e802be2a8a",
   "binds list": "a38fc490fc1274cc",
@@ -505,6 +505,7 @@ export interface CharBindsReport {
   cannot_place: string | null;
   cannot_compare: string | null;
   notes: string[];
+  intent: IntentSummary | null;
 }
 
 export type CharDBV1 = unknown;
@@ -2381,6 +2382,25 @@ export interface Installation {
   location_is_folder: boolean;
 }
 
+export type Intent = unknown;
+
+/**
+ * `intent` of a character report. `switch`: "never" (the record has no
+ * intent section, or it holds nothing and was never on), "on", or "off"
+ * (turned off; the counts it kept are shown).
+ */
+export interface IntentSummary {
+  switch: "never" | "on" | "off";
+  since: number | null;
+  minimum_presses: number;
+  secret: number;
+  dropped: number;
+  spells: SpellIntent[];
+  keys: KeyIntent[];
+  scope_note: string;
+  how_to_turn_on: string;
+}
+
 export interface InvalidManifest {
   name: string;
   reason: string;
@@ -2408,6 +2428,13 @@ export interface KeptError {
 export interface KeyCost {
   key: string;
   cost: number;
+}
+
+/** A key whose action slot holds `spell_id` (a spell in `spells`). */
+export interface KeyIntent {
+  key: string;
+  command: string;
+  spell_id: number;
 }
 
 /**
@@ -3700,6 +3727,18 @@ export interface SpellCompared {
   base_casts: number;
   attempt_casts: number;
   per_minute: Compared;
+}
+
+/** One spell's counts. `failure_share` is None below `MIN_PRESSES`. */
+export interface SpellIntent {
+  spell_id: number;
+  spell_name: string | null;
+  presses: number;
+  successes: number;
+  failures: number;
+  failure_share: number | null;
+  top_reason: string | null;
+  top_reason_count: number | null;
 }
 
 /**

@@ -2885,6 +2885,8 @@ def test_skip_section_keys_are_the_plan_keys() -> None:
         # Schema 5 (M25-23): addon errors and resource use.
         "errors",
         "resources",
+        # Schema 5 (M25-34): the intent log.
+        "intent",
     }
 
 
@@ -3957,6 +3959,93 @@ SECTIONLESS_API: dict[tuple[str, str, str], tuple[dict[str, int], str]] = {
         {"store": 1},
         "wowlab's handler as the client gave it back, compared at each gather (`replaced`)",
     ),
+    # M25-34 (ADR-0047): the intent log. Its frame exists only while the switch is on;
+    # its handler runs outside every section, reads only the event's payload (each
+    # value tested with issecretvalue first), and queues it; the gather counts it.
+    ("Intent.lua", "ns.IntentCommand", "lastFailure"): (
+        {"store": 1},
+        "the last failure, forgotten by `/wowlab intent clear`",
+    ),
+    ("Intent.lua", "ns.IntentCommand", "lastMessage"): (
+        {"store": 1},
+        "the last error message, forgotten by `/wowlab intent clear`",
+    ),
+    ("Intent.lua", "ns.IntentCommand", "time"): (
+        {"call": 2},
+        "when the log was turned on or cleared, for `since`",
+    ),
+    ("Intent.lua", "queue", "a"): (
+        {"value": 4},
+        "the event's payload: the second and third values, tested for a secret before use",
+    ),
+    ("Intent.lua", "queue", "b"): (
+        {"value": 4},
+        "the event's payload: tested for a secret before use",
+    ),
+    ("Intent.lua", "queue", "c"): (
+        {"value": 1},
+        "the event's payload: the spell id of a sent cast, tested before use",
+    ),
+    ("Intent.lua", "queue", "event"): (
+        {"test": 6},
+        "which event this is: only compared with the names the frame registered",
+    ),
+    ("Intent.lua", "queue", "first"): (
+        {"value": 6, "store": 1, "test": 1},
+        "the cast GUID or error message picked from the payload: tested for a secret, tested as text, then cut",
+    ),
+    ("Intent.lua", "queue", "issecretvalue"): (
+        {"test": 1, "call": 2},
+        "the two payload values it keeps, each tested through pcall before anything else touches them",
+    ),
+    ("Intent.lua", "queue", "missed"): (
+        {"store": 1, "value": 1},
+        "events not queued because the queue was full",
+    ),
+    ("Intent.lua", "queue", "queued"): (
+        {"test": 2, "value": 1},
+        "the queue (bounded, never saved): its length and the new entry",
+    ),
+    ("Intent.lua", "queue", "second"): (
+        {"store": 4, "value": 2, "test": 1},
+        "the spell id picked from the payload: tested for a secret, then as a number",
+    ),
+    ("Intent.lua", "queue", "time"): ({"call": 1}, "when the event was seen"),
+    ("Intent.lua", "start", "CreateFrame"): (
+        {"test": 1, "call": 1},
+        "the intent log's own frame, made only when the switch is turned on",
+    ),
+    ("Intent.lua", "start", "watcher"): ({"test": 1, "store": 1, "self": 2}, "that frame"),
+    ("Intent.lua", "start", "watcher.RegisterEvent"): (
+        {"test": 1, "call": 1},
+        "UI_ERROR_MESSAGE, registered only while the switch is on",
+    ),
+    ("Intent.lua", "start", "watcher.RegisterUnitEvent"): (
+        {"test": 1, "call": 1},
+        "the five cast events, for the unit player only, registered only while the switch is on",
+    ),
+    ("Intent.lua", "start", "watcher:SetScript"): (
+        {"call": 1},
+        "the frame's OnEvent handler, which only queues",
+    ),
+    ("Intent.lua", "stop", "queued"): (
+        {"store": 1},
+        "the queue, emptied when the switch is turned off",
+    ),
+    ("Intent.lua", "stop", "watcher"): ({"test": 1, "self": 2}, "that frame"),
+    ("Intent.lua", "stop", "watcher.SetScript"): ({"call": 1}, "removes the handler"),
+    ("Intent.lua", "stop", "watcher.UnregisterAllEvents"): (
+        {"call": 1},
+        "unregisters every event the switch registered",
+    ),
+    ("Intent.lua", 'watcher:SetScript("OnEvent")', "..."): (
+        {"value": 1},
+        "the event's payload, handed to `queue` through pcall",
+    ),
+    ("Intent.lua", 'watcher:SetScript("OnEvent")', "event"): (
+        {"value": 1},
+        "the event's name, handed to `queue` through pcall",
+    ),
 }
 
 # Each named function that holds a SECTIONLESS_API reference, with the only
@@ -3981,6 +4070,15 @@ SECTIONLESS_CALLERS: dict[tuple[str, str], dict[tuple[str, str], int]] = {
     ("Core.lua", "clientInfo"): {("Core.lua", "ns.Write"): 1},
     # M25-23: `/wowlab errors`, handed on by the slash command.
     ("Diagnostics.lua", "ns.ErrorsCommand"): {("Core.lua", "SlashCmdList.WOWLAB"): 1},
+    # M25-34: `/wowlab intent`, handed on by the slash command; the frame's
+    # handler, made and removed only by the switch's own `start` and `stop`.
+    ("Intent.lua", "ns.IntentCommand"): {("Core.lua", "SlashCmdList.WOWLAB"): 1},
+    ("Intent.lua", "queue"): {("Intent.lua", 'watcher:SetScript("OnEvent")'): 1},
+    ("Intent.lua", "start"): {
+        ("Intent.lua", 'carry("intent")'): 1,
+        ("Intent.lua", "ns.IntentCommand"): 1,
+    },
+    ("Intent.lua", "stop"): {("Intent.lua", "ns.IntentCommand"): 1},
     # M25-23: called only by the error handler, through pcall.
     ("Diagnostics.lua", "queue"): {("Diagnostics.lua", "seterrorhandler(handler)"): 1},
     # M25-23: the errors section's carry (twice: with and without a saved
@@ -8463,6 +8561,7 @@ _NOT_CREW = (
     "Identity.lua",
     "CombatLog.lua",
     "Diagnostics.lua",
+    "Intent.lua",
     "crew.lua",
     "CREW.lua",
     "Crew.LUA",
@@ -9508,7 +9607,14 @@ _M20_19_IMMEDIATE = ("CombatLog.lua", "combatlog")
 # M25-23 (ADR-0047): the error handler is set, and its queue read, on the
 # event itself (entering the world, the end of a fight, logout); the
 # resource sampler asks for its own timer the same way.
-_M25_23_IMMEDIATE = (("Diagnostics.lua", "errors"), ("Diagnostics.lua", "resources"))
+# M25-34 (ADR-0047): the intent log's queue is read at the end of a fight and
+# at logout, in combat or not; its gather reads no game state, only what its
+# handler queued from the events' own payload.
+_M25_23_IMMEDIATE = (
+    ("Diagnostics.lua", "errors"),
+    ("Diagnostics.lua", "resources"),
+    ("Intent.lua", "intent"),
+)
 
 
 def _m20_13_immediate_keys(path: Path) -> list[str]:

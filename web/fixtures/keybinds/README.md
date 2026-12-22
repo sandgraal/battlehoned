@@ -30,6 +30,13 @@ ones the CLI prints. The texts of the findings follow the wording of
   a hard key (Searing Pain on `ALT-6`), one cast with no key (Drain Life) and
   one on a bar page the coach does not follow (Shadowburn); each fix in the
   coach's `Fix` shape.
+- `char-binds.json` (M25-34): M26-11's real `char binds` row with a constructed
+  `intent`: the switch on, four spells under four keys that show the four
+  states of the cast-intent line (1 failing: 12 of 40, out of range; 2 too few
+  presses for a percentage: 2 of 6; 3 fine: 1 of 60; 4 never failed in 25),
+  and key 5 holding no counted spell. The real row beside it
+  (`../reports/char-binds.json`) has no `intent` record yet: the owner's
+  in-game run is owed, so its switch reads "never".
 - `macros-list.json`: five character macros, one over 255 characters.
 - `macros-check.json`: those five and two account macros (name and length
   only: `macros list` reads one scope), with a `length`,

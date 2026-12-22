@@ -10,6 +10,7 @@ import type { ReportBodies as SyncedBodies, ReportKind as SyncedKind } from "@/g
 export type {
   BindsCoachReport,
   BindsReport,
+  CharBindsReport,
   CharGearReport,
   CharHistoryReport,
   CharSimcReport,
@@ -35,6 +36,7 @@ export const PAGE_KINDS = [
   "binds coach",
   "macros list",
   "macros check",
+  "char binds",
 ] as const;
 
 export type PageKind = (typeof PAGE_KINDS)[number];
@@ -122,6 +124,8 @@ const FIELDS: Record<PageKind, Record<string, Want>> = {
   },
   "char simc": { character: "string", profile: "object" },
   "char history": { character: "string", rows: "array", item_icons: "array" },
+  // `intent` (M25-34) is left out of the check: a report from before it has none.
+  "char binds": { keys: "array", character: "string?", account: "string" },
   "binds list": { scope: "string", bindings: "array", notes: "array", character: "string?", account: "string?", file: "string?" },
   "binds coach": {
     account: "string",

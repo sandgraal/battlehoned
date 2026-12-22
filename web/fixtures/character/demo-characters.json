@@ -13,7 +13,8 @@
         "reports/binds-list",
         "reports/binds-coach",
         "reports/macros-list",
-        "reports/macros-check"
+        "reports/macros-check",
+        "reports/char-binds"
       ]
     },
     {
@@ -29,7 +30,8 @@
         "reports/binds-list",
         "reports/binds-coach",
         "reports/macros-list",
-        "reports/macros-check"
+        "reports/macros-check",
+        "reports/char-binds"
       ]
     },
     {
@@ -66,7 +68,8 @@
         "keybinds/constructed/binds-list",
         "keybinds/constructed/binds-coach",
         "keybinds/constructed/macros-list",
-        "keybinds/constructed/macros-check"
+        "keybinds/constructed/macros-check",
+        "keybinds/constructed/char-binds"
       ]
     },
     {
