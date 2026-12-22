@@ -15,9 +15,10 @@ The calls are Supabase RPC (`redeem_invite`,
 web route between, and nothing here listens on a socket.
 
 Nothing is sent over the network without a login, a scope and the player's
-yes: the first send, and every `--show`, prints the whole packet and asks.
-`--yes` answers that question; `--json` without `--yes` refuses rather than
-ask about a packet it has not printed. Without a login, `sync scopes`, `sync
+yes: the first send, and every `--show`, lists what the packet holds, in
+short (`_packet_lines`), and asks; `--dry-run --json` prints the whole packet
+word for word. `--yes` answers that question; `--json` without `--yes`
+refuses rather than ask about a packet it has not shown. Without a login, `sync scopes`, `sync
 log`, `sync pause|resume` and `sync --dry-run` work offline. Nothing here
 writes into an install: the state, the token and the site live in wowlab's
 own folders (`sync`).
@@ -3415,7 +3416,8 @@ def _setup_size_words(size: int) -> str:
 def _packet_summary(packets: list[syncpacket.SyncPacket]) -> list[str]:
     """A short readable list of what the packets hold, one line per
     character: its gear and talents, its match summaries and its reports,
-    with counts and sizes. The whole packets stay available (`_packet_lines`)."""
+    with counts and sizes. `_packet_readable` lists more; `wowlab sync --dry-run --json`
+    prints the whole packets word for word."""
     per: dict[str, dict[str, int]] = {}
     names: dict[str, str] = {}
     for packet in packets:
@@ -3579,7 +3581,8 @@ def sync_setup(
     given on the command line is always used), it asks for the line, hidden:
     paste it there. It lists your characters, asks once whether to send their
     gear, talents, reports and match summaries to your account, then shows a
-    short summary of what would be sent (the whole packet is one answer away) and asks again
+    short summary of what would be sent (a longer list is one answer away, and `wowlab
+    sync --dry-run --json` prints the whole packet) and asks again
     before anything leaves this computer. The crew book is never part of
     it. Run it again later to add new characters. Nothing is written into
     your game folder.
@@ -4000,7 +4003,7 @@ def _setup_first_send(
     go_on_if_declined: bool = False,
 ) -> tuple[int, bool]:
     """Build what is new for every opted-in character, summarise it, offer
-    the whole packet, ask, send (the steps of `_sync_send`, built on the same
+    the short list, ask, send (the steps of `_sync_send`, built on the same
     public functions). Nothing is built twice. Returns how many characters
     were left out for want of a realm, and whether anything was sent."""
     # Nothing to send means no download to ask about.
@@ -4071,8 +4074,8 @@ def _setup_first_send(
             "The whole packet, word for word, is what `wowlab sync --dry-run --json` prints."
         )
     # A yes to the question below, which follows the summary and the offer of
-    # the whole packet, marks the first packet shown whether or not the full
-    # view was opened (ADR-0050 amendment of 2026-12-15).
+    # the list, marks the first packet shown whether or not the list was
+    # opened (ADR-0050 amendment of 2026-12-15).
     if go_on_if_declined:
         if not _setup_ask(f"Send this to {sync.site_label(site)}?", default=False):
             raise _SendDeclinedError

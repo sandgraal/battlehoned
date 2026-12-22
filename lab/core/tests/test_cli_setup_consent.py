@@ -353,3 +353,14 @@ def test_the_readable_list_counts_a_crew_book_and_says_what_it_holds_constructed
     text = "\n".join(_cmd_sync._packet_readable([packet]))
     assert "crew book: 3 players (2 with a note or a rating), 5 matches." in text
     assert "other players' names" in text and "private to your account" in text
+
+
+def test_a_login_whose_first_packet_was_shown_covers_every_plan_character_constructed(
+    root: Path, site: Site, quiet: Any
+) -> None:
+    from types import SimpleNamespace
+
+    covered_run(root)
+    sync.update_state(lambda s: s.model_copy(update={"shown": True}))
+    gate = _cmd_companion._plan_gate
+    assert gate(SimpleNamespace(body=SimpleNamespace(character="1/Anyone")))  # type: ignore[arg-type]

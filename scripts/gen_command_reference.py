@@ -119,7 +119,7 @@ GROUP_RUNS = {
     "companion": "a background loop that runs on this computer; it is started in a terminal, "
     "never from a page",
     "mcp": "wowlab mcp is started by Claude Code",
-    "sync": "sending runs in a terminal: the first time it shows the whole packet and asks",
+    "sync": "sending runs in a terminal: the first time it lists what the packet holds and asks",
 }
 
 

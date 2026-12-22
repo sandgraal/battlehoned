@@ -21,7 +21,7 @@ that starts `wowlab companion --tray` at login (`wowlab_core.loginitem`).
 Nothing adds it but `login on`. A run that cannot start, or stops by itself,
 keeps the reason for `login show`.
 
-The first send still shows the whole packet and asks, in `wowlab sync`:
+The first send still lists what the packet holds and asks, in `wowlab sync`:
 the companion refuses to start sending until that has happened once.
 `--tray` puts the loop's four controls in a tray or menu-bar icon
 (`wowlab_core.tray`, ADR-0053; the optional extra `wowlab[tray]`); without
@@ -188,7 +188,7 @@ def _agreed() -> bool:
 def _one_pass(root: Path | None, flavor: str | None) -> companion.PassResult:
     reports: list[object] = []
     # The login may have been renewed while this runs: `sync login` makes the
-    # next send show its whole packet, and only `wowlab sync` shows it.
+    # next send show its packet, and only `wowlab sync` shows it.
     try:
         if not _agreed():
             return companion.PassResult(message=_NOT_SHOWN, idle=True)
@@ -226,8 +226,11 @@ def _one_pass(root: Path | None, flavor: str | None) -> companion.PassResult:
 
 
 def _plan_gate(plan: syncplan.Plan) -> bool:
-    """Whether the player's yes covers the character a plan is for (a plan for
-    none is covered by the login's yes), through `SyncState.may_send`."""
+    """Whether the player's yes covers the character a plan is for. A plan for
+    none is covered by the login's yes. A login whose first packet was shown
+    (`shown`, every v0.7.0 player) covers every character, as it always did; one
+    that only has setup's yes covers the characters that yes named
+    (`SyncState.may_send`)."""
     character = getattr(plan.body, "character", None)
     if character is None:
         return True
@@ -236,9 +239,12 @@ def _plan_gate(plan: syncplan.Plan) -> bool:
     except sync.SyncError:
         return False
     state = sync.read_state()
-    return any(
+    if state.shown:
+        return True
+    consent = state.consent
+    return consent is not None and any(
         state.may_send(token, r.flavor, r.account, r.character, scope)
-        for r in state.characters
+        for r in consent.rows
         if r.character == character
         for scope in r.scopes
     )
@@ -418,15 +424,18 @@ def _plans_pass(
     does, unless sending is paused or the game is not known to be closed
     (they wait on the site). `seen` is the run's own: a plan left waiting is
     printed once."""
-    if sync.read_state().paused or not _agreed():
-        return companion.PassResult()  # nothing happens before this login is agreed to
+    if sync.read_state().paused:
+        return companion.PassResult()
     site = sync.load_site()
     token = sync.read_device()
     if site is None or token is None:
+        # Signed out: the loop stops, agreed to or not.
         return companion.PassResult(
             message=f"Stopped: this computer is not logged in; {sync.NEW_SETUP}.",
             stop=True,
         )
+    if not _agreed():
+        return companion.PassResult()  # nothing happens before this login is agreed to
     try:
         inst, _ = _discover(root)
         if _given_flavor(flavor) is not None:
