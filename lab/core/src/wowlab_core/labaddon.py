@@ -4435,7 +4435,7 @@ def _gathered_lines(char: CharDBV5) -> list[str]:
     kept = []
     for entry in char.gathered:
         if entry.kept:
-            stamp = datetime.fromtimestamp(entry.at, tz=UTC).strftime("%Y-%m-%d %H:%M:%S")
+            stamp = _kept_stamp(entry.at)
             times.append(f"{entry.section} {stamp}")
             kept.append(entry)
             continue
@@ -4448,7 +4448,7 @@ def _gathered_lines(char: CharDBV5) -> list[str]:
         # M25-72. The file's `client` is the writing session's, so each build
         # is the one the earlier file named, not this file's.
         parts = [
-            f"{e.section} (gathered {datetime.fromtimestamp(e.at, tz=UTC):%Y-%m-%d %H:%M:%S} UTC"
+            f"{e.section} (gathered {_kept_stamp(e.at, utc=True)}"
             + (f", client build {e.build} then" if e.build else "")
             + (", itself a read at logout" if e.at_logout else "")
             + ")"
@@ -4681,6 +4681,15 @@ def _version_parts(version: str | None) -> tuple[int, ...] | None:
     return tuple(int(p) for p in parts)
 
 
+def _kept_stamp(at: int, *, utc: bool = False) -> str:
+    """A kept section's gather time as `YYYY-MM-DD HH:MM:SS`, or "an unknown
+    date" for a time no date holds (a damaged or edited record, M25-73)."""
+    try:
+        return datetime.fromtimestamp(at, tz=UTC).strftime("%Y-%m-%d %H:%M:%S") + " UTC" * utc
+    except (ValueError, OverflowError, OSError):
+        return "an unknown date"
+
+
 def kept_entry(char: CharDB, section: str) -> Gathered | None:
     """M25-72: the `gathered` entry of `section` when the addon kept the
     section's record from an earlier session (no normal pass gathered it in
@@ -4721,9 +4730,9 @@ def kept_note(char: CharDB, sections: Sequence[str]) -> str | None:
         entry = kept_entry(char, name)
         if entry is None:
             continue
-        when = datetime.fromtimestamp(entry.at, tz=UTC).strftime("%Y-%m-%d %H:%M:%S")
+        when = _kept_stamp(entry.at, utc=True)
         build = f", client build {entry.build} then" if entry.build else ", client build unknown"
-        parts.append(f"{name} (gathered {when} UTC{build})")
+        parts.append(f"{name} (gathered {when}{build})")
     if not parts:
         return None
     return (

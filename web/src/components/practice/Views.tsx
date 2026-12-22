@@ -26,8 +26,8 @@ export function PracticeNotSynced({ kind, unreadable }: { kind: PracticeKind; un
       ) : (
         <>
           <p>
-            <strong>Not synced yet.</strong> This shows your <code>wowlab {kind}</code> report. It fills in after
-            the next send once the reports scope is on for your character.
+            <strong>Nothing here yet.</strong> This fills in after the companion on your computer sends your
+            reports. <span className="muted small">(It shows the <code>wowlab {kind}</code> report, for the curious.)</span>
           </p>
           <SyncSteps scope="reports" subject="The report" />
         </>
@@ -90,9 +90,14 @@ export function Trends({ view }: { view: TrendsView }) {
     return (
       <div data-testid="trends-empty">
         <p className="muted">
-          No kept sessions yet. In the local tool, show a segment on the Practice tab and choose Keep this segment
-          for trends, or run <code>wowlab log practice-save --segment N</code>.
+          No kept sessions yet. Keep a practice segment with the companion and it shows up here.
         </p>
+        <details className="backup-fold">
+          <summary>Advanced: from a terminal</summary>
+          <p className="small">
+            <code>wowlab log practice-save --segment N</code>
+          </p>
+        </details>
         <Notes notes={view.notes} testId="trends-notes" />
       </div>
     );
@@ -172,9 +177,15 @@ export function Trends({ view }: { view: TrendsView }) {
 export function Goals({ view }: { view: TrendsView }) {
   if (!view.goals.length) {
     return (
-      <p className="muted" data-testid="goals-empty">
-        No goals yet. Set one in the local tool, or with <code>wowlab log practice-goal set</code>.
-      </p>
+      <div data-testid="goals-empty">
+        <p className="muted">No goals yet.</p>
+        <details className="backup-fold">
+          <summary>Advanced: set one from a terminal</summary>
+          <p className="small">
+            <code>wowlab log practice-goal set</code>
+          </p>
+        </details>
+      </div>
     );
   }
   return (
@@ -263,9 +274,15 @@ export function Market({ view }: { view: MarketView }) {
     return (
       <div data-testid="market-empty">
         <p className="muted">
-          No price history yet. Scan at the auction house with Auctionator, log out or type /reload, then run{" "}
-          <code>wowlab market sync</code> on your computer.
+          No price history yet. Scan at the auction house with Auctionator, log out or type /reload, and the companion
+          on your computer picks it up.
         </p>
+        <details className="backup-fold">
+          <summary>Advanced: from a terminal</summary>
+          <p className="small">
+            <code>wowlab market sync</code>
+          </p>
+        </details>
         <Notes notes={view.notes} testId="market-notes" />
       </div>
     );
@@ -434,10 +451,17 @@ export function Backups({ view, plans = [] }: { view: BackupsView; plans?: PlanR
     <div data-testid="backups">
       {view.snapshots.length ? <ShellSwitch /> : null}
       {view.snapshots.length === 0 ? (
+        <>
         <p className="muted" data-testid="backups-empty">
-          No snapshots yet. <code>wowlab snap create</code> takes one; wowlab also takes one before every change it
-          makes.
+          No snapshots yet. The companion takes one before every change it makes.
         </p>
+        <details className="backup-fold">
+          <summary>Advanced: take one by hand</summary>
+          <p className="small">
+            <code>wowlab snap create</code>
+          </p>
+        </details>
+        </>
       ) : (
         <BackupList view={view} plans={plans} />
       )}

@@ -1208,6 +1208,8 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 
 **Amendment (2026-12-15, owner decision): the site address will come from a pasted line.** For `sync setup`, the site will show one line holding its address, publishable key and login code, rather than the package building them in ("b" to the three options offered). This is not built yet: until it is, the address and key are set with `wowlab sync config`. Conductor's note for the ticket that builds it, not an owner decision: a pasted line can name any site, so setup should name the host and ask before it sends anything there, the login code included.
 
+**Amendment (2026-12-21, owner decision; recorded by the conductor on the owner's explicit instruction): one yes in `wowlab setup` is enough for the companion to start sending, also when there is nothing to preview yet.** Right after the lab-addon is installed a new player has no character record, so the first packet cannot be shown. `wowlab setup` (M30-02) then lists what will be sent for each named character and to which site, and asks once, with No as the default. A yes counts as the first packet shown, and the companion sends by itself after the player has played. It covers `wowlab setup` only, the characters and scopes named in that question only, and never the crew book. `wowlab sync` still prints the whole packet on its first send. Asked "Is one yes during setup enough for the companion to start sending?", the owner answered "Yes, one yes is enough".
+
 ---
 
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`

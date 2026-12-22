@@ -75,7 +75,13 @@ describe("demo", () => {
     ]);
     expect(got.synced[0]).toMatchObject({ cls: { name: "Warlock" }, race: { name: "Undead" }, spec: { name: "Affliction" } });
     expect(got.synced[1]?.gains).toEqual({ kind: "first" });
-    expect(got.listed).toEqual([{ region: "us", name: "Constructed Example" }]);
+    expect(got.listed?.map((c) => c.name)).toEqual([
+      "Constructed Example",
+      "Frostbolt Demo",
+      "Plain Gearless",
+      "Tiny Newcomer",
+      "Busy Example",
+    ]);
   });
 
   it("gains match char history", async () => {
@@ -108,7 +114,7 @@ describe("with a database", () => {
     expect(log).toEqual(expect.arrayContaining(["characters.eq player_id", "bnet_listed.eq player_id", "reports.in character_id"]));
     const html = renderToStaticMarkup(<Roster result={got} />);
     expect(html).not.toContain("Their");
-    expect(html).toContain('href="/me"');
+    expect(html).toContain('href="/me#setup"');
   });
 
   it("cards a character with no reports from its row, and says a report it cannot read", async () => {

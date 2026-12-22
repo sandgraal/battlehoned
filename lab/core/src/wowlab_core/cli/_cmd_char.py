@@ -1938,6 +1938,14 @@ class CharGearReport(_Out):
     # read. The page loads each picture from the icon CDN itself.
     item_icons: list[CharItemIcon] = Field(default_factory=list)
     icons_absent: str | None = None
+    # M25-73: when the lab-addon kept the gear section from an earlier session
+    # (no normal pass gathered it in the session that wrote the file),
+    # `gear_kept` is True and `gear_gathered_at_ns` is that section's own time
+    # (nanoseconds since the epoch, as `mtime_ns`), not the file's save time.
+    # Both are None for a section that was not kept, and for a record from an
+    # older addon, so such a report reads as before.
+    gear_kept: bool | None = None
+    gear_gathered_at_ns: int | None = None
     # The Today strip under the banner (M25-15): rested XP where recorded,
     # the bags, each profession against its cap, the player's note and the
     # copy "Save a copy of this character" saves. `char gear` only: None for
@@ -2176,6 +2184,16 @@ def _slot_table() -> gear.SlotTableSource:
         raise CliError(f"the slot table cannot be used: {exc}") from exc
 
 
+def _kept_gear_fields(record: labaddon.CharDB) -> tuple[bool | None, int | None]:
+    """`gear_kept` and `gear_gathered_at_ns` of the gear and twink reports
+    (M25-73): (True, the section's own time) when the addon kept the gear
+    section from an earlier session, else (None, None)."""
+    at = labaddon.section_gathered_at(record, "gear")
+    if at is None:
+        return None, None
+    return True, at * 1_000_000_000
+
+
 def _gear_report(
     record: labaddon.CharDB,
     table: gear.SlotTableSource,
@@ -2211,7 +2229,10 @@ def _gear_report(
         character_folder, numeric=charname.is_numeric_folder(realm_folder)
     )
     icons, icons_absent = _item_icons((s.item_id for s in filled if s.item_id is not None), version)
+    kept_gear, kept_gear_ns = _kept_gear_fields(record)
     return CharGearReport(
+        gear_kept=kept_gear,
+        gear_gathered_at_ns=kept_gear_ns,
         flavor_folder=flavor_folder,
         character=character,
         file=file,
@@ -2863,6 +2884,14 @@ class CharTwinkReport(_Out):
     # Why the items have no icons (M22-10): the item icon tables could not be
     # downloaded or read; None when they were read.
     icons_absent: str | None = None
+    # M25-73: when the lab-addon kept the gear section from an earlier session
+    # (no normal pass gathered it in the session that wrote the file),
+    # `gear_kept` is True and `gear_gathered_at_ns` is that section's own time
+    # (nanoseconds since the epoch, as `mtime_ns`), not the file's save time.
+    # Both are None for a section that was not kept, and for a record from an
+    # older addon, so such a report reads as before.
+    gear_kept: bool | None = None
+    gear_gathered_at_ns: int | None = None
 
 
 _TWINK_FROM = {
@@ -3195,6 +3224,7 @@ def char_twink(
         panel, icon_tables, icons_absent = _twink_icons(
             chosen.version, panel, cached_only=cached_only
         )
+    kept_gear, kept_gear_ns = _kept_gear_fields(record)
     report = CharTwinkReport(
         character=f"{target.realm_folder}/{target.character_folder}",
         file=target.path,
@@ -3204,6 +3234,8 @@ def char_twink(
         config_source=source.source,
         downloaded=[*downloaded, *(t for t in icon_tables if t not in downloaded)],
         icons_absent=icons_absent,
+        gear_kept=kept_gear,
+        gear_gathered_at_ns=kept_gear_ns,
     )
     if json_out:
         _emit(report)

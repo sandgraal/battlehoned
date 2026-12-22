@@ -125,18 +125,21 @@ test("the lookup route reports not configured, and refuses bad input, as JSON", 
   expect(await bad.json()).toMatchObject({ error: "invalid", field: "realm" });
 });
 
-test("the example answer marks every field Blizzard does not return as missing", async ({ page }) => {
+test("the example answer leaves out every field Blizzard does not return and says so once", async ({ page }) => {
   const problems = await guard(page);
   await page.goto("/search/example");
   await expect(page.getByTestId("lookup-example-note")).toContainText("not a real fetch");
   await expect(page.getByTestId("lookup-name")).toContainText("Sandgraal Rizzen");
-  await expect(page.getByTestId("lookup-fetched")).toContainText("Fetched from Blizzard 14 Dec 2026, 12:00 UTC");
+  await expect(page.getByTestId("lookup-fetched")).toContainText("From Blizzard, fetched 14 Dec 2026, 12:00 UTC");
   await expect(page.getByTestId("field-level")).toContainText("30");
-  await expect(page.getByTestId("field-spec").getByTestId("missing")).toHaveText("Not returned by Blizzard");
-  // Forever's equipment carries no item level: each one is missing, none is guessed.
-  await expect(page.getByTestId("lookup-ilvl-HEAD").getByTestId("missing")).toHaveText("Not returned by Blizzard");
-  await expect(page.getByTestId("lookup-items").getByTestId("missing")).toHaveCount(5);
-  await expect(page.getByTestId("lookup-missing")).toContainText("item level of each item");
+  // A field Blizzard did not return has no row: said once, quietly, at the end.
+  await expect(page.getByTestId("field-spec")).toHaveCount(0);
+  // Forever's equipment carries no item level: none is shown or guessed.
+  await expect(page.getByTestId("lookup-ilvl-HEAD")).toHaveCount(0);
+  await expect(page.getByTestId("missing")).toHaveCount(0);
+  await expect(page.getByTestId("lookup-missing")).toHaveText(
+    "Blizzard's public profile has no specialization or item levels for this character.",
+  );
   await expect(page.getByTestId("lookup-item-HEAD").locator("a")).toHaveAttribute(
     "href",
     "https://www.wowhead.com/forever/item=10289",

@@ -21,6 +21,7 @@ import { playerClient } from "./account";
 import { ACCESS_COOKIE } from "./authRoutes";
 import { timelineView } from "./character";
 import { demoRoster, demoRows } from "./characters";
+import { DEMO_LISTED_NAMES } from "./demoblizzard";
 import { supabaseConfig, type SupabaseConfig } from "./data";
 import { classByToken, classIconUrl, iconUrl, raceByToken, raceIconUrl } from "./gamenames";
 import { loadRows, type LoadedReports } from "./reportstore";
@@ -194,7 +195,7 @@ function ordered(cards: SyncedCard[]): SyncedCard[] {
 // ─── demo ───────────────────────────────────────────────────────────────────
 
 /** Constructed: a listing no demo computer has sent. */
-const DEMO_LISTED: ListedCard[] = [{ region: "us", name: "Constructed Example" }];
+const DEMO_LISTED: ListedCard[] = DEMO_LISTED_NAMES.map((name) => ({ region: "us", name }));
 
 function demo(): RosterResult {
   const synced = demoRoster().map(({ id }) => {

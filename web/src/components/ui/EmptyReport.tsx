@@ -25,9 +25,12 @@ export function EmptyReport({
       <p>
         {unreadable
           ? "This report was synced but could not be read. Update wowlab on your computer and sync again. To see it there now:"
-          : "Not synced yet. To see it on your computer now:"}
+          : "Not synced yet. Or see it on your computer now:"}
       </p>
-      <LocalCommand words={words} label={label} />
+      <details className="backup-fold" data-testid="empty-report-advanced">
+        <summary>Advanced: run it from a terminal</summary>
+        <LocalCommand words={words} label={label} />
+      </details>
       {unreadable || scope === null ? null : <SyncSteps scope={scope} character={character} subject="This panel" />}
       {!unreadable && needsAddon(words) ? <LabAddonLink /> : null}
     </div>
