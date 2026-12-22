@@ -6465,7 +6465,7 @@ Owner decision, 2026-12-17: "wipe it too", "yes remove the art stack". The impac
 
 The owner gave one week of building, then 3 to 4 weeks of testing only. The measure for every ticket: a player who has never opened a terminal, sent only the site's link, gets something useful at sign-in and can add the companion and the addon without help.
 
-**The smaller plan (owner, 2026-12-22; ADR-0050 amendment of that date).** Until about 2026-12-28 only M30 is built, centred on gear and twink help, keybinds and macros, and backups. Every other open ticket is frozen: it is not dispatched, whatever the frontier says, until the two tests in that amendment are read on 2027-01-26 or the owner asks for it by name. Bug fixes from real use are always allowed. M25-34 is built and parked on its draft PR (998).
+**The smaller plan (owner, 2026-12-22; ADR-0050 amendment of that date).** Until about 2026-12-28 only M30 is built, centred on gear and twink help, keybinds and macros, and backups, together with M26-31 (readiness for every class), which M30-13 needs. Every other open ticket is frozen: it is not dispatched, whatever the frontier says, until the two tests in that amendment are read on 2027-01-26 or the owner asks for it by name. Bug fixes from real use are always allowed. M25-34 is built and parked on its draft PR (998).
 
 ## [x] M30-01 — Sign in and see your characters, with nothing installed
 **Size:** M · **Depends on:** M26-09, M26-10, M26-22, M27-04
@@ -6513,7 +6513,7 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 ## [ ] M30-08 — Boss fights are logged with nothing typed, and bright crew lines in the tooltip
 **Size:** S · **Depends on:** M25-72
 - **Why:** the lab-addon logs the open world, battlegrounds and arenas, and turns the combat log off in every other instance, so no boss fight was ever recorded (68 logs, no encounter marker). The owner asked for boss recognition with nothing typed, and for crew notes in "a crazy color".
-- **What:** the addon keeps the log on in dungeons and raids. The tooltip's crew lines get their own bright colours, by meaning.
+- **What:** the addon keeps the log on in dungeons, raids and every other instance, whatever the group is; in the open world the rule is unchanged, so the log stays off in a raid group. It also keeps a short list of boss fights from the client's encounter events, so a boss can be recognised if the log holds no marker. The tooltip's crew lines get their own bright colours, by meaning.
 - **Acceptance:** addon tests; an owner check in one dungeon, which also settles whether the Forever client writes encounter markers; reviewed by `code-reviewer` and `domain-reviewer`.
 
 ## [ ] M30-09 — The game folder is kept, and one companion at a time

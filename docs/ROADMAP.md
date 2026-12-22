@@ -46,4 +46,7 @@ These keep working and get bug fixes only: match recaps, the crew book, 3D, look
 - [ ] With the game closed, run the last safety check before the release. The conductor gives you the command.
 - [ ] Tag v0.8.0 and approve the two release jobs.
 - [ ] Send the link to the first friend by 2027-01-05, and only watch.
-- [ ] Pick the site's name, before it is announced to anyone outside your friends. It may contain neither "WoW" nor "Warcraft".
+- [ ] Pick the site's name, before it is announced to anyone outside your friends, then rename the GitHub repository, the Supabase project and the Vercel project. The name may contain neither "WoW" nor "Warcraft".
+- [ ] After the testing period: make "Web: lint, typecheck, tests" a required check in `.github/rulesets/main.json`, then run `scripts/bootstrap-github.sh`. It guards merges to the site.
+
+Done since the last version of this page: the Battle.net client is registered, sign-in and character lookups run live (so the two Blizzard keys are set), and v0.7.0 is published.
