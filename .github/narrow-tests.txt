@@ -39,6 +39,7 @@ lab/core/tests/test_cli_sync_m26_44.py
 lab/core/tests/test_cli_sync_m26_46.py
 lab/core/tests/test_cli_sync_reports_m26_47.py
 lab/core/tests/review/test_review_m26_44_paused_sync_takes_unknown_flavor.py
+lab/core/tests/review/test_review_m26_47_interrupt_waits_for_every_character.py
 lab/core/tests/test_cli_sync_setup.py
 lab/core/tests/test_cli_sync_setup_line.py
 lab/core/tests/test_crewsync.py
