@@ -6465,7 +6465,7 @@ Owner decision, 2026-12-17: "wipe it too", "yes remove the art stack". The impac
 
 The owner gave one week of building, then 3 to 4 weeks of testing only. The measure for every ticket: a player who has never opened a terminal, sent only the site's link, gets something useful at sign-in and can add the companion and the addon without help.
 
-## [ ] M30-01 — Sign in and see your characters, with nothing installed
+## [x] M30-01 — Sign in and see your characters, with nothing installed
 **Size:** M · **Depends on:** M26-09, M26-10, M26-22, M27-04
 - **Why:** sign-in reads the player's character list from Blizzard, then shows only bare names and "not claimed until your computer syncs it". The site can already look up a character's public profile, gear and portrait.
 - **What:**
@@ -6499,6 +6499,34 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 - **Acceptance:** every link and command checked by script; a reviewer who has read nothing else follows the first-run page and reports every point where they had to guess.
 
 ## [ ] M30-06 — Release v0.8.0
-**Size:** S · **Depends on:** M30-01 to M30-04, M25-73
+**Size:** S · **Depends on:** M30-01 to M30-04, M30-07 to M30-11, M25-73
 - **What:** one release with the kept-gear fix, the faster sync and M30. It takes the place of v0.7.1, which was prepared and not published.
 - **Acceptance:** the live L1 sweep on the commit to be tagged; the release notes reviewed; the owner tags and approves.
+
+## [ ] M30-07 — Dependency updates, and the 43 alerts in `gse/`
+**Size:** S · **Depends on:** nothing
+- **What:** one reviewed branch in place of the seven Dependabot PRs (979, 982 to 987), with the lockfile of the stored `gse/` code brought past every open alert.
+- **Acceptance:** each alert's patched version is met; CI green; reviewed by `code-reviewer`.
+
+## [ ] M30-08 — Boss fights are logged with nothing typed, and bright crew lines in the tooltip
+**Size:** S · **Depends on:** M25-72
+- **Why:** the lab-addon logs the open world, battlegrounds and arenas, and turns the combat log off in every other instance, so no boss fight was ever recorded (68 logs, no encounter marker). The owner asked for boss recognition with nothing typed, and for crew notes in "a crazy color".
+- **What:** the addon keeps the log on in dungeons and raids. The tooltip's crew lines get their own bright colours, by meaning.
+- **Acceptance:** addon tests; an owner check in one dungeon, which also settles whether the Forever client writes encounter markers; reviewed by `code-reviewer` and `domain-reviewer`.
+
+## [ ] M30-09 — The game folder is kept, and one companion at a time
+**Size:** S · **Depends on:** M30-02
+- **What:** a folder outside the usual places, once given to `setup`, is kept in wowlab's own settings and used by every command and by the companion started at login, after `--root` and `WOWLAB_WOW_ROOT`. A second companion says the first is running and stops.
+- **Acceptance:** tests for the order of discovery, a kept folder that is gone, a crash that leaves no stale lock, and simulated Windows; reviewed by `code-reviewer` and `security-reviewer`.
+
+## [ ] M30-10 — The companion sends everything the player opted into
+**Size:** M · **Depends on:** M30-09
+- **Why:** it sends match summaries only, so gear, talents and reports stay old until `wowlab sync` is run by hand.
+- **What:** after the game has closed and a character's saved data has changed, the companion sends the other opted-in scopes and answers site read requests where they are on. Matches keep their timing. The crew book keeps its own opt-in.
+- **Acceptance:** tests for game open then closed, unchanged data, each scope off, paused, a first record appearing, and one report failing; reviewed by `code-reviewer` and `security-reviewer`.
+
+## [ ] M30-11 — Windows is supported again
+**Size:** M · **Depends on:** M30-02
+- **Why:** the owner thinks the first new player uses Windows; the Windows suite was paused on 2026-11-24.
+- **What:** the Windows suite runs and is green on `main`; install discovery, the PowerShell line, the tray, start at login and the game-closed check are audited; wording that says Windows is paused goes.
+- **Acceptance:** a green `lab (windows)` run; one check on a real Windows computer is owed by the first player who has one; reviewed by `code-reviewer`, and `security-reviewer` for `.github/`.
