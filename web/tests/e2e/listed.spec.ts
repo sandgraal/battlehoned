@@ -60,6 +60,7 @@ test("a listed character opens its gear and readiness", async ({ page }) => {
   await expect(page.getByTestId("lookup-fetched")).toContainText("From Blizzard, fetched");
   await expect(page.getByRole("heading", { name: /Constructed Example/ })).toHaveCount(1);
   await expect(page.getByTestId("missing")).toHaveCount(0);
+  await expect(page.getByTestId("lookup-missing")).toContainText("the companion adds them");
   await expect(page.getByTestId("setup-button")).toHaveAttribute("href", "/me#setup");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);

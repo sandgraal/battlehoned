@@ -170,11 +170,15 @@ describe("the roster", () => {
 describe("the one quiet note for what Blizzard left out", () => {
   it("names only what the companion adds", async () => {
     const { missingNote } = await import("@/components/readiness/Lookup");
-    expect(missingNote(["specialization", "item level of each item", "guild", "portrait"])).toBe(
+    expect(missingNote(["specialization", "item level of each item", "guild", "portrait"], true)).toBe(
       "Blizzard's public profile has no specialization or item levels for this character; the companion adds them.",
     );
+    // Someone else's character (Search): no promise about a companion.
+    expect(missingNote(["specialization", "item level of each item"])).toBe(
+      "Blizzard's public profile has no specialization or item levels for this character.",
+    );
     expect(missingNote(["guild", "faction"])).toBeNull();
-    expect(missingNote(["equipment"])).toBe("Blizzard's public profile has no gear for this character; the companion adds it.");
+    expect(missingNote(["equipment"], true)).toBe("Blizzard's public profile has no gear for this character; the companion adds it.");
   });
 });
 

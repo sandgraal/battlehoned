@@ -114,15 +114,18 @@ export function Settings() {
   ];
   return (
     <Panel id="settings" title="What is sent, and pausing">
-      <p>These are set on your computer. The site cannot change them.</p>
-      <ul className={styles.commands} data-testid="settings-commands">
-        {commands.map(([label, words]) => (
-          <li key={label}>
-            <span>{label}</span>
-            <LocalCommand words={words} label={label} />
-          </li>
-        ))}
-      </ul>
+      <p>What is sent, and pausing, are set by the companion on your computer. The site cannot change them.</p>
+      <details className="backup-fold" data-testid="settings-advanced">
+        <summary>Advanced: the commands for it</summary>
+        <ul className={styles.commands} data-testid="settings-commands">
+          {commands.map(([label, words]) => (
+            <li key={label}>
+              <span>{label}</span>
+              <LocalCommand words={words} label={label} />
+            </li>
+          ))}
+        </ul>
+      </details>
     </Panel>
   );
 }

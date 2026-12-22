@@ -138,7 +138,7 @@ test("the example answer leaves out every field Blizzard does not return and say
   await expect(page.getByTestId("lookup-ilvl-HEAD")).toHaveCount(0);
   await expect(page.getByTestId("missing")).toHaveCount(0);
   await expect(page.getByTestId("lookup-missing")).toHaveText(
-    "Blizzard's public profile has no specialization or item levels for this character; the companion adds them.",
+    "Blizzard's public profile has no specialization or item levels for this character.",
   );
   await expect(page.getByTestId("lookup-item-HEAD").locator("a")).toHaveAttribute(
     "href",

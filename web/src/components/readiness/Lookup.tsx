@@ -16,11 +16,11 @@ const COMPANION_ADDS: Record<string, string> = {
 };
 
 /** The one quiet line at the end: only what is missing and what the companion adds. */
-export function missingNote(missing: string[]): string | null {
+export function missingNote(missing: string[], companion = false): string | null {
   const what = [...new Set(missing.flatMap((m) => COMPANION_ADDS[m] ?? []))];
   if (what.length === 0) return null;
   const list = what.length === 1 ? (what[0] as string) : `${what.slice(0, -1).join(", ")} or ${what.at(-1)}`;
-  return `Blizzard's public profile has no ${list} for this character; the companion adds ${what.length === 1 ? "it" : "them"}.`;
+  return `Blizzard's public profile has no ${list} for this character${companion ? `; the companion adds ${what.length === 1 ? "it" : "them"}` : ""}.`;
 }
 
 /** The links to the other brackets the table has for this character. */
@@ -91,7 +91,10 @@ export function LookupResultView({
   readiness,
   bracketHref,
   heading = "h2",
+  ownCharacter = false,
 }: {
+  /** The player's own listed character: the note says what the companion adds. */
+  ownCharacter?: boolean;
   view: LookupView;
   /** Kept for callers: the page no longer says how long the site keeps an answer. */
   cached?: boolean;
@@ -168,9 +171,9 @@ export function LookupResultView({
         </ul>
       )}
 
-      {missingNote(view.missing) ? (
+      {missingNote(view.missing, ownCharacter) ? (
         <p className="small muted" data-testid="lookup-missing">
-          {missingNote(view.missing)}
+          {missingNote(view.missing, ownCharacter)}
         </p>
       ) : null}
 
