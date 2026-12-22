@@ -20,7 +20,8 @@
 </p>
 
 <p align="center">
-  <img alt="The top of the Battlehoned home page, with its menu, a banner picture, the headline about seeing how your character is doing, and a gold Sign in with Battle.net button. This is demo data." src="docs/images/site-home.jpg" width="720">
+  <img alt="The top of the Battlehoned home page in its dark theme, with its menu, a banner picture, the headline about seeing how your character is doing, and a gold Sign in with Battle.net button. This is demo data." src="docs/images/site-home.jpg" width="720"><br>
+  <sub>Demo data</sub>
 </p>
 
 *An unofficial tool: not affiliated with or endorsed by Blizzard Entertainment.*
@@ -40,7 +41,8 @@ If your game is not in the usual folder, setup asks where it is. [The install gu
 ## What you get
 
 <p align="center">
-  <img alt="The Do next list of a gear readiness page for a demo character: three items to get, each with the score it adds, and a line saying they take the gear from 77 to 95 percent ready. This is demo data." src="docs/images/site-gear.jpg" width="720">
+  <img alt="The gear readiness part of a page for a demo character: a ring showing 77 percent ready against the best gear for level 39, and a Do next list of three items to get, each with the score it adds. This is demo data." src="docs/images/site-gear.jpg" width="720"><br>
+  <sub>Demo data</sub>
 </p>
 
 - **Gear for your level.** Each character, slot by slot, against the best gear for its level, with the next items to chase. The lists exist for levels 19, 29, 39, 49 and 59 only, and for some specs of the nine classes. A character between two levels is compared with the next list up, and level 60 with 59.
@@ -48,7 +50,8 @@ If your game is not in the usual folder, setup asks where it is. [The install gu
 - **Backups you can restore.** A copy of your settings, addons and saved data, made before anything changes, and a way to put them back when something breaks. This needs the app. The game's own settings sync can still replace restored keys, macros or settings at your next login.
 
 <p align="center">
-  <img alt="The keybinds page for a demo character, with a list of interrupts and defensives and the key each is on, and links to the keys, macros and a cheat sheet. This is demo data." src="docs/images/site-keys.jpg" width="720">
+  <img alt="The keybinds page for a demo character, with a list of interrupts and defensives and the key each is on, and links to the keys, macros and a cheat sheet. This is demo data." src="docs/images/site-keys.jpg" width="720"><br>
+  <sub>Demo data</sub>
 </p>
 
 There is more, and none of it is needed to start:
@@ -60,9 +63,9 @@ There is more, and none of it is needed to start:
 ## What it does and does not do
 
 - **It reads your game folder and does not play for you.** It reads your settings, addons, saved data and combat log. It never presses a key for you, never reads the game's memory, and never changes the game's program files or anything under `Data/`.
-- **It changes your game folder only when you say so, and backs up first.** A command shows what it will change and asks. On the site, pressing a button such as Update, Restore or Apply on my PC is your yes: the app does it the next time the game is closed, without asking again on your computer. Either way it refuses while the game is running and takes a backup before it writes, and `battlehoned undo` puts things back. Action bars and talents are kept on Blizzard's servers, so a backup cannot restore them.
+- **It changes your game folder only when you say so, and backs up first.** A command shows what it will change and asks. On the site, pressing a button such as Update, Restore or Apply on my PC is your yes: while the companion is running, the app does it the next time the game is closed, without asking again on your computer. A request that waits more than 24 hours expires. Either way it refuses while the game is running and takes a backup before it writes, and `battlehoned undo` puts things back. Action bars and talents are kept on Blizzard's servers, so a backup cannot restore them.
 - **Nothing about you leaves your computer until you say yes.** You choose per character and per kind of data. The first send shows you a short list of what goes. `battlehoned sync log` lists each send, when and how much, not its content, and `battlehoned sync pause` stops sending. Other players' names are kept private to you on the site. The companion also asks the site whether a request is waiting for it, such as a restore you asked for.
-- **A few commands fetch public data when you run them.** The game version goes to wago.tools, the addons you ask about go to GitHub, and a character's name and region go to Blizzard. Nothing else from your game folder is sent. [The full list of every request the app can make](docs/NETWORK.md) says what each one carries.
+- **A few commands fetch public data when you run them.** The game version goes to wago.tools, the addons you ask about go to GitHub, and a character's first and second name and region go to Blizzard. Nothing else from your game folder is sent. [The full list of every request the app can make](docs/NETWORK.md) says what each one carries.
 
 ## Help
 
