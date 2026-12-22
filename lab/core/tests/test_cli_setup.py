@@ -309,6 +309,43 @@ def _no_records(root: Path) -> None:
             f.unlink()
 
 
+def test_a_first_run_with_no_record_asks_once_and_sets_up_the_companion_constructed(
+    site: Site, reports: dict[str, Any], root: Path, quiet: Companion
+) -> None:
+    _no_records(root)
+    done = run(LINE, stdin=ALL_YES)
+    print(done.output)
+    assert done.exit_code == 0, done.output
+    said = " ".join(done.output.split())
+    assert "not read (" not in said and "Nothing new to send" not in said
+    assert "Nothing is ready to send yet" in said
+    assert "Look at an example of a packet first?" in said
+    assert sync.read_state().shown is True and ingests(site) == []
+    assert quiet.login_on and quiet.started
+    tail = said.split("Step 5 of 5")[-1]
+    assert "play each new character for a few minutes" in tail and "wowlab sync" in tail
+
+
+def test_the_example_packet_is_labelled_made_up_constructed(
+    site: Site, reports: dict[str, Any], root: Path, quiet: Companion
+) -> None:
+    _no_records(root)
+    done = run(LINE, stdin="y\ny\ny\ny\ny\ny\ny\n")
+    assert done.exit_code == 0, done.output
+    assert "An example with made-up values:" in done.output and "Yourcharacter" in done.output
+
+
+def test_a_no_to_the_consent_changes_nothing_and_says_what_to_do_constructed(
+    site: Site, reports: dict[str, Any], root: Path, quiet: Companion
+) -> None:
+    _no_records(root)
+    done = run(LINE, stdin="y\ny\ny\nn\nn\n")
+    assert done.exit_code == 0, done.output
+    said = " ".join(done.output.split())
+    assert "Run wowlab setup again after you have played" in said
+    assert sync.read_state().shown is False and not quiet.login_on and quiet.started == []
+
+
 def test_the_realm_comes_from_the_combat_log_when_the_record_has_none_constructed(
     site: Site, reports: dict[str, Any], root: Path, quiet: Companion
 ) -> None:

@@ -3360,7 +3360,7 @@ def _sync_setup_run(
     if sync.read_state().paused:
         _say("Sending is paused; nothing was sent. `wowlab sync resume` starts it again.")
         return SetupResult(paused=True, waiting=_waiting_count(waiting), no_realm=0, sent=False)
-    no_realm, sent = _setup_first_send(site, token, root, flavor)
+    no_realm, sent = _setup_first_send(site, token, root, flavor, setup_flow=include_waiting)
     return SetupResult(paused=False, waiting=_waiting_count(waiting), no_realm=no_realm, sent=sent)
 
 
@@ -3458,11 +3458,63 @@ def _setup_rows(state: sync.SyncState, flavor: str | None) -> list[sync.Characte
     return [r for r in rows if r.scopes]
 
 
+_EXAMPLE_PACKET = (
+    "  {",
+    '    "character": {"name": "Yourcharacter", "realm": "Yourrealm", "region": "xx"},',
+    '    "gear": [{"slot": "head", "item": 12345, "item_level": 20}, "... one line per slot"],',
+    '    "talents": "your saved talent choices",',
+    '    "matches": [{"result": "won", "kills": 3, "deaths": 1}, "... one per match"],',
+    '    "reports": ["... one entry per report, with your paths and account names removed"]',
+    "  }",
+)
+
+
+def _setup_consent_for_later(site: sync.Site, rows: list[sync.CharacterScopes]) -> bool:
+    """`wowlab setup` with nothing to send yet (no character has been played
+    with the lab-addon, or no realm is known): say what will go, for whom, to
+    which site, and ask once. A yes counts as the first packet shown (the
+    summary's yes, widened; ADR-0050 amendment of 2026-12-15 needs the owner's
+    word for this), a no changes nothing."""
+    label = sync.site_label(site)
+    names = sorted({r.character.split("/", 1)[-1] for r in rows})
+    scopes = {s for r in rows for s in r.scopes}
+    parts = []
+    if "matches" in scopes:
+        parts.append("match summaries")
+    if "gear_talents" in scopes:
+        parts.append("gear and talents")
+    if "reports" in scopes:
+        parts.append("reports about the character and the game folder")
+    _say("")
+    _say_prose(
+        f"Nothing is ready to send yet: {_plural(len(names), 'character')} still to play "
+        f"({', '.join(names)}). Once you have played, wowlab can send {', '.join(parts)} for "
+        f"them to your account on {label}. What each one holds is listed above."
+    )
+    _say_prose(
+        "Match summaries go by themselves while the companion runs. Gear, talents and reports "
+        "go when you run `wowlab sync`."
+    )
+    if _setup_ask("Look at an example of a packet first?", default=False):
+        _say("An example with made-up values:")
+        for line in _EXAMPLE_PACKET:
+            _say(line)
+    if not _setup_ask(
+        f"Allow wowlab to send these to {label} once you have played?", default=False
+    ):
+        _say_prose("Nothing was changed. Run wowlab setup again after you have played.")
+        return False
+    sync.update_state(lambda s: s.model_copy(update={"shown": True}))
+    return True
+
+
 def _setup_first_send(
     site: sync.Site,
     token: sync.DeviceToken,
     root: Path | None,
     flavor: str | None,
+    *,
+    setup_flow: bool = False,
 ) -> tuple[int, bool]:
     """Build what is new for every opted-in character, summarise it, offer
     the whole packet, ask, send (the steps of `_sync_send`, built on the same
@@ -3503,6 +3555,10 @@ def _setup_first_send(
     packets = sync.packets_of([i for i, _ in fresh], allowed, owners=[k for _, k in fresh])
     # M26-38: a borrowed realm is said here, before either question.
     for line in [*skipped, *remarks]:
+        # `wowlab setup` opts in characters that have no record yet: its "not
+        # read" line is internal, and the closing words say what to do.
+        if setup_flow and "not read (" in line:
+            continue
         _say_prose(line)
     # Characters, not lines: one character may have two notes.
     no_realm = len(
@@ -3514,7 +3570,12 @@ def _setup_first_send(
         }
     )
     if not packets:
-        _say("Nothing new to send.")
+        if setup_flow and not state.shown:
+            # Nothing to summarise yet, so the consent is asked about what
+            # will go once the characters have been played.
+            return no_realm, _setup_consent_for_later(site, rows)
+        if not setup_flow:
+            _say("Nothing new to send.")
         return no_realm, False
     _say("")
     _say("Ready to send to " + sync.site_label(site) + ":")
