@@ -63,6 +63,8 @@ PLANS_EVERY = 30.0
 # SavedVariables at logout or /reload; building the reports is heavy, so it
 # never runs while the game does.
 SAVED_SETTLE = 20.0
+# Seconds between looks at whether an idle companion may send now.
+IDLE_RECHECK = 10.0
 
 Fingerprint = tuple[tuple[str, int, int], ...]
 
@@ -96,6 +98,9 @@ class PassResult:
     values: tuple[object, ...] = ()  # text from elsewhere: never part of `message`
     stop: bool = False
     retry: bool = False
+    idle: bool = False
+    """Nothing may be sent yet (a login waits for its first yes): say so once,
+    stay running, look again soon, and send by itself once it is given."""
 
 
 @dataclass
@@ -150,6 +155,7 @@ class Companion:
     _retry_wait: float = field(default=RETRY_FIRST, init=False)
     _was_paused: bool = field(default=False, init=False)
     _plans_at: float = field(default=0.0, init=False)
+    _idle_told: bool = field(default=False, init=False)
     _saved_last: Fingerprint | None = field(default=None, init=False)
     _saved_dirty: bool = field(default=False, init=False)
     _saved_changed_at: float = field(default=0.0, init=False)
@@ -187,6 +193,12 @@ class Companion:
         # the interval and 2.5 times how long this one took, so the cost
         # stays under about 40% of a core however large the logs are.
         self._next_ok = end + max(self.provisional_every, 2.5 * (end - now))
+        if result.idle:
+            self._idle(end, result)
+            self._passed = None  # the same log is sent once it may be
+            self._dirty = True
+            return
+        self._idle_told = False
         if result.message:
             self.say(result.message, *result.values)
         if result.stop:
@@ -200,6 +212,13 @@ class Companion:
             self._retry_wait = RETRY_FIRST
             if why == "sync now":
                 self.say("Sync now: done.")
+
+    def _idle(self, end: float, result: PassResult) -> None:
+        """A pass that may not send yet: its line once, a look again soon."""
+        if not self._idle_told and result.message:
+            self.say(result.message, *result.values)
+        self._idle_told = True
+        self._retry_at = end + IDLE_RECHECK
 
     def _plans(self, now: float) -> None:
         """Fetch and apply the site's plans and answer its read requests, if
@@ -237,6 +256,10 @@ class Companion:
         except Exception as exc:  # a long-lived loop: one bad pass is not the end
             result = PassResult(message="Nothing was sent: {}", values=(exc,), retry=True)
         end = self.clock()
+        if result.idle:
+            self._idle(end, result)
+            return
+        self._idle_told = False
         if result.message:
             self.say(result.message, *result.values)
         if result.stop:

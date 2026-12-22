@@ -334,7 +334,8 @@ def test_a_first_run_with_no_record_asks_once_and_sets_up_the_companion_construc
     ]
     assert quiet.login_on and quiet.started
     tail = said.split("Step 5 of 5")[-1]
-    assert "play each new character for a few minutes" in tail and "wowlab sync" in tail
+    assert "play each new character for a few minutes" in tail
+    assert "sends everything you chose by itself once the game is closed" in tail
 
 
 def test_the_example_packet_is_labelled_made_up_constructed(
@@ -460,7 +461,7 @@ def test_the_companion_names_what_is_missing_when_nothing_was_agreed_constructed
     from wowlab_core.cli import _cmd_companion
 
     result = _cmd_companion._one_pass(None, None)
-    assert result.stop and "not yet agreed" in (result.message or "")
+    assert result.idle and not result.stop and "Finish the setup" in (result.message or "")
     assert "first packet" not in (result.message or "")
 
 
