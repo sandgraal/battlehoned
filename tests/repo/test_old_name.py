@@ -226,11 +226,6 @@ ALLOWED: tuple[tuple[tuple[str, ...], str, str], ...] = (
         "the leak check watches the old user folder too: a player's may still hold a login",
     ),
     (
-        (".claude/agents/pr-shepherd.md", "tests/harness/test_hooks.py"),
-        r'(?:repo: |r=|name:")wowlab' + END,
-        "the repository's name as GitHub's API takes it, until the owner renames it (M30-15)",
-    ),
-    (
         (
             "README.md",
             "docs/INSTALL.md",
@@ -256,17 +251,6 @@ ALLOWED: tuple[tuple[tuple[str, ...], str, str], ...] = (
         r"sandgraal/wowlab(?:\.wiki)?",
         "a repository name handed to the release tool as data, and the address the wiki fixture was "
         "taken from: both are what was true then",
-    ),
-    (
-        (
-            ".claude/settings.json",
-            "AGENTS.md",
-            "scripts/wait_checks.py",
-            "tests/harness/test_hooks.py",
-        ),
-        r"sandgraal/wowlab(?:\.wiki)?",
-        "the harness and the constitution, which only the owner edits, and the check-waiting script "
-        "(GitHub's API sends the old name on to the new one): all follow the rename (M30-15 report)",
     ),
     (
         (

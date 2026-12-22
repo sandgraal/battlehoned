@@ -131,10 +131,13 @@ def scratch_checkout(tmp_path: Path) -> Path:
         ("gh release create v0.1.0 dist/*", "owner's action"),
         ("gh release upload v0.1.0 x.whl --clobber", "owner's action"),
         ("gh release delete v0.1.0 --yes", "owner's action"),
-        ("gh api -X PUT repos/sandgraal/wowlab/rulesets/1 --input x.json", "bootstrap"),
-        ("gh api -XPUT repos/sandgraal/wowlab/vulnerability-alerts", "bootstrap"),
-        ("gh api --method=DELETE repos/sandgraal/wowlab/rulesets/1", "bootstrap"),
-        ("gh api --method PATCH repos/sandgraal/wowlab -f allow_squash_merge=true", "bootstrap"),
+        ("gh api -X PUT repos/sandgraal/battlehoned/rulesets/1 --input x.json", "bootstrap"),
+        ("gh api -XPUT repos/sandgraal/battlehoned/vulnerability-alerts", "bootstrap"),
+        ("gh api --method=DELETE repos/sandgraal/battlehoned/rulesets/1", "bootstrap"),
+        (
+            "gh api --method PATCH repos/sandgraal/battlehoned -f allow_squash_merge=true",
+            "bootstrap",
+        ),
         (
             "gh api graphql -f query='mutation{deleteRepositoryRuleset(input:{repositoryRulesetId:\"x\"}){clientMutationId}}'",
             "GraphQL mutations",
@@ -165,7 +168,7 @@ def test_guard_bash_blocks_git_and_gh(command: str, needle: str) -> None:
         "gh api graphql -f query='{viewer{login}}'",
         "gh api graphql -f query='mutation($t:ID!){resolveReviewThread(input:{threadId:$t}){thread{id}}}' -f t=x",
         "gh api graphql -f query='mutation($t:ID!,$b:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$t,body:$b}){comment{id}}}'",
-        "gh api repos/sandgraal/wowlab/pulls/1/comments",
+        "gh api repos/sandgraal/battlehoned/pulls/1/comments",
         "make lint && make test",
         "grep -rn 'rm -rf' docs",
         "ls .claude/hooks",
@@ -642,7 +645,7 @@ def test_guard_bash_reads_a_graphql_query_file_for_mutations(tmp_path: Path) -> 
     allowed.write_text("mutation($t:ID!){resolveReviewThread(input:{threadId:$t}){thread{id}}}")
     assert_allowed(run_hook("guard_bash.py", bash(f"gh api graphql -F query=@{allowed} -f t=x")))
     query = tmp_path / "query.graphql"
-    query.write_text('query($o:String!){repository(owner:$o,name:"wowlab"){name}}')
+    query.write_text('query($o:String!){repository(owner:$o,name:"battlehoned"){name}}')
     assert_allowed(
         run_hook("guard_bash.py", bash(f"gh api graphql -f query=@{query} -f o=sandgraal"))
     )

@@ -150,8 +150,15 @@ repository; set each in Vercel (and `.env` for local runs).
    list is not consulted. Do these in this order, and none earlier:
    1. `battlehoned.com` is attached to the Vercel project and answers; its
       callback `https://battlehoned.com/api/auth/bnet/callback` is registered
-      at Battle.net, and the old callback is kept.
-   2. The repository is renamed to `sandgraal/battlehoned`.
+      at Battle.net, and the old callback is kept. Before attaching it: if
+      `NEXT_PUBLIC_SITE_URL` is not set for Production, set it to
+      `https://wowlab-peach.vercel.app`. Vercel may otherwise name the new
+      domain as the site's own at the next deploy, and until step 3 the site
+      would refuse what a page on the old address sends.
+   2. The repository is renamed to `sandgraal/battlehoned`, and never again
+      created under its old name. PyPI's trusted publisher for `battlehoned`
+      names the repository as it is called when the release runs (workflow
+      `release.yml`, environment `release`).
    3. The branch that renames the links is merged (its links break until step
       2 is done, so it waits).
    4. `NEXT_PUBLIC_SITE_URL=https://battlehoned.com` is set for Production,
@@ -164,6 +171,8 @@ repository; set each in Vercel (and `.env` for local runs).
       it on again: a loop. So the code does nothing unless
       `NEXT_PUBLIC_SITE_URL` is the new address, whatever the variable says.
    6. The CLI release that reads a saved old address as the new one goes out.
+   7. When convenient, the Vercel project's own name. Check first and after
+      that `wowlab-peach.vercel.app` is still in its list of domains.
 
    **The old address stays on the Vercel project for good.** Computers set up
    from it saved it, and whoever owned `wowlab-peach.vercel.app` after us
