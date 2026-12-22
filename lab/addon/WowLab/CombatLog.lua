@@ -10,13 +10,14 @@
 --     time. Dungeons and raids were off until M30-08: the owner's visit to
 --     a dungeon left no boss fight in any log. On leaving, the place you
 --     arrive in decides, and the idle time counts from the arrival;
---   - in the open world: on, whatever the raid group (a group outside an
---     instance changes nothing the log holds), except after the addon turned
---     it off for idling there, when only the next fight turns it back on;
+--   - in a raid group outside an instance: off (the owner's rule of
+--     2026-11-22, kept in M30-08; every instance logs whatever the group);
+--   - in the open world: on, except after the addon turned it off for
+--     idling there, when only the next fight turns it back on;
 --   - the idle time (IDLE_MINUTES by default, a saved setting) with no combat
 --     since the log went on or the last fight ended, in the open world: off.
--- Every place wants the log on, so a short zone change at a dungeon door
--- switches nothing. In combat it does one thing only: at the start of a
+-- Every instance wants the log on, and so does the open world, so a short
+-- zone change at a dungeon door switches nothing. In combat it does one thing only: at the start of a
 -- fight, a log it turned off for idling in the open world goes back on (so
 -- the hit that started the fight is not in the log). A zone change in combat
 -- is checked when the fight ends.
@@ -24,8 +25,9 @@
 -- Boss fights (M30-08): independent of the log, the section keeps a short
 -- list of the client's own ENCOUNTER_START, ENCOUNTER_END and BOSS_KILL
 -- events (`bosses`: the encounter's id and name, difficulty and group size,
--- the time, whether it was a kill), so a boss fight is known even when the
--- log holds no marker. It reads the event's own arguments and nothing else
+-- the time, whether it was a kill). The events may fire where the log writes
+-- no encounter marker, but that is not confirmed, and both probably come from
+-- the same client system, so one dungeon check answers both. It reads the event's own arguments and nothing else
 -- from the client, each tested for a secret value first. The payloads are
 -- [verify]: the repository's event list (forever_api/event.txt) names the
 -- three events and gives no arguments.
@@ -74,6 +76,7 @@ local TRIGGERS = {
     PLAYER_ENTERING_WORLD = "arrive",
     WOWLAB_COMBATLOG_ENTER = "start",
     ZONE_CHANGED_NEW_AREA = "enter",
+    GROUP_ROSTER_UPDATE = "enter",
     PLAYER_REGEN_DISABLED = "combat",
     PLAYER_REGEN_ENABLED = "calm",
     WOWLAB_COMBATLOG_IDLE = "idle",
@@ -85,11 +88,10 @@ local WHY_COMBAT = "combat in the open world"
 local WHY_INSTANCE = "entered an instance"
 local WHY_DUNGEON = "entered a dungeon"
 local WHY_RAID_INSTANCE = "entered a raid"
+local WHY_RAID = "in a raid group"
 local WHY_IDLE = "no combat for the idle time"
 local WHY_BATTLEGROUND = "entered a battleground"
 local WHY_ARENA = "entered an arena"
--- A record from before M30-08 may still say "in a raid group" (the log was
--- turned off for one then).
 local WHY_KNOWN = {
     ["open world"] = true,
     ["combat in the open world"] = true,
@@ -263,8 +265,15 @@ local function noteBoss(isSecret, kind, id, name, difficulty, size, success)
         elseif kind == "end" then
             boss = latestBoss(code, true)
             if not boss then
-                boss = { id = code }
-                fresh = true
+                -- A BOSS_KILL that came before this end, with no start, is
+                -- this fight's entry, not a second kill.
+                local seen = latestBoss(code, false)
+                if seen and seen.killed == true and seen.success == nil and seen.started_at == nil then
+                    boss = seen
+                else
+                    boss = { id = code }
+                    fresh = true
+                end
             end
             boss.ended_at = now
             -- `success` is 1 or 0 [verify]; a boolean is read the same.
@@ -370,14 +379,14 @@ local function logState()
     return nil
 end
 
--- "battleground", "arena match", "dungeon", "raid instance", "instance" or "world";
--- nil when the client cannot say. IsInInstance's second answer names the
--- instance's kind (INSTANCE_PLACES) [verify]; any other, or none, is an
--- "instance". Every instance keeps the log on. A raid group outside an
--- instance is the open world: what the log holds there does not depend on
--- the group.
+-- "battleground", "arena match", "dungeon", "raid instance", "instance",
+-- "raid group" or "world"; nil when the client cannot say. IsInInstance's
+-- second answer names the instance's kind (INSTANCE_PLACES) [verify]; any
+-- other, or none, is an "instance". Every instance keeps the log on, whatever
+-- the group. Outside an instance a raid group is its own place, where the
+-- log stays off (the owner's rule of 2026-11-22, kept in M30-08).
 local function place()
-    if type(IsInInstance) ~= "function" then
+    if type(IsInInstance) ~= "function" or type(IsInRaid) ~= "function" then
         return nil
     end
     local okInstance, inside, kind = pcall(IsInInstance)
@@ -386,6 +395,13 @@ local function place()
     end
     if inside then
         return type(kind) == "string" and INSTANCE_PLACES[kind] or "instance"
+    end
+    local okRaid, raid = pcall(IsInRaid)
+    if not okRaid then
+        return nil
+    end
+    if raid == true then
+        return "raid group"
     end
     return "world"
 end
@@ -496,6 +512,11 @@ end
 -- What the log should be after a check out of combat: "on", "off", or nil
 -- to leave it as it is.
 local function want(trigger, where)
+    -- A raid group in the open world: off, as in the owner's rule of
+    -- 2026-11-22.
+    if where == "raid group" then
+        return "off"
+    end
     -- An instance is logged whole: the idle time leaves the log as it is
     -- there, and asks for no further idle check until the next fight.
     if where ~= "world" then
@@ -545,7 +566,7 @@ local function check(trigger)
         -- Back from an instance: the time spent there is not idle time.
         active = ns.Number(time())
     end
-    away = where ~= "world"
+    away = where ~= "world" and where ~= "raid group"
     if handsOff then
         return
     end
@@ -559,7 +580,11 @@ local function check(trigger)
     elseif wanted == "off" and on and mine and turn(false) then
         mine = false
         idled = trigger == "idle"
-        noted("off", WHY_IDLE)
+        if where == "raid group" then
+            noted("off", WHY_RAID)
+        else
+            noted("off", WHY_IDLE)
+        end
     end
 end
 
@@ -680,6 +705,7 @@ ns.Section({
     events = {
         "PLAYER_ENTERING_WORLD",
         "ZONE_CHANGED_NEW_AREA",
+        "GROUP_ROSTER_UPDATE",
         "PLAYER_REGEN_DISABLED",
         "PLAYER_REGEN_ENABLED",
         "ENCOUNTER_START",
@@ -767,7 +793,7 @@ function ns.CombatLogStatus(off)
     end
     local minutes = type(held.idle_minutes) == "number" and held.idle_minutes or IDLE_MINUTES
     local count = type(held.switches) == "number" and held.switches or 0
-    local text = "the combat-log switch is on: on in the open world and in every instance (battlegrounds, arenas, dungeons, raids), off after "
+    local text = "the combat-log switch is on: on in the open world and in every instance (battlegrounds, arenas, dungeons, raids), off in a raid group outside an instance and after "
         .. minutes
         .. " min with no combat in the open world; "
         .. count
@@ -781,7 +807,7 @@ function ns.CombatLogStatus(off)
         text = text .. ", the last " .. held.last_to .. " (" .. held.last_why .. ")"
     end
     if type(held.bosses) == "table" and #held.bosses > 0 then
-        text = text .. "; " .. #held.bosses .. " boss events kept"
+        text = text .. "; " .. #held.bosses .. " boss fights kept"
     end
     ns.Say(text .. ".")
 end

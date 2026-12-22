@@ -4258,12 +4258,14 @@ def _combatlog(record: CombatLog) -> list[str]:
     if record.bosses:
         kills = sum(1 for boss in record.bosses if boss.success is True or boss.killed is True)
         wipes = sum(1 for boss in record.bosses if boss.success is False and not boss.killed)
+        open_ = len(record.bosses) - kills - wipes  # no end seen, or an end with no answer
         last = record.bosses[-1]
         stamp = last.ended_at if last.ended_at is not None else last.started_at
         when = f", the last at {_utc_minute(stamp)}" if stamp is not None else ""
         lines.append(
             f"  boss fights kept: {len(record.bosses)} ({_count(kills, 'kill')}, "
-            f"{_count(wipes, 'wipe')}){when}; each one's name, id and times are in --json"
+            f"{_count(wipes, 'wipe')}, {open_} unfinished){when}, as of the last logout or "
+            "/reload; each one's name, id and times are in --json"
         )
     return lines
 

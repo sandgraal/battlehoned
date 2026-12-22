@@ -105,6 +105,7 @@ __all__ = [
     "session_recap",
     "syndicator_bags",
     "syndicator_items",
+    "tail_start",
     "world_since",
 ]
 
@@ -561,9 +562,43 @@ def _same_place(a: worldpvp.ZoneState, b: worldpvp.ZoneState) -> bool:
     return (a.instance_id, a.zone, a.difficulty) == (b.instance_id, b.zone, b.difficulty)
 
 
-def _stays(log: Path) -> list[_Stay]:
+_TAIL_SCAN = 2 * 1024 * 1024
+"""How far past a tail's first byte `tail_start` looks for the end of the
+line it landed in (a combat-log line is cut at 1 MiB, so this is enough)."""
+
+
+def tail_start(log: Path, size: int, budget: int) -> int | None:
+    """The byte offset of a line start such that reading from it to the end
+    of `log` (`size` bytes) takes at most about `budget` bytes: the newest
+    part of a log too large to read whole (M30-08, since a session is now one
+    file). The first line cut by the offset is left out. None when `budget`
+    is not positive, or no line ends within `_TAIL_SCAN` bytes of the offset.
+    A read from it sees only the stays whose zone line is in that part
+    (`_stays(log, start=...)`)."""
+    if budget <= 0 or size <= budget:
+        return 0 if size <= budget else None
+    at = size - budget
+    try:
+        with log.open("rb") as handle:
+            handle.seek(at)
+            seen = 0
+            while seen < _TAIL_SCAN:
+                chunk = handle.read(64 * 1024)
+                if not chunk:
+                    return None
+                newline = chunk.find(b"\n")
+                if newline >= 0:
+                    return at + seen + newline + 1
+                seen += len(chunk)
+    except OSError:
+        return None
+    return None
+
+
+def _stays(log: Path, start: int = 0) -> list[_Stay]:
     """Every zone stay of a log, oldest first, read from its header, zone
-    and arena lines only. A zone line right after a header that names the
+    and arena lines only. `start`: a line start to read from (`tail_start`),
+    so only the stays whose zone line is at or after it. A zone line right after a header that names the
     stay's own place is the log switched on again there: the stay goes on."""
     stays: list[_Stay] = []
     open_: _Stay | None = None
@@ -573,7 +608,7 @@ def _stays(log: Path) -> list[_Stay]:
     # Seconds from the line before a header to the header, when both are known.
     header_gap: int | None = None
     header_time: int | None = None
-    for entry in combatlog.read_log(log, events=_STAY_EVENTS):
+    for entry in combatlog.read_log(log, events=_STAY_EVENTS, start=start):
         if entry.ending == "":
             break
         last_end = entry.offset + _length(entry)
@@ -772,29 +807,48 @@ def match_recap(
     chosen = list(logs)[-RECAP_LOGS:]
     budget = max_bytes
     looked = 0
+    spent = False  # the budget ended in a log's tail: older logs are past it
     for index in range(len(chosen) - 1, -1, -1):
+        if spent:
+            break
         log = chosen[index]
         try:
             size = log.stat().st_size
         except OSError:
             continue
+        start = 0
         if size > budget:
+            # Too large to read whole: read its newest part within what is
+            # left of the budget, then stop (older logs are past it).
+            start_at = tail_start(log, size, budget)
             if notes is not None:
                 which = "newest" if index == len(chosen) - 1 else "next older"
+                words = (
+                    f"only its newest {budget // (1024 * 1024):,} MiB was read"
+                    if start_at is not None
+                    else "it was not read"
+                )
                 notes.append(
                     f"the {which} combat log ({size // (1024 * 1024):,} MiB) is too large to "
-                    f"read for a match recap (more than {max_bytes // (1024 * 1024):,} MiB "
-                    "in all)"
+                    f"read whole for a match recap (more than {max_bytes // (1024 * 1024):,} "
+                    f"MiB in all); {words}"
                 )
-            break
-        budget -= size
+            if start_at is None:
+                break
+            start = start_at
+            budget = 0
+            spent = True
+        else:
+            budget -= size
         try:
-            stays = _stays(log)
+            stays = _stays(log, start)
         except OSError:
             continue
         for stay in reversed(stays):
             if worldpvp.in_open_world(stay.state, pvp, maps=maps) and not stay.arena:
                 continue
+            if not _can_be_match(stay, pvp, maps):
+                continue  # a dungeon or raid the map table names: not a match
             looked += 1
             if looked > _MAX_STAYS:
                 return None
@@ -814,6 +868,19 @@ def match_recap(
                     recap = recap.model_copy(update={"unknown_map": True})
                 return recap
     return None
+
+
+def _can_be_match(stay: _Stay, pvp: frozenset[int], maps: Mapping[int, int] | None) -> bool:
+    """Whether a stay that is not the open world may be a match (M30-08: a
+    dungeon or raid is logged now, and must not use up the stays a recap
+    looks at). With no map table nothing can be ruled out; a map the table
+    does not hold is not ruled out either."""
+    return (
+        stay.arena
+        or maps is None
+        or worldpvp.unknown_map(stay.state, maps)
+        or worldpvp.in_match(stay.state, pvp, maps=maps)
+    )
 
 
 def _recap(

@@ -39,9 +39,11 @@ CORE = g.ADDON / "Core.lua"
 # ─── 1. pins ────────────────────────────────────────────────────────────────
 
 # The rule, as text. M22-15, M30-08: on in any instance, where the idle time
-# leaves it as it is; in the open world on, off by the idle time.
+# leaves it as it is; off in a raid group outside an instance (the owner's rule
+# of 2026-11-22); in the open world on, off by the idle time.
 WANT = (
-    'function want ( trigger , where ) if where ~= "world" then '
+    'function want ( trigger , where ) if where == "raid group" then return "off" end '
+    'if where ~= "world" then '
     'if trigger == "idle" then return nil end return "on" end '
     'if trigger == "idle" then return "off" end if idled then return nil end return "on" end'
 )
@@ -79,12 +81,12 @@ RUN = (
 # one is a change to the model below: update both. M30-08: and the boss list's
 # functions (`plain` to `noteBoss`), which the model's `note_boss` follows.
 HASHED = {
-    "check": "79d74267165995c0e7653c79415a9d4484916f9f03c8055d238f5110b11b3b92",
+    "check": "8288468862e83013d14980b6f7f4009111ded1e7e1f5b26c585db6db28a6571c",
     "turn": "78ff540ad54d94993dfa0e58a735119c730265ffa6c4425a460a3c97c48f73a1",
     "turnOn": "534838797f8a6f26f9cff024a27a49c4ba0046d82da94f756c398aac416da991",
     "noted": "0e36c3a46268186517e100c77a6054ab15d24825a3db671dea83b79aaf47b5d1",
     "logState": "a63ff61238d5f4feb0384c777fd9fcae2080af2294d5fc7c9f9264caadf28931",
-    "place": "cf0478871b9a3581c4b503f33ba0f2d468f43a44421b1889c1b8f0d6c7f7dc85",
+    "place": "6ddaacb219b2791fae171d090a310ad1bd3d857e3bc0a9d5dac5151af9a8b854",
     "inCombatNow": "7c30f6318c8fef757bc9fed6bd633d0d1bda542e749857a59bcfdfc629f82765",
     "readBack": "c395625d632dbaf2c51fb333674df6649a080205b92093dda2814e907f99f589",
     "record": "7604f342294a57b5775e85c0e65f4803fe52a1a0bbcf929e2abdd336dc6b1cb1",
@@ -95,7 +97,7 @@ HASHED = {
     "cleanBoss": "f86ef0ac5797c56497ff6ddc1fb68b667c27fba0147b1ceb2ac26276ba18a0ab",
     "cleanBosses": "99c0190d9895de024151d75ae9987aab515a738aa408f6400ef9a19419a1c468",
     "latestBoss": "e6f4d4d148954e5d0e38a7d8315ccc23412edf6a7741b87becfa9bfc87c0ff29",
-    "noteBoss": "556b53124c34ee608f69f25ecce705ebc7d22ee0aba574fffe7fed4260368734",
+    "noteBoss": "d2c0ea7c7f0a88c4e887b85cb2ec7261ce340b6d27916cc8031bec7cf1a7fa50",
 }
 CORE_WAKE = (
     "function wake ( key , event ) local section = sectionByKey ( key ) "
@@ -108,13 +110,14 @@ CORE_NS_WAKE = (
 )
 TRIGGERS = (
     'local TRIGGERS = { PLAYER_ENTERING_WORLD = "arrive" , WOWLAB_COMBATLOG_ENTER = "start" , '
-    'ZONE_CHANGED_NEW_AREA = "enter" , '
+    'ZONE_CHANGED_NEW_AREA = "enter" , GROUP_ROSTER_UPDATE = "enter" , '
     'PLAYER_REGEN_DISABLED = "combat" , PLAYER_REGEN_ENABLED = "calm" , '
     'WOWLAB_COMBATLOG_IDLE = "idle" , }'
 )
 EVENTS = (
     "PLAYER_ENTERING_WORLD",
     "ZONE_CHANGED_NEW_AREA",
+    "GROUP_ROSTER_UPDATE",
     "PLAYER_REGEN_DISABLED",
     "PLAYER_REGEN_ENABLED",
     "ENCOUNTER_START",
@@ -200,7 +203,6 @@ def test_m20_19_section_spec() -> None:
     for event in EVENTS:
         assert f'"{event}"' in spec, event
     assert "immediate = true" in spec
-    assert "GROUP_ROSTER_UPDATE" not in spec  # no decision depends on the group (M30-08)
     assert "on_world" not in spec  # never gathered by a pass, /wowlab save or logout
     assert g._keys_in(COMBATLOG) == ["combatlog"]
 
@@ -214,7 +216,7 @@ WHY_COMBAT = "combat in the open world"
 WHY_INSTANCE = "entered an instance"  # M30-08: now the reason for "on" in any other kind
 WHY_DUNGEON = "entered a dungeon"
 WHY_RAID_INSTANCE = "entered a raid"
-WHY_RAID = "in a raid group"  # a record from before M30-08 may carry it
+WHY_RAID = "in a raid group"  # off in a raid group outside an instance
 WHY_IDLE = "no combat for the idle time"
 WHY_BATTLEGROUND = "entered a battleground"  # M22-15
 WHY_ARENA = "entered an arena"
@@ -240,6 +242,7 @@ TRIGGER = {
     "PLAYER_ENTERING_WORLD": "arrive",
     "WOWLAB_COMBATLOG_ENTER": "start",
     "ZONE_CHANGED_NEW_AREA": "enter",
+    "GROUP_ROSTER_UPDATE": "enter",
     "PLAYER_REGEN_DISABLED": "combat",
     "PLAYER_REGEN_ENABLED": "calm",
     "WOWLAB_COMBATLOG_IDLE": "idle",
@@ -420,7 +423,8 @@ class Switch:
         self.c.call("IsInInstance")
         if self.c.instance:
             return INSTANCE_PLACES.get(self.c.instance_type or "", "instance")
-        return "world"
+        self.c.call("IsInRaid")
+        return "raid group" if self.c.raid else "world"
 
     def in_combat_now(self) -> bool:
         return self.c.lockdown
@@ -486,6 +490,8 @@ class Switch:
             self.say_once("advanced", "Advanced Combat Logging is off")
 
     def want(self, trigger: str, where: str) -> str | None:
+        if where == "raid group":
+            return "off"
         if where != "world":
             return None if trigger == "idle" else "on"
         if trigger == "idle":
@@ -513,7 +519,7 @@ class Switch:
             self.idled = False
         elif self.away:
             self.active = self.c.now
-        self.away = where != "world"
+        self.away = where not in ("world", "raid group")
         if self.hands_off:
             return
         wanted = self.want(trigger, where)
@@ -526,7 +532,7 @@ class Switch:
         elif wanted == "off" and on and self.mine and self.turn(False):
             self.mine = False
             self.idled = trigger == "idle"
-            self.noted("off", WHY_IDLE)
+            self.noted("off", WHY_RAID if where == "raid group" else WHY_IDLE)
 
     def resume(self) -> None:
         if not self.idled or self.hands_off:
@@ -640,8 +646,17 @@ class Switch:
         elif kind == "end":
             found = self.latest_boss(code, True)
             if found is None:
-                found = {"id": code}
-                fresh = True
+                seen = self.latest_boss(code, False)
+                if (
+                    seen is not None
+                    and seen.get("killed") is True
+                    and "success" not in seen
+                    and "started_at" not in seen
+                ):
+                    found = seen
+                else:
+                    found = {"id": code}
+                    fresh = True
             boss = found
             boss["ended_at"] = now
             flag = self.plain(success)
@@ -907,17 +922,29 @@ def test_m30_08_the_idle_time_leaves_an_instance_logged() -> None:
     assert [t for t in s.c.timers if t[1] == "WOWLAB_COMBATLOG_IDLE"] == []
 
 
-def test_m30_08_a_raid_group_outside_an_instance_is_the_open_world() -> None:
-    """The old rule switched the log off in a raid group; no decision
-    depends on the group now (a battleground's group is a raid too)."""
+def test_m30_08_a_raid_group_outside_an_instance_turns_it_off_and_instances_ignore_it() -> None:
+    """The owner's rule of 2026-11-22 stands: off in a raid group in the open
+    world. Every instance logs whatever the group is."""
     s = _switch()
     s.login()
     s.c.raid = True
-    s.fire("GROUP_ROSTER_UPDATE")  # not an event the section listens to now
+    s.fire("GROUP_ROSTER_UPDATE")
+    assert s.c.log is False and s.c.chat[-1] == f"combat log off ({WHY_RAID})."
+    s.c.raid = False
+    s.fire("GROUP_ROSTER_UPDATE")
+    assert s.c.log is True
+    # In a raid group, a dungeon (or a battleground) is logged all the same.
+    s.c.raid = True
+    s.fire("GROUP_ROSTER_UPDATE")
+    assert s.c.log is False
+    s.c.instance, s.c.instance_type = True, "party"
     s.fire("ZONE_CHANGED_NEW_AREA")
-    assert s.c.log is True and s.c.switch_calls == [True]
-    s.advance(IDLE_MINUTES * 60)  # idle in the open world still switches it off
-    assert s.c.log is False and s.c.chat[-1] == f"combat log off ({WHY_IDLE})."
+    assert s.c.log is True and s.c.chat[-1] == f"combat log on ({WHY_DUNGEON})."
+    s.fire("GROUP_ROSTER_UPDATE")
+    assert s.c.log is True
+    s.c.instance_type = "raid"
+    s.fire("ZONE_CHANGED_NEW_AREA")
+    assert s.c.log is True and s.c.switch_calls == [True, False, True, False, True]
 
 
 def test_m30_08_off_still_pauses_everything_in_an_instance() -> None:
@@ -1338,9 +1365,9 @@ def test_m22_15_a_battleground_turns_the_log_on_and_leaving_it_follows_the_place
     _enter(s, "pvp", raid=True)
     assert len(s.c.chat) == said  # already on, and WowLab's: nothing to say
     _enter(s, None, raid=True)  # the premade's raid group, back in the world
-    assert s.c.log is True and len(s.c.chat) == said  # M30-08: a raid group changes nothing
+    assert s.c.log is False and s.c.chat[-1] == f"combat log off ({WHY_RAID})."
     assert s.c.chat.count(f"combat log on ({WHY_BATTLEGROUND}).") == 1
-    assert s.state is not None and s.state["last_why"] == WHY_BATTLEGROUND
+    assert s.state is not None and s.state["last_why"] == WHY_RAID
 
 
 def test_m22_15_an_arena_a_dungeon_and_a_raid_each_turn_it_on() -> None:
@@ -1419,11 +1446,13 @@ def test_m30_08_the_status_line_names_every_place() -> None:
     text = COMBATLOG.read_text(encoding="utf-8")
     assert (
         '"the combat-log switch is on: on in the open world and in every instance '
-        '(battlegrounds, arenas, dungeons, raids), off after "' in text
+        "(battlegrounds, arenas, dungeons, raids), off in a raid group outside an instance "
+        'and after "' in text
     )
     assert '" min with no combat in the open world; "' in text
-    # Nothing in the file still says an instance or a raid group switches it off.
+    # Nothing in the file still says a dungeon or a raid switches it off.
     assert "off in dungeons" not in text and "a raid group outside a battleground" not in text
+    assert "boss events" not in text and '" boss fights kept"' in text
 
 
 def test_m30_08_the_help_line_names_every_place() -> None:
@@ -1434,7 +1463,7 @@ def test_m30_08_the_help_line_names_every_place() -> None:
     sentence = re.sub(r'"\s*\.\.\s*"', "", found.group(1))
     assert sentence == (
         "\"/wowlab combatlog on|off  switches WowLab's automatic combat log (on in the open "
-        "world and in every instance: battlegrounds, arenas, dungeons, raids; off when idle "
+        "world and in every instance: battlegrounds, arenas, dungeons, raids; off in a raid group outside an instance and when idle "
         'in the open world), at once; /wowlab combatlog  its state."'
     )
 
@@ -1466,6 +1495,21 @@ def test_m30_08_a_boss_fight_is_kept_with_its_marker_fields() -> None:
     ]
     assert s.c.switch_calls == [True]  # recording a boss never touches the log
     assert s.c.calls_in_combat == []
+
+
+def test_m30_08_a_kill_before_its_end_with_no_start_is_one_kill() -> None:
+    """BOSS_KILL, then ENCOUNTER_END, with no ENCOUNTER_START (a /reload in
+    the fight): one entry, not two kills. A later pull of the same boss is
+    still its own entry."""
+    s = _switch()
+    s.login()
+    s.fire("BOSS_KILL", 9, "Boss")
+    s.fire("ENCOUNTER_END", 9, "Boss", 8, 5, 1)
+    assert s.state is not None
+    (only,) = s.state["bosses"]  # type: ignore[misc]
+    assert only["killed"] is True and only["success"] is True and only["difficulty"] == 8
+    s.fire("ENCOUNTER_END", 9, "Boss", 8, 5, 1)  # the same end again is a new entry
+    assert len(s.state["bosses"]) == 2  # type: ignore[arg-type]
 
 
 def test_m30_08_a_wipe_and_a_second_pull_are_two_entries() -> None:

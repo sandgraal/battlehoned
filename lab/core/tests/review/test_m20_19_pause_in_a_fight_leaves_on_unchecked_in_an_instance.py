@@ -1,15 +1,20 @@
-# Probe from review of m20/19-auto-combat-log; reproduces `/wowlab combatlog off` typed in a fight leaving `fighting` stuck, so a later `on` in a dungeon checks nothing and the addon's own log stays on there until a pull ends
-"""M20-19 fix round 2: `/wowlab combatlog on` asks for a check at once
-(Core.lua's `wake`, out of combat), and `readBack` sets `waiting` on resume.
-While paused, `gather` returns before `run`, so PLAYER_REGEN_ENABLED never
-clears `fighting`. Paused in a fight, the flag stays true after it. Resumed
-later out of combat, `run("enter")` sees `fighting` and only sets `waiting`;
-the idle check returns on `fighting` too. The addon's own log stays on in
-an instance (the rule: off on entering one, ADR-0026 note of 2026-11-22),
-however long the player waits, until the first fight there ends.
+# Probe from review of m20/19-auto-combat-log; reproduces `/wowlab combatlog off` typed in a fight leaving `fighting` stuck (readBack must set `fighting = inCombatNow()` on resume), so a later `on` checks nothing; since M30-08 the observable is a log that is off in a raid group not turning on in a dungeon
+"""M20-19 fix round 2, as changed by M30-08: `/wowlab combatlog on` asks for
+a check at once (Core.lua's `wake`, out of combat), and `readBack` sets
+`waiting` and `fighting = inCombatNow()` on resume. While paused, `gather`
+returns before `run`, so PLAYER_REGEN_ENABLED never clears `fighting`.
+Paused in a fight, the flag stays true after it. Resumed later out of
+combat, `run("enter")` sees `fighting` and only sets `waiting`.
+
+Until M30-08 the observable was the addon's own log staying on in a
+dungeon. Every instance wants the log on now, so the observable is the
+reverse: the player is in a raid group in the open world (log off, the
+owner's rule of 2026-11-22), pauses in a fight, goes through a loading
+screen into a dungeon, and types `on` out of combat. The check must run at
+once and turn the log on; with `fighting` stuck it waits for a pull to end.
 
 The control: the same pause and resume made out of combat turns the log
-off in the dungeon at once.
+on in the dungeon at once.
 
 Played through the grader's line-for-line model (`Switch`, pinned to the
 Lua by text and SHA-256). Constructed scenario; no Lua is run.
@@ -42,6 +47,9 @@ def test_on_in_a_dungeon_turns_its_own_log_off(in_fight: bool) -> None:
     s = m.Switch(m.Client())
     s.login()
     assert s.c.log is True and s.mine
+    s.c.raid = True  # a raid group in the open world: off
+    s.fire("GROUP_ROSTER_UPDATE")
+    assert s.c.log is False
     if in_fight:
         s.fire("PLAYER_REGEN_DISABLED")
         s.command_switch(False)  # /wowlab combatlog off, in the fight
@@ -51,7 +59,6 @@ def test_on_in_a_dungeon_turns_its_own_log_off(in_fight: bool) -> None:
     s.c.instance = True  # a loading screen into a dungeon, paused
     s.fire("PLAYER_ENTERING_WORLD")
     s.advance(m.FIRST_DELAY + 5)
-    assert s.c.log is True  # paused: left as it is
+    assert s.c.log is False  # paused: left as it is
     s.command_switch(True)  # /wowlab combatlog on, out of combat
-    s.advance(3600)  # an hour in the dungeon before the first pull
-    assert s.c.log is False, "the addon's own log stayed on in the dungeon after `on`"
+    assert s.c.log is True, "`on` out of combat checked nothing: `fighting` stayed set"

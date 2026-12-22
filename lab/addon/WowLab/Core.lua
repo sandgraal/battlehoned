@@ -1246,7 +1246,8 @@ SlashCmdList.WOWLAB = function(message)
         say("/wowlab debug on|off  records the research probes from the next /reload or login (off by default).")
         say(
             "/wowlab combatlog on|off  switches WowLab's automatic combat log (on in the open world and in every "
-                .. "instance: battlegrounds, arenas, dungeons, raids; off when idle in the open world), "
+                .. "instance: battlegrounds, arenas, dungeons, raids; off in a raid group outside an instance and when idle "
+                .. "in the open world), "
                 .. "at once; /wowlab combatlog  its state."
         )
         say("/wowlab errors on|off|clear  keeps the Lua errors addons raise (on by default); /wowlab errors  its state.")

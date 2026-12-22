@@ -8119,23 +8119,29 @@ in a dungeon, a raid and any other instance kind the client names
 (`IsInInstance`'s second answer; `party`, `raid`, any other answer; the chat
 reasons "entered a dungeon", "entered a raid", "entered an instance"), as in a
 battleground and an arena, and the idle time leaves it as it is there. A raid
-group outside an instance is the open world (a battleground's group is a raid
-too, and what the log holds does not depend on the group), so
-`GROUP_ROSTER_UPDATE` is no longer listened to and `IsInRaid` is no longer
-read. Every place wants the log on, so a short zone change at a dungeon door
-switches nothing; the idle time counts from the arrival in the open world.
-The old rule's reason (M20-19, M22-15) was that world PvP is read from the
-open world only and the log was kept to that; nothing still depends on it:
-`worldpvp.in_open_world` tells an instance from the open world by the Map
-table (M22-22). Without a cached Map table it still falls back to the
-difficulty-0 reading, which counts a dungeon's fights as open world, but only
-hostile players are counted and a dungeon holds none. Larger logs are the
-cost. `/wowlab combatlog off` pauses the switch and the boss list as before.
+group outside an instance stays off, as the owner's rule of 2026-11-22 says
+(`IsInRaid` and `GROUP_ROSTER_UPDATE` stay); every instance logs whatever the
+group is (a battleground's group is a raid too). Every instance and the open
+world want the log on, so a short zone change at a dungeon door switches
+nothing; the idle time counts from the arrival in the open world. The old
+rule's reason (M20-19, M22-15) was that world PvP is read from the open world
+only and the log was kept to that. What still touches it: `worldpvp.in_open_world`
+tells an instance from the open world by the Map table (M22-22), and without a
+cached Map table it falls back to the difficulty-0 reading, which counts a
+dungeon's fights as open world. A dungeon can then hold a hostile player (a
+mind-controlled groupmate), so such a fight can be counted as world PvP until
+the table is downloaded. The fallback is kept on purpose: dropping it would
+lose every real open-world fight for a player without the table. **[verify]**
+on a real dungeon log. Larger logs are the cost. A match recap
+(`live.match_recap`, `recap`) reads a log too large for its budget from the
+newest part of it, not past the budget, and counts only the stays that can be
+a match. `/wowlab combatlog off` pauses the switch and the boss list as before.
 The section also keeps `bosses`: the client's own `ENCOUNTER_START`,
 `ENCOUNTER_END` and `BOSS_KILL` events (id, name, difficulty, group size,
 `success`, `killed`, times; at most 40; each argument secret-tested first),
-so a boss fight is known even when the log holds no marker; the argument
-order is **[verify]**. The boss recap itself waits for a real log with
+so a boss fight may be known where the log writes no encounter marker; that
+is not confirmed, and both probably come from the same client system, so one
+dungeon check answers both. The argument order is **[verify]**. The boss recap itself waits for a real log with
 markers (L8).
 
 *Fix round 2 (2026-11-22, M20-19).* At the end of a fight the owed place
@@ -8478,8 +8484,8 @@ idle time leaves it as it is there and asks no further idle check until the
 next fight. On leaving, the place arrived in decides (the open world keeps
 it on, a raid group or a dungeon turns it off). Dungeons, raids and any
 other instance kind stay off *(superseded 2026-12-21, M30-08: the log is on
-in every instance kind, and a raid group outside an instance is the open
-world; see the note after the M20-19 text above)*. The `/combatlog` advice
+in every instance kind; a raid group outside an instance still turns it
+off; see the note after the M20-19 text above)*. The `/combatlog` advice
 of M22-05 no longer applies to battlegrounds. **The read.** `worldpvp.in_match` (an arena span,
 a map the database keeps a match on, or by the map table `InstanceType` 3,
 or 4 **[verify]**) is where `crew scan-log` keeps no encounter but your

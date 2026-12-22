@@ -158,9 +158,22 @@ def test_constructed_a_file_with_boss_fights_is_read_and_shown() -> None:
     assert labaddon.unknown_keys(char) == []
     lines = labaddon.describe(char)
     assert any(
-        "boss fights kept: 2 (1 kill, 1 wipe), the last at 2026-11-22 18:03 UTC" in x for x in lines
+        "boss fights kept: 2 (1 kill, 1 wipe, 0 unfinished), the last at 2026-11-22 18:03 UTC, "
+        "as of the last logout or /reload" in x
+        for x in lines
     )
     assert any("(entered a dungeon)" in x for x in lines)
+
+
+def test_constructed_unfinished_boss_fights_are_named_so_the_numbers_add_up() -> None:
+    bosses = [
+        _boss(started_at=AT - 90, ended_at=AT - 60, success=True),
+        _boss(started_at=AT - 50, ended_at=AT - 40, success=False),
+        _boss(started_at=AT - 30),  # a /reload or logout mid-fight: no end seen
+        {"id": 9, "ended_at": AT},  # an end with no answer
+    ]
+    lines = labaddon.describe(m16._char(_raw(bosses=bosses)))
+    assert any("boss fights kept: 4 (1 kill, 1 wipe, 2 unfinished)" in x for x in lines)
 
 
 def test_constructed_a_boss_entry_with_only_what_a_missed_start_leaves() -> None:

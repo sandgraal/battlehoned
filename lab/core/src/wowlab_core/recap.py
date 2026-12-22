@@ -335,13 +335,16 @@ def cut(
     is_pvp: Callable[[worldpvp.ZoneState], bool],
     book_maps: Iterable[str] = (),
     newer: bool = False,
+    start: int = 0,
 ) -> list[Segment]:
     """Every battleground or arena run of stays in `log`, oldest first,
     blips included (see the module docstring). `is_pvp` says whether a
     zone line is on a battleground or arena; `book_maps` the map names the
-    crew book holds a match on; `newer`: a newer log exists."""
+    crew book holds a match on; `newer`: a newer log exists. `start`: a line
+    start to read from (`live.tail_start`): only the runs whose zone line is
+    at or after it."""
     named = {m.casefold() for m in book_maps}
-    stays = live._stays(log)
+    stays = live._stays(log, start)
     runs: list[tuple[list[live._Stay], list[live._Stay]]] = []  # (lead-ins, stays)
     lead: list[live._Stay] = []
     for i, stay in enumerate(stays):
@@ -387,7 +390,9 @@ def cut(
                 left=last.left,
                 arena=arena,
                 newer=newer,
-                first_in_log=index == 0 and stays[0] is (leads[0] if leads else first),
+                first_in_log=start == 0
+                and index == 0
+                and stays[0] is (leads[0] if leads else first),
             )
         )
     return out
@@ -813,22 +818,46 @@ def matches(
     budget = max_bytes
     per_log: list[tuple[Path, list[Segment]]] = []  # newest first
     book_maps = [m.map for m in book if m.map]
+    spent = False  # the budget ended in a log's tail: older logs are past it
     for index in range(len(chosen) - 1, -1, -1):
+        if spent:
+            break
         log = chosen[index]
         try:
             size = log.stat().st_size
         except OSError:
             continue
+        start = 0
         if size > budget:
+            # Too large to read whole: read its newest part within what is
+            # left of the budget (M30-08), then stop.
+            start_at = live.tail_start(log, size, budget)
             if notes is not None:
-                notes.append(
-                    f"{log.name} and older combat logs were not read: more than "
-                    f"{max_bytes // (1024 * 1024):,} MiB in all"
+                words = (
+                    f"only its newest {budget // (1024 * 1024):,} MiB was read, and older "
+                    "combat logs were not read"
+                    if start_at is not None
+                    else "it and older combat logs were not read"
                 )
-            break
-        budget -= size
+                notes.append(
+                    f"{log.name} is more than the {max_bytes // (1024 * 1024):,} MiB budget "
+                    f"in all: {words}"
+                )
+            if start_at is None:
+                break
+            start = start_at
+            budget = 0
+            spent = True
+        else:
+            budget -= size
         try:
-            segs = cut(log, is_pvp=is_pvp, book_maps=book_maps, newer=index < len(chosen) - 1)
+            segs = cut(
+                log,
+                is_pvp=is_pvp,
+                book_maps=book_maps,
+                newer=index < len(chosen) - 1,
+                start=start,
+            )
         except OSError:
             continue
         for seg in segs:

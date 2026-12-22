@@ -708,17 +708,19 @@ What the switch does not do:
 2026-11-22) turns the game's combat log on and off by time and place only,
 so world PvP can be read from the log at the desk:
 
-- **On** in the open world (outside any instance), whatever the raid group
-  (a group outside an instance changes nothing the log holds; M30-08):
+- **On** in the open world (outside any instance) and not in a raid group:
   15 s after each loading screen (the first check after login waits, as the
-  first recording pass does) and on a zone change.
+  first recording pass does), on a zone change and on a group change. A
+  raid group outside an instance turns it off (the owner's rule of
+  2026-11-22, kept in M30-08).
 - **On in every instance** too: a battleground or an arena (M22-15), so
   `wowlab crew scan-log` reads your killing blows and deaths in the match,
   and, since M30-08 (owner request, 2026-12-21: a 22-minute visit to a
   dungeon left no boss fight in any log), a dungeon, a raid and any other
   kind the client names: `WowLab: combat log on (entered a dungeon).`,
   `(entered a raid).`, `(entered a battleground).`, `(entered an arena).` or
-  `(entered an instance).` The idle time does not turn it off there. Every
+  `(entered an instance).` Whatever the raid group is, and the idle time does not
+  turn it off there. Every
   place wants the log on, so a short zone change at a dungeon door switches
   nothing and prints nothing; the log is not split. On leaving, the open
   world keeps it on (no line), and the idle time counts from the arrival.
@@ -728,16 +730,19 @@ so world PvP can be read from the log at the desk:
   one arena-named map, Ruins of Lordaeron (2999), is typed a dungeon (1), so
   an arena played there may be told as `entered a dungeon`, which changes
   nothing now (not yet confirmed).
-- **Off** only after the idle time with no combat in the open world (10 min
+- **Off** in a raid group outside an instance, and after the idle time with
+  no combat in the open world (10 min
   by default, from when the log went on, the last fight ended or the open
   world was reached; after a `/reload`, from the first check). Until M30-08
-  it was also off in a dungeon, a raid and a raid group (the reason, M20-19
-  and M22-15: the log was kept for world PvP, which `crew scan-log` reads
-  from the open world only, and a larger log was a cost; since then
-  `worldpvp` tells an instance from the open world by the game's Map table,
-  M22-22, so nothing in the Lab depends on the log being off there; with no
-  Map table cached it still reads a dungeon's difficulty-0 line as the open
-  world, but a dungeon holds no hostile player to count). After an idle
+  it was also off in a dungeon and a raid (the reason, M20-19 and M22-15:
+  the log was kept for world PvP, which `crew scan-log` reads from the open
+  world only, and a larger log was a cost). What still depends on it:
+  `worldpvp` tells an instance from the open world by the game's Map table
+  (M22-22); with no table cached it reads a zone line with difficulty 0 as
+  the open world, which a dungeon's can be, so a hostile player in a dungeon
+  (a mind-controlled groupmate) can be counted as world PvP until the table
+  is downloaded. The fallback is kept, because dropping it would lose real
+  open-world fights; **[verify]** on a real dungeon log. After an idle
   switch-off only the next fight turns it back on in the open world; a
   zone change does not. The log comes back once the fight has started, so
   the hit that started it is not in the log: a longer idle time
@@ -750,15 +755,18 @@ so world PvP can be read from the log at the desk:
   `BOSS_KILL`). It reads only the event's own arguments, each tested with
   `issecretvalue` first and kept only when it has the expected type; a secret
   or odd value is dropped, and an event with no numeric id is ignored. They
-  are kept also when the switch is dormant (no `LoggingCombat`), so a boss
-  fight is known even when the log holds no marker; `/wowlab combatlog off`
+  are kept also when the switch is dormant (no `LoggingCombat`). The events
+  may fire where the log writes no encounter marker, but that is not
+  confirmed, and both probably come from the same client system, so one
+  dungeon check answers both. `/wowlab combatlog off`
   pauses them with the rest, and `/wowlab skip combatlog` drops them. The
   list is carried across `/reload` and logout. The events are in the
   client's event list (`forever_api/event.txt`), which gives no arguments:
   the order of the arguments (`ENCOUNTER_START` id, name, difficulty,
   size; `ENCOUNTER_END` the same and `success`; `BOSS_KILL` id, name) is the
-  client's usual one **[verify]**. `char show` prints a count line; the
-  rows are in `char show --json`. The boss recap is not built: it needs a
+  client's usual one **[verify]**. `char show` prints a count line (kills, wipes and unfinished fights, so
+  the numbers add up, as of the last logout or `/reload`); the rows are in
+  `char show --json`. The boss recap is not built: it needs a
   real log with markers first (L8).
 - Nothing else decides it: not the PvP flag, not who is near.
 - **Only its own log.** It reads the log's state first. A log it finds on
@@ -1567,7 +1575,7 @@ on from one, fails the test until someone lists it on purpose.
 | `GetBinding` | bindings: each command (first return only) | ran on 70425 (M13-05 capture: 299 of 299 answered); whether it lists a spell dragged onto a key: [verify] | yes |
 | `GetBindingKey` | bindings: the keys bound to a command now | ran on 70425 (M13-05 capture: 124 of 298 with a key; the 8 `bindings-cache.wtf` lines match, the other bound commands are unexplained); other builds: [verify] | yes |
 | `IsInGroup` | crew book: whether a pass reads the group at all (not in a group: `current` is emptied) | [verify] | yes |
-| `IsInRaid` | crew book: `raidN` units in a raid, `partyN` otherwise (combatlog read it until M30-08: a raid group no longer decides anything there) | [verify] | yes |
+| `IsInRaid` | crew book: `raidN` units in a raid, `partyN` otherwise; combatlog: a raid group outside an instance turns the log off (inside an instance it decides nothing, M30-08) | [verify] | yes |
 | `UnitIsUnit` | crew book: the owner skipped (`raidN` includes the owner), never by comparing names; the target is not the owner | [verify] | yes |
 | `UnitIsPlayer` | crew book: `/wowlab crew good`, `bad`, `clear` and `note` use the target only when it is a player; the tooltip line is shown only for a player (`mouseover`) | [verify] | yes |
 | `UnitName` | crew book: a member's or the target's name and realm (nil or empty realm: the owner's own when `GetNormalizedRealmName` gives one, else the read is skipped and counted in `no_second`, M21-11); identity (schema 5): the character's `name`. *2026-11-23 (M21-11):* on Forever the second value is the second name, not a realm (the owner's `UnitName("target")` gave `"Tay", "Soulrend"`), so a key there is `<First>-<Second>` | [verify] | yes |
@@ -1597,7 +1605,7 @@ on from one, fails the test until someone lists it on purpose.
 | `GetBattlefieldArenaFaction` | crew book: the player's own side when the own row is not found; the probe: the same as a whole number | [verify] | yes |
 | `IsActiveBattlefieldArena` | crew book's scoreboard probe: whether it exists (not called) | [verify] | yes |
 | `LoggingCombat` | combatlog: with `true` or `false`, turns the combat log on or off; with no argument, whether it is on (true or false), when `C_ChatInfo.IsLoggingCombat` does not say (M21-11; `state_from = "LoggingCombat"`) | [verify] | yes |
-| `IsInInstance` | combatlog: its first return, `true` in an instance, `false` in the open world; its second, the instance's kind: `pvp` (a battleground) and `arena` (an arena) turn the log on, any other kind (`party`, `raid`, ...) off (M22-15) | [verify] | yes |
+| `IsInInstance` | combatlog: its first return, `true` in an instance, `false` in the open world; its second, the instance's kind: `pvp` (a battleground), `arena` (an arena), `party` (a dungeon), `raid` (a raid) and any other answer all turn the log on (M22-15, M30-08); the second return is not confirmed on this client either | [verify] | yes |
 | `C_CVar.GetCVar` | combatlog: `advancedCombatLogging`, `"1"` or `"0"`, read after a switch on when `C_ChatInfo.IsLoggingCombat` gives no advanced flag (M21-11; `advanced_from = "setting"`); resources (M25-23): `scriptProfile`, `"1"` or `"0"`, at a session's first sample; never set | [verify] | yes |
 | `C_ChatInfo.IsLoggingCombat` | combatlog (M21-11): its first return, whether the combat log is on, read before `LoggingCombat()` (`state_from = "IsLoggingCombat"`); its second, Advanced Combat Logging, read after a switch on before the setting (`advanced_from = "IsLoggingCombat"`); the documented way to read both (71037 API documentation) | [verify] | yes |
 | `geterrorhandler` | errors: the handler in place, read once a session at WowLab's `ADDON_LOADED` before wowlab's is set (and called after it), and read again at each gather to see whether wowlab's is still the one set (`handler`) | [verify] | yes |
@@ -1627,10 +1635,10 @@ they are **[verify]** like every other event: `ACTIVE_COMBAT_CONFIG_CHANGED`, `P
 `SKILL_LINES_CHANGED`, and since schema 3 `SPELLS_CHANGED`,
 `ACTIONBAR_SLOT_CHANGED`, `UPDATE_BINDINGS` and `PLAYER_REGEN_ENABLED` (a
 retry event: it re-gathers only a section a blocked gather left dirty), and
-for `combatlog` (M20-19) `ZONE_CHANGED_NEW_AREA`,
+for `combatlog` (M20-19) `ZONE_CHANGED_NEW_AREA`, `GROUP_ROSTER_UPDATE`,
 `PLAYER_REGEN_DISABLED` and `PLAYER_REGEN_ENABLED` (and, since M30-08,
 `ENCOUNTER_START`, `ENCOUNTER_END` and `BOSS_KILL`, whose arguments the
-section reads; `GROUP_ROSTER_UPDATE` no longer). An
+section reads). An
 event the client does not know is skipped and
 listed in the section's `events_unregistered` (an empty list when none was
 refused).
