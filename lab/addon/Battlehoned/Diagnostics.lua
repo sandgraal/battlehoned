@@ -484,6 +484,18 @@ ns.Section({
     end,
 })
 
+-- The settings page's reading of the same switch (M30-19): "on", "off",
+-- or "skipped" (switched off with `/battlehoned skip`). Literals only.
+function ns.ErrorsState()
+    if ns.state[ERRORS] ~= store then
+        return "skipped"
+    end
+    if store.paused then
+        return "off"
+    end
+    return "on"
+end
+
 -- `/battlehoned errors [on|off|clear]`. The typed word is only compared.
 function ns.ErrorsCommand(word)
     if ns.state[ERRORS] ~= store then

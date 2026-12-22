@@ -127,8 +127,10 @@ RECORD_TEXT = (
     "if row ~= nil and row . kos == true then danger = true end "
     "return text , danger end"
 )
-# M30-08: the marker, the book's line coloured by the rating, the note on its
-# own line, the record line coloured by its marks; each colour from TIP_COLORS.
+# M30-19: tipShow finds the player's lines and hands them to tipDraw, which
+# the example crew lines use too. M30-08: tipDraw draws the marker, the book's
+# line coloured by the rating, the note on its own line, the record line
+# coloured by its marks; each colour from TIP_COLORS.
 TIP_SHOW = (
     f"function tipShow ( ) {GATE} "
     'local key = hoverKey ( ) if type ( key ) ~= "string" then return end '
@@ -136,8 +138,13 @@ TIP_SHOW = (
     "local record , danger = recordText ( key ) "
     'if type ( text ) ~= "string" and type ( note ) ~= "string" and type ( record ) ~= "string" '
     "then return end "
+    "tipDraw ( TIP_MARKER , text , rating , note , record , danger ) end"
+)
+TIP_DRAW = (
+    "function tipDraw ( marker , text , rating , note , record , danger ) "
+    "if crewBlocked ( ) then return end tipDrawn = true "
     "local head = TIP_COLORS . marker "
-    "GameTooltip : AddLine ( TIP_MARKER , head [ 1 ] , head [ 2 ] , head [ 3 ] , true ) "
+    "GameTooltip : AddLine ( marker , head [ 1 ] , head [ 2 ] , head [ 3 ] , true ) "
     'if type ( text ) == "string" then local color = TIP_COLORS . crew '
     'if rating == "good" then color = TIP_COLORS . good '
     'elseif rating == "bad" then color = TIP_COLORS . bad end '
@@ -154,6 +161,7 @@ PINS = {
     "deskDay": DESK_DAY,
     "recordText": RECORD_TEXT,
     "tipShow": TIP_SHOW,
+    "tipDraw": TIP_DRAW,
 }
 # What the record line's functions may call: one another, the gate, the
 # printed-field flattening, and Lua's own `type` and `string.find`. No

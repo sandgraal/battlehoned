@@ -849,6 +849,20 @@ function ns.CombatLogStatus(off)
     ns.Say(text .. ".")
 end
 
+-- The settings page's reading of the same switch (M30-19): "on", "off" (paused
+-- with `/battlehoned combatlog off`) or "unknown" before the section has run.
+-- Every answer is a literal; the page never reads the record itself.
+function ns.CombatLogState()
+    local held = ns.state[KEY]
+    if type(held) ~= "table" or type(held.absent) ~= "nil" then
+        return "unknown"
+    end
+    if held.paused == true then
+        return "off"
+    end
+    return "on"
+end
+
 -- `/battlehoned combatlog on|off`: resumes or pauses the switch at once, kept in
 -- the record (saved at the next /reload or logout). Paused, the log is left
 -- as it is; the count, the last switch and whether the log is Battlehoned's are

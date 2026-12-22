@@ -58,7 +58,7 @@ def test_m30_08_every_colour_comes_from_the_table_by_the_books_own_values() -> N
     choices are made on the rating and the marks answered by tipText and
     recordText, which read a saved table."""
     flow = _flow()
-    shown = rec._text(flow, "tipShow")
+    shown = rec._text(flow, "tipDraw")
     assert shown.count("GameTooltip : AddLine (") == 4
     for local in ("head", "color"):
         assert f", {local} [ 1 ] , {local} [ 2 ] , {local} [ 3 ] , true )" in shown
