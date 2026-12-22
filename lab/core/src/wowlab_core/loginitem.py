@@ -8,6 +8,12 @@ The entry is one of two things, per user, and nothing else:
   `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run`.
 
 It runs `wowlab companion --tray` by the absolute path of the installed tool.
+On Windows that is the tool's own `pythonw.exe -m wowlab_core companion
+--tray`, which has no console: the `wowlab.exe` script is a console program,
+and a login that started it left a black window open that closing killed the
+companion (M30-11). With no stdout and stderr there, the run writes what it
+would print to `companion.log` in the user data directory
+(`use_log_when_no_console`).
 Nothing here starts a program: the system reads the entry at the next login.
 Neither is inside a game install.
 
@@ -20,8 +26,10 @@ from __future__ import annotations
 
 import contextlib
 import importlib
+import io
 import os
 import plistlib
+import stat
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -79,6 +87,27 @@ def program() -> Path:
     return path
 
 
+def command() -> list[str]:
+    """The command a login runs, and what `wowlab setup` starts right away:
+    on Windows `windows_command()` (no console), elsewhere the installed
+    tool's `wowlab` and the companion's arguments."""
+    if _platform() == "win32":
+        return windows_command()
+    return [str(program()), *_ARGUMENTS]
+
+
+def windows_command() -> list[str]:
+    """What Windows runs at login: the tool's `pythonw.exe` (no console), the
+    working folder kept off the import path (`-P`) and the package's own
+    entry point. `pythonw.exe` sits beside the tool's `python.exe`; where it
+    does not, the console script is the fallback, which works and keeps a
+    window open."""
+    pythonw = Path(sys.executable).parent / "pythonw.exe"
+    if sys.executable and pythonw.is_absolute() and pythonw.is_file():
+        return [str(pythonw), "-P", "-m", "wowlab_core", *_ARGUMENTS]
+    return [str(program()), *_ARGUMENTS]
+
+
 def _refuse_install(path: Path, what: str) -> None:
     """Refuse before a write or a removal at `path` when the file, or the
     folder it is in, is in an install. The folder counts on its own: writing or
@@ -101,19 +130,13 @@ def _replace_with(path: Path, data: bytes) -> None:
         temporary.unlink(missing_ok=True)
 
 
-def command() -> list[str]:
-    """The command a login runs: this install's `wowlab` and the companion's
-    arguments (`wowlab setup` starts the same one right away)."""
-    return [str(program()), *_ARGUMENTS]
-
-
 def turn_on() -> list[str]:
     """Write the entry, replacing wowlab's own earlier one. Returns the
     command it runs."""
     platform = _require_platform()
-    command = [str(program()), *_ARGUMENTS]
     if platform == "win32":
-        line = f'"{command[0]}" {" ".join(_ARGUMENTS)}'
+        run = windows_command()
+        line = f'"{run[0]}" {" ".join(run[1:])}'
         if len(line) > _RUN_LIMIT:
             raise LoginItemError(
                 f"the command is longer than the {_RUN_LIMIT} characters Windows runs at login: "
@@ -125,7 +148,8 @@ def turn_on() -> list[str]:
                 reg.SetValueEx(key, VALUE, 0, reg.REG_SZ, line)
         except OSError as exc:
             raise LoginItemError(f"the registry value could not be written ({exc})") from exc
-        return command
+        return run
+    command = [str(program()), *_ARGUMENTS]
     entry = {
         "Label": LABEL,
         "ProgramArguments": command,
@@ -225,3 +249,155 @@ def last_stop() -> str | None:
     except OSError:
         return None
     return text.strip() or None
+
+
+_LOG = "companion.log"
+_LOG_LIMIT = 512 * 1024
+# Set by a program that starts the companion with its streams on the null
+# device (`wowlab setup`): the run then logs to the file all the same.
+ENV_LOG = "WOWLAB_COMPANION_LOG"
+
+
+def log_path() -> Path:
+    return user_data_dir() / _LOG
+
+
+def _open_log_file(path: Path) -> int | None:
+    """A descriptor for appending to `path`, or None. A symbolic link, anything
+    that is not a regular file, and a file with more than one hard link are
+    refused, as `mcp.CallLog` and `crewdb` refuse them: a link must never carry
+    the log into another file, an install's included (L1). Never raises."""
+    flags = (
+        os.O_WRONLY
+        | os.O_CREAT
+        | os.O_APPEND
+        | getattr(os, "O_NOFOLLOW", 0)
+        | getattr(os, "O_BINARY", 0)
+        | getattr(os, "O_CLOEXEC", 0)
+    )
+    try:
+        try:
+            before = os.lstat(path)
+        except FileNotFoundError:
+            before = None
+        if before is not None and (
+            not stat.S_ISREG(before.st_mode) or bool(getattr(before, "st_reparse_tag", 0))
+        ):
+            return None
+        fd = os.open(path, flags, 0o600)
+    except OSError:
+        return None
+    try:
+        opened = os.fstat(fd)
+        if not stat.S_ISREG(opened.st_mode) or opened.st_nlink > 1:
+            raise OSError("not a plain log file")
+        if os.name == "nt":
+            # No O_NOFOLLOW there: the file at the path is the one opened.
+            after = os.lstat(path)
+            if after.st_ino != opened.st_ino or bool(getattr(after, "st_reparse_tag", 0)):
+                raise OSError("the log file changed as it was opened")
+    except OSError:
+        os.close(fd)
+        return None
+    return fd
+
+
+class _LogRaw(io.RawIOBase):
+    """The log as a raw stream that keeps the file to `_LOG_LIMIT`: before a
+    write that would pass it, the file moves to `companion.log.old` and a new
+    one starts. Where that fails (Windows will not move a file another process
+    has open) the file is emptied in place; where that fails too, writes are
+    dropped until it works. No write raises, and nothing here stops the
+    companion. Two processes may have the file open."""
+
+    def __init__(self, path: Path, fd: int) -> None:
+        self._path = path
+        self._fd: int | None = fd
+
+    def writable(self) -> bool:
+        return True
+
+    def fileno(self) -> int:
+        if self._fd is None:
+            raise OSError("the log is closed")
+        return self._fd
+
+    def _make_room(self, extra: int) -> bool:
+        """Whether `extra` bytes may be written now."""
+        if self._fd is None:
+            self._fd = _open_log_file(self._path)
+            if self._fd is None:
+                return False
+        if os.fstat(self._fd).st_size + extra <= _LOG_LIMIT:
+            return True
+        os.close(self._fd)
+        self._fd = None
+        with contextlib.suppress(OSError):
+            self._path.replace(self._path.with_name(_LOG + ".old"))
+        self._fd = _open_log_file(self._path)
+        if self._fd is None:
+            return False
+        if os.fstat(self._fd).st_size + extra > _LOG_LIMIT:
+            try:
+                os.ftruncate(self._fd, 0)
+            except OSError:
+                return False
+        return True
+
+    def write(self, b: Any) -> int:
+        data = bytes(b)
+        try:
+            if self._make_room(len(data)) and self._fd is not None:
+                view = memoryview(data)
+                while view:
+                    view = view[os.write(self._fd, view) :]
+        except (OSError, ValueError):
+            pass
+        return len(data)
+
+    def close(self) -> None:
+        if self._fd is not None:
+            with contextlib.suppress(OSError):
+                os.close(self._fd)
+            self._fd = None
+        super().close()
+
+
+def use_log_when_no_console() -> Path | None:
+    """A program with no console (`pythonw.exe`, which the login entry runs on
+    Windows) has no `sys.stdout` or `sys.stderr`: they are `None`, so a
+    `print` is lost and a `logging` handler on the stream stops. Each stream
+    that is `None` becomes the one file `companion.log` in the user data
+    directory (appended, one line at a time, kept to a size while the run
+    goes on); a stream that exists is left alone. A start with `ENV_LOG` set
+    (`wowlab setup`, which gives its child the null device) replaces both
+    instead, and takes the variable out of the environment so no child of this
+    run sees it. Returns the file, or None when nothing was replaced or the
+    file could not be opened: this never raises, never follows a link, and
+    never writes inside an install."""
+    forced = os.environ.pop(ENV_LOG, "") != ""
+    if sys.stdout is not None and sys.stderr is not None and not forced:
+        return None
+    path = log_path()
+    try:
+        _refuse_install(path, "the companion's log")
+        make_private_dirs(path.parent)
+    except (OSError, WowlabError):
+        return None
+    fd = _open_log_file(path)
+    if fd is None:
+        return None
+    stream = io.TextIOWrapper(
+        io.BufferedWriter(_LogRaw(path, fd), buffer_size=1),
+        encoding="utf-8",
+        errors="replace",
+        line_buffering=True,
+        write_through=True,
+    )
+    when = datetime.now().astimezone().isoformat(timespec="seconds")
+    stream.write(f"--- {when}: the companion started with no console (process {os.getpid()})\n")
+    if sys.stdout is None or forced:
+        sys.stdout = stream
+    if sys.stderr is None or forced:
+        sys.stderr = stream
+    return path

@@ -229,23 +229,22 @@ def test_the_platform_claims_match_ci() -> None:
     assert "| Linux | **Untested.** CI runs the test suite on Linux" in screen
     assert _suite_runners("ci.yml") == {"ubuntu-latest"}
     assert _suite_runners("macos.yml") == {"macos-latest"}
-    # M22-27: the Windows suite is paused (M22-24, ADR-0031 amendment of
-    # 2026-11-24); M22-31: the apps are withdrawn (ADR-0031 amendment of
-    # 2026-11-30). `windows.yml` still holds the suite job, but
-    # it starts only by hand, and the README says so instead of claiming CI
-    # runs it. When the trigger comes back, the row has to change with it.
+    # M30-11: the Windows suite runs nightly again (it was paused from
+    # M22-24, ADR-0031 amendment of 2026-11-24), and the README says that
+    # nobody has yet run wowlab on a real Windows PC. The apps stay withdrawn
+    # (ADR-0031 amendment of 2026-11-30).
     assert _suite_runners("windows.yml") == {"windows-latest"}
-    assert set(_windows_triggers()) == {"workflow_dispatch"}
+    assert set(_windows_triggers()) == {"schedule", "workflow_dispatch"}
     assert (
-        "| Windows | **Paused.** The Windows test suite is paused for now: "
-        "CI no longer runs the suite on Windows on its own."
+        "| Windows | **Supported, not yet run by a person on a real PC.** CI runs the test "
+        "suite on Windows every night."
     ) in screen
+    assert "Paused" not in screen and "not supported for now" not in _readme()
     for gone in ("macos-arm64", "windows-x64", "the-mac-app", "Mac app", "Windows app"):
         assert gone not in _readme()
     assert (
         "uv tool upgrade wowlab" in screen and "pipx install --python python3.12 wowlab" in screen
     )
-    assert "CI runs the test suite on Windows" not in _readme()
 
 
 def _windows_triggers() -> dict[str, Any]:

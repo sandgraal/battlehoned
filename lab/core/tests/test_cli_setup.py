@@ -280,7 +280,7 @@ def test_windows_login_writes_the_run_value_and_starts_the_exe_detached_construc
     assert quiet.started == [[str(tool / "wowlab.exe"), "companion", "--tray"]]
 
 
-def test_windows_starts_the_companion_in_its_own_console_constructed(
+def test_windows_starts_the_companion_detached_with_no_console_constructed(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     seen: dict[str, Any] = {}
@@ -292,7 +292,9 @@ def test_windows_starts_the_companion_in_its_own_console_constructed(
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setattr(subprocess, "Popen", popen)
     _ORIGINAL_START(["C:\\tool bin\\wowlab.exe", "companion", "--tray"], tmp_path)
-    assert seen["creationflags"] == 0x10 | 0x200
+    # CREATE_NO_WINDOW and CREATE_NEW_PROCESS_GROUP; never CREATE_NEW_CONSOLE
+    # (0x10), a window whose closing stopped the companion (M30-11).
+    assert seen["creationflags"] == 0x08000000 | 0x200
     assert "start_new_session" not in seen and seen["shell"] is False
     assert seen["env"][install.ENV_ROOT] == str(tmp_path)
 

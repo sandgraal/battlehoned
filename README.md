@@ -34,7 +34,7 @@ You need [uv](https://docs.astral.sh/uv/); it brings Python 3.12. To try wowlab 
 uvx --python 3.12 wowlab doctor
 ```
 
-To install it, so that `wowlab` works in any new terminal (`uv tool upgrade wowlab` updates it later; with [pipx](https://pipx.pypa.io/) instead of uv, `pipx install --python python3.12 wowlab`):
+To install it, so that `wowlab` works in any new terminal (`uv tool upgrade wowlab` updates it later, after you quit the companion from its tray icon on Windows; with [pipx](https://pipx.pypa.io/) instead of uv, `pipx install --python python3.12 wowlab`):
 
 <!-- not-run: an install, from the network -->
 ```bash
@@ -120,12 +120,10 @@ When you press **Update** or **Restore** on the site, the companion applies it o
 | | Status |
 |---|---|
 | macOS | **Supported.** CI runs the test suite on macOS, and [a first run on a real Mac install is recorded](docs/handoffs/M13-10-macos.md). |
-| Windows | **Paused.** The Windows test suite is paused for now: CI no longer runs the suite on Windows on its own. Nobody has yet run the first-run flow on a real Windows install. |
+| Windows | **Supported, not yet run by a person on a real PC.** CI runs the test suite on Windows every night. Nobody has yet run the first-run flow on a real Windows install, so the first Windows player is also the first check; `wowlab doctor` says what it sees. |
 | Linux | **Untested.** CI runs the test suite on Linux, but there is no native Linux client (Wine or Proton) and nobody has run wowlab against one. |
 
 wowlab is built and tested on Forever on macOS; retail and Windows SavedVariables are untested.
-
-Windows is not supported for now.
 
 **The guide:** [the wiki](https://github.com/sandgraal/wowlab/wiki) has a page for every command, the safety rules in plain words and the first run step by step. What is planned is on [its Roadmap page](https://github.com/sandgraal/wowlab/wiki/Roadmap); nothing there is promised until it is on `main`.
 

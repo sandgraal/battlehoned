@@ -31,7 +31,8 @@ Install from PyPI as above, or
 install a release's own wheel from the
 [releases page](https://github.com/sandgraal/wowlab/releases), which also
 shows how to check that a download is the one wowlab's release workflow
-built. Windows is not supported for now.
+built. Windows is supported, with the caution in the platform table of the
+main README: nobody has yet run it on a real Windows PC.
 
 ## More
 

@@ -93,7 +93,12 @@ def test_a_folder_asked_to_exist_is_made_in_the_stand_in_only(
     else:
         folder = platformdirs.user_data_path("wowlab-made", ensure_exists=True)
     assert folder.is_dir()
-    assert {Path(p) for p in made if Path(p).name == "wowlab-made"} == {folder}
+    # On Windows platformdirs repeats the app's name as its author's folder
+    # (`wowlab-made\\wowlab-made`), so two folders of that name are made: the
+    # answer and the one above it, both in the stand-in (M30-11).
+    named = {Path(p) for p in made if Path(p).name == "wowlab-made"}
+    assert folder in named
+    assert all(p == folder or p in folder.parents for p in named)
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows ignores the variable")

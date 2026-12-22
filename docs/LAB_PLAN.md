@@ -2318,6 +2318,13 @@ yet, and a fixture produced by the thing under test proves nothing).
   the paused suite last found is in `docs/DATA_SOURCES.md`, "The paused
   Windows suite".
 
+  *Amended 2026-12-22 (M30-11):* Windows is supported again, as far as CI
+  can say. `windows.yml` has its nightly trigger back (09:17 UTC, as before
+  the pause), is still never a required check and never runs on a pull
+  request, and takes an optional list of test files for a quick run by hand.
+  Nobody has yet run wowlab on a real Windows PC; the README, `docs/INSTALL.md`
+  and the release notes say so. The Windows apps stay withdrawn (M22-31).
+
   *Amended 2026-11-30 (owner decision, "drop both apps and ship PyPI only";
   ADR-0031 and ADR-0038 amendments of 2026-11-30, M22-31):* the macOS and
   Windows apps are withdrawn. Their two workflows, `packaging/`, the app
@@ -2359,8 +2366,8 @@ yet, and a fixture produced by the thing under test proves nothing).
   - Every night at 09:17 UTC, off-hours for the owner, `nightly.yml` runs
     the whole Linux suite, both passes with the mutation probes, and
     `windows.yml` and `macos.yml` run the Lab suite on those platforms
-    (no longer after each merge; `windows.yml` paused since 2026-11-24, see
-    the amendment of that date below); `perf-nightly.yml` runs at 08:47 UTC.
+    (no longer after each merge; `windows.yml` was paused from 2026-11-24
+    to 2026-12-22 and runs again, see the amendments of those dates below); `perf-nightly.yml` runs at 08:47 UTC.
     The desktop suites and the nightly one also run on demand for a branch.
   - A release tag runs everything in `release.yml`, unchanged.
   - Locally, `make test` runs both passes with the probes, `make test-fast`

@@ -141,10 +141,12 @@ def test_windows_on_sets_one_registry_value_and_off_deletes_it(
     world: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(loginitem, "_platform", lambda: "win32")
+    (world.tool / "pythonw.exe").write_text("", encoding="utf-8")
     world.registry.keys[RUN] = {"Another program": ("other.exe", 1)}
     done = run("login", "on")
     assert done.exit_code == 0, done.output
-    line = f'"{world.tool / "wowlab.exe"}" companion --tray'
+    # No console: the tool's pythonw.exe and the package's entry point (M30-11).
+    line = f'"{world.tool / "pythonw.exe"}" -P -m wowlab_core companion --tray'
     assert world.registry.keys[RUN] == {
         "Another program": ("other.exe", 1),
         loginitem.VALUE: (line, 1),
@@ -154,6 +156,31 @@ def test_windows_on_sets_one_registry_value_and_off_deletes_it(
     assert run("login", "off").exit_code == 0
     assert world.registry.keys[RUN] == {"Another program": ("other.exe", 1)}
     assert "already off" in run("login", "off").output
+
+
+@pytest.mark.usefixtures("ready")
+def test_windows_without_pythonw_falls_back_to_the_console_script(
+    world: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(loginitem, "_platform", lambda: "win32")
+    assert run("login", "on").exit_code == 0
+    assert world.registry.keys[RUN][loginitem.VALUE] == (
+        f'"{world.tool / "wowlab.exe"}" companion --tray',
+        1,
+    )
+
+
+@pytest.mark.usefixtures("ready")
+def test_an_entry_in_the_old_form_is_shown_and_turned_off(
+    world: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(loginitem, "_platform", lambda: "win32")
+    old = f'"{world.tool / "wowlab.exe"}" companion --tray'
+    world.registry.keys[RUN] = {loginitem.VALUE: (old, 1)}
+    assert loginitem.current() == old
+    assert "Start at login: on." in run("login", "show").output
+    assert run("login", "off").exit_code == 0
+    assert world.registry.keys[RUN] == {}
 
 
 def test_windows_refuses_a_command_line_too_long_to_run(

@@ -293,6 +293,16 @@ findings. Library code must not depend on any of it (L6).
 
 ## The paused Windows suite
 
+*Resumed 2026-12-22 (M30-11): the nightly trigger is back, and the four
+failures of the run of 2026-12-22 (run 50979912117) are fixed: one test read
+`WTF\\...` where it compared `WTF/...` (the test was wrong), three tests of the
+forked scan ran where no `fork` exists (the product is right: it scans in one
+process there; the tests now skip). About 650 tests of how wowlab treats a
+symbolic link still skip on Windows: each file marks them
+`skipif(sys.platform == "win32")`, so they never ran there, whether or not
+the runner can make a link (a test run on it with developer mode on proved
+that links can be made; 2,356 other tests of those files passed). What follows is the record of the pause.*
+
 Paused on 2026-11-24 (ADR-0031 amendment of that date, owner decision;
 M22-24): `windows.yml` lost its nightly trigger, `windows-app.yml` its
 pull-request trigger, and release.yml's `windows_app`, `windows_app_smoke`

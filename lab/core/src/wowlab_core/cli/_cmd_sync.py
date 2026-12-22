@@ -1283,6 +1283,11 @@ def _report_argv(kind: str, row: sync.CharacterScopes, name: str, install_root: 
     return [*kind.split(), *args, "--json"]
 
 
+# `subprocess.CREATE_NO_WINDOW` on Windows: a child of the companion, which has
+# no console, never opens one; 0 elsewhere.
+_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+
+
 def _wowlab_argv() -> list[str]:
     """The running interpreter by absolute path, never a name on PATH, with
     the working directory kept off the import path (`-P`); as `wowlab mcp`
@@ -1292,6 +1297,13 @@ def _wowlab_argv() -> list[str]:
         raise sync.SyncError(
             "the running Python has no absolute path to start the reports with; nothing was sent"
         )
+    if os.name == "nt" and Path(exe).name.lower() == "pythonw.exe":
+        # The companion at login runs with no console; its reports run on the
+        # console `python.exe` beside it, which `_NO_WINDOW` keeps from showing
+        # a window and which has the pipes the report is read from (M30-11).
+        console = Path(exe).with_name("python.exe")
+        if console.is_file():
+            exe = str(console)
     return [exe, "-P", "-m", "wowlab_core"]
 
 
@@ -1325,6 +1337,7 @@ def _run_report(
             stderr=subprocess.DEVNULL,
             shell=False,
             start_new_session=os.name == "posix",
+            creationflags=_NO_WINDOW,
         )
     except OSError:
         return _REPORT_FAILED, ""

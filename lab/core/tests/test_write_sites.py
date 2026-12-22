@@ -73,6 +73,10 @@ _STOP_WHY = (
     "directory, refused (refuse_install) when that is in or under an install"
 )
 
+_LOGLOG = (
+    "the companion's own log (M30-11): companion.log in the user data directory, refused "
+    "(refuse_install) when that is in or under an install"
+)
 _LOGIN_TEMP = (
     "loginitem's one writer (M26-41), for the property list and companion-stopped.txt, both "
     "refused (refuse_install) in or under an install: a new temp name beside the file (x "
@@ -662,6 +666,18 @@ ALLOWED: dict[tuple[str, str], str] = {
     (_LOGINITEM, "temporary.replace(path)"): _LOGIN_TEMP,
     (_LOGINITEM, "temporary.unlink(missing_ok=True)"): _LOGIN_TEMP,
     (_LOGINITEM, "path.unlink()"): _LOGIN + "; `login off` removes the property list",
+    # M30-11: companion.log, what a run with no console would print. Every
+    # writer below is reached only through `_open_log_file`, which refuses a
+    # link, a non-regular file and a hard-linked file, after `refuse_install`
+    # has refused the folder.
+    (_LOGINITEM, "fd = os.open(path, flags, 0o600)"): _LOGLOG
+    + "; the one open, O_NOFOLLOW where it exists, then fstat: regular file, one link",
+    (_LOGINITEM, 'self._path.replace(self._path.with_name(_LOG + ".old"))'): _LOGLOG
+    + "; moves the log aside once it is over its size",
+    (_LOGINITEM, "os.ftruncate(self._fd, 0)"): _LOGLOG
+    + "; empties the opened log in place where it cannot be moved (Windows)",
+    (_LOGINITEM, "view = view[os.write(self._fd, view) :]"): _LOGLOG
+    + "; appends to the descriptor `_open_log_file` checked",
     (_LOGINITEM, "make_private_dirs(path.parent)"): _STOP_WHY,
     (_LOGINITEM, "path.unlink(missing_ok=True)"): _STOP_WHY,
 }

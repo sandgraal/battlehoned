@@ -494,6 +494,7 @@ def companion_main(
     With a command after it, run that command."""
     if ctx.invoked_subcommand is not None:
         return
+    loginitem.use_log_when_no_console()  # a login run has no console (M30-11)
     _handled(_companion_serve)(account=account, root=root, flavor=flavor, tray_icon=tray_icon)
 
 
@@ -593,9 +594,10 @@ def companion_login_on() -> None:
     login, not now, and needs what that run needs today: the optional extra
     wowlab[tray], a site login and the first packet shown once by `wowlab
     sync`. It takes no --root: the run looks for the game in the folder
-    `wowlab setup` kept, else the usual places. On Windows a console window stays open beside the icon, and
-    closing it stops the companion. `wowlab companion login off` removes
-    the entry."""
+    `wowlab setup` kept, else the usual places. On Windows it runs without a
+    console window; what it would print goes to companion.log in wowlab's
+    data folder, and `wowlab companion login show` says why it last stopped.
+    `wowlab companion login off` removes the entry."""
     command = _login_on_checked()
     _note("Start at login is on. At your next login this runs: {}", " ".join(command))
     if os.environ.get("WOWLAB_WOW_ROOT"):

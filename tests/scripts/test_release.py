@@ -247,7 +247,7 @@ def test_no_app_is_built_anywhere() -> None:
 
 def test_the_release_notes_and_install_guide_say_the_apps_are_gone() -> None:
     notes = TEMPLATE.read_text(encoding="utf-8")
-    assert "Windows is not supported for now" in notes
+    assert "Windows is supported and not yet run by a person on a real PC" in notes
     assert ("There is no Mac app and no Windows app: install wowlab from PyPI.") in notes
     assert notes.count("no Mac app and no Windows app") == 1
     # PyPI first, pipx on Python 3.12 beside it, the GitHub wheel line after.
@@ -259,7 +259,7 @@ def test_the_release_notes_and_install_guide_say_the_apps_are_gone() -> None:
     for gone in (*APP_WORDS[1:], "## The Mac app", "## The Windows app"):
         assert gone not in notes
     install = (ROOT / "docs" / "INSTALL.md").read_text(encoding="utf-8")
-    assert "**Windows is not supported for now**" in install
+    assert "**Windows is supported, and not yet run by a\nperson on a real PC**" in install
     for gone in (*APP_WORDS[1:], "## The Mac app", "## The Windows app"):
         assert gone not in install
     assert (
@@ -280,7 +280,8 @@ def test_the_release_notes_and_install_guide_say_the_apps_are_gone() -> None:
         "install a release's own wheel from the\n"
         "[releases page](https://github.com/sandgraal/wowlab/releases), which also\n"
         "shows how to check that a download is the one wowlab's release workflow\n"
-        "built. Windows is not supported for now.\n"
+        "built. Windows is supported, with the caution in the platform table of the\n"
+        "main README: nobody has yet run it on a real Windows PC.\n"
     ) in core
     for gone in (*APP_WORDS[1:], "Mac app, for Apple silicon", "Neither needs a"):
         assert gone not in core
