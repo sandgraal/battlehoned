@@ -202,7 +202,7 @@ main.wrap {
 .header-row {
   display: flex;
   align-items: center;
-  gap: 4px 32px;
+  gap: 4px 16px;
   max-width: 1240px;
   min-height: 64px;
 }
@@ -229,7 +229,7 @@ main.wrap {
   flex: 1;
   min-width: 0;
   display: flex;
-  gap: 6px;
+  gap: 2px;
   overflow-x: auto;
   padding: 4px;
   scrollbar-width: thin;
@@ -240,7 +240,7 @@ main.wrap {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 8px 12px;
+  padding: 8px 9px;
   border-radius: var(--radius-sm);
   font-weight: 500;
   color: var(--muted);
@@ -256,6 +256,68 @@ main.wrap {
 
 .sections a[aria-current="page"] {
   box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+/* the "More" entry: a button like the section links; its list is fixed so the row's scrolling does not cut it off */
+.more {
+  flex: none;
+}
+
+.more-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: 500 16px/24px var(--font-text);
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.more-button:hover,
+.more-button[aria-expanded="true"],
+.more-button[aria-current="page"] {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.more-button[aria-current="page"] {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.more-caret {
+  font-size: 12px;
+}
+
+.more-list {
+  position: fixed;
+  z-index: 20;
+  width: min(320px, calc(100vw - 16px));
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  box-shadow: 0 8px 24px #0006;
+}
+
+.more-group {
+  margin: 8px 8px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.sections .more-list a {
+  display: flex;
+  width: 100%;
 }
 
 .header-end {
@@ -1360,4 +1422,10 @@ main.wrap {
 /* What setting up adds, with its one button (M30-01). */
 .setup-note {
   margin: 1rem 0;
+}
+
+/* the one sentence a main page opens with: what it gives, and what it needs */
+.page-says {
+  max-width: 62ch;
+  margin: 6px 0 14px;
 }

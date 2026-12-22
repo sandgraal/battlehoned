@@ -102,6 +102,11 @@ export default async function CharacterPage({ params }: Props) {
         ) : null}
       </p>
 
+      <p className="muted page-says" data-testid="page-says">
+        Your gear, slot by slot, and how it compares with the best for your bracket; this needs the app on your computer
+        to send it (a character Blizzard lists shows its gear with sign-in alone).
+      </p>
+
       {gearOk && b && buttons ? (
         <CharacterBanner banner={b} buttons={buttons} synced={synced("char gear")} art={bannerArt(art, id)} />
       ) : (
@@ -112,23 +117,23 @@ export default async function CharacterPage({ params }: Props) {
         <Link href={`/c/${id}/readiness`} data-testid="readiness-link">
           Bracket readiness
         </Link>
+        <Link href={`/c/${id}/keybinds`} data-testid="keybinds-link">
+          Keybinds
+        </Link>
+        <Link href={`/c/${id}/state`} data-testid="state-link">
+          Desired state
+        </Link>
         <Link href={`/c/${id}/talents`} data-testid="talents-link">
           Talents
-        </Link>
-        <Link href={`/c/${id}/timeline`} data-testid="timeline-link">
-          Timeline
         </Link>
         <Link href={`/c/${id}/simc`} data-testid="simc-link">
           SimulationCraft
         </Link>
-        <Link href={`/c/${id}/keybinds`} data-testid="keybinds-link">
-          Keybinds
+        <Link href={`/c/${id}/timeline`} data-testid="timeline-link">
+          Timeline
         </Link>
         <Link href={`/c/${id}/practice`} data-testid="practice-link">
           Practice
-        </Link>
-        <Link href={`/c/${id}/state`} data-testid="state-link">
-          Desired state
         </Link>
       </nav>
 

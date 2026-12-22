@@ -11,16 +11,17 @@ import {
   sections,
   SIGNED_OUT,
   type Section,
+  type Tab,
   switchCharacter,
   type ShellState,
 } from "@/lib/nav";
 
 const SECTION_ICON: Record<Section["key"], IconName> = {
   characters: "character",
-  addons: "addons",
+  keybinds: "binds",
   backups: "backups",
-  live: "live",
-  advanced: "setup",
+  matches: "timeline",
+  more: "setup",
 };
 
 /** The icon of a tab, by where it goes; a tab with none is words only. */
@@ -39,6 +40,7 @@ function tabIcon(href: string): IconName | undefined {
     "/crew": "crew",
     "/backups": "backups",
     "/addons": "addons",
+    "/live": "live",
     "/sync": "setup",
     "/privacy": "privacy",
   };
@@ -114,6 +116,121 @@ function useSearchKey(path: string, open: (href: string) => void) {
   }, [path, open]);
 }
 
+/** The groups of the More pages, in order, each with its links. */
+function grouped(tabs: Tab[]): [string, Tab[]][] {
+  const groups = new Map<string, Tab[]>();
+  for (const t of tabs) groups.set(t.group ?? "", [...(groups.get(t.group ?? "") ?? []), t]);
+  return [...groups];
+}
+
+/**
+ * The "More" entry: a button that opens the list of every other page. It
+ * opens with a click, a tap, Enter or Space; the arrow keys move through the
+ * links, Escape closes it and gives the focus back, and a click outside, a
+ * move to another page or the focus leaving it closes it. The list is
+ * `position: fixed` so the row's sideways scrolling does not cut it off.
+ */
+function MoreMenu({ section, path, here }: { section: Section; path: string; here: boolean }) {
+  const [at, setAt] = useState<{ left: number; top: number; path: string } | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  // Open only for the page it was opened on, so a move to another page closes it.
+  const place = at && at.path === path ? at : null;
+  const shown = place !== null;
+  const close = (back: boolean) => {
+    setAt(null);
+    if (back) button.current?.focus();
+  };
+  useEffect(() => {
+    if (!shown) return;
+    list.current?.querySelector<HTMLElement>("a")?.focus({ preventScroll: true });
+    const away = (e: Event) => {
+      const on = e.target as Node | null;
+      if (on && (list.current?.contains(on) || button.current?.contains(on))) return;
+      setAt(null);
+    };
+    const shut = () => {
+      setAt(null);
+    };
+    document.addEventListener("pointerdown", away);
+    window.addEventListener("resize", shut);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      window.removeEventListener("resize", shut);
+    };
+  }, [shown]);
+  function toggle() {
+    const box = button.current?.getBoundingClientRect();
+    if (shown || !box) {
+      setAt(null);
+      return;
+    }
+    const width = Math.min(320, window.innerWidth - 16);
+    setAt({ left: Math.max(8, Math.min(box.left, window.innerWidth - width - 8)), top: box.bottom + 4, path });
+  }
+  function onKey(e: React.KeyboardEvent) {
+    if (e.key === "Escape" && shown) {
+      e.preventDefault();
+      close(true);
+      return;
+    }
+    const links = [...(list.current?.querySelectorAll<HTMLElement>("a") ?? [])];
+    if (!shown || !links.length) return;
+    const now = links.indexOf(document.activeElement as HTMLElement);
+    const to =
+      e.key === "ArrowDown" ? (now + 1) % links.length
+      : e.key === "ArrowUp" ? (now <= 0 ? links.length - 1 : now - 1)
+      : e.key === "Home" ? 0
+      : e.key === "End" ? links.length - 1
+      : -1;
+    if (to >= 0) {
+      e.preventDefault();
+      links[to]?.focus();
+    }
+  }
+  return (
+    <div
+      className="more"
+      onKeyDown={onKey}
+      onBlur={(e) => {
+        if (shown && !e.currentTarget.contains(e.relatedTarget)) setAt(null);
+      }}
+    >
+      <button
+        ref={button}
+        type="button"
+        className="more-button"
+        aria-expanded={shown}
+        aria-controls="more-list"
+        aria-haspopup="true"
+        aria-current={here ? "page" : undefined}
+        data-testid="more-button"
+        onClick={toggle}
+      >
+        <Icon name={SECTION_ICON.more} />
+        {section.label}
+        <span aria-hidden="true" className="more-caret">
+          ▾
+        </span>
+      </button>
+      {place ? (
+        <div id="more-list" ref={list} className="more-list" style={{ left: place.left, top: place.top }} data-testid="more-list">
+          {grouped(section.tabs).map(([group, tabs]) => (
+            <div key={group} role="group" aria-label={group}>
+              <p className="more-group">{group}</p>
+              {tabs.map((t) => (
+                <Link key={t.href} href={t.href} aria-current={t.href === path ? "page" : undefined}>
+                  {t.label}
+                </Link>
+              ))}
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * The header's sections: one row that scrolls
  * sideways, then the character picker and the account link.
@@ -131,12 +248,16 @@ export function SiteNav() {
   return (
     <>
       <nav ref={row} className="sections" aria-label="Site">
-        {sections(path, state).map((s) => (
-          <Link key={s.key} href={s.href} aria-current={s.key === open ? "page" : undefined}>
-            <Icon name={SECTION_ICON[s.key]} />
-            {s.label}
-          </Link>
-        ))}
+        {sections(path, state).map((s) =>
+          s.key === "more" ? (
+            <MoreMenu key={s.key} section={s} path={path} here={open === "more"} />
+          ) : (
+            <Link key={s.key} href={s.href} aria-current={s.key === open ? "page" : undefined}>
+              <Icon name={SECTION_ICON[s.key]} />
+              {s.label}
+            </Link>
+          ),
+        )}
       </nav>
       <Link href="/search" className="search-link" aria-current={path === "/search" ? "page" : undefined} data-testid="search-link">
         <Icon name="search" size={16} />
@@ -177,8 +298,11 @@ export function SectionTabs() {
   const path = usePathname();
   const state = useContext(State);
   const row = useShown();
-  const open = sections(path, state).find((s) => s.key === sectionOf(path));
-  if (!open || open.tabs.length === 0) return null;
+  const found = sections(path, state).find((s) => s.key === sectionOf(path));
+  // Under More, the page's own group: the addons' pages, or the setup pages.
+  const group = found?.key === "more" ? found.tabs.find((t) => path === t.href || path.startsWith(`${t.href}/`))?.group : undefined;
+  const open = found && group ? { ...found, tabs: found.tabs.filter((t) => t.group === group) } : found;
+  if (!open || open.tabs.length === 0 || (found?.key === "more" && !group)) return null;
   return (
     <nav ref={row} className="tabs" aria-label={`${open.label} pages`} data-testid="section-tabs">
       {open.tabs.map((t) => {

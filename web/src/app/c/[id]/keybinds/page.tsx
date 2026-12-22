@@ -108,9 +108,9 @@ export default async function KeybindsPage({ params }: Props) {
       </div>
       <header className="page-head">
         <h1 data-testid="keybinds-title">Keybinds: {name}</h1>
-        <p className="muted">
-          The keys and macros as the game saved them at the last logout or /reload, read by wowlab on your computer and
-          synced by the companion.
+        <p className="muted page-says" data-testid="page-says">
+          Your keys and macros as the game saved them at the last logout or /reload, with checks for your macros; this
+          needs the app on your computer to read and send them.
         </p>
       </header>
       <nav className="char-jump" aria-label="On this page">

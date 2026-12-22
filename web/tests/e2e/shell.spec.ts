@@ -54,23 +54,24 @@ for (const scheme of ["dark", "light"] as const) {
 
 test("every link in the header and its tabs resolves", async ({ page, request }) => {
   const seen = new Set<string>();
-  for (const start of [`/c/${ID}`, `/c/${ID}/keybinds`, "/addons", "/backups", "/live", "/sync"]) {
+  for (const start of [`/c/${ID}`, `/c/${ID}/keybinds`, `/c/${ID}/matches`, "/addons", "/backups", "/live", "/sync"]) {
     await page.goto(start);
     const hrefs = await page
       .locator('nav[aria-label="Site"] a, [data-testid="section-tabs"] a, [data-testid="account-link"]')
       .evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""));
     for (const href of hrefs) seen.add(href);
   }
-  expect(seen.size).toBeGreaterThan(20);
+  expect(seen.size).toBeGreaterThan(15);
   for (const href of seen) expect((await request.get(href)).status(), href).toBe(200);
 });
 
 test("the header marks the section and the tab the page is in", async ({ page }) => {
   const nav = page.getByRole("navigation", { name: "Site" });
   await page.goto("/addons");
-  await expect(nav.locator('[aria-current="page"]')).toHaveText("Addons");
-  await nav.getByRole("link", { name: "Advanced" }).click();
-  await expect(nav.locator('[aria-current="page"]')).toHaveText("Advanced");
+  await expect(nav.locator('[aria-current="page"]')).toHaveText(/More/);
+  await page.goto("/backups");
+  await expect(nav.locator('[aria-current="page"]')).toHaveText("Backups");
+  await page.goto("/sync");
   const tabs = page.getByTestId("section-tabs");
   await tabs.getByRole("link", { name: "Privacy" }).click();
   await expect(tabs.locator('[aria-current="page"]')).toHaveText("Privacy");

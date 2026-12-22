@@ -1,8 +1,10 @@
 /**
- * The header's sections: Characters, Addons, Backups, Live and Advanced, each
- * with its own row of tabs, and the site's pages under them (M27-02). A
- * character's keybinds are one of the Characters tabs.
- * Every page a later ticket fills is already listed here, so a ticket adds its page and no line in this file.
+ * The header's menu (M30-13): Characters & gear, Keybinds & macros,
+ * Backups, Matches, then one "More" entry that holds every other page. The
+ * first four have their own row of tabs where they have more than one page.
+ * No page is removed: what is not one of the first four sits under More, in
+ * groups. Every page a later ticket fills is already listed here, so a ticket
+ * adds its page and no line in this file.
  */
 
 import { SHOW_ECONOMY } from "./features";
@@ -10,10 +12,12 @@ import { SHOW_ECONOMY } from "./features";
 export interface Tab {
   href: string;
   label: string;
+  /** Under More: the group of pages it belongs to; the tabs of a page there are its group. */
+  group?: string;
 }
 
 export interface Section {
-  key: "characters" | "addons" | "backups" | "live" | "advanced";
+  key: "characters" | "keybinds" | "backups" | "matches" | "more";
   label: string;
   /** Where the header's link goes. */
   href: string;
@@ -45,59 +49,70 @@ export function currentCharacter(path: string, state: ShellState): string | null
 
 /**
  * The sections for a path and a visitor. With no character to show (signed
- * out, with a database), the pages about one character are left out.
+ * out, with a database), the pages about one character are left out, and the
+ * links that need one go to the sign-in page.
  */
 export function sections(path: string, state: ShellState): Section[] {
   const id = currentCharacter(path, state);
-  const of = (page: string, label: string): Tab[] => (id ? [{ href: `/c/${id}${page}`, label }] : []);
+  const of = (page: string, label: string, group?: string): Tab[] =>
+    id ? [{ href: `/c/${id}${page}`, label, ...(group ? { group } : {}) }] : [];
+  const more = (group: string, tabs: [string, string][]): Tab[] => tabs.map(([href, label]) => ({ href, label, group }));
   return [
     {
       key: "characters",
-      label: "Characters",
+      label: "Characters & gear",
       href: "/characters",
       tabs: [
         { href: "/characters", label: "My characters" },
-        ...of("", "Character"),
-        ...of("/keybinds", "Keybinds"),
-        ...of("/matches/last", "Last battleground"),
-        { href: id ? `/c/${id}/matches` : "/me", label: "Matches" },
-        ...of("/opponents", "Season & opponents"),
+        ...of("", "Gear"),
         ...of("/readiness", "Readiness"),
         ...of("/talents", "Talents"),
-        ...of("/timeline", "Timeline"),
         ...of("/simc", "SimulationCraft"),
-        ...of("/looks", "Looks"),
-        ...of("/practice", "Practice"),
-        ...(SHOW_ECONOMY ? [{ href: "/economy", label: "Economy" }] : []),
-        { href: "/crew", label: "Crew" },
       ],
     },
     {
-      key: "addons",
-      label: "Addons",
-      href: "/addons",
-      tabs: [
-        { href: "/addons", label: "Installed" },
-        { href: "/addons/share", label: "Share strings" },
-        { href: "/addons/merge", label: "Merge settings" },
-      ],
+      key: "keybinds",
+      label: "Keybinds & macros",
+      href: id ? `/c/${id}/keybinds` : "/me",
+      tabs: [],
     },
     {
       key: "backups",
       label: "Backups",
       href: "/backups",
-      tabs: [{ href: "/backups", label: "Snapshots" }, ...of("/state", "Desired state")],
+      tabs: [{ href: "/backups", label: "Your backups" }, ...of("/state", "Desired state")],
     },
-    { key: "live", label: "Live", href: "/live", tabs: [] },
     {
-      key: "advanced",
-      label: "Advanced",
+      key: "matches",
+      label: "Matches",
+      href: id ? `/c/${id}/matches` : "/me",
+      tabs: [
+        { href: id ? `/c/${id}/matches` : "/me", label: "Matches" },
+        ...of("/matches/last", "Last battleground"),
+        ...of("/opponents", "Season & opponents"),
+        ...of("/timeline", "Timeline"),
+      ],
+    },
+    {
+      key: "more",
+      label: "More",
       href: "/sync",
       tabs: [
-        { href: "/sync", label: "Sync and setup" },
-        { href: "/commands", label: "Commands" },
-        { href: "/explorer", label: "Explorer" },
-        { href: "/privacy", label: "Privacy" },
+        ...more("Addons", [
+          ["/addons", "Installed"],
+          ["/addons/share", "Share strings"],
+          ["/addons/merge", "Merge settings"],
+        ]),
+        ...of("/looks", "Looks", "Frozen areas"),
+        ...of("/practice", "Practice", "Frozen areas"),
+        ...more("Frozen areas", [["/crew", "Crew"], ["/live", "Live"]]),
+        ...(SHOW_ECONOMY ? more("Frozen areas", [["/economy", "Economy"]]) : []),
+        ...more("Setup and help", [
+          ["/sync", "Sync and setup"],
+          ["/commands", "Commands"],
+          ["/explorer", "Explorer"],
+          ["/privacy", "Privacy"],
+        ]),
       ],
     },
   ];
@@ -105,11 +120,18 @@ export function sections(path: string, state: ShellState): Section[] {
 
 /** The section a path is in, or null (the home page, a shared recap). */
 export function sectionOf(path: string): Section["key"] | null {
-  if (/^\/c\/[^/]+\/state(\/|$)/.test(path)) return "backups";
+  const character = /^\/c\/[^/]+\/([^/]+)/.exec(path)?.[1];
+  if (character) {
+    if (character === "keybinds") return "keybinds";
+    if (character === "state") return "backups";
+    if (["matches", "opponents", "timeline"].includes(character)) return "matches";
+    if (["looks", "practice"].includes(character)) return "more";
+    return "characters";
+  }
   const first = path.split("/")[1] ?? "";
-  if (["c", "characters", "me", "economy", "crew"].includes(first)) return "characters";
-  if (first === "addons" || first === "backups" || first === "live") return first;
-  if (["sync", "commands", "explorer", "privacy"].includes(first)) return "advanced";
+  if (["c", "characters", "me"].includes(first)) return "characters";
+  if (first === "backups") return "backups";
+  if (["addons", "live", "crew", "economy", "sync", "commands", "explorer", "privacy"].includes(first)) return "more";
   return null;
 }
 

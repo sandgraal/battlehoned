@@ -58,6 +58,10 @@ export default async function ReadinessPage({ params }: Props) {
         <h1 data-testid="ready-title">
           Bracket readiness{name ? <span className="muted">: {name.name}</span> : null}
         </h1>
+        <p className="muted page-says" data-testid="page-says">
+          How ready this character&apos;s gear is for each bracket, against the site&apos;s lists; it needs the app on
+          your computer to send the gear (a character Blizzard lists shows it with sign-in alone).
+        </p>
         {view ? (
           <p className="small muted" data-testid="ready-when">
             {view.words ? `${view.words}. ` : ""}
