@@ -80,7 +80,7 @@ export function SetupSteps({
         characters to send, shows a summary, and asks again before anything about them leaves your computer.
       </li>
       <li>
-        Reload this page. A character Blizzard listed reads &ldquo;claimed&rdquo; once one with the same name and
+        Reload this page. A character Blizzard listed reads &ldquo;synced from your computer&rdquo; once one with the same name and
         region has been sent. To add another character later, run <code>wowlab sync setup</code> with nothing
         after it.
       </li>

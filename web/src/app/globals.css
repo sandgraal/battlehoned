@@ -1356,3 +1356,8 @@ main.wrap {
 .search-hits a:focus-visible {
   background: var(--hover);
 }
+
+/* What setting up adds, with its one button (M30-01). */
+.setup-note {
+  margin: 1rem 0;
+}

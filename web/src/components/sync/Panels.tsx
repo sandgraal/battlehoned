@@ -2,6 +2,7 @@ import { WOWLAB } from "@/lib/command";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { LocalCommand } from "@/components/ui/LocalCommand";
 import { Panel } from "@/components/ui/Panel";
+import { SetupNote } from "@/components/ui/SetupNote";
 import { formatDate } from "@/lib/format";
 import type { LoadedReport } from "@/lib/reportstore";
 
@@ -22,9 +23,7 @@ export function Devices({ devices, canRemove }: { devices: Device[] | null; canR
         UNREAD
       ) : devices.length === 0 ? (
         <div data-testid="no-devices">
-          <p className="muted">
-            No computer is connected. Follow &ldquo;Set up your computer&rdquo; on <a href="/me">My matches</a>.
-          </p>
+          <SetupNote adds="No computer is connected yet. Setting up the companion connects one and adds the lab-addon." />
         </div>
       ) : (
         <>
@@ -115,15 +114,18 @@ export function Settings() {
   ];
   return (
     <Panel id="settings" title="What is sent, and pausing">
-      <p>These are set on your computer. The site cannot change them.</p>
-      <ul className={styles.commands} data-testid="settings-commands">
-        {commands.map(([label, words]) => (
-          <li key={label}>
-            <span>{label}</span>
-            <LocalCommand words={words} label={label} />
-          </li>
-        ))}
-      </ul>
+      <p>What is sent, and pausing, are set by the companion on your computer. The site cannot change them.</p>
+      <details className="backup-fold" data-testid="settings-advanced">
+        <summary>Advanced: the commands for it</summary>
+        <ul className={styles.commands} data-testid="settings-commands">
+          {commands.map(([label, words]) => (
+            <li key={label}>
+              <span>{label}</span>
+              <LocalCommand words={words} label={label} />
+            </li>
+          ))}
+        </ul>
+      </details>
     </Panel>
   );
 }

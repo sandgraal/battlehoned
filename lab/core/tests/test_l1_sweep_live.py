@@ -892,10 +892,14 @@ def run_flavors(inst: install.Install, sweep: Sweep) -> None:
         sweep.cli("share", "diff", "--config", *fl, "--json", "--", _SHARE_CVARS)
         if _has_combat_log(f.path):
             sweep.cli("log", "tail", "-n", "20", *fl, "--json")
-            sweep.cli("log", "practice", *fl, "--json")
-            sweep.cli("log", "practice", "--segment", "1", *fl, "--json")
-            # M25-14: a segment compared with itself, and a window, read only.
-            sweep.cli("log", "practice", "--segment", "1", "--with", "1", *fl, "--json")
+            practice = _report(sweep.cli("log", "practice", *fl, "--json"))
+            if (practice or {}).get("segments"):
+                sweep.cli("log", "practice", "--segment", "1", *fl, "--json")
+                # M25-14: a segment compared with itself, and a window, read only.
+                sweep.cli("log", "practice", "--segment", "1", "--with", "1", *fl, "--json")
+            else:
+                # A short login leaves a newest log with no fight in it.
+                sweep.skipped.append(f"log practice --segment: {f.folder}'s newest log has none")
             sweep.cli("log", "practice", "--since", "0", "--until", "4000000000", *fl, "--json")
             # M26-06: the matches the logs show, and the newest one in full.
             sweep.cli("recap", *fl, "--json")

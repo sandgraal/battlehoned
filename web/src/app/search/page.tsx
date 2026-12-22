@@ -116,10 +116,18 @@ export default async function SearchPage({ searchParams }: Props) {
         {signedIn ? (
           <PcSearch key={query} flavors={flavors} initial={query} />
         ) : (
+          <>
           <p data-testid="pc-search-signed-out">
             These are searched in the game data on your own computer, so this needs your account.{" "}
-            <Link href="/me">Sign in</Link>, or run <code>wowlab lookup</code> there.
+            <Link href="/me">Sign in</Link> and set up the companion.
           </p>
+          <details className="backup-fold">
+            <summary>Advanced: from a terminal</summary>
+            <p className="small">
+              <code>wowlab lookup</code>
+            </p>
+          </details>
+          </>
         )}
       </details>
     </div>

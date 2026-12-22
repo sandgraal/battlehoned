@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { AccountControls } from "@/components/account/AccountControls";
 import { LoginCode } from "@/components/account/LoginCode";
 import { SignOutButton } from "@/components/account/SignOutButton";
@@ -27,6 +29,9 @@ export function SignedInPanel({
       </div>
       <section className="panel">
         <h2>Characters Blizzard listed</h2>
+        <p>
+          <Link href="/characters">See them on My characters</Link>
+        </p>
         {characters === null ? (
           <p data-testid="characters-unavailable">Your characters could not be read. Reload in a minute.</p>
         ) : characters.length === 0 ? (
@@ -36,13 +41,13 @@ export function SignedInPanel({
             {characters.map((c) => (
               <li key={`${c.region}/${c.name}`}>
                 {c.name} ({c.region.toUpperCase()}):{" "}
-                {c.claimed ? "claimed" : "listed, not claimed until your computer syncs it"}
+                {c.claimed ? "synced from your computer" : "listed by Blizzard"}
               </li>
             ))}
           </ul>
         )}
       </section>
-      <section className="panel">
+      <section className="panel" id="setup">
         <h2>Set up your computer</h2>
         <LoginCode site={site} />
       </section>

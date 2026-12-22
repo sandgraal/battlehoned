@@ -22,9 +22,7 @@ export function VerifyStatus({
       <h2 id="verify-title">Is the store intact?</h2>
       {verify === null ? (
         <>
-          <p className="muted">
-            No <code>wowlab snap verify</code> result was synced yet.
-          </p>
+          <p className="muted">No backup check yet.</p>
           <SyncSteps scope="reports" subject="This result" />
         </>
       ) : (
@@ -68,7 +66,7 @@ export function ProfileList({ list }: { list: ProfileListReport | null }) {
       <h2 id="profiles-title">Saved profiles</h2>
       {list === null ? (
         <>
-          <p className="muted">No profile list was synced yet.</p>
+          <p className="muted">No saved profiles to show yet.</p>
           <SyncSteps scope="reports" subject="This list" />
         </>
       ) : list.profiles.length === 0 ? (

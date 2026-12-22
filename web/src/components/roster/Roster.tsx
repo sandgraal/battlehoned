@@ -4,10 +4,12 @@ import { EmptyArt } from "@/components/Art";
 import { SignInButton } from "@/components/account/SignIn";
 import { classStyle } from "@/components/character/Banner";
 import { Advanced } from "@/components/roster/Advanced";
-import { LabAddonLink } from "@/components/ui/LabAddonLink";
+import { ListedCardView } from "@/components/roster/ListedCard";
+import { SetupNote } from "@/components/ui/SetupNote";
 import { SyncedAt } from "@/components/ui/SyncedAt";
 import { formatDate } from "@/lib/format";
-import type { Gains, ListedCard, Named, RosterResult, SyncedCard } from "@/lib/roster";
+import type { ListedProfile } from "@/lib/listed";
+import type { Gains, Named, RosterResult, SyncedCard } from "@/lib/roster";
 
 import styles from "./roster.module.css";
 
@@ -80,26 +82,21 @@ function Card({ card }: { card: SyncedCard }) {
   );
 }
 
-function Waiting({ card }: { card: ListedCard }) {
-  return (
-    <li className={`panel ${styles.card}`} data-testid="roster-listed">
-      <h2 className={styles.name}>{card.name}</h2>
-      <p className="muted">{card.region.toUpperCase()}</p>
-      <p>Blizzard lists this character, and your computer has not synced it yet.</p>
-      <p>
-        <Link href="/me">Set up your computer</Link>
-      </p>
-      <LabAddonLink />
-    </li>
-  );
-}
-
-export function Roster({ result }: { result: RosterResult }) {
+export function Roster({
+  result,
+  answers,
+  justSignedIn = false,
+}: {
+  result: RosterResult;
+  /** Blizzard's answers for the listed cards, as they arrive. */
+  answers?: Map<string, Promise<ListedProfile>>;
+  justSignedIn?: boolean;
+}) {
   if (result.kind === "signed-out") {
     return (
       <div className="page-head" data-testid="signed-out">
         <h1>My characters</h1>
-        <p>Sign in to see the characters you have synced.</p>
+        <p>Sign in with Battle.net to see your characters.</p>
         <SignInButton />
       </div>
     );
@@ -109,6 +106,7 @@ export function Roster({ result }: { result: RosterResult }) {
     <>
       <div className="page-head">
         <h1>My characters</h1>
+        {justSignedIn ? <p role="status" data-testid="signed-in-note">Signed in with Battle.net.</p> : null}
       </div>
       {listed === null ? (
         <p data-testid="roster-listed-unavailable">
@@ -116,18 +114,18 @@ export function Roster({ result }: { result: RosterResult }) {
         </p>
       ) : null}
       {synced.length === 0 ? <EmptyArt name="characters" /> : null}
-      {synced.length === 0 ? (
+      {synced.length === 0 && listed !== null && listed.length === 0 ? (
         <p data-testid="roster-none">
-          No character is synced yet. <Link href="/me">Set up your computer</Link> on your computer.
+          Blizzard lists no characters for your account, and none has been sent from a computer yet.
         </p>
       ) : null}
-      {synced.length === 0 && !listed?.length ? <LabAddonLink /> : null}
+      <SetupNote adds="Setting up the companion adds each character's gear history, talents, matches and backups, and installs the lab-addon." />
       <ul className={styles.grid}>
         {synced.map((card) => (
           <Card key={card.id} card={card} />
         ))}
         {(listed ?? []).map((card) => (
-          <Waiting key={`${card.region}/${card.name}`} card={card} />
+          <ListedCardView key={`${card.region}/${card.name}`} card={card} answers={answers} />
         ))}
       </ul>
       <Advanced />

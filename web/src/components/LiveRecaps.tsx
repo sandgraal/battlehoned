@@ -5,6 +5,7 @@ import { useEffect, useReducer, useState } from "react";
 
 import { ResultTag } from "@/components/ResultTag";
 import { MatchScene } from "@/components/Scenery";
+import { SetupNote } from "@/components/ui/SetupNote";
 import { StatusBadge } from "@/components/StatusBadge";
 import { classColor, formatDate, formatDuration, formatNumber } from "@/lib/format";
 import {
@@ -112,7 +113,10 @@ export function LiveMatches({ setup, initial }: { setup: LiveSetup; initial: Liv
         </p>
       )}
       {list.recaps.length === 0 ? (
-        <p className="muted">No matches yet.</p>
+        <>
+          <p className="muted">No matches yet.</p>
+          <SetupNote adds="Matches appear here once the companion on your computer has read your combat log. Setting it up also installs the lab-addon." />
+        </>
       ) : (
         <ul className="match-list" data-testid="match-list">
           {list.recaps.map((r) => (
