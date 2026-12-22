@@ -5596,7 +5596,7 @@ A login that ended before the addon's 15-second first pass recorded the characte
 
 **Acceptance:** the earlier record survives a short session, a logout in combat before the first pass, and several short sessions in a row; a normal pass always replaces it, even an empty one; `char show` says what was kept and from when.
 
-## [ ] M25-73 — The site and `--json` date kept gear by its own time
+## [x] M25-73 — The site and `--json` date kept gear by its own time
 **Size:** S · **Depends on:** M25-72 · **Sources:** review of PR #991
 
 `char gear --json` and `char twink --json` carry only the file's save time, and the site shows it ("From the game's save of …" on the readiness page, "Last saved" on the character page). After a short session the gear shown is right but its date is the short session's. Add the kept mark and the section's own time to the two reports as optional fields, regenerate the web types, and have the site use them.
@@ -6465,6 +6465,8 @@ Owner decision, 2026-12-17: "wipe it too", "yes remove the art stack". The impac
 
 The owner gave one week of building, then 3 to 4 weeks of testing only. The measure for every ticket: a player who has never opened a terminal, sent only the site's link, gets something useful at sign-in and can add the companion and the addon without help.
 
+**The smaller plan (owner, 2026-12-22; ADR-0050 amendment of that date).** Until about 2026-12-28 only M30 is built, centred on gear and twink help, keybinds and macros, and backups, together with M26-31 (readiness for every class), which M30-13 needs. Every other open ticket is frozen: it is not dispatched, whatever the frontier says, until the two tests in that amendment are read on 2027-01-26 or the owner asks for it by name. Bug fixes from real use are always allowed. M25-34 is built and parked on its draft PR (998).
+
 ## [x] M30-01 — Sign in and see your characters, with nothing installed
 **Size:** M · **Depends on:** M26-09, M26-10, M26-22, M27-04
 - **Why:** sign-in reads the player's character list from Blizzard, then shows only bare names and "not claimed until your computer syncs it". The site can already look up a character's public profile, gear and portrait.
@@ -6490,20 +6492,20 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 
 ## [ ] M30-04 — A new README
 **Size:** M · **Depends on:** M30-02
-- **What:** written for a player first: the emblem, one sentence, real screenshots of the site, a three-step quick start, what you get, a short plain safety promise, then help, contributing and how it is built. The full network list moves to its own page under `docs/`, linked from the safety part, and its generator and tests move with it. Release-pinned install lines move to `docs/INSTALL.md`.
+- **What:** written for a player first, around gear and twink help, keybinds and macros, and backups: the emblem, one sentence, real screenshots of the site, a three-step quick start, what you get, a short plain safety promise, then help, contributing and how it is built. The full network list moves to its own page under `docs/`, linked from the safety part, and its generator and tests move with it. Release-pinned install lines move to `docs/INSTALL.md`.
 - **Acceptance:** the README tests are rewritten to hold the facts, not the old layout; every command and link checked; reviewed by `code-reviewer`.
 
 ## [ ] M30-05 — The wiki from the ground up
 **Size:** M · **Depends on:** M30-01, M30-02, M30-03
-- **What:** a player's guide in task order (join, set up, your first battleground, each page of the site, the addon in game, fixing problems, privacy, removing everything), and the command reference kept apart for people who want the terminal. Conductor publishes it to the wiki repository when the release is out.
+- **What:** a player's guide in task order (join, set up, your gear, your keys and macros, backups, your first battleground, the site's other pages, the addon in game, fixing problems, privacy, removing everything), and the command reference kept apart for people who want the terminal. Conductor publishes it to the wiki repository when the release is out.
 - **Acceptance:** every link and command checked by script; a reviewer who has read nothing else follows the first-run page and reports every point where they had to guess.
 
 ## [ ] M30-06 — Release v0.8.0
-**Size:** S · **Depends on:** M30-01 to M30-04, M30-07 to M30-11, M25-73
+**Size:** S · **Depends on:** M30-01 to M30-05, M30-07 to M30-13, M25-73
 - **What:** one release with the kept-gear fix, the faster sync and M30. It takes the place of v0.7.1, which was prepared and not published.
 - **Acceptance:** the live L1 sweep on the commit to be tagged; the release notes reviewed; the owner tags and approves.
 
-## [ ] M30-07 — Dependency updates, and the 43 alerts in `gse/`
+## [x] M30-07 — Dependency updates, and the 43 alerts in `gse/`
 **Size:** S · **Depends on:** nothing
 - **What:** one reviewed branch in place of the seven Dependabot PRs (979, 982 to 987), with the lockfile of the stored `gse/` code brought past every open alert.
 - **Acceptance:** each alert's patched version is met; CI green; reviewed by `code-reviewer`.
@@ -6511,7 +6513,7 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 ## [ ] M30-08 — Boss fights are logged with nothing typed, and bright crew lines in the tooltip
 **Size:** S · **Depends on:** M25-72
 - **Why:** the lab-addon logs the open world, battlegrounds and arenas, and turns the combat log off in every other instance, so no boss fight was ever recorded (68 logs, no encounter marker). The owner asked for boss recognition with nothing typed, and for crew notes in "a crazy color".
-- **What:** the addon keeps the log on in dungeons and raids. The tooltip's crew lines get their own bright colours, by meaning.
+- **What:** the addon keeps the log on in dungeons, raids and every other instance, whatever the group is; in the open world the rule is unchanged, so the log stays off in a raid group. It also keeps a short list of boss fights from the client's encounter events, so a boss can be recognised if the log holds no marker. The tooltip's crew lines get their own bright colours, by meaning.
 - **Acceptance:** addon tests; an owner check in one dungeon, which also settles whether the Forever client writes encounter markers; reviewed by `code-reviewer` and `domain-reviewer`.
 
 ## [ ] M30-09 — The game folder is kept, and one companion at a time
@@ -6530,3 +6532,15 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 - **Why:** the owner thinks the first new player uses Windows; the Windows suite was paused on 2026-11-24.
 - **What:** the Windows suite runs and is green on `main`; install discovery, the PowerShell line, the tray, start at login and the game-closed check are audited; wording that says Windows is paused goes.
 - **Acceptance:** a green `lab (windows)` run; one check on a real Windows computer is owed by the first player who has one; reviewed by `code-reviewer`, and `security-reviewer` for `.github/`.
+
+## [ ] M30-12 — No test can reach the machine's real wowlab folders
+**Size:** S · **Depends on:** nothing
+- **Why:** on 2026-12-21 a new test logged in before the fixture that redirects the user folders had run, and replaced the owner's real site login.
+- **What:** every test in this process gets its own empty data, config, cache, state and log folders, whatever its fixtures do. `@live` tests keep the real ones.
+- **Acceptance:** tests for a fixture that runs first, module fixtures, every folder kind and the Linux rules; reviewed by `code-reviewer`.
+
+## [ ] M30-13 — The site leads with gear, keybinds and backups
+**Size:** S · **Depends on:** M30-01, M26-31
+- **Why:** the site opens with match recaps, which need the companion and a battleground. The owner's picks are gear and twink help, keybinds and macros, and backups, and gear already works at sign-in.
+- **What:** the home page, the landing page after sign-in and the menu lead with those three. Matches comes next. Frozen areas (crew, 3D, looks, economy, live, practice) move under one "More" entry; no page or address is removed. Each main page says in one sentence what it gives the player and what it needs.
+- **Acceptance:** Playwright for the menu at phone and desktop widths, signed in and out; every old address still opens; reviewed by `code-reviewer`.
