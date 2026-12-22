@@ -1165,6 +1165,15 @@ def _account_words(acct: layout.Account) -> list[str]:
 _SAVED_AT = "the file's modification time: the character as of that save"
 
 
+def _say_kept_sections(record: labaddon.CharDB, sections: Sequence[str]) -> None:
+    """After a "Written:" line: which of `sections` the addon kept from an
+    earlier session, and from when (M25-72). Says nothing for a record that
+    kept none, so such a record's output is unchanged."""
+    note = labaddon.kept_note(record, sections)
+    if note is not None:
+        _say_prose(note)
+
+
 def _home_words(path: str) -> str:
     """A path in the player's home folder as `~` and the rest, so that text
     output does not print the home folder's absolute path."""

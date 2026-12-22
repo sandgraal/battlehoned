@@ -170,7 +170,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict
@@ -1942,6 +1942,7 @@ def build_plan(
     gear: Sequence[EquippedItem] | None = None,
     no_gear_reason: str | None = None,
     gear_build: str | None = None,
+    gear_saved_at: datetime | None = None,
     statter: FileStatter | None = None,
     saved_at: datetime | None = None,
 ) -> RenderPlan:
@@ -1951,7 +1952,9 @@ def build_plan(
     identity; when it lacks them, from the customization record, noted.
     `gear`: the equipped items (`equipped_items`); None draws no gear
     (`no_gear_reason` saying why, as a note, when the record holds none).
-    `gear_build`: the client build that recorded them. `statter` (a
+    `gear_build`: the client build that recorded them; `gear_saved_at`: when they were
+    gathered, when that is not `saved_at` (a gear section the addon kept from an
+    earlier session, M25-72). `statter` (a
     `casc.CascSource`) gives each file's state; `saved_at` is the record
     file's save time, the only date it has."""
     notes: list[str] = []
@@ -2046,7 +2049,9 @@ def build_plan(
         worn = _gear(tables, body, identity.class_id, gear, notes)
         if worn.items:
             notes += GEAR_NOTES
-        gear_as_of = GearAsOf(source="record", client_build=gear_build, saved_at=saved_at)
+        gear_as_of = GearAsOf(
+            source="record", client_build=gear_build, saved_at=gear_saved_at or saved_at
+        )
     return RenderPlan(
         build=tables.build,
         class_id=identity.class_id,
@@ -2074,6 +2079,13 @@ def build_plan(
     )
 
 
+def _kept_gear_time(char: labaddon.CharDB) -> datetime | None:
+    """When the gear was gathered, for a gear section the addon kept from an
+    earlier session; None otherwise (the file's time stands)."""
+    at = labaddon.section_gathered_at(char, "gear")
+    return None if at is None else datetime.fromtimestamp(at, tz=UTC)
+
+
 def plan_for_record(
     tables: RenderTables,
     char: labaddon.CharDB,
@@ -2098,7 +2110,8 @@ def plan_for_record(
         no_customization_reason=reason,
         gear=None if isinstance(worn, str) else worn,
         no_gear_reason=worn if isinstance(worn, str) else None,
-        gear_build=labaddon.client_build(char),
+        gear_build=labaddon.section_build(char, "gear"),
+        gear_saved_at=_kept_gear_time(char),
         statter=statter,
         saved_at=saved_at,
     )

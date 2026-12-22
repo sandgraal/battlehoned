@@ -111,7 +111,7 @@ from __future__ import annotations
 
 import re
 import shlex
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any, ClassVar, Literal, NamedTuple, Self, TypeVar
@@ -2011,6 +2011,15 @@ class Gathered(_Record):
     # supplied, with the keys that belong to it, into the record gathered
     # at `at`; the rest of the record is from that earlier gather.
     again_at_logout: Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,32}$")] | None = None
+    # M25-72: True when no normal pass gathered the section in the session that
+    # wrote the file, and its record is the one the file held before, with its
+    # original `at` (and `at_logout` / `again_at_logout`, if that record had
+    # them). `build` is the client build the earlier file's top-level `client`
+    # named when it was written, left out when that file had none. The
+    # top-level `client` of this file describes the writing session, not a
+    # kept section.
+    kept: bool | None = None
+    build: Annotated[str, StringConstraints(pattern=r"^[\x20-\x7e]{1,32}$")] | None = None
 
 
 class AccountDBV5(_Record):
@@ -4312,19 +4321,43 @@ def _gathered_lines(char: CharDBV5) -> list[str]:
         return []
     times = []
     late = []
+    kept = []
     for entry in char.gathered:
+        if entry.kept:
+            stamp = datetime.fromtimestamp(entry.at, tz=UTC).strftime("%Y-%m-%d %H:%M:%S")
+            times.append(f"{entry.section} {stamp}")
+            kept.append(entry)
+            continue
         at = datetime.fromtimestamp(entry.at, tz=UTC).strftime("%H:%M:%S")
         times.append(f"{entry.section} {at}")
         if entry.at_logout:
             late.append(entry.section)
     lines = [f"Gathered (UTC): {', '.join(times)}"]
+    if kept:
+        # M25-72. The file's `client` is the writing session's, so each build
+        # is the one the earlier file named, not this file's.
+        parts = [
+            f"{e.section} (gathered {datetime.fromtimestamp(e.at, tz=UTC):%Y-%m-%d %H:%M:%S} UTC"
+            + (f", client build {e.build} then" if e.build else "")
+            + (", itself a read at logout" if e.at_logout else "")
+            + ")"
+            for e in kept
+        ]
+        lines.append(
+            "  Kept from an earlier session (the session that wrote this file ended before it "
+            f"gathered them; the record and its time are the earlier ones): {', '.join(parts)}"
+        )
+        lines.append(
+            "  The file's client line is the writing session's; a kept section may have been "
+            "read on another build"
+        )
     if late:
         lines.append(
             f"  Gathered at logout (nothing earlier that session; may be emptier than the "
             f"game was): {', '.join(late)}"
         )
     for entry in char.gathered:
-        if entry.again_at_logout and not entry.at_logout:
+        if entry.again_at_logout and not entry.at_logout and not entry.kept:
             at = datetime.fromtimestamp(entry.at, tz=UTC).strftime("%H:%M:%S")
             lines.append(
                 f"  {entry.section}: the {entry.again_at_logout.replace('_', ' ')} was read at "
@@ -4535,6 +4568,58 @@ def _version_parts(version: str | None) -> tuple[int, ...] | None:
     if len(parts) != 4 or not all(p.isascii() and p.isdecimal() and len(p) <= 9 for p in parts):
         return None
     return tuple(int(p) for p in parts)
+
+
+def kept_entry(char: CharDB, section: str) -> Gathered | None:
+    """M25-72: the `gathered` entry of `section` when the addon kept the
+    section's record from an earlier session (no normal pass gathered it in
+    the session that wrote the file), else None. Always None before schema 5
+    and for a file without the mark."""
+    if not isinstance(char, CharDBV5) or not char.gathered:
+        return None
+    for entry in char.gathered:
+        if entry.section == section and entry.kept:
+            return entry
+    return None
+
+
+def section_build(char: CharDB, section: str) -> str | None:
+    """`client_build` for one section: for a section kept from an earlier
+    session, the build the earlier file named (`gathered[].build`), or None
+    when none was recorded (unknown, never the writing session's: the
+    top-level `client` describes that session); else `client_build(char)`."""
+    entry = kept_entry(char, section)
+    if entry is not None:
+        return entry.build
+    return client_build(char)
+
+
+def section_gathered_at(char: CharDB, section: str) -> int | None:
+    """The `time()` a kept section was gathered, or None when it is not kept
+    (then the file's own time stands)."""
+    entry = kept_entry(char, section)
+    return None if entry is None else entry.at
+
+
+def kept_note(char: CharDB, sections: Sequence[str]) -> str | None:
+    """One sentence for a command that shows `sections` of the record: which
+    of them were kept from an earlier session, from when, and on which
+    client build; None when none was (so unkept output is unchanged)."""
+    parts = []
+    for name in sections:
+        entry = kept_entry(char, name)
+        if entry is None:
+            continue
+        when = datetime.fromtimestamp(entry.at, tz=UTC).strftime("%Y-%m-%d %H:%M:%S")
+        build = f", client build {entry.build} then" if entry.build else ", client build unknown"
+        parts.append(f"{name} (gathered {when} UTC{build})")
+    if not parts:
+        return None
+    return (
+        "Kept from an earlier session, not read in the last one (which ended before it "
+        f"gathered them): {', '.join(parts)}. For these the time above is the file's, "
+        "not theirs."
+    )
 
 
 def older_client(saved: str | None, installed: str | None) -> bool | None:

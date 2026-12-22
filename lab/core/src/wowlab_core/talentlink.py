@@ -324,7 +324,7 @@ def talents_link(
     `version` (it picks the site's room; the install's version is also the
     second build whose tables are tried). Never fetches; never raises for a
     record the reader accepted."""
-    record_build = labaddon.client_build(record)
+    record_build = labaddon.section_build(record, "talents.class")
     identity = labaddon.identity_of(record)
 
     def result(made: links.Link | links.NoLink, **more: object) -> TalentsLink:

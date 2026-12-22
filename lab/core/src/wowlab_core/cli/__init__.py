@@ -4269,6 +4269,9 @@ if TYPE_CHECKING:
         _say_err as _say_err,
     )
     from wowlab_core.cli._common import (
+        _say_kept_sections as _say_kept_sections,
+    )
+    from wowlab_core.cli._common import (
         _say_note as _say_note,
     )
     from wowlab_core.cli._common import (

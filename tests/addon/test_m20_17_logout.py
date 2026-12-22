@@ -30,7 +30,8 @@ LOGOUT_HANDLER = (
 # read, when it has the field. No other section is read at logout.
 LOGOUT_PASS = (
     "function gatherAtLogout ( ) for _ , section in ipairs ( ns . sections ) do "
-    "if section . dirty and not section . gathered then gather ( section ) "
+    "if section . dirty and not section . gathered and not keptRecords [ section . key ] "
+    "then gather ( section ) "
     "if section . gathered then gatheredAtLogout [ section . key ] = true end "
     "elseif section . dirty and lacksAgain ( section ) then "
     "local held , heldAt = ns . state [ section . key ] , gatheredAt [ section . key ] "
@@ -132,7 +133,7 @@ EDITS: dict[str, tuple[Path, list[tuple[str, str]], Callable[[Path], list[str]],
         CORE,
         [
             (
-                "        if section.dirty and not section.gathered then\n",
+                "        if section.dirty and not section.gathered and not keptRecords[section.key] then\n",
                 "        if section.dirty then\n",
             )
         ],

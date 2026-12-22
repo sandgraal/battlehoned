@@ -98,6 +98,11 @@ local gatheredAtLogout = {}
 -- M20-17 round 1: true for a section whose `again_fields` came from the
 -- logout read while the rest of its record is the session's, by key.
 local againAtLogout = {}
+-- M25-72: the record the saved file held for a section this session has not
+-- gathered (yet), by section key: { record, at, build, at_logout,
+-- again_at_logout }. Built at ADDON_LOADED; kept apart from ns.state, so a
+-- heavy section is still gathered and `section.gathered` stays the session's.
+local keptRecords = {}
 
 -- The absent reason of a switched-off section.
 local SWITCHED_OFF = "switched off by the owner"
@@ -375,6 +380,15 @@ end
 -- other section is written as this session's passes gathered it, with its
 -- own time in `gathered`; a change in the last GATHER_INTERVAL seconds
 -- before logout is not recorded (`/wowlab save` before logging out takes it).
+--
+-- M25-72: a section with a usable record in the saved file (keptRecords) is
+-- not read at logout at all. On the owner's run on 71542 (2026-12-21) a
+-- session of 9 s ended before the first pass; the pass at logout read every
+-- on-world section as the client answered nothing (0 gear slots, spec id 0,
+-- 0 of 180 action slots) and ns.Write replaced the whole earlier record. Now
+-- a section no normal pass gathered this session is written with the record
+-- the file held, its original time, and `kept = true` in its `gathered`
+-- entry. The last-resort read stays for a section with nothing to keep.
 
 -- True when the section's record from this session lacks its
 -- `again_without` field.
@@ -404,7 +418,7 @@ end
 
 local function gatherAtLogout()
     for _, section in ipairs(ns.sections) do
-        if section.dirty and not section.gathered then
+        if section.dirty and not section.gathered and not keptRecords[section.key] then
             gather(section)
             if section.gathered then
                 gatheredAtLogout[section.key] = true
@@ -696,6 +710,112 @@ local function quiet(record)
     record.dropped = dropped
 end
 
+-- M25-72: the record to write for `section` from an earlier session, or nil
+-- when a pass this session gathered it, it is switched off, or the file held
+-- nothing usable.
+local function keptFor(section)
+    if section.gathered or section.off then
+        return nil
+    end
+    return keptRecords[section.key]
+end
+
+-- A copy of a value from the loaded file built only from checked scalars and
+-- tables of its own: nothing else the file held (a function cannot be in a
+-- SavedVariables file, but the copy does not rely on that) and nothing deeper
+-- than KEPT_DEPTH.
+local KEPT_DEPTH = 16
+local function copyChecked(value, depth)
+    if type(value) == "string" then
+        return value
+    elseif type(value) == "number" then
+        return value
+    elseif type(value) == "boolean" then
+        return value
+    elseif type(value) ~= "table" or depth > KEPT_DEPTH then
+        return nil
+    end
+    local out = {}
+    for key, item in pairs(value) do
+        if type(key) == "string" or type(key) == "number" then
+            out[key] = copyChecked(item, depth + 1)
+        end
+    end
+    return out
+end
+
+-- The value at `path` (a section's place in WowLabCharDB), or nil.
+local function savedAt(db, path)
+    local node = db
+    for _, key in ipairs(path) do
+        if type(node) ~= "table" then
+            return nil
+        end
+        node = node[key]
+    end
+    return node
+end
+
+-- The `gathered` entry of the saved file for `key`, or nil.
+local function savedEntry(saved, key)
+    if type(saved.gathered) ~= "table" then
+        return nil
+    end
+    for _, entry in ipairs(saved.gathered) do
+        if type(entry) == "table" and entry.section == key and type(entry.at) == "number" and entry.at > 0 then
+            return entry
+        end
+    end
+    return nil
+end
+
+-- At ADDON_LOADED, after the skip list: a record to keep for each on-world
+-- section with a gather, no carry (customization, errors, resources keep
+-- theirs) and a record of this schema with a time of its own that is not an
+-- absent reason, not a blocked one and not an identity without its realm
+-- (`again_without`). The earlier record's own `at_logout` mark stays on it:
+-- a read at logout is kept as it is, the best record there is, and the first
+-- normal pass this session replaces it like any other. The build is the
+-- one the earlier file's `client` named, or the one its own kept entry named.
+local function loadKept(saved)
+    if type(saved) ~= "table" or saved.schema ~= ns.SCHEMA then
+        return
+    end
+    local client = type(saved.client) == "table" and saved.client or {}
+    for _, section in ipairs(ns.sections) do
+        if section.on_world and section.gather and not section.carry and not section.off then
+            local record = copyChecked(savedAt(saved, section.path), 0)
+            local entry = savedEntry(saved, section.key)
+            local usable = entry ~= nil
+                and type(record) == "table"
+                and record.absent == nil
+                and record.blocked == nil
+                and (section.again_without == nil or record[section.again_without] ~= nil)
+            if usable then
+                -- What the earlier session counted or the client refused
+                -- is not this session's: Write puts this session's.
+                record.events_unregistered = nil
+                record.events_received = nil
+                -- "<version>.<build>", as the reader's client_build spells it.
+                local build = nil
+                if type(client.version) == "string" and type(client.build) == "string" then
+                    build = client.version .. "." .. client.build
+                end
+                if entry.kept == true then
+                    build = entry.build
+                end
+                keptRecords[section.key] = {
+                    record = record,
+                    at = ns.Number(entry.at),
+                    build = ns.String(build),
+                    at_logout = entry.at_logout == true or nil,
+                    again_at_logout = ns.String(entry.again_at_logout),
+                }
+            end
+        end
+    end
+end
+
 -- `gathered`: time() of each section's last gather this session, in section
 -- order; a section not gathered this session, or switched off, has none.
 -- M20-17: `at_logout = true` on one the logout pass gathered.
@@ -703,7 +823,18 @@ local function gatheredList()
     local list = {}
     for _, section in ipairs(ns.sections) do
         local at = ns.Number(gatheredAt[section.key])
-        if at and not section.off then
+        local keep = keptFor(section)
+        if keep then
+            -- M25-72: the earlier session's time and marks, and `kept`.
+            list[#list + 1] = {
+                section = ns.String(section.key),
+                at = keep.at,
+                kept = true,
+                build = keep.build,
+                at_logout = keep.at_logout,
+                again_at_logout = keep.again_at_logout,
+            }
+        elseif at and not section.off then
             local entry = { section = ns.String(section.key), at = at }
             if gatheredAtLogout[section.key] then
                 entry.at_logout = true
@@ -772,7 +903,13 @@ function ns.Write(by)
         if section.off and section.gather then
             record = ns.Absent(SWITCHED_OFF)
         else
-            record = ns.state[section.key] or ns.Absent(section.not_gathered or "not gathered this session")
+            -- M25-72: a section no normal pass gathered this session keeps
+            -- the saved file's record (keptFor); else what it gathered, or
+            -- its reason.
+            local keep = keptFor(section)
+            record = keep and keep.record
+                or ns.state[section.key]
+                or ns.Absent(section.not_gathered or "not gathered this session")
             -- The events the client refused, or an empty list when it
             -- accepted all of them, on every record written for a section
             -- that registered its events this session (section.listener is
@@ -845,6 +982,7 @@ ns.On("ADDON_LOADED", function(_, name)
     -- The skip list first: a switched-off section is not carried and
     -- registers no event.
     loadSkip(WowLabCharDB)
+    loadKept(WowLabCharDB)
     for _, section in ipairs(ns.sections) do
         if section.carry and not section.off then
             local ok, record = pcall(section.carry, WowLabCharDB)
