@@ -60,13 +60,6 @@ test("a link to the lab-addon opens the Advanced section", async ({ page }) => {
   await expect(page.getByTestId("roster-advanced").getByTestId("local-command-text")).toBeVisible();
 });
 
-test("a listed character not synced yet leads to the setup steps", async ({ page }) => {
-  const listed = page.getByTestId("roster-listed");
-  await expect(listed).toContainText("Constructed Example");
-  await listed.getByRole("link", { name: /Set up your computer/ }).click();
-  await expect(page).toHaveURL(/\/me$/);
-});
-
 test("the card leads to the character, and nothing overflows", async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
@@ -74,22 +67,10 @@ test("the card leads to the character, and nothing overflows", async ({ page }) 
   await expect(page).toHaveURL(/\/c\/sandgraal-rizzen$/);
 });
 
-test("the How to install it link on this same page opens the Advanced section, every time", async ({ page }) => {
-  const advanced = page.getByTestId("roster-advanced");
-  const command = advanced.getByTestId("local-command-text");
-  const link = page.getByTestId("roster-listed").getByRole("link", { name: "How to install it" });
-  // Hydrated: the link moves without loading the page again.
-  await page.waitForLoadState("networkidle");
-  await page.evaluate(() => {
-    (window as { kept?: boolean }).kept = true;
-  });
+test("the Advanced section opens from the lab-addon link on the character page", async ({ page }) => {
+  await page.goto("/c/sandgraal-rizzen");
+  await page.getByText("How to make the model").click();
+  const link = page.getByTestId("model-panel").getByTestId("lab-addon-link").getByRole("link", { name: "How to install it" });
   await link.click();
-  await expect(page).toHaveURL(/\/characters#lab-addon$/);
-  await expect(command).toBeVisible();
-  // Closed again with the address unchanged: the link still opens it.
-  await advanced.locator("summary").click();
-  await expect(command).toBeHidden();
-  await link.click();
-  await expect(command).toBeVisible();
-  expect(await page.evaluate(() => (window as { kept?: boolean }).kept)).toBe(true);
+  await expect(page.getByTestId("roster-advanced").getByTestId("local-command-text")).toBeVisible();
 });

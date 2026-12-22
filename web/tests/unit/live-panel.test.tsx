@@ -18,6 +18,7 @@ describe("the live Recent matches panel", () => {
     expect(html).toContain(`data-reason="${reason}"`);
     expect(html).toContain("Live updates are off");
     expect(html).toContain("No matches yet.");
+    expect(html).toContain("/me#setup");
     expect(html).not.toContain('data-testid="live-state"');
     expect(createClient).not.toHaveBeenCalled();
   });

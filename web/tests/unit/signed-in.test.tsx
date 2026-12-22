@@ -274,10 +274,10 @@ describe("the pages about the player", () => {
   });
 
   it("/characters: only a signed-in player gets the lab-addon Apply button", async () => {
-    const signedOut = await html(await Characters.default());
+    const signedOut = await html(await Characters.default({ searchParams: Promise.resolve({}) }));
     expect(signedOut).not.toContain('data-testid="apply-on-pc"');
     cookie = ALICE.token;
-    const mine = await html(await Characters.default());
+    const mine = await html(await Characters.default({ searchParams: Promise.resolve({}) }));
     expect(mine).toContain('data-testid="roster-advanced"');
     expect(mine).toContain('data-testid="apply-on-pc"');
     expect(mine).toContain("Install the lab-addon");

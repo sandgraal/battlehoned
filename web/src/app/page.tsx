@@ -15,8 +15,8 @@ const IN_A_RECAP: [HomeIconName, string][] = [
 
 /** Icon, title, words, and where the step is done. */
 const STEPS: [HomeIconName, string, string, { href: string; words: string }?][] = [
-  ["invite", "Get an invite", "A small group of invited players for now.", { href: "/me", words: "Invited? Sign in" }],
-  ["companion", "Run the companion", "In the background where you play. No setup inside the game.", { href: "/me", words: "Set up your computer" }],
+  ["invite", "Sign in with Battle.net", "Your characters show up straight away. Nothing to install.", { href: "/api/auth/bnet/start", words: "Sign in" }],
+  ["companion", "Add the companion", "Optional. It runs in the background where you play and adds your matches, gear history and more.", { href: "/me#setup", words: "Set up your computer" }],
   ["log", "Turn on combat logging", "Setup asks what it may send."],
   ["play", "Play", "The recap appears provisional, then final once the whole match is on disk."],
 ];
@@ -59,15 +59,19 @@ export default function HomePage() {
             ))}
           </ul>
           <div className="cta-row">
+            <a className="button" href="/api/auth/bnet/start" data-testid="home-signin">
+              Sign in with Battle.net
+            </a>
             {sample ? (
-              <Link className="button" href={`/r/${sample.match_id}`}>
+              <Link className="button button-ghost" href={`/r/${sample.match_id}`}>
                 See a sample recap
               </Link>
             ) : null}
-            <Link className="button button-ghost" href="/me">
-              My matches
-            </Link>
           </div>
+          <p className="small" data-testid="home-signin-gives">
+            At sign-in you get your characters from Blizzard: portrait, level, class, guild and gear, with readiness where
+            the site has the tables. The companion adds your match recaps and history. Anyone can sign in.
+          </p>
         </div>
       </section>
 
@@ -125,7 +129,7 @@ export default function HomePage() {
           <Point
             icon="shield"
             title="Nothing changes in your game"
-            text="The site never writes to your computer. The game itself is never touched."
+            text="This website never changes anything on your computer. Only the companion you choose to run can, and it keeps a backup first."
           />
           <Point icon="record" title="Your record builds up" text="Match after match, against every class and rival." />
         </ul>
