@@ -383,6 +383,8 @@ discovery output of an unchanged install is byte for byte what it was.
 
 *Amended 2026-11-11 (owner decision in session, M16-112): a wider default search.* The owner keeps his install outside `/Applications`, and discovery did not find it. When no explicit root and no `WOWLAB_WOW_ROOT` is given, the default search is now the following. In each folder listed, discovery looks for a `World of Warcraft` child.
 
+*Amended 2026-12-21 (M30-02, M30-09): a kept folder.* When the game is outside the usual places, `wowlab setup` keeps its folder in `game.json`, beside the site setting in the settings folder (`wowlab_core/keptroot.py`; written whole through a new file moved into place, owner-only, refused in an install, one absolute folder and no flavor, L6). Discovery's order is now: `--root`, then `WOWLAB_WOW_ROOT`, then the kept folder, then the usual places. As for the first two, a kept folder is used only when it holds a regular `.build.info`; one that does not (gone, or no longer the game) is said in plain words (`keptroot.problem`, printed by the commands) and discovery goes on to the usual places, so it never stops a run. The kept folder is read only when discovery is called with no explicit environment and no explicit default list, so a test or caller that passes either is unaffected. `doctor` and `install show` say "found by the folder wowlab kept". The companion started at login finds the folder the same way, since it reads the same file.
+
 - **macOS**, in this order:
   1. `/Applications`
   2. `/Applications/Games`

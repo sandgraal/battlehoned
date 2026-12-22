@@ -5921,7 +5921,7 @@ Each panel says when its report was synced. Built on fixture reports produced by
 - **Tray icon** with Pause, Sync now, Open the site and Quit.
 - **Watching:** it tails the combat log (M26-06's match cutting) and syncs each finished match through `wowlab sync`'s code path, with the same opt-in scopes, sync log and redaction. It sends a provisional summary first and the final one when the log flushes.
 - **Outgoing only:** it never listens on a port, and its only requests are the site's.
-- **Writes:** it never writes into the install except through `guard`, and only for ADR-0050 decision 10's tooltip, which is a later ticket.
+- **Writes:** it never writes into the install except through `guard`, and only for ADR-0050 decision 10's tooltip, which is a later ticket (frozen as built, amendment "the glue" of 2026-12-22).
 - **Startup:** it starts on login only if the player turns that on.
 - **Login:** it uses the same device login as `wowlab sync login`, so live use waits on M26-09. It is built and tested without the live site.
 - **How it ships:** the shape (a `wowlab companion` command, a PyInstaller-free launcher, or a new ADR) is decided at dispatch, under ADR-0030's rule that a new runtime or build tool needs an ADR.
@@ -6546,7 +6546,7 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 - **Acceptance:** Playwright for the menu at phone and desktop widths, signed in and out; every old address still opens; reviewed by `code-reviewer`.
 
 ## [ ] M30-14 — wowlab becomes Battlehoned in the code, the command and the addon
-**Size:** L · **Depends on:** M30-02, M30-03, M30-08, M30-09, M30-10, M30-11, M30-13, M30-17
+**Size:** L · **Depends on:** M30-02, M30-03, M30-08, M30-09, M30-10, M30-11, M30-13
 - **Why:** the owner renamed the project on 2026-12-22 (ADR-0050 amendment). Everyone is a new user, so there is no old name to support; only the owner has data to carry over.
 - **What:** the package, import name, command (`battlehoned`), environment variables, data folder, tray and login entry, addon folder, slash command and saved data, the MCP server, `doctor` and disclosure texts, hooks, `Makefile`, tests, scripts, workflows and the ruleset take the new name in one change. Links to the repository change with the repository itself (M30-15). `char twink` gets a name without "twink", and so does every place that shows its report to a player; the stored report kind stays. Real captures and records of the past are not edited. A one-time move, run by the owner with the game closed, carries over the data folder (sync login, crew book, snapshots, journal) and the addon's records; it goes through `guard` for anything in the install, copies before it switches, and leaves the old data in place. It also replaces the old login entry, and names the old environment variables and Claude MCP entry for the owner to change.
 - **In the game folder:** the client would load both addons, so the move installs `Battlehoned`, writes the old records from `WowLab.lua` under the new variable names into the new saved-data file, and removes the old addon folder, all through `guard` with a snapshot. `WowLab.lua` itself stays. The promise in `addoninstall.py` to leave saved data alone is reworded for this one step. Real captures named `WowLab.lua` stay as they are, and the tests that read them are on the allowed list.
@@ -6560,17 +6560,8 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 - **What:** the site's name, titles, share cards and setup command change, and the words speak to anyone who wants to be as powerful as they can in Forever: how your character is doing, and what makes it stronger next. No page says "twink". The story page and Sandgraal's voice wait for the owner's answer (ADR-0050, last amendment). The repository and the Vercel project are renamed (`sandgraal/sandgraal` is the owner's GitHub profile and is not touched, so the repository takes another name), the old site address sends visitors to the new one, and sign-in keeps working on it (the owner adds the new address to the Battle.net client). The Supabase project's address does not change.
 - **Acceptance:** a test fails on "twink" and on the old name in anything a page shows; every sentence is true of what the site does; no page calls the app Sandgraal; old links and the owner's sign-in work after the move; Playwright at phone and desktop widths; reviewed by `code-reviewer`.
 
-## [ ] M30-16 — Your next upgrade
-**Size:** S · **Depends on:** M30-15
-- **What:** one view on each character: your level and the gear worth getting next, from the list for the next level that has one (19, 29, 39, 49 or 59; the view says which), from the readiness data the site already has. The first piece dropped if the week runs short; v0.8.0 does not wait for it.
-- **Acceptance:** works at sign-in with nothing installed; a character at or past the last bracket, or without a list, gets a true sentence; reviewed by `code-reviewer`.
+## Withdrawn: M30-16 — Your next upgrade
+Withdrawn on 2026-12-22 (ADR-0050 amendment "the glue"): Forever Leveling BiS and UpgradeScout already do this in game.
 
-## [ ] M30-17 — One bright keep-or-sell line on items
-**Size:** S · **Depends on:** M30-08
-- **Why:** the owner asked in session on 2026-12-22 for help in game with what an item is for, built on addons that exist and not a copy of them ("Yes, add it"). It is an exception to the freeze, asked for by name. It lands before M30-14, which then renames it with the rest of the lab-addon.
-- **What:** out of combat, an item's tooltip gains at most one line from the lab-addon, in a bright colour by meaning: keep it and why, with the count where one is known (`KEEP: 5 for the Darkmoon Faire, you have 3`), or sell it and where (vendor or auction house). The answer is ItemTree's, asked through its public `ItemTreeAPI` (version 1: `GetItemFacts`, `GetHeldCounts`), and the line says so.
-- **Source for the API:** the file `ItemTree/API.md` and the `LICENSE` that ship in the ItemTree folder, version 1.4.7, read in the owner's install on 2026-12-22. How it behaves in game is **[verify]** until the owner check.
-- **Read-only display:** the lab-addon asks and shows. It never writes to ItemTree, never reads its saved data, and sends nothing. Every call goes through `pcall`, and every answer it shows is tested with `issecretvalue` first.
-- **No line** when ItemTree is missing, off, not ready, of another API version, or has no advice; when the player chose Off for that item in ItemTree; when a value is secret; and in combat.
-- **Limits:** no ItemTree data or code is copied (its licence keeps all rights not granted). Nothing about items is saved or sent. `GetItemSources` is never called on a hover. One setting turns the line off, kept with the lab-addon's other settings.
-- **Acceptance:** stub-client tests for each kind of advice, for every no-line case, and for an API call that raises; at most one line however often the tooltip refreshes; an owner check in game on Torn Bear Pelt, which v0.8.0 does not wait for; reviewed by `code-reviewer` and `domain-reviewer`.
+## Withdrawn: M30-17 — One bright keep-or-sell line on items
+Withdrawn by the owner on 2026-12-22, before any code was pushed: ItemTree already shows it. See the ADR-0050 amendment "the glue".

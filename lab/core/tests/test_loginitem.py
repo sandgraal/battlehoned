@@ -93,7 +93,11 @@ def ready(monkeypatch: pytest.MonkeyPatch) -> None:
         sync, "load_site", lambda: SimpleNamespace(host="example.test", url="https://example.test")
     )
     monkeypatch.setattr(sync, "read_device", lambda: "token")
-    monkeypatch.setattr(sync, "read_state", lambda: SimpleNamespace(shown=True, paused=False))
+    monkeypatch.setattr(
+        sync,
+        "read_state",
+        lambda: SimpleNamespace(shown=True, paused=False, any_consent=lambda token: True),
+    )
 
 
 def run(*args: str) -> Any:
@@ -219,7 +223,7 @@ def test_an_unreadable_property_list_is_reported(world: SimpleNamespace) -> None
 
 @pytest.mark.parametrize(
     ("missing", "words"),
-    [("tray", "wowlab[tray]"), ("login", "sync login"), ("shown", "sync --show")],
+    [("tray", "wowlab[tray]"), ("login", "sync login"), ("shown", "wowlab setup")],
 )
 @pytest.mark.usefixtures("ready")
 def test_on_needs_what_the_login_run_needs(
@@ -233,7 +237,11 @@ def test_on_needs_what_the_login_run_needs(
     elif missing == "login":
         monkeypatch.setattr(sync, "read_device", lambda: None)
     else:
-        monkeypatch.setattr(sync, "read_state", lambda: SimpleNamespace(shown=False))
+        monkeypatch.setattr(
+            sync,
+            "read_state",
+            lambda: SimpleNamespace(shown=False, any_consent=lambda token: False),
+        )
     done = run("login", "on")
     assert done.exit_code != 0
     assert words in done.output

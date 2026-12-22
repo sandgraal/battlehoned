@@ -21,7 +21,7 @@ that starts `wowlab companion --tray` at login (`wowlab_core.loginitem`).
 Nothing adds it but `login on`. A run that cannot start, or stops by itself,
 keeps the reason for `login show`.
 
-The first send still shows the whole packet and asks, in `wowlab sync`:
+The first send still lists what the packet holds and asks, in `wowlab sync`:
 the companion refuses to start sending until that has happened once.
 `--tray` puts the loop's four controls in a tray or menu-bar icon
 (`wowlab_core.tray`, ADR-0053; the optional extra `wowlab[tray]`); without
@@ -34,14 +34,29 @@ from __future__ import annotations
 
 import os
 import webbrowser
+from datetime import datetime
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
-from wowlab_core import companion, loginitem, sync, tray
+from wowlab_core import (
+    companion,
+    companionlock,
+    install,
+    layout,
+    loginitem,
+    sync,
+    syncplan,
+    tray,
+)
 from wowlab_core.cli._cmd_log import _logs_dir
-from wowlab_core.cli._cmd_sync import _plans_blocked, _sync_send, _take_plans
+from wowlab_core.cli._cmd_sync import (
+    _answer_requests,
+    _plans_blocked,
+    _sync_send,
+    _take_plans,
+)
 from wowlab_core.cli._common import (
     AccountOpt,
     CliError,
@@ -65,7 +80,43 @@ def _visit(url: str) -> None:
     webbrowser.open_new_tab(url)
 
 
-def _folders(root: Path | None, flavor: str | None) -> list[Path]:
+class _LookOpened:
+    """The installs and saved-data listings one look at the game opened, once
+    per flavor: the companion looks every 2 seconds, and each opted-in
+    character used to open the install, and list the saved data, again."""
+
+    def __init__(self, root: Path | None) -> None:
+        self.root = root
+        self._got: dict[str, Any] = {}
+        self._listed: dict[str, Any] = {}
+
+    def __call__(self, flavor: str) -> tuple[install.Install, install.Flavor, layout.Layout]:
+        if flavor not in self._got:
+            try:
+                self._got[flavor] = _open(self.root, flavor)
+            except (WowlabError, OSError) as exc:
+                self._got[flavor] = exc
+        got = self._got[flavor]
+        if isinstance(got, BaseException):
+            raise got
+        return got  # type: ignore[no-any-return]
+
+    def saved(self, flavor: str) -> list[layout.SavedVariablesFile]:
+        if flavor not in self._listed:
+            try:
+                self._listed[flavor] = list(self(flavor)[2].saved_variables())
+            except (WowlabError, OSError) as exc:
+                self._listed[flavor] = exc
+        got = self._listed[flavor]
+        if isinstance(got, BaseException):
+            raise got
+        return got  # type: ignore[no-any-return]
+
+
+def _folders(
+    root: Path | None, flavor: str | None, opened: _LookOpened | None = None
+) -> list[Path]:
+    opened = opened or _LookOpened(root)
     out: list[Path] = []
     for row in sync.read_state().characters:
         if not row.scopes or "matches" not in row.scopes:
@@ -73,7 +124,7 @@ def _folders(root: Path | None, flavor: str | None) -> list[Path]:
         if flavor is not None and row.flavor != flavor:
             continue
         try:
-            _, _, lay = _open(root, row.flavor)
+            _, _, lay = opened(row.flavor)
             folder = _logs_dir(lay)
         except (WowlabError, OSError):
             continue
@@ -82,9 +133,17 @@ def _folders(root: Path | None, flavor: str | None) -> list[Path]:
     return out
 
 
+_UPDATED = "wowlab was updated. Start the companion again."
 _NOT_SHOWN = (
-    "Stopped: the first packet of this login has not been shown; run "
-    "`wowlab sync --show`, then start the companion again."
+    "This computer is connected, but this login has not been agreed to yet (it was just "
+    "connected again, or setup was not finished). Finish the setup to go on sending: run "
+    "`wowlab setup` (or `wowlab sync --show`) once and say yes. Nothing is sent until then; "
+    "the companion goes on by itself after that."
+)
+_UNREACHABLE = (
+    "The site could not be reached ({}). wowlab tries again by itself. If it keeps saying this, "
+    "check this computer's internet connection; if the address could not be found, the site's "
+    "address may be wrong: copy a new setup command from My matches on the site and run it."
 )
 
 
@@ -95,11 +154,12 @@ def _watch(root: Path | None, flavor: str | None) -> companion.Fingerprint:
     are saved at logout or `/reload`, with no combat-log change)."""
     extra: list[tuple[str, int, int]] = []
     seen: set[str] = set()
+    opened = _LookOpened(root)
     for row in sync.read_state().characters:
         if "matches" not in row.scopes or (flavor is not None and row.flavor != flavor):
             continue
         try:
-            inst, chosen, lay = _open(root, row.flavor)
+            inst, chosen, _lay = opened(row.flavor)
         except (WowlabError, OSError):
             continue
         if row.flavor not in seen:
@@ -107,20 +167,33 @@ def _watch(root: Path | None, flavor: str | None) -> companion.Fingerprint:
             running = _client_running(inst, chosen)
             extra.append((f"client:{row.flavor}", {True: 1, False: 0, None: 2}[running], 0))
         try:
-            for f in lay.saved_variables():
+            for f in opened.saved(row.flavor):
                 if f.account == row.account and _is_lab_file(f):
                     extra.append((str(f.path), f.size, f.mtime_ns))
         except (WowlabError, OSError):
             continue
-    return tuple(sorted({*companion.fingerprint(_folders(root, flavor)), *extra}))
+    return tuple(sorted({*companion.fingerprint(_folders(root, flavor, opened)), *extra}))
+
+
+def _agreed() -> bool:
+    """Whether this login has been agreed to for anything: the first packet was
+    shown by `wowlab sync`, or setup's yes covers something (`SyncState.any_consent`)."""
+    try:
+        token = sync.read_device()
+    except sync.SyncError:
+        token = None
+    return sync.read_state().any_consent(token)
 
 
 def _one_pass(root: Path | None, flavor: str | None) -> companion.PassResult:
     reports: list[object] = []
     # The login may have been renewed while this runs: `sync login` makes the
-    # next send show its whole packet, and only `wowlab sync` shows it.
-    if not sync.read_state().shown:
-        return companion.PassResult(message=_NOT_SHOWN, stop=True)
+    # next send show its packet, and only `wowlab sync` shows it.
+    try:
+        if not _agreed():
+            return companion.PassResult(message=_NOT_SHOWN, idle=True)
+    except sync.SyncStateUnreadableError:
+        return companion.PassResult(message=_UPDATED, stop=True)
     try:
         _sync_send(
             show=False,
@@ -134,13 +207,13 @@ def _one_pass(root: Path | None, flavor: str | None) -> companion.PassResult:
             on_report=reports.append,
         )
     except sync.SyncNotShownError:
-        return companion.PassResult(message=_NOT_SHOWN, stop=True)
+        return companion.PassResult(message=_NOT_SHOWN, idle=True)
     except (sync.SyncNotLoggedInError, sync.SyncAuthError) as exc:
         return companion.PassResult(message="Stopped: {}", values=(exc,), stop=True)
+    except sync.SyncStateUnreadableError:
+        return companion.PassResult(message=_UPDATED, stop=True)
     except sync.SyncUnavailableError as exc:
-        return companion.PassResult(
-            message="The site could not be reached ({}).", values=(exc,), retry=True
-        )
+        return companion.PassResult(message=_UNREACHABLE, values=(exc,), retry=True)
     except (sync.SyncError, WowlabError, OSError) as exc:
         return companion.PassResult(message="Nothing was sent: {}", values=(exc,), retry=True)
     report = reports[-1] if reports else None
@@ -150,6 +223,198 @@ def _one_pass(root: Path | None, flavor: str | None) -> companion.PassResult:
             sent=True, message="Sent {} match summaries.", values=(matches,)
         )
     return companion.PassResult()
+
+
+def _plan_gate(plan: syncplan.Plan) -> bool:
+    """Whether the player's yes covers the character a plan is for. A plan for
+    none is covered by the login's yes. A login whose first packet was shown
+    (`shown`, every v0.7.0 player) covers every character, as it always did; one
+    that only has setup's yes covers the characters that yes named
+    (`SyncState.may_send`)."""
+    character = getattr(plan.body, "character", None)
+    if character is None:
+        return True
+    try:
+        token = sync.read_device()
+    except sync.SyncError:
+        return False
+    state = sync.read_state()
+    if state.shown:
+        return True
+    consent = state.consent
+    return consent is not None and any(
+        state.may_send(token, r.flavor, r.account, r.character, scope)
+        for r in consent.rows
+        if r.character == character
+        for scope in r.scopes
+    )
+
+
+_SAVED_SCOPES = frozenset({"gear_talents", "binds_macros", "reports", "crew"})
+
+
+def _saved_watch(
+    root: Path | None, flavor: str | None
+) -> tuple[companion.Fingerprint, bool | None]:
+    """The lab-addon's SavedVariables of every character opted into a scope
+    beyond match summaries (name, size, modification time), and whether the
+    game runs: True if any of those flavors runs, None if that cannot be told
+    (a game folder that cannot be opened, or nothing could be looked at), else
+    False. Metadata only (L1). A character whose record does not exist yet
+    adds its file to the fingerprint when it appears."""
+    seen: dict[str, bool | None] = {}
+    files: set[tuple[str, int, int]] = set()
+    wanted = 0
+    opened = _LookOpened(root)
+    for row in sync.read_state().characters:
+        if not _SAVED_SCOPES & set(row.scopes) or (flavor is not None and row.flavor != flavor):
+            continue
+        wanted += 1
+        try:
+            inst, chosen, _lay = opened(row.flavor)
+        except (WowlabError, OSError):
+            # The game folder could not be opened: whether the game runs is
+            # not known, and not known counts as running.
+            seen[row.flavor] = None
+            continue
+        if row.flavor not in seen:
+            seen[row.flavor] = _client_running(inst, chosen)
+        try:
+            for f in opened.saved(row.flavor):
+                if f.account == row.account and _is_lab_file(f):
+                    files.add((str(f.path), f.size, f.mtime_ns))
+        except (WowlabError, OSError):
+            continue
+    running: bool | None = False
+    if wanted and not seen:
+        running = None  # nothing could be looked at
+    for value in seen.values():
+        if value is True:
+            running = True
+            break
+        if value is None:
+            running = None
+    return tuple(sorted(files)), running
+
+
+def _crew_waiting(flavor: str | None) -> list[str]:
+    """The characters whose crew book is switched on but has not had its own
+    yes (`wowlab sync --show` gives it)."""
+    state = sync.read_state()
+    shown = {(f, a) for f, a in state.crew_shown}
+    return sorted(
+        {
+            r.character.split("/", 1)[-1]
+            for r in state.characters
+            if "crew" in r.scopes
+            and (flavor is None or r.flavor == flavor)
+            and (r.flavor, r.account) not in shown
+        }
+    )
+
+
+def _full_pass(
+    root: Path | None, flavor: str | None, told: set[str] | None = None
+) -> companion.PassResult:
+    """`wowlab sync`'s send for every scope the player opted into (M30-10),
+    through the same code: only opted-in scopes and characters, the sync log,
+    redaction, pause and the first-packet rule. The crew book goes only once
+    `wowlab sync` has shown it. A report that fails is a note, not an error,
+    and read requests are answered when the player turned them on."""
+    reports: list[object] = []
+    try:
+        if not _agreed():
+            return companion.PassResult(message=_NOT_SHOWN, idle=True)
+    except sync.SyncStateUnreadableError:
+        return companion.PassResult(message=_UPDATED, stop=True)
+    try:
+        _sync_send(
+            show=False,
+            yes=True,
+            dry_run=False,
+            root=root,
+            flavor=flavor,
+            json_out=True,
+            skip_unshown_crew=True,
+            require_shown=True,
+            on_report=reports.append,
+        )
+    except sync.SyncNotShownError:
+        return companion.PassResult(message=_NOT_SHOWN, idle=True)
+    except (sync.SyncNotLoggedInError, sync.SyncAuthError) as exc:
+        return companion.PassResult(message="Stopped: {}", values=(exc,), stop=True)
+    except sync.SyncUnavailableError as exc:
+        return companion.PassResult(
+            message="The site could not be reached ({}).", values=(exc,), retry=True
+        )
+    except (sync.SyncError, WowlabError, OSError) as exc:
+        return companion.PassResult(message="Nothing was sent: {}", values=(exc,), retry=True)
+    held = ""
+    waiting = _crew_waiting(flavor)
+    if waiting and told is not None and "crew" not in told:
+        told.add("crew")
+        held = (
+            f" The crew book of {', '.join(waiting)} waits for its own yes: run `wowlab sync "
+            "--show` to see it and send it."
+        )
+    report = reports[-1] if reports else None
+    if report is None or not bool(getattr(report, "sent", False)):
+        if held:
+            return companion.PassResult(message="{}", values=(held.strip(),))
+        return companion.PassResult()
+    results = getattr(report, "results", [])
+    skipped = len(getattr(report, "skipped", []))
+    left = f" {skipped} could not be sent; `wowlab sync --dry-run` says why." if skipped else ""
+    return companion.PassResult(
+        sent=True,
+        message="Sent {} characters, {} reports and {} match summaries.{}{}",
+        values=(
+            sum(r.characters for r in results),
+            sum(r.reports for r in results),
+            sum(r.matches for r in results),
+            left,
+            held,
+        ),
+    )
+
+
+def _requests_pass(root: Path | None) -> companion.PassResult:
+    """Answer the site's pending read requests, when the player turned them
+    on (`wowlab sync requests on`) and sending is not paused."""
+    state = sync.read_state()
+    if state.paused or not state.requests or not _agreed():
+        return companion.PassResult()
+    site = sync.load_site()
+    token = sync.read_device()
+    if site is None or token is None:
+        return companion.PassResult()
+    try:
+        answers, _ = _answer_requests(site, token, root)
+    except (sync.SyncError, WowlabError, OSError) as exc:
+        return companion.PassResult(
+            message="Read requests were not answered: {}", values=(exc,), retry=True
+        )
+    done = sum(a.outcome == "answered" for a in answers)
+    if done:
+        return companion.PassResult(
+            sent=True, message="Answered {} read requests from the site.", values=(done,)
+        )
+    return companion.PassResult()
+
+
+def _status_line() -> str:
+    """What the tray shows: when something was last sent."""
+    try:
+        sent = [e for e in sync.read_state().log if e.outcome == "sent"]
+    except sync.SyncError:
+        return "Nothing sent yet"
+    if not sent:
+        return "Nothing sent yet"
+    try:
+        when = datetime.fromisoformat(sent[-1].at).astimezone().strftime("%Y-%m-%d %H:%M")
+    except ValueError:
+        return "Last sent: earlier"
+    return f"Last sent: {when}"
 
 
 def _plans_pass(
@@ -164,23 +429,26 @@ def _plans_pass(
     site = sync.load_site()
     token = sync.read_device()
     if site is None or token is None:
+        # Signed out: the loop stops, agreed to or not.
         return companion.PassResult(
             message=f"Stopped: this computer is not logged in; {sync.NEW_SETUP}.",
             stop=True,
         )
+    if not _agreed():
+        return companion.PassResult()  # nothing happens before this login is agreed to
     try:
         inst, _ = _discover(root)
         if _given_flavor(flavor) is not None:
             _select_flavor(inst, flavor)
         if _plans_blocked(inst) is not None:
             return companion.PassResult()
-        tally = _take_plans(site, token, account=account, root=root, flavor=flavor, seen=seen)
+        tally = _take_plans(
+            site, token, account=account, root=root, flavor=flavor, seen=seen, gate=_plan_gate
+        )
     except (sync.SyncNotLoggedInError, sync.SyncAuthError) as exc:
         return companion.PassResult(message="Stopped: {}", values=(exc,), stop=True)
     except sync.SyncUnavailableError as exc:
-        return companion.PassResult(
-            message="The site could not be reached for plans ({}).", values=(exc,), retry=True
-        )
+        return companion.PassResult(message=_UNREACHABLE, values=(exc,), retry=True)
     except (sync.SyncError, WowlabError, OSError) as exc:
         return companion.PassResult(message="No plan was applied: {}", values=(exc,), retry=True)
     if tally.applied or tally.refused:
@@ -236,10 +504,20 @@ def _companion_serve(
     """Run the loop; keep why it stopped when it did not stop on request, as
     a run started at login has no terminal to say it in."""
     try:
-        _companion_loop(account, root, flavor, tray_icon)
-    except Exception as exc:
-        loginitem.note_stop(str(exc))
-        raise
+        with companionlock.hold():
+            try:
+                _companion_loop(account, root, flavor, tray_icon)
+            except sync.SyncStateUnreadableError:
+                # A state this wowlab cannot read (written by a newer one): stop with a
+                # plain line, not a traceback every pass.
+                loginitem.note_stop(_UPDATED)
+                _note(_UPDATED)
+            except Exception as exc:
+                loginitem.note_stop(str(exc))
+                raise
+    except companionlock.AlreadyRunningError:
+        # Not a failure (M30-09): the first one goes on, this one has nothing to do.
+        _note("The companion is already running.")
 
 
 def _noted(result: companion.PassResult) -> companion.PassResult:
@@ -252,12 +530,6 @@ def _companion_loop(
     account: str | None, root: Path | None, flavor: str | None, tray_icon: bool
 ) -> None:
     libraries = tray.load() if tray_icon else None
-    state = sync.read_state()
-    if not state.shown:
-        raise CliError(
-            "the first packet has not been shown yet: run `wowlab sync --show` once, then "
-            "start the companion"
-        )
     site = sync.load_site()
     if site is None:
         raise sync.SyncNotConfiguredError("no site is set; see `wowlab sync config`")
@@ -272,10 +544,15 @@ def _companion_loop(
 
     web = sync.web_address(site)
     seen: set[str] = set()
+    told_crew: set[str] = set()
     loop = companion.Companion(
         watched=lambda: _watch(root, flavor),
         sync_pass=lambda: _noted(_one_pass(root, flavor)),
         plans_pass=lambda: _noted(_plans_pass(root, flavor, seen, account)),
+        saved_watched=lambda: _saved_watch(root, flavor),
+        full_pass=lambda: _noted(_full_pass(root, flavor, told_crew)),
+        requests_pass=lambda: _noted(_requests_pass(root)),
+        status=_status_line,
         paused=lambda: sync.read_state().paused,
         set_paused=set_paused,
         say=_note,
@@ -297,6 +574,17 @@ def _companion_loop(
         tray.run(loop, libraries)
 
 
+def _login_on_checked() -> list[str]:
+    """What `companion login on` does, and what `wowlab setup` does at its
+    last step: the checks the run at login will need, then the entry."""
+    tray.load()
+    if sync.load_site() is None or sync.read_device() is None:
+        raise CliError("this computer is not logged in; run `wowlab sync login` first")
+    if not _agreed():
+        raise CliError("this login has not been agreed to yet: run `wowlab setup` once first")
+    return loginitem.turn_on()
+
+
 @companion_login_app.command("on", short_help="Start the companion, with its icon, at login.")
 @_handled
 def companion_login_on() -> None:
@@ -305,24 +593,18 @@ def companion_login_on() -> None:
     value under your account's Run registry key. It starts at your next
     login, not now, and needs what that run needs today: the optional extra
     wowlab[tray], a site login and the first packet shown once by `wowlab
-    sync`. It takes no --root: the run looks for the game in the usual
-    places. On Windows it runs without a console window; what it would print
-    goes to companion.log in wowlab's data folder, and `wowlab companion
-    login show` says why it last stopped. `wowlab companion login off`
-    removes the entry."""
-    tray.load()
-    if sync.load_site() is None or sync.read_device() is None:
-        raise CliError("this computer is not logged in; run `wowlab sync login` first")
-    if not sync.read_state().shown:
-        raise CliError(
-            "the first packet has not been shown yet: run `wowlab sync --show` once first"
-        )
-    command = loginitem.turn_on()
+    sync`. It takes no --root: the run looks for the game in the folder
+    `wowlab setup` kept, else the usual places. On Windows it runs without a
+    console window; what it would print goes to companion.log in wowlab's
+    data folder, and `wowlab companion login show` says why it last stopped.
+    `wowlab companion login off` removes the entry."""
+    command = _login_on_checked()
     _note("Start at login is on. At your next login this runs: {}", " ".join(command))
     if os.environ.get("WOWLAB_WOW_ROOT"):
         _note(
             "WOWLAB_WOW_ROOT is set in this terminal; a program started at login may not see "
-            "it, and then only the usual install locations are searched."
+            "it, and then only the folder `wowlab setup` kept and the usual install locations are "
+            "searched."
         )
 
 

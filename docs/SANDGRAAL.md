@@ -29,7 +29,7 @@ later comic, video or game take him from here. The owner approved the story on
 | The book of spells | Keybinds and macros |
 | Things worth wearing | Gear for your bracket |
 | The list of names | Crew book (kept, no new features for now) |
-| Stopping at the nines | Your next 9 (M30-16, planned and may be dropped; the brackets themselves stay) |
+| Stopping at the nines | The level brackets (M30-16, the planned view, was withdrawn on 2026-12-22) |
 
 ## The voice
 

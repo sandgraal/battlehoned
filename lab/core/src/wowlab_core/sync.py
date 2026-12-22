@@ -23,7 +23,7 @@ What is kept, and where (never in a game install; L1):
   `redeem_invite` returned, with the site address it was issued for. It is
   sent only to that address, and only in a request's body.
 - the state (`state.json`, the user data directory, 0600): the scopes per
-  character, the pause switch, whether the whole packet was shown once,
+  character, the pause switch, whether the first packet was shown once,
   what was sent to each site (one SHA-256 per item, so an unchanged item
   is not sent again; a new login forgets its site's), and the sync log.
 
@@ -162,6 +162,12 @@ class SyncIdentifierError(SyncError):
     """A packet held an identifier's shape (an email address, a BattleTag, a
     GUID, a home folder's path); it was not sent, and the value is never
     named."""
+
+
+class SyncStateUnreadableError(SyncError):
+    """The kept state holds something this wowlab does not know (a newer
+    wowlab wrote it, or a fault): a running companion stops with a plain line
+    instead of failing every pass."""
 
 
 class SyncUnavailableError(SyncError):
@@ -670,6 +676,65 @@ class CharacterScopes(_Model):
     set_at: str
 
 
+class KeptRealm(_Model):
+    """The realm a combat log gave one character, kept so a quiet session (a
+    log that does not name the character) does not lose it (M30-02). By
+    install, flavor, account and character folder, and the SHA-256 of the
+    record's own GUID, so a character made again under the same name is not
+    taken for it. The player's own realm only, in this local file; never
+    sent as such. `seen_ns` is the modification time of the log the line came
+    from: a line from a newer log replaces it, an older one does not."""
+
+    install: str = Field(max_length=1024)
+    flavor: str = Field(max_length=256)
+    account: str = Field(max_length=256)
+    character: str = Field(max_length=512)
+    guid_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    realm: str = Field(min_length=1, max_length=255)
+    seen_ns: int = Field(ge=0)
+
+
+class ConsentRow(_Model):
+    """One character and the scopes the player's yes in `wowlab setup` named."""
+
+    flavor: str = Field(max_length=256)
+    account: str = Field(max_length=256)
+    character: str = Field(max_length=512)
+    scopes: list[syncpacket.Scope] = Field(default_factory=list, max_length=5)
+
+
+class Consent(_Model):
+    """What the player said yes to in `wowlab setup` (M30-02), kept apart from
+    `SyncState.shown`: tied to the login (the site and a digest of the device
+    token) and to the characters and scopes the question named. A new login,
+    another game version, a character or a scope added later is not covered."""
+
+    url: str = Field(max_length=2048)
+    token_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    rows: list[ConsentRow] = Field(default_factory=list, max_length=2000)
+    at: str
+
+
+def token_digest(token: DeviceToken) -> str:
+    """SHA-256 of the device token: what ties a consent to one login without
+    keeping the token a second time."""
+    return hashlib.sha256(token.secret().encode("ascii")).hexdigest()
+
+
+class RealmSearched(_Model):
+    """That the older combat logs were searched for a character's realm and
+    named none, when the newest log was `newest_ns` old and there were `count`
+    logs: the search is made again only when a new log appears (M30-02)."""
+
+    install: str = Field(max_length=1024)
+    flavor: str = Field(max_length=256)
+    account: str = Field(max_length=256)
+    character: str = Field(max_length=512)
+    guid_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    count: int = Field(ge=0)
+    newest_ns: int = Field(ge=0)
+
+
 class SentItem(_Model):
     """One item the site accepted: its SHA-256 as sent, its status (a
     match's `provisional` or `final`, None for a character), and when."""
@@ -754,6 +819,124 @@ class SyncState(_Model):
     plans: list[PlanDone] = Field(default_factory=list)
     """The plans from the site taken up here, newest last, at most
     `MAX_PLANS_DONE`: so no plan runs twice, and each outcome is told once."""
+    consent: Consent | None = None
+    """`wowlab setup`'s yes for this login (M30-02); None after a new login."""
+    searched: list[RealmSearched] = Field(default_factory=list, max_length=2000)
+    realms: list[KeptRealm] = Field(default_factory=list, max_length=2000)
+    """Realms kept from combat logs (M30-02); a state file without them loads."""
+
+    def with_consent(self, token: DeviceToken, rows: Sequence[ConsentRow], at: str) -> SyncState:
+        """This state with `rows` added to the consent of this login (one that
+        belongs to another login is replaced)."""
+        digest = token_digest(token)
+        held: dict[tuple[str, str, str], set[str]] = {}
+        if self.consent is not None and (self.consent.url, self.consent.token_sha256) == (
+            token.url,
+            digest,
+        ):
+            for r in self.consent.rows:
+                held.setdefault((r.flavor, r.account, r.character), set()).update(r.scopes)
+        for r in rows:
+            held.setdefault((r.flavor, r.account, r.character), set()).update(r.scopes)
+        kept = [
+            ConsentRow(
+                flavor=f,
+                account=a,
+                character=c,
+                scopes=[x for x in SCOPES if x in scopes],
+            )
+            for (f, a, c), scopes in sorted(held.items())
+        ]
+        return self.model_copy(
+            update={"consent": Consent(url=token.url, token_sha256=digest, rows=kept, at=at)}
+        )
+
+    def may_send(
+        self,
+        token: DeviceToken | None,
+        flavor: str,
+        account: str,
+        character: str,
+        scope: str,
+    ) -> bool:
+        """The one question every send without a showing asks (M30-02): the
+        first packet of this login was shown (`shown`, by `wowlab sync`), or
+        the player's yes in `wowlab setup` for this login named this character
+        and scope. Another game version, a character or a scope added later,
+        and a new login are not covered."""
+        if self.shown:
+            return True
+        c = self.consent
+        if c is None or token is None:
+            return False
+        if (c.url, c.token_sha256) != (token.url, token_digest(token)):
+            return False
+        return any(
+            (r.flavor, r.account, r.character) == (flavor, account, character) and scope in r.scopes
+            for r in c.rows
+        )
+
+    def any_consent(self, token: DeviceToken | None) -> bool:
+        """Whether this login has been agreed to at all, for anything."""
+        if self.shown:
+            return True
+        c = self.consent
+        return (
+            c is not None
+            and token is not None
+            and (c.url, c.token_sha256) == (token.url, token_digest(token))
+            and bool(c.rows)
+        )
+
+    def searched_for(
+        self, install: str, flavor: str, account: str, character: str, guid_sha256: str
+    ) -> RealmSearched | None:
+        for row in self.searched:
+            if (row.install, row.flavor, row.account, row.character, row.guid_sha256) == (
+                install,
+                flavor,
+                account,
+                character,
+                guid_sha256,
+            ):
+                return row
+        return None
+
+    def with_searched(self, row: RealmSearched) -> SyncState:
+        rest = [
+            r
+            for r in self.searched
+            if (r.install, r.flavor, r.account, r.character)
+            != (row.install, row.flavor, row.account, row.character)
+        ]
+        return self.model_copy(update={"searched": [*rest, row][-2000:]})
+
+    def kept_realm(
+        self, install: str, flavor: str, account: str, character: str, guid_sha256: str
+    ) -> KeptRealm | None:
+        for row in self.realms:
+            if (row.install, row.flavor, row.account, row.character) == (
+                install,
+                flavor,
+                account,
+                character,
+            ):
+                return row if row.guid_sha256 == guid_sha256 else None
+        return None
+
+    def with_realm(self, row: KeptRealm) -> SyncState:
+        """This state with `row` in place of the same character's, unless the
+        one kept came from a newer log."""
+        old = self.kept_realm(row.install, row.flavor, row.account, row.character, row.guid_sha256)
+        if old is not None and old.seen_ns > row.seen_ns:
+            return self
+        rest = [
+            r
+            for r in self.realms
+            if (r.install, r.flavor, r.account, r.character)
+            != (row.install, row.flavor, row.account, row.character)
+        ]
+        return self.model_copy(update={"realms": [*rest, row][-2000:]})
 
     def plan_done(self, plan_id: str) -> PlanDone | None:
         for row in self.plans:
@@ -889,7 +1072,7 @@ def read_state() -> SyncState:
     try:
         return SyncState.model_validate(_migrate_state(json.loads(data.decode("utf-8"))))
     except (ValidationError, ValueError, UnicodeDecodeError):
-        raise SyncError(
+        raise SyncStateUnreadableError(
             f"{path} is not a sync state wowlab can read; nothing was sent. Move it aside and "
             "set your scopes again with `wowlab sync scopes`"
         ) from None

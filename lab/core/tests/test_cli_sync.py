@@ -475,7 +475,10 @@ def test_the_first_send_shows_the_packet_and_asks_constructed(site: Site) -> Non
     opt_in("--on", "gear_talents", "--on", "binds_macros")
     done = run(stdin="n\n")
     assert done.exit_code == 1
-    assert '"schema_version": 1' in done.stdout and "Sandgraal-Rizzen" in done.stdout
+    # a short readable list, not the raw JSON (the owner's decision of 2026-12-22);
+    # the whole packet is `--dry-run --json`
+    assert "Sandgraal-Rizzen: level 30" in done.stdout and "gear and talents:" in done.stdout
+    assert '"schema_version"' not in done.stdout and "--dry-run --json" in done.stdout
     assert ingests(site) == []
     done = run(stdin="y\n")
     assert done.exit_code == 0, done.output
@@ -1419,11 +1422,11 @@ def test_a_book_empty_in_the_shown_run_is_shown_before_it_goes_constructed(
     assert not run_companion.stop
     book.extend(_crew_bodies())
     refused = run("--json")
-    assert refused.exit_code == 2 and "whole packet" in refused.output
+    assert refused.exit_code == 2 and "what the packet holds" in refused.output
     assert _sent(site, "sync_crew") == 0
     second = run(stdin="y\n")
     assert second.exit_code == 0, second.output
-    assert '"kind": "crew list"' in second.output  # printed before it went
+    assert "crew book: 0 players" in second.output  # listed before it went
     assert _sent(site, "sync_crew") == 1
     assert len(sync.read_state().crew_shown) == 1
 

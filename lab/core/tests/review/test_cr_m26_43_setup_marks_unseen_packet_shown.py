@@ -61,7 +61,13 @@ def test_positive_control_full_view_seen_then_companion_sends(
     # code, opt in yes, show everything YES, send yes
     done = run("setup", CODE, stdin="y\ny\ny\n")
     assert done.exit_code == 0, done.output
-    assert '"schema_version"' in done.output  # the whole packet was shown
+    said = " ".join(done.output.split())
+    # The short readable list was shown (the owner replaced the raw JSON with
+    # it), with each character and its contents, before the yes to sending.
+    asked = said.index("Send this to constructedsite.supabase.co?")
+    assert "Sandgraal-Rizzen: level 30, Warlock" in said[:asked]
+    assert "gear and talents:" in said[:asked] and "reports:" in said[:asked]
+    assert "The whole packet, word for word" in said[:asked]
     assert sync.read_state().shown is True
     before = len(ingests(site))
     matches.append(constructed_match("final"))
@@ -76,7 +82,10 @@ def test_yes_after_the_summary_counts_as_shown_without_the_full_view(
     # code, opt in yes, show everything NO (the default), send yes
     done = run("setup", CODE, stdin="y\nn\ny\n")
     assert done.exit_code == 0, done.output
-    assert '"schema_version"' not in done.output  # the full view was not opened
+    # The short list was not opened, and no raw packet was printed either.
+    assert '"schema_version"' not in done.output
+    assert "gear and talents:" not in done.output
+    assert "The whole packet, word for word" not in " ".join(done.output.split())
     # the site is named before the yes to sending
     said = done.output
     assert said.index("Ready to send to constructedsite.supabase.co") < said.index(

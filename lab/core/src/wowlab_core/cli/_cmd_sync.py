@@ -15,9 +15,10 @@ The calls are Supabase RPC (`redeem_invite`,
 web route between, and nothing here listens on a socket.
 
 Nothing is sent over the network without a login, a scope and the player's
-yes: the first send, and every `--show`, prints the whole packet and asks.
-`--yes` answers that question; `--json` without `--yes` refuses rather than
-ask about a packet it has not printed. Without a login, `sync scopes`, `sync
+yes: the first send, and every `--show`, lists what the packet holds, in
+short (`_packet_lines`), and asks; `--dry-run --json` prints the whole packet
+word for word. `--yes` answers that question; `--json` without `--yes`
+refuses rather than ask about a packet it has not shown. Without a login, `sync scopes`, `sync
 log`, `sync pause|resume` and `sync --dry-run` work offline. Nothing here
 writes into an install: the state, the token and the site live in wowlab's
 own folders (`sync`).
@@ -61,6 +62,7 @@ import threading
 import time
 from collections.abc import Callable, Generator, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
@@ -79,6 +81,7 @@ from wowlab_core import (
     install,
     labaddon,
     layout,
+    longpath,
     redact,
     region,
     snapshot,
@@ -121,7 +124,6 @@ from wowlab_core.cli._common import (
     _open,
     _Out,
     _plural,
-    _safe,
     _say,
     _say_prose,
     _select_account,
@@ -319,7 +321,14 @@ def _log_in(site: sync.Site, code: str) -> Path:
     try:
         with sync.state_locked():
             state = sync.read_state().without_sent(token.url)
-            sync.save_state(state.model_copy(update={"shown": False, "crew_shown": []}))
+            # A new login is agreed to afresh: `shown`, the crew books, setup's
+            # consent, and the site's read requests (switched on by the player
+            # for the login before) all start over.
+            sync.save_state(
+                state.model_copy(
+                    update={"shown": False, "crew_shown": [], "consent": None, "requests": False}
+                )
+            )
             return sync.save_device(token)
     except sync.SyncError as exc:
         raise sync.SyncError(
@@ -371,7 +380,7 @@ def sync_login(
     _say(f"Logged in to {sync.site_label(site)}. The device token is kept in {path}.")
     _say_prose(
         "Nothing is sent yet: opt a character in with `wowlab sync scopes --character NAME "
-        "--on matches`, then run `wowlab sync`, which shows the whole packet first."
+        "--on matches`, then run `wowlab sync`, which lists what the packet holds first."
     )
 
 
@@ -558,7 +567,8 @@ _REQUESTS_ON = (
     "macros, a snapshot, a share string, a lookup in the tables already here), for the "
     "characters opted into reports only, with account names, email addresses, BattleTags, "
     "GUIDs, your home folder and paths taken out first. Nothing is written and nothing is "
-    "downloaded. `wowlab sync requests off` stops it."
+    "downloaded. `wowlab sync requests off` stops it, and so does each new login: turn them "
+    "on again after one."
 )
 _REQUESTS_OFF = "Read requests are off: the site's requests wait, unanswered, until they expire."
 
@@ -653,6 +663,17 @@ def _request_result(
         )
 
 
+def _request_opted(state: sync.SyncState, token: sync.DeviceToken) -> list[syncrequest.Opted]:
+    """The characters a read request may be answered for: opted into reports
+    and covered by the player's yes (`SyncState.may_send`)."""
+    return [
+        syncrequest.Opted(r.flavor, r.account, r.character)
+        for r in state.characters
+        if "reports" in r.scopes
+        and state.may_send(token, r.flavor, r.account, r.character, "reports")
+    ]
+
+
 def _answer_requests(
     site: sync.Site, token: sync.DeviceToken, root: Path | None
 ) -> tuple[list[RequestAnswer], list[str]]:
@@ -660,11 +681,13 @@ def _answer_requests(
     or why not. A request this wowlab cannot read yet, or whose time is up,
     is left alone. What was sent goes in the sync log."""
     state = sync.read_state()
-    opted = [
-        syncrequest.Opted(r.flavor, r.account, r.character)
-        for r in state.characters
-        if "reports" in r.scopes
-    ]
+    opted = _request_opted(state, token)
+    if not opted and any("reports" in r.scopes for r in state.characters):
+        # Opted into reports but not covered by the yes: the requests wait.
+        return [], [
+            "Read requests wait: no character is covered by your yes for reports. "
+            "`wowlab setup` or `wowlab sync --show` asks."
+        ]
     try:
         entries = sync.pending_requests(site, token)
     except sync.SyncError as exc:
@@ -688,6 +711,28 @@ def _answer_requests(
     sent_bytes = 0
     with syncpacket.cleaning_pass():
         for entry in entries:
+            # The player may have paused, turned requests off, logged in again or
+            # opted out meanwhile (the companion runs for hours): look again
+            # before each answer.
+            fresh = sync.read_state()
+            try:
+                now_token = sync.read_device()
+            except sync.SyncError:
+                now_token = None
+            if (
+                fresh.paused
+                or not fresh.requests
+                or now_token is None
+                or (now_token.url, now_token.secret()) != (token.url, token.secret())
+                or (opted and not _request_opted(fresh, now_token))
+            ):
+                notes.append(
+                    "Read requests stopped: sending was paused, requests were turned off, the "
+                    "login changed, or reports are no longer covered. The rest wait on the site."
+                )
+                answers.append(RequestAnswer(id=None, command=None, outcome="waiting"))
+                break
+            opted = _request_opted(fresh, now_token)
             request_id = syncrequest.request_id_of(entry)
             command: str | None = None
             result: dict[str, object] | None = None
@@ -796,9 +841,46 @@ def sync_log(
 
 # ─── sending ─────────────────────────────────────────────────────────────────
 
-# How many of the newest combat logs are read for the player's own unit name.
+# How many of the newest combat logs are always read for the player's own unit
+# name, and, when no realm is kept for the character (M30-02), how many bytes of
+# logs are read in all, newest first, before giving up. A search that found
+# nothing is remembered (`RealmSearched`) and made again only when a new log
+# appears.
 _UNIT_NAME_LOGS = 3
+_UNIT_NAME_BYTES = 64 * 1024 * 1024
 _UNIT_NAME_LINES = 200_000
+
+
+def _unit_logs(folder: Path, *, extended: bool) -> list[tuple[Path, int]]:
+    """The combat logs to look for unit names in, newest first, each with its
+    modification time: the newest `_UNIT_NAME_LOGS`, and with `extended` the
+    older ones too while their sizes together stay within `_UNIT_NAME_BYTES`.
+    Logs are never skipped in the middle: the age order of the places
+    `_last_unit_names` compares is the order of this list."""
+    logs = list(reversed(combatlog.find_logs(folder)))
+    chosen: list[tuple[Path, int]] = []
+    total = 0
+    for n, log in enumerate(logs):
+        try:
+            st = longpath.stat(log)
+        except OSError:
+            if n < _UNIT_NAME_LOGS:
+                chosen.append((log, 0))
+                continue
+            break
+        if n >= _UNIT_NAME_LOGS and (not extended or total + st.st_size > _UNIT_NAME_BYTES):
+            break
+        total += st.st_size
+        chosen.append((log, st.st_mtime_ns))
+    return chosen
+
+
+@dataclass(frozen=True)
+class _UnitFound:
+    """A unit name a combat log gave, and the modification time of that log."""
+
+    name: str
+    seen_ns: int
 
 
 # The wire's slot tokens, by the client's slot number 1 to 19 (the order of
@@ -845,22 +927,25 @@ def _sync_matches(
     return got
 
 
-def _own_unit_name(lay: layout.Layout, guid: str | None, second_names: bool) -> str | None:
+def _own_unit_found(
+    lay: layout.Layout, guid: str | None, second_names: bool, *, extended: bool = False
+) -> _UnitFound | None:
     """The player's own unit name as the newest combat logs write it
     (`<First>-<Second>-<Realm>-<Region>` on Forever): the name field that
     follows the record's own GUID, so a same-named player from another realm
     is never taken. None when the record holds no GUID or no log names it;
-    the GUID itself is only matched, never returned."""
+    the GUID itself is only matched, never returned. `extended` goes on
+    through older logs within a byte budget (`_unit_logs`)."""
     if not guid:
         return None
     folder = _logs_dir(lay)
     if folder is None:
         return None
     try:
-        logs = list(reversed(combatlog.find_logs(folder)))[:_UNIT_NAME_LOGS]
+        logs = _unit_logs(folder, extended=extended)
     except OSError:
         return None
-    for log in logs:
+    for log, seen_ns in logs:
         try:
             for n, entry in enumerate(combatlog.read_log(log)):
                 if n >= _UNIT_NAME_LINES:
@@ -869,10 +954,16 @@ def _own_unit_name(lay: layout.Layout, guid: str | None, second_names: bool) -> 
                     continue
                 named = _named_after(entry, {guid}, second_names)
                 if named:
-                    return named[0][1]
+                    return _UnitFound(named[0][1], seen_ns)
         except OSError:
             continue
     return None
+
+
+def _own_unit_name(lay: layout.Layout, guid: str | None, second_names: bool) -> str | None:
+    """`_own_unit_found`'s name, from the newest logs only."""
+    found = _own_unit_found(lay, guid, second_names)
+    return found.name if found is not None else None
 
 
 def _named_after(
@@ -892,7 +983,7 @@ def _named_after(
 
 
 def _last_unit_names(
-    lay: layout.Layout, guids: set[str], second_names: bool
+    lay: layout.Layout, guids: set[str], second_names: bool, *, extended: bool = False
 ) -> tuple[dict[str, tuple[tuple[int, int], str]], bool]:
     """For each GUID the newest logs name: (its latest line's place, its unit
     name there). A later place compares greater: the log file's age rank
@@ -905,7 +996,7 @@ def _last_unit_names(
     if folder is None or not guids:
         return found, ordered
     try:
-        logs = list(reversed(combatlog.find_logs(folder)))[:_UNIT_NAME_LOGS]
+        logs = [log for log, _ in _unit_logs(folder, extended=extended)]
     except OSError:
         return found, ordered
     for age, log in enumerate(logs):
@@ -1094,7 +1185,9 @@ def _sibling_realm(
         if server is not None and digits is not None and digits != server:
             continue
         held[folder] = (other, _sync_identity_realm(record))
-    named, ordered = _last_unit_names(lay, {g for g, _ in held.values() if g}, second_names)
+    named, ordered = _last_unit_names(
+        lay, {g for g, _ in held.values() if g}, second_names, extended=True
+    )
     logged: dict[str, tuple[tuple[int, int], str]] = {}  # folder -> (place, realm)
     recorded: dict[str, str] = {}
     for folder, (other, own) in held.items():
@@ -1625,6 +1718,119 @@ def _sync_each(
         return [s.finish() if isinstance(s, _Pending) else s for s in started]
 
 
+_KEEP_REALMS = [True]
+
+
+@contextlib.contextmanager
+def _realms_kept(on: bool) -> Generator[None, None, None]:
+    """Whether a realm found in a log is kept in the sync state while this
+    runs: not for a dry run, which changes nothing on this computer."""
+    before = _KEEP_REALMS[0]
+    _KEEP_REALMS[0] = on
+    try:
+        yield
+    finally:
+        _KEEP_REALMS[0] = before
+
+
+def _guid_sha256(guid: str | None) -> str | None:
+    return hashlib.sha256(guid.encode("utf-8")).hexdigest() if guid else None
+
+
+def _kept_realm(
+    lay: layout.Layout, row: sync.CharacterScopes, account: str, guid: str | None
+) -> sync.KeptRealm | None:
+    """The realm kept for this character from an earlier combat log, if any
+    (the record's own GUID must be the same)."""
+    digest = _guid_sha256(guid)
+    if digest is None:
+        return None
+    try:
+        state = sync.read_state()
+    except sync.SyncError:
+        return None
+    return state.kept_realm(str(lay.install_root), row.flavor, account, row.character, digest)
+
+
+def _keep_realm(
+    lay: layout.Layout,
+    row: sync.CharacterScopes,
+    account: str,
+    guid: str | None,
+    found: _UnitFound,
+    second_names: bool,
+) -> None:
+    """Keep the realm a log line gave (a newer log's replaces an older one's)
+    in wowlab's own sync state. Never fatal: a state that cannot be written
+    only means the logs are read again next time."""
+    digest = _guid_sha256(guid)
+    realm = worldpvp.unit_parts(found.name, second_names=second_names).realm
+    if digest is None or not realm or not _KEEP_REALMS[0]:
+        return
+    entry = sync.KeptRealm(
+        install=str(lay.install_root),
+        flavor=row.flavor,
+        account=account,
+        character=row.character,
+        guid_sha256=digest,
+        realm=realm,
+        seen_ns=found.seen_ns,
+    )
+    with contextlib.suppress(sync.SyncError, ValueError):
+        sync.update_state(lambda s: s.with_realm(entry))
+
+
+def _logs_stamp(lay: layout.Layout) -> tuple[int, int]:
+    """How many combat logs there are and the newest one's modification time:
+    what tells a search of the older logs that a new log has appeared."""
+    folder = _logs_dir(lay)
+    if folder is None:
+        return 0, 0
+    try:
+        logs = combatlog.find_logs(folder)
+        newest = longpath.stat(logs[-1]).st_mtime_ns if logs else 0
+    except OSError:
+        return 0, 0
+    return len(logs), newest
+
+
+def _searched_already(
+    lay: layout.Layout, row: sync.CharacterScopes, account: str, guid: str | None
+) -> bool:
+    """Whether the older logs were already searched for this character's realm
+    and no log has appeared since: it is not read through again (a character
+    whose realm is never found would cost the whole budget on every pass)."""
+    digest = _guid_sha256(guid)
+    if digest is None:
+        return False
+    try:
+        state = sync.read_state()
+    except sync.SyncError:
+        return False
+    done = state.searched_for(str(lay.install_root), row.flavor, account, row.character, digest)
+    return done is not None and (done.count, done.newest_ns) == _logs_stamp(lay)
+
+
+def _remember_search(
+    lay: layout.Layout, row: sync.CharacterScopes, account: str, guid: str | None
+) -> None:
+    digest = _guid_sha256(guid)
+    if digest is None or not _KEEP_REALMS[0]:
+        return
+    count, newest = _logs_stamp(lay)
+    entry = sync.RealmSearched(
+        install=str(lay.install_root),
+        flavor=row.flavor,
+        account=account,
+        character=row.character,
+        guid_sha256=digest,
+        count=count,
+        newest_ns=newest,
+    )
+    with contextlib.suppress(sync.SyncError, ValueError):
+        sync.update_state(lambda s: s.with_searched(entry))
+
+
 def _sync_steps(
     row: sync.CharacterScopes,
     root: Path | None,
@@ -1680,10 +1886,19 @@ def _sync_steps(
         except (WowlabError, OSError):
             held = None
         own_guid = _identity_guid(record)
-        own_unit = _own_unit_name(lay, own_guid, second)
+        kept_realm = _kept_realm(lay, row, acct.folder, own_guid)
+        searched = kept_realm is not None or _searched_already(lay, row, acct.folder, own_guid)
+        found_unit = _own_unit_found(lay, own_guid, second, extended=not searched)
+        if found_unit is None and not searched:
+            _remember_search(lay, row, acct.folder, own_guid)
+        own_unit = found_unit.name if found_unit is not None else None
+        if found_unit is not None:
+            _keep_realm(lay, row, acct.folder, own_guid, found_unit, second)
         made = syncpacket.character_ref(
             name=own_name,
-            realm=_sync_identity_realm(record),
+            # A log line wins (`character_ref`); with none, the realm kept from
+            # an older one, else the record's.
+            realm=kept_realm.realm if kept_realm is not None else _sync_identity_realm(record),
             unit_name=own_unit,
             second_names=second,
             region=where,
@@ -1747,12 +1962,14 @@ def _sync_steps(
 
 
 def _packet_lines(packets: list[syncpacket.SyncPacket]) -> None:
-    for n, packet in enumerate(packets, 1):
-        _say(f"Packet {n} of {len(packets)}, {len(sync.packet_bytes(packet))} bytes:")
-        for line in json.dumps(
-            packet.model_dump(mode="json"), indent=2, ensure_ascii=False
-        ).splitlines():
-            _say(line)
+    """What the packets hold, as short readable lines (`_packet_readable`), not
+    the raw JSON, which `wowlab sync --dry-run --json` prints word for word."""
+    total = sum(len(sync.packet_bytes(p)) for p in packets)
+    _say(f"{_plural(len(packets), 'packet')}, {_setup_size_words(total)} in all:")
+    for line in _packet_readable(packets):
+        _say(line)
+    _say_prose("The whole packet, word for word, is what `wowlab sync --dry-run --json` prints.")
+    for packet in packets:
         for item in packet.items:
             if isinstance(item, syncpacket.MatchSummary) and item.level is None:
                 _say(
@@ -1773,6 +1990,42 @@ def _crew_books_in(
                 flavor, account, _ = json.loads(owner_of[sync.item_key(item)])
                 books.add((flavor, account))
     return books
+
+
+def _consent_split(
+    state: sync.SyncState, token: sync.DeviceToken | None, rows: list[sync.CharacterScopes]
+) -> tuple[list[sync.CharacterScopes], list[str]]:
+    """The rows narrowed to what a send without a showing may cover
+    (`SyncState.may_send`, the one question), and the names of the characters
+    with something left waiting for its yes."""
+    kept: list[sync.CharacterScopes] = []
+    waiting: set[str] = set()
+    for r in rows:
+        ok = [s for s in r.scopes if state.may_send(token, r.flavor, r.account, r.character, s)]
+        if len(ok) < len(r.scopes):
+            waiting.add(r.character.split("/", 1)[-1])
+        if ok:
+            kept.append(r.model_copy(update={"scopes": ok}))
+    return kept, sorted(waiting)
+
+
+def _consented(
+    state: sync.SyncState,
+    token: sync.DeviceToken,
+    packet: syncpacket.SyncPacket,
+    owner_of: dict[str, str],
+) -> bool:
+    """Whether every item of `packet` is covered, by `state` as it is now."""
+    for item in packet.items:
+        owner = owner_of.get(sync.item_key(item))
+        if owner is None:
+            return False
+        flavor, account, character = json.loads(owner)
+        if not all(
+            state.may_send(token, flavor, account, character, s) for s in sync.scopes_needed(item)
+        ):
+            return False
+    return True
 
 
 def _still_opted_in(
@@ -1812,11 +2065,11 @@ def _send_packets(
             notes.append("Sending was paused while this ran; the rest was not sent.")
             break
         unshown = _crew_books_in([packet], owner_of) - set(now_state.crew_shown)
-        if not due and (not now_state.shown or unshown):
+        if not due and (not _consented(now_state, token, packet, owner_of) or unshown):
             notes.append(
-                "This computer logged in again, or the crew scope was turned on, while this "
-                "ran; the next packet must be shown first (`wowlab sync --show`), so nothing "
-                "more was sent."
+                "This computer logged in again, or the crew scope was turned on (or another "
+                "scope not agreed to), while this ran; the next packet must be shown first "
+                "(`wowlab sync --show`), so nothing more was sent."
             )
             break
         try:
@@ -1935,6 +2188,7 @@ def _sync_send(
     flavor: str | None,
     json_out: bool,
     matches_only: bool = False,
+    skip_unshown_crew: bool = False,
     require_shown: bool = False,
     on_report: Callable[[SyncReport], None] | None = None,
 ) -> None:
@@ -1942,20 +2196,20 @@ def _sync_send(
 
     The companion (M26-30) calls it with `on_report`, which takes the report
     instead of printing it, and `matches_only`, which narrows each
-    character's scopes to match summaries for this call."""
+    character's scopes to match summaries for this call.."""
     if flavor is not None:
         # Refused before anything else, paused or logged out too. Rows are
         # kept under the folder's own name, whatever case was typed.
         inst, _ = _discover(root)
         flavor = _select_flavor(inst, flavor).folder
     state = sync.read_state()
-    if require_shown and not state.shown and not dry_run:
+    if require_shown and not dry_run and not state.shown and state.consent is None:
         # Checked against the very state this run sends by: a login that
-        # landed since the caller looked leaves `shown` False, and `due`
-        # (which a caller that cannot show the packet answers itself) never
-        # satisfies this.
+        # landed since the caller looked leaves `shown` False and no consent,
+        # and `due` (which a caller that cannot show the packet answers
+        # itself) never satisfies this.
         raise sync.SyncNotShownError(
-            "the first packet of this login has not been shown; run `wowlab sync --show` first"
+            "you have not yet agreed to what this login sends; run `wowlab setup` once, or `wowlab sync --show`"
         )
     site: sync.Site | None = None
     token: sync.DeviceToken | None = None
@@ -1982,9 +2236,8 @@ def _sync_send(
             return
         if report.packets is not None and not report.sent:
             _packet_lines(report.packets)
-        for line in [*report.skipped, *report.notes]:
-            if line not in told:
-                _say_prose(line)
+        for line in _realm_once([x for x in [*report.skipped, *report.notes] if x not in told]):
+            _say_prose(line)
 
     empty: dict[str, object] = {
         "new": 0,
@@ -2027,8 +2280,27 @@ def _sync_send(
     # everything as new.
     dest = token.url if token is not None else None
     rows = [r for r in state.characters if r.scopes and (flavor is None or r.flavor == flavor)]
+    if require_shown and not dry_run and not state.shown:
+        # Without a showing only what setup's yes named goes (the rest waits).
+        rows, _waiting = _consent_split(state, token, rows)
+        if not rows:
+            raise sync.SyncNotShownError(
+                "you have not yet agreed to what this login sends; run `wowlab setup` once, "
+                "or `wowlab sync --show`"
+            )
     if matches_only:
         rows = [r.model_copy(update={"scopes": ["matches"]}) for r in rows if "matches" in r.scopes]
+    elif skip_unshown_crew:
+        books = {(f, a) for f, a in state.crew_shown}
+        rows = [
+            r.model_copy(
+                update={
+                    "scopes": [s for s in r.scopes if s != "crew" or (r.flavor, r.account) in books]
+                }
+            )
+            for r in rows
+        ]
+        rows = [r for r in rows if r.scopes]
     if not rows:
         finish(
             SyncReport.model_validate(
@@ -2053,7 +2325,7 @@ def _sync_send(
     allowed: dict[str, list[syncpacket.Scope]] = {}
     skipped: list[str] = []
     cache: _MatchCache = {}
-    with syncpacket.cleaning_pass():
+    with syncpacket.cleaning_pass(), _realms_kept(not dry_run):
         for row, (found, why) in zip(
             rows, _sync_each(rows, root, cache, remarks=notes, dest=dest), strict=True
         ):
@@ -2093,11 +2365,18 @@ def _sync_send(
     assert site is not None and token is not None
     owner_of = {sync.item_key(i): k for i, k in fresh}
     # A crew book that was never in a shown packet makes this send shown too.
-    due = show or not state.shown or bool(_crew_books_in(packets, owner_of) - set(state.crew_shown))
+    # A send of the companion's (`require_shown`) never shows a packet: what it
+    # sends without `shown` is covered by setup's yes (`_consent_split`), and
+    # it must not turn that yes into `shown`, which covers everything.
+    due = (
+        show
+        or (not state.shown and not require_shown)
+        or bool(_crew_books_in(packets, owner_of) - set(state.crew_shown))
+    )
     if due:
         if json_out and not yes:
             raise CliError(
-                "this send shows the whole packet and asks first; run `wowlab sync --show` "
+                "this send shows what the packet holds and asks first; run `wowlab sync --show` "
                 "without --json to see it, or add --yes",
                 EXIT_USAGE,
             )
@@ -2736,6 +3015,7 @@ def _take_plans(
     root: Path | None,
     flavor: str | None,
     seen: set[str],
+    gate: Callable[[syncplan.Plan], bool] | None = None,
 ) -> _PlanTally:
     """Fetch the pending plans and apply each one, no question asked (the
     button pressed on the site is the yes, ADR-0054); the caller has checked
@@ -2753,7 +3033,8 @@ def _take_plans(
     version, or past its expiry, is printed once per id in `seen` (the
     companion keeps one set for its whole run). Pause taken while this runs
     holds the rest; a logout, or the site refusing this computer's token,
-    stops it."""
+    stops it. The companion passes a `gate`: a plan for a character the
+    player's yes does not cover waits on the site (M30-02)."""
     tally = _PlanTally()
     with sync.plans_lock() as held:
         if not held:
@@ -2783,6 +3064,7 @@ def _take_plans(
                 root=root,
                 flavor=flavor,
                 seen=seen,
+                gate=gate,
             )
     return tally
 
@@ -2817,6 +3099,7 @@ def _take_one(
     root: Path | None,
     flavor: str | None,
     seen: set[str],
+    gate: Callable[[syncplan.Plan], bool] | None = None,
 ) -> None:
     """Claim, check, apply and report one listed plan (`_take_plans`)."""
     plan_id = syncplan.plan_id_of(entry)
@@ -2865,6 +3148,18 @@ def _take_one(
             _say(
                 f"{name}: refused, because it expired at {_local_time_of(plan.expires_at)}. "
                 "Nothing of it was applied; queue it again on the site to apply it."
+            )
+        return
+    if gate is not None and not gate(plan):
+        # The player's yes does not cover this character: it waits on the site.
+        tally.waiting += 1
+        _give_back(site, token, plan.id)
+        if plan.id not in seen:
+            seen.add(plan.id)
+            _say("")
+            _say(
+                f"{name}: not applied. It is for a character your yes in `wowlab setup` does "
+                "not cover; run `wowlab setup` or `wowlab sync --show`, or `wowlab sync apply`."
             )
         return
     _say("")
@@ -3013,8 +3308,10 @@ class _SetupCharacter:
         self.class_name = class_name
         self.has_record = has_record
 
-    def describe(self) -> str:
+    def describe(self, *, later: bool = False) -> str:
         if not self.has_record:
+            if later:
+                return f"{self.name}: not played with the lab-addon yet, so it is sent after you do"
             return f"{self.name}: no record yet (log in on it, then log out once)"
         bits = []
         if self.level is not None:
@@ -3132,7 +3429,8 @@ def _setup_size_words(size: int) -> str:
 def _packet_summary(packets: list[syncpacket.SyncPacket]) -> list[str]:
     """A short readable list of what the packets hold, one line per
     character: its gear and talents, its match summaries and its reports,
-    with counts and sizes. The whole packets stay available (`_packet_lines`)."""
+    with counts and sizes. `_packet_readable` lists more; `wowlab sync --dry-run --json`
+    prints the whole packets word for word."""
     per: dict[str, dict[str, int]] = {}
     names: dict[str, str] = {}
     for packet in packets:
@@ -3172,20 +3470,105 @@ def _packet_summary(packets: list[syncpacket.SyncPacket]) -> list[str]:
     return lines
 
 
-def _page(lines: list[str]) -> None:
-    """The lines through the player's pager at a terminal (their own
-    `$PAGER`, else `less`), plain output anywhere else."""
-    import pydoc
-
-    pydoc.pager("\n".join(_safe(line) for line in lines) + "\n")
+_READABLE_MATCHES = 15
 
 
-def _packet_text(packets: list[syncpacket.SyncPacket]) -> list[str]:
-    out: list[str] = []
-    for n, packet in enumerate(packets, 1):
-        out.append(f"Packet {n} of {len(packets)}, {len(sync.packet_bytes(packet))} bytes:")
-        out += json.dumps(packet.model_dump(mode="json"), indent=2, ensure_ascii=False).splitlines()
-    return out
+def _packet_readable(packets: list[syncpacket.SyncPacket]) -> list[str]:
+    """What the packets hold, in short readable lines (`wowlab setup` shows
+    this instead of the raw JSON, which `wowlab sync --dry-run --json` still
+    prints): per character its level and class, its gear, talents and key
+    binding counts, each match on a line (the first few), and the reports by
+    name. The crew book is never part of a setup packet."""
+    gear: dict[str, list[str]] = {}
+    snapshots: dict[str, str] = {}
+    matches: dict[str, list[str]] = {}
+    reports: dict[str, list[str]] = {}
+    crew: dict[str, dict[str, int]] = {}
+    for packet in packets:
+        for item in packet.items:
+            who = item.character.name
+            if isinstance(item, syncpacket.CrewItem):
+                book = crew.setdefault(who, {"players": 0, "noted": 0, "matches": 0})
+                if item.kind == "crew list":
+                    people = item.body.get("players") or []
+                    if item.subject == "1":
+                        book["players"] = int(item.body.get("total") or 0)
+                    book["noted"] += sum(1 for p in people if p.get("note") or p.get("rating"))
+                elif item.kind == "crew matches":
+                    book["matches"] = int(item.body.get("total") or 0)
+            elif isinstance(item, syncpacket.MatchSummary):
+                when = item.started_at.strftime("%Y-%m-%d %H:%M")
+                matches.setdefault(who, []).append(
+                    f"{item.map_name}, {item.result}, {when} ({item.status})"
+                )
+            elif isinstance(item, syncpacket.ReportItem):
+                reports.setdefault(who, []).append(item.kind)
+            else:
+                bits = []
+                if item.level is not None:
+                    bits.append(f"level {item.level}")
+                if item.class_name:
+                    bits.append(item.class_name.replace("_", " ").title())
+                snapshots[who] = ", ".join(bits)
+                gear[who] = [
+                    f"{g.slot} {g.item_id}" + (f" (enchant {g.enchant_id})" if g.enchant_id else "")
+                    for g in (item.gear or [])
+                ]
+                if item.talents:
+                    gear[who].append("talents: one saved talent string")
+                if item.binds is not None:
+                    gear[who].append(
+                        f"{item.binds.binds} key bindings, "
+                        f"{item.binds.account_macros + item.binds.character_macros} macros (counts only)"
+                    )
+    lines: list[str] = []
+    for who in sorted({*snapshots, *matches, *reports, *crew}):
+        lines.append(f"{who}{': ' + snapshots[who] if snapshots.get(who) else ''}")
+        if gear.get(who):
+            lines.append("  gear and talents: " + "; ".join(gear[who]))
+        shown = matches.get(who, [])
+        for one in shown[:_READABLE_MATCHES]:
+            lines.append(f"  match: {one}")
+        if len(shown) > _READABLE_MATCHES:
+            lines.append(f"  and {len(shown) - _READABLE_MATCHES} more matches")
+        if reports.get(who):
+            kinds = sorted(set(reports[who]))
+            lines.append(f"  {_plural(len(kinds), 'report')}: " + ", ".join(kinds))
+        if who in crew:
+            book = crew[who]
+            lines.append(
+                f"  crew book: {_plural(book['players'], 'player')} "
+                f"({book['noted']} with a note or a rating), {book['matches']} "
+                f"{'match' if book['matches'] == 1 else 'matches'}. "
+                "It holds other players' names and stays private to your account."
+            )
+    return lines
+
+
+_REALM_NOTE = re.compile(r"^(.+?): its (?:snapshot|reports|crew book) (?:was|were) not sent")
+
+
+def _realm_once(lines: Sequence[str]) -> list[str]:
+    """The notes with every "the character's realm is not known" line replaced
+    by one sentence for all the characters, with what to do (M30-02)."""
+    kept: list[str] = []
+    names: list[str] = []
+    seen = False
+    for line in lines:
+        if "realm is not known" not in line:
+            kept.append(line)
+            continue
+        seen = True
+        match = _REALM_NOTE.match(line)
+        if match and match.group(1) not in names:
+            names.append(match.group(1))
+    if seen:
+        who = ", ".join(names) if names else "a character"
+        kept.append(
+            f"The realm is not known yet for {who}, so what they hold was not sent. "
+            "Fight anything for a minute with the lab-addon on, log out, then run this again."
+        )
+    return kept
 
 
 @sync_app.command("setup", short_help="Set up syncing in one go, with plain questions.")
@@ -3211,11 +3594,53 @@ def sync_setup(
     given on the command line is always used), it asks for the line, hidden:
     paste it there. It lists your characters, asks once whether to send their
     gear, talents, reports and match summaries to your account, then shows a
-    short summary of what would be sent (the whole packet is one answer away) and asks again
+    short summary of what would be sent (a longer list is one answer away, and `wowlab
+    sync --dry-run --json` prints the whole packet) and asks again
     before anything leaves this computer. The crew book is never part of
     it. Run it again later to add new characters. Nothing is written into
     your game folder.
     """
+    _sync_setup_run(code, account, root, flavor)
+
+
+@dataclass(frozen=True)
+class SetupResult:
+    """What a `_sync_setup_run` left to say: whether sending is paused, the
+    characters with no lab-addon record yet, the ones whose realm is not known
+    yet, and whether anything was sent."""
+
+    paused: bool
+    waiting: int
+    no_realm: int
+    sent: bool
+    declined: bool = False
+    """The player said no at the last question, so nothing was sent."""
+
+
+class _SendDeclinedError(Exception):
+    """The player said no to "Send this?" in a run that goes on (`wowlab setup`)."""
+
+
+def _waiting_count(waiting: Sequence[_SetupCharacter]) -> int:
+    """The characters with no record yet that are opted into sync now: one the
+    player said no to is not waiting for anything."""
+    state = sync.read_state()
+    return sum(state.scopes_for(c.flavor, c.account, c.key) is not None for c in waiting)
+
+
+def _sync_setup_run(
+    code: str | None,
+    account: str | None,
+    root: Path | None,
+    flavor: str | None,
+    *,
+    include_waiting: bool = False,
+    go_on_if_declined: bool = False,
+) -> SetupResult:
+    """`sync setup`'s steps; `wowlab setup` runs them too. With
+    `include_waiting`, a character with no lab-addon record yet is opted in
+    as well (its data goes after it is next played); `sync setup` leaves it
+    for a later run."""
     # The line holds the code: neither is ever printed or put in a message.
     setup_line = (
         sync.parse_setup_line(code) if code is not None and sync.is_setup_line(code) else None
@@ -3270,20 +3695,34 @@ def sync_setup(
         sync.check_code(code)
         # A refused code stays a refusal: the kept token may be another
         # account's on the same project, so nothing goes on with it.
+        try:
+            had_requests = sync.read_state().requests
+        except sync.SyncError:
+            had_requests = False
         _log_in(site, code)
         if setup_line is not None:
             sync.save_site(setup_line.url, setup_line.key, setup_line.web)
         token = sync.read_device()
         _say(f"Logged in to {sync.site_label(site)}.")
+        if had_requests:
+            _say_prose(
+                "A new login switches the site's read requests off. `wowlab sync requests on` "
+                "turns them on again."
+            )
     assert token is not None
     found = _setup_characters(root, flavor, account)
     state = sync.read_state()
     known = {(r.flavor, r.account, r.character) for r in state.characters}
     # A character that already has a row (even with no scope) was decided
     # before: setup offers only the new ones.
-    fresh = [c for c in found if c.has_record and (c.flavor, c.account, c.key) not in known]
+    listed = False  # whether what each kind of data holds was printed in this run
+    fresh = [
+        c
+        for c in found
+        if (c.has_record or include_waiting) and (c.flavor, c.account, c.key) not in known
+    ]
     waiting = [c for c in found if not c.has_record]
-    for c in waiting:
+    for c in waiting if not include_waiting else []:
         _say(c.describe())
     if not fresh:
         _say(
@@ -3295,9 +3734,10 @@ def sync_setup(
     else:
         _say("Characters found:")
         for c in fresh:
-            _say(f"  {c.describe()}")
+            _say(f"  {c.describe(later=include_waiting)}")
         for line in _SETUP_CONSENT:
             _say_prose(line)
+        listed = True
         if _setup_ask(
             f"Send these characters' gear, talents, reports and match summaries to your "
             f"account on {sync.site_label(site)}?",
@@ -3329,10 +3769,36 @@ def sync_setup(
             _say(f"Done: {added} character{'s' if added != 1 else ''} opted in.")
         else:
             _say("Nothing was changed for those characters. Run this again to choose.")
+    crew_on = [
+        r
+        for r in sync.read_state().characters
+        if "crew" in r.scopes and (flavor is None or r.flavor == flavor)
+    ]
+    for r in crew_on:
+        _say_prose(
+            f"{r.character.split('/', 1)[-1]}: its crew book is switched on from before. Setup "
+            "never sends it: it waits for its own yes. Run `wowlab sync --show` to see it and "
+            f"send it, or `wowlab sync scopes --character {r.character} --off crew` to turn it "
+            "off."
+        )
     if sync.read_state().paused:
         _say("Sending is paused; nothing was sent. `wowlab sync resume` starts it again.")
-        return
-    _setup_first_send(site, token, root, flavor)
+        return SetupResult(paused=True, waiting=_waiting_count(waiting), no_realm=0, sent=False)
+    try:
+        no_realm, sent = _setup_first_send(
+            site,
+            token,
+            root,
+            flavor,
+            setup_flow=include_waiting,
+            listed=listed,
+            go_on_if_declined=go_on_if_declined,
+        )
+    except _SendDeclinedError:
+        return SetupResult(
+            paused=False, waiting=_waiting_count(waiting), no_realm=0, sent=False, declined=True
+        )
+    return SetupResult(paused=False, waiting=_waiting_count(waiting), no_realm=no_realm, sent=sent)
 
 
 def _setup_tables_wanted() -> tuple[str, ...]:
@@ -3418,37 +3884,155 @@ def _setup_game_tables(root: Path | None, flavor: str | None) -> None:
 
 
 def _setup_rows(state: sync.SyncState, flavor: str | None) -> list[sync.CharacterScopes]:
-    """The opted-in characters (of the flavor named, else all), without the
-    `crew` scope: `sync setup` never sends the crew book, which `wowlab sync`
-    shows in full before it first goes."""
+    """The opted-in characters (of the flavor named, else all), with only the
+    scopes setup's question names (`_SETUP_SCOPES`): never the crew book, which
+    `wowlab sync` shows in full before it first goes, and never another scope
+    set earlier, such as key bindings and macros."""
     rows = [
-        r.model_copy(update={"scopes": [s for s in r.scopes if s != "crew"]})
+        r.model_copy(update={"scopes": [s for s in r.scopes if s in _SETUP_SCOPES]})
         for r in state.characters
         if flavor is None or r.flavor == flavor
     ]
     return [r for r in rows if r.scopes]
 
 
+def _example_packet_lines() -> list[str]:
+    """A packet of one made-up character, built through the real models so it
+    has the real shape and cannot drift from it."""
+    me = syncpacket.CharacterRef(name="Yourcharacter", realm="Yourrealm", region="us")
+    snapshot = syncpacket.CharacterSnapshot(
+        character=me,
+        taken_at=datetime(2026, 1, 1, tzinfo=UTC),
+        level=20,
+        class_name="WARLOCK",
+        gear=[
+            syncpacket.GearItem(slot="head", item_id=12345),
+            syncpacket.GearItem(slot="neck", item_id=12346, enchant_id=1),
+        ],
+        talents="ExampleTalentString",
+    )
+    packet = syncpacket.SyncPacket(
+        client_version="0.0.0", scopes=["gear_talents"], items=[snapshot]
+    )
+    return json.dumps(packet.model_dump(mode="json", exclude_none=True), indent=2).splitlines()
+
+
+def _record_consent(token: sync.DeviceToken, rows: list[sync.CharacterScopes]) -> bool:
+    """Keep setup's yes, for the characters and scopes the question named
+    (never `shown`, which is `wowlab sync`'s), only if the kept device token is
+    still the one this run started with (a login made while the question
+    waited is not agreed to). Whether it was kept."""
+    entries = [
+        sync.ConsentRow(
+            flavor=r.flavor,
+            account=r.account,
+            character=r.character,
+            scopes=[s for s in r.scopes if s in _SETUP_SCOPES],
+        )
+        for r in rows
+    ]
+    at = datetime.now(UTC).isoformat(timespec="seconds")
+    kept: list[bool] = []
+
+    def put(state: sync.SyncState) -> sync.SyncState:
+        try:
+            now = sync.read_device()
+        except sync.SyncError:
+            now = None
+        if now is None or (now.url, now.secret()) != (token.url, token.secret()):
+            return state
+        kept.append(True)
+        return state.with_consent(token, entries, at)
+
+    sync.update_state(put)
+    return bool(kept)
+
+
+def _setup_consent_for_later(
+    site: sync.Site,
+    token: sync.DeviceToken,
+    rows: list[sync.CharacterScopes],
+    *,
+    listed: bool,
+) -> bool:
+    """`wowlab setup` with nothing to send yet (no character has been played
+    with the lab-addon, or no realm is known): say what will go, for whom, to
+    which site, and ask once (default No). A yes covers the characters and
+    scopes named, `wowlab setup` only, never the crew book (the owner's decision
+    of 2026-12-21, ADR-0050's amendment of that date), and is kept apart from
+    `shown`, tied to this login; a no changes nothing. `listed`: what each
+    kind of data holds was already printed in this run."""
+    label = sync.site_label(site)
+    names = sorted({r.character.split("/", 1)[-1] for r in rows})
+    scopes = {s for r in rows for s in r.scopes}
+    parts = []
+    if "matches" in scopes:
+        parts.append("match summaries")
+    if "gear_talents" in scopes:
+        parts.append("gear and talents")
+    if "reports" in scopes:
+        parts.append("reports about the character and the game folder")
+    _say("")
+    if not listed:
+        for line in _SETUP_CONSENT:
+            _say_prose(line)
+        _say("")
+    _say_prose(
+        f"Nothing is ready to send yet: {_plural(len(names), 'character')} still to play "
+        f"({', '.join(names)}). Once you have played, wowlab can send {', '.join(parts)} for "
+        f"them to your account on {label}."
+    )
+    _say_prose(
+        "Match summaries go by themselves while the companion runs. Gear, talents and reports "
+        "go by themselves too, once you have logged out and closed the game."
+    )
+    if _setup_ask("Look at an example of a packet first?", default=False):
+        _say("An example with made-up values, one character's gear and talents:")
+        for line in _example_packet_lines():
+            _say(line)
+        _say_prose("Match summaries and reports travel in packets of their own.")
+    if not _setup_ask(
+        f"Allow wowlab to send these to {label} once you have played?", default=False
+    ):
+        _say_prose("Nothing was changed. Run wowlab setup again after you have played.")
+        return False
+    if not _record_consent(token, rows):
+        _say_prose(
+            "This computer was logged in again while you were asked, so that yes does not "
+            "count for the new login. Run wowlab setup again."
+        )
+        return False
+    return True
+
+
 def _setup_first_send(
-    site: sync.Site, token: sync.DeviceToken, root: Path | None, flavor: str | None
-) -> None:
+    site: sync.Site,
+    token: sync.DeviceToken,
+    root: Path | None,
+    flavor: str | None,
+    *,
+    setup_flow: bool = False,
+    listed: bool = False,
+    go_on_if_declined: bool = False,
+) -> tuple[int, bool]:
     """Build what is new for every opted-in character, summarise it, offer
-    the whole packet, ask, send (the steps of `_sync_send`, built on the same
-    public functions). Nothing is built twice."""
+    the short list, ask, send (the steps of `_sync_send`, built on the same
+    public functions). Nothing is built twice. Returns how many characters
+    were left out for want of a realm, and whether anything was sent."""
     # Nothing to send means no download to ask about.
     if not _setup_rows(sync.read_state(), flavor):
         _say("No character is opted into sync, so nothing was sent.")
-        return
+        return 0, False
     _setup_game_tables(root, flavor)
     # Read after the question above, so what changed while it waited counts.
     state = sync.read_state()
     if state.paused:
         _say("Sending is paused; nothing was sent. `wowlab sync resume` starts it again.")
-        return
+        return 0, False
     rows = _setup_rows(state, flavor)
     if not rows:
         _say("No character is opted into sync, so nothing was sent.")
-        return
+        return 0, False
     _note("Reading your characters; this can take a few minutes.")
     items: list[syncpacket.SyncItem] = []
     owners: list[str] = []
@@ -3469,21 +4053,50 @@ def _setup_first_send(
     fresh = [(i, k) for i, k in zip(items, owners, strict=True) if state.is_new(i, token.url)]
     packets = sync.packets_of([i for i, _ in fresh], allowed, owners=[k for _, k in fresh])
     # M26-38: a borrowed realm is said here, before either question.
-    for line in [*skipped, *remarks]:
+    for line in _realm_once([*skipped, *remarks]):
+        # `wowlab setup` opts in characters that have no record yet: its "not
+        # read" line is internal, and the closing words say what to do.
+        if setup_flow and "not read (" in line:
+            continue
         _say_prose(line)
+    # Characters, not lines: one character may have two notes.
+    no_realm = len(
+        {
+            line.split(":", 1)[0]
+            for line in skipped
+            if "realm is not known" in line
+            and ("snapshot was not sent" in line or "reports were not sent" in line)
+        }
+    )
     if not packets:
-        _say("Nothing new to send.")
-        return
+        if setup_flow and not state.shown:
+            # Nothing to summarise yet, so the consent is asked about what
+            # will go once the characters have been played.
+            return no_realm, _setup_consent_for_later(site, token, rows, listed=listed)
+        if not setup_flow:
+            _say("Nothing new to send.")
+        return no_realm, False
     _say("")
     _say("Ready to send to " + sync.site_label(site) + ":")
     for line in _packet_summary(packets):
         _say(f"  {line}")
-    if _setup_ask("Show everything first?", default=False):
-        _page(_packet_text(packets))
+    if _setup_ask("Show a short list of everything first?", default=False):
+        for line in _packet_readable(packets):
+            _say(line)
+        _say_prose(
+            "The whole packet, word for word, is what `wowlab sync --dry-run --json` prints."
+        )
     # A yes to the question below, which follows the summary and the offer of
-    # the whole packet, marks the first packet shown whether or not the full
-    # view was opened (ADR-0050 amendment of 2026-12-15).
-    _confirm(f"Send this to {sync.site_label(site)}?", False)
+    # the list, marks the first packet shown whether or not the list was
+    # opened (ADR-0050 amendment of 2026-12-15).
+    if go_on_if_declined:
+        if not _setup_ask(f"Send this to {sync.site_label(site)}?", default=False):
+            raise _SendDeclinedError
+    else:
+        _confirm(f"Send this to {sync.site_label(site)}?", False)
+    # The yes covers these characters and scopes for this login (kept apart
+    # from `shown`, which the 2026-12-15 amendment's summary yes also sets).
+    _record_consent(token, rows)
     notes: list[str] = []
     owner_of = {sync.item_key(i): k for i, k in fresh}
     results = _send_packets(site, token, packets, owner_of, due=not state.shown, notes=notes)
@@ -3498,3 +4111,4 @@ def _setup_first_send(
     _say(
         f"Open {where} and look under My matches to see it. `wowlab sync log` lists what was sent."
     )
+    return no_realm, True

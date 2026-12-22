@@ -375,3 +375,27 @@ def test_windows_will_not_replace_or_delete_a_program_while_it_runs(tmp_path: Pa
         child.kill()
         child.wait(timeout=30)
     held.unlink()  # once it has quit, it goes
+
+
+def test_setup_starts_the_companion_detached_with_no_window_on_windows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`wowlab setup`'s "start it now": no console of its own (the old
+    CREATE_NEW_CONSOLE, 0x10, was a window a player could close, and closing
+    it stopped the companion), not tied to this terminal, own process group."""
+    from wowlab_core.cli import _cmd_setup
+
+    seen: dict[str, object] = {}
+
+    def popen(command: list[str], **kwargs: object) -> None:
+        seen.update(kwargs)
+
+    monkeypatch.setattr(_cmd_setup.subprocess, "Popen", popen)
+    monkeypatch.setattr(_cmd_setup, "user_data_dir", lambda: tmp_path / "data")
+    monkeypatch.setattr(sys, "platform", "win32")
+    _cmd_setup._start_companion(["pythonw.exe"], tmp_path)
+    flags = seen["creationflags"]
+    assert isinstance(flags, int)
+    assert flags & 0x8 and flags & 0x200  # DETACHED_PROCESS, CREATE_NEW_PROCESS_GROUP
+    assert not flags & 0x10  # never CREATE_NEW_CONSOLE
+    assert seen["stdin"] is not None and "start_new_session" not in seen

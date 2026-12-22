@@ -60,6 +60,11 @@ def _platform() -> str:
     return sys.platform
 
 
+def supported() -> bool:
+    """Whether this system can show a tray icon at all (macOS and Windows)."""
+    return _platform() in _PLATFORMS
+
+
 def load() -> Libraries:
     """Import the tray libraries, or say why there is no tray."""
     platform = _platform()
@@ -139,6 +144,12 @@ def run(loop: Companion, libs: Libraries) -> None:
     def redraw_then_sleep(seconds: float) -> None:
         # Pause may have changed in a terminal; the menu is not rebuilt when
         # it is opened.
+        if loop.status is not None:
+            # What was last sent, in the icon's hover text (a menu is not rebuilt
+            # while it is open).
+            title = f"{TITLE}: {loop.status()}"
+            if getattr(icon, "title", None) != title:
+                icon.title = title
         if shown != [loop.paused()]:
             if libs.post is None:
                 icon.update_menu()
