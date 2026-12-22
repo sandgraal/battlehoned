@@ -310,6 +310,20 @@ def _site_or_raise() -> sync.Site:
     return site
 
 
+def _kept_login_works(site: sync.Site, token: sync.DeviceToken | None) -> bool:
+    """Whether the login this computer keeps is for `site` and the site still
+    accepts it (one small read of the site's requests, which changes nothing
+    but the device's last-seen time). Any failure reads as "no", and the
+    caller then logs in with the code it was given."""
+    if token is None or token.url != site.url:
+        return False
+    try:
+        sync.pending_requests(site, token)
+    except sync.SyncError:
+        return False
+    return True
+
+
 def _log_in(site: sync.Site, code: str) -> Path:
     """Trade the invite code for the device token and keep it (`sync login`,
     `sync setup`); the path of the kept token."""
@@ -1498,6 +1512,12 @@ def _start_reports(
     return _ReportsRun(row, ref, install_root, jobs, futures, started)
 
 
+def _kind_words(kind: str) -> str:
+    """A report kind as the player reads it in a note. The stored kind
+    (`char twink`) is unchanged; only what is printed is in plain words."""
+    return "the gear upgrades still missing" if kind == "char twink" else kind
+
+
 def _finish_reports(run: _ReportsRun) -> tuple[list[syncpacket.SyncItem], list[str]]:
     """Wait for the character's reports and wrap each, cleaned by
     `syncpacket.make_report_item`; and why any was left out. A command that
@@ -1527,19 +1547,19 @@ def _finish_reports(run: _ReportsRun) -> tuple[list[syncpacket.SyncItem], list[s
         except ValueError:
             body = None
         if code == _REPORT_TOO_LARGE:
-            left.append(f"{kind} (too large)")
+            left.append(f"{_kind_words(kind)} (too large)")
             continue
         if code == _REPORT_TIMED_OUT:
-            left.append(f"{kind} (did not finish in time)")
+            left.append(f"{_kind_words(kind)} (did not finish in time)")
             continue
         if kind == "char twink" and code == EXIT_REFUSED:
             left.append(
-                "char twink (its game tables are not cached; run wowlab char twink once, "
-                "then sync again)"
+                "the gear upgrades still missing (the game's item data is not downloaded yet; "
+                "run `wowlab char twink` once, then sync again)"
             )
             continue
         if not isinstance(body, dict):
-            left.append(f"{kind} (exit {code}, no report)")
+            left.append(f"{_kind_words(kind)} (exit {code}, no report)")
             continue
         try:
             items.append(
@@ -1554,7 +1574,7 @@ def _finish_reports(run: _ReportsRun) -> tuple[list[syncpacket.SyncItem], list[s
             )
         except (ValidationError, ValueError):
             # The error names the field, never the body; say only which.
-            left.append(f"{kind} (a report the site does not take)")
+            left.append(f"{_kind_words(kind)} (a report the site does not take)")
     updates, why = _kept_updates(row, ref, install_root)
     if updates is not None:
         items.append(updates)
@@ -3688,11 +3708,25 @@ def _sync_setup_run(
         )
     else:
         site = found_site
-    if logged_in:
-        _say(f"This computer is already logged in to {sync.site_label(site)}.")
-    else:
+    code_unused = False
+    if not logged_in:
         assert code is not None
         sync.check_code(code)
+        # Each login takes one of the player's ten places on the site, and this
+        # computer stays one computer: when the login it keeps still works, the
+        # code is left unused instead of making a second login for it.
+        logged_in = code_unused = _kept_login_works(site, token)
+        if code_unused and setup_line is not None:
+            sync.save_site(setup_line.url, setup_line.key, setup_line.web)
+    if logged_in:
+        _say(f"This computer is already logged in to {sync.site_label(site)}.")
+        if code_unused:
+            _say_prose(
+                "The code was not used (it stays good for a day). To log in as another "
+                "account, run `wowlab sync logout` first and then this again."
+            )
+    else:
+        assert code is not None
         # A refused code stays a refusal: the kept token may be another
         # account's on the same project, so nothing goes on with it.
         try:
@@ -3862,13 +3896,13 @@ def _setup_game_tables(root: Path | None, flavor: str | None) -> None:
         return
     _say("")
     _say_prose(
-        "To show your twink gaps on the site, wowlab needs the game's item data. It is "
+        "To show the gear upgrades you still miss on the site, wowlab needs the game's item data. It is "
         "downloaded once for your game version from wago.tools, is not personal, and is kept in "
         "wowlab's data folder (it can take a few minutes)."
     )
     if not _setup_ask("Download it now?", default=True):
         _say_prose(
-            "Skipped. The twink gaps stay empty on the site. `wowlab char twink --character NAME` "
+            "Skipped. The gear upgrades you still miss stay empty on the site. `wowlab char twink --character NAME` "
             "downloads the item data later; then run `wowlab sync`."
         )
         return

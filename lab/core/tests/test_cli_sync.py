@@ -86,6 +86,10 @@ class Site:
                 return self._error(403, "28000", "invalid invite")
             self.codes.discard(body["code"])
             return httpsget.Reply(200, json.dumps(TOKEN).encode())
+        if function == "requests_pending":
+            if body.get("device_token") not in self.tokens:
+                return self._error(403, "28000", "invalid device token")
+            return httpsget.Reply(200, json.dumps({"requests": [], "more": False}).encode())
         if function == "sync_ingest":
             if body.get("device_token") not in self.tokens:
                 return self._error(403, "28000", "invalid device token")
@@ -1207,7 +1211,7 @@ def test_char_twink_with_no_cached_tables_is_left_out_and_said(
     kinds = {i["kind"] for p in report["packets"] for i in p["items"]}
     assert "char twink" not in kinds and "char show" in kinds
     (note,) = [s for s in report["skipped"] if "reports were not sent" in s]
-    assert "char twink (its game tables are not cached" in note
+    assert "the gear upgrades still missing (the game's item data is not downloaded yet" in note
 
 
 def test_a_report_that_cannot_be_read_is_left_out_and_said(reports: dict[str, Any]) -> None:
@@ -1325,7 +1329,10 @@ def test_no_report_a_sync_runs_asks_the_network(
     else:
         # M26-26: nothing cached, so `char twink` is refused, not downloaded.
         assert sorted(printed) == sorted(k for k in cli._REPORT_RUN if k != "char twink")
-        assert any("char twink (its game tables are not cached" in n for n in notes)
+        assert any(
+            "the gear upgrades still missing (the game's item data is not downloaded yet" in n
+            for n in notes
+        )
         assert "char twink" not in [i.kind for i in items]
     # The hook ran in every child: one file per process started.
     assert len(list(loaded.iterdir())) >= len(cli._REPORT_RUN)

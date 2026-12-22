@@ -257,6 +257,24 @@ def test_a_settings_file_that_cannot_be_removed_ends_in_a_warning_constructed(
     assert f"still use {a}" in said
 
 
+def test_a_settings_file_that_cannot_be_removed_for_a_vanished_folder_says_it_is_ignored_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    a, b = make(tmp_path, "a"), make(tmp_path, "b")
+    keptroot.save(a)
+    shutil.rmtree(a)  # the kept folder is gone from the disk
+
+    def refuse() -> bool:
+        raise sync.SyncError("no permission")
+
+    monkeypatch.setattr(keptroot, "forget", refuse)
+    assert _setup_keeps(b, monkeypatch, [b]) is True
+    said = " ".join(_said(capsys).split())
+    assert "could not forget the folder it kept before (no permission)" in said
+    assert "no longer holds a game, so wowlab ignores it" in said
+    assert "still use" not in said
+
+
 def test_a_save_that_fails_with_an_older_folder_kept_says_what_login_will_use_constructed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

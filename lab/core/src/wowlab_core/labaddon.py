@@ -4211,6 +4211,15 @@ def _record_probes(record: Any) -> list[str]:
     return _probe_lines(record.probes)
 
 
+def _utc_clock(at: int) -> str:
+    """`time()` as a UTC `HH:MM:SS`, or words when it is not a time this
+    reader can show (a hand-edited file)."""
+    try:
+        return datetime.fromtimestamp(at, tz=UTC).strftime("%H:%M:%S")
+    except (OverflowError, OSError, ValueError):
+        return "a time that cannot be read"
+
+
 def _utc_minute(at: int) -> str:
     """`time()` as a UTC minute, or words when it is not a time this reader
     can show (a hand-edited file)."""
@@ -4348,7 +4357,7 @@ def _own_lines(char: CharDBV5, render: Callable[[str], str] = str) -> list[str]:
         guid = "game ID kept" if section.guid is not None else "game ID absent"
         lines.append(f"Character: {', '.join(parts)}; {guid} (in --json)")
     if char.written_at is not None:
-        when = datetime.fromtimestamp(char.written_at, tz=UTC).strftime("%Y-%m-%d %H:%M UTC")
+        when = _utc_minute(char.written_at)
         by = {"logout": "at logout", "save": "by /wowlab save"}.get(char.written_by or "", "")
         lines.append(f"Written: {when}{' ' + by if by else ''} (a crash keeps the write before it)")
     lines += _gathered_lines(char)
@@ -4371,7 +4380,7 @@ def _gathered_lines(char: CharDBV5) -> list[str]:
             times.append(f"{entry.section} {stamp}")
             kept.append(entry)
             continue
-        at = datetime.fromtimestamp(entry.at, tz=UTC).strftime("%H:%M:%S")
+        at = _utc_clock(entry.at)
         times.append(f"{entry.section} {at}")
         if entry.at_logout:
             late.append(entry.section)
@@ -4401,7 +4410,7 @@ def _gathered_lines(char: CharDBV5) -> list[str]:
         )
     for entry in char.gathered:
         if entry.again_at_logout and not entry.at_logout and not entry.kept:
-            at = datetime.fromtimestamp(entry.at, tz=UTC).strftime("%H:%M:%S")
+            at = _utc_clock(entry.at)
             lines.append(
                 f"  {entry.section}: the {entry.again_at_logout.replace('_', ' ')} was read at "
                 f"logout; the rest as gathered at {at}"
