@@ -1,6 +1,6 @@
 # Sandgraal: the story and the voice
 
-> **On hold, 2026-12-22.** The app is not named Sandgraal (ADR-0050, last
+> **On hold, 2026-12-22.** The app is named Battlehoned, not Sandgraal (ADR-0050, last
 > amendment), and the owner has not said whether he stays as its voice. The
 > story below is kept as approved. Build nothing from it until they answer.
 
@@ -55,8 +55,7 @@ words.
 - The app may name the game it works with, as it does today. The story does
   not.
 - Pictures that show the game's own creatures, armour or emblems stay private.
-- On the site, "Sandgraal" is the project. The owner's character of the same
-  name is called "the owner's character" where the two could be mixed up.
+- The app is called Battlehoned. "Sandgraal" never names the app.
 
 ## Later, and not decided
 

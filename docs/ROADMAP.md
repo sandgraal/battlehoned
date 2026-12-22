@@ -49,7 +49,7 @@ These keep working and get bug fixes only: match recaps, the crew book, 3D, look
 - [ ] Create the new PyPI project and let the release workflow publish to it. The conductor gives you the steps.
 - [ ] Tag v0.8.0 and approve the two release jobs.
 - [ ] Send the link to the first friend by 2027-01-05, and only watch.
-- [ ] Battlehoned (picked 2026-12-22): decide on a web address, add it to the Battle.net client when the conductor asks, and run the one-time data move with the game closed.
+- [ ] Battlehoned (picked 2026-12-22): search CurseForge and Wago for an addon of that name before the rename starts, decide on a web address, add it to the Battle.net client when the conductor asks, and run the one-time data move with the game closed.
 - [ ] After the testing period: make "Web: lint, typecheck, tests" a required check in `.github/rulesets/main.json`, then run `scripts/bootstrap-github.sh`. It guards merges to the site.
 
 Done since the last version of this page: the Battle.net client is registered, sign-in and character lookups run live (so the two Blizzard keys are set), and v0.7.0 is published.

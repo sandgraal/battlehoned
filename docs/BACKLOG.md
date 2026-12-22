@@ -6546,12 +6546,11 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 - **Acceptance:** Playwright for the menu at phone and desktop widths, signed in and out; every old address still opens; reviewed by `code-reviewer`.
 
 ## [ ] M30-14 — wowlab becomes Battlehoned in the code, the command and the addon
-*Before starting: check by hand that no addon on CurseForge or Wago is called Battlehoned (ADR-0050, last amendment).*
 **Size:** L · **Depends on:** M30-02, M30-03, M30-08, M30-09, M30-10, M30-11, M30-13
 - **Why:** the owner renamed the project on 2026-12-22 (ADR-0050 amendment). Everyone is a new user, so there is no old name to support; only the owner has data to carry over.
 - **What:** the package, import name, command (`battlehoned`), environment variables, data folder, tray and login entry, addon folder, slash command and saved data, the MCP server, `doctor` and disclosure texts, hooks, `Makefile`, tests, scripts, workflows and the ruleset take the new name in one change. Links to the repository change with the repository itself (M30-15). `char twink` gets a name without "twink", and so does every place that shows its report to a player; the stored report kind stays. Real captures and records of the past are not edited. A one-time move, run by the owner with the game closed, carries over the data folder (sync login, crew book, snapshots, journal) and the addon's records; it goes through `guard` for anything in the install, copies before it switches, and leaves the old data in place. It also replaces the old login entry, and names the old environment variables and Claude MCP entry for the owner to change.
 - **In the game folder:** the client would load both addons, so the move installs `Battlehoned`, writes the old records from `WowLab.lua` under the new variable names into the new saved-data file, and removes the old addon folder, all through `guard` with a snapshot. `WowLab.lua` itself stays. The promise in `addoninstall.py` to leave saved data alone is reworded for this one step. Real captures named `WowLab.lua` stay as they are, and the tests that read them are on the allowed list.
-- **Owner:** a new PyPI project with its trusted publisher, before the release.
+- **Owner:** before the work starts, a look on CurseForge and Wago that no addon is called Battlehoned (ADR-0050, last amendment); before the release, a new PyPI project with its trusted publisher.
 - **Not the app:** Sandgraal is the owner's character and GitHub account. It stays as it is in captures, tests and links.
 - **Handoff:** `docs/handoffs/M30-14.md` lists what must never change (the sign-in label above all), the privacy guard that must learn the new saved-data names before the addon uses them (a database change the owner approves), what old names must still be read, and what must change together.
 - **Acceptance:** a repository test fails on the old name outside a short list of allowed places, each with its reason; the move is tested on a constructed old folder, twice in a row and after being cut short; `undo`, `snap show` and the journal still work on records made before the move, absolute paths included; the full suite is green on all three systems; reviewed by `code-reviewer`, `security-reviewer` and `domain-reviewer`.
@@ -6563,5 +6562,5 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 
 ## [ ] M30-16 — Your next upgrade
 **Size:** S · **Depends on:** M30-15
-- **What:** one view on each character: your level and the gear worth getting next, from the readiness data the site already has. The first piece dropped if the week runs short; v0.8.0 does not wait for it.
+- **What:** one view on each character: your level and the gear worth getting next, from the list for the next level that has one (19, 29, 39, 49 or 59; the view says which), from the readiness data the site already has. The first piece dropped if the week runs short; v0.8.0 does not wait for it.
 - **Acceptance:** works at sign-in with nothing installed; a character at or past the last bracket, or without a list, gets a true sentence; reviewed by `code-reviewer`.
