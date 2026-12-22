@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 
+import { LoginCode } from "@/components/account/LoginCode";
 import { SignInButton } from "@/components/account/SignIn";
 import { loadSyncData } from "@/components/sync/data";
+import { DEMO_SITE } from "@/components/sync/demo";
 import { Devices, Doctor, McpLog, Settings, SyncLog } from "@/components/sync/Panels";
 import { doctorFits, mcpFits } from "@/components/sync/views";
 import type { ReportKind } from "@/generated/reports";
+import { companionSite } from "@/lib/companion";
+import { supabaseConfig } from "@/lib/data";
 import { getPlayerReports, type LoadedReport } from "@/lib/reportstore";
 
 import "../c/character.css";
@@ -17,10 +21,21 @@ export const metadata: Metadata = { title: "Sync and setup" };
 // the panel says so.
 const MCP = "mcp log" as ReportKind;
 
-const NONE: LoadedReport<unknown> = { report: null, synced_at: null, unreadable: false };
-const UNREAD: LoadedReport<unknown> = { report: null, synced_at: null, unreadable: true };
+const NONE: LoadedReport<unknown> = {
+  report: null,
+  synced_at: null,
+  unreadable: false,
+};
+const UNREAD: LoadedReport<unknown> = {
+  report: null,
+  synced_at: null,
+  unreadable: true,
+};
 
-async function reports(): Promise<{ doctor: LoadedReport<unknown>; mcp: LoadedReport<unknown> }> {
+async function reports(): Promise<{
+  doctor: LoadedReport<unknown>;
+  mcp: LoadedReport<unknown>;
+}> {
   try {
     const result = await getPlayerReports<ReportKind>(["doctor", MCP], {
       checks: { doctor: doctorFits, [MCP]: mcpFits },
@@ -44,6 +59,8 @@ export default async function SyncAndSetupPage() {
       </div>
     );
   }
+  const config = supabaseConfig(process.env);
+  const site = data.demo ? DEMO_SITE : config ? companionSite(config) : null;
   const { doctor, mcp } = await reports();
   return (
     <div data-testid="sync-page">
@@ -56,6 +73,10 @@ export default async function SyncAndSetupPage() {
         <p className="muted">Your computers, what they sent and how to set them up.</p>
       </header>
       <Devices devices={data.devices} canRemove={!data.demo} />
+      <section className="panel" id="setup" data-testid="sync-setup">
+        <h2>Set up a computer</h2>
+        <LoginCode site={site} />
+      </section>
       <SyncLog log={data.log} devices={data.devices} />
       <Settings />
       <Doctor loaded={doctor} />

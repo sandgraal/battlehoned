@@ -39,3 +39,10 @@ export const DEMO_LOG = [
     packet_bytes: 9_114,
   },
 ];
+
+/**
+ * A made-up site for the preview's setup panel, so the steps can be seen with
+ * no database. Built, so that no line looks like a real key. A preview has no
+ * database behind it, so no line is ever made from it.
+ */
+export const DEMO_SITE = { url: "https://demo.example.com", key: ["sb_publishable", "demo_preview_key"].join("_") };

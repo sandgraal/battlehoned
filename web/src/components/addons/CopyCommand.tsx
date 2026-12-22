@@ -18,12 +18,15 @@ export function CopyCommand({
   refused: posixRefused,
   powershell,
   powershellRefused,
+  button = "Copy",
 }: {
   command: string;
   label: string;
   refused?: string;
   powershell?: string;
   powershellRefused?: string;
+  /** The button's words. */
+  button?: string;
 }) {
   const shell = useShell();
   const ps = shell === "powershell" && powershell !== undefined;
@@ -89,7 +92,7 @@ export function CopyCommand({
         onClick={() => void copy()}
         aria-label={`Copy the command: ${label}`}
       >
-        {said === "Copied" ? "Copied" : "Copy"}
+        {said === "Copied" ? "Copied" : button}
       </button>
       <span className={styles.copySaid} role="status" aria-live="polite">
         {said && said !== "Copied" ? said : ""}

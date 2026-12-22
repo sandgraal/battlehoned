@@ -177,22 +177,35 @@ describe("the steps", () => {
 
   it("offers the button and no code until it is pressed", () => {
     const html = renderToStaticMarkup(<LoginCode site={site} />);
-    expect(html).toContain("Make my setup command");
+    expect(html).toContain("Make my setup line");
     expect(html).not.toContain("wli_");
     expect(html).not.toContain("wls1.");
   });
 
-  it("writes one setup command and names the host wowlab will ask about", () => {
+  it("writes one line that sets up everything and names the host wowlab will ask about", () => {
     const html = renderToStaticMarkup(<SetupSteps site={site} code={CODE} web={null} />);
-    expect(html).toContain("wowlab addon install lab");
-    expect(html).toContain(`wowlab sync setup ${setupLine(site, CODE, null)}<`);
+    const line = setupLine(site, CODE, null) ?? "";
+    expect(html).toContain(`wowlab setup &#x27;${line}&#x27;`);
+    expect(html).toContain("uv tool install --python 3.12 --upgrade &#x27;wowlab[tray]&#x27;");
     expect(html).toContain(">abcdefgh.supabase.co<");
+    expect(html).toContain("Copy the line");
+    expect(html).not.toContain("sync setup");
     expect(html).not.toContain("sync config");
     expect(html).not.toContain("No copy");
     expect(html).not.toContain("wli_");
-    // The combat-log step comes before the send.
-    expect(html.indexOf("connect-combatlog")).toBeGreaterThan(-1);
-    expect(html.indexOf("connect-combatlog")).toBeLessThan(html.indexOf("wowlab sync setup"));
+    // Close the game first, open a terminal, paste, then play.
+    const order = ["connect-close", "connect-terminal", "setup-line", "connect-see", "connect-combatlog"].map((id) =>
+      html.indexOf(id),
+    );
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order[0]).toBeGreaterThan(-1);
+  });
+
+  it("tells a player with no terminal how to open one, and never says the other word", () => {
+    const html = renderToStaticMarkup(<SetupSteps site={site} code={null} web={null} />);
+    expect(html).toContain("press Command and Space");
+    expect(html).toContain("Close World of Warcraft");
+    expect(html).not.toMatch(/twink/i);
   });
 
   it("says so when the deployment has nothing wowlab accepts", () => {

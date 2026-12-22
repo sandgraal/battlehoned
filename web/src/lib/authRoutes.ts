@@ -326,6 +326,63 @@ export async function handleRecent(request: Request, deps: PlayerRouteDeps<Recen
   }
 }
 
+// ─── has a computer connected (M30-03) ───────────────────────────────────
+
+/** Twenty looks a minute per address (the page looks every 5 seconds at most). */
+export const connectionLimiter = new RateLimiter(20, 60_000);
+
+interface ConnectionAnswer {
+  data: unknown[] | null;
+  error: unknown;
+}
+
+/** The part of the player's client this reads, so a test can stand in. */
+export interface ConnectionClient extends AuthClient {
+  from(table: "devices" | "sync_log"): {
+    select(columns: string): {
+      order(column: string, options: { ascending: boolean }): { limit(n: number): PromiseLike<ConnectionAnswer> };
+    };
+  };
+}
+
+const idOf = (row: unknown, key: string): string[] => {
+  const v = typeof row === "object" && row !== null ? (row as Record<string, unknown>)[key] : null;
+  return typeof v === "string" ? [v] : [];
+};
+
+/**
+ * Which of the player's computers are connected and which have sent
+ * something, for the setup page's own look (M30-03). Reads only, as the
+ * player: the ids of their own computers, never a token or its hash.
+ */
+export async function handleConnection(
+  request: Request,
+  deps: PlayerRouteDeps<ConnectionClient> = {},
+): Promise<Response> {
+  const config = supabaseConfig(deps.env ?? process.env);
+  if (!config) return privately(503, { error: "not-configured" });
+  const limit = (deps.limiter ?? connectionLimiter).take(clientKey(request.headers), (deps.now?.() ?? new Date()).getTime());
+  if (!limit.ok) return privately(429, { error: "rate-limited" });
+  try {
+    const session = await cookiePlayer(request, config, deps);
+    if (!session) return privately(401, { error: "signed-out" });
+    const [devices, log] = await Promise.all([
+      session.db.from("devices").select("id, revoked_at").order("created_at", { ascending: false }).limit(100),
+      session.db.from("sync_log").select("device_id").order("received_at", { ascending: false }).limit(50),
+    ]);
+    if (devices.error || log.error) return privately(502, { error: "unavailable" });
+    const live = (devices.data ?? []).filter(
+      (row) => (typeof row === "object" && row !== null ? (row as Record<string, unknown>).revoked_at : null) == null,
+    );
+    return privately(200, {
+      devices: live.flatMap((row) => idOf(row, "id")),
+      sent: [...new Set((log.data ?? []).flatMap((row) => idOf(row, "device_id")))],
+    });
+  } catch {
+    return privately(502, { error: "unavailable" });
+  }
+}
+
 /**
  * The daily 30-day purge (Blizzard's terms), called by the Vercel cron in
  * `vercel.json`. Vercel sends `Authorization: Bearer $CRON_SECRET`; with no
