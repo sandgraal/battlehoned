@@ -30,10 +30,10 @@ SETTINGS = ADDON / "Settings.lua"
 
 FRIEND_LINES = [
     ("* CREW * EXAMPLE, not a real record", tc.MAGENTA),
-    ("Crew book: You rated good. Battlegrounds: 4 with you, 0 against.", tc.GREEN),
+    ("Crew book: You rated good. Battlegrounds: 4 with you, 1 against.", tc.GREEN),
     ("Your note: example, healer who never leaves the flag", tc.CYAN),
     (
-        f"Fought 3{rec.TIP_TIMES} · your kills 2, theirs 0 · matches won 4 of 4 (battlehoned, example)",
+        f"Fought 3{rec.TIP_TIMES} · your kills 2, theirs 0 · matches won 1 of 1 (battlehoned, example)",
         tc.ORANGE,
     ),
 ]
@@ -96,7 +96,7 @@ def test_m30_19_the_example_texts_are_the_pinned_ones() -> None:
         in (" ".join(text.split()).replace("\n", " "))
         or '"Fought 3"' in text
     )
-    for part in ("matches won 4 of 4 (battlehoned, example)", "Nemesis (battlehoned, example)"):
+    for part in ("matches won 1 of 1 (battlehoned, example)", "Nemesis (battlehoned, example)"):
         assert part in text
 
 
@@ -114,8 +114,8 @@ def test_m30_19_the_hook_installs_for_the_example_without_the_book() -> None:
 def test_m30_19_the_example_reads_only_player_enemy_and_friend() -> None:
     body = rec._text(_crew(), "exampleKind")
     assert 'UnitIsPlayer ( "mouseover" )' in body
-    assert 'UnitIsEnemy ( "mouseover" , "player" )' in body
-    assert 'UnitIsFriend ( "mouseover" , "player" )' in body
+    assert 'UnitIsEnemy ( "player" , "mouseover" )' in body
+    assert 'UnitIsFriend ( "player" , "mouseover" )' in body
     for name in ("UnitName", "UnitGUID", "UnitFullName", "UnitFactionGroup", "UnitClass"):
         assert name not in body
     # Each function tested for first, each answer tested for secret.
@@ -172,7 +172,7 @@ def test_m30_19_the_boxes_show_the_true_state_and_save_nothing() -> None:
         assert read in page, read
     assert page.count("refresh ( )") >= 5  # after each click, and once built
     # No event, no saved table, no stored copy of a setting.
-    assert "ns . On (" not in page and "RegisterEvent" not in page
+    assert page.count("ns . On (") == 1 and "RegisterEvent" not in page
     assert "SavedVariables" not in SETTINGS.read_text(encoding="utf-8").replace("-- ", "")
 
 
@@ -191,20 +191,14 @@ def test_m30_19_a_click_changes_nothing_in_combat() -> None:
         assert click.lstrip().startswith(", function ( ) if not inCombat ( ) then"), click[:80]
     # The page itself is built out of combat only, and inside pcall.
     assert "if inCombat ( ) then return end pageTried = true" in page
-    assert page.rstrip().endswith("pcall ( pageBuild )")
+    assert "refresh ( ) end pcall ( pageBuild ) local function pageRetry" in page
 
 
 def test_m30_19_a_skipped_section_is_greyed_out_and_never_flipped() -> None:
     page = g._render(g._tokens(SETTINGS))
-    assert (
-        'if log == "on" or log == "off" then logBox : Enable ( ) else logBox : Disable ( ) end'
-        in page
-    )
-    assert (
-        'if errs == "on" or errs == "off" then errorsBox : Enable ( ) else errorsBox : Disable ( ) end'
-        in page
-    )
-    assert "/battlehoned unskip" in SETTINGS.read_text(encoding="utf-8")
+    for box, var in (("logBox", "log"), ("errorsBox", "errs")):
+        assert f'if {var} == "on" or {var} == "off" then {box} : Enable ( )' in page
+        assert f"else {box} : Disable ( )" in page
     names = {t.text for t in g._tokens(SETTINGS) if t.kind == "name"}
     assert not names & {"skip", "putSkip", "switchOff", "skipCommand", "BattlehonedCharDB"}
     core = g._render(g._tokens(ADDON / "Core.lua"))
@@ -349,3 +343,124 @@ def test_m30_19_nothing_changes_in_the_saved_variables() -> None:
     before = (w.book_on, w.combat, w.example, dict(w.fns), list(w.real))
     on_tooltip(w)
     assert before == (w.book_on, w.combat, w.example, dict(w.fns), list(w.real))
+
+
+# ─── 3. round 1 of the review ───────────────────────────────────────────────
+
+
+def test_m30_19_the_examples_are_what_a_real_entry_could_show() -> None:
+    """Held to the arithmetic of tipText and recordText, through the models of
+    the other tests: a book entry and a battlehoned row that give exactly the
+    example's lines. The friendly example's record counts the one battleground
+    against the player that its text says, and no more."""
+    friend = rec.Client(
+        book={
+            "players": {
+                tc.KEY: {
+                    "rating": "good",
+                    "allied": 4,
+                    "faced": 1,
+                    "faced_won": 1,
+                    "note": "example, healer who never leaves the flag",
+                }
+            }
+        },
+        desk=rec._desk({tc.KEY: {"fights": 2, "kills": 2, "deaths": 0}}),
+    )
+    enemy = rec.Client(
+        book={
+            "players": {
+                tc.KEY: {
+                    "rating": "bad",
+                    "allied": 0,
+                    "faced": 5,
+                    "faced_won": 1,
+                    "note": "example, always goes for the healer",
+                }
+            }
+        },
+        desk=rec._desk({tc.KEY: {"fights": 4, "kills": 1, "deaths": 6, "nemesis": True}}),
+    )
+    for client, lines in ((friend, FRIEND_LINES), (enemy, ENEMY_LINES)):
+        real = tc.tip_show(client, tc.KEY)
+        assert [(t.replace("2026-11-24", "example"), c) for t, c in real[1:]] == lines[1:]
+    # And the Lua source holds exactly those texts.
+    text = CREW.read_text(encoding="utf-8")
+    for _, (line, _color) in enumerate(FRIEND_LINES[1:3] + ENEMY_LINES[1:3]):
+        assert line in text
+    for part in (
+        '"Fought 3" .. TIP_TIMES .. TIP_SEP .. "your kills 2, theirs 0" .. TIP_SEP',
+        '.. "matches won 1 of 1 (battlehoned, example)"',
+        '"Fought 9" .. TIP_TIMES .. TIP_SEP .. "your kills 1, theirs 6" .. TIP_SEP',
+        '.. "matches won 1 of 5" .. TIP_SEP .. "Nemesis (battlehoned, example)"',
+    ):
+        assert part in " ".join(text.split()), part
+
+
+def test_m30_19_the_five_example_functions_are_pinned_whole() -> None:
+    """An edit that makes one of them read more (a name, a GUID) is refused:
+    its gate is accepted only for its pinned text."""
+    flow = _crew()
+    for label, pin in g.EXAMPLE_PINS.items():
+        heads = [h for h, lab in flow.labels.items() if lab == label]
+        assert len(heads) == 1, label
+        assert g._crew_gated(flow, heads[0]), label
+        assert rec._text(flow, label) == pin
+    text = CREW.read_text(encoding="utf-8")
+    for edit in (
+        (
+            "    local kind = exampleKind()\n",
+            '    local kind = exampleKind()\n    local who = UnitName("mouseover")\n',
+        ),
+        (
+            "    local example = nil\n",
+            '    local example = nil\n    local who = UnitName("mouseover")\n',
+        ),
+    ):
+        assert edit[0] in text
+        bad = g._crew_problems(CREW, text.replace(*edit, 1))
+        assert bad, edit
+    # A copy of the function under the same name is not exempt either.
+    twin = (
+        text
+        + "\nlocal function exampleKind()\n    if not exampleOn then\n        return\n    end\n"
+        + (
+            '    if crewBlocked() then\n        return\n    end\n    local n = UnitName("mouseover")\nend\n'
+        )
+    )
+    assert g._crew_problems(CREW, twin)
+
+
+def test_m30_19_the_tooltips_say_only_what_is_true() -> None:
+    page = SETTINGS.read_text(encoding="utf-8")
+    flat = " ".join(page.split())
+    # The skip sentence and the unreadable sentence come from stateTip, by state.
+    assert 'if state == "skipped" then return " Switched off with /battlehoned skip;' in flat
+    assert (
+        'elseif state ~= "on" and state ~= "off" then return " Its state cannot be read yet' in flat
+    )
+    assert flat.count("Switched off with /battlehoned skip") == 1
+    assert 'stateTip ( ns . CombatLogBox ( nil ) , "combatlog" )' in g._render(g._tokens(SETTINGS))
+    assert 'stateTip ( ns . ErrorsState ( ) , "errors" )' in g._render(g._tokens(SETTINGS))
+
+
+def test_m30_19_the_rows_grey_the_label_flip_on_label_click_and_say_combat() -> None:
+    page = g._render(g._tokens(SETTINGS))
+    assert "box : SetHitRectInsets ( 0 , - 260 , 0 , 0 )" in page or "SetHitRectInsets" in page
+    for label in ("logLabel", "errorsLabel"):
+        assert f"{label} : SetTextColor ( 0.5 , 0.5 , 0.5 )" in page
+        assert f"{label} : SetTextColor ( 1 , 1 , 1 )" in page
+    assert '"Switches do not change in combat."' in SETTINGS.read_text(encoding="utf-8")
+
+
+def test_m30_19_a_page_missed_in_combat_is_built_when_the_fight_ends() -> None:
+    page = g._render(g._tokens(SETTINGS))
+    assert 'ns . On ( "PLAYER_REGEN_ENABLED" , pageRetry )' in page
+    assert "local function pageRetry ( ) pcall ( pageBuild ) end" in page
+    # pageBuild sets its flag only after the combat test, so a refusal retries.
+    assert "if inCombat ( ) then return end pageTried = true" in page
+
+
+def test_m30_19_the_page_note_says_what_an_empty_entry_gets() -> None:
+    text = " ".join(SETTINGS.read_text(encoding="utf-8").split())
+    assert "an entry with nothing to show" in text and "a name the game hides" in text

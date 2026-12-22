@@ -1060,14 +1060,17 @@ end
 -- /battlehoned crew example), so the colours can be seen without meeting
 -- anyone in the book. The switch is a local: off at every login and /reload,
 -- never saved, counted, written to the book or sent. The text is fixed here,
--- built from the same separators as the real record line.
+-- built from the same separators as the real record line, and what a real
+-- entry could show by the arithmetic of tipText and recordText (the book's
+-- allied and faced counts, and battlehoned's fights, kills and deaths); a test
+-- holds them to it.
 local EXAMPLE_MARKER = TIP_MARKER .. " EXAMPLE, not a real record"
 local EXAMPLE_FRIEND = {
-    text = "Crew book: You rated good. Battlegrounds: 4 with you, 0 against.",
+    text = "Crew book: You rated good. Battlegrounds: 4 with you, 1 against.",
     rating = "good",
     note = "Your note: example, healer who never leaves the flag",
     record = "Fought 3" .. TIP_TIMES .. TIP_SEP .. "your kills 2, theirs 0" .. TIP_SEP
-        .. "matches won 4 of 4 (battlehoned, example)",
+        .. "matches won 1 of 1 (battlehoned, example)",
     danger = false,
 }
 local EXAMPLE_ENEMY = {
@@ -1103,8 +1106,8 @@ local function exampleKind()
         return nil
     end
     if not secret(hovered) and hovered == true then
-        local enemy = UnitIsEnemy("mouseover", "player")
-        local friend = UnitIsFriend("mouseover", "player")
+        local enemy = UnitIsEnemy("player", "mouseover")
+        local friend = UnitIsFriend("player", "mouseover")
         if secret(enemy) or secret(friend) then
             return nil
         end
@@ -1213,13 +1216,8 @@ local function hookTooltip()
     tipHook()
 end
 
--- M30-19: the settings page, one checkbox, "Show example crew notes", in the
--- game's own Options > AddOns list. Nothing on it is saved: the checkbox
--- shows the local `exampleOn`. It is built once, out of combat, at the first
--- loading screen, every function tested for first and the whole build inside
--- pcall; a plain frame and a plain check button, no secure frame. The page
--- says when the crew book is off (the example works anyway; it does not turn
--- the book on).
+-- M30-19: the example switch's two functions. The settings page itself is in
+-- Settings.lua, which calls the exported functions below.
 -- Turning the example on is refused in combat (the hook is installed out of
 -- combat only); turning it off always works.
 local function exampleTurnOn()
@@ -1230,7 +1228,8 @@ local function exampleTurnOn()
     exampleOn = true
     tipHook()
     say(
-        "example crew notes on: hover a player to see made-up lines, until you turn it off or reload. "
+        "example crew notes on: hover a player on your side, or an enemy player, to see made-up lines, "
+            .. "until you turn it off or reload. "
             .. "Nothing is saved or sent."
     )
     if tipAbsent ~= nil then
