@@ -70,6 +70,11 @@ export interface BestTable {
   builds: Record<string, { recorded: string; scopes: TableScope[] }>;
   /** The classes the tables have lists for, in the planner's words. */
   has: string[];
+  /** Whether any build lists this class, and whether any lists this race (for the words of a gap). */
+  classKnown: boolean;
+  raceKnown: boolean;
+  /** A list file could not be read: said as "no lists right now". */
+  unreadable: boolean;
 }
 
 // ─── Blizzard's slots ────────────────────────────────────────────────────────
@@ -338,6 +343,20 @@ export function lookupReport(
   };
 }
 
+/** Why the table has no scope for this class and race, naming what is missing: the race when only it is. */
+function noLists(view: LookupView, table: BestTable): string {
+  if (table.unreadable) return "The site has no best-item lists right now. Try again in a little while.";
+  const classes = `It has lists for these classes: ${table.has.join(", ") || "none yet"}.`;
+  if (table.classKnown && !table.raceKnown) {
+    const race = view.raceName ?? `race ${String(view.raceId)}`;
+    return `The site's best-item table has no lists for this character's race (${race}) yet; it does have this class's lists for other races.`;
+  }
+  if (table.classKnown) {
+    return "The site's best-item table has no lists for this character's class and race together yet.";
+  }
+  return `The site's best-item table has no lists for this character's class yet. ${classes}`;
+}
+
 function scopeWords(scope: TableScope): string {
   return `${scope.race_word} ${scope.class_word}, ${scope.weights_name} weights`;
 }
@@ -386,7 +405,7 @@ export function lookupReadiness(
   if (matches.length === 0) {
     return {
       status: "missing",
-      reason: `The site's best-item table has no lists for this character's class and race yet. It has lists for these classes: ${table.has.join(", ") || "none yet"}.`,
+      reason: noLists(view, table),
       bracket,
       brackets: [],
     };

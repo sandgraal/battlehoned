@@ -299,7 +299,7 @@ describe("readiness rules on constructed gear", () => {
     const r = onSubsetReadiness(view({ profile: mage }), 29);
     expect(r.status).toBe("missing");
     if (r.status !== "missing") return;
-    expect(r.reason).toContain("no lists for this character's class and race");
+    expect(r.reason).toContain("no lists for this character's class yet");
     expect(r.reason).toContain("these classes: warlock");
     expect(r.brackets).toEqual([]);
   });
@@ -339,6 +339,15 @@ describe("readiness on the whole tables of the newest build (M26-31)", () => {
     const dk = { ...profile, character_class: { ...profile.character_class, id: 6, name: "Death Knight" } };
     const r = lookupReadiness(view({ profile: dk }), 29);
     expect(r.status).toBe("missing");
-    if (r.status === "missing") expect(r.reason).toContain("no lists for this character's class and race");
+    if (r.status === "missing") expect(r.reason).toContain("no lists for this character's class yet");
+  });
+
+  it("names the race as the gap when only the race lacks lists (constructed: a goblin warlock)", () => {
+    const goblin = { ...profile, race: { ...profile.race, id: 9, name: "Goblin" } };
+    const r = lookupReadiness(view({ profile: goblin }), 29);
+    expect(r.status).toBe("missing");
+    if (r.status !== "missing") return;
+    expect(r.reason).toContain("no lists for this character's race (Goblin) yet");
+    expect(r.reason).not.toContain("class yet");
   });
 });

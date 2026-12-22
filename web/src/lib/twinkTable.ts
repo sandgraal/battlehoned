@@ -62,9 +62,13 @@ function index(): Index {
   return read("index.json") as Index;
 }
 
-/** The brackets the tables list, whatever a class has. */
+/** The brackets the tables list, whatever a class has; none when the index cannot be read. */
 export function tableBracketList(): number[] {
-  return index().brackets;
+  try {
+    return index().brackets;
+  } catch {
+    return [];
+  }
 }
 
 /** "1.60.1.70888" before "1.60.1.71037": by each dotted part as a number. */
@@ -93,22 +97,40 @@ export interface LoadOptions {
  * asked items. A class or race no build lists gives a table with no scope.
  */
 export function loadTable(classId: number, raceId: number, opts: LoadOptions): BestTable {
-  const idx = index();
+  let idx: Index;
+  try {
+    idx = index();
+  } catch {
+    // A file that is missing or unreadable is "no lists right now", never an error page.
+    return { brackets: [], top: 0, notes: [], builds: {}, has: [], classKnown: false, raceKnown: false, unreadable: true };
+  }
   const builds: BestTable["builds"] = {};
   const has = new Set<string>();
+  let classKnown = false;
+  let raceKnown = false;
+  let unreadable = false;
   for (const [build, b] of Object.entries(idx.builds).sort(([x], [y]) => newerFirst(x, y))) {
     if (opts.builds !== undefined && !opts.builds.includes(build)) continue;
     const scopes: TableScope[] = [];
     for (const [classFile, c] of Object.entries(b.classes)) {
       has.add(c.class_word);
       const raceWord = c.races[String(raceId)];
+      if (raceWord !== undefined) raceKnown = true;
+      if (c.class_id === classId) classKnown = true;
       if (c.class_id !== classId || raceWord === undefined) continue;
       const weights = c.weight_sets[0];
       if (weights === undefined) continue;
       const ask = opts.brackets;
       const wanted = ask === "all" ? c.brackets : c.brackets.filter((n) => ask.includes(n));
       const brackets: Record<string, TableBracket> = {};
-      for (const n of wanted) brackets[String(n)] = bracket(`${build}/${classFile}.${weights}.${n}.json`, raceId);
+      let scoreItems: Record<string, TableItem>;
+      try {
+        for (const n of wanted) brackets[String(n)] = bracket(`${build}/${classFile}.${weights}.${n}.json`, raceId);
+        scoreItems = items(build, `${classFile}.${weights}`, opts.itemIds);
+      } catch {
+        unreadable = true;
+        continue;
+      }
       scopes.push({
         class_file: classFile,
         class_id: c.class_id,
@@ -120,12 +142,12 @@ export function loadTable(classId: number, raceId: number, opts: LoadOptions): B
         weights: { ...(c.weights[weights] ?? {}) },
         available: c.brackets,
         brackets,
-        items: items(build, `${classFile}.${weights}`, opts.itemIds),
+        items: scoreItems,
       });
     }
     builds[build] = { recorded: b.recorded, scopes };
   }
-  return { brackets: idx.brackets, top: idx.top, notes: idx.notes, builds, has: [...has] };
+  return { brackets: idx.brackets, top: idx.top, notes: idx.notes, builds, has: [...has], classKnown, raceKnown, unreadable };
 }
 
 function bracket(rel: string, raceId: number): TableBracket {

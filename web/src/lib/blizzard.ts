@@ -166,6 +166,8 @@ export interface LookupView {
   level: number | null;
   classId: number | null;
   raceId: number | null;
+  /** The race's name as Blizzard gave it, for words about a gap. */
+  raceName: string | null;
   portrait: string | null;
   /** The words of every field Blizzard did not return, once each. */
   missing: string[];
@@ -307,6 +309,7 @@ export function lookupView(q: LookupQuery, answers: Answers, fetchedAt: string):
     level: whole(p.level),
     classId: idOf(p.character_class),
     raceId: idOf(p.race),
+    raceName: text(rec(p.race).name),
     portrait,
     missing: [...missing],
     fetchedAt,
