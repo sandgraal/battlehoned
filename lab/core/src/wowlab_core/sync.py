@@ -1042,31 +1042,62 @@ def packets_of(
             )
     out: list[syncpacket.SyncPacket] = []
 
-    def build(batch: list[syncpacket.SyncItem]) -> syncpacket.SyncPacket:
-        need: set[syncpacket.Scope] = set().union(*(_scopes_needed(i) for i in batch))
+    def build(
+        batch: list[syncpacket.SyncItem], need: set[syncpacket.Scope]
+    ) -> syncpacket.SyncPacket:
         scopes = [s for s in SCOPES if s in need]
         return syncpacket.SyncPacket(
             client_version=_client_version(), scopes=scopes, items=list(batch)
         )
 
-    def too_big(packet: syncpacket.SyncPacket) -> bool:
-        if len(packet_bytes(packet)) > MAX_PACKET_BYTES:
-            return True
-        return syncpacket.body_bytes(packet.model_dump(mode="json")) > MAX_PACKET_BYTES
+    # Each item is sized once, and a packet's size is its empty envelope
+    # (which depends on its scopes only) plus its items and the separators
+    # between them, in both measures. Building and dumping the growing batch
+    # for each item made this quadratic; the splits are the same.
+    bases: dict[frozenset[syncpacket.Scope], tuple[int, int]] = {}
+
+    def base_of(need: frozenset[syncpacket.Scope]) -> tuple[int, int]:
+        if need not in bases:
+            empty = build([], set(need))
+            bases[need] = (
+                len(packet_bytes(empty)),
+                syncpacket.body_bytes(empty.model_dump(mode="json")),
+            )
+        return bases[need]
 
     reports = [i for i in items if isinstance(i, syncpacket.ReportItem)]
     crew = [i for i in items if isinstance(i, syncpacket.CrewItem)]
     others = [i for i in items if not isinstance(i, syncpacket.ReportItem | syncpacket.CrewItem)]
     for stream in (others, reports, crew):
         batch: list[syncpacket.SyncItem] = []
+        need: frozenset[syncpacket.Scope] = frozenset()
+        plain = jsonb = 0  # the batch's items, with their separators
         for item in stream:
-            trial = [*batch, item]
-            if batch and (len(trial) > syncpacket.MAX_ITEMS or too_big(build(trial))):
-                out.append(build(batch))
-                trial = [item]
-            batch = trial
+            dumped = item.model_dump(mode="json")
+            item_plain = len(
+                json.dumps(dumped, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            )
+            item_jsonb = syncpacket.body_bytes(dumped)
+            item_need = frozenset(_scopes_needed(item))
+            if batch:
+                trial_need = need | item_need
+                base_plain, base_jsonb = base_of(trial_need)
+                if (
+                    len(batch) + 1 > syncpacket.MAX_ITEMS
+                    or base_plain + plain + 1 + item_plain > MAX_PACKET_BYTES
+                    or base_jsonb + jsonb + 2 + item_jsonb > MAX_PACKET_BYTES
+                ):
+                    out.append(build(batch, set(need)))
+                    batch, need, plain, jsonb = [], frozenset(), 0, 0
+                    trial_need = item_need
+            else:
+                trial_need = item_need
+            plain += item_plain + (1 if batch else 0)
+            jsonb += item_jsonb + (2 if batch else 0)
+            batch.append(item)
+            need = trial_need
         if batch:
-            out.append(build(batch))
+            out.append(build(batch, set(need)))
     return out
 
 

@@ -48,6 +48,7 @@ runs), and sends the cleaned report, or why it was refused, back
 """
 
 import contextlib
+import functools
 import hashlib
 import json
 import os
@@ -58,12 +59,12 @@ import sys
 import tempfile
 import threading
 import time
-from collections.abc import Callable, Sequence
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Callable, Generator, Sequence
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
-from typing import IO, Annotated, Any, Literal, get_args
+from typing import IO, Annotated, Any, Literal, Self, get_args
 
 import typer
 from pydantic import Field, ValidationError
@@ -1140,7 +1141,12 @@ _REPORT_NO_ARGUMENTS = frozenset(
 # packet, `talents char` its table database.
 _REPORT_NO_SAVE = frozenset({"char advise", "talents char"})
 _REPORT_TIMEOUT_S = 300.0
-_REPORT_WORKERS = 4
+# The reports of one pass share a single pool (M26-47), sized to the CPUs.
+_REPORT_WORKERS_MIN = 2
+_REPORT_WORKERS_MAX = 8
+# Started first, since the pass waits for the slowest: the reports that take
+# longest on a real install (measured, M26-47). The rest follow in order.
+_REPORT_LONGEST_FIRST: tuple[str, ...] = ("addons scan", "char advise", "live recap")
 # The most of a child's output read: past it the child is stopped.
 _REPORT_OUTPUT_CAP = 8 * syncpacket.MAX_REPORT_BYTES
 _REPORT_CHUNK = 64 * 1024
@@ -1289,48 +1295,116 @@ def _kept_updates(
     return item, None
 
 
-def _sync_reports(
+def _report_workers() -> int:
+    return max(_REPORT_WORKERS_MIN, min(_REPORT_WORKERS_MAX, os.cpu_count() or 4))
+
+
+class _ReportPool:
+    """The one pool that runs the report commands of a whole pass. A command
+    line that names no character gives the same report for every character:
+    it is run once per pass and its result shared (M26-43), also while it is
+    still running (`futures`). A command line with `--character` differs per
+    character, so is never shared. Submit from one thread only."""
+
+    def __init__(self, run: _RunReport | None, cache: _MatchCache | None) -> None:
+        self.run = run or _run_report
+        self.cache = cache
+        self.executor = ThreadPoolExecutor(max_workers=_report_workers())
+        self.futures: dict[tuple[str, str], Future[tuple[int, str]]] = {}
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, exc_type: object, *_: object) -> None:
+        # On an error or Ctrl-C the reports still queued are not started (the
+        # ones running finish); nothing waits on a cancelled one.
+        self.executor.shutdown(wait=True, cancel_futures=exc_type is not None)
+
+    def submit(self, argv: list[str]) -> Future[tuple[int, str]]:
+        key = ("report", "\0".join(argv))
+        if key in self.futures:
+            return self.futures[key]
+        if self.cache is not None and key in self.cache:
+            held: Future[tuple[int, str]] = Future()
+            held.set_result(self.cache[key])
+            self.futures[key] = held
+            return held
+
+        def work() -> tuple[int, str]:
+            result = self.run(argv)
+            if self.cache is not None:
+                self.cache[key] = result
+            return result
+
+        self.futures[key] = self.executor.submit(work)
+        return self.futures[key]
+
+
+class _ReportsRun:
+    """One character's reports, started and not yet collected."""
+
+    def __init__(
+        self,
+        row: sync.CharacterScopes,
+        ref: syncpacket.CharacterRef,
+        install_root: Path,
+        jobs: list[tuple[str, list[str]]],
+        futures: list[Future[tuple[int, str]]],
+        started: float,
+    ) -> None:
+        self.row, self.ref, self.install_root = row, ref, install_root
+        self.jobs, self.futures, self.started = jobs, futures, started
+
+
+def _progress_of(
+    progress: Callable[[str], None], kind: str, _future: Future[tuple[int, str]]
+) -> None:
+    if not _future.cancelled():
+        progress(kind)
+
+
+def _start_reports(
     row: sync.CharacterScopes,
     ref: syncpacket.CharacterRef,
     install_root: Path,
-    run_report: _RunReport | None = None,
-    cache: _MatchCache | None = None,
-) -> tuple[list[syncpacket.SyncItem], list[str]]:
-    """Each allowlisted report of the character, wrapped and cleaned by
-    `syncpacket.make_report_item`; and why any was left out. A command that
-    exits with an error still counts when it printed its report (`addons
-    check` and the like exit 1 on a finding)."""
-    run = run_report or _run_report
+    pool: _ReportPool,
+) -> _ReportsRun:
+    """Start each allowlisted report of the character on `pool`, the slowest
+    first, and return at once. `_finish_reports` collects them."""
     jobs = [(kind, _report_argv(kind, row, ref.name, install_root)) for kind in _REPORT_RUN]
     started = time.monotonic()
     done = 0
     lock = threading.Lock()
 
-    def build(job: tuple[str, list[str]]) -> tuple[int, str]:
-        # A command line that names no character (an install-, flavor- or
-        # account-wide report) gives the same report for every character:
-        # it is run once per run and its result reused (M26-43). A command
-        # line with `--character` differs per character, so is never shared.
+    def progress(kind: str) -> None:
         nonlocal done
-        key = ("report", "\0".join(job[1]))
-        if cache is not None and key in cache:
-            result: tuple[int, str] = cache[key]
-        else:
-            result = run(job[1])
-            if cache is not None:
-                cache[key] = result
         with lock:
             done += 1
-            _note("Building reports: {} of {} for {} ({})...", done, len(jobs), ref.name, job[0])
-        return result
+            _note("Building reports: {} of {} for {} ({})...", done, len(jobs), ref.name, kind)
 
-    with ThreadPoolExecutor(max_workers=_REPORT_WORKERS) as pool:
-        outputs = list(pool.map(build, jobs))
+    rank = {kind: n for n, kind in enumerate(_REPORT_LONGEST_FIRST)}
+    order = sorted(range(len(jobs)), key=lambda i: (rank.get(jobs[i][0], len(rank)), i))
+    futures: list[Future[tuple[int, str]]] = [Future() for _ in jobs]
+    for i in order:
+        future = pool.submit(jobs[i][1])
+        futures[i] = future
+        future.add_done_callback(functools.partial(_progress_of, progress, jobs[i][0]))
+    return _ReportsRun(row, ref, install_root, jobs, futures, started)
+
+
+def _finish_reports(run: _ReportsRun) -> tuple[list[syncpacket.SyncItem], list[str]]:
+    """Wait for the character's reports and wrap each, cleaned by
+    `syncpacket.make_report_item`; and why any was left out. A command that
+    exits with an error still counts when it printed its report (`addons
+    check` and the like exit 1 on a finding)."""
+    row, ref, install_root, jobs = run.row, run.ref, run.install_root, run.jobs
+    outputs = [future.result() for future in run.futures]
     _note(
-        "Built {} reports for {} in {} seconds.",
+        "Built {} reports for {}, {} seconds after they were started (every character's "
+        "reports run together).",
         len(jobs),
         ref.name,
-        round(time.monotonic() - started),
+        round(time.monotonic() - run.started),
     )
     # `char kept` lists an account's characters: only those opted into
     # reports go (ADR-0050 decision 6).
@@ -1384,6 +1458,18 @@ def _sync_reports(
     if left:
         notes.append(f"{row.character}: these reports were not sent: {', '.join(left)}")
     return items, notes
+
+
+def _sync_reports(
+    row: sync.CharacterScopes,
+    ref: syncpacket.CharacterRef,
+    install_root: Path,
+    run_report: _RunReport | None = None,
+    cache: _MatchCache | None = None,
+) -> tuple[list[syncpacket.SyncItem], list[str]]:
+    """One character's reports, built on a pool of their own."""
+    with _ReportPool(run_report, cache) as pool:
+        return _finish_reports(_start_reports(row, ref, install_root, pool))
 
 
 def _sync_crew(
@@ -1458,6 +1544,25 @@ def _sync_crew(
     return items, notes
 
 
+_ItemsFound = tuple[list[syncpacket.SyncItem], list[str]]
+
+
+class _Pending:
+    """A character whose reports are started and not yet collected
+    (`_sync_items` with a `pool`); `finish` waits for them."""
+
+    def __init__(self, steps: Generator[None, None, _ItemsFound]) -> None:
+        self._steps = steps
+
+    def finish(self) -> _ItemsFound:
+        try:
+            next(self._steps)
+        except StopIteration as done:
+            found: _ItemsFound = done.value
+            return found
+        raise AssertionError("a character's steps yield once")
+
+
 def _sync_items(
     row: sync.CharacterScopes,
     root: Path | None,
@@ -1466,10 +1571,59 @@ def _sync_items(
     *,
     dest: str | None = None,
     remarks: list[str] | None = None,
-) -> tuple[list[syncpacket.SyncItem], list[str]]:
+    pool: _ReportPool | None = None,
+) -> _ItemsFound | _Pending:
     """What one opted-in character holds within its scopes, and why anything
     was left out. Each item names its character with its own ref. What the
-    player should know about what is sent goes to `remarks`."""
+    player should know about what is sent goes to `remarks`. With a `pool`
+    (M26-47) it returns once the character's reports are started, as a
+    `_Pending` to `finish`; with none it runs its own and returns the result."""
+    if pool is None:
+        with _ReportPool(run_report, cache) as own:
+            made = _sync_items(row, root, cache, dest=dest, remarks=remarks, pool=own)
+            return made.finish() if isinstance(made, _Pending) else made
+    steps = _sync_steps(row, root, cache, pool, dest=dest, remarks=remarks)
+    try:
+        next(steps)
+    except StopIteration as done:
+        found: _ItemsFound = done.value
+        return found
+    return _Pending(steps)
+
+
+def _sync_each(
+    rows: Sequence[sync.CharacterScopes],
+    root: Path | None,
+    cache: _MatchCache | None = None,
+    run_report: _RunReport | None = None,
+    *,
+    dest: str | None = None,
+    remarks: list[str] | None = None,
+) -> list[_ItemsFound]:
+    """`_sync_items` of each row, in order, with the same result for each as
+    if it were run alone. The reports of all the rows run on one pool
+    (M26-47): every row is read and its reports started first, then each
+    row's reports are collected in turn, so no character waits for another's
+    slowest one."""
+    with _ReportPool(run_report, cache) as pool:
+        started = [
+            _sync_items(row, root, cache, dest=dest, remarks=remarks, pool=pool) for row in rows
+        ]
+        return [s.finish() if isinstance(s, _Pending) else s for s in started]
+
+
+def _sync_steps(
+    row: sync.CharacterScopes,
+    root: Path | None,
+    cache: _MatchCache | None,
+    pool: _ReportPool,
+    *,
+    dest: str | None,
+    remarks: list[str] | None,
+) -> Generator[None, None, _ItemsFound]:
+    """`_sync_items` in two steps: it yields once, after starting the
+    character's reports and before waiting for them, and returns the items
+    and notes. A character with no reports to run never yields."""
     try:
         inst, chosen, lay = _open(root, row.flavor)
         acct = _select_account(lay, row.account)
@@ -1567,9 +1721,9 @@ def _sync_items(
                 if snap is not None:
                     items.append(snap)
             if "reports" in scopes:
-                found_reports, why_reports = _sync_reports(
-                    row, made, Path(lay.install_root), run_report, cache
-                )
+                started = _start_reports(row, made, Path(lay.install_root), pool)
+                yield
+                found_reports, why_reports = _finish_reports(started)
                 items += found_reports
                 notes += why_reports
             if "crew" in scopes:
@@ -1887,8 +2041,9 @@ def _sync_send(
     skipped: list[str] = []
     cache: _MatchCache = {}
     with syncpacket.cleaning_pass():
-        for row in rows:
-            found, why = _sync_items(row, root, cache, remarks=notes, dest=dest)
+        for row, (found, why) in zip(
+            rows, _sync_each(rows, root, cache, remarks=notes, dest=dest), strict=True
+        ):
             skipped += [w for w in why if w not in skipped]
             key = json.dumps([row.flavor, row.account, row.character], ensure_ascii=False)
             allowed[key] = list(row.scopes)
@@ -3288,8 +3443,9 @@ def _setup_first_send(
     skipped: list[str] = []
     remarks: list[str] = []
     cache: _MatchCache = {}
-    for row in rows:
-        found, why = _sync_items(row, root, cache, remarks=remarks, dest=token.url)
+    for row, (found, why) in zip(
+        rows, _sync_each(rows, root, cache, remarks=remarks, dest=token.url), strict=True
+    ):
         skipped += [w for w in why if w not in skipped]
         key = json.dumps([row.flavor, row.account, row.character], ensure_ascii=False)
         allowed[key] = list(row.scopes)
