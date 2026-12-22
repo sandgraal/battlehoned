@@ -733,7 +733,7 @@ def test_constructed_windows_survey_grew_past_reaches_a_file_past_max_path(deep:
     """`_grew_past` (whether a file grew past what was left as it was read)
     `lstat`s a file past `MAX_PATH` instead of taking the refusal for "not
     there"."""
-    path = deep.at(f"{ACCT}/1/{CHAR_A}/SavedVariables/{labaddon.LAB_FILE_NAME}")
+    path = deep.at(f"{ACCT}/1/{CHAR_A}/SavedVariables/WowLab.lua")
     size = _x(path).stat().st_size
     assert labaddon._grew_past(path, size - 1) is True
     assert labaddon._grew_past(path, size) is False

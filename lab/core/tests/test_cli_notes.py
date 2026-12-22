@@ -321,7 +321,9 @@ def _held_path_overflows(line: str, width: int) -> bool:
     that token must be a held path, with a slash inside it ("/reload" or
     "/combatlog" alone is never one) and a realm folder's spaces kept."""
     body = line.lstrip(" ").replace(SPACED, SPACED.replace(" ", "\x00"))
-    return len(line) > width and " " not in body and "/" in body[1:]
+    # A path under the home folder is printed with the system's own separator.
+    held = "/" in body[1:] or (os.sep == "\\" and body.startswith("~\\"))
+    return len(line) > width and " " not in body and held
 
 
 @pytest.mark.parametrize("case", WRAP_CASES, ids=[_case_id(c) for c in WRAP_CASES])
