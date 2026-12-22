@@ -154,9 +154,22 @@ describe("the roster", () => {
     expect(html).not.toMatch(/claimed/i);
   });
 
-  it("none listed and none synced: says so and points to setup", () => {
+  it("a list that could not be read and nothing synced: says only that it could not be read", () => {
+    const html = renderToStaticMarkup(<Roster result={{ kind: "ok", synced: [], listed: null }} />);
+    expect(html).toContain("roster-listed-unavailable");
+    expect(html).not.toContain("roster-none");
+    expect(html).not.toContain("lists no characters");
+  });
+
+  it("a list that was read and is empty, nothing synced: says Blizzard lists none", () => {
     const html = renderToStaticMarkup(<Roster result={{ kind: "ok", synced: [], listed: [] }} />);
     expect(html).toContain("roster-none");
+    expect(html).not.toContain("roster-listed-unavailable");
+    expect(html).toContain("lists no characters");
+  });
+
+  it("none listed and none synced: points to setup", () => {
+    const html = renderToStaticMarkup(<Roster result={{ kind: "ok", synced: [], listed: [] }} />);
     expect(html).toContain("/me#setup");
   });
 

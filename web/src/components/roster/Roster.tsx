@@ -96,7 +96,7 @@ export function Roster({
     return (
       <div className="page-head" data-testid="signed-out">
         <h1>My characters</h1>
-        <p>Sign in to see the characters you have synced.</p>
+        <p>Sign in with Battle.net to see your characters.</p>
         <SignInButton />
       </div>
     );
@@ -114,7 +114,7 @@ export function Roster({
         </p>
       ) : null}
       {synced.length === 0 ? <EmptyArt name="characters" /> : null}
-      {synced.length === 0 && !listed?.length ? (
+      {synced.length === 0 && listed !== null && listed.length === 0 ? (
         <p data-testid="roster-none">
           Blizzard lists no characters for your account, and none has been sent from a computer yet.
         </p>
