@@ -4,8 +4,11 @@ replaced the owner's real site login on 2026-12-21."""
 
 from __future__ import annotations
 
+import inspect
+import os
 import sys
 from pathlib import Path
+from typing import Any
 
 import platformdirs
 import pytest
@@ -51,8 +54,27 @@ def test_every_user_folder_is_a_stand_in(
     assert isinstance(text, str) and Path(text) == path
 
 
-def test_a_folder_asked_to_exist_is_made_in_the_stand_in() -> None:
-    assert platformdirs.user_data_path("wowlab-made", ensure_exists=True).is_dir()
+@pytest.mark.parametrize("positional", (False, True))
+def test_a_folder_asked_to_exist_is_made_in_the_stand_in_only(
+    positional: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    made: list[str] = []
+    real_mkdir = os.mkdir
+
+    def mkdir(path: Any, *args: Any, **kwargs: Any) -> None:
+        made.append(os.fspath(path))
+        real_mkdir(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "mkdir", mkdir)
+    if positional:
+        order = list(inspect.signature(platformdirs.user_data_path).parameters)
+        values: list[Any] = ["wowlab-made", None, None, False, False, False, False]
+        values = [*values[: order.index("ensure_exists")], True]
+        folder = platformdirs.user_data_path(*values)
+    else:
+        folder = platformdirs.user_data_path("wowlab-made", ensure_exists=True)
+    assert folder.is_dir()
+    assert {Path(p) for p in made if Path(p).name == "wowlab-made"} == {folder}
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows ignores the variable")

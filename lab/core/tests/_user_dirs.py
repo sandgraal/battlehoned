@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import contextlib
 import functools
+import inspect
 import os
 from collections.abc import Callable
 from pathlib import Path
@@ -292,14 +293,20 @@ def set_stand_in(folder: Path | None) -> None:
 
 
 def _moved(kind: str, real: Path, answer: Callable[..., str | Path]) -> Callable[..., str | Path]:
+    signature = inspect.signature(answer)
+
     @functools.wraps(answer)
     def inner(*args: object, **kwargs: object) -> str | Path:
-        found = answer(*args, **kwargs)
+        # Asked first without `ensure_exists`: platformdirs itself would make
+        # the real folder before this could move the answer.
+        asked = signature.bind(*args, **kwargs)
+        make = bool(asked.arguments.pop("ensure_exists", False))
+        found = answer(**asked.arguments)
         path = Path(found)
         if _stand_in is None or not (path == real or real in path.parents):
-            return found
+            return answer(*args, **kwargs) if make else found
         moved = _stand_in / kind / path.relative_to(real)
-        if kwargs.get("ensure_exists"):
+        if make:
             moved.mkdir(parents=True, exist_ok=True)
         return moved if isinstance(found, Path) else str(moved)
 
