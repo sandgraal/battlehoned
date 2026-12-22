@@ -6552,6 +6552,7 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 - **In the game folder:** the client would load both addons, so the move installs `Sandgraal`, writes the old records from `WowLab.lua` under the new variable names into the new saved-data file, and removes the old addon folder, all through `guard` with a snapshot. `WowLab.lua` itself stays. The promise in `addoninstall.py` to leave saved data alone is reworded for this one step. Real captures named `WowLab.lua` stay as they are, and the tests that read them are on the allowed list.
 - **Owner:** a new PyPI project with its trusted publisher, before the release.
 - **Two meanings:** Sandgraal is also the owner's character and GitHub account, and appears that way in captures, tests and links. Text that could mean either says which.
+- **Handoff:** `docs/handoffs/M30-14.md` lists what must never change (the sign-in label above all), what old names must still be read, and what must change together.
 - **Acceptance:** a repository test fails on the old name outside a short list of allowed places, each with its reason; the move is tested on a constructed old folder, twice in a row and after being cut short; `undo`, `snap show` and the journal still work on records made before the move, absolute paths included; the full suite is green on all three systems; reviewed by `code-reviewer`, `security-reviewer` and `domain-reviewer`.
 
 ## [ ] M30-15 — Sandgraal on the site, in new words
