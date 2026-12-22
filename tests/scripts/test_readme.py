@@ -33,7 +33,7 @@ import yaml
 # The modules those test files already loaded: loading them again would replace
 # them in sys.modules and break identity checks elsewhere.
 from test_check_wiki import cw, gen
-from test_release import INSTALL_V070, WHEEL_V070_SHA256, rc
+from test_release import INSTALL_V080, WHEEL_V080_SHA256, rc
 
 ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "README.md"
@@ -229,17 +229,20 @@ def test_nothing_in_the_readme_is_pinned_to_a_release() -> None:
 
 
 def test_the_install_guide_holds_the_release_line() -> None:
-    release = rc.parse_version("0.7.0")
-    assert rc.install_line("sandgraal/wowlab", release, WHEEL_V070_SHA256) == (
-        # The wheel of v0.7.0 has the project's name of then (M30-14).
-        INSTALL_V070.replace("/wowlab-0.7.0-", "/battlehoned-0.7.0-")
-    )
+    release = rc.parse_version("0.8.0")
+    assert rc.install_line("sandgraal/battlehoned", release, WHEEL_V080_SHA256) == INSTALL_V080
     lines = [
         line.strip()
         for line in INSTALL.read_text(encoding="utf-8").splitlines()
         if ".whl#sha256=" in line
     ]
-    assert lines == [INSTALL_V070], "exactly one wheel line, the v0.7.0 one, in the install guide"
+    assert lines == [INSTALL_V080], "exactly one wheel line, the v0.8.0 one, in the install guide"
+
+
+def test_no_placeholder_is_left() -> None:
+    """M30-06: the release's hashes are filled in after it is published."""
+    assert "<<FILL" not in INSTALL.read_text(encoding="utf-8")
+    assert "<<FILL" not in INSTALL_V080 and "<<FILL" not in WHEEL_V080_SHA256
 
 
 def test_the_network_list_is_its_own_page_and_equals_the_generators_output(

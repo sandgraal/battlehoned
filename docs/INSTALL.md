@@ -71,10 +71,10 @@ steps it asks you to confirm, and never while the game is running.
 battlehoned is installed from PyPI (or from a release's wheel), on every
 platform. There is no Mac app and no Windows app.
 
-Up to v0.7.0 this project was called wowlab, and so was its command. Until the first release under the name battlehoned is out, install v0.7.0 by its own file, as the line under "From a release" below shows, and type `wowlab` where this page says `battlehoned`. What the addon saved before the rename stays on disk, and battlehoned still reads it.
+Up to v0.7.0 this project was called wowlab, and so was its command. The first release under the name battlehoned is v0.8.0. What the addon saved before the rename stays on disk, and battlehoned still reads it.
 
-**If you used v0.7.0**, first install the first release under the name
-battlehoned: `battlehoned move` exists only once that is installed. Then bring your
+**If you used v0.7.0**, first install v0.8.0 or later:
+`battlehoned move` exists only once that is installed. Then bring your
 data over once, before you use battlehoned for
 anything else and before you start the game with the new addon: quit the old
 companion, close the game, and run `battlehoned move`.
@@ -104,28 +104,28 @@ PyPI's files are the release's files. The release workflow
 uploads to PyPI the very wheel and sdist it built for the GitHub release,
 after checking their SHA-256 against the values it recorded when it built
 them. To compare for yourself, open `https://pypi.org/pypi/battlehoned/<version>/json` (for
-example `https://pypi.org/pypi/wowlab/0.7.0/json`): under `urls`, each file
+example `https://pypi.org/pypi/battlehoned/0.8.0/json`): under `urls`, each file
 has its `filename` and, under `digests`, its `sha256`. Each must equal
 that file's line in the release's `SHA256SUMS`. For
-v0.7.0 they do: the wheel's is `f745d237…`, the sdist's `a7942356…`. Because
+v0.8.0 they do: the wheel's is `0e68eaf1…`, the sdist's `8c1bd059…`. Because
 the bytes are the same, the `gh attestation verify` check below works on a
 wheel downloaded from PyPI too.
 
 PyPI also keeps its own signed attestation for each file, made when the
-release workflow uploaded it. For v0.7.0 it names the repository `sandgraal/wowlab`, as the repository was then called,
+release workflow uploaded it. For v0.7.0 it names the repository `sandgraal/wowlab`, as the repository was then called (from v0.8.0 on it names `sandgraal/battlehoned`),
 the workflow `release.yml` and the environment `release`, and is at
 `https://pypi.org/integrity/battlehoned/<version>/<file name>/provenance`.
 
-**From a release.** The current release is v0.7.0. This line installs its
+**From a release.** The current release is v0.8.0. This line installs its
 wheel, named by its fingerprint:
 
 <!-- not-run: an install, from the network -->
 ```bash
-uv tool install --python 3.12 https://github.com/sandgraal/wowlab/releases/download/v0.7.0/wowlab-0.7.0-py3-none-any.whl#sha256=f745d2370596de40a49261d765ea9bc244d559df6d9c738d571d8bdddd2fc163
+uv tool install --python 3.12 https://github.com/sandgraal/battlehoned/releases/download/v0.8.0/battlehoned-0.8.0-py3-none-any.whl#sha256=0e68eaf12803483ee10d8dae92b90ccde88749531a40d0e9735ef3738110f010
 ```
 
 Its release page
-(https://github.com/sandgraal/wowlab/releases/tag/v0.7.0) carries the wheel,
+(https://github.com/sandgraal/battlehoned/releases/tag/v0.8.0) carries the wheel,
 the sdist and `SHA256SUMS`. To check a download,
 put the wheel, the sdist and `SHA256SUMS` in one folder and run `sha256sum -c SHA256SUMS --ignore-missing` (on macOS
 `shasum -a 256 -c SHA256SUMS --ignore-missing`); each file has to print
@@ -177,7 +177,7 @@ checked:
    uv tool install --python 3.12 ./battlehoned-<version>-py3-none-any.whl
    ```
 
-Replace `<version>` with the release's version, for example `0.7.0`.
+Replace `<version>` with the release's version, for example `0.8.0`.
 
 **Check where a release was built.** The wheel and the sdist each carry a signed build-provenance attestation:
 a record, signed through Sigstore and kept on GitHub, that names the
