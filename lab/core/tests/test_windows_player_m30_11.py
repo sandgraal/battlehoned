@@ -154,3 +154,171 @@ def test_a_path_in_the_temporary_folder_is_never_moved_as_a_real_user_folder(
         assert moved("real") == tmp_path / "stand-in" / "data" / "wowlab"
     finally:
         _user_dirs.set_stand_in(None)
+
+
+# ─── start at login runs with no console (M30-11) ────────────────────────────
+
+
+def test_with_no_stdout_or_stderr_what_a_run_prints_goes_to_a_log(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import typer
+
+    from wowlab_core import loginitem
+
+    monkeypatch.setattr(loginitem, "user_data_dir", lambda: tmp_path / "data")
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(sys, "stderr", None)
+    path = loginitem.use_log_when_no_console()
+    assert path == tmp_path / "data" / "companion.log"
+    print("a print")
+    typer.echo("an error line", err=True)
+    sys.stdout.flush()
+    text = path.read_text(encoding="utf-8")
+    assert "the companion started with no console" in text
+    assert "a print\n" in text and "an error line\n" in text
+    # With both streams there, nothing changes and nothing is written.
+    monkeypatch.setattr(sys, "stdout", io.StringIO())
+    monkeypatch.setattr(sys, "stderr", io.StringIO())
+    assert loginitem.use_log_when_no_console() is None
+
+
+def test_the_log_is_kept_to_a_size(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from wowlab_core import loginitem
+
+    monkeypatch.setattr(loginitem, "user_data_dir", lambda: tmp_path / "data")
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "companion.log").write_text("x" * (loginitem._LOG_LIMIT + 1))
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(sys, "stderr", None)
+    assert loginitem.use_log_when_no_console() is not None
+    assert (tmp_path / "data" / "companion.log.old").stat().st_size == loginitem._LOG_LIMIT + 1
+    assert (tmp_path / "data" / "companion.log").stat().st_size < 1000
+
+
+def test_a_log_inside_an_install_is_refused_and_nothing_is_lost(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from wowlab_core import loginitem
+
+    (tmp_path / ".build.info").write_text("", encoding="utf-8")
+    monkeypatch.setattr(loginitem, "user_data_dir", lambda: tmp_path / "data")
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(sys, "stderr", None)
+    assert loginitem.use_log_when_no_console() is None
+    assert not (tmp_path / "data").exists()
+
+
+def _no_console_launcher() -> list[str]:
+    """The interpreter a login runs: `pythonw.exe` on Windows, which has no
+    console. Elsewhere `python`, whose streams the child code sets to None."""
+    if sys.platform == "win32":
+        pythonw = Path(sys.executable).with_name("pythonw.exe")
+        assert pythonw.is_file(), "the tool environment has no pythonw.exe"
+        return [str(pythonw), "-P"]
+    return [sys.executable, "-P"]
+
+
+_PRELUDE = "import sys\nif sys.platform != 'win32':\n    sys.stdout = sys.stderr = None\n"
+
+
+def _child_env(monkeypatch: pytest.MonkeyPatch, home: Path) -> dict[str, str]:
+    import os
+
+    import _user_dirs
+
+    _user_dirs.redirect_user_dirs(monkeypatch, home)
+    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
+    return dict(os.environ)
+
+
+def _wait_for(path: Path, text: str, seconds: float = 60.0) -> str:
+    import time
+
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if path.is_file() and text in path.read_text(encoding="utf-8", errors="replace"):
+            return path.read_text(encoding="utf-8", errors="replace")
+        time.sleep(0.25)
+    return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+
+
+def test_a_process_with_no_console_is_alive_logging_and_stopped_by_its_handle(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Really starts it: on the Windows runner this is `pythonw.exe`, with no
+    console and `sys.stdout` and `sys.stderr` None."""
+    import subprocess
+
+    from wowlab_core import loginitem
+
+    env = _child_env(monkeypatch, tmp_path / "home")
+    log = loginitem.log_path()
+    code = (
+        _PRELUDE
+        + "import time\n"
+        + "none = sys.stdout is None and sys.stderr is None\n"
+        + "from wowlab_core import loginitem\n"
+        + "loginitem.use_log_when_no_console()\n"
+        + "print('child up, no console:', none)\n"
+        + "n = 0\n"
+        + "while True:\n"
+        + "    n += 1\n"
+        + "    print('beat', n)\n"
+        + "    time.sleep(0.3)\n"
+    )
+    child = subprocess.Popen([*_no_console_launcher(), "-c", code], env=env)
+    try:
+        text = _wait_for(log, "beat 3")
+        assert child.poll() is None, text
+        assert "child up, no console: True" in text, text
+        assert "beat 3" in text, text
+    finally:
+        child.terminate()
+        try:
+            child.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            child.kill()
+            child.wait(timeout=30)
+    assert child.poll() is not None
+
+
+def test_the_real_companion_command_with_no_console_says_why_it_stopped(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`wowlab companion` as a login runs it, on a computer that has never sent
+    a packet: it stops, and the reason is in `companion.log` and in the stop
+    note `companion login show` prints, though nothing was there to read it."""
+    import subprocess
+
+    from wowlab_core import loginitem
+
+    env = _child_env(monkeypatch, tmp_path / "home")
+    code = (
+        _PRELUDE
+        + "import runpy\n"
+        + "sys.argv = ['wowlab', 'companion']\n"
+        + "runpy.run_module('wowlab_core', run_name='__main__')\n"
+    )
+    done = subprocess.run([*_no_console_launcher(), "-c", code], env=env, timeout=120, check=False)
+    assert done.returncode != 0
+    text = loginitem.log_path().read_text(encoding="utf-8")
+    assert "the companion started with no console" in text
+    assert "first packet has not been shown" in text or "no site" in text, text
+    note = (loginitem.log_path().parent / "companion-stopped.txt").read_text(encoding="utf-8")
+    assert "first packet has not been shown" in note or "no site" in note, note
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="pythonw.exe and CREATE_NO_WINDOW are Windows")
+def test_a_report_child_of_a_console_less_companion_runs_on_the_console_python(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from wowlab_core import cli
+
+    pythonw = Path(sys.executable).with_name("pythonw.exe")
+    monkeypatch.setattr(sys, "executable", str(pythonw))
+    argv = cli._wowlab_argv()
+    assert Path(argv[0]).name.lower() == "python.exe"
+    assert cli._NO_WINDOW != 0
+    code, out = cli._run_report(["--version"])
+    assert code == 0 and "wowlab" in out.lower(), (code, out)

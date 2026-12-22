@@ -628,6 +628,15 @@ ALLOWED: dict[tuple[str, str], str] = {
     (_LOGINITEM, "temporary.replace(path)"): _LOGIN_TEMP,
     (_LOGINITEM, "temporary.unlink(missing_ok=True)"): _LOGIN_TEMP,
     (_LOGINITEM, "path.unlink()"): _LOGIN + "; `login off` removes the property list",
+    # M30-11: companion.log, what a run with no console would print.
+    (_LOGINITEM, 'stream = path.open("a", encoding="utf-8", errors="replace", buffering=1)'): (
+        "the companion's own log (M30-11): companion.log in the user data directory, appended, "
+        "refused (refuse_install) when that is in or under an install"
+    ),
+    (_LOGINITEM, 'path.replace(path.with_name(_LOG + ".old"))'): (
+        "the same log moved to companion.log.old once it is over its size (M30-11), in the "
+        "user data directory, refused (refuse_install) in or under an install"
+    ),
     (_LOGINITEM, "make_private_dirs(path.parent)"): _STOP_WHY,
     (_LOGINITEM, "path.unlink(missing_ok=True)"): _STOP_WHY,
 }

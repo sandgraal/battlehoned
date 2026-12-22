@@ -64,7 +64,9 @@ the window and open a new one so the new command is found. Then
 `uv tool install --python 3.12 wowlab` below works as written, and `wowlab doctor`
 shows what wowlab found. For the icon in the system tray, and to start it when
 you log in to Windows, install `uv tool install --python 3.12 "wowlab[tray]"`
-instead. Quit the companion (the tray icon, Quit) before `uv tool upgrade wowlab`:
+instead; `wowlab companion login on` then starts it at each login with no console window, and
+what it would print goes to `companion.log` in `%LOCALAPPDATA%\wowlab\wowlab\` (`wowlab companion
+login show` says why it last stopped). Quit the companion (the tray icon, Quit) before `uv tool upgrade wowlab`:
 Windows does not replace a program while it runs. wowlab reads only; it changes your game folder only through the
 steps it asks you to confirm, and never while the game is running.
 
