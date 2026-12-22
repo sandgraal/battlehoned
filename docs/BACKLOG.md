@@ -5921,7 +5921,7 @@ Each panel says when its report was synced. Built on fixture reports produced by
 - **Tray icon** with Pause, Sync now, Open the site and Quit.
 - **Watching:** it tails the combat log (M26-06's match cutting) and syncs each finished match through `wowlab sync`'s code path, with the same opt-in scopes, sync log and redaction. It sends a provisional summary first and the final one when the log flushes.
 - **Outgoing only:** it never listens on a port, and its only requests are the site's.
-- **Writes:** it never writes into the install except through `guard`, and only for ADR-0050 decision 10's tooltip, which is a later ticket.
+- **Writes:** it never writes into the install except through `guard`, and only for ADR-0050 decision 10's tooltip, which is a later ticket (frozen as built, amendment "the glue" of 2026-12-22).
 - **Startup:** it starts on login only if the player turns that on.
 - **Login:** it uses the same device login as `wowlab sync login`, so live use waits on M26-09. It is built and tested without the live site.
 - **How it ships:** the shape (a `wowlab companion` command, a PyInstaller-free launcher, or a new ADR) is decided at dispatch, under ADR-0030's rule that a new runtime or build tool needs an ADR.

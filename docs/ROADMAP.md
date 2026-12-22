@@ -8,7 +8,7 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 
 **The goal:** the owner and their friends use Battlehoned (wowlab until the rename), and a friend can join from a link without help.
 
-**What it is for:** becoming as powerful as you can throughout your adventure in Forever: seeing how your gear compares with the best for your level and what to get next, getting your keybinds and macros right, and backing up and restoring your game settings. Match recaps come after those.
+**What it is for:** becoming as powerful as you can throughout your adventure in Forever: seeing how your gear compares with the best for your level, getting your keybinds and macros right, and backing up and restoring your game settings. Match recaps come after those.
 
 **How: the glue, not another addon.** Battlehoned uses the addons a player already likes, shows what they know in one place, and safely fixes a player's setup from outside the game. Before anything is built, we look for something that already does it (ADR-0050, amendment of 2026-12-22).
 
