@@ -9,9 +9,10 @@ import type { CharGearReport } from "@/generated/reports";
 
 import type { LookupItem, LookupView } from "./blizzard";
 import { arr, num, rec, str, twinkView, type TwinkView } from "./character";
-import { BEST_TABLE, BLIZZARD_SLOT, lookupReport, type BestTable } from "./lookupReadiness";
+import { BLIZZARD_SLOT, lookupReport, newerFirst, type BestTable } from "./lookupReadiness";
+import { loadTable } from "./twinkTable";
 
-export function tableBrackets(gear: CharGearReport, table: BestTable = BEST_TABLE): Record<number, TwinkView> {
+export function tableBrackets(gear: CharGearReport, load: (classId: number, raceId: number, itemIds: number[]) => BestTable = (c, r, ids) => loadTable(c, r, { brackets: "all", itemIds: ids })): Record<number, TwinkView> {
   const identity = rec(rec(gear).identity);
   const classId = num(identity.class_id);
   const raceId = num(identity.race_id);
@@ -39,10 +40,16 @@ export function tableBrackets(gear: CharGearReport, table: BestTable = BEST_TABL
   const level = num(rec(gear).level);
   const view = { name: str(rec(gear).first_name) ?? "", level } as LookupView;
   const out: Record<number, TwinkView> = {};
-  for (const [build, b] of Object.entries(table.builds).sort(([a], [c]) => a.localeCompare(c, "en", { numeric: true }))) {
+  const table = load(
+    classId,
+    raceId,
+    items.flatMap((i) => (i.itemId === null ? [] : [i.itemId])),
+  );
+  // Oldest first, so the newest build's list for a bracket is the one kept.
+  for (const [build, b] of Object.entries(table.builds).sort(([a], [c]) => newerFirst(c, a))) {
     for (const scope of b.scopes) {
       if (scope.class_id !== classId || scope.race_id !== raceId) continue;
-      for (const bracket of Object.keys(scope.brackets).map(Number)) {
+      for (const bracket of scope.available.filter((n) => String(n) in scope.brackets)) {
         out[bracket] = twinkView(lookupReport(view, items, build, scope, bracket, "asked", table));
       }
     }
