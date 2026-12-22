@@ -6,7 +6,7 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 
 ## The plan
 
-**The goal:** the owner and their friends use wowlab, and a friend can join from a link without help.
+**The goal:** the owner and their friends use Everforward (wowlab until the rename), and a friend can join from a link without help.
 
 **What it is for:** enjoying your whole journey through Forever: seeing how your gear compares with the best for your bracket and what to get before the next 9, getting your keybinds and macros right, and backing up and restoring your game settings. Match recaps come after those.
 
@@ -35,7 +35,7 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 
 - **Both pass:** the owner picks the next work from what those players asked for.
 - **One passes:** only what blocked the other is fixed.
-- **Both fail:** building for other people stops, and wowlab stays the owner's own tool.
+- **Both fail:** building for other people stops, and it stays the owner's own tool.
 
 ### 3. Frozen
 
@@ -46,6 +46,7 @@ These keep working and get bug fixes only: match recaps, the crew book, 3D, look
 - [ ] Install the new lab-addon with the game closed, once M30-08 has merged.
 - [ ] One dungeon with a boss, to prove that boss fights are recorded.
 - [ ] With the game closed, run the last safety check before the release. The conductor gives you the command.
+- [ ] Create the new PyPI project and let the release workflow publish to it. The conductor gives you the steps.
 - [ ] Tag v0.8.0 and approve the two release jobs.
 - [ ] Send the link to the first friend by 2027-01-05, and only watch.
 - [ ] Everforward (picked 2026-12-22): decide on a web address, add it to the Battle.net client when the conductor asks, and run the one-time data move with the game closed.
