@@ -1,8 +1,8 @@
 ---
 paths:
-  - "lab/core/src/wowlab_core/cli/**"
-  - "lab/core/src/wowlab_core/filemap.toml"
-  - "lab/core/src/wowlab_core/firstrun.py"
+  - "lab/core/src/battlehoned/cli/**"
+  - "lab/core/src/battlehoned/filemap.toml"
+  - "lab/core/src/battlehoned/firstrun.py"
   - "README.md"
   - "docs/INSTALL.md"
 ---
@@ -23,7 +23,7 @@ players; a contributor section may cite docs, ADRs and tickets.
   enforces this (M16-15).
 - `[verify]` is shown to a player as "(not yet confirmed)", at most once per
   report. The spec keeps the marker; the output does not.
-- Say what is unknown in the player's terms ("wowlab cannot tell whether the
+- Say what is unknown in the player's terms ("battlehoned cannot tell whether the
   server replaces this at login"), not in the project's.
 - Use the game's words for the game's things: "Battle.net app", not "Agent".
   Use the glossary's terms otherwise.

@@ -1,6 +1,6 @@
 ---
 name: start-ticket
-description: Load a wowlab backlog ticket's context, verify its prerequisites and the environment, branch from main, and restate the acceptance gate before any code is written. Agents run this themselves at the start of a ticket.
+description: Load a battlehoned backlog ticket's context, verify its prerequisites and the environment, branch from main, and restate the acceptance gate before any code is written. Agents run this themselves at the start of a ticket.
 argument-hint: M10-04
 ---
 

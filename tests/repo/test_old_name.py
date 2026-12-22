@@ -142,12 +142,13 @@ ALLOWED: tuple[tuple[tuple[str, ...], str, str], ...] = (
         r"wowlab" + END,
         "the leak check watches the old user folder too: a player's may still hold a login",
     ),
+    (
+        (".claude/agents/pr-shepherd.md", "tests/harness/test_hooks.py"),
+        r'(?:repo: |r=|name:")wowlab' + END,
+        "the repository's name as GitHub's API takes it, until the owner renames it (M30-15)",
+    ),
     (("tests/repo/test_old_name.py",), ANY, "this file"),
 )
-
-# Only the conductor edits these (a hook refuses anyone else), so their old
-# paths are corrected in a commit of the conductor's (M30-14). Then this goes.
-CONDUCTORS = (".claude/", "AGENTS.md", "CLAUDE.md", "tests/harness/")
 
 FOLDERS_AND_FILES = (
     "lab/core/tests/fixtures/",
@@ -198,7 +199,7 @@ def _old_names(path: str, text: str) -> Iterator[str]:
 def test_the_old_name_is_nowhere_but_where_it_has_a_reason() -> None:
     found: list[str] = []
     for path in _tracked():
-        if path.startswith(CONDUCTORS) or _unread_by_ci(path):
+        if _unread_by_ci(path):
             continue
         file = ROOT / path
         if file.is_symlink() or not file.is_file():

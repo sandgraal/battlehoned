@@ -119,14 +119,14 @@ def main() -> None:
     branch = _run(["git", "branch", "--show-current"], root) or "(detached)"
     status = _run(["git", "status", "--short"], root)
     dirty = len(status.splitlines())
-    print(f"[wowlab] branch={branch} dirty_files={dirty}")
+    print(f"[battlehoned] branch={branch} dirty_files={dirty}")
     backlog = root / "docs" / "BACKLOG.md"
     if backlog.exists():
         eligible, blocked, done, owners = frontier(
             backlog.read_text(encoding="utf-8"), merged_ticket_ids(root)
         )
         print(
-            f"[wowlab] backlog: {done} done, {len(eligible)} eligible, "
+            f"[battlehoned] backlog: {done} done, {len(eligible)} eligible, "
             f"{len(blocked)} blocked, {len(owners)} owner"
         )
         # Every eligible ticket is printed: the conductor dispatches the
@@ -137,7 +137,7 @@ def main() -> None:
             print(f"  owner   {line}")
         for line in blocked[:8]:
             print(f"  blocked {line}")
-    print("[wowlab] conductor entry point: /conduct next  (docs/AGENT_WORKFLOW.md)")
+    print("[battlehoned] conductor entry point: /conduct next  (docs/AGENT_WORKFLOW.md)")
 
 
 if __name__ == "__main__":

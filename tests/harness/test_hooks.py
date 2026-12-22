@@ -181,7 +181,7 @@ def test_guard_bash_allows_ordinary_git_and_gh(command: str) -> None:
 # is a scratch path the guard lets `rm -rf` clear. Grading the rule from a
 # checkout that itself sits under /tmp would then pass every relative case, so
 # these run from a fixed cwd that is never a scratch path (M16-60).
-NOT_SCRATCH_CWD = "/srv/wowlab-checkout"
+NOT_SCRATCH_CWD = "/srv/battlehoned-checkout"
 
 
 @pytest.mark.parametrize(
@@ -305,14 +305,14 @@ def test_guard_bash_blocks_everyone_from_shell_writing_the_harness(agent: str | 
         "rm -rf lab/.pytest_cache",
         "find .pytest_cache -delete",
         "echo x > /dev/null",
-        "echo x > lab/core/src/wowlab_core/new.py",
-        "sed -i '' 's/a/b/' lab/core/src/wowlab_core/cli.py",
+        "echo x > lab/core/src/battlehoned/new.py",
+        "sed -i '' 's/a/b/' lab/core/src/battlehoned/cli.py",
         "cp /tmp/x lab/tests/",
         "mv lab/a.py lab/b.py",
         "rm lab/tests/review/old_probe.py",
         "git checkout -b m10/04-x origin/main",
         "git checkout --detach origin/m10/04-x",
-        "git restore lab/core/src/wowlab_core/cli.py",
+        "git restore lab/core/src/battlehoned/cli.py",
         "cd lab && echo x > new.py",
         "cat > lab/notes.md <<'EOF'\nIt's a file with an apostrophe\nEOF",
         'echo "it\'s fine" > lab/notes.md',
@@ -388,7 +388,7 @@ def test_protect_paths_subagent_may_edit_source() -> None:
     assert_allowed(
         run_hook(
             "protect_paths.py",
-            edit(str(REPO / "lab/core/src/wowlab_core/cli.py"), agent="implementer"),
+            edit(str(REPO / "lab/core/src/battlehoned/cli.py"), agent="implementer"),
         )
     )
 
@@ -561,8 +561,8 @@ def test_session_start_reports_frontier(tmp_path: Path) -> None:
         env={"PATH": "/usr/bin:/bin"},
     )
     assert result.returncode == 0, result.stderr
-    assert "[wowlab] branch=" in result.stdout
-    assert "[wowlab] backlog: 1 done, 2 eligible, 3 blocked, 1 owner" in result.stdout
+    assert "[battlehoned] branch=" in result.stdout
+    assert "[battlehoned] backlog: 1 done, 2 eligible, 3 blocked, 1 owner" in result.stdout
     assert "ready   M10-02 Ready thing" in result.stdout
     assert "blocked M10-03 Blocked thing (needs M10-02)" in result.stdout
     assert "ready   M10-04T Graders [TEST]" in result.stdout
@@ -621,7 +621,7 @@ def test_session_start_prints_every_eligible_ticket_and_cuts_blocked_at_eight(
         env={"PATH": "/usr/bin:/bin"},
     )
     assert result.returncode == 0, result.stderr
-    assert "[wowlab] backlog: 0 done, 9 eligible, 9 blocked, 0 owner" in result.stdout
+    assert "[battlehoned] backlog: 0 done, 9 eligible, 9 blocked, 0 owner" in result.stdout
     assert "ready   M10-09 Ready 9" in result.stdout
     assert result.stdout.count("  ready   ") == 9
     assert result.stdout.count("  blocked ") == 8

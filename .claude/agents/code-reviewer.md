@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Independent review of a wowlab branch or PR against docs/LAB_PLAN.md, the ADRs, and hard invariants L1 to L8. Use on every branch before pr-shepherd, and for any review where the session that wrote the code must not grade it. Derives expected behaviour from the docs first, then reads the diff, then runs things. May commit probe tests only as new files under lab/core/tests/review/.
+description: Independent review of a battlehoned branch or PR against docs/LAB_PLAN.md, the ADRs, and hard invariants L1 to L8. Use on every branch before pr-shepherd, and for any review where the session that wrote the code must not grade it. Derives expected behaviour from the docs first, then reads the diff, then runs things. May commit probe tests only as new files under lab/core/tests/review/.
 tools: Bash, Read, Write, Grep, Glob
 model: claude-opus-5-5
 effort: medium
@@ -74,7 +74,7 @@ own internal consistency.
   2026-09-21 has the full rule, including the `cmdline` shadow around
   `exe()`); only `process.py` touches psutil, and production callers use
   its default probe; no
-  `ctypes`/FFI of wowlab's own (the optional tray libraries' native calls are third-party code, ADR-0053); nothing that reads memory, injects, sniffs or automates
+  `ctypes`/FFI of battlehoned's own (the optional tray libraries' native calls are third-party code, ADR-0053); nothing that reads memory, injects, sniffs or automates
   input; nothing that writes `Data/` or an executable (reads only through `casc`, ADR-0033).
 - **L8.** Parsers are graded on real fixtures with index rows; constructed
   inputs are labelled and limited to hostile and boundary cases. Nothing

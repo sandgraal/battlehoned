@@ -1,6 +1,6 @@
 ---
 name: conduct
-description: Conduct wowlab work — compute the eligible ticket frontier, dispatch implementer/test-writer/reviewer/pr-shepherd agents in parallel worktrees, route their reports, drive every PR to merged, and stop at the wave review. The main session orchestrates only.
+description: Conduct battlehoned work — compute the eligible ticket frontier, dispatch implementer/test-writer/reviewer/pr-shepherd agents in parallel worktrees, route their reports, drive every PR to merged, and stop at the wave review. The main session orchestrates only.
 argument-hint: milestone M10 | next | M10-08 | M10-08 M10-09
 disable-model-invocation: true
 ---
@@ -62,7 +62,7 @@ needs a stated collision ("M10-14 imports the `Install` model M10-05 is
 still defining"), not "might conflict".
 
 - Load-bearing files (`luadata.py` and `guard.py` under
-  `lab/core/src/wowlab_core/`; the set was wider from 2026-09-29 to
+  `lab/core/src/battlehoned/`; the set was wider from 2026-09-29 to
   2026-10-17, see `AGENTS.md`): dispatch
   `test-writer` on the `[TEST]` ticket first; the `implementer` starts only
   after the `[TEST]` PR is **merged**. A ticket that changes the behaviour of

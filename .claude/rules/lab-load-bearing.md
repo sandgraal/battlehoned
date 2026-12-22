@@ -1,10 +1,10 @@
 ---
 paths:
-  - "lab/core/src/wowlab_core/luadata.py"
-  - "lab/core/src/wowlab_core/guard.py"
-  - "lab/core/src/wowlab_core/proposal.py"
-  - "lab/core/src/wowlab_core/svmerge.py"
-  - "lab/core/src/wowlab_core/profiles.py"
+  - "lab/core/src/battlehoned/luadata.py"
+  - "lab/core/src/battlehoned/guard.py"
+  - "lab/core/src/battlehoned/proposal.py"
+  - "lab/core/src/battlehoned/svmerge.py"
+  - "lab/core/src/battlehoned/profiles.py"
 ---
 
 # Load-bearing files

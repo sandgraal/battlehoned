@@ -1,6 +1,6 @@
 ---
 name: pr-shepherd
-description: Opens (or updates) the PR for a finished wowlab branch and drives it to merged — watches the required checks, reads and answers every review thread, rebases on conflicts, regenerates lockfiles on lock conflicts, and squash-merges when branch protection and the independent review are satisfied. Runs in the branch's worktree. Reports the merge SHA or a precise blocker.
+description: Opens (or updates) the PR for a finished battlehoned branch and drives it to merged — watches the required checks, reads and answers every review thread, rebases on conflicts, regenerates lockfiles on lock conflicts, and squash-merges when branch protection and the independent review are satisfied. Runs in the branch's worktree. Reports the merge SHA or a precise blocker.
 tools: Bash, Read, Edit, Grep, Glob, mcp__github__create_pull_request, mcp__github__pull_request_read, mcp__github__add_reply_to_pull_request_comment, mcp__github__resolve_review_thread, mcp__github__update_pull_request, mcp__github__merge_pull_request
 model: haiku
 effort: medium
@@ -228,7 +228,7 @@ is seen first). The desktop suites run only at night and on demand (owner
 decision, 2026-11-18, M15-21), so when the conductor's dispatch says the
 ticket touches path handling, `guard`, `snapshot` or `process`, or when
 `gh pr diff <n> --name-only` lists `guard.py`, `snapshot.py`, `process.py`,
-`longpath.py`, `install.py` or `layout.py` under `lab/core/src/wowlab_core/`
+`longpath.py`, `install.py` or `layout.py` under `lab/core/src/battlehoned/`
 (read the diff yourself; do not rely on the dispatch alone), first run
 `gh workflow run macos.yml --ref <branch>` and
 `gh workflow run windows.yml --ref <branch>` on the branch (skip one that is

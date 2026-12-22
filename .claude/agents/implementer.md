@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Builds exactly one wowlab backlog ticket (e.g. M10-08) end-to-end in an isolated git worktree — branch, code, verification, commit, push — and returns a PR-ready report. Launch with isolation "worktree" and run_in_background true. Never for a [TEST] ticket (see test-writer) and never to review its own work.
+description: Builds exactly one battlehoned backlog ticket (e.g. M10-08) end-to-end in an isolated git worktree — branch, code, verification, commit, push — and returns a PR-ready report. Launch with isolation "worktree" and run_in_background true. Never for a [TEST] ticket (see test-writer) and never to review its own work.
 tools: Bash, Read, Edit, Write, Grep, Glob
 model: sonnet
 effort: medium
@@ -38,7 +38,7 @@ return facts in the report format below, not prose.
    `lab/core/tests/fixtures/` with their index. Write down the acceptance
    criteria and the exact commands that will prove them **before** editing.
 4. If the ticket touches a load-bearing file (`luadata.py` or `guard.py`
-   under `lab/core/src/wowlab_core/`), or a `[TEST]` twin already landed
+   under `lab/core/src/battlehoned/`), or a `[TEST]` twin already landed
    graders for it, the graders already exist on `main` as
    `pytest.mark.xfail(strict=True, reason="<ticket> not implemented")`.
    Activate each by deleting exactly that marker line. Never edit a grader's
@@ -56,9 +56,9 @@ return facts in the report format below, not prose.
   and never touch one: build a synthetic tree in `tmp_path`, inject the
   process probe, redirect the user data directory.
 - No live external calls from tests. Record a fixture, replay it.
-- Your shell may inherit `WOWLAB_WOW_ROOT` pointing at the owner's real
+- Your shell may inherit `BATTLEHONED_WOW_ROOT` pointing at the owner's real
   install (2026-11-17: an `@live` test ran against it by accident). Run every
-  test command as `env -u WOWLAB_WOW_ROOT …`, and never run an `@live` test
+  test command as `env -u BATTLEHONED_WOW_ROOT …`, and never run an `@live` test
   unless the conductor's brief says to.
 - A fixture that contradicts `docs/LAB_FORMATS.md` wins: follow the fixture
   and say so in your report (the conductor adds the dated amendment). If the
@@ -91,20 +91,20 @@ the workflow document point here.
    changed `uv.lock`). Pick the files like this:
    - every test file you added or changed;
    - the tests that import each source module you changed:
-     `grep -rlE 'wowlab_core(\.<mod>\b| import .*\b<mod>\b)' lab/core/tests tests`
+     `grep -rlE 'battlehoned(\.<mod>\b| import .*\b<mod>\b)' lab/core/tests tests`
      (not the bare module name, which matches most of the suite), and
      always `lab/core/tests/test_<mod>*.py`, the module's own tests. If the
      import grep selects more than 40 files, run your own test files, each
      module's own tests and the always-run set below, leave the rest to CI,
      and say so in the report. The grep does not see a test that reaches a
      module only through a test helper (`import test_ui_...`) or through a
-     multi-line `from wowlab_core import (`; CI runs those;
+     multi-line `from battlehoned import (`; CI runs those;
    - always, for every diff: `tests/repo` and `lab/core/tests/test_write_sites.py`
      (the repo-wide write-site, no-FFI and every-file scans; 294 tests, about
      30 seconds);
    - `lab/core/tests/test_cli_package.py` when the diff touches any module
-     under `wowlab_core/cli/`: every top-level name a module there defines
-     must be re-exported from `wowlab_core.cli`, and the import grep above
+     under `battlehoned/cli/`: every top-level name a module there defines
+     must be re-exported from `battlehoned.cli`, and the import grep above
      does not select this test (2026-11-13: four tickets missed it in a row);
    - `tests/scripts/test_release.py` when the diff adds or renames a
      `--json` model, or a command's `--help` names one: the release notes
