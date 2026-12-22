@@ -20,8 +20,9 @@ The first run prints this too, before it does anything else (ADR-0031):
   `addons install`, `addons update` and `move`.
   A command shows what it will change and asks first (unless you pass
   `--yes`). On the site, pressing a button such as Update, Restore or
-  Apply on my PC is your yes: the app does it the next time the game is
-  closed, without asking again on your computer. Either way it refuses while
+  Apply on my PC is your yes: while the companion is running, the app does it
+  the next time the game is closed, without asking again on your computer. A
+  request that waits more than 24 hours expires. Either way it refuses while
   the game is running and takes a snapshot before it writes, so
   `battlehoned undo` can put things back.
 - **It never changes the game itself.** It never changes a program file or

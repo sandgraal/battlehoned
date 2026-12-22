@@ -322,8 +322,9 @@ def test_the_safety_promise_names_each_thing_it_promises() -> None:
         "never changes the game's program files or anything under `Data/`",
         "It changes your game folder only when you say so, and backs up first",
         "A command shows what it will change and asks. On the site, pressing a button such as "
-        "Update, Restore or Apply on my PC is your yes: the app does it the next time the game "
-        "is closed, without asking again on your computer.",
+        "Update, Restore or Apply on my PC is your yes: while the companion is running, the app "
+        "does it the next time the game is closed, without asking again on your computer. "
+        "A request that waits more than 24 hours expires.",
         "Either way it refuses while the game is running and takes a backup before it writes",
         "`battlehoned undo` puts things back",
         "a backup cannot restore them",
@@ -333,7 +334,7 @@ def test_the_safety_promise_names_each_thing_it_promises() -> None:
         "`battlehoned sync pause` stops sending",
         "The companion also asks the site whether a request is waiting for it",
         "The game version goes to wago.tools, the addons you ask about go to GitHub, and a "
-        "character's name and region go to Blizzard. Nothing else from your game folder is sent.",
+        "character's name, realm and region go to Blizzard. Nothing else from your game folder is sent.",
     ):
         assert phrase in text, phrase
 
@@ -485,8 +486,9 @@ def test_the_install_guide_tells_the_same_truth_about_asking() -> None:
     text = _words(INSTALL.read_text(encoding="utf-8"))
     assert (
         "On the site, pressing a button such as Update, Restore or Apply on my PC is your yes: "
-        "the app does it the next time the game is closed, without asking again on your "
-        "computer." in text
+        "while the companion is running, the app does it the next time the game is closed, "
+        "without asking again on your computer. A request that waits more than 24 hours "
+        "expires." in text
     )
     assert (
         "never changes a program file or anything under `Data/` (a few commands read there)" in text
@@ -500,3 +502,9 @@ def test_the_help_part_says_where_to_type_and_how_to_update() -> None:
         in help_part
     )
     assert "`uv tool upgrade battlehoned`" in help_part and "(docs/INSTALL.md)" in _readme()
+
+
+def test_each_picture_of_the_site_has_a_visible_demo_caption() -> None:
+    text = _readme()
+    pictures = re.findall(r"<img\s[^>]*docs/images/site-[^>]*>", text)
+    assert len(pictures) == text.count("<sub>Demo data</sub>"), "a caption under each picture"
