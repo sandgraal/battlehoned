@@ -688,6 +688,33 @@ class KeptRealm(_Model):
     seen_ns: int = Field(ge=0)
 
 
+class ConsentRow(_Model):
+    """One character and the scopes the player's yes in `wowlab setup` named."""
+
+    flavor: str = Field(max_length=256)
+    account: str = Field(max_length=256)
+    character: str = Field(max_length=512)
+    scopes: list[syncpacket.Scope] = Field(default_factory=list, max_length=5)
+
+
+class Consent(_Model):
+    """What the player said yes to in `wowlab setup` (M30-02), kept apart from
+    `SyncState.shown`: tied to the login (the site and a digest of the device
+    token) and to the characters and scopes the question named. A new login,
+    another game version, a character or a scope added later is not covered."""
+
+    url: str = Field(max_length=2048)
+    token_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    rows: list[ConsentRow] = Field(default_factory=list, max_length=2000)
+    at: str
+
+
+def token_digest(token: DeviceToken) -> str:
+    """SHA-256 of the device token: what ties a consent to one login without
+    keeping the token a second time."""
+    return hashlib.sha256(token.secret().encode("ascii")).hexdigest()
+
+
 class SentItem(_Model):
     """One item the site accepted: its SHA-256 as sent, its status (a
     match's `provisional` or `final`, None for a character), and when."""
@@ -772,8 +799,73 @@ class SyncState(_Model):
     plans: list[PlanDone] = Field(default_factory=list)
     """The plans from the site taken up here, newest last, at most
     `MAX_PLANS_DONE`: so no plan runs twice, and each outcome is told once."""
+    consent: Consent | None = None
+    """`wowlab setup`'s yes for this login (M30-02); None after a new login."""
     realms: list[KeptRealm] = Field(default_factory=list, max_length=2000)
     """Realms kept from combat logs (M30-02); a state file without them loads."""
+
+    def with_consent(self, token: DeviceToken, rows: Sequence[ConsentRow], at: str) -> SyncState:
+        """This state with `rows` added to the consent of this login (one that
+        belongs to another login is replaced)."""
+        digest = token_digest(token)
+        held: dict[tuple[str, str, str], set[str]] = {}
+        if self.consent is not None and (self.consent.url, self.consent.token_sha256) == (
+            token.url,
+            digest,
+        ):
+            for r in self.consent.rows:
+                held.setdefault((r.flavor, r.account, r.character), set()).update(r.scopes)
+        for r in rows:
+            held.setdefault((r.flavor, r.account, r.character), set()).update(r.scopes)
+        kept = [
+            ConsentRow(
+                flavor=f,
+                account=a,
+                character=c,
+                scopes=[x for x in syncpacket.SCOPES if x in scopes],
+            )
+            for (f, a, c), scopes in sorted(held.items())
+        ]
+        return self.model_copy(
+            update={"consent": Consent(url=token.url, token_sha256=digest, rows=kept, at=at)}
+        )
+
+    def may_send(
+        self,
+        token: DeviceToken | None,
+        flavor: str,
+        account: str,
+        character: str,
+        scope: str,
+    ) -> bool:
+        """The one question every send without a showing asks (M30-02): the
+        first packet of this login was shown (`shown`, by `wowlab sync`), or
+        the player's yes in `wowlab setup` for this login named this character
+        and scope. Another game version, a character or a scope added later,
+        and a new login are not covered."""
+        if self.shown:
+            return True
+        c = self.consent
+        if c is None or token is None:
+            return False
+        if (c.url, c.token_sha256) != (token.url, token_digest(token)):
+            return False
+        return any(
+            (r.flavor, r.account, r.character) == (flavor, account, character) and scope in r.scopes
+            for r in c.rows
+        )
+
+    def any_consent(self, token: DeviceToken | None) -> bool:
+        """Whether this login has been agreed to at all, for anything."""
+        if self.shown:
+            return True
+        c = self.consent
+        return (
+            c is not None
+            and token is not None
+            and (c.url, c.token_sha256) == (token.url, token_digest(token))
+            and bool(c.rows)
+        )
 
     def kept_realm(
         self, install: str, flavor: str, account: str, character: str, guid_sha256: str
