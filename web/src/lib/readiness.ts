@@ -158,6 +158,23 @@ function slotTop(s: Pick<ReadinessSlot, "verdict" | "best" | "worn">): number | 
   return top > 0 ? top : null;
 }
 
+/**
+ * Why a character is set against the list it is (M30-15): lists of the best
+ * gear exist for levels 19, 29, 39, 49 and 59 only, and a character between
+ * two is compared with the next one up by default, a level 60 one with 59.
+ * Null when the level is the list's own, or either is unknown.
+ */
+export function levelNote(level: number | null, bracket: number | null): string | null {
+  if (level === null || bracket === null || level === bracket) return null;
+  if (level < bracket) {
+    return (
+      `Level ${level} is compared with the level ${bracket} list. Lists exist for levels 19, 29, 39, 49 and 59, ` +
+      "and a character between two is compared with the next one up unless you choose another."
+    );
+  }
+  return `Level ${level} is above the level ${bracket} list it is compared with; no list goes past level 59.`;
+}
+
 export function readinessView(report: CharTwinkReport): ReadinessView {
   const tv = twinkView(report);
   const body = rec(report);

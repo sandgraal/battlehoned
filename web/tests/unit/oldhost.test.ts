@@ -8,7 +8,7 @@ import { ownOrigin, siteOrigin } from "@/lib/origin";
 import { setupLine, setupWeb } from "@/lib/setupline";
 
 const OLD = "wowlab-peach.vercel.app";
-const ON = { REDIRECT_OLD_SITE_ADDRESS: "1" };
+const ON = { REDIRECT_OLD_SITE_ADDRESS: "1", NEXT_PUBLIC_SITE_URL: "https://battlehoned.com" };
 const req = (over: Partial<Parameters<typeof oldHostTarget>[1]> = {}) => ({
   method: "GET",
   host: OLD,
@@ -23,6 +23,15 @@ describe("the old address sends pages to the new one (M30-15)", () => {
     expect(oldHostTarget({}, req())).toBeNull();
     expect(oldHostTarget({ REDIRECT_OLD_SITE_ADDRESS: "true" }, req())).toBeNull();
     expect(oldHostTarget({ REDIRECT_OLD_SITE_ADDRESS: "" }, req())).toBeNull();
+  });
+
+  it("does nothing while production does not name the new address: that would loop", () => {
+    const on = { REDIRECT_OLD_SITE_ADDRESS: "1" };
+    expect(oldHostTarget(on, req())).toBeNull();
+    expect(oldHostTarget({ ...on, NEXT_PUBLIC_SITE_URL: "" }, req())).toBeNull();
+    expect(oldHostTarget({ ...on, NEXT_PUBLIC_SITE_URL: `https://${OLD}` }, req())).toBeNull();
+    expect(oldHostTarget({ ...on, NEXT_PUBLIC_SITE_URL: "https://battlehoned.com.evil.example" }, req())).toBeNull();
+    expect(oldHostTarget({ ...on, NEXT_PUBLIC_SITE_URL: "https://battlehoned.com/x" }, req())).not.toBeNull();
   });
 
   it("keeps the path and the query of a page", () => {

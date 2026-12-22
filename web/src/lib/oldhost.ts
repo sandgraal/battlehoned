@@ -3,9 +3,11 @@
  *
  * Off until `REDIRECT_OLD_SITE_ADDRESS=1` is set in the deployment's
  * environment (a server variable, read on each request; Vercel applies a
- * changed variable to the next deployment). The domain is attached first, the
- * variable second, so a visitor is never sent to an address that does not
- * answer yet.
+ * changed variable to the next deployment), and then only when the
+ * deployment's configured address (`NEXT_PUBLIC_SITE_URL`) is the new one.
+ * While production still names the old host, the new host would send a
+ * visitor who signs in back to the old one, and the old host would send them
+ * on again: a loop. So the switch alone does nothing until the address is set.
  *
  * Only pages move. A redirect to another host drops the `Authorization`
  * header and the body of a POST, and a cookie never crosses hosts, so these
@@ -22,6 +24,7 @@
  * on the old host, and for anything else that may call it.
  */
 
+import { configuredOrigin } from "./origin";
 import { OLD_HOSTS, SITE_ADDRESS } from "./site";
 
 type Env = Record<string, string | undefined>;
@@ -43,6 +46,7 @@ export function oldHostTarget(
   request: { method: string; host: string | null; pathname: string; search: string; authorization: string | null },
 ): string | null {
   if (!oldHostRedirectOn(env)) return null;
+  if (configuredOrigin(env) !== SITE_ADDRESS) return null;
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   if (request.authorization) return null;
   const host = (request.host ?? "").trim().toLowerCase();

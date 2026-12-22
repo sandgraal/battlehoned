@@ -18,8 +18,7 @@ export const OLD_HOSTS: readonly string[] = ["wowlab-peach.vercel.app"];
 
 /** One line for link previews and search: what the site is for. */
 export const SITE_DESCRIPTION =
-  "How your characters are doing, and what makes them stronger next: your gear against the best for your level, your keys and macros, and backups of your settings.";
+  "Compares your gear with the best for the next big level (19, 29, 39, 49 or 59) where the site has a list, helps with your keys and macros, and backs up your game settings.";
 
 /** The project's repository, for the links a player or a contributor follows. */
 export const REPO = "sandgraal/battlehoned";
-export const REPO_URL = `https://github.com/${REPO}`;

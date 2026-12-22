@@ -9,8 +9,8 @@ const LEADS: [HomeIconName, string, string, string][] = [
   [
     "record",
     "How your gear compares",
-    "Each character, slot by slot, set against the best gear for its level, with what to chase next.",
-    "Sign-in alone shows your characters and their gear, and the comparison wherever the site has lists.",
+    "Each character, slot by slot, set against the best gear for the next of levels 19, 29, 39, 49 and 59, with what to chase next. A level 24 character is compared with the level 29 list; level 60 with 59.",
+    "Sign-in alone shows your characters and their gear, and the comparison wherever the site has a list.",
   ],
   [
     "log",
@@ -61,7 +61,7 @@ export default function HomePage() {
         <div className="hero-band">
           <p className="eyebrow">For your whole adventure in Forever</p>
           <h1>See how your character is doing, and what makes it stronger next.</h1>
-          <p className="lead">{SITE_NAME} sets your gear against the best for your level, helps with your keys and macros, and backs up your game settings.</p>
+          <p className="lead">{SITE_NAME} compares your gear with the best for the next big level (19, 29, 39, 49 or 59) where the site has a list, helps with your keys and macros, and backs up your game settings.</p>
           <div className="cta-row">
             <a className="button" href="/api/auth/bnet/start" data-testid="home-signin">
               Sign in with Battle.net
@@ -69,7 +69,7 @@ export default function HomePage() {
           </div>
           <p className="small" data-testid="home-signin-gives">
             Signing in alone shows your characters from Blizzard (portrait, level, class, guild and gear) and
-            the gear comparison wherever the site has lists. Keys, macros, backups and match recaps need the app on your
+            the gear comparison wherever the site has a list. Keys, macros, backups and match recaps need the app on your
             computer. Anyone can sign in.
           </p>
         </div>

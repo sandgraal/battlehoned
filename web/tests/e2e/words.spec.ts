@@ -90,6 +90,9 @@ for (const path of PAGES) {
       await expect(page).toHaveTitle("Battlehoned");
       await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "Battlehoned");
       await expect(page.locator("a.brand")).toHaveText("Battlehoned");
+      // What the gear comparison covers, said where it is promised.
+      await expect(page.locator(".hero-band .lead")).toContainText("(19, 29, 39, 49 or 59) where the site has a list");
+      await expect(page.getByTestId("home-leads").locator("li").nth(0)).toContainText("A level 24 character is compared with the level 29 list; level 60 with 59.");
     }
     if (path === "/privacy") await expect(page).toHaveTitle("Privacy · Battlehoned");
     if (SHOTS && ["/", "/privacy", "/me", "/sync", C, `${C}/readiness`, "/commands"].includes(path)) {

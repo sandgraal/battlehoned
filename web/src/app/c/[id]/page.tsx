@@ -109,13 +109,13 @@ export default async function CharacterPage({ params }: Props) {
       )}
 
       <p className="muted page-says" data-testid="page-says">
-        Your gear, slot by slot, and how it compares with the best for your bracket; this needs the app on your computer
+        Your gear, slot by slot, and how it compares with the best gear for the next of levels 19, 29, 39, 49 and 59; this needs the app on your computer
         to send it (a character Blizzard lists shows its gear with sign-in alone).
       </p>
 
       <nav className="char-jump" aria-label="This character's pages">
         <Link href={`/c/${id}/readiness`} data-testid="readiness-link">
-          Bracket readiness
+          Gear readiness
         </Link>
         <Link href={`/c/${id}/keybinds`} data-testid="keybinds-link">
           Keybinds

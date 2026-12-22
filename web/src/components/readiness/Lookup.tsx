@@ -37,7 +37,7 @@ function BracketLinks({
   if (others.length === 0) return null;
   return (
     <p className="small" data-testid="lookup-brackets">
-      {current !== null ? "Other brackets: " : "Brackets with lists: "}
+      {current !== null ? "Other levels with a list: " : "Levels with a list: "}
       {others.map((b, i) => (
         <span key={b}>
           {i > 0 ? ", " : ""}
@@ -76,7 +76,7 @@ export function LookupReadinessView({
       <ReadinessSummary view={readiness.view} />
       <BracketLinks brackets={readiness.brackets} current={readiness.bracket} href={bracketHref} />
       <p className="small muted" data-testid="lookup-readiness-source">
-        The bracket&apos;s best items are the battlehoned app&apos;s gear lists ({readiness.scopeWords}),
+        The best items for this level are the battlehoned app&apos;s gear lists ({readiness.scopeWords}),
         worked out from the game tables of build {readiness.build}: {readiness.recorded}. They leave out what only a player&apos;s own game folder has: items
         the server sends as hotfixes, and where each item comes from. A worn item the table cannot
         score is listed as not scored.
@@ -177,7 +177,7 @@ export function LookupResultView({
         </p>
       ) : null}
 
-      <h3>Bracket readiness</h3>
+      <h3>Gear readiness</h3>
       <LookupReadinessView readiness={readiness} bracketHref={bracketHref} />
       <p className="small muted">
         Character data from Blizzard Entertainment&apos;s API. <Link href="/privacy">Privacy</Link>

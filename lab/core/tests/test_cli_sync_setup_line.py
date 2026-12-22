@@ -257,6 +257,29 @@ def test_without_a_web_address_only_the_official_project_has_one_constructed() -
     assert sync.web_address(at(URL)) is None
 
 
+def test_a_saved_old_web_address_reads_as_the_official_one_and_is_not_rewritten_constructed() -> (
+    None
+):
+    """M30-15: the address the web app had before its domain. The file the
+    player has stays as it is; only what is shown and opened changes."""
+    official = f"https://{sync.OFFICIAL_HOST}"
+    at = sync.Site(url=official, key=KEY, url_from="config", key_from="config")
+    old = "https://wowlab-peach.vercel.app"
+    sync.save_site(official, KEY, old)
+    before = sync.site_path().read_bytes()
+    assert sync.web_address(at) == sync.OFFICIAL_WEB == "https://battlehoned.com"
+    assert sync.site_path().read_bytes() == before
+    assert sync.read_site_file().web == old
+    # Any case is still the old host; another host is left alone.
+    sync.save_site(official, KEY, "https://WowLab-Peach.vercel.app")
+    assert sync.web_address(at) == sync.OFFICIAL_WEB
+    sync.save_site(official, KEY, "https://web.example.org")
+    assert sync.web_address(at) == "https://web.example.org"
+    # A host that only ends like the old one is not it.
+    sync.save_site(official, KEY, "https://x-wowlab-peach.vercel.app")
+    assert sync.web_address(at) == "https://x-wowlab-peach.vercel.app"
+
+
 @pytest.mark.parametrize(("web", "opened"), [(None, None), (WEB, [WEB])])
 def test_the_companion_opens_the_web_address_never_the_database_constructed(
     monkeypatch: pytest.MonkeyPatch, web: str | None, opened: list[str] | None

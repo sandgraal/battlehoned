@@ -235,17 +235,17 @@ ALLOWED: tuple[tuple[tuple[str, ...], str, str], ...] = (
             "README.md",
             "docs/INSTALL.md",
             "lab/core/tests/test_doc_examples.py",
-            "tests/scripts/test_release.py",
         ),
-        r"sandgraal/wowlab(?=/releases/(?:download|tag)/(?:v0\.[0-9]\.[0-9]|\"$))",
+        r"sandgraal/wowlab(?=/releases/(?:download|tag)/(?:v0\.7\.0|\"$))",
         "a published release's own files, at the address it was made under; GitHub sends it on "
         "to the new name (M30-15)",
     ),
     (
         ("docs/INSTALL.md",),
         r"(?<=For v0\.7\.0 it names the repository `)sandgraal/wowlab(?=`)"
-        r"|(?<=was still called `)sandgraal/wowlab(?=`)",
-        "what release 0.7.0 was signed under, and what to try if its check refuses the new name",
+        r"|(?<=was still called `)sandgraal/wowlab(?=`)"
+        r"|(?<=named `)wowlab-0\.7\.0-py3-none-any\.whl(?=`)",
+        "what release 0.7.0 was signed under and is named, and what to try if its check refuses the new name",
     ),
     (
         (
@@ -269,8 +269,14 @@ ALLOWED: tuple[tuple[tuple[str, ...], str, str], ...] = (
         "(GitHub's API sends the old name on to the new one): all follow the rename (M30-15 report)",
     ),
     (
-        ("web/src/lib/site.ts", "web/tests/unit/", "tests/repo/test_site_address.py"),
-        r"wowlab-peach\.vercel\.app",
+        (
+            "web/src/lib/site.ts",
+            "web/tests/unit/",
+            "tests/repo/test_site_address.py",
+            "lab/core/src/battlehoned/sync.py",
+            "lab/core/tests/test_cli_sync_setup_line.py",
+        ),
+        r"(?i:wowlab-peach\.vercel\.app)|(?<=https://)x-wowlab-peach\.vercel\.app",
         "the old site address: it is kept to send page visitors on and to accept sign-in on it",
     ),
     (

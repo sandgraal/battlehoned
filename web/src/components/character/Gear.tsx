@@ -176,16 +176,15 @@ export function TwinkSummary({ view, unit = "score" }: { view: TwinkView; unit?:
     <div className="twink-summary">
       <div className="twink-bracket">
         <span className="twink-bracket-n">{dash(view.bracket)}</span>
-        <span className="small muted">bracket</span>
+        <span className="small muted">gear for level</span>
       </div>
       <p>
         {view.upgrades > 0 ? (
           <>
-            <strong>{view.upgrades} slots</strong> can do better for the level {dash(view.bracket)}{" "}
-            bracket, worth <strong className="gap-total">{gapLabel(view.totalGap)}</strong> {unit} in all.
+            <strong>{view.upgrades} slots</strong> can do better against the best gear for level {dash(view.bracket)}, worth <strong className="gap-total">{gapLabel(view.totalGap)}</strong> {unit} in all.
           </>
         ) : (
-          <>No shown slot has a better listed item for the level {dash(view.bracket)} bracket under these choices.</>
+          <>No shown slot has a better listed item for level {dash(view.bracket)} under these choices.</>
         )}
         {view.weights ? <span className="muted"> Weights: {view.weights}.</span> : null}
         {view.planner ? (
@@ -282,7 +281,7 @@ export function BracketChoice({
   const words = [...BATTLEHONED, "char", "upgrades", "--bracket", String(picked)];
   return (
     <fieldset className="twink-choices" data-testid="bracket-choice">
-      <legend>Bracket</legend>
+      <legend>Gear for level</legend>
       <div className="twink-choice-row">
         {view.brackets.map((b) => (
           <label key={b} className="twink-choice">
@@ -294,15 +293,15 @@ export function BracketChoice({
       {!onGear ? (
         <div data-testid="bracket-command">
           <p className="small muted">
-            The gear shows the {dash(view.bracket)} bracket, the one your computer synced. To plan the {picked} bracket,
+            The gear shows level {dash(view.bracket)}, the one your computer synced. To plan the gear for level {picked},
             run this on your computer; its answer prints there. Add <code>--weights</code> to score with another set of
             weights.
           </p>
-          <LocalCommand words={character ? [...words, "--character", character] : words} label={`Plan the ${picked} bracket`} />
+          <LocalCommand words={character ? [...words, "--character", character] : words} label={`Plan the gear for level ${picked}`} />
         </div>
       ) : picked !== view.bracket ? (
         <p className="small muted" data-testid="bracket-from-table">
-          The {picked} bracket comes from this site&apos;s own best-item list, which has no item sources.
+          The level {picked} gear comes from this site&apos;s own best-item list, which has no item sources.
         </p>
       ) : null}
     </fieldset>

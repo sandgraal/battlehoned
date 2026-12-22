@@ -1,7 +1,7 @@
 import { Status } from "@/components/Art";
 import { ItemIcon } from "@/components/character/ItemIcon";
 import { dash, oneDecimal, sentence } from "@/lib/character";
-import { nextSteps, percentAfter, type Gate, type NextStep, type ReadinessItem, type ReadinessSlot, type ReadinessView } from "@/lib/readiness";
+import { levelNote, nextSteps, percentAfter, type Gate, type NextStep, type ReadinessItem, type ReadinessSlot, type ReadinessView } from "@/lib/readiness";
 
 function gapLabel(gap: number): string {
   return `+${oneDecimal(gap).replace(/\.0$/, "")}`;
@@ -35,7 +35,7 @@ function Item({ item, empty }: { item: ReadinessItem | null; empty?: string }) {
         </span>
         {item.aboveCap ? (
           <span className="small muted" data-testid="above-cap">
-            Needs a level above this bracket&apos;s, so it counts as nothing
+            Needs a level above this list&apos;s, so it counts as nothing
           </span>
         ) : null}
       </span>
@@ -92,7 +92,7 @@ function Row({ s, planner }: { s: ReadinessSlot; planner: string | null }) {
           {s.unscored ? <p className="small muted">Not scored: {s.unscored}</p> : null}
         </div>
         <div>
-          <p className="ready-label">Bracket&apos;s best</p>
+          <p className="ready-label">Best for this level</p>
           {s.best ? (
             <Item item={s.best} />
           ) : (
@@ -156,14 +156,14 @@ export function ReadinessSummary({ view }: { view: ReadinessView }) {
         <p className="ready-headline">
           {pct !== null ? (
             <>
-              <strong>{pct}% ready</strong> for the level {dash(view.bracket)} bracket.
+              <strong>{pct}% ready</strong> against the best gear for level {dash(view.bracket)}.
             </>
           ) : (
-            <>Readiness for the level {dash(view.bracket)} bracket is not known: no slot could be scored.</>
+            <>Readiness against the best gear for level {dash(view.bracket)} is not known: no slot could be scored.</>
           )}
         </p>
         <p className="small" data-testid="ready-counts">
-          {view.atBest} of {view.scored} scored slots hold the bracket&apos;s best
+          {view.atBest} of {view.scored} scored slots hold the best for this level
           {view.upgrades > 0 ? `; ${view.upgrades} can do better, worth ${gapLabel(view.totalGap)} score in all` : ""}.
           {view.unknown > 0 ? ` ${view.unknown} worn items are not scored, so they are left out.` : ""}
           {view.none > 0 ? ` ${view.none} slots have no item listed.` : ""}
@@ -171,13 +171,14 @@ export function ReadinessSummary({ view }: { view: ReadinessView }) {
         <p className="small muted">
           {view.weights ? `Weights: ${view.weights}. ` : ""}
           {view.level !== null ? `The character is level ${view.level}. ` : ""}
+          {levelNote(view.level, view.bracket) ? `${levelNote(view.level, view.bracket)} ` : ""}
           The percentage is the share of the best items&apos; score the worn items already hold, in the
           slots that can be compared.
         </p>
         {view.planner ? (
           <p>
             <OutLink href={view.planner} testId="ready-planner">
-              Plan the level {dash(view.bracket)} bracket on ForeverTwinking
+              Plan the gear for level {dash(view.bracket)} on ForeverTwinking
             </OutLink>
           </p>
         ) : view.plannerAbsent ? (

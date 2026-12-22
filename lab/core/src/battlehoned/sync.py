@@ -316,6 +316,11 @@ OFFICIAL_HOST: Final = "prfydbxypuuhdctkehzx.supabase.co"
 OFFICIAL_WEB: Final = "https://battlehoned.com"
 """The official project's database host and the web app players visit for it:
 the one pair battlehoned knows without being told (`web_address`)."""
+OLD_WEB_HOSTS: Final = ("wowlab-peach.vercel.app",)
+"""Where the web app lived before it had its own domain (M30-15). It stays
+the project's for good, so that nobody else can ever answer there for a
+computer set up from it; a saved web address on one of these is read as
+`OFFICIAL_WEB`, and the player's file is not rewritten."""
 MAX_SETUP_LINE: Final = 2048
 """The longest setup line read; one with the site's real values is about 250."""
 _BASE64URL = re.compile(r"[A-Za-z0-9_-]+")
@@ -609,7 +614,8 @@ def web_address(site: Site) -> str | None:
     browser or shown; battlehoned sends it nothing."""
     kept = read_site_file()
     if kept.url == site.url and kept.web is not None:
-        return kept.web
+        host = (urllib.parse.urlsplit(kept.web).hostname or "").lower()
+        return OFFICIAL_WEB if host in OLD_WEB_HOSTS else kept.web
     return OFFICIAL_WEB if site.host == OFFICIAL_HOST else None
 
 

@@ -143,15 +143,37 @@ repository; set each in Vercel (and `.env` for local runs).
    URI too to sign in on a preview, and leave `NEXT_PUBLIC_SITE_URL` unset
    for the Preview environment. A sign-in started on any other host is moved
    to the site origin first.
-   While the site moves from `wowlab-peach.vercel.app` to `battlehoned.com`
-   (M30-15), register the callback of both addresses at Battle.net. Supabase
-   needs nothing: the site turns its own magic link into a session on the
-   server and never follows it, so its redirect list is not consulted. The
-   sign-in callback and a page's own POSTs are accepted on either address.
-   `REDIRECT_OLD_SITE_ADDRESS=1` (a server variable, off when unset) makes
-   the old address send its pages, and only its pages, to the same path on
-   `battlehoned.com`: never `/api`, `/sync/revoke`, `/live/feed`, a POST or a
-   call with an `Authorization` header. Set it only after the domain answers.
+   The site moves from `wowlab-peach.vercel.app` to `battlehoned.com`
+   (M30-15). The sign-in callback and a page's own POSTs are accepted on
+   either address. Supabase needs nothing for it: the site turns its own magic
+   link into a session on the server and never follows it, so its redirect
+   list is not consulted. Do these in this order, and none earlier:
+   1. `battlehoned.com` is attached to the Vercel project and answers; its
+      callback `https://battlehoned.com/api/auth/bnet/callback` is registered
+      at Battle.net, and the old callback is kept.
+   2. The repository is renamed to `sandgraal/battlehoned`.
+   3. The branch that renames the links is merged (its links break until step
+      2 is done, so it waits).
+   4. `NEXT_PUBLIC_SITE_URL=https://battlehoned.com` is set for Production,
+      the site is redeployed, and sign-in is tried on both addresses.
+   5. Only then `REDIRECT_OLD_SITE_ADDRESS=1`, and a redeploy. It sends the old
+      address's pages, and only its pages, to the same path on the new one:
+      never `/api`, `/sync/revoke`, `/live/feed`, a POST or a call with an
+      `Authorization` header. While production still names the old host, the
+      new host would send a sign-in back to the old one and the old would send
+      it on again: a loop. So the code does nothing unless
+      `NEXT_PUBLIC_SITE_URL` is the new address, whatever the variable says.
+   6. The CLI release that reads a saved old address as the new one goes out.
+
+   **The old address stays on the Vercel project for good.** Computers set up
+   from it saved it, and whoever owned `wowlab-peach.vercel.app` after us
+   could show those players a page of their own. If it must ever go: first
+   ship a CLI that reads a saved old address as the new one (this change does:
+   `OLD_WEB_HOSTS` in `sync.py`, which only changes what is shown and opened,
+   and never rewrites the player's file), wait until those who set up
+   from it have updated, then remove the old callback at Battle.net, then the
+   host from `OLD_HOSTS` (`web/src/lib/site.ts`) and `OLD_WEB_HOSTS`, then
+   detach it from the project.
 2. `SUPABASE_SERVICE_ROLE_KEY`: the secret (`sb_secret_…`) or `service_role`
    key, never the publishable one, which the site refuses. Server only; the sign-in route uses it to
    create the player, open the session, record Blizzard's list and delete an

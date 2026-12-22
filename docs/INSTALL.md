@@ -162,9 +162,10 @@ checked:
      --source-ref refs/tags/v<version>
    ```
 
-   v0.7.0 was signed when the repository was still called `sandgraal/wowlab`.
-   If the check refuses it under the new name, put the old name in both
-   `--repo` and `--signer-workflow`.
+   v0.7.0 was signed when the repository was still called `sandgraal/wowlab`,
+   and its wheel is named `wowlab-0.7.0-py3-none-any.whl`. Check that file by
+   that name, and if the check refuses it under the new repository name, put
+   the old name in both `--repo` and `--signer-workflow`.
 
 3. Install the file you checked, not the address:
 

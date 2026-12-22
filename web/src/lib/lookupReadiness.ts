@@ -380,7 +380,7 @@ export function lookupReadiness(
   if (view.items === null) {
     return {
       status: "missing",
-      reason: "Blizzard did not return what the character wears, so there is nothing to set against the bracket's best.",
+      reason: "Blizzard did not return what the character wears, so there is nothing to set against the best gear for its level.",
       bracket: null,
       brackets: [],
     };
@@ -388,7 +388,7 @@ export function lookupReadiness(
   if (view.classId === null || view.raceId === null) {
     return {
       status: "missing",
-      reason: "Blizzard did not return the character's class or race, and the bracket's best items depend on both.",
+      reason: "Blizzard did not return the character's class or race, and the best items for a level depend on both.",
       bracket: null,
       brackets: [],
     };
@@ -416,7 +416,7 @@ export function lookupReadiness(
   if (hit === undefined || bracket === null || chosen === null) {
     return {
       status: "missing",
-      reason: `The site's best-item table has no level ${bracket ?? "?"} bracket for this character's class and race yet.`,
+      reason: `The site's best-item table has no gear for level ${bracket ?? "?"} for this character's class and race yet.`,
       bracket,
       brackets: covered,
     };

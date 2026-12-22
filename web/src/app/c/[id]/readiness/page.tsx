@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const result = await getCharacter(id);
   const gear = result.kind === "ok" ? result.reports["char gear"]?.body : undefined;
   const b = gear ? attempt(() => banner(gear)) : null;
-  return { title: b?.ok ? `Bracket readiness: ${b.value.name}` : "Bracket readiness" };
+  return { title: b?.ok ? `Gear readiness: ${b.value.name}` : "Gear readiness" };
 }
 
 /** Bracket readiness (M26-10): `char twink` on the web, from the synced report. */
@@ -56,10 +56,10 @@ export default async function ReadinessPage({ params }: Props) {
           <Link href={`/c/${id}`}>← Back to the character</Link>
         </p>
         <h1 data-testid="ready-title">
-          Bracket readiness{name ? <span className="muted">: {name.name}</span> : null}
+          Gear readiness{name ? <span className="muted">: {name.name}</span> : null}
         </h1>
         <p className="muted page-says" data-testid="page-says">
-          How ready this character&apos;s gear is for each bracket, against the site&apos;s lists; it needs the app on
+          How ready this character&apos;s gear is, against the site&apos;s lists of the best gear for levels 19, 29, 39, 49 and 59; it needs the app on
           your computer to send the gear (a character Blizzard lists shows it with sign-in alone).
         </p>
         {view ? (
@@ -77,7 +77,7 @@ export default async function ReadinessPage({ params }: Props) {
 
       <ReportPanel
         id="readiness"
-        title="Your gear against the bracket's best"
+        title="Your gear against the best for its level"
         kind="char twink"
         character={characterSpec(gear, twink?.body) ?? name?.folder ?? null}
         synced={twink && !unreadable ? twink.synced_at : null}

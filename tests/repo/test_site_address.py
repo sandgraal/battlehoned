@@ -21,10 +21,16 @@ def test_the_cli_knows_the_address_the_site_holds() -> None:
     assert sync.OFFICIAL_WEB == f"https://{host.group(1)}" == "https://battlehoned.com"
 
 
-def test_the_old_address_is_in_site_ts_and_nowhere_else_in_the_code() -> None:
+def test_the_cli_reads_the_old_address_the_site_lists() -> None:
+    old = re.search(r"OLD_HOSTS: readonly string\[\] = \[([^\]]+)\]", SITE_TS)
+    assert old
+    assert tuple(re.findall(r'"([^"]+)"', old.group(1))) == sync.OLD_WEB_HOSTS
+
+
+def test_the_old_address_is_in_site_ts_and_the_cli_and_nowhere_else_in_the_code() -> None:
     old = re.search(r"OLD_HOSTS: readonly string\[\] = \[\"([^\"]+)\"\]", SITE_TS)
     assert old and old.group(1) == "wowlab-peach.vercel.app"
-    holders = [
+    holders = sorted(
         str(p.relative_to(ROOT))
         for base in ("web/src", "lab/core/src")
         for p in (ROOT / base).rglob("*")
@@ -32,5 +38,5 @@ def test_the_old_address_is_in_site_ts_and_nowhere_else_in_the_code() -> None:
         and p.suffix in {".ts", ".tsx", ".py", ".toml", ".json"}
         and "generated" not in p.parts
         and old.group(1) in p.read_text(encoding="utf-8", errors="replace")
-    ]
-    assert holders == ["web/src/lib/site.ts"], holders
+    )
+    assert holders == ["lab/core/src/battlehoned/sync.py", "web/src/lib/site.ts"], holders
