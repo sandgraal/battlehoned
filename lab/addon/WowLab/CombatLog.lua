@@ -134,6 +134,10 @@ local BOSS_NAME_MAX = 128
 -- A BOSS_KILL that came alone (no start seen) is the next ENCOUNTER_END's
 -- entry only when the end follows within this many seconds.
 local BOSS_KILL_END_SECONDS = 60
+-- An entry with no end seen takes the next end or kill of its boss only when
+-- it started at most this long ago: a fight is shorter, and a /reload in
+-- the middle of one keeps it whole.
+local BOSS_OPEN_SECONDS = 1800
 
 -- Kept in the record, so they survive a /reload or a logout: read back from
 -- the carried record at the first gather of the session.
@@ -242,11 +246,31 @@ local function cleanBosses(list)
     return out
 end
 
--- The latest entry for encounter `id`; `open` only one not yet ended.
-local function latestBoss(id, open)
+-- Whether `boss` can still take an event that comes `now` (one rule for the
+-- end and the kill): an open entry (no end seen) that started at most
+-- BOSS_OPEN_SECONDS ago, so one left open before a logout is not caught by a
+-- later fight of the same boss; or, when `closed`, an entry that ended at
+-- most BOSS_KILL_END_SECONDS ago and not in the future.
+local function takes(boss, now, closed)
+    if type(now) ~= "number" then
+        return false
+    end
+    if boss.ended_at == nil then
+        return type(boss.started_at) == "number"
+            and now - boss.started_at >= 0
+            and now - boss.started_at <= BOSS_OPEN_SECONDS
+    end
+    return closed
+        and type(boss.ended_at) == "number"
+        and now - boss.ended_at >= 0
+        and now - boss.ended_at <= BOSS_KILL_END_SECONDS
+end
+
+-- The latest entry for encounter `id` that `takes` an event now.
+local function latestBoss(id, now, closed)
     for index = #bosses, 1, -1 do
         local boss = bosses[index]
-        if boss.id == id and (not open or boss.ended_at == nil) then
+        if boss.id == id and takes(boss, now, closed) then
             return boss
         end
     end
@@ -266,21 +290,12 @@ local function noteBoss(isSecret, kind, id, name, difficulty, size, success)
             boss = { id = code, started_at = now }
             fresh = true
         elseif kind == "end" then
-            boss = latestBoss(code, true)
+            boss = latestBoss(code, now, false)
             if not boss then
-                -- A BOSS_KILL that came before this end, with no start, is
-                -- this fight's entry, not a second kill.
-                local seen = latestBoss(code, false)
-                if
-                    seen
-                    and seen.killed == true
-                    and seen.success == nil
-                    and seen.started_at == nil
-                    and type(seen.ended_at) == "number"
-                    and type(now) == "number"
-                    and now - seen.ended_at >= 0
-                    and now - seen.ended_at <= BOSS_KILL_END_SECONDS
-                then
+                -- A BOSS_KILL that came just before this end, with no start,
+                -- is this fight's entry, not a second kill.
+                local seen = latestBoss(code, now, true)
+                if seen and seen.killed == true and seen.success == nil and seen.started_at == nil then
                     boss = seen
                 else
                     boss = { id = code }
@@ -296,8 +311,13 @@ local function noteBoss(isSecret, kind, id, name, difficulty, size, success)
                 boss.success = false
             end
         else
-            -- BOSS_KILL: the id and the name only.
-            boss = latestBoss(code, false)
+            -- BOSS_KILL: the id and the name only. It joins this fight's
+            -- open entry, or one that just ended and was not a wipe;
+            -- otherwise it is an entry of its own.
+            boss = latestBoss(code, now, true)
+            if boss and boss.success == false then
+                boss = nil
+            end
             if not boss then
                 boss = { id = code, ended_at = now }
                 fresh = true

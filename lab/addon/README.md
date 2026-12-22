@@ -759,10 +759,16 @@ so world PvP can be read from the log at the desk:
   may fire where the log writes no encounter marker, but that is not
   confirmed, and both probably come from the same client system, so one
   dungeon check answers both. `/wowlab combatlog off`
-  pauses them with the rest, and `/wowlab skip combatlog` drops them. A
-  BOSS_KILL seen alone is taken as the next `ENCOUNTER_END`'s fight when
-  that end comes within 60 seconds of it (`BOSS_KILL_END_SECONDS`, a
-  guess, **[verify]**); an older one stays its own entry. The
+  pauses them with the rest, and `/wowlab skip combatlog` drops them. An
+  `ENCOUNTER_END` or `BOSS_KILL` joins its boss's entry only when that entry
+  is open and started at most 30 minutes ago (`BOSS_OPEN_SECONDS`), or
+  ended at most 60 seconds ago (`BOSS_KILL_END_SECONDS`; for a kill, and
+  not a wipe); both numbers are guesses, **[verify]**. Otherwise it is an
+  entry of its own: two kills an hour apart are two entries, an old wipe
+  is never marked killed, and an entry left open before a logout is not
+  caught by a later fight. A `/reload` in the middle of a fight keeps the
+  open entry, so an end within 30 minutes closes it as one fight; later,
+  the start stays unfinished and the end is its own entry. The
   list is carried across `/reload` and logout. The events are in the
   client's event list (`forever_api/event.txt`), which gives no arguments:
   the order of the arguments (`ENCOUNTER_START` id, name, difficulty,

@@ -97,8 +97,9 @@ HASHED = {
     "plain": "9d572ee1c709cdceeb65585644d5b931df983a142e900a1f203bee78c3a5996b",
     "cleanBoss": "f86ef0ac5797c56497ff6ddc1fb68b667c27fba0147b1ceb2ac26276ba18a0ab",
     "cleanBosses": "99c0190d9895de024151d75ae9987aab515a738aa408f6400ef9a19419a1c468",
-    "latestBoss": "e6f4d4d148954e5d0e38a7d8315ccc23412edf6a7741b87becfa9bfc87c0ff29",
-    "noteBoss": "1a7f44d9b85fd0c0ad36a29dd3ea395759220b3d7516f307d110126c3ec3ec62",
+    "takes": "a3fc6027cb0230906ec020fd8c3dcb39d4013090b92ff22d4272679fe0ffa5aa",
+    "latestBoss": "c6074814ad21647e315cca0609a0a8fcdd74d617bf86c7257772a9bae777e3c0",
+    "noteBoss": "4e1b83796dbc309b1e8536c90f9225423cd028916c1d26f5841acdadc1277487",
 }
 CORE_WAKE = (
     "function wake ( key , event ) local section = sectionByKey ( key ) "
@@ -239,6 +240,7 @@ WHY_ON = {
 MAX_BOSSES = 40
 BOSS_NAME_MAX = 128
 BOSS_KILL_END_SECONDS = 60
+BOSS_OPEN_SECONDS = 1800
 BOSS_EVENTS = {"ENCOUNTER_START": "start", "ENCOUNTER_END": "end", "BOSS_KILL": "kill"}
 TRIGGER = {
     "PLAYER_ENTERING_WORLD": "arrive",
@@ -627,9 +629,18 @@ class Switch:
             return None
         return value
 
-    def latest_boss(self, code: object, open_only: bool) -> dict[str, object] | None:
+    def takes(self, boss: dict[str, object], closed: bool) -> bool:
+        """`takes`: one time rule for the end and the kill."""
+        now = self.c.now
+        if "ended_at" not in boss:
+            started = boss.get("started_at")
+            return _number(started) and 0 <= now - started <= BOSS_OPEN_SECONDS  # type: ignore[operator]
+        ended = boss["ended_at"]
+        return closed and _number(ended) and 0 <= now - ended <= BOSS_KILL_END_SECONDS  # type: ignore[operator]
+
+    def latest_boss(self, code: object, closed: bool) -> dict[str, object] | None:
         for boss in reversed(self.bosses):
-            if boss["id"] == code and (not open_only or "ended_at" not in boss):
+            if boss["id"] == code and self.takes(boss, closed):
                 return boss
         return None
 
@@ -651,16 +662,14 @@ class Switch:
             boss: dict[str, object] = {"id": code, "started_at": now}
             fresh = True
         elif kind == "end":
-            found = self.latest_boss(code, True)
+            found = self.latest_boss(code, False)
             if found is None:
-                seen = self.latest_boss(code, False)
+                seen = self.latest_boss(code, True)
                 if (
                     seen is not None
                     and seen.get("killed") is True
                     and "success" not in seen
                     and "started_at" not in seen
-                    and _number(seen.get("ended_at"))
-                    and 0 <= now - seen["ended_at"] <= BOSS_KILL_END_SECONDS  # type: ignore[operator]
                 ):
                     found = seen
                 else:
@@ -674,7 +683,9 @@ class Switch:
             elif flag is False or (_number(flag) and flag == 0):
                 boss["success"] = False
         else:
-            found = self.latest_boss(code, False)
+            found = self.latest_boss(code, True)
+            if found is not None and found.get("success") is False:
+                found = None
             if found is None:
                 found = {"id": code, "ended_at": now}
                 fresh = True
@@ -825,6 +836,8 @@ def test_m20_19_model_constants_match_the_source() -> None:
     ):
         assert f'[ "{why}" ] = true' in rendered, why
     assert "local MAX_BOSSES = 40" in rendered and "local BOSS_NAME_MAX = 128" in rendered
+    assert "local BOSS_KILL_END_SECONDS = 60" in rendered
+    assert "local BOSS_OPEN_SECONDS = 1800" in rendered
     for event, kind in BOSS_EVENTS.items():
         assert f'{event} = "{kind}"' in rendered, event
     rendered = g._render(g._tokens(COMBATLOG))
@@ -1543,6 +1556,78 @@ def test_m30_08_a_kill_only_entry_from_long_before_does_not_absorb_a_later_end()
     s.c.now += BOSS_KILL_END_SECONDS + 1
     s.fire("ENCOUNTER_END", 9, "Boss", 8, 5, 1)
     assert s.state is not None and len(s.state["bosses"]) == 2  # type: ignore[arg-type]
+
+
+def test_m30_08_two_kill_only_events_an_hour_apart_are_two_entries() -> None:
+    s = _switch()
+    s.login()
+    s.fire("BOSS_KILL", 9, "Boss")
+    s.c.now += 3600
+    s.fire("BOSS_KILL", 9, "Boss")
+    assert s.state is not None
+    assert [b["killed"] for b in s.state["bosses"]] == [True, True]  # type: ignore[union-attr]
+
+
+def test_m30_08_an_old_wipe_is_never_marked_killed_by_a_later_kill() -> None:
+    s = _switch()
+    s.login()
+    s.fire("ENCOUNTER_START", 9, "Boss", 8, 5)
+    s.fire("ENCOUNTER_END", 9, "Boss", 8, 5, 0)
+    s.c.now += 3600
+    s.fire("BOSS_KILL", 9, "Boss")
+    assert s.state is not None
+    wipe, kill = s.state["bosses"]  # type: ignore[misc]
+    assert wipe["success"] is False and "killed" not in wipe and kill["killed"] is True
+    # Even a kill a few seconds after a wipe is not the wipe's.
+    t = _switch()
+    t.login()
+    t.fire("ENCOUNTER_START", 9, "Boss", 8, 5)
+    t.fire("ENCOUNTER_END", 9, "Boss", 8, 5, 0)
+    t.c.now += 5
+    t.fire("BOSS_KILL", 9, "Boss")
+    assert t.state is not None and len(t.state["bosses"]) == 2  # type: ignore[arg-type]
+
+
+def test_m30_08_an_end_then_a_kill_within_the_window_is_one_fight() -> None:
+    s = _switch()
+    s.login()
+    s.fire("ENCOUNTER_START", 9, "Boss", 8, 5)
+    s.c.now += 100
+    s.fire("ENCOUNTER_END", 9, "Boss", 8, 5, 1)
+    s.c.now += 3
+    s.fire("BOSS_KILL", 9, "Boss")
+    assert s.state is not None
+    (only,) = s.state["bosses"]  # type: ignore[misc]
+    assert only["success"] is True and only["killed"] is True
+
+
+def test_m30_08_a_start_left_open_before_a_reload_and_a_kill_a_day_later_are_two() -> None:
+    s = _switch()
+    s.login()
+    s.fire("ENCOUNTER_START", 9, "Boss", 8, 5)
+    again = s.reload()
+    again.login()
+    again.c.now += 86400
+    again.fire("BOSS_KILL", 9, "Boss")
+    again.fire("ENCOUNTER_END", 9, "Boss", 8, 5, 1)
+    assert again.state is not None
+    opened, kill = again.state["bosses"]  # type: ignore[misc]
+    assert "ended_at" not in opened and kill["killed"] is True and kill["success"] is True
+
+
+def test_m30_08_a_reload_in_the_middle_of_a_fight_keeps_it_one_entry() -> None:
+    """The open entry is carried; the end after the reload (within the open
+    bound) closes it, so the fight is one entry with its start and its end."""
+    s = _switch()
+    s.login()
+    s.fire("ENCOUNTER_START", 9, "Boss", 8, 5)
+    again = s.reload()
+    again.login()
+    again.c.now += 120
+    again.fire("ENCOUNTER_END", 9, "Boss", 8, 5, 1)
+    assert again.state is not None
+    (only,) = again.state["bosses"]  # type: ignore[misc]
+    assert "started_at" in only and only["success"] is True
 
 
 def test_m30_08_a_wipe_and_a_second_pull_are_two_entries() -> None:
