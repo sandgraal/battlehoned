@@ -13,6 +13,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import psutil
 import pytest
 from test_cli_sync import (  # noqa: F401  (autouse fixtures)
     CODE,
@@ -20,7 +21,9 @@ from test_cli_sync import (  # noqa: F401  (autouse fixtures)
     KEY,
     URL,
     Site,
+    constructed_match,
     ingests,
+    matches,
     reports,
     root,
     site,
@@ -56,6 +59,8 @@ def run(*args: str, stdin: str | None = None) -> Any:
 @pytest.fixture(autouse=True)
 def quiet(monkeypatch: pytest.MonkeyPatch) -> Companion:
     seen = Companion()
+    # The owner may be playing: the write gate must not see the real game.
+    monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter(()))
     monkeypatch.setattr(_cmd_sync, "_setup_missing", lambda *a, **k: {})
     monkeypatch.setattr(_cmd_setup, "_client_running", lambda *a, **k: False)
     monkeypatch.setattr(tray, "_platform", lambda: "darwin")
@@ -346,6 +351,10 @@ def test_a_no_to_the_consent_changes_nothing_and_says_what_to_do_constructed(
     assert sync.read_state().shown is False and not quiet.login_on and quiet.started == []
 
 
+def sent_realm_of_last(site: Site) -> str:
+    return str(ingests(site)[-1]["body"]["packet"]["items"][0]["character"]["realm"])
+
+
 def test_the_realm_comes_from_the_combat_log_when_the_record_has_none_constructed(
     site: Site, reports: dict[str, Any], root: Path, quiet: Companion
 ) -> None:
@@ -356,10 +365,12 @@ def test_the_realm_comes_from_the_combat_log_when_the_record_has_none_constructe
     (sent,) = ingests(site)
     character = sent["body"]["packet"]["items"][0]["character"]
     assert character["realm"] == "Roleplay PvP"
+    # The log is gone, but the realm it gave was kept: a second run still knows it.
     shutil.rmtree(root / FOREVER / "Logs")
     sync.update_state(lambda s: s.without_sent(sync.read_device().url))  # type: ignore[union-attr]
     again = run(stdin="n\ny\ny\ny\n")
-    assert "realm is not known" in " ".join(again.output.split())
+    assert "realm is not known" not in " ".join(again.output.split())
+    assert sent_realm_of_last(site) == "Roleplay PvP"
 
 
 def test_several_game_versions_are_asked_about_and_the_line_never_printed_constructed(
@@ -402,3 +413,69 @@ def test_a_character_the_player_said_no_to_is_not_waiting_constructed(
     done = run(LINE, stdin="y\ny\nn\n")
     assert done.exit_code == 0, done.output
     assert "play each new character" not in " ".join(done.output.split())
+
+
+def test_a_crew_book_from_an_old_login_waits_and_the_companion_goes_on_constructed(
+    site: Site, reports: dict[str, Any], matches: list[Any], root: Path, quiet: Companion
+) -> None:
+    """The owner's third first-run bug: an old login had `crew` on; the new
+    login (through setup) reset `crew_shown`. Setup says the crew book waits,
+    sends the rest, and the companion's pass sends a match and does not stop."""
+    flavor = install.discover().flavors[0].folder
+    old = sync.CharacterScopes(
+        flavor=flavor,
+        account="LABACCOUNTA",
+        character="1/Sandgraal-Rizzen",
+        scopes=["matches", "gear_talents", "crew"],
+        set_at="2026-12-01T00:00:00+00:00",
+    )
+    sync.update_state(
+        lambda s: s.with_scopes(old).model_copy(update={"crew_shown": [(flavor, "LABACCOUNTA")]})
+    )
+    # addon yes, connect yes (no new character to ask about), list no, send yes
+    done = run(LINE, stdin="y\ny\nn\ny\ny\ny\n")
+    assert done.exit_code == 0, done.output
+    said = " ".join(done.output.split())
+    assert "its crew book is switched on from before" in said
+    assert "wowlab sync --show" in said and "--off crew" in said
+    assert sync.read_state().crew_shown == [] and sync.read_state().shown is True
+    matches.append(constructed_match("final"))
+    from wowlab_core.cli import _cmd_companion
+
+    result = _cmd_companion._one_pass(None, None)
+    assert result.sent and not result.stop
+    for call in ingests(site):
+        assert "crew" not in call["body"]["packet"].get("scopes", [])
+
+
+def test_the_companion_names_what_is_missing_when_nothing_was_agreed_constructed(
+    site: Site, root: Path
+) -> None:
+    from wowlab_core.cli import _cmd_companion
+
+    result = _cmd_companion._one_pass(None, None)
+    assert result.stop and "not yet agreed" in (result.message or "")
+    assert "first packet" not in (result.message or "")
+
+
+def test_an_unreachable_site_says_what_to_do_next_constructed(
+    site: Site, root: Path, quiet: Companion
+) -> None:
+    site.down = True
+    sync.save_site("https://constructedsite.supabase.co", "sb_publishable_" + "constructed" * 2)
+    done = run(stdin="y\n")  # not logged in: it asks for a line, gets none
+    assert done.exit_code != 0
+    from wowlab_core.cli import _cmd_companion
+
+    assert "internet connection" in _cmd_companion._UNREACHABLE
+    assert "My matches" in _cmd_companion._UNREACHABLE
+
+
+def test_a_login_that_cannot_reach_the_site_says_what_to_do_constructed(
+    site: Site, root: Path, quiet: Companion
+) -> None:
+    site.down = True
+    done = run(LINE, stdin="y\ny\n")
+    assert done.exit_code != 0
+    said = " ".join(done.output.split())
+    assert "internet connection" in said and "wowlab setup again" in said

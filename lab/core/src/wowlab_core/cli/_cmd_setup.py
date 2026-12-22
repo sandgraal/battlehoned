@@ -131,6 +131,7 @@ def _setup_addon(inst: install.Install, chosen: install.Flavor) -> bool:
             "command again. Nothing was changed."
         )
         return False
+    _say_prose("Next, wowlab copies its addon into your game folder. This is exactly what changes:")
     _show_install_plan(_say, chosen, plan)
     _say_prose(
         "It is copied through wowlab's safe writer, which saves a copy of what was there "
@@ -274,7 +275,15 @@ def setup(
         raise typer.Exit(1)
     _say("")
     _say("Steps 3 and 4 of 5: connect, choose characters, first send")
-    result = _sync_setup_run(code, account, inst.root, chosen.folder, include_waiting=True)
+    try:
+        result = _sync_setup_run(code, account, inst.root, chosen.folder, include_waiting=True)
+    except sync.SyncUnavailableError as exc:
+        _say_prose(
+            f"The site could not be reached ({exc}). Nothing was sent. Check this computer's "
+            "internet connection and run wowlab setup again. If it says the address could not "
+            "be found, copy a new setup command from My matches on the site."
+        )
+        raise typer.Exit(1) from exc
     _say("")
     _say("Step 5 of 5: the companion")
     _setup_companion(result, inst, usual)

@@ -670,6 +670,24 @@ class CharacterScopes(_Model):
     set_at: str
 
 
+class KeptRealm(_Model):
+    """The realm a combat log gave one character, kept so a quiet session (a
+    log that does not name the character) does not lose it (M30-02). By
+    install, flavor, account and character folder, and the SHA-256 of the
+    record's own GUID, so a character made again under the same name is not
+    taken for it. The player's own realm only, in this local file; never
+    sent as such. `seen_ns` is the modification time of the log the line came
+    from: a line from a newer log replaces it, an older one does not."""
+
+    install: str = Field(max_length=1024)
+    flavor: str = Field(max_length=256)
+    account: str = Field(max_length=256)
+    character: str = Field(max_length=512)
+    guid_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    realm: str = Field(min_length=1, max_length=255)
+    seen_ns: int = Field(ge=0)
+
+
 class SentItem(_Model):
     """One item the site accepted: its SHA-256 as sent, its status (a
     match's `provisional` or `final`, None for a character), and when."""
@@ -754,6 +772,35 @@ class SyncState(_Model):
     plans: list[PlanDone] = Field(default_factory=list)
     """The plans from the site taken up here, newest last, at most
     `MAX_PLANS_DONE`: so no plan runs twice, and each outcome is told once."""
+    realms: list[KeptRealm] = Field(default_factory=list, max_length=2000)
+    """Realms kept from combat logs (M30-02); a state file without them loads."""
+
+    def kept_realm(
+        self, install: str, flavor: str, account: str, character: str, guid_sha256: str
+    ) -> KeptRealm | None:
+        for row in self.realms:
+            if (row.install, row.flavor, row.account, row.character) == (
+                install,
+                flavor,
+                account,
+                character,
+            ):
+                return row if row.guid_sha256 == guid_sha256 else None
+        return None
+
+    def with_realm(self, row: KeptRealm) -> SyncState:
+        """This state with `row` in place of the same character's, unless the
+        one kept came from a newer log."""
+        old = self.kept_realm(row.install, row.flavor, row.account, row.character, row.guid_sha256)
+        if old is not None and old.seen_ns > row.seen_ns:
+            return self
+        rest = [
+            r
+            for r in self.realms
+            if (r.install, r.flavor, r.account, r.character)
+            != (row.install, row.flavor, row.account, row.character)
+        ]
+        return self.model_copy(update={"realms": [*rest, row][-2000:]})
 
     def plan_done(self, plan_id: str) -> PlanDone | None:
         for row in self.plans:

@@ -80,6 +80,7 @@ from wowlab_core import (
     install,
     labaddon,
     layout,
+    longpath,
     redact,
     region,
     snapshot,
@@ -122,7 +123,6 @@ from wowlab_core.cli._common import (
     _open,
     _Out,
     _plural,
-    _safe,
     _say,
     _say_prose,
     _select_account,
@@ -797,9 +797,46 @@ def sync_log(
 
 # ─── sending ─────────────────────────────────────────────────────────────────
 
-# How many of the newest combat logs are read for the player's own unit name.
+# How many of the newest combat logs are always read for the player's own unit
+# name, and, when no realm is kept for the character (M30-02), how many bytes of
+# logs are read in all, newest first, before giving up. At about 10 MB a second
+# (measured on a Mac, parsing and a name search) the budget costs about 6
+# seconds a character, once: a realm found is kept in the sync state.
 _UNIT_NAME_LOGS = 3
+_UNIT_NAME_BYTES = 64 * 1024 * 1024
 _UNIT_NAME_LINES = 200_000
+
+
+def _unit_logs(folder: Path, *, extended: bool) -> list[tuple[Path, int]]:
+    """The combat logs to look for unit names in, newest first, each with its
+    modification time: the newest `_UNIT_NAME_LOGS`, and with `extended` the
+    older ones too while their sizes together stay within `_UNIT_NAME_BYTES`.
+    Logs are never skipped in the middle: the age order of the places
+    `_last_unit_names` compares is the order of this list."""
+    logs = list(reversed(combatlog.find_logs(folder)))
+    chosen: list[tuple[Path, int]] = []
+    total = 0
+    for n, log in enumerate(logs):
+        try:
+            st = longpath.stat(log)
+        except OSError:
+            if n < _UNIT_NAME_LOGS:
+                chosen.append((log, 0))
+                continue
+            break
+        if n >= _UNIT_NAME_LOGS and (not extended or total + st.st_size > _UNIT_NAME_BYTES):
+            break
+        total += st.st_size
+        chosen.append((log, st.st_mtime_ns))
+    return chosen
+
+
+@dataclass(frozen=True)
+class _UnitFound:
+    """A unit name a combat log gave, and the modification time of that log."""
+
+    name: str
+    seen_ns: int
 
 
 # The wire's slot tokens, by the client's slot number 1 to 19 (the order of
@@ -846,22 +883,25 @@ def _sync_matches(
     return got
 
 
-def _own_unit_name(lay: layout.Layout, guid: str | None, second_names: bool) -> str | None:
+def _own_unit_found(
+    lay: layout.Layout, guid: str | None, second_names: bool, *, extended: bool = False
+) -> _UnitFound | None:
     """The player's own unit name as the newest combat logs write it
     (`<First>-<Second>-<Realm>-<Region>` on Forever): the name field that
     follows the record's own GUID, so a same-named player from another realm
     is never taken. None when the record holds no GUID or no log names it;
-    the GUID itself is only matched, never returned."""
+    the GUID itself is only matched, never returned. `extended` goes on
+    through older logs within a byte budget (`_unit_logs`)."""
     if not guid:
         return None
     folder = _logs_dir(lay)
     if folder is None:
         return None
     try:
-        logs = list(reversed(combatlog.find_logs(folder)))[:_UNIT_NAME_LOGS]
+        logs = _unit_logs(folder, extended=extended)
     except OSError:
         return None
-    for log in logs:
+    for log, seen_ns in logs:
         try:
             for n, entry in enumerate(combatlog.read_log(log)):
                 if n >= _UNIT_NAME_LINES:
@@ -870,10 +910,16 @@ def _own_unit_name(lay: layout.Layout, guid: str | None, second_names: bool) -> 
                     continue
                 named = _named_after(entry, {guid}, second_names)
                 if named:
-                    return named[0][1]
+                    return _UnitFound(named[0][1], seen_ns)
         except OSError:
             continue
     return None
+
+
+def _own_unit_name(lay: layout.Layout, guid: str | None, second_names: bool) -> str | None:
+    """`_own_unit_found`'s name, from the newest logs only."""
+    found = _own_unit_found(lay, guid, second_names)
+    return found.name if found is not None else None
 
 
 def _named_after(
@@ -893,7 +939,7 @@ def _named_after(
 
 
 def _last_unit_names(
-    lay: layout.Layout, guids: set[str], second_names: bool
+    lay: layout.Layout, guids: set[str], second_names: bool, *, extended: bool = False
 ) -> tuple[dict[str, tuple[tuple[int, int], str]], bool]:
     """For each GUID the newest logs name: (its latest line's place, its unit
     name there). A later place compares greater: the log file's age rank
@@ -906,7 +952,7 @@ def _last_unit_names(
     if folder is None or not guids:
         return found, ordered
     try:
-        logs = list(reversed(combatlog.find_logs(folder)))[:_UNIT_NAME_LOGS]
+        logs = [log for log, _ in _unit_logs(folder, extended=extended)]
     except OSError:
         return found, ordered
     for age, log in enumerate(logs):
@@ -1095,7 +1141,9 @@ def _sibling_realm(
         if server is not None and digits is not None and digits != server:
             continue
         held[folder] = (other, _sync_identity_realm(record))
-    named, ordered = _last_unit_names(lay, {g for g, _ in held.values() if g}, second_names)
+    named, ordered = _last_unit_names(
+        lay, {g for g, _ in held.values() if g}, second_names, extended=True
+    )
     logged: dict[str, tuple[tuple[int, int], str]] = {}  # folder -> (place, realm)
     recorded: dict[str, str] = {}
     for folder, (other, own) in held.items():
@@ -1613,6 +1661,68 @@ def _sync_each(
         return [s.finish() if isinstance(s, _Pending) else s for s in started]
 
 
+_KEEP_REALMS = [True]
+
+
+@contextlib.contextmanager
+def _realms_kept(on: bool) -> Generator[None, None, None]:
+    """Whether a realm found in a log is kept in the sync state while this
+    runs: not for a dry run, which changes nothing on this computer."""
+    before = _KEEP_REALMS[0]
+    _KEEP_REALMS[0] = on
+    try:
+        yield
+    finally:
+        _KEEP_REALMS[0] = before
+
+
+def _guid_sha256(guid: str | None) -> str | None:
+    return hashlib.sha256(guid.encode("utf-8")).hexdigest() if guid else None
+
+
+def _kept_realm(
+    lay: layout.Layout, row: sync.CharacterScopes, account: str, guid: str | None
+) -> sync.KeptRealm | None:
+    """The realm kept for this character from an earlier combat log, if any
+    (the record's own GUID must be the same)."""
+    digest = _guid_sha256(guid)
+    if digest is None:
+        return None
+    try:
+        state = sync.read_state()
+    except sync.SyncError:
+        return None
+    return state.kept_realm(str(lay.install_root), row.flavor, account, row.character, digest)
+
+
+def _keep_realm(
+    lay: layout.Layout,
+    row: sync.CharacterScopes,
+    account: str,
+    guid: str | None,
+    found: _UnitFound,
+    second_names: bool,
+) -> None:
+    """Keep the realm a log line gave (a newer log's replaces an older one's)
+    in wowlab's own sync state. Never fatal: a state that cannot be written
+    only means the logs are read again next time."""
+    digest = _guid_sha256(guid)
+    realm = worldpvp.unit_parts(found.name, second_names=second_names).realm
+    if digest is None or not realm or not _KEEP_REALMS[0]:
+        return
+    entry = sync.KeptRealm(
+        install=str(lay.install_root),
+        flavor=row.flavor,
+        account=account,
+        character=row.character,
+        guid_sha256=digest,
+        realm=realm,
+        seen_ns=found.seen_ns,
+    )
+    with contextlib.suppress(sync.SyncError, ValueError):
+        sync.update_state(lambda s: s.with_realm(entry))
+
+
 def _sync_steps(
     row: sync.CharacterScopes,
     root: Path | None,
@@ -1668,10 +1778,16 @@ def _sync_steps(
         except (WowlabError, OSError):
             held = None
         own_guid = _identity_guid(record)
-        own_unit = _own_unit_name(lay, own_guid, second)
+        kept_realm = _kept_realm(lay, row, acct.folder, own_guid)
+        found_unit = _own_unit_found(lay, own_guid, second, extended=kept_realm is None)
+        own_unit = found_unit.name if found_unit is not None else None
+        if found_unit is not None:
+            _keep_realm(lay, row, acct.folder, own_guid, found_unit, second)
         made = syncpacket.character_ref(
             name=own_name,
-            realm=_sync_identity_realm(record),
+            # A log line wins (`character_ref`); with none, the realm kept from
+            # an older one, else the record's.
+            realm=kept_realm.realm if kept_realm is not None else _sync_identity_realm(record),
             unit_name=own_unit,
             second_names=second,
             region=where,
@@ -1943,7 +2059,7 @@ def _sync_send(
         # (which a caller that cannot show the packet answers itself) never
         # satisfies this.
         raise sync.SyncNotShownError(
-            "the first packet of this login has not been shown; run `wowlab sync --show` first"
+            "you have not yet agreed to what this login sends; run `wowlab setup` once, or `wowlab sync --show`"
         )
     site: sync.Site | None = None
     token: sync.DeviceToken | None = None
@@ -1970,9 +2086,8 @@ def _sync_send(
             return
         if report.packets is not None and not report.sent:
             _packet_lines(report.packets)
-        for line in [*report.skipped, *report.notes]:
-            if line not in told:
-                _say_prose(line)
+        for line in _realm_once([x for x in [*report.skipped, *report.notes] if x not in told]):
+            _say_prose(line)
 
     empty: dict[str, object] = {
         "new": 0,
@@ -2041,7 +2156,7 @@ def _sync_send(
     allowed: dict[str, list[syncpacket.Scope]] = {}
     skipped: list[str] = []
     cache: _MatchCache = {}
-    with syncpacket.cleaning_pass():
+    with syncpacket.cleaning_pass(), _realms_kept(not dry_run):
         for row, (found, why) in zip(
             rows, _sync_each(rows, root, cache, remarks=notes, dest=dest), strict=True
         ):
@@ -3162,20 +3277,89 @@ def _packet_summary(packets: list[syncpacket.SyncPacket]) -> list[str]:
     return lines
 
 
-def _page(lines: list[str]) -> None:
-    """The lines through the player's pager at a terminal (their own
-    `$PAGER`, else `less`), plain output anywhere else."""
-    import pydoc
-
-    pydoc.pager("\n".join(_safe(line) for line in lines) + "\n")
+_READABLE_MATCHES = 15
 
 
-def _packet_text(packets: list[syncpacket.SyncPacket]) -> list[str]:
-    out: list[str] = []
-    for n, packet in enumerate(packets, 1):
-        out.append(f"Packet {n} of {len(packets)}, {len(sync.packet_bytes(packet))} bytes:")
-        out += json.dumps(packet.model_dump(mode="json"), indent=2, ensure_ascii=False).splitlines()
-    return out
+def _packet_readable(packets: list[syncpacket.SyncPacket]) -> list[str]:
+    """What the packets hold, in short readable lines (`wowlab setup` shows
+    this instead of the raw JSON, which `wowlab sync --dry-run --json` still
+    prints): per character its level and class, its gear, talents and key
+    binding counts, each match on a line (the first few), and the reports by
+    name. The crew book is never part of a setup packet."""
+    gear: dict[str, list[str]] = {}
+    snapshots: dict[str, str] = {}
+    matches: dict[str, list[str]] = {}
+    reports: dict[str, list[str]] = {}
+    for packet in packets:
+        for item in packet.items:
+            who = item.character.name if not isinstance(item, syncpacket.CrewItem) else ""
+            if isinstance(item, syncpacket.MatchSummary):
+                when = item.started_at.strftime("%Y-%m-%d %H:%M")
+                matches.setdefault(who, []).append(
+                    f"{item.map_name}, {item.result}, {when} ({item.status})"
+                )
+            elif isinstance(item, syncpacket.ReportItem):
+                reports.setdefault(who, []).append(item.kind)
+            elif isinstance(item, syncpacket.CrewItem):
+                continue
+            else:
+                bits = []
+                if item.level is not None:
+                    bits.append(f"level {item.level}")
+                if item.class_name:
+                    bits.append(item.class_name.replace("_", " ").title())
+                snapshots[who] = ", ".join(bits)
+                gear[who] = [
+                    f"{g.slot} {g.item_id}" + (f" (enchant {g.enchant_id})" if g.enchant_id else "")
+                    for g in (item.gear or [])
+                ]
+                if item.talents:
+                    gear[who].append("talents: one saved talent string")
+                if item.binds is not None:
+                    gear[who].append(
+                        f"{item.binds.binds} key bindings, "
+                        f"{item.binds.account_macros + item.binds.character_macros} macros (counts only)"
+                    )
+    lines: list[str] = []
+    for who in sorted({*snapshots, *matches, *reports}):
+        lines.append(f"{who}{': ' + snapshots[who] if snapshots.get(who) else ''}")
+        if gear.get(who):
+            lines.append("  gear and talents: " + "; ".join(gear[who]))
+        shown = matches.get(who, [])
+        for one in shown[:_READABLE_MATCHES]:
+            lines.append(f"  match: {one}")
+        if len(shown) > _READABLE_MATCHES:
+            lines.append(f"  and {len(shown) - _READABLE_MATCHES} more matches")
+        if reports.get(who):
+            kinds = sorted(set(reports[who]))
+            lines.append(f"  {_plural(len(kinds), 'report')}: " + ", ".join(kinds))
+    return lines
+
+
+_REALM_NOTE = re.compile(r"^(.+?): its (?:snapshot|reports|crew book) (?:was|were) not sent")
+
+
+def _realm_once(lines: Sequence[str]) -> list[str]:
+    """The notes with every "the character's realm is not known" line replaced
+    by one sentence for all the characters, with what to do (M30-02)."""
+    kept: list[str] = []
+    names: list[str] = []
+    seen = False
+    for line in lines:
+        if "realm is not known" not in line:
+            kept.append(line)
+            continue
+        seen = True
+        match = _REALM_NOTE.match(line)
+        if match and match.group(1) not in names:
+            names.append(match.group(1))
+    if seen:
+        who = ", ".join(names) if names else "a character"
+        kept.append(
+            f"The realm is not known yet for {who}, so what they hold was not sent. "
+            "Fight anything for a minute with the lab-addon on, log out, then run this again."
+        )
+    return kept
 
 
 @sync_app.command("setup", short_help="Set up syncing in one go, with plain questions.")
@@ -3357,6 +3541,18 @@ def _sync_setup_run(
             _say(f"Done: {added} character{'s' if added != 1 else ''} opted in.")
         else:
             _say("Nothing was changed for those characters. Run this again to choose.")
+    crew_on = [
+        r
+        for r in sync.read_state().characters
+        if "crew" in r.scopes and (flavor is None or r.flavor == flavor)
+    ]
+    for r in crew_on:
+        _say_prose(
+            f"{r.character.split('/', 1)[-1]}: its crew book is switched on from before. Setup "
+            "never sends it: it waits for its own yes. Run `wowlab sync --show` to see it and "
+            f"send it, or `wowlab sync scopes --character {r.character} --off crew` to turn it "
+            "off."
+        )
     if sync.read_state().paused:
         _say("Sending is paused; nothing was sent. `wowlab sync resume` starts it again.")
         return SetupResult(paused=True, waiting=_waiting_count(waiting), no_realm=0, sent=False)
@@ -3472,9 +3668,10 @@ _EXAMPLE_PACKET = (
 def _setup_consent_for_later(site: sync.Site, rows: list[sync.CharacterScopes]) -> bool:
     """`wowlab setup` with nothing to send yet (no character has been played
     with the lab-addon, or no realm is known): say what will go, for whom, to
-    which site, and ask once. A yes counts as the first packet shown (the
-    summary's yes, widened; ADR-0050 amendment of 2026-12-15 needs the owner's
-    word for this), a no changes nothing."""
+    which site, and ask once (default No). A yes counts as the first packet
+    shown for the characters and scopes named, `wowlab setup` only, never the
+    crew book (the owner's decision of 2026-12-21, ADR-0050's amendment of that
+    date); a no changes nothing."""
     label = sync.site_label(site)
     names = sorted({r.character.split("/", 1)[-1] for r in rows})
     scopes = {s for r in rows for s in r.scopes}
@@ -3554,7 +3751,7 @@ def _setup_first_send(
     fresh = [(i, k) for i, k in zip(items, owners, strict=True) if state.is_new(i, token.url)]
     packets = sync.packets_of([i for i, _ in fresh], allowed, owners=[k for _, k in fresh])
     # M26-38: a borrowed realm is said here, before either question.
-    for line in [*skipped, *remarks]:
+    for line in _realm_once([*skipped, *remarks]):
         # `wowlab setup` opts in characters that have no record yet: its "not
         # read" line is internal, and the closing words say what to do.
         if setup_flow and "not read (" in line:
@@ -3581,8 +3778,12 @@ def _setup_first_send(
     _say("Ready to send to " + sync.site_label(site) + ":")
     for line in _packet_summary(packets):
         _say(f"  {line}")
-    if _setup_ask("Show everything first?", default=False):
-        _page(_packet_text(packets))
+    if _setup_ask("Show a short list of everything first?", default=False):
+        for line in _packet_readable(packets):
+            _say(line)
+        _say_prose(
+            "The whole packet, word for word, is what `wowlab sync --dry-run --json` prints."
+        )
     # A yes to the question below, which follows the summary and the offer of
     # the whole packet, marks the first packet shown whether or not the full
     # view was opened (ADR-0050 amendment of 2026-12-15).

@@ -83,8 +83,13 @@ def _folders(root: Path | None, flavor: str | None) -> list[Path]:
 
 
 _NOT_SHOWN = (
-    "Stopped: the first packet of this login has not been shown; run "
-    "`wowlab sync --show`, then start the companion again."
+    "Stopped: you have not yet agreed to what this login sends, so wowlab shows it to you "
+    "first. Run `wowlab setup` once (or `wowlab sync --show`), then start the companion again."
+)
+_UNREACHABLE = (
+    "The site could not be reached ({}). wowlab tries again by itself. If it keeps saying this, "
+    "check this computer's internet connection; if the address could not be found, the site's "
+    "address may be wrong: copy a new setup command from My matches on the site and run it."
 )
 
 
@@ -138,9 +143,7 @@ def _one_pass(root: Path | None, flavor: str | None) -> companion.PassResult:
     except (sync.SyncNotLoggedInError, sync.SyncAuthError) as exc:
         return companion.PassResult(message="Stopped: {}", values=(exc,), stop=True)
     except sync.SyncUnavailableError as exc:
-        return companion.PassResult(
-            message="The site could not be reached ({}).", values=(exc,), retry=True
-        )
+        return companion.PassResult(message=_UNREACHABLE, values=(exc,), retry=True)
     except (sync.SyncError, WowlabError, OSError) as exc:
         return companion.PassResult(message="Nothing was sent: {}", values=(exc,), retry=True)
     report = reports[-1] if reports else None
@@ -178,9 +181,7 @@ def _plans_pass(
     except (sync.SyncNotLoggedInError, sync.SyncAuthError) as exc:
         return companion.PassResult(message="Stopped: {}", values=(exc,), stop=True)
     except sync.SyncUnavailableError as exc:
-        return companion.PassResult(
-            message="The site could not be reached for plans ({}).", values=(exc,), retry=True
-        )
+        return companion.PassResult(message=_UNREACHABLE, values=(exc,), retry=True)
     except (sync.SyncError, WowlabError, OSError) as exc:
         return companion.PassResult(message="No plan was applied: {}", values=(exc,), retry=True)
     if tally.applied or tally.refused:
