@@ -21,7 +21,7 @@ that starts `wowlab companion --tray` at login (`wowlab_core.loginitem`).
 Nothing adds it but `login on`. A run that cannot start, or stops by itself,
 keeps the reason for `login show`.
 
-The first send still shows the whole packet and asks, in `wowlab sync`:
+The first send still lists what the packet holds and asks, in `wowlab sync`:
 the companion refuses to start sending until that has happened once.
 `--tray` puts the loop's four controls in a tray or menu-bar icon
 (`wowlab_core.tray`, ADR-0053; the optional extra `wowlab[tray]`); without
@@ -134,7 +134,7 @@ def _agreed() -> bool:
 def _one_pass(root: Path | None, flavor: str | None) -> companion.PassResult:
     reports: list[object] = []
     # The login may have been renewed while this runs: `sync login` makes the
-    # next send show its whole packet, and only `wowlab sync` shows it.
+    # next send show its packet, and only `wowlab sync` shows it.
     try:
         if not _agreed():
             return companion.PassResult(message=_NOT_SHOWN, stop=True)

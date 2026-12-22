@@ -23,7 +23,7 @@ What is kept, and where (never in a game install; L1):
   `redeem_invite` returned, with the site address it was issued for. It is
   sent only to that address, and only in a request's body.
 - the state (`state.json`, the user data directory, 0600): the scopes per
-  character, the pause switch, whether the whole packet was shown once,
+  character, the pause switch, whether the first packet was shown once,
   what was sent to each site (one SHA-256 per item, so an unchanged item
   is not sent again; a new login forgets its site's), and the sync log.
 
