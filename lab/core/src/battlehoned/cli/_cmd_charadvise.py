@@ -388,7 +388,7 @@ def char_advise(
     to write a proposal, with three examples. Give the packet to the assistant
     you use, by hand; check the proposal it writes with char proposal.
     battlehoned sends nothing anywhere. Without --character, the character whose
-    Battlehoned.lua was written last. Writes only the packet, in battlehoned's data folder.
+    saved file was written last. Writes only the packet, in battlehoned's data folder.
 
     \f
     JSON: CharAdviseReport."""
@@ -631,7 +631,7 @@ def char_proposal(
     packet) against one character's key bindings, spellbook and macros, and
     for a patch the installed addon's file. Says every reason a proposal is
     refused, or the changes it holds. Plans and writes nothing; a refused
-    proposal exits 1. Without --character, the character whose Battlehoned.lua was
+    proposal exits 1. Without --character, the character whose saved file was
     written last.
 
     \f

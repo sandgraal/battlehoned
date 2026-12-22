@@ -85,6 +85,7 @@ from battlehoned.cli._common import (
     _say_notes,
     _select_account,
     _select_flavor,
+    _tell_newer_old,
     crew_app,
 )
 from battlehoned.errors import BattlehonedError
@@ -429,6 +430,10 @@ def _open_book(root: Path | None, flavor: str | None, account: str | None) -> _O
         chosen = holding[0]
         at = found.index(chosen)
     place, book, error = chosen
+    saved = where[at][1].saved_variables("account")
+    for sv in saved:
+        if sv.path == place.file:
+            _tell_newer_old(sv, saved)
     if isinstance(error, crewbook.CrewBookError):
         # The player's words; a `--json` run's message adds the field.
         words = f"{error} ({error.detail})" if _Report.json else str(error)
@@ -2286,7 +2291,7 @@ def crew_sync(
         typer.Option(
             "--expect",
             metavar="PIN",
-            help="Sync a held book only if Battlehoned.lua is still as an earlier run's --json read "
+            help="Sync a held book only if the addon's saved file is still as an earlier run's --json read "
             "it and the sync would change the same counts (its target_sha256 and plan_sha256, "
             "joined by ':'): else refused, exit 3, nothing synced. For a plan shown by one run "
             "and confirmed by another.",
@@ -2300,7 +2305,7 @@ def crew_sync(
     flavor: FlavorOpt = None,
     json_out: JsonOpt = False,
 ) -> None:
-    """Copy what is new in the crew book (Battlehoned.lua, as of your last logout
+    """Copy what is new in the crew book (the addon's saved file, as of your last logout
     or /reload) into battlehoned's own crew database, which keeps every player
     for good, even once the game's list has dropped them, and with it what
     the Spy addon saved for each of the account's characters: each sighting
@@ -2309,7 +2314,7 @@ def crew_sync(
     changed, Spy's files included. crew list and crew show do this first.
 
     When the book is not the one the database was filled from, or battlehoned put
-    Battlehoned.lua back since the last sync (a snapshot restore, an undo or a
+    the addon's saved file back since the last sync (a snapshot restore, an undo or a
     merge), the sync shows what it would change and asks first (type y to
     sync, or give --yes), and it never lowers a count. A book that is not
     held syncs as crew list's does, --yes or not.
@@ -2365,8 +2370,9 @@ def crew_sync(
 
     outcome = crewdb.sync(target, data, book, by_hand=True, confirm=ask, reread=_rereader(opened))
     if stale:
+        file = place.file if place is not None else "the addon's saved file"
         raise CliError(
-            "Battlehoned.lua is not as the plan read it, or the sync would now change other counts: "
+            f"{file} is not as the plan read it, or the sync would now change other counts: "
             "it changed after the plan was made, so nothing was synced; run crew sync again "
             "to see the new plan",
             EXIT_REFUSED,
@@ -3406,7 +3412,7 @@ def _not_reached(store: snapshot.SnapshotStore, n: int, *, done: bool, one: bool
     saves = "saved" if done else "saves"
     return (
         f"This command first {saves} a copy that still holds {them}, so `battlehoned undo` can "
-        "bring them back into Battlehoned.lua, and a sync by hand would add them to battlehoned's crew "
+        "bring them back into the addon's saved file, and a sync by hand would add them to battlehoned's crew "
         "database again; the history the database held (counts from before the game's list "
         "dropped them) is gone for good. That copy and every earlier snapshot stay in "
         f"battlehoned's snapshot folder ({store.path}) until you remove them with `battlehoned snap rm` "
@@ -3618,7 +3624,7 @@ def crew_forget(
     json_out: JsonOpt = False,
 ) -> None:
     """Remove a player (or every player, with --all) from the crew book: from
-    Battlehoned.lua and from the game's backup of it, Battlehoned.lua.bak, and from the
+    the addon's saved file and from the game's backup of it, and from the
     records crew send wrote there for the in-game tooltip, so the name is in
     neither file afterwards. It also removes their whispers, group invites
     and Trade-channel lines, and any kept whisper or Trade line of another

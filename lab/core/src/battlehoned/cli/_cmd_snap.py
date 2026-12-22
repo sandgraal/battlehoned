@@ -555,10 +555,9 @@ def snap_gc(
     """Remove stored objects that nothing keeps, once they are older than an
     hour (in case a snapshot is being written); it says how many younger ones
     it kept, which a run after that hour removes. Kept: every
-    object a snapshot refers to, and what each committed write left in a
-    character's Battlehoned.lua (the lab-addon's per-character file, in any
-    install), which the SavedVariables loader check of `sv merge` compares
-    from. Anything else a write left, such as what a `snap restore` or
+    object a snapshot refers to, and what each committed write left in the
+    addon's saved file of a character (in any install), which the
+    SavedVariables loader check of `sv merge` compares from. Anything else a write left, such as what a `snap restore` or
     profile apply wrote from a snapshot since deleted, is collected. Holds
     the store lock for the whole run, so no transaction or `snap create`
     runs meanwhile.
@@ -624,7 +623,7 @@ def snap_gc(
     if not report.unreferenced:
         _say(
             "Nothing to collect: every stored object is referred to by a snapshot, or is "
-            "what a committed write left in a character's Battlehoned.lua (the loader check of "
+            "what a committed write left in the addon's saved file of a character (the loader check of "
             "`sv merge` compares from it), or is younger than an hour (kept in case a "
             "snapshot is being written)."
         )

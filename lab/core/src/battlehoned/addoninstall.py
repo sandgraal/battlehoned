@@ -130,7 +130,8 @@ __all__ = [
 LAB_ADDON = "lab"
 """The name `battlehoned addon install|remove` takes for the lab-addon."""
 ADDON_NAME = names.LAB.addon
-ADDON_FOLDER = f"Interface/AddOns/{ADDON_NAME}"
+ADDONS_FOLDER = "Interface/AddOns"
+ADDON_FOLDER = f"{ADDONS_FOLDER}/{ADDON_NAME}"
 """Where the addon goes, relative to the flavor folder."""
 TOC_NAME = f"{ADDON_NAME}.toc"
 SOURCE_PARTS = ("lab", "addon", ADDON_NAME)
@@ -640,11 +641,11 @@ def addon_files(
 # ─── what is installed ───────────────────────────────────────────────────────
 
 
-def _addon_folder(flavor_dir: Path) -> Path | None:
+def _addon_folder(flavor_dir: Path, rel_folder: str = ADDON_FOLDER) -> Path | None:
     """The addon folder, or None when it (or a folder on the way) is not
     there. A link or a non-folder on the way raises `AddonError`."""
     current = flavor_dir
-    for part in ADDON_FOLDER.split("/"):
+    for part in rel_folder.split("/"):
         current = current / part
         try:
             st = longpath.lstat(current)  # extended-length past the plain limit (M13-44)
@@ -921,36 +922,36 @@ def remove(plan: RemovePlan, flavor: _FlavorLike, *, store: Path | None = None) 
 # ─── the installed copy against the client (M16-06) ──────────────────────────
 
 
-def _other_tocs(folder: Path) -> list[str]:
-    """Every `*.toc` in the addon folder other than `Battlehoned.toc` (compared
+def _other_tocs(folder: Path, toc: str = TOC_NAME) -> list[str]:
+    """Every `*.toc` in the addon folder other than its own `toc` (compared
     with case folded, as a case-insensitive file system names it), by name,
     from a listing that follows no link. `OSError` when it cannot be listed."""
     return sorted(
         e.name
         for e in longpath.entries(folder)
-        if e.name.casefold().endswith(".toc") and e.name.casefold() != TOC_NAME.casefold()
+        if e.name.casefold().endswith(".toc") and e.name.casefold() != toc.casefold()
     )
 
 
-def _is_suffixed(name: str) -> bool:
+def _is_suffixed(name: str, addon: str = ADDON_NAME) -> bool:
     """`Battlehoned_<suffix>.toc` or `Battlehoned-<suffix>.toc` (case folded): a TOC
     the client may load instead of `Battlehoned.toc`, by game type."""
     stem = name.casefold().removesuffix(".toc")
-    head = ADDON_NAME.casefold()
+    head = addon.casefold()
     return len(stem) > len(head) + 1 and stem.startswith(head) and stem[len(head)] in "_-"
 
 
-def _others_detail(others: Sequence[str]) -> str:
+def _others_detail(others: Sequence[str], addon: str = ADDON_NAME) -> str:
     """Why `lab_addon_state` cannot judge the folder with these other TOCs."""
-    suffixed = [n for n in others if _is_suffixed(n)]
-    rest = [n for n in others if not _is_suffixed(n)]
+    suffixed = [n for n in others if _is_suffixed(n, addon)]
+    rest = [n for n in others if not _is_suffixed(n, addon)]
     parts: list[str] = []
     if suffixed:
-        parts.append(f"{', '.join(suffixed)}, which the client may load instead of {TOC_NAME}")
+        parts.append(f"{', '.join(suffixed)}, which the client may load instead of {addon}.toc")
     if rest:
         verb = "is" if len(rest) == 1 else "are"
         parts.append(f"{', '.join(rest)}, which {verb} not battlehoned's")
-    return f"{ADDON_FOLDER}/ also holds " + "; and ".join(parts)
+    return f"{ADDONS_FOLDER}/{addon}/ also holds " + "; and ".join(parts)
 
 
 def lab_addon_state(flavor: _FlavorLike) -> LabAddonState:
@@ -1019,32 +1020,36 @@ def lab_addon_state(flavor: _FlavorLike) -> LabAddonState:
     )
 
 
-def lab_addon_declares(flavor: _FlavorLike, variable: str) -> tuple[LabAddonKeeps, str | None]:
+def lab_addon_declares(
+    flavor: _FlavorLike, variable: str, addon: str = ADDON_NAME
+) -> tuple[LabAddonKeeps, str | None]:
     """Whether the lab-addon installed in the flavor declares `variable` on
     its TOC's `## SavedVariables:` line (M22-04: the game keeps, and saves
     back at logout, only the variables an installed addon declares), and
     why not when that cannot be told. Read only (L1), as `lab_addon_state`
     reads: the folder is looked at and the TOC opened without following a
     link; a link on the way, a TOC that cannot be read, or another `*.toc`
-    in the folder (which the client may load instead) is `unknown`."""
-    toc = f"{ADDON_FOLDER}/{TOC_NAME}"
+    in the folder (which the client may load instead) is `unknown`. `addon`:
+    the folder's name, for the addon of before the rename."""
+    rel = f"{ADDONS_FOLDER}/{addon}"
+    toc = f"{rel}/{addon}.toc"
     try:
-        folder = _addon_folder(flavor.path)
+        folder = _addon_folder(flavor.path, rel)
     except AddonError:
         return "unknown", f"the way to {toc} is a link, not a folder, or cannot be looked at"
     if folder is None:
         return "not_installed", None
     try:
-        others = _other_tocs(folder)
+        others = _other_tocs(folder, f"{addon}.toc")
     except OSError as exc:
-        return "unknown", f"battlehoned could not list {ADDON_FOLDER}/: {exc.strerror or exc}"
+        return "unknown", f"battlehoned could not list {rel}/: {exc.strerror or exc}"
     try:
-        data = _read_regular(folder / TOC_NAME, MAX_SOURCE_BYTES)
+        data = _read_regular(folder / f"{addon}.toc", MAX_SOURCE_BYTES)
     except _UnreadableError as exc:
         if isinstance(exc.__cause__, FileNotFoundError) and not others:
             return "not_installed", None
         return "unknown", f"{toc} {exc}"
     if others:
-        return "unknown", _others_detail(others)
+        return "unknown", _others_detail(others, addon)
     declared = parse_toc(data).saved_variables
     return ("declared" if variable in declared else "not_declared"), None

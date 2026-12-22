@@ -302,7 +302,7 @@ def test_import_char_remarks_say_when_the_record_was_made(visited: Path) -> None
 
 def test_import_char_text_never_calls_the_look_current(visited: Path) -> None:
     text = ok("looks", "import-char", "undead", "--root", str(visited), "--build", BUILD).stdout
-    assert "Character: 1/Labchard-Labrealmg in account 90000001#6 (the Battlehoned.lua" in text
+    assert "Character: 1/Labchard-Labrealmg in account 90000001#6 (the WowLab.lua" in text
     assert f"File: {CHAR}" in text
     assert "Imported look undead (checked against build 1.60.1.70009)" in text
     assert "race:      Undead (5), body type 0" in text
@@ -549,7 +549,7 @@ def test_no_record_on_the_newest_file_names_how_it_was_picked(visited: Path) -> 
     result = _import(visited, "a")
     assert result.exit_code == 1
     assert (
-        "1/Labcharb-Labrealmf (the Battlehoned.lua with the newest modification time; a battlehoned "
+        "1/Labcharb-Labrealmf (the WowLab.lua with the newest modification time; a battlehoned "
         "restore also sets it; choose another with --character): nothing to import:"
     ) in result.stderr
     assert _import(visited, "a", "--character", "Labchard-Labrealmg").exit_code == 0

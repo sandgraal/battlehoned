@@ -98,7 +98,7 @@ from test_svmerge import (
 
 from battlehoned import guard, luadata
 
-LAB_NOTE = "the Lab wrote Battlehoned.lua after that snapshot; the loader was not re-checked"
+LAB_NOTE = "the Lab wrote this file after that snapshot; the loader was not re-checked"
 PROBE_A = b'\r\n["probe"] = {\r\n["loads"] = 4,\r\n},\r\n'  # the first character's, as written
 
 _LOADS_1 = (b'["loads"] = 4,', b'["loads"] = 1,')

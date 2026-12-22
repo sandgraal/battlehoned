@@ -238,9 +238,7 @@ def test_char_gear_without_character_takes_the_latest_and_says_so(
     later = MTIME_NS + 10**9
     os.utime(_lab_file(flavor, "1/Labcharb-Labrealmf"), ns=(later, later))
     out = ok("char", "gear").stdout
-    assert out.startswith(
-        "Character: 1/Labcharb-Labrealmf in account 90000001#6 (the Battlehoned.lua"
-    )
+    assert out.startswith("Character: 1/Labcharb-Labrealmf in account 90000001#6 (the WowLab.lua")
     report = cli.CharGearReport.model_validate_json(ok("char", "gear", "--json").stdout)
     assert report.character == "1/Labcharb-Labrealmf"
     assert any("newest modification time" in n for n in report.notes)

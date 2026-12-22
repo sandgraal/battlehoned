@@ -4315,6 +4315,7 @@ if TYPE_CHECKING:
     from battlehoned.cli._common import (
         _Target as _Target,
     )
+    from battlehoned.cli._common import _tell_newer_old as _tell_newer_old
     from battlehoned.cli._common import (
         _text as _text,
     )

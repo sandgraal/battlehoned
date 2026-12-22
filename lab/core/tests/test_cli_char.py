@@ -93,7 +93,7 @@ def test_char_show_renders_each_capture(flavor: Path, character: str) -> None:
     assert "Client: version 1.60.1, build 70009, interface 16001" in out
     assert "Legacy candidates: present, nothing spent, 0 points available" in out
     assert "Customization: absent (no barber-shop visit recorded with the addon enabled)" in out
-    assert "Account BattlehonedDB: schema 1, nothing else" in out
+    assert "Account WowLabDB: schema 1, nothing else" in out
     assert "sheet" not in out.casefold()
 
 
@@ -121,12 +121,36 @@ def test_char_show_json_validates(flavor: Path, character: str) -> None:
     assert report.record == original
 
 
+@pytest.mark.parametrize(
+    "command", [("char", "show"), ("char", "show", "--json"), ("char", "list")]
+)
+def test_a_newer_file_of_before_the_rename_is_said_and_not_read_constructed(
+    flavor: Path, command: tuple[str, ...]
+) -> None:
+    """Both files are in the folder, and the old addon saved its own later:
+    the new one is read, and one note on stderr names both (M30-14)."""
+    old = _lab_file(flavor, FIRST)
+    new = old.with_name("Battlehoned.lua")
+    new.write_bytes(old.read_bytes().replace(b"WowLab", b"Battlehoned"))
+    said = "/SavedVariables/Battlehoned.lua, and not WowLab.lua beside it, which was saved later"
+    now = 3_000_000_000_000_000_000
+    os.utime(new, ns=(now, now))
+    os.utime(old, ns=(now + 10**9, now + 10**9))
+    result = ok(*command)
+    assert result.stderr.count(said) == 1, result.stderr
+    assert said not in result.stdout
+    if command[1] == "show":
+        assert f"{FIRST}/SavedVariables/Battlehoned.lua" in result.stdout
+    os.utime(old, ns=(now, now))  # not newer: nothing to say
+    assert "saved later" not in ok(*command).stderr
+
+
 def test_char_show_without_character_picks_the_latest_capture(flavor: Path) -> None:
     os.utime(_lab_file(flavor, FIRST), ns=(1_000_000_000_000_000_000, 1_000_000_000_000_000_000))
     os.utime(_lab_file(flavor, SECOND), ns=(2_000_000_000_000_000_000, 2_000_000_000_000_000_000))
     out = ok("char", "show").stdout
     assert (
-        f"Character: {SECOND} in account {ACCOUNT} (the Battlehoned.lua with the newest modification "
+        f"Character: {SECOND} in account {ACCOUNT} (the WowLab.lua with the newest modification "
         "time; a battlehoned restore also sets it; choose another with --character)\n"
     ) in out
     report = cli.CharShowReport.model_validate_json(ok("char", "show", "--json").stdout)
@@ -147,10 +171,10 @@ def test_constructed_character_without_lab_file_exits_1(flavor: Path) -> None:
     result = run("char", "show", "--character", NO_ADDON)
     assert result.exit_code == 1
     assert (
-        f"no Battlehoned.lua in 1/{NO_ADDON}. Character folders in account {ACCOUNT} that have one: "
+        f"no saved file of the addon in 1/{NO_ADDON}. Character folders in account {ACCOUNT} that have one: "
         f"{SECOND}, {FIRST}."
         in " ".join(result.stderr.split())
-        or f"no Battlehoned.lua in 1/{NO_ADDON}. Character folders in account {ACCOUNT} that have "
+        or f"no saved file of the addon in 1/{NO_ADDON}. Character folders in account {ACCOUNT} that have "
         f"one: {FIRST}, {SECOND}."
         in " ".join(result.stderr.split())
     )
@@ -166,7 +190,7 @@ def test_constructed_first_name_alone_matches_the_realm_name_twin(flavor: Path) 
     result = run("char", "show", "--character", "Labchard")
     assert result.exit_code == 1
     message = " ".join(result.stderr.split())
-    assert "no Battlehoned.lua in Labrealmb Partb Partc Partd/Labchard." in message
+    assert "no saved file of the addon in Labrealmb Partb Partc Partd/Labchard." in message
     assert FIRST in message and SECOND in message
     assert "has not written" not in message
 
@@ -324,7 +348,7 @@ def test_constructed_tampered_text_is_refused_without_echo(flavor: Path) -> None
 def test_constructed_no_account_file_is_reported(flavor: Path) -> None:
     (flavor / ACCOUNT_DIR / "SavedVariables" / "WowLab.lua").unlink()
     out = ok("char", "show", "--character", FIRST).stdout
-    assert "Account BattlehonedDB: no account Battlehoned.lua" in out
+    assert "Account data: no saved file of the addon for the whole account" in out
     report = cli.CharShowReport.model_validate_json(
         ok("char", "show", "--character", FIRST, "--json").stdout
     )

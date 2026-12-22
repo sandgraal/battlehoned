@@ -1307,7 +1307,7 @@ def looks_import_char(
 ) -> None:
     """Save a character's customization choices, as the lab-addon recorded
     them at its last barber-shop visit, as a look under the user data
-    directory (never in an install). Reads the character's Battlehoned.lua (read
+    directory (never in an install). Reads the addon's saved file of the character (read
     only); without --character, the one written last. A character with no
     recorded visit gets the addon's reason (exit 1). The look is checked like
     `looks save`: one the tables refuse is not saved (exit 1); an id the
@@ -1331,7 +1331,7 @@ def looks_import_char(
         got = labaddon.customization_import(record)
     except labaddon.NoCustomizationError as exc:
         raise CliError(
-            f"{who}{_picked_words(how, tie)}: nothing to import: {exc}; nothing was saved"
+            f"{who}{_picked_words(how, tie, target.path)}: nothing to import: {exc}; nothing was saved"
         ) from exc
     with _open_gamedata() as data:
         version, build_remarks = _looks_build(data, build, root, flavor)
@@ -1376,7 +1376,7 @@ def looks_import_char(
     if json_out:
         _emit(out)
     else:
-        _say(f"Character: {who} in account {acct.folder}{_picked_words(how, tie)}")
+        _say(f"Character: {who} in account {acct.folder}{_picked_words(how, tie, target.path)}")
         _say(f"File: {target.path}")
         _say(f"Written: {_local_time(target.mtime_ns)} (the file's modification time)")
         heading = "Imported look" if path is not None else "Not saved: the tables refuse look"

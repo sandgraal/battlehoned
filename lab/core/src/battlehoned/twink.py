@@ -70,7 +70,7 @@ The rules, each **[verify]** on Forever:
   every worn and listed item (M22-30); an item QuestieDB lists nothing for,
   or a folder without QuestieDB, says so in words.
 
-The configuration is overridable as `gear_slots.toml` is: a `upgrades.toml` in
+The configuration is overridable as `gear_slots.toml` is: an `upgrades.toml` in
 battlehoned's user config folder, read through `snapshot.read_regular_file`,
 replaces each value it sets.
 """

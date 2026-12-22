@@ -75,7 +75,7 @@ steps it asks you to confirm, and never while the game is running.
 battlehoned is installed from PyPI (or from a release's wheel), on every
 platform. There is no Mac app and no Windows app.
 
-Up to v0.7.0 this project was called wowlab, and so was its command. Until the first release under the name battlehoned is out, install v0.7.0 by its own file, as the README shows, and type `wowlab` where this page says `battlehoned`.
+Up to v0.7.0 this project was called wowlab, and so was its command. Until the first release under the name battlehoned is out, install v0.7.0 by its own file, as the README shows, and type `wowlab` where this page says `battlehoned`. What the addon saved before the rename stays on disk, and battlehoned still reads it.
 
 **From PyPI.** battlehoned is on PyPI, the Python package index, under the
 name `battlehoned`. For a quick check of what battlehoned sees, in the

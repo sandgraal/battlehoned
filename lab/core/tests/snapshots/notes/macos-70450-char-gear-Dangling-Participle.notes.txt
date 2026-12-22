@@ -56,7 +56,7 @@ Notes:
   - To use your own slot names or quality words, put the values to change in
     ~/userconfig/battlehoned/gear_slots.toml (create the folder if it is
     missing); a value there replaces the shipped one.
-  - Battlehoned.lua is written at logout, /reload or a clean exit (a crash
-    writes nothing): this is the character as of that save, not the session in
-    progress.
+  - The addon's saved file is written at logout, /reload or a clean exit (a
+    crash writes nothing): this is the character as of that save, not the
+    session in progress.
   - The addon records no time; the time shown is the file's modification time.

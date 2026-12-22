@@ -553,7 +553,7 @@ def test_constructed_a_refused_name_token_is_not_quoted(
     assert REFUSED_NAME in str(caught.value), "the plant does not reach the parser's message"
     text = _doctor(env, *mode)
     (line,) = [line for line in text.splitlines() if "Crew book" in line]
-    assert "could not be read. Battlehoned.lua is not readable as saved variables (at line" in line
+    assert "could not be read. WowLab.lua is not readable as saved variables (at line" in line
     assert REFUSED_NAME.casefold() not in text.casefold()
     raw = _doctor(env, *mode, "--json")
     assert REFUSED_NAME.casefold() not in raw.casefold()

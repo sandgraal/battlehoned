@@ -120,9 +120,17 @@ SAMPLES: dict[str, tuple[str, str, filemap.Kind]] = {
         "file",
     ),
     "account-savedvariables": ("flavor", SYNDICATOR, "file"),
-    "character-savedvariables": (
+    # The addon's files of before its rename have rows of their own (M30-14).
+    "lab-addon-old-savedvariables": (
         "flavor",
         f"WTF/Account/{ACCOUNT}/{CHARACTER}/SavedVariables/WowLab.lua",
+        "file",
+    ),
+    "lab-addon-old-savedvariables-backup": ("flavor", f"{SV_DIR}/WowLab.lua.bak", "file"),
+    # Constructed: the capture's characters have the lab-addon's file only.
+    "character-savedvariables": (
+        "flavor",
+        f"WTF/Account/{ACCOUNT}/{CHARACTER}/SavedVariables/Syndicator.lua",
         "file",
     ),
     "savedvariables-backup": ("flavor", f"{SV_DIR}/RareScanner.lua.bak", "file"),
@@ -288,6 +296,8 @@ def test_each_view_decodes_the_captured_file(root: Path, flavor: Path) -> None:
             out = ok(*view.argv, "--json").stdout
             assert out.strip(), (path, view.argv)
     assert seen == set(SAMPLES) - {
+        "character-savedvariables",
+        "lab-addon-old-savedvariables-backup",
         "account-blizzard-savedvariables",
         "blizzard-addon-export",
         "addon-executable",

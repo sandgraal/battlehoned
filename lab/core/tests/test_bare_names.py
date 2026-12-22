@@ -199,7 +199,9 @@ def test_filemap_named_needs_a_spelled_out_last_segment() -> None:
         "character-wtf-config",
     ]
     # `*.lua` names no file: a bare name never matches it.
-    assert fm.named(["WowLab.lua"]) == ()
+    assert fm.named(["Syndicator.lua"]) == ()
+    # The addon's file of before its rename has a row by its name (M30-14).
+    assert [e.id for e in fm.named(["WowLab.lua"])] == ["lab-addon-old-savedvariables"]
     assert fm.named([]) == ()
     # The parts before the name match the pattern's segments in place.
     assert [e.id for e in fm.named(["WTF", "Config.wtf"])] == ["config-wtf"]

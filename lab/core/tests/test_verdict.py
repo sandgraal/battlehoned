@@ -409,11 +409,12 @@ _SYNC_ROWS = (
     "account-blizzard-savedvariables",
     "account-savedvariables",
     "character-savedvariables",
+    "lab-addon-old-savedvariables",
 )
 
 
 def test_the_curseforge_sync_rows_are_the_savedvariables_files() -> None:
-    """M22-26: exactly the SavedVariables files battlehoned can edit (the three
+    """M22-26: exactly the SavedVariables files battlehoned can edit (the four
     `<Addon>.lua` rows and the account's `SavedVariables.lua`) carry the
     CurseForge sync cell; the `.lua.bak` row and the folder rows do not."""
     rows = sorted(e.id for e in filemap.load().entries if e.edit == _SYNC_CELL)

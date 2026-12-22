@@ -632,7 +632,7 @@ def _say_char_spells(
     report: CharSpellsReport, show_notes: bool = False, keep: Sequence[str] = ()
 ) -> None:
     if report.character is None:
-        _say(f"Character: none in account {report.account} has a {labaddon.LAB_FILE_NAME}")
+        _say(f"Character: none in account {report.account} has a saved file of the addon")
     else:
         picked = " (written last; choose another with --character)" * (report.chosen_by == "latest")
         _say(f"Character: {report.character} in account {report.account}{picked}")
@@ -689,7 +689,7 @@ def char_spells(
     bars, bound straight to it, or through a macro that names it; then the
     learned spells no key reaches. Icons come from the game tables already
     downloaded for this game version; nothing is fetched. Without
-    --character, the character whose Battlehoned.lua was written last. Reads
+    --character, the character whose saved file was written last. Reads
     only.
 
     \f

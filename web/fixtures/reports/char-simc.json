@@ -31,7 +31,7 @@
     },
     "path": null,
     "notes": [
-      "Battlehoned.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
+      "The addon's saved file is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
       "The addon records no time; the time shown is the file's modification time.",
       "This is a profile for simc-forever, the SimulationCraft for WoW Forever: paste it into SimulationCraft, or save it as a .simc file and run simc on it. When its source was read (commit f5b1346), simc-forever published no ready-made program, so you build it yourself from its source, and some of its class models are early and simulate few spells or none, so a result may be far from the game. battlehoned has not run this profile through simc, runs nothing itself, fetches nothing and sends nothing. This character was saved by game build 1.60.1.70888; simc-forever's data at the read commit is 1.60.1.71309; items or talents of another build or game version may not load."
     ]

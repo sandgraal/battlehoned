@@ -12,8 +12,11 @@ accounts and files hang on those exact bytes.
 from __future__ import annotations
 
 import ast
+import functools
+import io
 import re
 import subprocess
+import tokenize
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -35,10 +38,15 @@ ANYWHERE = {
 }
 
 # (paths, what of the old name they may hold, why). A path ends in `/` for a
-# folder. The pattern is matched against the old name and what is around it.
+# folder. The pattern is matched against the old name and what is around it, so
+# it says the few words a file holds, never the bare name for a whole file: that
+# would let `uv tool install wowlab` back in.
 ANY = r".+"
 END = r"(?![A-Za-z0-9_])"
 SAVED = r"WowLab(?:(?:Char|Crew|Desk)?DB)?" + END
+CLONE = r"(?:(?<= && )|(?<=^)|(?<=\"))cd wowlab(?=$|\")"
+WHEEL = r"wowlab-0\.7\.0-py3"
+UNREAD_BY_CI = "each document that ci.yml's `doc_tests` leaves out"
 TEMP = r"\.wowlab-|\\\.wowlab-|wowlab-\*"
 ALLOWED: tuple[tuple[tuple[str, ...], str, str], ...] = (
     (
@@ -56,25 +64,49 @@ ALLOWED: tuple[tuple[tuple[str, ...], str, str], ...] = (
         ANY,
         "real captures, and what was made from them (L8)",
     ),
+    (
+        (UNREAD_BY_CI,),
+        ANY,
+        "the plans, the decisions and the past records, which say what was true then: a change "
+        "to one of them alone runs no tests, so reading them here would turn main red after a "
+        "merge that ran nothing",
+    ),
     (("web/supabase/migrations/",), ANY, "an applied migration is never edited"),
     (
-        ("lab/core/tests/", "tests/scripts/", "tests/web/", "web/tests/", "scripts/perf_budget.py"),
+        ("lab/core/tests/", "tests/scripts/", "tests/web/", "web/tests/"),
         SAVED,
         "tests that read the captures, or grade that both names are taken",
     ),
     (
-        (
-            "lab/core/src/battlehoned/",
-            "scripts/lab_capture.py",
-            "docs/LAB_FORMATS.md",
-            "docs/LAB_FILE_MAP.md",
-        ),
+        ("docs/LAB_FORMATS.md",),
         SAVED,
-        "comments and reference text about files the addon saved under its old name",
+        "reference text about files the addon saved under its old name",
+    ),
+    (
+        ("lab/core/src/battlehoned/filemap.toml", "docs/LAB_FILE_MAP.md"),
+        r"(?<=SavedVariables/)WowLab\.lua|(?<=Interface/AddOns/)WowLab(?=/)"
+        r"|(?<=under its first name, )WowLab" + END + r"|`WowLab(?:Crew|Desk)DB`",
+        "the rows for what the addon saved under its first name, which stays on disk",
+    ),
+    (
+        ("lab/core/src/battlehoned/profile_presets.toml",),
+        r'"Interface/AddOns/WowLab"|"SavedVariables/WowLab\.lua(?:\.bak)?"'
+        r"|`WowLab` was its name before the rename",
+        "the addon's own files are in no profile, under either name",
+    ),
+    (
+        ("scripts/lab_capture.py",),
+        r'The addon was `WowLab` before|\(b"Battlehoned", b"WowLab"\)',
+        "the capture tool takes the addon's file under either name; it imports nothing of ours",
+    ),
+    (
+        ("scripts/perf_budget.py",),
+        r"(?<=/SavedVariables/)WowLab\.lua(?=\"$)",
+        "a real capture, measured",
     ),
     (
         (".github/ISSUE_TEMPLATE/bug.yml",),
-        SAVED,
+        r"`WowLab\.lua(?:\.bak)?`",
         "the warning not to attach the crew book, whichever name its file has",
     ),
     (
@@ -95,35 +127,90 @@ ALLOWED: tuple[tuple[tuple[str, ...], str, str], ...] = (
         "part of each player's account; pinned below",
     ),
     (
-        (
-            "web/src/lib/command.ts",
-            "web/src/lib/addons.ts",
-            "web/src/components/sync/views.ts",
-            "web/tests/unit/names.test.ts",
-            "web/tests/unit/addons.test.ts",
-        ),
-        r"wowlab" + END,
-        "the site reads what release 0.7.0 prints and sends, beside the new words",
+        ("web/src/lib/command.ts", "web/src/lib/addons.ts"),
+        r'\["battlehoned", "wowlab"\]|the command was `wowlab`',
+        "the site reads a command and an addon's name as release 0.7.0 gave them",
+    ),
+    (
+        ("web/src/components/sync/views.ts",),
+        r"`wowlab`: a report from a release before|(?<=b\.battlehoned \?\? b\.)wowlab" + END,
+        "the site reads a report release 0.7.0 sent",
+    ),
+    (
+        ("web/tests/unit/",),
+        r'The project was `wowlab` up to|\["battlehoned", "wowlab"\]|"WowLab", "wowlab"',
+        "tests that the site reads both",
+    ),
+    (
+        ("README.md", "docs/INSTALL.md"),
+        r"Up to v0\.7\.0 this project was called wowlab, and so was its command\."
+        r"|type `wowlab` where this page says `battlehoned`",
+        "what a player does until the first release under the new name is out",
+    ),
+    (
+        ("README.md", "docs/INSTALL.md", "lab/core/tests/test_doc_examples.py"),
+        CLONE + r"|(?<=v0\.7\.0/)" + WHEEL + r"|(?<=pypi\.org/pypi/)wowlab(?=/0\.7\.0/json)",
+        "the clone's folder and release 0.7.0's own files, by the names they have",
+    ),
+    (
+        ("docs/LAB_PLAN.md",),
+        r"the distribution became `wowlab`, renamed from `wowlab-core` so that `uvx wowlab doctor`"
+        r"|they were `wowlab`, `wowlab_core` and `wowlab`|\(`v0\.1\.0` for `wowlab-core` 0\.1\.0"
+        r"|`install-wowlab-app\.sh`",
+        "dated amendments that say what was published, and the owner's own script",
+    ),
+    (
+        ("lab/core/tests/", "tests/scripts/"),
+        r"wowlab-core" + END + r"|wowlab_core-0\.1\.0-|wowlab-0\.[2-7]\.[01]-",
+        "tests about published wheels, and about a tool installed under the name before that",
+    ),
+    (
+        ("tests/scripts/test_release.py",),
+        r"It was `wowlab` from 2026-11-13",
+        "a comment on which wheel has which name",
+    ),
+    (
+        ("tests/scripts/test_check_wiki.py",),
+        r"(?<=\(\?<!\[\\w/\.-\]\))wowlab\(\?= \)\|\(\?<=-\)wowlab\(\?=-keeps\)",
+        "the check that the wiki says the old command nowhere",
     ),
     (
         (
-            "README.md",
-            "docs/INSTALL.md",
-            "docs/LAB_PLAN.md",
-            "lab/README.md",
-            "scripts/",
-            "lab/core/src/battlehoned/cli/_cmd_doctor.py",
-            "lab/core/tests/",
-            "tests/scripts/",
-            ".github/workflows/release.yml",
-            ".github/workflows/latest-release.yml",
+            "lab/core/tests/test_desiredstate.py",
+            "lab/core/tests/test_desiredstate_long_key_constructed.py",
+            "lab/core/tests/test_names.py",
         ),
-        r"wowlab(?:-core|_core-[0-9]|_core`)?" + END + r"|wowlab_core-[0-9]",
-        "what was published up to v0.7.0, by its name",
+        r'"wowlab-desired-state"',
+        "a state file of before the rename is still read",
+    ),
+    (
+        ("lab/core/tests/test_doctor_interrupted.py",),
+        r"(?<=/)wowlab-0123456789abcdef",
+        "a file with no dot in front is not one of the write gate's temp files",
+    ),
+    (
+        ("lab/core/tests/review/",),
+        r"m10/14-wowlab-cli",
+        "the branch a review looked at, in the head of its probe",
+    ),
+    (
+        ("lab/README.md",),
+        r"`wowlab-core`, then `wowlab`, until 2026-12-22",
+        "what the package was published as",
+    ),
+    (
+        ("scripts/release_check.py", "lab/core/src/battlehoned/cli/_cmd_doctor.py"),
+        r"# (?:distribution was )?`wowlab-core` until 2026-11-13 \(M16-32\)(?: and `wowlab` until)?",
+        "a comment on what was published",
+    ),
+    (
+        (".github/workflows/release.yml", ".github/workflows/latest-release.yml"),
+        r"it was `wowlab`$|both were `wowlab` up to$|(?<=battlehoned\|)wowlab(?=\) ;;)",
+        "the check of the latest release still meets v0.7.0, whose command is the old one",
     ),
     (
         ("lab/core/tests/",),
-        r"(?i:wowlab(?=\.(?:lua|toc)))|WowLabExtra",
+        r"(?i:wowlab(?=\.(?:lua|toc)))|WowLabExtra|WowLab_Vanilla",
         "tests that a file's name is known in any case, and a longer one is not",
     ),
     (
@@ -138,8 +225,8 @@ ALLOWED: tuple[tuple[tuple[str, ...], str, str], ...] = (
     ),
     (("docs/assets/",), ANY, "the old art, replaced with the site's (M30-15)"),
     (
-        ("conftest.py",),
-        r"wowlab" + END,
+        ("conftest.py", "lab/core/tests/test_names.py"),
+        r'\("battlehoned", "wowlab"\)',
         "the leak check watches the old user folder too: a player's may still hold a login",
     ),
     (
@@ -160,12 +247,43 @@ FOLDERS_AND_FILES = (
 )
 
 
-def _unread_by_ci(path: str) -> bool:
-    """A document whose change alone runs no tests (ci.yml, `doc_tests`): the
-    plans, the decisions and the past records, which say what was true then.
-    Reading them here would turn main red after a merge that ran nothing."""
-    ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    return path.startswith("docs/") and path.endswith(".md") and f"- '{path}'" not in ci
+# Where code may only talk about the old names: a string or a name in it takes
+# them from `battlehoned.names`.
+COMMENTS_ONLY = "lab/core/src/battlehoned/"
+
+
+@functools.cache
+def _ci() -> str:
+    return (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+
+
+def _covers(name: str, path: str) -> bool:
+    """Whether a row's `name` is `path`, the folder it is in, or the one
+    group of files with no name of its own."""
+    if name == UNREAD_BY_CI:
+        return path.startswith("docs/") and path.endswith(".md") and f"- '{path}'" not in _ci()
+    return path == name or (name.endswith("/") and path.startswith(name))
+
+
+def _without_comments(text: str) -> str:
+    """Python code with the addon's old names taken out of its comments and
+    docstrings only; the text as it is when it is not Python."""
+    lines = text.splitlines()
+    try:
+        tree = ast.parse(text)
+        tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
+    except (SyntaxError, tokenize.TokenError):
+        return text
+    for token in tokens:
+        if token.type == tokenize.COMMENT:
+            row, column = token.start
+            line = lines[row - 1]
+            lines[row - 1] = line[:column] + re.sub(SAVED, "", line[column:])
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
+            for row in range(node.lineno, (node.end_lineno or node.lineno) + 1):
+                lines[row - 1] = re.sub(SAVED, "", lines[row - 1])
+    return "\n".join(lines)
 
 
 def _tracked() -> list[str]:
@@ -175,9 +293,7 @@ def _tracked() -> list[str]:
 
 def _allowed_for(path: str) -> list[re.Pattern[str]]:
     return [
-        re.compile(pattern)
-        for paths, pattern, _ in ALLOWED
-        if any(path == p or (p.endswith("/") and path.startswith(p)) for p in paths)
+        re.compile(pattern) for paths, pattern, _ in ALLOWED if any(_covers(p, path) for p in paths)
     ]
 
 
@@ -186,6 +302,8 @@ def _old_names(path: str, text: str) -> Iterator[str]:
     allowed = _allowed_for(path)
     if any(p.pattern == ANY for p in allowed):
         return
+    if path.startswith(COMMENTS_ONLY) and path.endswith(".py"):
+        text = _without_comments(text)
     for number, line in enumerate(text.splitlines(), 1):
         rest = line
         for pattern in ANYWHERE.values():
@@ -199,8 +317,6 @@ def _old_names(path: str, text: str) -> Iterator[str]:
 def test_the_old_name_is_nowhere_but_where_it_has_a_reason() -> None:
     found: list[str] = []
     for path in _tracked():
-        if _unread_by_ci(path):
-            continue
         file = ROOT / path
         if file.is_symlink() or not file.is_file():
             continue
@@ -229,21 +345,49 @@ def test_no_file_or_folder_has_the_old_name() -> None:
         ("web/src/lib/x.ts", "see sandgraal/wowlab and WowLab"),
         ("lab/addon/Battlehoned/Core.lua", "WowLabDB = {}"),
         ("docs/INSTALL.md", "run `wowlab_core.cli` or WowLab"),
+        # A bare old name in a file that may hold it in other words (round 1).
+        ("docs/INSTALL.md", "uv tool install wowlab"),
+        ("README.md", "uv tool install wowlab"),
+        ("lab/core/src/battlehoned/cli/_cmd_doctor.py", 'hint="run `wowlab doctor --fix`"'),
+        ("lab/core/src/battlehoned/cli/_cmd_doctor.py", "# run `wowlab doctor --fix`"),
+        (".github/workflows/release.yml", "        run: uvx wowlab doctor"),
+        (".github/workflows/latest-release.yml", "        run: uvx wowlab doctor"),
+        ("scripts/release_check.py", 'PROJECT = "wowlab"'),
+        ("lab/core/tests/test_x.py", 'run(["wowlab", "doctor"])'),
+        ("tests/scripts/test_x.py", 'run(["wowlab", "doctor"])'),
+        ("web/src/lib/command.ts", 'const RUN = "wowlab sync";'),
+        # The old names in code, where they are only for comments (round 1).
+        ("lab/core/src/battlehoned/crewdb.py", 'CREW = ("WowLabCrewDB",)'),
+        ("lab/core/src/battlehoned/addoninstall.py", 'NOTE = "untick WowLab in the AddOns list"'),
+        ("lab/core/src/battlehoned/crewdb.py", 'CREW = "WowLabCrewDB"  # was WowLabCrewDB'),
+        ("lab/core/src/battlehoned/profile_presets.toml", 'what = "the WowLab addon"'),
     ],
 )
 def test_the_check_catches_the_old_name_constructed(path: str, line: str) -> None:
     assert list(_old_names(path, line))
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "x = 1  # the `WowLab.lua` of before the rename",
+        'def f() -> None:\n    """Reads `WowLab.lua`,\n    with its `WowLabCrewDB`."""',
+    ],
+)
+def test_a_comment_or_docstring_may_name_the_addons_old_file(text: str) -> None:
+    assert not list(_old_names("lab/core/src/battlehoned/labaddon.py", text))
+
+
 def test_every_allowed_row_is_still_needed() -> None:
     """A row nothing uses any more is removed, so the list only shrinks."""
     tracked = _tracked()
-    for paths, _, reason in ALLOWED:
+    for paths, pattern, reason in ALLOWED:
+        held = OLD if pattern == ANY else re.compile(pattern, re.MULTILINE)
         for name in paths:
-            files = [p for p in tracked if p == name or (name.endswith("/") and p.startswith(name))]
+            files = [p for p in tracked if _covers(name, p)]
             assert any(
-                OLD.search((ROOT / p).read_bytes().decode("utf-8", "replace")) for p in files
-            ), f"{name} ({reason}) holds the old name no more"
+                held.search((ROOT / p).read_bytes().decode("utf-8", "replace")) for p in files
+            ), f"{name} ({reason}) holds these words no more"
 
 
 # ─── "twink" in what a player reads ──────────────────────────────────────────

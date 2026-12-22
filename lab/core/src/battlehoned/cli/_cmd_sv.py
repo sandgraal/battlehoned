@@ -174,7 +174,7 @@ _UNREADABLE_WITH_ORPHANS = "--unreadable and --orphans are separate lists: give 
 
 def _lab_records_caveat(n: int) -> str:
     return (
-        f"Not listed: {_plural(n, 'Battlehoned.lua file')}, the lab-addon's records, which battlehoned "
+        f"Not listed: {_plural(n, 'saved file')} of the lab-addon, its records, which battlehoned "
         "reads whether or not the lab-addon is installed."
     )
 
@@ -1400,7 +1400,7 @@ def _same_root(a: str, b: Path) -> bool:
         return False
 
 
-_LAB_WROTE = "the Lab wrote Battlehoned.lua after that snapshot; the loader was not re-checked"
+_LAB_WROTE = "the Lab wrote this file after that snapshot; the loader was not re-checked"
 _CLOCK_AHEAD = (
     "later than now, so the loader check ignored it (a clock that ran ahead must not "
     "turn the check off)"
@@ -1510,7 +1510,7 @@ def _loader_check(
         return f"{rel} is not data the parser accepts ({exc}), so its probe cannot be read", []
     if probe.lost:
         return (
-            f"{rel}: probe.lost is true. At its last load the lab-addon found BattlehonedCharDB "
+            f"{rel}: probe.lost is true. At its last load the lab-addon found its saved table "
             f"without its probe, which is what a SavedVariables loader failure leaves: "
             f"{_LOADER_BUG}.",
             [],
@@ -1725,7 +1725,7 @@ def sv_merge(
     file: Annotated[
         str,
         typer.Argument(
-            help="A SavedVariables file: a name (Battlehoned.lua), looked up in the --into "
+            help="A SavedVariables file: a name (Questie.lua), looked up in the --into "
             "character's SavedVariables/ and then the account's; or a path as `sv dump` takes it."
         ),
     ],
@@ -1733,8 +1733,8 @@ def sv_merge(
         str,
         typer.Option(
             "--into",
-            help="The target character folder (<digits>/<First>-<Second> on Forever); its "
-            "Battlehoned.lua is read for the loader check.",
+            help="The target character folder (<digits>/<First>-<Second> on Forever); the "
+            "addon's saved file there is read for the loader check.",
         ),
     ],
     from_: Annotated[
@@ -1820,7 +1820,8 @@ def sv_merge(
     replaces, and the keys --replace drops. An account-wide file is shared by every
     character, so merging it from another character is refused (exit 2); use --from
     SNAPSHOT, or --key SRC=DST to merge between the per-character keys an addon
-    keeps inside it. Before writing, the --into character's Battlehoned.lua is checked
+    keeps inside it. Before writing, the addon's saved file
+    of the --into character is checked
     for a SavedVariables loader failure (exit 3).
 
     \f

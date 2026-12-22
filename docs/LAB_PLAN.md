@@ -7178,8 +7178,8 @@ guild, class, race, faction, spec, level, role, honor level and the game's
 ID for the character, when you first and last grouped, how many times and
 in which instance, how many matches with and against you and how they
 ended, their scoreboard line from the latest match, the teams of each
-match, and your own rating and note. It keeps them in Battlehoned.lua
-(and probably the game's backup of it, Battlehoned.lua.bak) in this game
+match, and your own rating and note. It keeps them in the addon's saved file
+(and probably the game's backup of it) in this game
 account's SavedVariables folder, in battlehoned's snapshots of it, and in
 battlehoned's own crew database on this computer, which keeps them after the
 game's list drops them. While the book is on, that database also keeps

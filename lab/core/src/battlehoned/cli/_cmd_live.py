@@ -59,6 +59,7 @@ from battlehoned.cli._common import (
     _say,
     _say_notes,
     _select_account,
+    _tell_newer_old,
     live_app,
 )
 from battlehoned.errors import BattlehonedError
@@ -170,6 +171,7 @@ def _live_book(lay: layout.Layout, account: str) -> _LiveBook:
     files = _newest_lab_files(f for f in lay.saved_variables("account") if f.account == account)
     if not files:
         return _LiveBook([])
+    _tell_newer_old(files[0], lay.saved_variables("account"))
     try:
         book = crewbook.parse_book(_listed(labaddon.read_file_bytes, lay, files[0].path))
     except _LIVE_READ_ERRORS as exc:

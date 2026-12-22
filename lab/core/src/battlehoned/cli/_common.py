@@ -428,7 +428,7 @@ addons_app = typer.Typer(
 )
 addon_app = typer.Typer(
     help="Install or remove the lab-addon (Interface/AddOns/Battlehoned/) through the write gate. "
-    "Its SavedVariables (Battlehoned.lua) are never touched.",
+    "The addon's saved file is never touched.",
     no_args_is_help=True,
 )
 db2_app = typer.Typer(
@@ -496,7 +496,7 @@ app.add_typer(
     looks_app, name="looks", short_help="Character customization: races, options and saved looks."
 )
 char_app = typer.Typer(
-    help="Characters as the lab-addon recorded them in Battlehoned.lua, and a 3D model of one. "
+    help="Characters as the lab-addon recorded them in its saved file, and a 3D model of one. "
     "Nothing in the game folder changes: a model goes into battlehoned's own data folder.",
     no_args_is_help=True,
 )
@@ -522,8 +522,8 @@ CREW_BOOK_SENTENCE = (
     "faction, spec, level, role, honor level and the game's ID for the character, when you "
     "first and last grouped, how many times and in which instance, how many matches with and "
     "against you and how they ended, their scoreboard line from the latest match, the teams of "
-    "each match, and your own rating and note. It keeps them in Battlehoned.lua (and "
-    "probably the game's backup of it, Battlehoned.lua.bak) in this game account's SavedVariables "
+    "each match, and your own rating and note. It keeps them in the addon's saved file "
+    "(and probably the game's backup of it) in this game account's SavedVariables "
     "folder, in battlehoned's snapshots of it, and in battlehoned's own crew database on this computer, "
     "which keeps them after the game's list drops them. While the book is on, that database "
     "also keeps what the Spy addon saved for your characters: each player Spy saw, when and "
@@ -1017,6 +1017,7 @@ class _Report:
     printed = False
     lines = False
     kept_told = False  # the kept folder's note was printed in this run
+    old_told = False  # the note on a newer file of before the rename was, too
 
 
 def _new_report(json_out: bool = False) -> None:
@@ -1026,6 +1027,7 @@ def _new_report(json_out: bool = False) -> None:
     _Report.printed = False
     _Report.lines = False
     _Report.kept_told = False
+    _Report.old_told = False
 
 
 def _later_marker(match: re.Match[str]) -> str:
@@ -2464,14 +2466,43 @@ def _newest_lab_files(
     files: Iterable[layout.SavedVariablesFile],
 ) -> list[layout.SavedVariablesFile]:
     """The lab-addon's files among `files`, without a `WowLab.lua` of before the
-    rename where `Battlehoned.lua` is in the same folder: the game writes only
-    the new one, and the old one stays where it was."""
+    rename where `Battlehoned.lua` is in the same folder: the new one wins by
+    its name. The game still writes the old one for as long as the old addon
+    is installed, so the old one can be the newer (`_tell_newer_old`)."""
     lab = [f for f in files if _is_lab_file(f)]
     new = names.LAB.file.casefold()
     has_new = {f.path.rpartition("/")[0] for f in lab if _sv_name(f).casefold() == new}
     return [
         f for f in lab if _sv_name(f).casefold() == new or f.path.rpartition("/")[0] not in has_new
     ]
+
+
+def _tell_newer_old(
+    chosen: layout.SavedVariablesFile, files: Iterable[layout.SavedVariablesFile]
+) -> None:
+    """One note a run, on stderr so that a `--json` run has it too, when the
+    file of before the rename beside `chosen` was saved after it: `chosen` is
+    read all the same (`names.newest_saved`)."""
+    folder, _, name = chosen.path.rpartition("/")
+    if _Report.old_told or name.casefold() != names.LAB.file.casefold():
+        return
+    for f in files:
+        if (
+            _is_lab_file(f)
+            and f.path.rpartition("/")[0] == folder
+            and _sv_name(f).casefold() == names.OLD_LAB.file.casefold()
+            and f.mtime_ns > chosen.mtime_ns
+        ):
+            _Report.old_told = True
+            _note(
+                "note: battlehoned read {}, and not {} beside it, which was saved later. The game "
+                "saves that one only while the addon of before the new name is still installed: "
+                "remove its folder, Interface/AddOns/{}, so that what you play goes into one file.",
+                chosen.path,
+                _sv_name(f),
+                names.OLD_LAB.addon,
+            )
+            return
 
 
 def _local_time(mtime_ns: int) -> str:
@@ -2506,7 +2537,7 @@ def _lab_char_file(
                 ", ".join(f"{f.realm_folder}/{f.character_folder}" for f in char_files) or "none"
             )
             raise CliError(
-                f"no {labaddon.ADDON_NAME}.lua in {char.realm_folder}/{char.folder}. Character "
+                f"no saved file of the addon in {char.realm_folder}/{char.folder}. Character "
                 f"folders in account {acct.folder} that have one: {having}. If none is listed: "
                 "install the lab-addon (battlehoned addon install lab), log in on the character, "
                 "then log out or /reload."
@@ -2515,7 +2546,7 @@ def _lab_char_file(
     else:
         if not char_files:
             raise CliError(
-                f"no character in account {acct.folder} has a {labaddon.ADDON_NAME}.lua "
+                f"no character in account {acct.folder} has a saved file of the addon "
                 "(install the lab-addon with `battlehoned addon install lab`, log in, then log out "
                 "or /reload)"
             )
@@ -2532,6 +2563,7 @@ def _lab_char_file(
                 "time, taken by path order"
             )
         how = "latest"
+    _tell_newer_old(target, char_files)
     return target, how, tie
 
 
@@ -2548,7 +2580,7 @@ def _chosen_lab_file(
     except labaddon.LabAddonError as exc:
         raise CliError(f"{who}: {exc}") from exc
     if path is None:  # every file given is named like Battlehoned.lua (`_is_lab_file`)
-        raise CliError(f"{who}: no {labaddon.LAB_FILE_NAME}")
+        raise CliError(f"{who}: no saved file of the addon")
     return by_path[path]
 
 

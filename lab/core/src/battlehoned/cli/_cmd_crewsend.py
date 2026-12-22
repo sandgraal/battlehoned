@@ -27,6 +27,7 @@ from battlehoned import (
     guard,
     install,
     labaddon,
+    names,
     nemesis,
     snapshot,
     spy,
@@ -98,6 +99,11 @@ _ADDON_OLD = (
     "The Battlehoned addon installed in this game folder is an older one that does not keep these "
     "records: the game would likely drop them when you next log out. Close the game, run "
     "`battlehoned addon install lab` to update it, then send them. Nothing was changed."
+)
+_ADDON_NOT_YET_RUN = (
+    "The records were not written: the Battlehoned addon is installed, but this game account has "
+    "only {}, which that addon does not read. Start the game once with the Battlehoned addon on, "
+    "log in, then log out, and send them again. Nothing was changed."
 )
 _BOOK_OFF = "The line shows only while the crew book is on in game: type /battlehoned crew on."
 
@@ -223,8 +229,8 @@ def crew_send(
         typer.Option(
             "--expect",
             metavar="PIN",
-            help="Write only if Battlehoned.lua is still as an earlier run's --json read it and the "
-            "records would be the same bytes (its target_sha256 and written_sha256, joined by "
+            help="Write only if the addon's saved file is still as an earlier run's --json read it "
+            "and the records would be the same bytes (its target_sha256 and written_sha256, joined by "
             "':'): else refused, exit 3, nothing written. For a plan shown by one run and "
             "confirmed by another.",
         ),
@@ -236,8 +242,8 @@ def crew_send(
     json_out: JsonOpt = False,
     notes: NotesOpt = False,
 ) -> None:
-    """Write each player's record into this game account's Battlehoned.lua, for
-    the line the Battlehoned addon adds when you hover a player in game: how
+    """Write each player's record into the addon's saved file for this game
+    account, for the line the Battlehoned addon adds when you hover a player in game: how
     often you fought them, the killing blows each way, the matches your side
     won, and the Nemesis, Rival team and kill-on-sight marks. The game reads
     them when you next log in; until you send them again, the line adds
@@ -260,12 +266,20 @@ def crew_send(
     if place is None or place.file is None or opened.where is None:
         where = _place_words(place) if place is not None else "any game account battlehoned read"
         raise CliError(
-            f"There is no Battlehoned.lua for {where} yet, so there is nowhere to write the records: "
+            f"The addon has no saved file for {where} yet, so there is nowhere to write the records: "
             "log in once with the Battlehoned addon on, then log out. Nothing was changed."
         )
     flavor_found, lay = opened.where
     rel = place.file
     keeps, keeps_why = addoninstall.lab_addon_declares(flavor_found, desktable.DESK_VARIABLE)
+    file_name = PurePosixPath(rel).name
+    if names.newest_saved([file_name]) is names.OLD_LAB:
+        # The file of before the rename (M30-14): only the addon of then loads
+        # it, so with the new one there the records would never be read.
+        if keeps != "not_installed":
+            raise CliError(_ADDON_NOT_YET_RUN.format(file_name))
+        old = names.OLD_LAB
+        keeps, keeps_why = addoninstall.lab_addon_declares(flavor_found, old.desk, old.addon)
     if keeps == "not_installed":
         raise CliError(_ADDON_MISSING)
     if keeps == "not_declared":
@@ -346,7 +360,7 @@ def crew_send(
 
     def lines() -> list[str]:
         out = [
-            f"Write the records of {_plural(count, 'player')} into {PurePosixPath(rel).name} of {words} "
+            f"Write the records of {_plural(count, 'player')} into {file_name} of {words} "
             f"({_AS_OF}), for the line Battlehoned adds to a player's tooltip in game:",
             f"  {nemeses} Nemesis, {rivals} Rival team, {marked} on a Spy kill-on-sight list",
         ]

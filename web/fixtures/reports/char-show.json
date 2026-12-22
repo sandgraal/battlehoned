@@ -2926,7 +2926,7 @@
     "customization_loads_ago": 19,
     "unknown_keys": [],
     "notes": [
-      "Battlehoned.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
+      "The addon's saved file is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
       "The addon records no time; the time shown is the file's modification time."
     ],
     "installed_version": "1.60.1.70888",

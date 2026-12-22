@@ -29,6 +29,6 @@ Notes:
     pages shown by paging, a form, stance or stealth, or a possess, override or
     vehicle bar, the pet and stance bars and an addon's buttons are not
     followed.
-  - Battlehoned.lua is written at logout, /reload or a clean exit (a crash
-    writes nothing): this is the character as of that save, not the session in
-    progress.
+  - The addon's saved file is written at logout, /reload or a clean exit (a
+    crash writes nothing): this is the character as of that save, not the
+    session in progress.

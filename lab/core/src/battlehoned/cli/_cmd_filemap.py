@@ -1048,6 +1048,8 @@ _VIEWS: dict[str, Callable[[_At], list[_ViewSpec] | str]] = {
     "flavor-info": _install_show,
     "config-wtf": _config_wtf,
     "account-blizzard-savedvariables": _sv_dump,
+    "lab-addon-old-savedvariables": _sv_dump,
+    "lab-addon-old-savedvariables-backup": _sv_dump,
     "account-savedvariables": _sv_dump,
     "character-savedvariables": _sv_dump,
     "savedvariables-backup": _sv_dump,

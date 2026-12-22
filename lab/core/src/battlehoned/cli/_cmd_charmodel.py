@@ -434,7 +434,7 @@ def char_model(
     lab-addon recorded and the game's own files on this computer: its body,
     its look from the barber shop, and its gear, with weapons and shields
     drawn sheathed on the back or hip. Without --character, the
-    character whose Battlehoned.lua was written last. The model and its textures
+    character whose saved file was written last. The model and its textures
     (PNG) go into battlehoned's data folder, never into the game folder, with
     <character>.json beside the model: the dates and notes that go
     with it. A re-run replaces them. The first run for a game version downloads the game
@@ -547,7 +547,7 @@ def char_model(
     _say_char_model(
         report,
         acct_words=_account_words(acct),
-        how_words=_picked_words(how, tie),
+        how_words=_picked_words(how, tie, target.path),
         slots=_slot_names(),
     )
     _say_notes([*report.notes, *_CHAR_MODEL_NOTES, *_char_notes(record)], notes_out)

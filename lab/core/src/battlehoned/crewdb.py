@@ -2358,20 +2358,20 @@ def _usable(book: crewbook.CrewBook) -> tuple[crewbook.CrewBook, int, int, int]:
 
 _HOLD_WORDS: dict[HoldReason, str] = {
     "other_book": (
-        "the crew book in Battlehoned.lua is not the one battlehoned's crew database was filled from "
+        "the crew book in the addon's saved file is not the one battlehoned's crew database was filled from "
         "(it was started at another time, or is another game account's)"
     ),
     "put_back": (
-        "battlehoned put Battlehoned.lua back since the last sync (a snapshot restore, an undo or a "
+        "battlehoned put the addon's saved file back since the last sync (a snapshot restore, an undo or a "
         "merge), so the book may be older than the database"
     ),
     "journal_unreadable": (
-        "battlehoned cannot read its own record of changes, so it cannot tell whether Battlehoned.lua "
+        "battlehoned cannot read its own record of changes, so it cannot tell whether the addon's saved file "
         "was put back since the last sync"
     ),
     "journal_record_gone": (
         "battlehoned's record of changes no longer holds the change it saw at the last sync, so it "
-        "cannot tell whether Battlehoned.lua was put back since then"
+        "cannot tell whether the addon's saved file was put back since then"
     ),
 }
 

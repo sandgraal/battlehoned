@@ -108,7 +108,7 @@ def test_presets_are_the_four_of_13_3_and_name_no_flavor() -> None:
     assert found["addons"].summary == (
         "Interface/AddOns/ as saved (addons installed since are removed, updates since are "
         "undone), AddOns.txt, addon SavedVariables; never the lab-addon "
-        "(Interface/AddOns/Battlehoned/, Battlehoned.lua)"
+        "(its folder and its saved files)"
     )
     # L6: no flavor folder (`_x_`), product code or interface/build number in the data.
     data = "\n".join(

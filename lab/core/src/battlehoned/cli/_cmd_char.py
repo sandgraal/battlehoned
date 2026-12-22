@@ -115,18 +115,21 @@ from battlehoned.cli._common import (
     _select_account,
     _select_character,
     _select_flavor,
+    _sv_name,
+    _tell_newer_old,
     _wtf_file,
     char_app,
 )
 from battlehoned.errors import BattlehonedError
 from battlehoned.links import LookLink, NoLink
+from battlehoned.names import newest_saved
 from battlehoned.region import Region
 
 # ─── char ────────────────────────────────────────────────────────────────────
 
 
 _CHAR_NOTES = [
-    "Battlehoned.lua is written at logout, /reload or a clean exit (a crash writes nothing): "
+    "The addon's saved file is written at logout, /reload or a clean exit (a crash writes nothing): "
     "this is the character as of that save, not the session in progress.",
     "The addon records no time; the time shown is the file's modification time.",
 ]
@@ -204,8 +207,8 @@ def char_show(
     flavor: FlavorOpt = None,
     json_out: JsonOpt = False,
 ) -> None:
-    """What the lab-addon recorded for one character, from its Battlehoned.lua.
-    Without --character, the character whose Battlehoned.lua was written last.
+    """What the lab-addon recorded for one character, from its saved file.
+    Without --character, the character whose saved file was written last.
 
     \f
     JSON: CharShowReport."""
@@ -216,6 +219,10 @@ def char_show(
     record = _listed(labaddon.read_char, lay, target.path)
     account_files = _newest_lab_files(f for f in files if f.scope == "account")
     account_file = account_files[0] if account_files else None
+    account_variable = labaddon.ACCOUNT_VARIABLE
+    if account_file is not None:
+        account_variable = newest_saved([_sv_name(account_file)]).account
+        _tell_newer_old(account_file, files)
     account_record = (
         _listed(labaddon.read_account, lay, account_file.path) if account_file else None
     )
@@ -243,7 +250,9 @@ def char_show(
     if json_out:
         _emit(report)
         return
-    _say(f"Character: {report.character} in account {acct.folder}{_picked_words(how, tie)}")
+    _say(
+        f"Character: {report.character} in account {acct.folder}{_picked_words(how, tie, target.path)}"
+    )
     _say(f"File: {target.path}")
     _say(f"Written: {_local_time(target.mtime_ns)} (the file's modification time)")
     if report.older_client:
@@ -256,9 +265,9 @@ def char_show(
         _say(line)
     _say()
     if account_record is None:
-        _say(f"Account {labaddon.ACCOUNT_VARIABLE}: no account {labaddon.ADDON_NAME}.lua")
+        _say("Account data: no saved file of the addon for the whole account")
     else:
-        for line in labaddon.describe_account(account_record):
+        for line in labaddon.describe_account(account_record, account_variable):
             _say(line)
     for note in report.notes:
         _say_note(note)
@@ -289,12 +298,13 @@ def _older_record_line(installed: str | None, state: addoninstall.LabAddonState 
     return f"{head}: {fresh}"
 
 
-def _picked_words(how: Literal["--character", "latest"], tie: str) -> str:
-    """How `char show` and `looks import-char` say which file they took."""
+def _picked_words(how: Literal["--character", "latest"], tie: str, file: str) -> str:
+    """How `char show` and `looks import-char` say which file they took, by
+    the name it has: the addon's file had another one before the rename."""
     if how != "latest":
         return ""
     return (
-        " (the Battlehoned.lua with the newest modification time; a battlehoned restore also sets it"
+        f" (the {file.rpartition('/')[2]} with the newest modification time; a battlehoned restore also sets it"
         f"{tie}; choose another with --character)"
     )
 
@@ -1230,7 +1240,7 @@ def char_list(
 ) -> None:
     """Every character folder, in every account unless --account names one.
     With several flavors and no --flavor, every flavor's, under its name.
-    For a folder with a Battlehoned.lua: when the file was last written, and its
+    For a folder with the addon's saved file: when it was last written, and its
     schema, the client that saved it and the spec, or why it could not be
     read. For one without: "no lab record", and how many CVars, macros and
     SavedVariables files its other files hold. With --summary, what each
@@ -1373,7 +1383,7 @@ def char_list(
         # No install advice while a place went unseen: it may hold the files.
         if bare_rows and len(bare_rows) == len(folders) and not unseen:
             _say_note(
-                f"No character folder here has a {labaddon.LAB_FILE_NAME} ({_INSTALL_ADVICE})."
+                f"No character folder here has a saved file of the addon ({_INSTALL_ADVICE})."
             )
         if unseen:
             _say(f"{_unseen_words(len(unseen))}.")
@@ -1437,6 +1447,11 @@ def _char_list_flavor(
         every_folder=True,
         installed_version=chosen.version,
     )
+    files = lay.saved_variables("character")
+    read = {e.file for e in found.characters}
+    for f in files:
+        if f.path in read:
+            _tell_newer_old(f, files)
     return acct_folder, found.characters, found.not_looked_at, True
 
 
@@ -1455,7 +1470,7 @@ def _char_list_rows(
         total = len(mine) - twins
         heading = (
             f": {_plural(total, 'character folder')}: "
-            f"{total - blocked - bare} with a {labaddon.LAB_FILE_NAME}"
+            f"{total - blocked - bare} with a saved file of the addon"
         )
         if bare:
             heading += f", {bare} without"
@@ -2354,7 +2369,7 @@ def _char_gear_run(
     notes = _char_notes(record)
     if how == "latest":
         notes.append(
-            "The character is the one whose Battlehoned.lua has the newest modification time; "
+            f"The character is the one whose {_sv_name(target)} has the newest modification time; "
             "choose another with --character."
         )
     report = _gear_report(
@@ -2400,7 +2415,7 @@ def char_gear(
 ) -> None:
     """The equipped gear the lab-addon recorded for one character, slot by slot
     in the client's order, with the item levels and averages the client gave.
-    Without --character, the character whose Battlehoned.lua was written last. Names
+    Without --character, the character whose saved file was written last. Names
     are the links' own text; nothing is fetched. Slot names and quality words
     come from a table you can override. A record without gear exits 1. Reads
     only.
@@ -2419,7 +2434,7 @@ def char_gear(
         return
     held = [*_account_words(acct), target.path]
     _say_prose(
-        f"Character: {report.character} in account {acct.folder}{_picked_words(how, tie)}",
+        f"Character: {report.character} in account {acct.folder}{_picked_words(how, tie, target.path)}",
         keep=held,
     )
     _say(f"File: {target.path}")
@@ -2592,7 +2607,7 @@ def char_sim_export(
     """One character as the JSON WoWSims (wowsims/forever) reads in its Addon
     Import: class, race, level, talents, and each slot's item id, enchant
     and random suffix, from what the lab-addon recorded. Without --character,
-    the character whose Battlehoned.lua was written last. Printed on its own on
+    the character whose saved file was written last. Printed on its own on
     stdout, to paste or redirect; what the record holds that the export
     leaves out is listed on stderr. With --link, the WoWSims address that
     opens this character's gear and talents, as far as the export has them,
@@ -2655,7 +2670,7 @@ def char_sim_export(
     notes = _char_notes(record)
     if how == "latest":
         notes.append(
-            "The character is the one whose Battlehoned.lua has the newest modification time; "
+            f"The character is the one whose {_sv_name(target)} has the newest modification time; "
             "choose another with --character."
         )
     notes.append(sim.note)
@@ -2693,7 +2708,7 @@ def char_sim_export(
     else:
         where = _home_words(str(path))
         _say_prose(f"Written to {where}", keep=[where])
-    who = f"{report.character} in account {acct.folder}{_picked_words(how, tie)}"
+    who = f"{report.character} in account {acct.folder}{_picked_words(how, tie, target.path)}"
     _note("Character: {}", who)
     if talents.table_build is not None:
         # Named only when the cache changed a row (domain review of M22-23).
@@ -2766,7 +2781,7 @@ def char_simc(
     each slot's item id, enchant, gems, bonus ids, drop level and content
     tuning, from what
     the lab-addon recorded. Without --character, the character whose
-    Battlehoned.lua was written last. Printed on its own on stdout, to paste
+    saved file was written last. Printed on its own on stdout, to paste
     into SimulationCraft or redirect to a .simc file; what the record holds
     that the profile leaves out is listed on stderr. battlehoned does not run
     simc: when its source was read (commit f5b1346), simc-forever published
@@ -2815,7 +2830,7 @@ def char_simc(
     notes = _char_notes(record)
     if how == "latest":
         notes.append(
-            "The character is the one whose Battlehoned.lua has the newest modification time; "
+            f"The character is the one whose {_sv_name(target)} has the newest modification time; "
             "choose another with --character."
         )
     notes.append(profile.note)
@@ -2846,7 +2861,7 @@ def char_simc(
     else:
         where = _home_words(str(path))
         _say_prose(f"Written to {where}", keep=[where])
-    who = f"{report.character} in account {acct.folder}{_picked_words(how, tie)}"
+    who = f"{report.character} in account {acct.folder}{_picked_words(how, tie, target.path)}"
     _note("Character: {}", who)
     # The one caveat that applies to this result: another game build.
     caveat = simcprofile.build_caveat(profile.record_build)
@@ -3163,7 +3178,7 @@ def char_upgrades(
     """For one character, each equipment slot's worn item beside the best
     items it could wear in a battleground level bracket, scored with stat
     weights you can edit, and the gap between them. Without --character, the
-    character whose Battlehoned.lua was written last. The game tables of your game
+    character whose saved file was written last. The game tables of your game
     version are downloaded once from wago.tools; nothing else is fetched.
     Each item links to Wowhead, and the bracket to ForeverTwinking's planner.
     Reads only.
@@ -3240,7 +3255,7 @@ def char_upgrades(
         return
     held = [*_account_words(acct), target.path]
     _say_prose(
-        f"Character: {report.character} in account {acct.folder}{_picked_words(how, tie)}",
+        f"Character: {report.character} in account {acct.folder}{_picked_words(how, tie, target.path)}",
         keep=held,
     )
     _say(f"Written: {_local_time(target.mtime_ns)} ({_SAVED_AT})")
@@ -3459,7 +3474,7 @@ def char_binds(
     that slot holds, the game's own name for any other command (or that it
     is an addon's), where the files and the record
     disagree, and the filled slots no key reaches. Without --character, the
-    character whose Battlehoned.lua was written last. Reads only.
+    character whose saved file was written last. Reads only.
 
     \f
     JSON: CharBindsReport."""
@@ -3536,7 +3551,7 @@ def _say_char_binds(
     standing: list[str] = []
     if report.character is None:
         _say(
-            f"Character: none in account {report.account} has a {labaddon.LAB_FILE_NAME}; "
+            f"Character: none in account {report.account} has a saved file of the addon; "
             "the account bindings only (choose a character with --character)"
         )
     else:
@@ -3793,7 +3808,7 @@ def _char_macros_run(
         bars, no_bars = None, no_record
     if record is None and (target is not None or unread):
         # `macros check`'s words for a record it found and could not read.
-        place = target.path if target is not None else "the Battlehoned.lua"
+        place = target.path if target is not None else "the addon's saved file"
         no_book = f"no spellbook record: {place} was not read"
     elif folder is None:
         no_book = "no spellbook record (no character chosen; use --character)"
@@ -3876,7 +3891,7 @@ def char_macros(
     what macros check finds in it. Which file macro a macro slot names is
     not known, so a slot is only ever "may sit at slot n (unconfirmed)".
     The slots and keys come from the lab-addon record. Without
-    --character, the character whose Battlehoned.lua was written last. Reads
+    --character, the character whose saved file was written last. Reads
     only.
 
     \f
@@ -3906,7 +3921,7 @@ def _say_char_macros(
 ) -> None:
     if report.character is None:
         _say(
-            f"Character: none in account {report.account} has a {labaddon.LAB_FILE_NAME}; "
+            f"Character: none in account {report.account} has a saved file of the addon; "
             "the account macros only (choose a character with --character)"
         )
     else:
@@ -4289,10 +4304,10 @@ def char_history(
     json_out: JsonOpt = False,
     notes_out: NotesOpt = False,
 ) -> None:
-    """One character over time: the Battlehoned.lua every snapshot holds, and the
+    """One character over time: the addon's saved file in every snapshot, and the
     one in the install, one row per save with its level, equipped item level
     and spec, and the gear and currencies that changed from the save before.
-    Without --character, the character whose Battlehoned.lua was written last.
+    Without --character, the character whose saved file was written last.
     A snapshot whose copy cannot be read is listed with the reason. Reads
     only; take snapshots with `battlehoned snap create` to build history.
 
@@ -4384,7 +4399,7 @@ def _say_char_history(
 ) -> None:
     held = [*_account_words(acct), report.file]
     _say_prose(
-        f"Character: {report.character} in account {acct.folder}{_picked_words(how, tie)}",
+        f"Character: {report.character} in account {acct.folder}{_picked_words(how, tie, report.file)}",
         keep=held,
     )
     n = len(report.rows)
@@ -4434,7 +4449,7 @@ class CharKeptReport(_Out):
 
 _KEPT_NOTES = [
     "A character is kept only in a backup when a snapshot battlehoned took of this game folder "
-    "holds its Battlehoned.lua and its character folder is no longer in the game folder: a closed "
+    "holds the addon's saved file of it and its character folder is no longer in the game folder: a closed "
     "beta's folder deleted, or a character folder removed. The newest save the snapshots hold "
     "is shown.",
     "Nothing is restored. battlehoned snap restore puts a snapshot's files back, after its own "
@@ -4447,7 +4462,7 @@ _KEPT_NOTES = [
 # `char kept --character` on a folder still in the game folder that holds
 # no lab record (M18-11): its own first note, the others as above.
 _HELD_NOTES = [
-    "This character's folder is still in the game folder but holds no Battlehoned.lua, and a "
+    "This character's folder is still in the game folder but holds no saved file of the addon, and a "
     "snapshot battlehoned took of this game folder holds one. The newest save the snapshots hold "
     "is shown.",
     *_KEPT_NOTES[1:],

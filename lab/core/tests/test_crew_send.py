@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -126,13 +127,15 @@ def _spy(env: Env, key: str = KOS_ONLY) -> None:
     path.write_bytes(text.encode())
 
 
-# The installed lab-addon's TOC, as `battlehoned addon install lab` writes it
-# (constructed: only the line `crew send` reads, and an older addon's).
-TOC = "Interface/AddOns/Battlehoned/Battlehoned.toc"
-TOC_NOW = (
-    b"## Interface: 11508\n## SavedVariables: BattlehonedDB, BattlehonedCrewDB, BattlehonedDeskDB\n"
-)
-TOC_OLD = b"## Interface: 11508\n## SavedVariables: BattlehonedDB, BattlehonedCrewDB\n"
+# The installed lab-addon's TOC (constructed: only the line `crew send` reads,
+# and an older addon's). The captured file is the addon's `WowLab.lua` of
+# before its rename (M30-14), which only the addon of then loads, so it is that
+# addon here; `NEW_TOC` is what `battlehoned addon install lab` writes now.
+TOC = "Interface/AddOns/WowLab/WowLab.toc"
+TOC_NOW = b"## Interface: 11508\n## SavedVariables: WowLabDB, WowLabCrewDB, WowLabDeskDB\n"
+TOC_OLD = b"## Interface: 11508\n## SavedVariables: WowLabDB, WowLabCrewDB\n"
+NEW_TOC = "Interface/AddOns/Battlehoned/Battlehoned.toc"
+NEW_TOC_NOW = TOC_NOW.replace(b"WowLab", b"Battlehoned")
 
 
 def _addon(env: Env, toc: bytes | None = TOC_NOW) -> None:
@@ -310,7 +313,7 @@ def test_no_saved_file_is_refused_constructed(make: Any) -> None:
     env.file.unlink()
     result = env.run("crew", "send", "--yes")
     assert result.exit_code == 1
-    assert "There is no Battlehoned.lua" in result.stderr and guard.history() == ()
+    assert "The addon has no saved file for" in result.stderr and guard.history() == ()
 
 
 def test_refused_while_the_client_runs_constructed(
@@ -498,11 +501,72 @@ def test_a_send_the_installed_addon_would_not_keep_is_refused_constructed(
     assert result.exit_code == 1 and words in json.loads(result.stdout)["message"]
 
 
+def _new_addon(env: Env) -> None:
+    path = env.flavor / NEW_TOC
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(NEW_TOC_NOW)
+
+
+@pytest.mark.parametrize("old_too", [False, True], ids=["new_addon", "both_addons"])
+def test_a_send_into_a_file_the_new_addon_never_loads_is_refused_constructed(
+    make: Any, old_too: bool
+) -> None:
+    """The new addon is installed and the game account still has only the
+    file of before the rename: the records would sit where nothing reads
+    them, so nothing is written and the words say what to do (M30-14)."""
+    env = _built(make)
+    if not old_too:
+        _addon(env, None)
+        (env.flavor / TOC).parent.rmdir()
+    _new_addon(env)
+    before = env.data()
+    result = env.run("crew", "send", "--yes")
+    assert result.exit_code == 1, (result.stdout, result.stderr)
+    assert "WowLab.lua" in result.stderr
+    assert "Start the game once with the Battlehoned addon on" in result.stderr
+    assert "Nothing was changed." in result.stderr
+    assert env.data() == before and guard.history() == ()
+    assert sorted(p.name for p in env.file.parent.glob("*[bB]*.lua")).count("Battlehoned.lua") == 0
+    result = env.run("crew", "send", "--yes", "--json")
+    assert result.exit_code == 1
+    assert "Start the game once" in json.loads(result.stdout)["message"]
+
+
+def test_the_new_addon_s_own_file_is_written_constructed(make: Any) -> None:
+    env = _built(make)
+    new = env.file.with_name(names.LAB.file)
+    new.write_bytes(env.data().replace(b"WowLab", b"Battlehoned"))
+    old = env.data()
+    _new_addon(env)
+    done = _send(env)
+    assert done.written and done.addon == "declared"
+    assert done.file is not None and done.file.endswith("/Battlehoned.lua")
+    assert names.LAB.desk in luadata.parse(new.read_bytes()).to_python()
+    assert env.data() == old  # the old records stay as they were
+
+
+def test_a_newer_old_file_is_said_once_and_the_new_one_read_constructed(make: Any) -> None:
+    """The old addon is still installed, so the game saved its file after the
+    new one: the new one is read by its name, and one note names both."""
+    env = _built(make)
+    new = env.file.with_name(names.LAB.file)
+    new.write_bytes(env.data().replace(b"WowLab", b"Battlehoned"))
+    at = env.file.stat().st_mtime_ns
+    said = "Battlehoned.lua, and not WowLab.lua beside it, which was saved later"
+    for ns, times in ((at - 10**9, 1), (at + 10**9, 0)):
+        os.utime(new, ns=(ns, ns))
+        for extra in ((), ("--json",)):
+            result = env.run("crew", "list", *extra)
+            assert result.exit_code == 0, (result.stdout, result.stderr)
+            assert result.stderr.count(said) == times, result.stderr
+            assert said not in result.stdout
+
+
 def test_an_addon_battlehoned_cannot_judge_is_said_in_the_plan_constructed(make: Any) -> None:
     """Another TOC in the addon's folder (the client may load it instead):
     battlehoned cannot tell, so the plan says so and the send still writes."""
     env = _built(make)
-    (env.flavor / "Interface/AddOns/Battlehoned/Battlehoned_Vanilla.toc").write_bytes(TOC_OLD)
+    (env.flavor / "Interface/AddOns/WowLab/WowLab_Vanilla.toc").write_bytes(TOC_OLD)
     result = env.run("crew", "send", input="n\n")
     assert (
         "battlehoned cannot tell whether the installed Battlehoned addon keeps these records"

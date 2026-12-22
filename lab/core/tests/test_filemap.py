@@ -152,6 +152,14 @@ def _id(parts: str, base: str = "flavor", kind: str = "file") -> str | None:
         ("WTF/Account/ACC/Area 52/First/SavedVariables/", "dir", "savedvariables-folder"),
         ("WTF/Account/ACC/SavedVariables/Foo.lua", "file", "account-savedvariables"),
         ("WTF/Account/ACC/SavedVariables/Foo.lua.bak", "file", "savedvariables-backup"),
+        ("WTF/Account/ACC/SavedVariables/Battlehoned.lua", "file", "account-savedvariables"),
+        ("WTF/Account/ACC/SavedVariables/WowLab.lua", "file", "lab-addon-old-savedvariables"),
+        ("WTF/Account/ACC/1/F-S/SavedVariables/WowLab.lua", "file", "lab-addon-old-savedvariables"),
+        (
+            "WTF/Account/ACC/1/F-S/SavedVariables/WowLab.lua.bak",
+            "file",
+            "lab-addon-old-savedvariables-backup",
+        ),
         ("WTF/Account/ACC/SavedVariables.lua", "file", "account-blizzard-savedvariables"),
         ("WTF/Account/ACC/SavedVariables.lua.bak", "file", "savedvariables-backup"),
         ("WTF/Account/ACC/1/F-S/SavedVariables/Foo.lua", "file", "character-savedvariables"),
@@ -228,6 +236,7 @@ def test_entries_expose_the_edit_column() -> None:
         "account-blizzard-savedvariables",
         "account-savedvariables",
         "character-savedvariables",
+        "lab-addon-old-savedvariables",
     ],
 )
 def test_a_savedvariables_row_names_the_curseforge_sync(entry_id: str) -> None:

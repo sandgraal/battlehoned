@@ -1831,7 +1831,9 @@ Dated entries, newest last. Each names the fixture that prompted it.
   `WowLabDB`, `WowLabCrewDB`, `WowLabDeskDB` or `WowLabCharDB`. The addon is
   now `Battlehoned`, with `Battlehoned.lua` and the same four endings; the
   tables themselves did not change. Every reader takes both names, and where
-  one folder holds both files, the new one (`battlehoned/names.py`).
+  one folder holds both files, the new one (`battlehoned/names.py`). The game
+  still writes `WowLab.lua` for as long as the old addon is installed, so it
+  can be the newer file: a command that reads the new one then says so.
 - **2026-09-28, lab-addon output, Forever beta 1.60.1.70009 (interface
   16001), macOS (M11-03; fixtures
   `macos/forever/WTF/Account/90000001#6/SavedVariables/WowLab.lua`,

@@ -2526,7 +2526,8 @@ def choose_lab_file(paths: list[str]) -> str | None:
     one character folder): the file named exactly `Battlehoned.lua`, else the
     one file whose name differs from it only in case; where there is neither,
     the `WowLab.lua` of before the rename by the same rule; None when there is
-    none.
+    none. The new name wins even where the old file is the newer, as it is
+    while the old addon is still installed; the commands say so then.
     Names are compared whole, extension included. Two with the exact name,
     or none with it and several case variants, raise `LabAddonError`: which
     one the client reads is not known, so none is read. `survey`, `battlehoned
@@ -2633,7 +2634,7 @@ class _Reader:
         return _Read(
             error=(
                 "the listing's total size bound was reached (battlehoned reads at most "
-                f"{_size_words(self.budget)} of {LAB_FILE_NAME} files in one listing, and "
+                f"{_size_words(self.budget)} of the addon's saved files in one listing, and "
                 f"{why}); {self._on_its_own(account, who)}"
             )
         )
@@ -2645,7 +2646,7 @@ class _Reader:
         return _Read(
             error=(
                 f"the file holds {size} bytes, more than the listing's total size bound "
-                f"(battlehoned reads at most {_size_words(self.budget)} of {LAB_FILE_NAME} files "
+                f"(battlehoned reads at most {_size_words(self.budget)} of the addon's saved files "
                 f"in one listing); {self._on_its_own(account, who)}"
             )
         )
@@ -4536,7 +4537,7 @@ def describe(char: CharDB, render: Callable[[str], str] = str) -> list[str]:
         lines.append("Probe: not in the file")
     else:
         lost = (
-            "; lost: BattlehonedCharDB loaded without a probe count, so the count restarted at 1 "
+            "; lost: the saved table loaded without a probe count, so the count restarted at 1 "
             "on this load"
             if char.probe.lost
             else ""
@@ -4597,16 +4598,17 @@ def describe(char: CharDB, render: Callable[[str], str] = str) -> list[str]:
     return lines
 
 
-def describe_account(account: AccountDB) -> list[str]:
-    """The text lines for the account's `BattlehonedDB`."""
+def describe_account(account: AccountDB, variable: str = ACCOUNT_VARIABLE) -> list[str]:
+    """The text lines for the account's `BattlehonedDB`, called `variable` in
+    the file that was read."""
     extra = unknown_keys(account)
     if not extra:
         return [
-            f"Account {ACCOUNT_VARIABLE}: schema {account.schema_}, nothing else "
+            f"Account {variable}: schema {account.schema_}, nothing else "
             "(this schema keeps every section per character)"
         ]
     return [
-        f"Account {ACCOUNT_VARIABLE}: schema {account.schema_}, also holds "
+        f"Account {variable}: schema {account.schema_}, also holds "
         f"{', '.join(extra)} (kept in --json; account data reflects whichever character "
         "logged out last)"
     ]

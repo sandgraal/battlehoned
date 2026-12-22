@@ -40,7 +40,7 @@
   "record_file": null,
   "record_mtime_ns": null,
   "record_schema": null,
-  "record_error": "no Battlehoned.lua in 1/Labcharb-Labrealmd. Character folders in account 90000001#6 that have one: 1/Labcharb-Labrealmf, 1/Labchard-Labrealmg. If none is listed: install the lab-addon (battlehoned addon install lab), log in on the character, then log out or /reload.",
+  "record_error": "no saved file of the addon in 1/Labcharb-Labrealmd. Character folders in account 90000001#6 that have one: 1/Labcharb-Labrealmf, 1/Labchard-Labrealmg. If none is listed: install the lab-addon (battlehoned addon install lab), log in on the character, then log out or /reload.",
   "macros": [
     {
       "scope": "character",
@@ -61,7 +61,7 @@
         "candidate_index": 121,
         "slots": [],
         "keys": [],
-        "reason": "cannot place: no action-bar record: no lab-addon record: no Battlehoned.lua in 1/Labcharb-Labrealmd. Character folders in account 90000001#6 that have one: 1/Labcharb-Labrealmf, 1/Labchard-Labrealmg. If none is listed: install the lab-addon (battlehoned addon install lab), log in on the character, then log out or /reload."
+        "reason": "cannot place: no action-bar record: no lab-addon record: no saved file of the addon in 1/Labcharb-Labrealmd. Character folders in account 90000001#6 that have one: 1/Labcharb-Labrealmf, 1/Labchard-Labrealmg. If none is listed: install the lab-addon (battlehoned addon install lab), log in on the character, then log out or /reload."
       },
       "findings": [],
       "cannot_judge": [],

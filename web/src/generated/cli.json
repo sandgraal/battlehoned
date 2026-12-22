@@ -1887,7 +1887,7 @@
       "command": "char advise",
       "usage": "battlehoned char advise [OPTIONS]",
       "help": [
-        "Write an advice packet for one character: its gear, keys and macros, what the macro check and the key coach found, the key-cost table, and how to write a proposal, with three examples. Give the packet to the assistant you use, by hand; check the proposal it writes with char proposal. battlehoned sends nothing anywhere. Without --character, the character whose Battlehoned.lua was written last. Writes only the packet, in battlehoned's data folder."
+        "Write an advice packet for one character: its gear, keys and macros, what the macro check and the key coach found, the key-cost table, and how to write a proposal, with three examples. Give the packet to the assistant you use, by hand; check the proposal it writes with char proposal. battlehoned sends nothing anywhere. Without --character, the character whose saved file was written last. Writes only the packet, in battlehoned's data folder."
       ],
       "arguments": [],
       "options": [
@@ -1950,7 +1950,7 @@
       "command": "char binds",
       "usage": "battlehoned char binds [OPTIONS]",
       "help": [
-        "What each key does for one character: the account and character bindings-cache.wtf and the keys the lab-addon recorded, each key with the action slot its command presses (the main bar at page 1, the page shown with no form, stance or stealth active) and what the record says that slot holds, the game's own name for any other command (or that it is an addon's), where the files and the record disagree, and the filled slots no key reaches. Without --character, the character whose Battlehoned.lua was written last. Reads only."
+        "What each key does for one character: the account and character bindings-cache.wtf and the keys the lab-addon recorded, each key with the action slot its command presses (the main bar at page 1, the page shown with no form, stance or stealth active) and what the record says that slot holds, the game's own name for any other command (or that it is an addon's), where the files and the record disagree, and the filled slots no key reaches. Without --character, the character whose saved file was written last. Reads only."
       ],
       "arguments": [],
       "options": [
@@ -2013,7 +2013,7 @@
       "command": "char gear",
       "usage": "battlehoned char gear [OPTIONS]",
       "help": [
-        "The equipped gear the lab-addon recorded for one character, slot by slot in the client's order, with the item levels and averages the client gave. Without --character, the character whose Battlehoned.lua was written last. Names are the links' own text; nothing is fetched. Slot names and quality words come from a table you can override. A record without gear exits 1. Reads only."
+        "The equipped gear the lab-addon recorded for one character, slot by slot in the client's order, with the item levels and averages the client gave. Without --character, the character whose saved file was written last. Names are the links' own text; nothing is fetched. Slot names and quality words come from a table you can override. A record without gear exits 1. Reads only."
       ],
       "arguments": [],
       "options": [
@@ -2076,7 +2076,7 @@
       "command": "char history",
       "usage": "battlehoned char history [OPTIONS]",
       "help": [
-        "One character over time: the Battlehoned.lua every snapshot holds, and the one in the install, one row per save with its level, equipped item level and spec, and the gear and currencies that changed from the save before. Without --character, the character whose Battlehoned.lua was written last. A snapshot whose copy cannot be read is listed with the reason. Reads only; take snapshots with `battlehoned snap create` to build history."
+        "One character over time: the addon's saved file in every snapshot, and the one in the install, one row per save with its level, equipped item level and spec, and the gear and currencies that changed from the save before. Without --character, the character whose saved file was written last. A snapshot whose copy cannot be read is listed with the reason. Reads only; take snapshots with `battlehoned snap create` to build history."
       ],
       "arguments": [],
       "options": [
@@ -2202,7 +2202,7 @@
       "command": "char list",
       "usage": "battlehoned char list [OPTIONS]",
       "help": [
-        "Every character folder, in every account unless --account names one. With several flavors and no --flavor, every flavor's, under its name. For a folder with a Battlehoned.lua: when the file was last written, and its schema, the client that saved it and the spec, or why it could not be read. For one without: \"no lab record\", and how many CVars, macros and SavedVariables files its other files hold. With --summary, what each character's record says instead; --notes then prints the standing notes. A file or place battlehoned could not read or look inside is named on stderr and the command then exits 1; the others are still listed."
+        "Every character folder, in every account unless --account names one. With several flavors and no --flavor, every flavor's, under its name. For a folder with the addon's saved file: when it was last written, and its schema, the client that saved it and the spec, or why it could not be read. For one without: \"no lab record\", and how many CVars, macros and SavedVariables files its other files hold. With --summary, what each character's record says instead; --notes then prints the standing notes. A file or place battlehoned could not read or look inside is named on stderr and the command then exits 1; the others are still listed."
       ],
       "arguments": [],
       "options": [
@@ -2274,7 +2274,7 @@
       "command": "char macros",
       "usage": "battlehoned char macros [OPTIONS]",
       "help": [
-        "The macros of the account and one character's macros-cache.txt, each with the action slots it may sit at and the keys that reach them, and what macros check finds in it. Which file macro a macro slot names is not known, so a slot is only ever \"may sit at slot n (unconfirmed)\". The slots and keys come from the lab-addon record. Without --character, the character whose Battlehoned.lua was written last. Reads only."
+        "The macros of the account and one character's macros-cache.txt, each with the action slots it may sit at and the keys that reach them, and what macros check finds in it. Which file macro a macro slot names is not known, so a slot is only ever \"may sit at slot n (unconfirmed)\". The slots and keys come from the lab-addon record. Without --character, the character whose saved file was written last. Reads only."
       ],
       "arguments": [],
       "options": [
@@ -2337,7 +2337,7 @@
       "command": "char model",
       "usage": "battlehoned char model [OPTIONS]",
       "help": [
-        "Draw one character as a 3D model (a .glb file, glTF) from what the lab-addon recorded and the game's own files on this computer: its body, its look from the barber shop, and its gear, with weapons and shields drawn sheathed on the back or hip. Without --character, the character whose Battlehoned.lua was written last. The model and its textures (PNG) go into battlehoned's data folder, never into the game folder, with <character>.json beside the model: the dates and notes that go with it. A re-run replaces them. The first run for a game version downloads the game tables it needs from wago.tools; battlehoned never downloads a game file. A character whose body model is not on this computer exits 1."
+        "Draw one character as a 3D model (a .glb file, glTF) from what the lab-addon recorded and the game's own files on this computer: its body, its look from the barber shop, and its gear, with weapons and shields drawn sheathed on the back or hip. Without --character, the character whose saved file was written last. The model and its textures (PNG) go into battlehoned's data folder, never into the game folder, with <character>.json beside the model: the dates and notes that go with it. A re-run replaces them. The first run for a game version downloads the game tables it needs from wago.tools; battlehoned never downloads a game file. A character whose body model is not on this computer exits 1."
       ],
       "arguments": [],
       "options": [
@@ -2416,7 +2416,7 @@
       "command": "char proposal",
       "usage": "battlehoned char proposal [OPTIONS] [[TEXT]]",
       "help": [
-        "Check a proposal (the TOML file an assistant wrote from char advise's packet) against one character's key bindings, spellbook and macros, and for a patch the installed addon's file. Says every reason a proposal is refused, or the changes it holds. Plans and writes nothing; a refused proposal exits 1. Without --character, the character whose Battlehoned.lua was written last."
+        "Check a proposal (the TOML file an assistant wrote from char advise's packet) against one character's key bindings, spellbook and macros, and for a patch the installed addon's file. Says every reason a proposal is refused, or the changes it holds. Plans and writes nothing; a refused proposal exits 1. Without --character, the character whose saved file was written last."
       ],
       "arguments": [
         {
@@ -2494,7 +2494,7 @@
       "command": "char pvp",
       "usage": "battlehoned char pvp [OPTIONS]",
       "help": [
-        "One character's PvP record from battlehoned's crew database: the game account's battleground and arena results, and this character's open-world fights and battleground killing blows from the combat logs `crew scan-log` read, with its notable fights, newest first. Without --character, the character whose Battlehoned.lua was written last. It never syncs the book and opens the database read-only; when the database is older than this version of battlehoned, or empty, it says so and asks you to run battlehoned crew sync, which brings it up to date (a copy is kept first)."
+        "One character's PvP record from battlehoned's crew database: the game account's battleground and arena results, and this character's open-world fights and battleground killing blows from the combat logs `crew scan-log` read, with its notable fights, newest first. Without --character, the character whose saved file was written last. It never syncs the book and opens the database read-only; when the database is older than this version of battlehoned, or empty, it says so and asks you to run battlehoned crew sync, which brings it up to date (a copy is kept first)."
       ],
       "arguments": [],
       "options": [
@@ -2557,7 +2557,7 @@
       "command": "char show",
       "usage": "battlehoned char show [OPTIONS]",
       "help": [
-        "What the lab-addon recorded for one character, from its Battlehoned.lua. Without --character, the character whose Battlehoned.lua was written last."
+        "What the lab-addon recorded for one character, from its saved file. Without --character, the character whose saved file was written last."
       ],
       "arguments": [],
       "options": [
@@ -2612,7 +2612,7 @@
       "command": "char sim-export",
       "usage": "battlehoned char sim-export [OPTIONS]",
       "help": [
-        "One character as the JSON WoWSims (wowsims/forever) reads in its Addon Import: class, race, level, talents, and each slot's item id, enchant and random suffix, from what the lab-addon recorded. Without --character, the character whose Battlehoned.lua was written last. Printed on its own on stdout, to paste or redirect; what the record holds that the export leaves out is listed on stderr. With --link, the WoWSims address that opens this character's gear and talents, as far as the export has them, in the sim is printed instead; the browser opens it only when you do. The talents need the game table TraitNodeEntry in battlehoned's cache (battlehoned db2 fetch TraitNodeEntry); nothing is fetched here and nothing is sent anywhere. Reads only, except the file --out writes in battlehoned's data folder."
+        "One character as the JSON WoWSims (wowsims/forever) reads in its Addon Import: class, race, level, talents, and each slot's item id, enchant and random suffix, from what the lab-addon recorded. Without --character, the character whose saved file was written last. Printed on its own on stdout, to paste or redirect; what the record holds that the export leaves out is listed on stderr. With --link, the WoWSims address that opens this character's gear and talents, as far as the export has them, in the sim is printed instead; the browser opens it only when you do. The talents need the game table TraitNodeEntry in battlehoned's cache (battlehoned db2 fetch TraitNodeEntry); nothing is fetched here and nothing is sent anywhere. Reads only, except the file --out writes in battlehoned's data folder."
       ],
       "arguments": [],
       "options": [
@@ -2691,7 +2691,7 @@
       "command": "char simc",
       "usage": "battlehoned char simc [OPTIONS]",
       "help": [
-        "One character as a SimulationCraft profile for simc-forever, the SimulationCraft for WoW Forever: class, race, level, class talents, and each slot's item id, enchant, gems, bonus ids, drop level and content tuning, from what the lab-addon recorded. Without --character, the character whose Battlehoned.lua was written last. Printed on its own on stdout, to paste into SimulationCraft or redirect to a .simc file; what the record holds that the profile leaves out is listed on stderr. battlehoned does not run simc: when its source was read (commit f5b1346), simc-forever published no ready-made program, so you build it yourself. Nothing is fetched and nothing is sent anywhere. Reads only, except the file --out writes in battlehoned's data folder."
+        "One character as a SimulationCraft profile for simc-forever, the SimulationCraft for WoW Forever: class, race, level, class talents, and each slot's item id, enchant, gems, bonus ids, drop level and content tuning, from what the lab-addon recorded. Without --character, the character whose saved file was written last. Printed on its own on stdout, to paste into SimulationCraft or redirect to a .simc file; what the record holds that the profile leaves out is listed on stderr. battlehoned does not run simc: when its source was read (commit f5b1346), simc-forever published no ready-made program, so you build it yourself. Nothing is fetched and nothing is sent anywhere. Reads only, except the file --out writes in battlehoned's data folder."
       ],
       "arguments": [],
       "options": [
@@ -2762,7 +2762,7 @@
       "command": "char spells",
       "usage": "battlehoned char spells [OPTIONS]",
       "help": [
-        "One character's spellbook as the battlehoned addon recorded it: each spell with its rank or label, whether it is passive or not yet learned, its icon and Wowhead page, and the keys that reach it through the action bars, bound straight to it, or through a macro that names it; then the learned spells no key reaches. Icons come from the game tables already downloaded for this game version; nothing is fetched. Without --character, the character whose Battlehoned.lua was written last. Reads only."
+        "One character's spellbook as the battlehoned addon recorded it: each spell with its rank or label, whether it is passive or not yet learned, its icon and Wowhead page, and the keys that reach it through the action bars, bound straight to it, or through a macro that names it; then the learned spells no key reaches. Icons come from the game tables already downloaded for this game version; nothing is fetched. Without --character, the character whose saved file was written last. Reads only."
       ],
       "arguments": [],
       "options": [
@@ -2825,7 +2825,7 @@
       "command": "char upgrades",
       "usage": "battlehoned char upgrades [OPTIONS]",
       "help": [
-        "For one character, each equipment slot's worn item beside the best items it could wear in a battleground level bracket, scored with stat weights you can edit, and the gap between them. Without --character, the character whose Battlehoned.lua was written last. The game tables of your game version are downloaded once from wago.tools; nothing else is fetched. Each item links to Wowhead, and the bracket to ForeverTwinking's planner. Reads only."
+        "For one character, each equipment slot's worn item beside the best items it could wear in a battleground level bracket, scored with stat weights you can edit, and the gap between them. Without --character, the character whose saved file was written last. The game tables of your game version are downloaded once from wago.tools; nothing else is fetched. Each item links to Wowhead, and the bracket to ForeverTwinking's planner. Reads only."
       ],
       "arguments": [],
       "options": [
@@ -3443,7 +3443,7 @@
       "command": "crew forget",
       "usage": "battlehoned crew forget [OPTIONS] [NAME-REALM]",
       "help": [
-        "Remove a player (or every player, with --all) from the crew book: from Battlehoned.lua and from the game's backup of it, Battlehoned.lua.bak, and from the records crew send wrote there for the in-game tooltip, so the name is in neither file afterwards. It also removes their whispers, group invites and Trade-channel lines, and any kept whisper or Trade line of another player that names them, from the book and battlehoned's crew database. Whether the book is on, and when it was started, stay as they are.",
+        "Remove a player (or every player, with --all) from the crew book: from the addon's saved file and from the game's backup of it, and from the records crew send wrote there for the in-game tooltip, so the name is in neither file afterwards. It also removes their whispers, group invites and Trade-channel lines, and any kept whisper or Trade line of another player that names them, from the book and battlehoned's crew database. Whether the book is on, and when it was started, stay as they are.",
         "Shows the plan and asks first, then writes through the write gate: the game must be closed, a snapshot is taken first, and `battlehoned undo` brings the player back. That snapshot and the earlier ones still hold the player until you remove them with snap rm and run snap gc; archives made with snap export keep theirs."
       ],
       "arguments": [
@@ -4096,7 +4096,7 @@
       "command": "crew send",
       "usage": "battlehoned crew send [OPTIONS]",
       "help": [
-        "Write each player's record into this game account's Battlehoned.lua, for the line the Battlehoned addon adds when you hover a player in game: how often you fought them, the killing blows each way, the matches your side won, and the Nemesis, Rival team and kill-on-sight marks. The game reads them when you next log in; until you send them again, the line adds only the matches the crew book records in game. The Battlehoned addon must be the one this battlehoned installs (`battlehoned addon install lab`), or the send is refused.",
+        "Write each player's record into the addon's saved file for this game account, for the line the Battlehoned addon adds when you hover a player in game: how often you fought them, the killing blows each way, the matches your side won, and the Nemesis, Rival team and kill-on-sight marks. The game reads them when you next log in; until you send them again, the line adds only the matches the crew book records in game. The Battlehoned addon must be the one this battlehoned installs (`battlehoned addon install lab`), or the send is refused.",
         "Syncs the crew book into battlehoned's crew database first, and reads the Spy addon's kill-on-sight lists. Shows the plan and asks first, then writes through the write gate: the game must be closed, a snapshot is taken first, and `battlehoned undo` takes the records out again. Nothing leaves this computer."
       ],
       "arguments": [],
@@ -4107,7 +4107,7 @@
           ],
           "type": "text",
           "default": "none",
-          "help": "Write only if Battlehoned.lua is still as an earlier run's --json read it and the records would be the same bytes (its target_sha256 and written_sha256, joined by ':'): else refused, exit 3, nothing written. For a plan shown by one run and confirmed by another."
+          "help": "Write only if the addon's saved file is still as an earlier run's --json read it and the records would be the same bytes (its target_sha256 and written_sha256, joined by ':'): else refused, exit 3, nothing written. For a plan shown by one run and confirmed by another."
         },
         {
           "names": [
@@ -4231,8 +4231,8 @@
       "command": "crew sync",
       "usage": "battlehoned crew sync [OPTIONS]",
       "help": [
-        "Copy what is new in the crew book (Battlehoned.lua, as of your last logout or /reload) into battlehoned's own crew database, which keeps every player for good, even once the game's list has dropped them, and with it what the Spy addon saved for each of the account's characters: each sighting (when, where, level, guild, hostile or not), its kill-on-sight list and its counts, while the book is on. Nothing in the game folder is changed, Spy's files included. crew list and crew show do this first.",
-        "When the book is not the one the database was filled from, or battlehoned put Battlehoned.lua back since the last sync (a snapshot restore, an undo or a merge), the sync shows what it would change and asks first (type y to sync, or give --yes), and it never lowers a count. A book that is not held syncs as crew list's does, --yes or not."
+        "Copy what is new in the crew book (the addon's saved file, as of your last logout or /reload) into battlehoned's own crew database, which keeps every player for good, even once the game's list has dropped them, and with it what the Spy addon saved for each of the account's characters: each sighting (when, where, level, guild, hostile or not), its kill-on-sight list and its counts, while the book is on. Nothing in the game folder is changed, Spy's files included. crew list and crew show do this first.",
+        "When the book is not the one the database was filled from, or battlehoned put the addon's saved file back since the last sync (a snapshot restore, an undo or a merge), the sync shows what it would change and asks first (type y to sync, or give --yes), and it never lowers a count. A book that is not held syncs as crew list's does, --yes or not."
       ],
       "arguments": [],
       "options": [
@@ -4250,7 +4250,7 @@
           ],
           "type": "text",
           "default": "none",
-          "help": "Sync a held book only if Battlehoned.lua is still as an earlier run's --json read it and the sync would change the same counts (its target_sha256 and plan_sha256, joined by ':'): else refused, exit 3, nothing synced. For a plan shown by one run and confirmed by another."
+          "help": "Sync a held book only if the addon's saved file is still as an earlier run's --json read it and the sync would change the same counts (its target_sha256 and plan_sha256, joined by ':'): else refused, exit 3, nothing synced. For a plan shown by one run and confirmed by another."
         },
         {
           "names": [
@@ -5310,7 +5310,7 @@
       "command": "looks import-char",
       "usage": "battlehoned looks import-char [OPTIONS] {NAME}",
       "help": [
-        "Save a character's customization choices, as the lab-addon recorded them at its last barber-shop visit, as a look under the user data directory (never in an install). Reads the character's Battlehoned.lua (read only); without --character, the one written last. A character with no recorded visit gets the addon's reason (exit 1). The look is checked like `looks save`: one the tables refuse is not saved (exit 1); an id the tables lack is noted \"(possibly a hotfix)\". Without --class, the class is the one the lab-addon recorded for the character, when its record holds one; --class wins over it."
+        "Save a character's customization choices, as the lab-addon recorded them at its last barber-shop visit, as a look under the user data directory (never in an install). Reads the addon's saved file of the character (read only); without --character, the one written last. A character with no recorded visit gets the addon's reason (exit 1). The look is checked like `looks save`: one the tables refuse is not saved (exit 1); an id the tables lack is noted \"(possibly a hotfix)\". Without --class, the class is the one the lab-addon recorded for the character, when its record holds one; --class wins over it."
       ],
       "arguments": [
         {
@@ -6229,7 +6229,7 @@
       "help": [
         "Return the profile's files to their saved bytes, through the write gate: the client must be closed, a pre-write snapshot is taken first, and `battlehoned undo` reverses it.",
         "A profile covers every account and every character folder that existed when it was saved, not only the character you play. Its files are written back, and files created in those places since the save are deleted: for example macros or character-specific key bindings made since on any of those characters, and with the addons preset, addons installed since (code and settings). Addon updates made since are undone. `--dry-run` shows the plan without asking. Files whose file-map Edit is `no` (client-written backups, Blizzard_* folders, file-browser metadata, addon executables) are left alone. Every *-cache* file is listed: the server may replace it at your next login, so the result is proven only by logging in.",
-        "The lab-addon (Interface/AddOns/Battlehoned/ and Battlehoned.lua) is always left alone, and so is anything the write gate will not write or delete (an executable); both are listed. Action-bar contents and talents are not in these files (the server keeps them; not yet verified on this client), so no profile saves or restores them.",
+        "The lab-addon (its folder and its saved files) is always left alone, and so is anything the write gate will not write or delete (an executable); both are listed. Action-bar contents and talents are not in these files (the server keeps them; not yet verified on this client), so no profile saves or restores them.",
         "When a beta launches, the game's folder gets a new name: apply the profile to the new folder with --into-flavor."
       ],
       "arguments": [
@@ -6355,7 +6355,7 @@
       "usage": "battlehoned profile save [OPTIONS] {NAME}",
       "help": [
         "Save a profile: a snapshot of the preset's (or the subtrees') files, labelled with NAME (reads the install only).",
-        "A preset covers every account and every character folder that exists now, not only the character you play, and applying the profile later deletes files created in those places since the save. An explicit --subtree is a whole file or folder: files added anywhere under it since are deleted by an apply. The lab-addon (Interface/AddOns/Battlehoned/ and Battlehoned.lua) is never in a profile. A saved subtree that is itself a link (a symlinked Interface/AddOns, say) is held as the link, not what is behind it, and the output says so. Action-bar contents and talents are not in these files (the server keeps them; not yet verified on this client), so no profile saves or restores them."
+        "A preset covers every account and every character folder that exists now, not only the character you play, and applying the profile later deletes files created in those places since the save. An explicit --subtree is a whole file or folder: files added anywhere under it since are deleted by an apply. The lab-addon (its folder and its saved files) is never in a profile. A saved subtree that is itself a link (a symlinked Interface/AddOns, say) is held as the link, not what is behind it, and the output says so. Action-bar contents and talents are not in these files (the server keeps them; not yet verified on this client), so no profile saves or restores them."
       ],
       "arguments": [
         {
@@ -6372,7 +6372,7 @@
           ],
           "type": "text, repeatable",
           "default": "none",
-          "help": "A preset: ui: Config.wtf (machine-wide: also graphics, sound, locale and the last account), account and character config-cache.wtf, the edit-mode caches, layout-local.txt, chat-cache.txt; bindings: account and character bindings-cache.wtf, click-bindings-cache.txt; macros: account and character macros-cache.txt (buttons may point at a macro by its place in the list: check your bars after applying); addons: Interface/AddOns/ as saved (addons installed since are removed, updates since are undone), AddOns.txt, addon SavedVariables; never the lab-addon (Interface/AddOns/Battlehoned/, Battlehoned.lua). Repeat for more."
+          "help": "A preset: ui: Config.wtf (machine-wide: also graphics, sound, locale and the last account), account and character config-cache.wtf, the edit-mode caches, layout-local.txt, chat-cache.txt; bindings: account and character bindings-cache.wtf, click-bindings-cache.txt; macros: account and character macros-cache.txt (buttons may point at a macro by its place in the list: check your bars after applying); addons: Interface/AddOns/ as saved (addons installed since are removed, updates since are undone), AddOns.txt, addon SavedVariables; never the lab-addon (its folder and its saved files). Repeat for more."
         },
         {
           "names": [
@@ -6754,7 +6754,7 @@
       "command": "snap gc",
       "usage": "battlehoned snap gc [OPTIONS]",
       "help": [
-        "Remove stored objects that nothing keeps, once they are older than an hour (in case a snapshot is being written); it says how many younger ones it kept, which a run after that hour removes. Kept: every object a snapshot refers to, and what each committed write left in a character's Battlehoned.lua (the lab-addon's per-character file, in any install), which the SavedVariables loader check of `sv merge` compares from. Anything else a write left, such as what a `snap restore` or profile apply wrote from a snapshot since deleted, is collected. Holds the store lock for the whole run, so no transaction or `snap create` runs meanwhile."
+        "Remove stored objects that nothing keeps, once they are older than an hour (in case a snapshot is being written); it says how many younger ones it kept, which a run after that hour removes. Kept: every object a snapshot refers to, and what each committed write left in the addon's saved file of a character (in any install), which the SavedVariables loader check of `sv merge` compares from. Anything else a write left, such as what a `snap restore` or profile apply wrote from a snapshot since deleted, is collected. Holds the store lock for the whole run, so no transaction or `snap create` runs meanwhile."
       ],
       "arguments": [],
       "options": [
@@ -7510,14 +7510,14 @@
       "usage": "battlehoned sv merge [OPTIONS] {file}",
       "help": [
         "Merge one SavedVariables file into a character's copy, by key path, and write it through the write gate (client closed, snapshot first, `battlehoned undo` reverses it). Read and written as data, never run.",
-        "Two-way (--from a character or a snapshot): every key whose values differ is a conflict. Three-way (--from SNAPSHOT --base SNAPSHOT): a change on one side is taken, the same change on both once, different changes are conflicts. A list (the entries 1, 2, 3, ...) is one value, so --take theirs takes the whole list; to merge the entries at one position on both sides, name it with --key Var.list[n] (positions can differ between characters; check with sv dump first). Conflicts are listed and nothing is written unless --take resolves them; exit 1. A key outside a list that is on one side only is listed as absent and never deleted. The plan lists everything the merge removes: list entries the list it takes drops or changes, keys under a table that the source's value replaces, and the keys --replace drops. An account-wide file is shared by every character, so merging it from another character is refused (exit 2); use --from SNAPSHOT, or --key SRC=DST to merge between the per-character keys an addon keeps inside it. Before writing, the --into character's Battlehoned.lua is checked for a SavedVariables loader failure (exit 3)."
+        "Two-way (--from a character or a snapshot): every key whose values differ is a conflict. Three-way (--from SNAPSHOT --base SNAPSHOT): a change on one side is taken, the same change on both once, different changes are conflicts. A list (the entries 1, 2, 3, ...) is one value, so --take theirs takes the whole list; to merge the entries at one position on both sides, name it with --key Var.list[n] (positions can differ between characters; check with sv dump first). Conflicts are listed and nothing is written unless --take resolves them; exit 1. A key outside a list that is on one side only is listed as absent and never deleted. The plan lists everything the merge removes: list entries the list it takes drops or changes, keys under a table that the source's value replaces, and the keys --replace drops. An account-wide file is shared by every character, so merging it from another character is refused (exit 2); use --from SNAPSHOT, or --key SRC=DST to merge between the per-character keys an addon keeps inside it. Before writing, the addon's saved file of the --into character is checked for a SavedVariables loader failure (exit 3)."
       ],
       "arguments": [
         {
           "name": "file",
           "type": "text",
           "default": "required",
-          "help": "A SavedVariables file: a name (Battlehoned.lua), looked up in the --into character's SavedVariables/ and then the account's; or a path as `sv dump` takes it."
+          "help": "A SavedVariables file: a name (Questie.lua), looked up in the --into character's SavedVariables/ and then the account's; or a path as `sv dump` takes it."
         }
       ],
       "options": [
@@ -7527,7 +7527,7 @@
           ],
           "type": "text",
           "default": "required",
-          "help": "The target character folder (<digits>/<First>-<Second> on Forever); its Battlehoned.lua is read for the loader check."
+          "help": "The target character folder (<digits>/<First>-<Second> on Forever); the addon's saved file there is read for the loader check."
         },
         {
           "names": [
@@ -8135,7 +8135,7 @@
       "command": "talents char",
       "usage": "battlehoned talents char [OPTIONS]",
       "help": [
-        "A character's class talents as the lab-addon recorded them at its last logout or /reload: the talent tree from the build's tables with each recorded rank, the loadout string the game exported then, checked against the recorded ranks, and the saved talent plans on the same tree. Reads the character's Battlehoned.lua (read only); without --character, the one written last. Saves nothing and changes nothing in the game."
+        "A character's class talents as the lab-addon recorded them at its last logout or /reload: the talent tree from the build's tables with each recorded rank, the loadout string the game exported then, checked against the recorded ranks, and the saved talent plans on the same tree. Reads the addon's saved file of the character (read only); without --character, the one written last. Saves nothing and changes nothing in the game."
       ],
       "arguments": [],
       "options": [
@@ -8352,7 +8352,7 @@
       "command": "talents import-char",
       "usage": "battlehoned talents import-char [OPTIONS] {NAME}",
       "help": [
-        "Save a character's class talents, as the lab-addon recorded them at its last logout or /reload, as a plan under the user data directory (never in the game folder). Reads the character's Battlehoned.lua (read only); without --character, the one written last. A character with no recorded class talents gets the addon's reason (exit 1). The plan is checked like `talents save`: one the tables refuse is not saved (exit 1); a node the tables lack is noted, not refused."
+        "Save a character's class talents, as the lab-addon recorded them at its last logout or /reload, as a plan under the user data directory (never in the game folder). Reads the addon's saved file of the character (read only); without --character, the one written last. A character with no recorded class talents gets the addon's reason (exit 1). The plan is checked like `talents save`: one the tables refuse is not saved (exit 1); a node the tables lack is noted, not refused."
       ],
       "arguments": [
         {

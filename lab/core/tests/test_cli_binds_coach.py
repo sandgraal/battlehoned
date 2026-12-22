@@ -487,7 +487,7 @@ def test_no_record_still_counts_the_casts(root: Path) -> None:
     """The character's folder has no WowLab.lua: a reported gap, not an error."""
     rep = report("--character", CHARACTER)
     assert rep.record_file is None and rep.record_error is not None
-    assert "no Battlehoned.lua in 1/" + CHARACTER in rep.record_error
+    assert "no saved file of the addon in 1/" + CHARACTER in rep.record_error
     assert rep.log.counts is not None and rep.log.counts.mine == 6
     assert [s.spell_name for s in rep.spells] == [
         "Bane of Agony",

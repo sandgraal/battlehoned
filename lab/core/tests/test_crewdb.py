@@ -779,7 +779,7 @@ def test_a_restored_book_is_held_until_a_sync_by_hand_constructed(make: Any) -> 
     assert env.db_sha() == before
     result = env.run("crew", "list")
     assert result.exit_code == 0
-    assert "battlehoned put Battlehoned.lua back since the last sync" in result.stdout
+    assert "battlehoned put the addon's saved file back since the last sync" in result.stdout
     assert "grouped 4 times" in result.stdout  # answered from the database as it was
     report = cli.CrewReport.model_validate_json(env.run("crew", "list", "--json").stdout)
     assert report.sync is not None and report.sync.state == "held"
@@ -908,7 +908,7 @@ def test_the_forget_plan_says_what_undo_brings_back_and_what_it_cannot_construct
     assert plan.exit_code == 1
     flat = " ".join(plan.stdout.split())
     assert "remove them from battlehoned's crew database and every copy it keeps" in flat
-    assert "bring them back into Battlehoned.lua" in flat
+    assert "bring them back into the addon's saved file" in flat
     assert "the history the database held" in flat and "is gone for good" in flat
     assert "Backups your system made of battlehoned's folder" in flat
     assert KEY_A in env.rows()  # declined: nothing changed

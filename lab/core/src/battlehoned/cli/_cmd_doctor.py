@@ -75,6 +75,7 @@ from battlehoned.cli._common import (
     _say_prose,
     _select_flavor,
     _shell,
+    _sv_name,
     app,
 )
 
@@ -563,8 +564,8 @@ def _sync_cvars(lay: layout.Layout) -> list[SyncCVar]:
     return out
 
 
-def _crew_unreadable_reason(exc: BaseException) -> str:
-    """Why an account `Battlehoned.lua`'s crew book could not be read, in
+def _crew_unreadable_reason(exc: BaseException, name: str) -> str:
+    """Why the crew book in the account file `name` could not be read, in
     battlehoned's words and quoting nothing from the file (M19-05): the parser's
     message and the token it refused are left out, since the token may be a
     name; only the place is given. A crew-book refusal is already in the
@@ -575,12 +576,11 @@ def _crew_unreadable_reason(exc: BaseException) -> str:
         return str(exc)
     if isinstance(exc, luadata.LuaDataError):
         return (
-            f"Battlehoned.lua is not readable as saved variables (at line {exc.line}, "
-            f"column {exc.column})."
+            f"{name} is not readable as saved variables (at line {exc.line}, column {exc.column})."
         )
     if isinstance(exc, OSError):
-        return f"battlehoned could not open Battlehoned.lua ({exc.strerror or type(exc).__name__})."
-    return "battlehoned could not read Battlehoned.lua."
+        return f"battlehoned could not open {name} ({exc.strerror or type(exc).__name__})."
+    return f"battlehoned could not read {name}."
 
 
 def _crew_books(lay: layout.Layout) -> list[CrewBookSummary]:
@@ -607,7 +607,7 @@ def _crew_books(lay: layout.Layout) -> list[CrewBookSummary]:
                     state="unreadable",
                     players=None,
                     unread=None,
-                    reason=_crew_unreadable_reason(exc),
+                    reason=_crew_unreadable_reason(exc, _sv_name(sv)),
                 )
             )
             continue

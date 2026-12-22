@@ -249,7 +249,7 @@ def test_orphans_text_answers_first(root: Path, flavor: Path) -> None:
     ]
     assert "WowLab" not in "\n".join(rows)
     assert lines[first_row + 5].startswith(
-        "Not listed: 3 Battlehoned.lua files, the lab-addon's records"
+        "Not listed: 3 saved files of the lab-addon, its records"
     )
     assert lines[-1] == "3 notes: --notes shows them"
     noted = ok("sv", "list", "--orphans", "--notes")

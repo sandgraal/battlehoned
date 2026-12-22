@@ -56,7 +56,7 @@ account = ["macros-cache.txt"]
 character = ["macros-cache.txt"]
 
 [presets.addons]
-summary = "Interface/AddOns/ as saved (addons installed since are removed, updates since are undone), AddOns.txt, addon SavedVariables; never the lab-addon (Interface/AddOns/Battlehoned/, Battlehoned.lua)"
+summary = "Interface/AddOns/ as saved (addons installed since are removed, updates since are undone), AddOns.txt, addon SavedVariables; never the lab-addon (its folder and its saved files)"
 flavor = ["Interface/AddOns"]
 account = ["SavedVariables"]
 character = ["AddOns.txt", "SavedVariables"]

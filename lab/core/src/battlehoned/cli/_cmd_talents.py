@@ -1544,7 +1544,7 @@ def talents_import_char(
 ) -> None:
     """Save a character's class talents, as the lab-addon recorded them at
     its last logout or /reload, as a plan under the user data directory
-    (never in the game folder). Reads the character's Battlehoned.lua (read
+    (never in the game folder). Reads the addon's saved file of the character (read
     only); without --character, the one written last. A character with no
     recorded class talents gets the addon's reason (exit 1). The plan is
     checked like `talents save`: one the tables refuse is not saved (exit
@@ -1559,7 +1559,7 @@ def talents_import_char(
     target, how, tie = _lab_char_file(acct, files, character)
     who = f"{target.realm_folder}/{target.character_folder}"
     record = _listed(labaddon.read_char, lay, target.path)
-    config_id, tree = _class_tree(record, f"{who}{_picked_words(how, tie)}")
+    config_id, tree = _class_tree(record, f"{who}{_picked_words(how, tie, target.path)}")
     client = labaddon.section_build(record, "talents.class")
     spec = record.spec
     spec_id = spec.id if isinstance(spec, labaddon.Spec) else None
@@ -1611,7 +1611,7 @@ def talents_import_char(
     if json_out:
         _emit(out)
     else:
-        _say(f"Character: {who} in account {acct.folder}{_picked_words(how, tie)}")
+        _say(f"Character: {who} in account {acct.folder}{_picked_words(how, tie, target.path)}")
         _say(f"File: {target.path}")
         _say(f"Written: {_local_time(target.mtime_ns)} (the file's modification time)")
         _say_kept_sections(record, ("spec", "talents.class"))
@@ -2209,7 +2209,7 @@ def talents_char(
     last logout or /reload: the talent tree from the build's tables with
     each recorded rank, the loadout string the game exported then, checked
     against the recorded ranks, and the saved talent plans on the same
-    tree. Reads the character's Battlehoned.lua (read only); without
+    tree. Reads the addon's saved file of the character (read only); without
     --character, the one written last. Saves nothing and changes nothing in
     the game.
 
@@ -2335,7 +2335,7 @@ def talents_char(
     if json_out:
         _emit(report)
     else:
-        _say(f"Character: {who} in account {acct.folder}{_picked_words(how, tie)}")
+        _say(f"Character: {who} in account {acct.folder}{_picked_words(how, tie, target.path)}")
         _say(f"File: {target.path}")
         _say(f"Written: {_local_time(target.mtime_ns)} (the file's modification time)")
         _say_kept_sections(record, ("spec", "talents.class"))

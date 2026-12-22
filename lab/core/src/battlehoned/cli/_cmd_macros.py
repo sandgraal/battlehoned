@@ -66,6 +66,8 @@ from battlehoned.cli._common import (
     macros_app,
 )
 
+_NO_FILE_NAMED = "the addon's saved file"
+
 
 class MacroItem(_Out):
     id: str
@@ -283,7 +285,7 @@ def macros_check(
     record_file, record, record_error = _check_record(lay, acct, character)
     who = target.character if target is not None and character is not None else None
     if record_error is not None:
-        no_record = f"no spellbook record: {record_file or 'the Battlehoned.lua'} was not read"
+        no_record = f"no spellbook record: {record_file or _NO_FILE_NAMED} was not read"
     elif character is None:
         no_record = "no spellbook record (no character chosen; use --character)"
     else:
@@ -324,7 +326,7 @@ def macros_check(
             )
     held = [*_account_words(acct), report.record_file]
     if report.record_error is not None:
-        place = report.record_file or "the Battlehoned.lua"
+        place = report.record_file or _NO_FILE_NAMED
         _say_prose(
             f"Spellbook and action bars: {place} not read ({report.record_error})", keep=held
         )

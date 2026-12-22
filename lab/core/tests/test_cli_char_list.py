@@ -49,7 +49,9 @@ TWIN_REALM = "Labrealmb Partb Partc Partd"  # holds the <Realm>/<First>/ twin, o
 NO_ADDON = "Labcharb-Labrealmd"
 # The twin is counted apart from the character folders (M16-35 review).
 TWINS = "; and 1 <Realm>/<First> folder"
-HEADING = f"Account {ACCOUNT}: 3 character folders: 2 with a Battlehoned.lua, 1 without{TWINS}"
+HEADING = (
+    f"Account {ACCOUNT}: 3 character folders: 2 with a saved file of the addon, 1 without{TWINS}"
+)
 # The capture's two folders without a WowLab.lua, as `char list` describes
 # them (M16-35): the counts are the capture's own (21 SET lines with distinct
 # names in config-cache.wtf, one VER record in macros-cache.txt). The twin's
@@ -202,7 +204,7 @@ def test_char_list_on_the_70058_capture(tmp_path: Path, monkeypatch: pytest.Monk
     result = ok("char", "list")
     assert (
         result.stdout.split("\n")[0]
-        == f"Account {ACCOUNT}: 1 character folder: 1 with a Battlehoned.lua"
+        == f"Account {ACCOUNT}: 1 character folder: 1 with a saved file of the addon"
     )
     assert _bare_rows(result.stdout) == []
     # No folder without the file, so no note about their counts.
@@ -315,7 +317,7 @@ def test_constructed_the_counts_note_follows_any_row_that_shows_counts(flavor: P
     """The counts note is there when a row shows counts, a <Realm>/<First>
     folder's included, and not otherwise (M16-35 domain re-check)."""
     note = cli._BARE_NOTE
-    _plant(flavor, f"1/{NO_ADDON}")  # now every character folder has a Battlehoned.lua
+    _plant(flavor, f"1/{NO_ADDON}")  # now every character folder has a saved file
     # Only the twin is without a WowLab.lua, and it holds nothing counted.
     plain = ok("char", "list")
     assert note not in plain.stdout
@@ -502,7 +504,7 @@ def test_constructed_order_is_stable(flavor: Path) -> None:
     first = ok("char", "list").stdout
     assert [c for c, _ in _rows(first)] == expected
     assert first.split("\n")[0] == (
-        f"Account {ACCOUNT}: 7 character folders: 6 with a Battlehoned.lua, 1 without{TWINS}"
+        f"Account {ACCOUNT}: 7 character folders: 6 with a saved file of the addon, 1 without{TWINS}"
     )
     listed = [ln.split("  ")[1].strip() for ln in first.split("\n")[1:9]]
     assert listed == [
@@ -530,10 +532,13 @@ def test_constructed_every_account_unless_one_is_named(flavor: Path) -> None:
     everyone = ok("char", "list").stdout
     lines = everyone.split("\n")
     assert lines[0] == HEADING
-    assert "Account 90000002#1: 1 character folder: 1 with a Battlehoned.lua" in lines
+    assert "Account 90000002#1: 1 character folder: 1 with a saved file of the addon" in lines
     assert [c for c, _ in _rows(everyone)] == [SECOND, FIRST, "2/Other-Char"]
     only = ok("char", "list", "--account", "90000002#1").stdout
-    assert only.split("\n")[0] == "Account 90000002#1: 1 character folder: 1 with a Battlehoned.lua"
+    assert (
+        only.split("\n")[0]
+        == "Account 90000002#1: 1 character folder: 1 with a saved file of the addon"
+    )
     assert _bare_rows(only) == []
     assert [c for c, _ in _rows(only)] == ["2/Other-Char"]
     report = cli.CharListReport.model_validate_json(
@@ -561,7 +566,7 @@ def test_constructed_account_is_matched_with_case_folded_as_char_show_does(
     result = ok("char", "list", "--account", "mixedcase")
     assert (
         result.stdout.split("\n")[0]
-        == f"Account MixedCase: 3 character folders: 2 with a Battlehoned.lua, 1 without{TWINS}"
+        == f"Account MixedCase: 3 character folders: 2 with a saved file of the addon, 1 without{TWINS}"
     )
     report = cli.CharListReport.model_validate_json(
         ok("char", "list", "--account", "mixedcase", "--json").stdout
@@ -576,12 +581,12 @@ def test_constructed_nothing_to_list(flavor: Path) -> None:
     result = ok("char", "list")
     lines = result.stdout.split("\n")
     assert lines[0] == (
-        f"Account {ACCOUNT}: 3 character folders: 0 with a Battlehoned.lua, 3 without{TWINS}"
+        f"Account {ACCOUNT}: 3 character folders: 0 with a saved file of the addon, 3 without{TWINS}"
     )
     assert [c for c, _ in _bare_rows(result.stdout)] == [BARE[0][0], SECOND, FIRST, BARE[1][0]]
     assert _rows(result.stdout) == []
     advice = (
-        "No character folder here has a Battlehoned.lua (install the lab-addon with "
+        "No character folder here has a saved file of the addon (install the lab-addon with "
         "`battlehoned addon install lab`, log in on the character, then log out or /reload)."
     )
     assert lines[5] == advice
@@ -596,7 +601,7 @@ def test_constructed_nothing_to_list(flavor: Path) -> None:
     result = ok("char", "list")
     lines = result.stdout.split("\n")
     assert lines[0] == (
-        f"Account {ACCOUNT}: 1 character folder: 0 with a Battlehoned.lua, 1 without{TWINS}"
+        f"Account {ACCOUNT}: 1 character folder: 0 with a saved file of the addon, 1 without{TWINS}"
     )
     assert [c for c, _ in _bare_rows(result.stdout)] == [FIRST, BARE[1][0]]
     assert lines[3] == advice
@@ -632,7 +637,7 @@ def test_constructed_linked_character_folder_is_named_exit_1(flavor: Path, tmp_p
     assert result.exit_code == 1
     lines = result.stdout.split("\n")
     assert lines[0] == (
-        f"Account {ACCOUNT}: 3 character folders: 1 with a Battlehoned.lua, 1 without, 1 that "
+        f"Account {ACCOUNT}: 3 character folders: 1 with a saved file of the addon, 1 without, 1 that "
         f"battlehoned could not look inside{TWINS}"
     )
     assert _rows(result.stdout) == [
@@ -816,7 +821,10 @@ def test_constructed_nothing_listed_because_a_folder_could_not_be_looked_at(
         folder.chmod(0o755)
     assert twin_only.exit_code == 1
     lines = twin_only.stdout.split("\n")
-    assert lines[0] == f"Account {ACCOUNT}: 1 character folder: 0 with a Battlehoned.lua, 1 without"
+    assert (
+        lines[0]
+        == f"Account {ACCOUNT}: 1 character folder: 0 with a saved file of the addon, 1 without"
+    )
     assert _bare_rows(twin_only.stdout) == [
         (BARE[1][0], "no config-cache.wtf, no macros-cache.txt, 0 SavedVariables files")
     ]

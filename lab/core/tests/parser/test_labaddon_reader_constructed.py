@@ -213,7 +213,7 @@ def test_constructed_probe_lost_is_shown() -> None:
     assert char.probe is not None and char.probe.lost is True
     assert (
         "Probe: loads 1 (each login or /reload with the addon enabled adds 1 to the value "
-        "the file held); lost: BattlehonedCharDB loaded without a probe count, so the count "
+        "the file held); lost: the saved table loaded without a probe count, so the count "
         "restarted at 1 on this load"
     ) in _text(char).splitlines()
 

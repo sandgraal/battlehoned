@@ -246,7 +246,7 @@ def char_pvp(
     account's battleground and arena results, and this character's
     open-world fights and battleground killing blows from the combat logs
     `crew scan-log` read, with its notable fights, newest first. Without
-    --character, the character whose Battlehoned.lua was written last. It never
+    --character, the character whose saved file was written last. It never
     syncs the book and opens the database read-only; when the database is
     older than this version of battlehoned, or empty, it says so and asks you to
     run battlehoned crew sync, which brings it up to date (a copy is kept first).
@@ -385,7 +385,7 @@ def char_pvp(
         return
     held = [*_account_words(acct), target.path]
     _say_prose(
-        f"Character: {who} in account {acct.folder}{_picked_words(how, tie)}",
+        f"Character: {who} in account {acct.folder}{_picked_words(how, tie, target.path)}",
         keep=held,
     )
     _say_prose(words, keep=held)
