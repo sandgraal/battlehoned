@@ -3,10 +3,11 @@ import { expect, test } from "@playwright/test";
 import { POSIX_KEPT } from "./shell";
 
 // The menu leads with gear, keys and macros, and backups (M30-13), on the demo
-// (the stand-in for a signed-in player with characters) and, signed out, on
-// the same build: every old address opens, the frozen areas sit under "More",
-// and More works by mouse, touch and keyboard. Run at phone and desktop widths
-// by the two projects.
+// (the stand-in for a player with characters): every old address opens, the
+// other tools sit under "More", and More works by mouse, touch and keyboard.
+// The menu of a visitor with no character is not drawn here, since the test
+// build has no database; tests/unit/shellmenu.test.tsx renders it. Run at
+// phone and desktop widths by the two projects.
 
 const ID = "sandgraal-rizzen";
 const nav = (page: import("@playwright/test").Page) => page.getByRole("navigation", { name: "Site" });
@@ -19,6 +20,24 @@ test.beforeEach(async ({ page, baseURL }) => {
   );
 });
 
+// No entry hidden or cut, whatever the width, and no sideways scroll.
+test("all five entries are fully in view from 360 px up", async ({ page }) => {
+  for (const width of [360, 412, 768, 1093, 1280, 1536]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/characters");
+    const entries = nav(page).locator("> a, > div > button");
+    await expect(entries).toHaveCount(5);
+    for (const entry of await entries.all()) await expect(entry, `${width}px`).toBeInViewport({ ratio: 1 });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `${width}px`).toBeLessThanOrEqual(1);
+    const [drawn, said] = await page.evaluate(() => [
+      document.querySelector(".site-header")?.getBoundingClientRect().height ?? 0,
+      parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")),
+    ]);
+    expect(Math.abs(drawn - said), `${width}px: header ${drawn} drawn, ${said} said`).toBeLessThanOrEqual(8);
+  }
+});
+
 test("the menu reads: characters and gear, keybinds and macros, backups, matches, More", async ({ page }) => {
   await page.goto("/characters");
   const items = nav(page).locator("> a, > div > button");
@@ -29,13 +48,13 @@ test("the menu reads: characters and gear, keybinds and macros, backups, matches
     /Matches/,
     /More/,
   ]);
-  for (const frozen of ["Crew", "Looks", "Practice", "Live", "Economy", "Addons", "Advanced"]) {
-    await expect(nav(page).getByRole("link", { name: frozen })).toHaveCount(0);
+  for (const other of ["Crew", "Looks", "Practice", "Live", "Economy", "Addons", "Advanced"]) {
+    await expect(nav(page).getByRole("link", { name: other })).toHaveCount(0);
   }
   await expect(nav(page).getByRole("link", { name: "Keybinds & macros" })).toHaveAttribute("href", `/c/${ID}/keybinds`);
 });
 
-test("More opens by click or tap, lists every frozen area and every link opens", async ({ page, request }) => {
+test("More opens by click or tap, lists every other tool and every link opens", async ({ page, request }) => {
   await page.goto("/characters");
   const more = page.getByTestId("more-button");
   await expect(more).toHaveAttribute("aria-expanded", "false");
@@ -119,7 +138,7 @@ const OLD = [
   "/crew/spy", "/economy", "/explorer", "/live", "/lookup", "/privacy", "/search", "/search/example", "/sync", "/t",
   `/c/${ID}`, `/c/${ID}/keybinds`, `/c/${ID}/keybinds/sheet`, `/c/${ID}/looks`, `/c/${ID}/matches`, `/c/${ID}/matches/last`,
   `/c/${ID}/opponents`, `/c/${ID}/practice`, `/c/${ID}/readiness`, `/c/${ID}/simc`, `/c/${ID}/state`, `/c/${ID}/talents`,
-  `/c/${ID}/timeline`,
+  `/c/${ID}/timeline`, "/keybinds", "/matches",
 ];
 
 test("every old address still opens", async ({ page }) => {
@@ -127,6 +146,15 @@ test("every old address still opens", async ({ page }) => {
     const res = await page.goto(path);
     expect(res?.status(), path).toBeLessThan(400);
     await expect(page.locator("h1").first(), path).toBeVisible();
+  }
+});
+
+test("with no character, Keybinds & macros and Matches say what they give and need, with a button, and mark their own section", async ({ page }) => {
+  for (const [path, name] of [["/keybinds", "Keybinds & macros"], ["/matches", "Matches"]] as const) {
+    await page.goto(path);
+    await expect(page.getByTestId("page-says"), path).toContainText("needs the app on your computer");
+    await expect(page.getByTestId("setup-button"), path).toHaveAttribute("href", "/me#setup");
+    await expect(nav(page).locator('[aria-current="page"]'), path).toHaveText(name);
   }
 });
 

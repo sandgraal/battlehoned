@@ -113,7 +113,7 @@ export function Roster({
       <div className="page-head">
         <h1>My characters</h1>
         <p className="page-says" data-testid="page-says">
-          Your characters and their gear, with readiness for each bracket, from sign-in alone; keys, macros and
+          Your characters and their gear, with readiness where the site has lists, from sign-in alone; keys, macros and
           backups need the app on your computer.
         </p>
         {justSignedIn ? <p role="status" data-testid="signed-in-note">Signed in with Battle.net.</p> : null}

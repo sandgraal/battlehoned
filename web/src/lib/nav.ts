@@ -73,7 +73,7 @@ export function sections(path: string, state: ShellState): Section[] {
     {
       key: "keybinds",
       label: "Keybinds & macros",
-      href: id ? `/c/${id}/keybinds` : "/me",
+      href: id ? `/c/${id}/keybinds` : "/keybinds",
       tabs: [],
     },
     {
@@ -85,9 +85,9 @@ export function sections(path: string, state: ShellState): Section[] {
     {
       key: "matches",
       label: "Matches",
-      href: id ? `/c/${id}/matches` : "/me",
+      href: id ? `/c/${id}/matches` : "/matches",
       tabs: [
-        { href: id ? `/c/${id}/matches` : "/me", label: "Matches" },
+        { href: id ? `/c/${id}/matches` : "/matches", label: "Matches" },
         ...of("/matches/last", "Last battleground"),
         ...of("/opponents", "Season & opponents"),
         ...of("/timeline", "Timeline"),
@@ -103,10 +103,10 @@ export function sections(path: string, state: ShellState): Section[] {
           ["/addons/share", "Share strings"],
           ["/addons/merge", "Merge settings"],
         ]),
-        ...of("/looks", "Looks", "Frozen areas"),
-        ...of("/practice", "Practice", "Frozen areas"),
-        ...more("Frozen areas", [["/crew", "Crew"], ["/live", "Live"]]),
-        ...(SHOW_ECONOMY ? more("Frozen areas", [["/economy", "Economy"]]) : []),
+        ...of("/looks", "Looks", "Other tools"),
+        ...of("/practice", "Practice", "Other tools"),
+        ...more("Other tools", [["/crew", "Crew"], ["/live", "Live"]]),
+        ...(SHOW_ECONOMY ? more("Other tools", [["/economy", "Economy"]]) : []),
         ...more("Setup and help", [
           ["/sync", "Sync and setup"],
           ["/commands", "Commands"],
@@ -129,6 +129,8 @@ export function sectionOf(path: string): Section["key"] | null {
     return "characters";
   }
   const first = path.split("/")[1] ?? "";
+  if (first === "keybinds") return "keybinds";
+  if (first === "matches") return "matches";
   if (["c", "characters", "me"].includes(first)) return "characters";
   if (first === "backups") return "backups";
   if (["addons", "live", "crew", "economy", "sync", "commands", "explorer", "privacy"].includes(first)) return "more";

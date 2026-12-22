@@ -102,16 +102,16 @@ export default async function CharacterPage({ params }: Props) {
         ) : null}
       </p>
 
-      <p className="muted page-says" data-testid="page-says">
-        Your gear, slot by slot, and how it compares with the best for your bracket; this needs the app on your computer
-        to send it (a character Blizzard lists shows its gear with sign-in alone).
-      </p>
-
       {gearOk && b && buttons ? (
         <CharacterBanner banner={b} buttons={buttons} synced={synced("char gear")} art={bannerArt(art, id)} />
       ) : (
         <ReportPanel id="banner" title="Character" kind="char gear" character={folder} synced={synced("char gear")} unreadable={bad("char gear")} />
       )}
+
+      <p className="muted page-says" data-testid="page-says">
+        Your gear, slot by slot, and how it compares with the best for your bracket; this needs the app on your computer
+        to send it (a character Blizzard lists shows its gear with sign-in alone).
+      </p>
 
       <nav className="char-jump" aria-label="This character's pages">
         <Link href={`/c/${id}/readiness`} data-testid="readiness-link">

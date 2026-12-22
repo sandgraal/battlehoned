@@ -30,7 +30,7 @@ describe("the header's sections", () => {
     }
   });
 
-  it("leads with a character's keybinds, keeps the frozen pages under More and links Economy nowhere", () => {
+  it("leads with a character's keybinds, keeps the other pages under More and links Economy nowhere", () => {
     const all = sections("/", player);
     expect(all.find((x) => x.key === "keybinds")?.href).toBe("/c/abc/keybinds");
     const more = all.find((x) => x.key === "more")?.tabs.map((t) => t.href) ?? [];
@@ -45,10 +45,10 @@ describe("the header's sections", () => {
     expect(hrefs.filter((h) => h.startsWith("/c/"))).toEqual([]);
   });
 
-  it("sends keys and matches to the sign-in page when signed out with no character", () => {
+  it("sends keys and matches to their say-what-it-needs pages when signed out with no character", () => {
     const all = sections("/", SIGNED_OUT);
-    expect(all.find((x) => x.key === "keybinds")?.href).toBe("/me");
-    expect(all.find((x) => x.key === "matches")?.href).toBe("/me");
+    expect(all.find((x) => x.key === "keybinds")?.href).toBe("/keybinds");
+    expect(all.find((x) => x.key === "matches")?.href).toBe("/matches");
   });
 
   it("knows the section and keeps the page on a character switch", () => {
@@ -59,6 +59,8 @@ describe("the header's sections", () => {
     expect(sectionOf("/c/a/looks")).toBe("more");
     expect(sectionOf("/crew/spy")).toBe("more");
     expect(sectionOf("/sync")).toBe("more");
+    expect(sectionOf("/keybinds")).toBe("keybinds");
+    expect(sectionOf("/matches")).toBe("matches");
     expect(sectionOf("/")).toBeNull();
     expect(switchCharacter("/c/a/practice", "b")).toBe("/c/b/practice");
     expect(switchCharacter("/addons", "b")).toBe("/c/b");

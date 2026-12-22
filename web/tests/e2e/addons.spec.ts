@@ -21,6 +21,7 @@ test("renders under the CSP with noindex, the demo banner, and no horizontal scr
   await expect(page.getByRole("heading", { level: 1, name: "Addons" })).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page.getByTestId("demo-banner")).toBeVisible();
+  await expect(page.getByTestId("more-button")).toBeInViewport({ ratio: 1 });
   await expect(page.getByTestId("more-button")).toHaveAttribute("aria-current", "page");
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

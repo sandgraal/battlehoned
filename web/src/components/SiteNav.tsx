@@ -201,8 +201,7 @@ function MoreMenu({ section, path, here }: { section: Section; path: string; her
         type="button"
         className="more-button"
         aria-expanded={shown}
-        aria-controls="more-list"
-        aria-haspopup="true"
+        aria-controls={shown ? "more-list" : undefined}
         aria-current={here ? "page" : undefined}
         data-testid="more-button"
         onClick={toggle}
@@ -216,8 +215,10 @@ function MoreMenu({ section, path, here }: { section: Section; path: string; her
       {place ? (
         <div id="more-list" ref={list} className="more-list" style={{ left: place.left, top: place.top }} data-testid="more-list">
           {grouped(section.tabs).map(([group, tabs]) => (
-            <div key={group} role="group" aria-label={group}>
-              <p className="more-group">{group}</p>
+            <div key={group} role="group" aria-labelledby={`more-group-${group.replace(/\W+/g, "-")}`}>
+              <p className="more-group" id={`more-group-${group.replace(/\W+/g, "-")}`}>
+                {group}
+              </p>
               {tabs.map((t) => (
                 <Link key={t.href} href={t.href} aria-current={t.href === path ? "page" : undefined}>
                   {t.label}

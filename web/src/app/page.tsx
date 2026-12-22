@@ -15,7 +15,7 @@ const LEADS: [HomeIconName, string, string, string][] = [
   [
     "log",
     "Keys and macros",
-    "Every key and macro in one place, with checks on your macros and the actions that sit on no bar.",
+    "Every key and macro in one place, with checks on your macros and the macros on no action bar.",
     "Needs the app on your computer, which reads them from your game folder.",
   ],
   [
@@ -118,7 +118,7 @@ export default function HomePage() {
         {/* eslint-disable-next-line @next/next/no-img-element -- the owner's own picture */}
         <img
           src="/art/frozen-fortresses.webp"
-          alt="Iron fortresses in a frozen kingdom, guarded by dragon statues under a swirling sky"
+          alt="Iron fortresses in an icy kingdom, guarded by dragon statues under a swirling sky"
           width={1200}
           height={670}
           loading="lazy"

@@ -229,10 +229,41 @@ main.wrap {
   flex: 1;
   min-width: 0;
   display: flex;
+  flex-wrap: wrap;
   gap: 2px;
-  overflow-x: auto;
   padding: 4px;
-  scrollbar-width: thin;
+}
+
+/* the five entries, the search and the picker need more than the 1240px the header has, so the sections take a row of their own and wrap: none is hidden or cut */
+@media all {
+  :root {
+    --header-h: 105px;
+  }
+
+  .header-row {
+    flex-wrap: wrap;
+    min-height: 0;
+    padding-top: 4px;
+  }
+
+  .header-row .sections {
+    order: 5;
+    flex: 0 0 100%;
+  }
+
+  /* words only, so the five entries wrap onto two lines */
+  .sections .art-icon {
+    display: none;
+  }
+
+  .header-end {
+    order: 2;
+  }
+
+  .search-link {
+    order: 1;
+    margin-left: auto;
+  }
 }
 
 .sections a {
@@ -350,7 +381,7 @@ main.wrap {
 
 @media (max-width: 760px) {
   :root {
-    --header-h: 101px;
+    --header-h: 191px;
   }
 
   /* the name and the picker on one row, the sections on the next */
@@ -378,8 +409,8 @@ main.wrap {
     font-size: 13px;
   }
 
-  .sections {
-    order: 2;
+  .header-row .sections {
+    order: 5;
     flex: 0 0 100%;
   }
 }
@@ -1344,14 +1375,11 @@ main.wrap {
 }
 
 
-/* on a phone: an icon at the end of the sections' row, so the header keeps its two rows */
+/* on a phone: the search is an icon beside the name and the picker */
 @media (max-width: 760px) {
-  .header-row .sections {
-    flex: 0 0 calc(100% - 56px);
-  }
-
   .search-link {
-    order: 3;
+    order: 1;
+    margin-left: auto;
     justify-content: center;
     width: 44px;
     height: 44px;

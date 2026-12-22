@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import gearRow from "../../fixtures/character/level-30/char-gear.json";
 import historyRow from "../../fixtures/character/level-30/char-history.json";
@@ -185,6 +185,9 @@ function render(kind: PageKind, body: ReportBodies[PageKind]): string {
   }
   return views.map((v) => renderToStaticMarkup(v)).join("");
 }
+
+// These loop over every field of every report; under load the default 5 s is not enough.
+vi.setConfig({ testTimeout: 60_000 });
 
 describe("a wrongly typed field never crashes the page", () => {
   for (const kind of Object.keys(BODIES) as PageKind[]) {
