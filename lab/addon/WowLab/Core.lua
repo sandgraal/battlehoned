@@ -314,11 +314,11 @@ local waitingForCombat = false
 -- The first pass waiting for the end of combat.
 local firstPassWaiting = false
 
-local function gather(section, event)
+local function gather(section, event, ...)
     if section.off then
         return
     end
-    local ok, record = pcall(section.gather, event)
+    local ok, record = pcall(section.gather, event, ...)
     -- ns.Blocked (M13-05): the section may not read now. What it gathered
     -- earlier this session is kept; its reason is written only when nothing
     -- was; and it stays dirty, so the next pass (its retry event, any
@@ -521,7 +521,7 @@ local function listen(section)
     for _, event in ipairs(section.retry or {}) do
         retries[event] = true
     end
-    local function onEvent(fired)
+    local function onEvent(fired, ...)
         if section.off then
             return
         end
@@ -540,7 +540,7 @@ local function listen(section)
             return
         end
         if section.immediate then
-            gather(section, fired)
+            gather(section, fired, ...)
         else
             section.dirty = true
             schedule()
@@ -1245,8 +1245,9 @@ SlashCmdList.WOWLAB = function(message)
         say("/wowlab skip <section>  switches a section off; /wowlab unskip <section>  back on; /wowlab skip  lists.")
         say("/wowlab debug on|off  records the research probes from the next /reload or login (off by default).")
         say(
-            "/wowlab combatlog on|off  switches WowLab's automatic combat log (on in the open world, battlegrounds and "
-                .. "arenas; off in dungeons, raids, a raid group outside a battleground, and when idle outside one), "
+            "/wowlab combatlog on|off  switches WowLab's automatic combat log (on in the open world and in every "
+                .. "instance: battlegrounds, arenas, dungeons, raids; off in a raid group outside an instance and when idle "
+                .. "in the open world), "
                 .. "at once; /wowlab combatlog  its state."
         )
         say("/wowlab errors on|off|clear  keeps the Lua errors addons raise (on by default); /wowlab errors  its state.")

@@ -112,6 +112,23 @@ local TIP_NOTE_CHARS = 60
 local DESK_SCHEMA = 1
 local TIP_SEP = " \194\183 "
 local TIP_TIMES = "\195\151"
+-- M30-08 (owner request, 2026-12-21): the tooltip's colours, in one table, as
+-- red, green and blue from 0 to 1. A line is coloured from this table by the
+-- book's own rating and wowlab's own marks (a saved table), never from a value
+-- the client gave. `marker` heads the block; `crew` is the book's line unless
+-- the player is rated (`good`, `bad`); `note` is the owner's own note;
+-- `record` is the record line, `danger` when it holds a Nemesis or a kill-on-
+-- sight mark. The marker is plain ASCII, so every game font shows it.
+local TIP_COLORS = {
+    marker = { 1, 0.1, 0.8 }, -- hot magenta
+    crew = { 1, 0.1, 0.8 }, -- hot magenta
+    good = { 0.1, 1, 0.1 }, -- bright green
+    bad = { 1, 0.1, 0.1 }, -- bright red
+    note = { 0, 1, 1 }, -- bright cyan
+    record = { 1, 0.5, 0 }, -- vivid orange
+    danger = { 1, 0.1, 0.1 }, -- bright red
+}
+local TIP_MARKER = "* CREW *"
 local DESK_DAY = "^%d%d%d%d%-%d%d%-%d%d$"
 -- The debounce the sections use, and the first pass's wait (Core.lua).
 local DEBOUNCE = 2
@@ -747,9 +764,11 @@ local function noteStart(note)
     return string.sub(note, 1, size)
 end
 
--- The tooltip line for one kept player (M20-14): the rating, the matches with
--- and against you, and the start of the note, in the warning's words; nil
--- when the book holds none of the three. One lookup, no walk of the book.
+-- The tooltip lines for one kept player (M20-14): the rating and the matches
+-- with and against you, in the warning's words, and the start of the note on
+-- a line of its own (M30-08); then the rating itself, for the colour. Each is
+-- nil when the book holds none of it: the whole call is nil when the book
+-- holds none of the three. One lookup, no walk of the book.
 local function tipText(key)
     if not crewOn() then
         return
@@ -762,10 +781,13 @@ local function tipText(key)
         return nil
     end
     local text = ""
+    local rating = nil
     if entry.rating == "good" then
         text = text .. " You rated good."
+        rating = "good"
     elseif entry.rating == "bad" then
         text = text .. " You rated bad."
+        rating = "bad"
     end
     local allied = ns.Number(entry.allied) or 0
     local faced = ns.Number(entry.faced) or 0
@@ -773,13 +795,18 @@ local function tipText(key)
         -- The owner's wording (2026-11-21).
         text = text .. " Battlegrounds: " .. allied .. " with you, " .. faced .. " against."
     end
-    if type(entry.note) == "string" and entry.note ~= "" then
-        text = text .. " Your note: " .. shown(noteStart(entry.note))
+    local line = nil
+    if text ~= "" then
+        line = "Crew book:" .. text
     end
-    if text == "" then
+    local note = nil
+    if type(entry.note) == "string" and entry.note ~= "" then
+        note = "Your note: " .. shown(noteStart(entry.note))
+    end
+    if line == nil and note == nil then
         return nil
     end
-    return "Crew book:" .. text
+    return line, rating, note
 end
 
 -- A count from a saved table (the book's or wowlab's): a whole number from 0
@@ -919,7 +946,15 @@ local function recordText(key)
     if row ~= nil and day ~= nil then
         text = text .. " (wowlab, " .. shown(day) .. ")"
     end
-    return text
+    -- The second answer is for the colour: a Nemesis or a kill-on-sight mark.
+    local danger = false
+    if row ~= nil and row.nemesis == true then
+        danger = true
+    end
+    if row ~= nil and row.kos == true then
+        danger = true
+    end
+    return text, danger
 end
 
 -- The key of the player under the mouse, built as the roster pass builds a
@@ -963,8 +998,11 @@ local function hoverKey()
     return nil
 end
 
--- Adds the lines to the game's tooltip: the book's line when the book holds
--- the player, then the record line (M22-04) when there is a record.
+-- Adds the lines to the game's tooltip (M30-08): the marker, then the book's
+-- line when the book holds the rating or matches (coloured by the rating),
+-- the owner's note on its own line, then the record line (M22-04) when there
+-- is a record, in `danger` for a Nemesis or a kill-on-sight mark. Each colour
+-- is one of TIP_COLORS, picked by the book's own rating and wowlab's marks.
 local function tipShow()
     if not crewOn() then
         return
@@ -976,13 +1014,32 @@ local function tipShow()
     if type(key) ~= "string" then
         return
     end
-    local text = tipText(key)
-    if type(text) == "string" then
-        GameTooltip:AddLine(text, 1, 0.82, 0, true)
+    local text, rating, note = tipText(key)
+    local record, danger = recordText(key)
+    if type(text) ~= "string" and type(note) ~= "string" and type(record) ~= "string" then
+        return
     end
-    local record = recordText(key)
+    local head = TIP_COLORS.marker
+    GameTooltip:AddLine(TIP_MARKER, head[1], head[2], head[3], true)
+    if type(text) == "string" then
+        local color = TIP_COLORS.crew
+        if rating == "good" then
+            color = TIP_COLORS.good
+        elseif rating == "bad" then
+            color = TIP_COLORS.bad
+        end
+        GameTooltip:AddLine(text, color[1], color[2], color[3], true)
+    end
+    if type(note) == "string" then
+        local color = TIP_COLORS.note
+        GameTooltip:AddLine(note, color[1], color[2], color[3], true)
+    end
     if type(record) == "string" then
-        GameTooltip:AddLine(record, 1, 0.82, 0, true)
+        local color = TIP_COLORS.record
+        if danger == true then
+            color = TIP_COLORS.danger
+        end
+        GameTooltip:AddLine(record, color[1], color[2], color[3], true)
     end
 end
 

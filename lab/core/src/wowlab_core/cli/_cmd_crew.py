@@ -2808,7 +2808,7 @@ def crew_scan_log(
     notes: NotesOpt = False,
 ) -> None:
     """Read a combat log (turn it on in game with /combatlog; the lab-addon
-    turns it on in the open world, battlegrounds and arenas) for the players
+    turns it on in the open world and in every instance) for the players
     who fought you outside dungeons, raids, battlegrounds and arenas, and
     keep them in wowlab's own crew database with who fought beside you and
     how each fight ended; in battlegrounds and arenas, your killing blows on
