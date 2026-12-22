@@ -466,6 +466,8 @@
     "label": "Purist",
     "why": "the record does not name the character's race, body type and class"
   },
+  "gear_kept": null,
+  "gear_gathered_at_ns": null,
   "flavor_folder": "_classic_beta_",
   "dressing": {
     "items": [

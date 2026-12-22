@@ -204,6 +204,8 @@ def test_char_gear_json_keys_are_the_plans(tmp_path: Path, monkeypatch: pytest.M
         "links",  # M21-04: the profile and guild links
         "item_links",  # M21-04: each filled slot's Wowhead page
         "purist",  # M21-06: the character's look on Purist, or why there is none
+        "gear_kept",  # M25-73: True when the addon kept the gear from an earlier session
+        "gear_gathered_at_ns",  # M25-73: that section's own time; both None otherwise
         "flavor_folder",  # M16-114: as the other `char` reports carry it
         "dressing",
     ]
