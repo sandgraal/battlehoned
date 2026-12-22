@@ -6460,3 +6460,73 @@ Owner decision, 2026-12-17: "wipe it too", "yes remove the art stack". The impac
 ## [x] M29-04 — The wording sweep and the constitution
 **Size:** M · **Depends on:** M29-03
 - **What:** the help and docstring strings that name `wowlab ui`, the disclosure text, regenerate `cli.json` and the command reference, README, INSTALL, LAB_PLAN, ROADMAP, the release notes and the web comments; `AGENTS.md`, `CLAUDE.md`, `.claude/rules`, `.claude/agents` and the start-ticket skill (the conductor edits these): drop the `ui/_winjob.py` FFI exception from L7 and the rules, the "Languages" lines for the vendored library, fonts, favicons and the local app's browser test tool, and the `ui` paths from the load-bearing and player-copy rules. Also the comment-only mentions in `httpsget.py`, `gear.py` and `web/src/lib/addons.ts`. Drop the "withdrawn apps", "since v0.x" and per-version history text.
+
+# Milestone M30 — Easy to join (owner, 2026-12-21)
+
+The owner gave one week of building, then 3 to 4 weeks of testing only. The measure for every ticket: a player who has never opened a terminal, sent only the site's link, gets something useful at sign-in and can add the companion and the addon without help.
+
+## [x] M30-01 — Sign in and see your characters, with nothing installed
+**Size:** M · **Depends on:** M26-09, M26-10, M26-22, M27-04
+- **Why:** sign-in reads the player's character list from Blizzard, then shows only bare names and "not claimed until your computer syncs it". The site can already look up a character's public profile, gear and portrait.
+- **What:**
+  - Each listed, unsynced character is a full card on My characters: portrait, level, class, race and guild from Blizzard's public profile, with the time it was fetched. It opens a page with its gear and, where the table covers it, readiness, through the existing lookup code.
+  - After sign-in the player lands on My characters, not on an empty match list.
+  - Each page that needs the companion or the addon says in one sentence what it adds, with one button to set it up. Nothing reads as an error or as "claimed".
+  - The home page has one main action, Sign in with Battle.net, says what comes at sign-in and what the app adds, and no longer says the site is for invited players: sign-in was never limited.
+- **Limits:** no database change; Blizzard's answers stay in the server's memory cache (30 days at most) and are credited; one character's failure never blanks the page; lookups are bounded in number and run in parallel with a limit.
+- **Acceptance:** unit and Playwright tests from constructed answers for: five listed and none synced, some synced, none listed, one below level 10 (no public profile), Blizzard busy; phone and desktop widths; reviewed by `code-reviewer`.
+
+## [ ] M30-02 — `wowlab setup`: one command does the whole setup
+**Size:** M · **Depends on:** M28-10, M26-41, M25-72
+- **Why:** joining takes five steps in a terminal, including a manual `/combatlog` and a fight before the first sync.
+- **What:** `wowlab setup [LINE]` runs, in order and each only when needed: find the game (or ask for its folder in plain words), install or update the lab-addon through `guard`, connect with the site's line (the `sync setup` code path with its host question), choose characters, first sync, and offer to start the companion now and at login. It can be run again at any time and picks up where it stopped. When a character's realm is not known yet it says what to do in one sentence and leaves the companion to finish by itself after the next play session, instead of ending in an error.
+- **Limits:** no second write path and no weaker question: the write gate, the game-closed check and the site's host question stay. Terminal only, as `sync setup` is.
+- **Acceptance:** tests for a first run, a re-run, game open, game not found, addon current, no realm yet, a refused host and no `[tray]` extra; a full-suite run in CI; reviewed by `code-reviewer` and `security-reviewer`.
+
+## [ ] M30-03 — The site's setup page is one paste
+**Size:** S · **Depends on:** M30-01, M30-02
+- **What:** the steps become: press the button, paste one line, play. For each system the line installs uv when it is missing, installs `wowlab[tray]`, and runs `wowlab setup` with the player's line. The page says when the first data arrives and shows by itself that the computer is connected.
+- **Acceptance:** the line is tested for quoting in each shell; Playwright for the waiting and connected states; reviewed by `code-reviewer` and `security-reviewer`.
+
+## [ ] M30-04 — A new README
+**Size:** M · **Depends on:** M30-02
+- **What:** written for a player first: the emblem, one sentence, real screenshots of the site, a three-step quick start, what you get, a short plain safety promise, then help, contributing and how it is built. The full network list moves to its own page under `docs/`, linked from the safety part, and its generator and tests move with it. Release-pinned install lines move to `docs/INSTALL.md`.
+- **Acceptance:** the README tests are rewritten to hold the facts, not the old layout; every command and link checked; reviewed by `code-reviewer`.
+
+## [ ] M30-05 — The wiki from the ground up
+**Size:** M · **Depends on:** M30-01, M30-02, M30-03
+- **What:** a player's guide in task order (join, set up, your first battleground, each page of the site, the addon in game, fixing problems, privacy, removing everything), and the command reference kept apart for people who want the terminal. Conductor publishes it to the wiki repository when the release is out.
+- **Acceptance:** every link and command checked by script; a reviewer who has read nothing else follows the first-run page and reports every point where they had to guess.
+
+## [ ] M30-06 — Release v0.8.0
+**Size:** S · **Depends on:** M30-01 to M30-04, M30-07 to M30-11, M25-73
+- **What:** one release with the kept-gear fix, the faster sync and M30. It takes the place of v0.7.1, which was prepared and not published.
+- **Acceptance:** the live L1 sweep on the commit to be tagged; the release notes reviewed; the owner tags and approves.
+
+## [ ] M30-07 — Dependency updates, and the 43 alerts in `gse/`
+**Size:** S · **Depends on:** nothing
+- **What:** one reviewed branch in place of the seven Dependabot PRs (979, 982 to 987), with the lockfile of the stored `gse/` code brought past every open alert.
+- **Acceptance:** each alert's patched version is met; CI green; reviewed by `code-reviewer`.
+
+## [ ] M30-08 — Boss fights are logged with nothing typed, and bright crew lines in the tooltip
+**Size:** S · **Depends on:** M25-72
+- **Why:** the lab-addon logs the open world, battlegrounds and arenas, and turns the combat log off in every other instance, so no boss fight was ever recorded (68 logs, no encounter marker). The owner asked for boss recognition with nothing typed, and for crew notes in "a crazy color".
+- **What:** the addon keeps the log on in dungeons and raids. The tooltip's crew lines get their own bright colours, by meaning.
+- **Acceptance:** addon tests; an owner check in one dungeon, which also settles whether the Forever client writes encounter markers; reviewed by `code-reviewer` and `domain-reviewer`.
+
+## [ ] M30-09 — The game folder is kept, and one companion at a time
+**Size:** S · **Depends on:** M30-02
+- **What:** a folder outside the usual places, once given to `setup`, is kept in wowlab's own settings and used by every command and by the companion started at login, after `--root` and `WOWLAB_WOW_ROOT`. A second companion says the first is running and stops.
+- **Acceptance:** tests for the order of discovery, a kept folder that is gone, a crash that leaves no stale lock, and simulated Windows; reviewed by `code-reviewer` and `security-reviewer`.
+
+## [ ] M30-10 — The companion sends everything the player opted into
+**Size:** M · **Depends on:** M30-09
+- **Why:** it sends match summaries only, so gear, talents and reports stay old until `wowlab sync` is run by hand.
+- **What:** after the game has closed and a character's saved data has changed, the companion sends the other opted-in scopes and answers site read requests where they are on. Matches keep their timing. The crew book keeps its own opt-in.
+- **Acceptance:** tests for game open then closed, unchanged data, each scope off, paused, a first record appearing, and one report failing; reviewed by `code-reviewer` and `security-reviewer`.
+
+## [ ] M30-11 — Windows is supported again
+**Size:** M · **Depends on:** M30-02
+- **Why:** the owner thinks the first new player uses Windows; the Windows suite was paused on 2026-11-24.
+- **What:** the Windows suite runs and is green on `main`; install discovery, the PowerShell line, the tray, start at login and the game-closed check are audited; wording that says Windows is paused goes.
+- **Acceptance:** a green `lab (windows)` run; one check on a real Windows computer is owed by the first player who has one; reviewed by `code-reviewer`, and `security-reviewer` for `.github/`.

@@ -33,10 +33,13 @@ export default async function ExplorerPage() {
       {!on ? (
         <div data-testid="signed-out">
           <p>
-            The Explorer reads your own game folder through your computer, so it needs your account. <Link href="/me">Sign in</Link>, or run it
-            there now:
+            The Explorer reads your own game folder through your computer, so it needs your account. <Link href="/me">Sign in</Link> and set
+            up the companion.
           </p>
-          <LocalCommand words={[...WOWLAB, "tree", "--explain"]} label="Explorer" />
+          <details className="backup-fold">
+            <summary>Advanced: run it from a terminal</summary>
+            <LocalCommand words={[...WOWLAB, "tree", "--explain"]} label="Explorer" />
+          </details>
         </div>
       ) : (
         <Panel id="tree" title="Look in a folder">

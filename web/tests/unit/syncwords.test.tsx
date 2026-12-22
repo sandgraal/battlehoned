@@ -73,7 +73,7 @@ describe("pages' empty states", () => {
 
   it("practice panel: reports scope", () => {
     const t = renderToStaticMarkup(<PracticeNotSynced kind="doctor" unreadable={false} />);
-    expect(text(t)).toContain("Not synced yet.");
+    expect(text(t)).toContain("Nothing here yet.");
     expect(t).toContain("--on reports");
   });
 
