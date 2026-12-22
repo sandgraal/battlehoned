@@ -159,7 +159,7 @@ def test_a_character_with_no_record_yet_says_so_and_still_succeeds_constructed(
     assert done.exit_code == 0, done.output
     said = " ".join(done.output.split())
     assert "Newcomer: not played with the lab-addon yet" in said
-    assert "play each new character once" in said
+    assert "play each new character for a few minutes" in said
     rows = {r.character for r in sync.read_state().characters}
     assert "1/Newcomer" in rows and "1/Sandgraal-Rizzen" in rows
 
@@ -298,3 +298,70 @@ def test_no_tray_on_another_system_says_so_and_succeeds_constructed(
     done = run(LINE, stdin="y\ny\ny\nn\ny\n")
     assert done.exit_code == 0, done.output
     assert "macOS and Windows" in " ".join(done.output.split())
+
+
+# ─── M30-02 review: a first run with nothing to send, flavors, listing ───────
+
+
+def _no_records(root: Path) -> None:
+    for f in (root / FOREVER / "WTF").rglob("WowLab.lua"):
+        if f.parent.parent.name != "LABACCOUNTA":  # the character records only
+            f.unlink()
+
+
+def test_the_realm_comes_from_the_combat_log_when_the_record_has_none_constructed(
+    site: Site, reports: dict[str, Any], root: Path, quiet: Companion
+) -> None:
+    """The real Forever record has no realm of its own (`realm_absent`): the
+    realm is the one a combat log line gives the character."""
+    done = run(LINE, stdin=ALL_YES)
+    assert done.exit_code == 0, done.output
+    (sent,) = ingests(site)
+    character = sent["body"]["packet"]["items"][0]["character"]
+    assert character["realm"] == "Roleplay PvP"
+    shutil.rmtree(root / FOREVER / "Logs")
+    sync.update_state(lambda s: s.without_sent(sync.read_device().url))  # type: ignore[union-attr]
+    again = run(stdin="n\ny\ny\ny\n")
+    assert "realm is not known" in " ".join(again.output.split())
+
+
+def test_several_game_versions_are_asked_about_and_the_line_never_printed_constructed(
+    site: Site, reports: dict[str, Any], root: Path, quiet: Companion
+) -> None:
+    shutil.copytree(root / FOREVER, root / "_retail_")
+    done = run(LINE, stdin="_forever_\n" + ALL_YES)
+    assert done.exit_code == 0, done.output
+    assert "More than one game version" in done.output
+    assert LINE not in "".join(done.output.split()) and CODE not in done.output
+    assert addon_dir(root).is_dir() and not (root / "_retail_" / "Interface").exists()
+
+
+def test_the_sync_setup_line_is_not_rebuilt_into_the_flavor_error_constructed(
+    site: Site, root: Path
+) -> None:
+    shutil.copytree(root / FOREVER, root / "_retail_")
+    done = runner.invoke(cli.app, ["sync", "setup", LINE, "--flavor", "nope"], input="n\n")
+    assert LINE not in "".join(done.output.split()) and CODE not in done.output
+    from wowlab_core.cli import _common
+
+    shown = _common._with_flavor_lines(install.discover())
+    assert "wls1." not in shown and CODE not in shown
+
+
+def test_the_addon_step_lists_the_files_as_addon_install_does_constructed(
+    site: Site, reports: dict[str, Any], root: Path, quiet: Companion
+) -> None:
+    done = run(LINE, stdin=ALL_YES)
+    assert "Install the lab-addon into" in done.output
+    assert "create   " in done.output and "WowLab.toc" in done.output
+    assert "  from " in done.output
+
+
+def test_a_character_the_player_said_no_to_is_not_waiting_constructed(
+    site: Site, reports: dict[str, Any], root: Path, quiet: Companion
+) -> None:
+    (root / FOREVER / "WTF" / "Account" / "LABACCOUNTA" / "1" / "Newcomer").mkdir()
+    # addon yes, connect yes, opt in NO
+    done = run(LINE, stdin="y\ny\nn\n")
+    assert done.exit_code == 0, done.output
+    assert "play each new character" not in " ".join(done.output.split())

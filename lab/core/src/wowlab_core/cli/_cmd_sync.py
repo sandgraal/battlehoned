@@ -3221,6 +3221,13 @@ class SetupResult:
     sent: bool
 
 
+def _waiting_count(waiting: Sequence[_SetupCharacter]) -> int:
+    """The characters with no record yet that are opted into sync now: one the
+    player said no to is not waiting for anything."""
+    state = sync.read_state()
+    return sum(state.scopes_for(c.flavor, c.account, c.key) is not None for c in waiting)
+
+
 def _sync_setup_run(
     code: str | None,
     account: str | None,
@@ -3303,12 +3310,7 @@ def _sync_setup_run(
         for c in found
         if (c.has_record or include_waiting) and (c.flavor, c.account, c.key) not in known
     ]
-    # A character the player declined earlier (a row with no scope) is not
-    # one that is waiting.
-    declined = {(r.flavor, r.account, r.character) for r in state.characters if not r.scopes}
-    waiting = [
-        c for c in found if not c.has_record and (c.flavor, c.account, c.key) not in declined
-    ]
+    waiting = [c for c in found if not c.has_record]
     for c in waiting if not include_waiting else []:
         _say(c.describe())
     if not fresh:
@@ -3357,9 +3359,9 @@ def _sync_setup_run(
             _say("Nothing was changed for those characters. Run this again to choose.")
     if sync.read_state().paused:
         _say("Sending is paused; nothing was sent. `wowlab sync resume` starts it again.")
-        return SetupResult(paused=True, waiting=len(waiting), no_realm=0, sent=False)
+        return SetupResult(paused=True, waiting=_waiting_count(waiting), no_realm=0, sent=False)
     no_realm, sent = _setup_first_send(site, token, root, flavor)
-    return SetupResult(paused=False, waiting=len(waiting), no_realm=no_realm, sent=sent)
+    return SetupResult(paused=False, waiting=_waiting_count(waiting), no_realm=no_realm, sent=sent)
 
 
 def _setup_tables_wanted() -> tuple[str, ...]:
@@ -3457,7 +3459,10 @@ def _setup_rows(state: sync.SyncState, flavor: str | None) -> list[sync.Characte
 
 
 def _setup_first_send(
-    site: sync.Site, token: sync.DeviceToken, root: Path | None, flavor: str | None
+    site: sync.Site,
+    token: sync.DeviceToken,
+    root: Path | None,
+    flavor: str | None,
 ) -> tuple[int, bool]:
     """Build what is new for every opted-in character, summarise it, offer
     the whole packet, ask, send (the steps of `_sync_send`, built on the same
