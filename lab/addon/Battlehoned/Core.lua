@@ -1189,6 +1189,23 @@ local function combatLogCommand(word, minutes)
     end
 end
 
+-- The settings page's box for the combat-log switch (M30-19): the same
+-- function the command calls, then the true state, "on", "off", "skipped"
+-- (switched off with /battlehoned skip) or "unknown" (not loaded yet).
+function ns.CombatLogBox(change)
+    local section = sectionByKey("combatlog")
+    if not ns.probe or not section then
+        return "unknown"
+    end
+    if section.off then
+        return "skipped"
+    end
+    if change == "on" or change == "off" then
+        combatLogCommand(change, "")
+    end
+    return ns.CombatLogState()
+end
+
 SLASH_BATTLEHONED1 = "/battlehoned"
 SlashCmdList.BATTLEHONED = function(message)
     -- The typed text is compared, never stored.
@@ -1239,7 +1256,12 @@ SlashCmdList.BATTLEHONED = function(message)
     elseif command == "crew" then
         -- The crew book (Crew.lua), handed the whole typed text: a name and a
         -- note are not lowercased.
-        ns.CrewCommand(message)
+        if string.lower(key) == "example" and extra == "" then
+            -- M30-19: the example crew notes' switch; it needs no book.
+            ns.CrewExample()
+        else
+            ns.CrewCommand(message)
+        end
     else
         say("/battlehoned save  refreshes the tables in memory (written at the next /reload or logout).")
         say("/battlehoned skip <section>  switches a section off; /battlehoned unskip <section>  back on; /battlehoned skip  lists.")

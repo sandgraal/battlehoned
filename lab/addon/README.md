@@ -656,6 +656,17 @@ hold several sections:
 - `Core.lua` holds no section: events, tables and the slash command.
 - `Crew.lua` holds no section: the crew book, switched by `/battlehoned crew on`
   and `off` ("The crew book" below).
+- `Settings.lua` holds no section: the settings page, "Battlehoned" in the
+  game's Options > AddOns list, with four check boxes (crew notes, the
+  automatic combat log, the list of addon errors, and example crew notes).
+  Each box and its slash command call the same function, and the box shows
+  the true state each time the page is shown, so nothing is saved for the
+  page. In combat a click changes nothing, and a section switched off with
+  `/battlehoned skip` shows its box greyed out and is never flipped from
+  there. The example (`/battlehoned crew example`, off at every login and
+  `/reload`, never saved) makes hovering a friendly or an enemy player show
+  made-up crew lines in the real colours, with a marker that says they are an
+  example, and works while the crew book is off.
 
 The list is saved as `BattlehonedCharDB.skip = { "<section key>", ... }` (section
 order, left out when empty) and read at `ADDON_LOADED`, before any section is
@@ -1587,6 +1598,11 @@ on from one, fails the test until someone lists it on purpose.
 | `IsInRaid` | crew book: `raidN` units in a raid, `partyN` otherwise; combatlog: a raid group outside an instance turns the log off (inside an instance it decides nothing, M30-08) | [verify] | yes |
 | `UnitIsUnit` | crew book: the owner skipped (`raidN` includes the owner), never by comparing names; the target is not the owner | [verify] | yes |
 | `UnitIsPlayer` | crew book: `/battlehoned crew good`, `bad`, `clear` and `note` use the target only when it is a player; the tooltip line is shown only for a player (`mouseover`) | [verify] | yes |
+| `UnitIsEnemy` | crew book (M30-19): the example crew lines, `UnitIsEnemy("mouseover", "player")`, tested for first; a secret value or a missing function shows no example | [verify] | yes |
+| `UnitIsFriend` | crew book (M30-19): the example crew lines, `UnitIsFriend("mouseover", "player")`, the same way | [verify] | yes |
+| `Settings.RegisterCanvasLayoutCategory` | crew book (M30-19): the one settings page, "Battlehoned" in Options > AddOns, a plain frame with one check button; built once out of combat, tested for first | [verify] | no: a FrameXML table these six files do not list; not in the list at 70938 |
+| `Settings.RegisterAddOnCategory` | crew book (M30-19): adds that page to the AddOns list, the same way | [verify] | no: a FrameXML table these six files do not list; not in the list at 70938 |
+| `InterfaceOptions_AddCategory` | crew book (M30-19): the older way to add the page, used only when `Settings` is missing | [verify] | no: not in the list at 70938 |
 | `UnitName` | crew book: a member's or the target's name and realm (nil or empty realm: the owner's own when `GetNormalizedRealmName` gives one, else the read is skipped and counted in `no_second`, M21-11); identity (schema 5): the character's `name`. *2026-11-23 (M21-11):* on Forever the second value is the second name, not a realm (the owner's `UnitName("target")` gave `"Tay", "Soulrend"`), so a key there is `<First>-<Second>` | [verify] | yes |
 | `GetRealmName` | identity (schema 5): the character's `realm`, as its display name; gave nothing usable at the first pass on the owner's run on 71037 (2026-11-20), so two fallbacks follow it (M20-16) | [verify] | yes |
 | `GetNormalizedRealmName` | crew book: the owner's realm, for a member whose realm comes back nil or empty (since M21-11 the only source: with none, such a member is skipped); identity (M20-16): the character's `realm` when `GetRealmName` gives none (`realm_from = "normalized_realm_name"`) | [verify] | yes |

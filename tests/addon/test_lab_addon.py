@@ -335,7 +335,16 @@ CREW_ROW_WALK = "<the row walk>"
 # handler Core.lua calls for `/battlehoned crew ...`, and Core's helpers that keep
 # nothing (no ns.Section, ns.state, ns.Write or ns.probe: they reach
 # BattlehonedCharDB).
-CREW_EXPORTS = frozenset({"CrewCommand"})
+CREW_EXPORTS = frozenset(
+    {
+        "CrewCommand",
+        "CrewExample",
+        "CrewExampleSwitch",
+        "CrewExampleIsOn",
+        "CrewBookIsOn",
+        "CrewBookSwitch",
+    }
+)
 CREW_NS_READS = frozenset(
     {"On", "Call", "Fn", "Number", "String", "Bool", "Pack", "Numbers", *CREW_EXPORTS}
 )
@@ -925,12 +934,27 @@ def _unit_argument_problems(path: Path, tokens: list[Token]) -> list[str]:
             and i + 1 < len(tokens)
             and tokens[i + 1].text in {",", ")"}
         )
+        # M30-19: and, in the game's own order, as the whole second argument of
+        # UnitIsFriend("player", "mouseover") and UnitIsEnemy("player", "mouseover").
+        second_unit = (
+            t.kind == "string"
+            and t.text in literals & CREW_CALL_UNITS
+            and i >= 4
+            and tokens[i - 1].text == ","
+            and tokens[i - 2].kind == "string"
+            and tokens[i - 2].text == "player"
+            and tokens[i - 3].text == "("
+            and tokens[i - 4].text in {"UnitIsFriend", "UnitIsEnemy"}
+            and i + 1 < len(tokens)
+            and tokens[i + 1].text == ")"
+        )
         if (
             t.kind == "string"
             and t.text != "player"
             and (t.text not in literals or t.text in comparands or t.text in CREW_CALL_UNITS)
             and not comparand
             and not call_unit
+            and not second_unit
             and UNIT_TOKEN.match(t.text)
         ):
             bad.append(f"{_where(path, t)} unit-token literal {t.text!r}")
@@ -3809,6 +3833,57 @@ _LUA51_GLOBALS = frozenset(
 # the same count used another way (a call where there was a test), is a new
 # call too, so it fails until the entry changes.
 SECTIONLESS_API: dict[tuple[str, str, str], tuple[dict[str, int], str]] = {
+    # M30-19 (Settings.lua): the settings page, built once as the file loads,
+    # out of combat, every function tested for first, inside pcall.
+    ("Settings.lua", "inCombat", "InCombatLockdown"): (
+        {"test": 1, "call": 1},
+        "the page changes nothing in combat; a missing or failing answer counts as combat",
+    ),
+    ("Settings.lua", "pageBuild", "CreateFrame"): (
+        {"test": 1, "call": 1},
+        "the page's frame",
+    ),
+    ("Settings.lua", "pageBuild", "Settings"): (
+        {"test": 1},
+        "the page registers with the Settings list when it has one",
+    ),
+    ("Settings.lua", "pageBuild", "Settings.RegisterCanvasLayoutCategory"): (
+        {"test": 1, "call": 1},
+        "adds the page to Options > AddOns",
+    ),
+    ("Settings.lua", "pageBuild", "Settings.RegisterAddOnCategory"): (
+        {"test": 1, "call": 1},
+        "adds the page to Options > AddOns",
+    ),
+    ("Settings.lua", "pageBuild", "InterfaceOptions_AddCategory"): (
+        {"test": 1, "call": 1},
+        "the older way to add the page, only when Settings is missing",
+    ),
+    ("Settings.lua", "row", "CreateFrame"): ({"call": 1}, "one check button"),
+    ("Settings.lua", 'box:SetScript("OnEnter")', "GameTooltip"): (
+        {"test": 1},
+        "the tooltip is used only if it is a table",
+    ),
+    ("Settings.lua", 'box:SetScript("OnEnter")', "GameTooltip:SetOwner"): (
+        {"call": 1},
+        "a one-sentence tooltip",
+    ),
+    ("Settings.lua", 'box:SetScript("OnEnter")', "GameTooltip:SetText"): (
+        {"call": 1},
+        "a one-sentence tooltip",
+    ),
+    ("Settings.lua", 'box:SetScript("OnEnter")', "GameTooltip:Show"): (
+        {"call": 1},
+        "a one-sentence tooltip",
+    ),
+    ("Settings.lua", 'box:SetScript("OnLeave")', "GameTooltip"): (
+        {"test": 1},
+        "the tooltip is used only if it is a table",
+    ),
+    ("Settings.lua", 'box:SetScript("OnLeave")', "GameTooltip:Hide"): (
+        {"call": 1},
+        "hides that tooltip",
+    ),
     # Core.lua infrastructure: the event frame, the timer, the event check,
     # the `client` block and the slash command.
     ("Core.lua", _TOP, "CreateFrame"): ({"call": 1}, "the one event frame all events arrive on"),
@@ -3989,6 +4064,7 @@ SECTIONLESS_CALLERS: dict[tuple[str, str], dict[tuple[str, str], int]] = {
         # the change events, the retry events (M13-05) and the count-only events
         ("Core.lua", "listen"): 3,
         ("Customization.lua", _TOP): 1,  # the race check
+        ("Settings.lua", _TOP): 1,  # M30-19: the page, built again when a fight ends
     },
     # the retry events (M13-05), the change events and the count-only events
     ("Core.lua", "off"): {("Core.lua", "switchOff"): 3},
@@ -3999,7 +4075,23 @@ SECTIONLESS_CALLERS: dict[tuple[str, str], dict[tuple[str, str], int]] = {
     ("Core.lua", "startFirstPass"): {("Core.lua", 'ns.On("PLAYER_ENTERING_WORLD")'): 1},
     ("Core.lua", "clientInfo"): {("Core.lua", "ns.Write"): 1},
     # M25-23: `/battlehoned errors`, handed on by the slash command.
-    ("Diagnostics.lua", "ns.ErrorsCommand"): {("Core.lua", "SlashCmdList.BATTLEHONED"): 1},
+    ("Diagnostics.lua", "ns.ErrorsCommand"): {
+        ("Core.lua", "SlashCmdList.BATTLEHONED"): 1,
+        ("Settings.lua", 'errorsBox:SetScript("OnClick")'): 2,
+    },
+    # M30-19: the settings page's own helpers, each called only from the page.
+    ("Settings.lua", "inCombat"): {
+        ("Settings.lua", "pageBuild"): 1,
+        ("Settings.lua", 'crewBox:SetScript("OnClick")'): 1,
+        ("Settings.lua", 'logBox:SetScript("OnClick")'): 1,
+        ("Settings.lua", 'errorsBox:SetScript("OnClick")'): 1,
+        ("Settings.lua", 'exampleBox:SetScript("OnClick")'): 1,
+    },
+    ("Settings.lua", "pageBuild"): {
+        ("Settings.lua", _TOP): 1,
+        ("Settings.lua", "pageRetry"): 1,
+    },
+    ("Settings.lua", "row"): {("Settings.lua", "pageBuild"): 4},
     # M25-23: called only by the error handler, through pcall.
     ("Diagnostics.lua", "queue"): {("Diagnostics.lua", "seterrorhandler(handler)"): 1},
     # M25-23: the errors section's carry (twice: with and without a saved
@@ -7379,14 +7471,63 @@ _CREW_GATE_LEN = len(CREW_GATE.split(" "))
 _CREW_OTHER_TABLES = ("BattlehonedDB", "BattlehonedCharDB")
 
 
+# M30-19 (owner request, 2026-12-22): the example crew lines and the settings
+# page work with the book off, so five functions, and only these, start with
+# their own pinned gate instead of CREW_GATE (the tooltip hook's two functions share one; tipDraw, which draws given text, only tests combat): the example's on switch (a local
+# that is false at every login and never saved) and then the same combat test. They read only what the ticket names:
+# whether the unit under the mouse is a player and whether it is a friend or an
+# enemy (exampleKind), and they register no event. tests/addon/test_m30_19_crew_example.py pins the functions whole.
+_EXAMPLE_TAIL = "if crewBlocked ( ) then return end"
+EXAMPLE_GATES = {
+    "exampleKind": "if not exampleOn then return end " + _EXAMPLE_TAIL,
+    "tipExample": "if not exampleOn then return end " + _EXAMPLE_TAIL,
+    "tipDraw": _EXAMPLE_TAIL,
+    "onTooltip": "if not crewOn ( ) and not exampleOn then return end " + _EXAMPLE_TAIL,
+    "tipHook": "if not crewOn ( ) and not exampleOn then return end " + _EXAMPLE_TAIL,
+}
+
+
+# The five functions, whole (M30-19, round 1): a gate of EXAMPLE_GATES is
+# accepted only for a function whose whole text is its pin, so an edit that
+# adds a read (a name, a GUID) to one of them is refused by every scan that
+# asks _crew_gated, and a second function of the same name is not exempt.
+EXAMPLE_PINS = {
+    "exampleKind": (
+        'function exampleKind ( ) if not exampleOn then return end if crewBlocked ( ) then return end if type ( UnitIsPlayer ) ~= "function" or type ( UnitIsEnemy ) ~= "function" or type ( UnitIsFriend ) ~= "function" then return nil end local hovered = UnitIsPlayer ( "mouseover" ) if secret ( hovered ) then return nil end if not secret ( hovered ) and hovered == true then local enemy = UnitIsEnemy ( "player" , "mouseover" ) local friend = UnitIsFriend ( "player" , "mouseover" ) if secret ( enemy ) or secret ( friend ) then return nil end if not secret ( enemy ) and enemy == true then return "enemy" end if not secret ( friend ) and friend == true then return "friend" end end return nil end'
+    ),
+    "tipExample": (
+        'function tipExample ( ) if not exampleOn then return end if crewBlocked ( ) then return end local kind = exampleKind ( ) local example = nil if kind == "friend" then example = EXAMPLE_FRIEND elseif kind == "enemy" then example = EXAMPLE_ENEMY end if example == nil then return end tipDraw ( EXAMPLE_MARKER , example . text , example . rating , example . note , example . record , example . danger ) end'
+    ),
+    "tipHook": (
+        'function tipHook ( ) if not crewOn ( ) and not exampleOn then return end if crewBlocked ( ) then return end if tipHooked then return end tipHooked = true if type ( TooltipDataProcessor ) ~= "table" or type ( TooltipDataProcessor . AddTooltipPostCall ) ~= "function" then tipAbsent = " No tooltip line: the client has no TooltipDataProcessor.AddTooltipPostCall function." return end if type ( Enum ) ~= "table" or type ( Enum . TooltipDataType ) ~= "table" then tipAbsent = " No tooltip line: the client has no Enum.TooltipDataType table." return end local unitType = Enum . TooltipDataType . Unit if secret ( unitType ) then tipAbsent = " No tooltip line: the client did not say which tooltips show a unit." return end if not secret ( unitType ) and type ( unitType ) ~= "number" then tipAbsent = " No tooltip line: the client did not say which tooltips show a unit." return end if not pcall ( TooltipDataProcessor . AddTooltipPostCall , unitType , onTooltip ) then tipAbsent = " No tooltip line: the client refused the tooltip hook." end end'
+    ),
+    "onTooltip": (
+        "function onTooltip ( tooltip ) if not crewOn ( ) and not exampleOn then return end if crewBlocked ( ) then return end if tooltip ~= GameTooltip then return end tipDrawn = false if crewOn ( ) then pcall ( tipShow ) end if not tipDrawn and exampleOn then pcall ( tipExample ) end end"
+    ),
+    "tipDraw": (
+        'function tipDraw ( marker , text , rating , note , record , danger ) if crewBlocked ( ) then return end tipDrawn = true local head = TIP_COLORS . marker GameTooltip : AddLine ( marker , head [ 1 ] , head [ 2 ] , head [ 3 ] , true ) if type ( text ) == "string" then local color = TIP_COLORS . crew if rating == "good" then color = TIP_COLORS . good elseif rating == "bad" then color = TIP_COLORS . bad end GameTooltip : AddLine ( text , color [ 1 ] , color [ 2 ] , color [ 3 ] , true ) end if type ( note ) == "string" then local color = TIP_COLORS . note GameTooltip : AddLine ( note , color [ 1 ] , color [ 2 ] , color [ 3 ] , true ) end if type ( record ) == "string" then local color = TIP_COLORS . record if danger == true then color = TIP_COLORS . danger end GameTooltip : AddLine ( record , color [ 1 ] , color [ 2 ] , color [ 3 ] , true ) end end'
+    ),
+}
+
+
 def _crew_gated(flow: _Flow, head: int | None) -> bool:
-    """Does the function at `head` start with CREW_GATE? A function literal
-    handed straight to `pcall(` stands for the function that holds it."""
+    """Does the function at `head` start with CREW_GATE (or, for the five
+    M30-19 functions, their own pinned gate, EXAMPLE_GATES, and then only when
+    the whole function is its EXAMPLE_PINS text)? A function literal handed
+    straight to `pcall(` stands for the function that holds it."""
     t = flow.tokens
     fn = flow.functions.get(head) if head is not None else None
     while fn is not None and _pcall_literal(t, fn.head):
         fn = flow.function_at(fn.head - 1)
-    return fn is not None and _render(t[fn.start : fn.start + _CREW_GATE_LEN]) == CREW_GATE
+    if fn is None:
+        return False
+    if _render(t[fn.start : fn.start + _CREW_GATE_LEN]) == CREW_GATE:
+        return True
+    label = flow.labels.get(fn.head, "")
+    own = EXAMPLE_GATES.get(label)
+    if own is None or _render(t[fn.start : fn.start + len(own.split(" "))]) != own:
+        return False
+    return _render(t[fn.head : flow.block_end(fn.head) + 1]) == EXAMPLE_PINS.get(label)
 
 
 def _crew_relaxed_calls(t: list[Token]) -> list[int]:
@@ -8472,6 +8613,7 @@ def test_m19_01_a_constructed_crew_lua_passes_every_rule() -> None:
 # File names that are not exactly Crew.lua: the addon's own files and near misses.
 _NOT_CREW = (
     "Core.lua",
+    "Settings.lua",
     "Gear.lua",
     "Talents.lua",
     "Customization.lua",

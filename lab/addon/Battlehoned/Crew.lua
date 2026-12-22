@@ -998,29 +998,19 @@ local function hoverKey()
     return nil
 end
 
--- Adds the lines to the game's tooltip (M30-08): the marker, then the book's
--- line when the book holds the rating or matches (coloured by the rating),
--- the owner's note on its own line, then the record line (M22-04) when there
--- is a record, in `danger` for a Nemesis or a kill-on-sight mark. Each colour
--- is one of TIP_COLORS, picked by the book's own rating and battlehoned's marks.
-local function tipShow()
-    if not crewOn() then
-        return
-    end
+-- Draws the crew lines on the game's tooltip (M30-08, split out by M30-19 so
+-- the example uses the same drawing): the marker, then the book's line when
+-- there is one (coloured by the rating), the owner's note on its own line, then
+-- the record line, in `danger` for a Nemesis or a kill-on-sight mark. Each
+-- colour is one of TIP_COLORS. The real lines and the example both end here.
+local tipDrawn = false -- tipDraw drew lines since onTooltip last cleared it
+local function tipDraw(marker, text, rating, note, record, danger)
     if crewBlocked() then
         return
     end
-    local key = hoverKey()
-    if type(key) ~= "string" then
-        return
-    end
-    local text, rating, note = tipText(key)
-    local record, danger = recordText(key)
-    if type(text) ~= "string" and type(note) ~= "string" and type(record) ~= "string" then
-        return
-    end
+    tipDrawn = true
     local head = TIP_COLORS.marker
-    GameTooltip:AddLine(TIP_MARKER, head[1], head[2], head[3], true)
+    GameTooltip:AddLine(marker, head[1], head[2], head[3], true)
     if type(text) == "string" then
         local color = TIP_COLORS.crew
         if rating == "good" then
@@ -1043,6 +1033,114 @@ local function tipShow()
     end
 end
 
+-- Adds the real lines to the game's tooltip (M30-08): for the player under the
+-- mouse, what the book and battlehoned's records hold, picked by the book's own
+-- rating and battlehoned's marks.
+local function tipShow()
+    if not crewOn() then
+        return
+    end
+    if crewBlocked() then
+        return
+    end
+    local key = hoverKey()
+    if type(key) ~= "string" then
+        return
+    end
+    local text, rating, note = tipText(key)
+    local record, danger = recordText(key)
+    if type(text) ~= "string" and type(note) ~= "string" and type(record) ~= "string" then
+        return
+    end
+    tipDraw(TIP_MARKER, text, rating, note, record, danger)
+end
+
+-- M30-19: the example crew lines (owner request, 2026-12-22), made-up text
+-- shown while the player turns the example on (the settings page, or
+-- /battlehoned crew example), so the colours can be seen without meeting
+-- anyone in the book. The switch is a local: off at every login and /reload,
+-- never saved, counted, written to the book or sent. The text is fixed here,
+-- built from the same separators as the real record line, and what a real
+-- entry could show by the arithmetic of tipText and recordText (the book's
+-- allied and faced counts, and battlehoned's fights, kills and deaths); a test
+-- holds them to it.
+local EXAMPLE_MARKER = TIP_MARKER .. " EXAMPLE, not a real record"
+local EXAMPLE_FRIEND = {
+    text = "Crew book: You rated good. Battlegrounds: 4 with you, 1 against.",
+    rating = "good",
+    note = "Your note: example, healer who never leaves the flag",
+    record = "Fought 3" .. TIP_TIMES .. TIP_SEP .. "your kills 2, theirs 0" .. TIP_SEP
+        .. "matches won 1 of 1 (battlehoned, example)",
+    danger = false,
+}
+local EXAMPLE_ENEMY = {
+    text = "Crew book: You rated bad. Battlegrounds: 0 with you, 5 against.",
+    rating = "bad",
+    note = "Your note: example, always goes for the healer",
+    record = "Fought 9" .. TIP_TIMES .. TIP_SEP .. "your kills 1, theirs 6" .. TIP_SEP
+        .. "matches won 1 of 5" .. TIP_SEP .. "Nemesis (battlehoned, example)",
+    danger = true,
+}
+local exampleOn = false
+
+-- "friend" or "enemy" for the player under the mouse, from the client's own
+-- unit functions, each tested for first; nil for anything else, for a secret
+-- value, and for a missing function. Reads only these two answers and whether
+-- the unit is a player: no name, no GUID.
+local function exampleKind()
+    if not exampleOn then
+        return
+    end
+    if crewBlocked() then
+        return
+    end
+    if
+        type(UnitIsPlayer) ~= "function"
+        or type(UnitIsEnemy) ~= "function"
+        or type(UnitIsFriend) ~= "function"
+    then
+        return nil
+    end
+    local hovered = UnitIsPlayer("mouseover")
+    if secret(hovered) then
+        return nil
+    end
+    if not secret(hovered) and hovered == true then
+        local enemy = UnitIsEnemy("player", "mouseover")
+        local friend = UnitIsFriend("player", "mouseover")
+        if secret(enemy) or secret(friend) then
+            return nil
+        end
+        if not secret(enemy) and enemy == true then
+            return "enemy"
+        end
+        if not secret(friend) and friend == true then
+            return "friend"
+        end
+    end
+    return nil
+end
+
+local function tipExample()
+    if not exampleOn then
+        return
+    end
+    if crewBlocked() then
+        return
+    end
+    local kind = exampleKind()
+    local example = nil
+    if kind == "friend" then
+        example = EXAMPLE_FRIEND
+    elseif kind == "enemy" then
+        example = EXAMPLE_ENEMY
+    end
+    if example == nil then
+        return
+    end
+    tipDraw(EXAMPLE_MARKER, example.text, example.rating, example.note, example.record, example.danger)
+end
+
 -- The tooltip hook (M20-14). Installed only while the book is on (hookTooltip);
 -- once installed it stays for the session, so it starts with the on and combat
 -- tests: with the book off or in combat it does nothing. Only the game's own
@@ -1051,7 +1149,7 @@ end
 -- tooltip's unit is "mouseover", that adding a line taints nothing, and
 -- whether a name is a secret value in an instance.
 local function onTooltip(tooltip)
-    if not crewOn() then
+    if not crewOn() and not exampleOn then
         return
     end
     if crewBlocked() then
@@ -1060,14 +1158,21 @@ local function onTooltip(tooltip)
     if tooltip ~= GameTooltip then
         return
     end
-    pcall(tipShow)
+    -- The real lines win: the example is drawn only when the book drew none.
+    tipDrawn = false
+    if crewOn() then
+        pcall(tipShow)
+    end
+    if not tipDrawn and exampleOn then
+        pcall(tipExample)
+    end
 end
 
--- Installs the tooltip hook, once per session, only while the book is on and
--- out of combat, the modern way (TooltipDataProcessor), tested for first. A
--- client without it gets no tooltip line, and `/battlehoned crew` says why.
-local function hookTooltip()
-    if not crewOn() then
+-- Installs the hook itself, once per session, the modern way
+-- (TooltipDataProcessor), tested for first. A client without it gets no
+-- tooltip line, and `/battlehoned crew` says why.
+local function tipHook()
+    if not crewOn() and not exampleOn then
         return
     end
     if crewBlocked() then
@@ -1097,6 +1202,88 @@ local function hookTooltip()
     if not pcall(TooltipDataProcessor.AddTooltipPostCall, unitType, onTooltip) then
         tipAbsent = " No tooltip line: the client refused the tooltip hook."
     end
+end
+
+-- Installs the tooltip hook for the book (M20-14), only while the book is on
+-- and out of combat.
+local function hookTooltip()
+    if not crewOn() then
+        return
+    end
+    if crewBlocked() then
+        return
+    end
+    tipHook()
+end
+
+-- M30-19: the example switch's two functions. The settings page itself is in
+-- Settings.lua, which calls the exported functions below.
+-- Turning the example on is refused in combat (the hook is installed out of
+-- combat only); turning it off always works.
+local function exampleTurnOn()
+    if crewBlocked() then
+        say("nothing is changed while you are in combat. Type it again after the fight.")
+        return
+    end
+    exampleOn = true
+    tipHook()
+    say(
+        "example crew notes on: hover a player on your side, or an enemy player, to see made-up lines, "
+            .. "until you turn it off or reload. "
+            .. "Nothing is saved or sent."
+    )
+    if tipAbsent ~= nil then
+        say("the example cannot show:" .. tipAbsent)
+    end
+end
+
+local function exampleTurnOff()
+    exampleOn = false
+    say("example crew notes off.")
+end
+
+-- `/battlehoned crew example`, called by Core.lua's slash handler. It touches
+-- no book, so it needs none.
+function ns.CrewExample()
+    if exampleOn then
+        exampleTurnOff()
+    else
+        exampleTurnOn()
+    end
+end
+
+-- The settings page's box (Settings.lua): the same two functions, and the
+-- true state to show. The answers are literals.
+function ns.CrewExampleSwitch(on)
+    if on == true then
+        exampleTurnOn()
+    else
+        exampleTurnOff()
+    end
+end
+
+function ns.CrewExampleIsOn()
+    if exampleOn then
+        return true
+    end
+    return false
+end
+
+-- The settings page's box for the crew book: the same function as the
+-- command, with the same messages. Nothing here confirms or skips them.
+function ns.CrewBookSwitch(on)
+    if on == true then
+        ns.CrewCommand("crew on")
+    else
+        ns.CrewCommand("crew off")
+    end
+end
+
+function ns.CrewBookIsOn()
+    if crewOn() then
+        return true
+    end
+    return false
 end
 
 -- The instance the owner is in now, for this pass.

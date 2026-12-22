@@ -39,6 +39,12 @@ globals:
   CreateFrame:
     args:
       - type: string
+      - required: false
+        type: any
+      - required: false
+        type: any
+      - required: false
+        type: string
   C_EventUtils.IsEventValid:
     property: read-only
   C_Timer.After:
@@ -240,6 +246,27 @@ globals:
   UnitIsPlayer:
     args:
       - type: string
+  # M30-19: the example crew lines tell a friendly player from an enemy one.
+  UnitIsEnemy:
+    args:
+      - type: string
+      - type: string
+  UnitIsFriend:
+    args:
+      - type: string
+      - type: string
+  # M30-19: the settings page (Crew.lua only), each tested for first, built
+  # out of combat. [verify] on the Forever client.
+  Settings.RegisterCanvasLayoutCategory:
+    args:
+      - type: any
+      - type: string
+  Settings.RegisterAddOnCategory:
+    args:
+      - type: any
+  InterfaceOptions_AddCategory:
+    args:
+      - type: any
   UnitName:
     args:
       - type: string
