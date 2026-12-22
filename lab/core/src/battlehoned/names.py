@@ -31,6 +31,7 @@ __all__ = [
     "OLD_LOGIN_LABEL",
     "OLD_LOGIN_VALUE",
     "OLD_MCP_SERVER",
+    "OLD_PACKAGE",
     "OLD_STATE_FORMAT",
     "OLD_UPGRADES_FILE",
     "OLD_USER_FOLDER",
@@ -95,6 +96,7 @@ OLD_LOGIN_LABEL: Final = "io.github.sandgraal.wowlab.companion"
 OLD_LOGIN_VALUE: Final = "wowlab companion"
 OLD_MCP_SERVER: Final = "wowlab"
 OLD_COMMAND: Final = "wowlab"
+OLD_PACKAGE: Final = "wowlab_core"
 OLD_ENV_PREFIX: Final = "WOWLAB_"
 
 # Read beside the new word, never written.

@@ -98,6 +98,7 @@ __all__ = [
     "MAX_ENTRIES",
     "MAX_SOURCE_BYTES",
     "MAX_VERSION_DIGITS",
+    "OLD_ADDON_BACK_NOTE",
     "OLD_ADDON_FOLDER",
     "OLD_ADDON_NOTE",
     "PATCH_NOTE",
@@ -118,6 +119,7 @@ __all__ = [
     "LeftPath",
     "RemovePlan",
     "addon_files",
+    "brings_old_beside_new",
     "fill_toc",
     "find_source",
     "install",
@@ -197,11 +199,16 @@ LOAD_NOTE = (
     "client: report it. Battlehoned.lua appears under WTF/ only after your first logout or /reload."
 )
 OLD_ADDON_NOTE = (
-    f"{{folder}} still has the lab-addon under its old name ({OLD_ADDON_FOLDER}). The game would "
-    "load both, and each would keep its own records. Close the game and run `battlehoned move`: "
+    f"{{folder}} still has the lab-addon under its old name ({OLD_ADDON_FOLDER}). The game can "
+    "load both, and each keeps its own records. Close the game and run `battlehoned move`: "
     "it carries your records over, puts the new addon in and takes the old one out."
 )
 """`str.format` with `folder`."""
+OLD_ADDON_BACK_NOTE = (
+    f"This puts the lab-addon back under its old name ({OLD_ADDON_FOLDER}), beside the new one. "
+    "The game can load both, and each keeps its own records. Next, before you start the game, "
+    "run `battlehoned move`, which takes the old one out again."
+)
 PATCH_NOTE = (
     "The TOC says ## Interface: {interface}, derived from the client version {version} in "
     ".build.info (flavor folder {folder}). When a client update changes the first three "
@@ -762,6 +769,39 @@ def old_addon_installed(flavor_dir: Path) -> bool:
         return False
     except OSError:
         return True
+
+
+def brings_old_beside_new(flavor_dir: Path, changes: Mapping[str, bool]) -> bool:
+    """Whether a change to the flavor leaves the lab-addon of before the rename
+    beside the one of now, where it does not stand now. `changes`: each path
+    it touches, and whether the file is there afterwards. Read only (L1)."""
+
+    def tocs(folder: str, *, there: bool) -> set[str]:
+        inside = f"{folder}/".casefold()
+        return {
+            p.casefold()
+            for p, after in changes.items()
+            if after is there
+            and p.casefold().startswith(inside)
+            and p.casefold().endswith(".toc")
+            and "/" not in p[len(inside) :]
+        }
+
+    if old_addon_installed(flavor_dir) or not tocs(OLD_ADDON_FOLDER, there=True):
+        return False
+    if tocs(ADDON_FOLDER, there=True):
+        return True
+    try:
+        now = {
+            f"{ADDON_FOLDER}/{e.name}".casefold()
+            for e in longpath.entries(flavor_dir.joinpath(*ADDON_FOLDER.split("/")))
+            if e.name.casefold().endswith(".toc")
+        }
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except OSError:
+        return True
+    return bool(now - tocs(ADDON_FOLDER, there=False))
 
 
 def _refuse_beside_old(flavor: _FlavorLike) -> None:

@@ -28,7 +28,9 @@ The order, and why it is safe to be cut short after any step:
    the old entry is removed, the new one added, the note dropped. A run cut
    short between finds the note and adds the new entry.
 
-The old folders, the old saved data and its `.bak` are never written.
+The old folders, the old saved data and its `.bak` are never written. The note
+in the new folder also says what the old one looked like, so a later run can
+tell that the old tool was used again after the move, and say so.
 
 Records of both names in one folder: a variable only one file holds is taken
 from it. One that both hold with different values cannot be put together
@@ -82,6 +84,7 @@ __all__ = [
     "FolderMove",
     "GameMove",
     "MoveError",
+    "MoveStoppedError",
     "RecordMove",
     "copy_folder",
     "cut_short",
@@ -104,12 +107,22 @@ LOGIN_NOTE: Final = "login-entry-moving"
 """In the new data folder while the start-at-login entry is being replaced."""
 STAGING_SUFFIX: Final = ".moving"
 _CHUNK = 1 << 20
+_BROWSER_FILES = frozenset({".ds_store", "thumbs.db", "desktop.ini"})
 _O_BINARY = getattr(os, "O_BINARY", 0)
 _O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
 
 
 class MoveError(BattlehonedError):
     """The move cannot go on. In the player's words, with what to do."""
+
+
+class MoveStoppedError(MoveError):
+    """Files in the game folder stop the move: all of them, found in one look,
+    each with what to do."""
+
+    def __init__(self, problems: Sequence[str]) -> None:
+        super().__init__(" ".join(problems))
+        self.problems = tuple(problems)
 
 
 # ─── 1. the data and settings folders ────────────────────────────────────────
@@ -133,6 +146,9 @@ class FolderMove:
     state: Literal["none", "copy", "done"]
     files: int = 0
     size: int = 0
+    # A `done` folder's old one is not as it was when it was copied: the old
+    # tool was used since, and what it wrote is not in the new folder.
+    changed: bool = False
 
 
 @dataclass(frozen=True)
@@ -190,6 +206,17 @@ def _moved_before(target: Path) -> bool:
     return longpath.is_file(target / MARK) and not longpath.is_symlink(target / MARK)
 
 
+def _changed_since(source: Path, target: Path) -> bool:
+    """Whether the old folder is not as `moved.json` in the new one recorded
+    it. A note that cannot be read, or a folder that cannot be looked at,
+    counts as changed: the player is told, and nothing else depends on it."""
+    try:
+        said = json.loads((target / MARK).read_bytes())
+        return bool(said["look"] != _look_digest(_walk(source)))
+    except (OSError, ValueError, KeyError, TypeError, MoveError):
+        return True
+
+
 def plan_folders() -> list[FolderMove]:
     """The old folders, each once (on macOS data and settings share one).
     Reads only. Raises `MoveError` when a new folder already holds data the
@@ -205,7 +232,8 @@ def plan_folders() -> list[FolderMove]:
             continue
         if _plain_folder(target):
             if _moved_before(target):
-                plan.append(FolderMove(source, target, "done"))
+                changed = _changed_since(source, target)
+                plan.append(FolderMove(source, target, "done", changed=changed))
                 continue
             held = _holds(target)
             if held:
@@ -310,6 +338,13 @@ def _look(items: Sequence[_Item]) -> list[tuple[object, ...]]:
     )
 
 
+def _look_digest(items: Sequence[_Item]) -> str:
+    """One word for every name, size and time in a folder. What a file browser
+    leaves behind when the player opens the folder is not in it."""
+    mine = [i for i in items if i.rel[-1].casefold() not in _BROWSER_FILES]
+    return _sha(json.dumps(_look(mine)).encode())
+
+
 def _drop_staging(staging: Path) -> None:
     """Delete an unfinished copy of an earlier run: the move's own folder,
     which nothing ever reads."""
@@ -339,9 +374,28 @@ def _give_way(target: Path) -> None:
 
 def copy_folder(move: FolderMove) -> None:
     """Copy one old folder whole, check the copy, then give it the new name
-    (the module docstring's step 1)."""
-    refuse_install(move.target, "battlehoned's own folders")
+    (the module docstring's step 1). When that fails, the error says what is
+    left of it."""
     staging = move.target.with_name(move.target.name + STAGING_SUFFIX)
+    try:
+        _copy_folder(move, staging)
+    except (MoveError, OSError) as exc:
+        if not os.path.lexists(longpath.extended(staging)):
+            raise
+        words = str(exc)
+        if isinstance(exc, OSError):
+            words = (
+                f"{exc.filename or move.source} could not be copied ({exc.strerror or exc}). The "
+                "old folder is as it was."
+            )
+        raise MoveError(
+            f"{words} The unfinished copy is still there ({staging}). Nothing uses it, and the "
+            "next run of `battlehoned move` clears it."
+        ) from exc
+
+
+def _copy_folder(move: FolderMove, staging: Path) -> None:
+    refuse_install(move.target, "battlehoned's own folders")
     snapshot.make_private_dirs(move.target.parent)
     _drop_staging(staging)
     items = _walk(move.source)
@@ -361,7 +415,7 @@ def copy_folder(move: FolderMove) -> None:
             _copy_file(move.source.joinpath(*item.rel), item.st, staging.joinpath(*item.rel))
     if _look(_walk(move.source)) != _look(items):
         raise _changed(move.source)
-    _write_mark(staging, move, len(items) - len(folders), size)
+    _write_mark(staging, move, len(items) - len(folders), size, _look_digest(items))
     for item in sorted(folders, key=lambda i: -len(i.rel)):
         _fsync_folder(staging.joinpath(*item.rel))
         _keep_times(staging.joinpath(*item.rel), item.st)
@@ -372,12 +426,13 @@ def copy_folder(move: FolderMove) -> None:
     _fsync_folder(move.target.parent)
 
 
-def _write_mark(staging: Path, move: FolderMove, files: int, size: int) -> None:
+def _write_mark(staging: Path, move: FolderMove, files: int, size: int, look: str) -> None:
     said = {
         "from": str(move.source),
         "at": datetime.now(UTC).isoformat(timespec="seconds"),
         "files": files,
         "bytes": size,
+        "look": look,
     }
     fd = os.open(
         longpath.extended(staging / MARK),
@@ -391,14 +446,32 @@ def _write_mark(staging: Path, move: FolderMove, files: int, size: int) -> None:
         os.close(fd)
 
 
-def old_companion() -> bool:
-    """Whether something of the old name still runs that writes its data: the
-    companion by its lock, or any process of the old tool but its MCP server,
-    which only reads. On Windows a command line is not read (L7), so there any
-    process of the old tool counts."""
-    if companionlock.held(old_data_dir() / companionlock.lock_path().name):
-        return True
-    return any("mcp" not in argv for argv in process.running_tools(names.OLD_COMMAND))
+def old_companion() -> str | None:
+    """What of the old name still runs that writes its data, or may, in the
+    player's words; None when nothing does. The companion by its lock, or any
+    process of the old tool but its MCP server, which only reads. On Windows a
+    command line is not read (L7), so there any process of the old tool counts.
+    What cannot be told stops the move too."""
+    lock = old_data_dir() / companionlock.lock_path().name
+    if companionlock.held(lock):
+        return (
+            "the companion still runs under the old name, or battlehoned could not look at "
+            f"its lock file ({lock}). Quit it from its icon in the menu bar or the tray"
+        )
+    tools = process.running_tools(names.OLD_COMMAND)
+    if any("mcp" not in argv for argv in tools.running):
+        return (
+            "something still runs under the old name, most likely the companion. Quit it from "
+            "its icon in the menu bar or the tray (on Windows, also close Claude if it uses "
+            "the old tool)"
+        )
+    if tools.unknown:
+        return (
+            f"battlehoned could not tell whether a running program is the old companion "
+            f"({'; '.join(tools.unknown[:3])}). Quit the old companion and close that program, or "
+            "restart the computer"
+        )
+    return None
 
 
 # ─── 2. the game folder ──────────────────────────────────────────────────────
@@ -449,6 +522,12 @@ _TO_NEW: Final = dict(zip(names.OLD_LAB.variables, names.LAB.variables, strict=T
 _TO_OLD: Final = {new: old for old, new in _TO_NEW.items()}
 
 
+_MOVE_OUT: Final = (
+    "Move {0} to a folder outside the game and run this again: the move then goes on without "
+    "it, and the records in it are not carried over."
+)
+
+
 def renamed(data: bytes, rel: str) -> bytes:
     """The bytes of an old saved-data file with the addon's variables under
     their new names, and nothing else changed."""
@@ -456,13 +535,13 @@ def renamed(data: bytes, rel: str) -> bytes:
     if any(a.name in _TO_OLD for a in doc.assignments):
         raise MoveError(
             f"{rel} holds the addon's records under the new names already, which the game does "
-            "not write there. battlehoned does not guess. Nothing was changed."
+            f"not write there. {_MOVE_OUT.format(rel)}"
         )
     out = luadata.serialize(_with_names(doc, _TO_NEW))
     if luadata.serialize(_with_names(luadata.parse(out), _TO_OLD)) != data:
         raise MoveError(
             f"{rel} could not be written under the new names without changing something else in "
-            "it. Nothing was changed."
+            f"it. {_MOVE_OUT.format(rel)}"
         )
     return out
 
@@ -495,8 +574,7 @@ def _joined(old: bytes, new: bytes) -> tuple[bytes, list[str]]:
     out = luadata.serialize(target._replace(assignments=tuple(kept)))
     if luadata.parse(out).to_python() != {**have, **{name: want[name] for name in missing}}:
         raise MoveError(
-            "the old and the new records could not be put together without changing something "
-            "else. Nothing was changed."
+            "the old and the new records could not be put together without changing something else"
         )
     return out, []
 
@@ -526,15 +604,97 @@ def _written_by_move(flavor: install.Flavor, store: Path | None) -> dict[str, st
     return found
 
 
-def _clash_words(folder: str, clash: Sequence[str], newer: str) -> str:
-    old, new = names.OLD_LAB.file, names.LAB.file
+def _clash_words(old: str, new: str, clash: Sequence[str], newer: str) -> str:
+    folder, _, old_name = old.rpartition("/")
+    new_name = new.rpartition("/")[2]
     return (
-        f"{folder} holds {old} and {new}, and both hold {', '.join(clash)} with different "
-        f"records, so battlehoned cannot put them together without losing one. {newer} is the "
-        f"newer file. Close the game and choose: to use {old}, move {new} (and {new}.bak) to a "
-        f"folder outside the game; to use {new}, move {old} (and {old}.bak) out. Then run this "
-        "again. Nothing was changed."
+        f"{folder} holds {old_name} and {new_name}, and both hold {', '.join(clash)} with "
+        f"different records. {newer.rpartition('/')[2]} is the newer file. To carry the old "
+        f"records over, move {new_name} (and {new_name}.bak) to a folder outside the game: what "
+        f"the new addon recorded in it is then not used. To keep the new ones, move {old_name} "
+        f"(and {old_name}.bak) out: the old records are then not carried over."
     )
+
+
+def _unreadable(rel: str, exc: Exception, *, backup: bool, new: bool) -> str:
+    """A saved file that cannot be read, what to do, and what that loses."""
+    if isinstance(exc, luadata.LuaDataError):
+        why = f"is damaged: it is not saved data from line {exc.line}, column {exc.column}, on"
+    else:
+        why = f"could not be read ({getattr(exc, 'strerror', None) or exc})"
+    name = rel.rpartition("/")[2]
+    lost = (
+        "what the new addon recorded in it is then not used, and the old records go in its place"
+        if new
+        else "the move then goes on, and what the addon recorded in it under the old name is not "
+        "carried over"
+    )
+    words = f"{rel} {why}. Move it to a folder outside the game and run this again: {lost}."
+    if backup:
+        words += (
+            f" The game's backup beside it, {name}.bak, holds the save before that one and may "
+            f"still be good: to use it, copy it to {name} after you moved the damaged file out."
+        )
+    return words
+
+
+def _record(
+    rel: str,
+    *,
+    lay: layout.Layout,
+    walk: layout.WtfWalk,
+    written: Callable[[], Mapping[str, str]],
+    old_addon: bool,
+) -> tuple[RecordMove, tuple[bytes, str | None] | None]:
+    """One old saved-data file: what becomes of it, and the new one's bytes with
+    what they replace. `MoveError` when it cannot be carried over."""
+    old_name, new_name = names.OLD_LAB.file, names.LAB.file
+    there = {sv.path: sv for sv in walk.saved_variables if not sv.backup}
+    backups = {sv.path.casefold() for sv in walk.saved_variables if sv.backup}
+    folder = rel.rpartition("/")[0]
+    same = [
+        p
+        for p in there
+        if p.rpartition("/")[0] == folder and names.is_saved_file(p.rpartition("/")[2])
+    ]
+    olds = [p for p in same if p.rpartition("/")[2].casefold() == old_name.casefold()]
+    news = [p for p in same if p not in olds]
+    if len(olds) > 1 or len(news) > 1:
+        raise MoveError(
+            f"{folder} holds the same file twice under names that differ only in capital "
+            f"letters ({', '.join(same)}), so battlehoned cannot tell which one the game "
+            "reads. Move the others to a folder outside the game."
+        )
+
+    def read(path: str, *, new: bool) -> bytes:
+        try:
+            data = labaddon.read_file_bytes(lay.flavor_path / path, root=lay.install_root)
+            luadata.parse(data)
+        except (BattlehonedError, luadata.LuaDataError, OSError) as exc:
+            backup = f"{path}.bak".casefold() in backups
+            raise MoveError(_unreadable(path, exc, backup=backup, new=new)) from None
+        return data
+
+    body = renamed(read(rel, new=False), rel)
+    if not news:
+        return RecordMove(rel, f"{folder}/{new_name}", "write"), (body, None)
+    target = news[0]
+    now = read(target, new=True)
+    if now == body:
+        return RecordMove(rel, target, "there"), None
+    before = written()
+    if target in before and (not old_addon or before[target] == _sha(body)):
+        return RecordMove(rel, target, "played"), None
+    try:
+        out, clash = _joined(body, now)
+    except MoveError as exc:
+        raise MoveError(f"{folder}: {exc}. {_MOVE_OUT.format(rel)}") from None
+    if clash:
+        newer = rel if there[rel].mtime_ns > there[target].mtime_ns else target
+        raise MoveError(_clash_words(rel, target, clash, newer))
+    if out == now:
+        return RecordMove(rel, target, "there"), None
+    return RecordMove(rel, target, "join"), (out, _sha(now))
 
 
 def _records(
@@ -544,78 +704,42 @@ def _records(
     store: Path | None,
     *,
     old_addon: bool,
-) -> tuple[list[RecordMove], dict[str, tuple[bytes, str | None]]]:
-    """Each old saved-data file and the new one's bytes, with what they replace.
+) -> tuple[list[RecordMove], dict[str, tuple[bytes, str | None]], list[str]]:
+    """Each old saved-data file and the new one's bytes, with what they replace,
+    and every file that stops the move, in words.
 
     A new file an earlier move made stands, whatever the game wrote into it
     since. The one exception: the old addon is still in the game and its file
     is not the one that was moved, so the game has written that one too, and
     the two are compared like any others."""
-    old_name, new_name = names.OLD_LAB.file, names.LAB.file
-    there = {sv.path: sv for sv in walk.saved_variables if not sv.backup}
-    for link in walk.symlinks:
-        if names.is_saved_file(link.path.rpartition("/")[2]):
-            raise MoveError(
-                f"{link.path} is a link, which battlehoned never follows. Put the real file "
-                "there, then run this again. Nothing was changed."
-            )
+    problems = [
+        f"{link.path} is a link, which battlehoned never follows. Put the real file there."
+        for link in walk.symlinks
+        if names.is_saved_file(link.path.rpartition("/")[2])
+    ]
     moves: list[RecordMove] = []
     writes: dict[str, tuple[bytes, str | None]] = {}
-    before = None
-    for rel, sv in there.items():
-        folder, _, name = rel.rpartition("/")
-        if name.casefold() != old_name.casefold():
-            continue
-        same = [
-            p
-            for p in there
-            if p.rpartition("/")[0] == folder and names.is_saved_file(p.rpartition("/")[2])
-        ]
-        olds = [p for p in same if p.rpartition("/")[2].casefold() == old_name.casefold()]
-        news = [p for p in same if p not in olds]
-        if len(olds) > 1 or len(news) > 1:
-            raise MoveError(
-                f"{folder} holds the same file twice under names that differ only in capital "
-                f"letters ({', '.join(same)}), so battlehoned cannot tell which one the game "
-                "reads. Move the others out, then run this again. Nothing was changed."
-            )
-        data = labaddon.read_file_bytes(lay.flavor_path / rel, root=lay.install_root)
-        try:
-            body = renamed(data, rel)
-        except luadata.LuaDataError as exc:
-            raise MoveError(
-                f"{rel} is not data battlehoned can read (line {exc.line}, column "
-                f"{exc.column}). Nothing was changed."
-            ) from None
-        if not news:
-            target = f"{folder}/{new_name}"
-            moves.append(RecordMove(rel, target, "write"))
-            writes[target] = (body, None)
-            continue
-        target = news[0]
-        now = labaddon.read_file_bytes(lay.flavor_path / target, root=lay.install_root)
-        if now == body:
-            moves.append(RecordMove(rel, target, "there"))
-            continue
-        if before is None:
-            before = _written_by_move(flavor, store)
-        if target in before and (not old_addon or before[target] == _sha(body)):
-            moves.append(RecordMove(rel, target, "played"))
+    before: list[dict[str, str]] = []
+
+    def written() -> Mapping[str, str]:
+        if not before:
+            before.append(_written_by_move(flavor, store))
+        return before[0]
+
+    for sv in walk.saved_variables:
+        name = sv.path.rpartition("/")[2]
+        if sv.backup or name.casefold() != names.OLD_LAB.file.casefold():
             continue
         try:
-            out, clash = _joined(body, now)
-        except luadata.LuaDataError as exc:
-            raise MoveError(
-                f"{target} is not data battlehoned can read (line {exc.line}, column "
-                f"{exc.column}). Nothing was changed."
-            ) from None
-        if clash:
-            newer = old_name if sv.mtime_ns > there[target].mtime_ns else new_name
-            raise MoveError(_clash_words(folder, clash, newer))
-        moves.append(RecordMove(rel, target, "there" if out == now else "join"))
-        if out != now:
-            writes[target] = (out, _sha(now))
-    return moves, writes
+            made, write = _record(sv.path, lay=lay, walk=walk, written=written, old_addon=old_addon)
+        except MoveError as exc:
+            if str(exc) not in problems:  # two spellings of one name say one thing
+                problems.append(str(exc))
+            continue
+        moves.append(made)
+        if write is not None:
+            writes[made.new] = write
+    return moves, writes, problems
 
 
 def _choices(lay: layout.Layout, walk: layout.WtfWalk) -> dict[str, tuple[bytes, str | None]]:
@@ -645,8 +769,7 @@ def _old_addon(flavor_dir: Path) -> tuple[list[str], list[str]]:
     files, left, exists = addoninstall._installed(flavor_dir, folder)
     if left:
         raise MoveError(
-            f"{left[0].path} is {left[0].reason}. Take it out of the old addon's folder, then "
-            "run this again. Nothing was changed."
+            f"{left[0].path} is {left[0].reason}. Take it out of the old addon's folder."
         )
     if not exists:
         return [], []
@@ -657,7 +780,8 @@ def _old_addon(flavor_dir: Path) -> tuple[list[str], list[str]]:
 
 def plan_game(flavor: install.Flavor, root: Path, *, store: Path | None = None) -> GameMove:
     """What the move changes in one flavor. Reads only. Nothing where neither
-    the old addon nor records to carry over are there."""
+    the old addon nor records to carry over are there. `MoveStoppedError` names
+    every file that stops it at once."""
     lay = layout.Layout.for_flavor(flavor, root)
     walk = lay.wtf_walk()
     if walk.truncated or walk.errors:
@@ -666,8 +790,18 @@ def plan_game(flavor: install.Flavor, root: Path, *, store: Path | None = None) 
             f"battlehoned could not look at everything in {flavor.folder}/{where}, so it cannot "
             "tell whether it would carry every record over. Nothing was changed."
         )
-    files, folders = _old_addon(flavor.path)
-    records, new_files = _records(lay, walk, flavor, store, old_addon=bool(folders))
+    problems: list[str] = []
+    files: list[str] = []
+    folders: list[str] = []
+    try:
+        files, folders = _old_addon(flavor.path)
+    except MoveError as exc:
+        problems.append(str(exc))
+    records, new_files, stops = _records(
+        lay, walk, flavor, store, old_addon=bool(folders or problems)
+    )
+    if problems or stops:
+        raise MoveStoppedError([*problems, *stops])
     unseen = tuple(link.path for link in walk.symlinks)
     if not folders and not new_files:
         return GameMove(flavor, tuple(records), {}, {}, (), (), (), unseen, None)

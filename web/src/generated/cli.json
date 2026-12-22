@@ -252,6 +252,14 @@
         },
         {
           "names": [
+            "--data-only"
+          ],
+          "type": "flag",
+          "default": "off",
+          "help": "Copy the data and settings folders and nothing else, to copy them again after the old tool was used once more."
+        },
+        {
+          "names": [
             "--root"
           ],
           "type": "path",

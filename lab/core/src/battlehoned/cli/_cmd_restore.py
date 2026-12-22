@@ -10,6 +10,7 @@ import typer
 from pydantic import ValidationError
 
 from battlehoned import (
+    addoninstall,
     crewcount,
     guard,
     install,
@@ -415,6 +416,10 @@ def snap_restore(
             plan_lines.extend(_not_restored_lines(manifest.id, aside))
         plan_lines.extend(_left_alone_lines(left_alone))
         plan_lines.extend(_plan_footer(detailed, [i.path for i in plan]))
+        if addoninstall.brings_old_beside_new(
+            chosen.path, {i.path: i.after is not None for i in plan}
+        ):
+            plan_lines.append(f"  {addoninstall.OLD_ADDON_BACK_NOTE}")
     if not json_out or (prompting and plan):
         for line in plan_lines:
             show(line)

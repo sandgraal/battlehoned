@@ -29,11 +29,12 @@ import importlib
 import io
 import os
 import plistlib
+import re
 import stat
 import sys
 from datetime import datetime
-from pathlib import Path
-from typing import Any
+from pathlib import Path, PureWindowsPath
+from typing import Any, Literal
 from xml.parsers.expat import ExpatError
 
 from battlehoned import names
@@ -179,24 +180,65 @@ def old_plist_path() -> Path:
     return Path.home() / "Library" / "LaunchAgents" / f"{names.OLD_LOGIN_LABEL}.plist"
 
 
-def old_entry() -> bool:
-    """Whether the start-at-login entry of before the rename is still there;
-    False on a system that never had one."""
+def old_entry_place() -> str:
+    """Where the entry of before the rename is, in the player's words."""
+    if _platform() == "win32":
+        return f'"{names.OLD_LOGIN_VALUE}" in the registry, under HKCU\\{_RUN_KEY}'
+    return str(old_plist_path())
+
+
+def _starts_old_companion(command: list[str]) -> bool:
+    """Whether `command` is one an earlier release wrote to start its
+    companion: the tool's script, or Python running its package (M30-11)."""
+    if not command:
+        return False
+    program_, *rest = command
+    name = PureWindowsPath(program_).name.casefold()
+    if rest == list(_ARGUMENTS):
+        return name in (names.OLD_COMMAND, f"{names.OLD_COMMAND}.exe")
+    module = ["-m", names.OLD_PACKAGE, *_ARGUMENTS]
+    return name.startswith("python") and rest in (module, ["-P", *module])
+
+
+def old_entry() -> Literal["none", "companion", "other"]:
+    """What the start-at-login entry of before the rename is: not there, one
+    that starts the old companion, or anything else under that name (one that
+    cannot be read included), which is not battlehoned's to remove. `none` on
+    a system that never had one. Reads only."""
     if _platform() == "win32":
         reg = _winreg()
         try:
             with reg.OpenKey(reg.HKEY_CURRENT_USER, _RUN_KEY, 0, reg.KEY_QUERY_VALUE) as key:
-                reg.QueryValueEx(key, names.OLD_LOGIN_VALUE)
+                value, _kind = reg.QueryValueEx(key, names.OLD_LOGIN_VALUE)
         except FileNotFoundError:
-            return False
-        except OSError as exc:
-            raise LoginItemError(f"the registry value could not be read ({exc})") from exc
-        return True
-    return _platform() == "darwin" and os.path.lexists(old_plist_path())
+            return "none"
+        except OSError:
+            return "other"
+        line = re.fullmatch(r'"([^"]+)"((?: [^" ]+)*)', str(value))
+        command = [line[1], *line[2].split()] if line is not None else []
+    elif _platform() == "darwin" and os.path.lexists(old_plist_path()):
+        try:
+            entry = plistlib.loads(old_plist_path().read_bytes())
+            command = [str(a) for a in entry["ProgramArguments"]]
+        except (
+            OSError,
+            plistlib.InvalidFileException,
+            ExpatError,
+            KeyError,
+            TypeError,
+            ValueError,
+        ):
+            command = []
+    else:
+        return "none"
+    return "companion" if _starts_old_companion(command) else "other"
 
 
 def remove_old_entry() -> bool:
-    """Remove the entry of before the rename. Returns whether there was one."""
+    """Remove the entry of before the rename when, read again now, it starts
+    the old companion. Returns whether it was removed."""
+    if old_entry() != "companion":
+        return False
     return _remove(old_plist_path(), names.OLD_LOGIN_VALUE)
 
 

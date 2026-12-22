@@ -202,7 +202,15 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> World:
         new.rename(old)
     plist = loginitem.old_plist_path()
     plist.parent.mkdir(parents=True)
-    plist.write_bytes(plistlib.dumps({"Label": names.OLD_LOGIN_LABEL, "RunAtLoad": True}))
+    plist.write_bytes(
+        plistlib.dumps(
+            {
+                "Label": names.OLD_LOGIN_LABEL,
+                "ProgramArguments": [f"/x/{names.OLD_COMMAND}", "companion", "--tray"],
+                "RunAtLoad": True,
+            }
+        )
+    )
 
     char = next(p for p in flavor.rglob("AddOns.txt"))
     made.choice = char.relative_to(flavor).as_posix()
@@ -468,15 +476,89 @@ def test_two_different_records_stop_the_move_and_lose_neither_constructed(world:
     game, data = tree(world.root), tree(world.old)
     said = world.refused()
     assert "both hold BattlehonedCrewDB" in said and f"{OLD_LUA} is the newer file" in said
-    assert "Nothing was changed" in said
+    assert "Nothing was changed" in said and "are then not carried over" in said
     assert tree(world.root) == game and tree(world.old) == data
     assert not (world.new / move.MARK).exists()
 
 
-def test_a_damaged_old_file_stops_the_move_constructed(world: World) -> None:
-    (world.flavor / SV / OLD_LUA).write_bytes(b"WowLabDB = {")
-    assert "is not data battlehoned can read" in world.refused()
+def test_a_damaged_old_file_is_named_with_the_way_on_constructed(world: World) -> None:
+    old = world.flavor / SV / OLD_LUA
+    old.write_bytes(b"WowLabDB = {")
+    old.with_name(OLD_LUA + ".bak").write_bytes(b"\r\nWowLabDB = {\r\n}\r\n")
+    said = world.refused()
+    assert f"{SV}/{OLD_LUA} is damaged" in said and "is not carried over" in said
+    assert f"{OLD_LUA}.bak, holds the save before" in said
     assert not (world.new / move.MARK).exists()
+    old.rename(world.tmp / "out.lua")  # what it says to do
+    world.ok()
+    assert not (world.flavor / OLD_ADDON).exists() and not old.with_name(NEW_LUA).exists()
+
+
+def test_every_file_that_stops_it_is_named_in_one_run_constructed(world: World) -> None:
+    olds = sorted(world.flavor.rglob(OLD_LUA))
+    assert len(olds) >= 2
+    account = world.flavor / SV / OLD_LUA
+    chars = [p for p in olds if p != account]
+    for path in chars:  # the new addon was started once on each
+        path.with_name(NEW_LUA).write_bytes(
+            b'\r\nBattlehonedCharDB = {\r\n["schema"] = 1,\r\n}\r\n'
+        )
+    account.with_name(NEW_LUA).write_bytes(b"BattlehonedDB = {")
+    game = tree(world.root)
+    said = world.refused()
+    for path in chars:
+        folder = path.parent.relative_to(world.flavor).as_posix()
+        assert f"{folder} holds {OLD_LUA} and {NEW_LUA}" in said
+    assert f"{SV}/{NEW_LUA} is damaged" in said
+    assert f"stops at {len(olds)} places" in said
+    assert tree(world.root) == game and not (world.new / move.MARK).exists()
+
+
+def test_two_logins_and_what_undo_takes_are_said_constructed(world: World) -> None:
+    asked = world.run(input="n\n").output
+    before = " ".join(asked.partition("Move it?")[0].split())
+    assert "goes on working until you delete that folder or disconnect this computer" in before
+    assert "Logging out of one copy does not end the other" in before
+    assert "also removes what the new addon has recorded since" in world.ok()
+
+
+def test_an_old_folder_used_again_is_said_and_can_be_copied_again_constructed(
+    world: World,
+) -> None:
+    world.ok()
+    (world.old / ".DS_Store").write_bytes(b"the player looked into the folder")
+    assert "has changed since" not in world.ok()
+    (world.old / "later.txt").write_bytes(b"by the old tool")
+    new, game = tree(world.new), tree(world.root)
+    said = world.ok()
+    assert "has changed since it was moved" in said and "Do not delete the old folder" in said
+    assert "Delete it yourself" not in said and "--data-only" in said
+    assert tree(world.new) == new and tree(world.root) == game
+    aside = world.new.with_name(world.new.name + "-before")
+    world.new.rename(aside)
+    (world.flavor / SV / NEW_LUA).write_bytes(b"\r\nBattlehonedDB = {\r\n}\r\n")  # played since
+    game = tree(world.root)
+    again = world.ok("--data-only")
+    assert "has changed since" not in again
+    assert (world.new / "later.txt").is_file() and tree(aside) == new
+    assert tree(world.root) == game
+    assert world.run("--data-only", "--game-only").exit_code == 2
+
+
+def test_a_failed_copy_says_what_is_left_and_the_next_run_clears_it_constructed(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def full(*args: Any) -> None:
+        raise OSError(28, "No space left on device", "constructed")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(move, "_copy_file", full)
+        said = world.refused()
+    staging = world.new.with_name(world.new.name + move.STAGING_SUFFIX)
+    assert str(staging) in said and "the next run of `battlehoned move` clears it" in said
+    assert staging.is_dir()
+    world.ok()
+    assert not staging.exists()
 
 
 # ─── what is still running ───────────────────────────────────────────────────
@@ -522,7 +604,9 @@ def test_the_old_tool_is_known_by_its_process_constructed(
 ) -> None:
     # As where a command line may be read: Windows never reads one (L7).
     monkeypatch.setattr(process, "_cmdline_is_a_listing_call", lambda: True)
-    assert bool(process.running_tools(names.OLD_COMMAND, process_iter=lambda: [proc])) is runs
+    assert (
+        bool(process.running_tools(names.OLD_COMMAND, process_iter=lambda: [proc]).running) is runs
+    )
 
 
 def test_an_old_companion_is_named_and_never_stopped_constructed(
@@ -569,6 +653,70 @@ def test_the_open_game_stops_it_before_anything_constructed(
     assert tree(world.root) == game and not (world.new / move.MARK).exists()
 
 
+class Denied(Proc):
+    """A process whose program and command line the system does not give."""
+
+    def exe(self) -> str:
+        raise psutil.AccessDenied(self.pid)
+
+    def cmdline(self) -> list[str]:
+        raise psutil.AccessDenied(self.pid)
+
+
+class Broken(Denied):
+    def exe(self) -> str:
+        raise OSError("constructed")
+
+
+class Nameless(Denied):
+    def name(self) -> str:
+        raise psutil.AccessDenied(self.pid)
+
+
+@pytest.mark.parametrize(
+    ("proc", "stops"),
+    [
+        (Denied("python3.12", "", []), True),
+        (Broken("Python", "", []), True),
+        (Nameless("", "", []), True),
+        (Denied(f"{OLD}.exe", "", []), True),
+        (Denied("launchd", "", []), False),
+        (Broken("svchost.exe", "", []), False),
+    ],
+    ids=["python", "python-error", "nameless", "by-name", "system", "system-error"],
+)
+def test_a_process_that_may_be_the_old_tool_and_cannot_be_read_stops_it_constructed(
+    world: World, monkeypatch: pytest.MonkeyPatch, proc: Proc, stops: bool
+) -> None:
+    game = tree(world.root)
+    monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter([proc]))
+    if not stops:
+        assert move.old_companion() is None
+        return
+    said = world.refused()
+    assert "the old companion" in said or "under the old name" in said
+    assert "Nothing was changed" in said
+    assert tree(world.root) == game and not (world.new / move.MARK).exists()
+
+
+def test_a_lock_that_cannot_be_looked_at_counts_as_held_constructed(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lock = world.old / companionlock.lock_path().name
+    assert not companionlock.held(lock), "not there: nobody holds it"
+    lock.touch()
+    real = os.open
+
+    def denied(path: Any, *args: Any, **kwargs: Any) -> int:
+        if Path(os.fsdecode(path)) == lock:
+            raise PermissionError(13, "constructed", str(lock))
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(companionlock.os, "open", denied)
+    assert companionlock.held(lock)
+    assert "could not look at its lock file" in world.refused()
+
+
 # ─── the login entry ─────────────────────────────────────────────────────────
 
 
@@ -613,13 +761,54 @@ def test_the_windows_entry_is_replaced_constructed(
     from test_loginitem import RUN, FakeRegistry
 
     registry = FakeRegistry()
-    registry.keys[RUN] = {names.OLD_LOGIN_VALUE: ("old", 1)}
+    registry.keys[RUN] = {names.OLD_LOGIN_VALUE: (f'"C:\\t\\{OLD}.exe" companion --tray', 1)}
     monkeypatch.setattr(loginitem, "_platform", lambda: "win32")
     monkeypatch.setattr(loginitem, "_winreg", lambda: registry)
     monkeypatch.setattr(loginitem, "windows_command", lambda: ["C:/t/battlehoned.exe"])
-    assert loginitem.old_entry()
+    assert loginitem.old_entry() == "companion"
     world.ok()
     assert list(registry.keys[RUN]) == [loginitem.VALUE]
+
+
+@pytest.mark.parametrize(
+    ("line", "kind"),
+    [
+        (f'"C:\\a b\\{OLD}.exe" companion --tray', "companion"),
+        (f'"C:\\a\\pythonw.exe" -P -m {names.OLD_PACKAGE} companion --tray', "companion"),
+        ('"C:\\a\\other.exe" companion --tray', "other"),
+        (f'"C:\\a\\{OLD}.exe" mcp', "other"),
+        (f'"C:\\a\\{OLD}.exe" companion --tray & "C:\\b.exe"', "other"),
+        ("", "other"),
+    ],
+)
+def test_only_the_old_companions_windows_entry_is_removed_constructed(
+    world: World, monkeypatch: pytest.MonkeyPatch, line: str, kind: str
+) -> None:
+    from test_loginitem import RUN, FakeRegistry
+
+    registry = FakeRegistry()
+    registry.keys[RUN] = {names.OLD_LOGIN_VALUE: (line, 1)}
+    monkeypatch.setattr(loginitem, "_platform", lambda: "win32")
+    monkeypatch.setattr(loginitem, "_winreg", lambda: registry)
+    assert loginitem.old_entry() == kind
+    assert loginitem.remove_old_entry() is (kind == "companion")
+    assert (names.OLD_LOGIN_VALUE in registry.keys[RUN]) is (kind == "other")
+
+
+@pytest.mark.parametrize(
+    "data",
+    [plistlib.dumps({"ProgramArguments": ["/usr/bin/other", "companion", "--tray"]}), b"no plist"],
+    ids=["another-program", "unreadable"],
+)
+def test_an_entry_of_that_name_that_is_not_the_old_companions_stays_constructed(
+    world: World, data: bytes
+) -> None:
+    path = loginitem.old_plist_path()
+    path.write_bytes(data)
+    said = world.ok()
+    assert "it was left alone" in said and str(path) in said
+    assert path.read_bytes() == data and not loginitem.plist_path().exists()
+    assert "Everything is moved already" in world.ok()
 
 
 # ─── what is left for the player ─────────────────────────────────────────────
@@ -694,6 +883,29 @@ def test_addon_install_refuses_beside_the_old_addon_constructed(world: World) ->
     world.ok()
     again = runner.invoke(cli.app, ["addon", "install", "lab", "--yes", *where])
     assert again.exit_code == 0 and "Nothing to install" in again.output
+
+
+def test_a_restore_that_brings_the_old_addon_back_says_so_constructed(world: World) -> None:
+    tree_before = tree(world.flavor)
+    world.ok()
+    before = guard.history()[-1].snapshot_id
+    files = [p for p in tree_before if p.startswith(OLD_ADDON) and tree_before[p] is not None]
+    where = ["--root", str(world.root), *(a for f in files for a in ("--paths", f))]
+    held = runner.invoke(cli.app, ["snap", "restore", before, *where], input="n\n")
+    plan = " ".join(held.output.partition("Apply these changes?")[0].split())
+    assert "beside the new one" in plan and "run `battlehoned move`" in plan
+    done = runner.invoke(cli.app, ["snap", "restore", before, "--yes", *where])
+    assert done.exit_code == 0, done.output
+    assert (world.flavor / OLD_ADDON).is_dir() and (world.flavor / NEW_ADDON).is_dir()
+    world.ok()  # the next step it names
+    assert not (world.flavor / OLD_ADDON).exists()
+    # The addon of now alone, or a file beside it, is no reason to say it.
+    other = runner.invoke(
+        cli.app,
+        ["snap", "restore", before, "--root", str(world.root), "--paths", world.choice],
+        input="n\n",
+    )
+    assert "beside the new one" not in other.output
 
 
 @pytest.mark.parametrize("args", [(KEY_A,), ("--all",)], ids=["one", "all"])

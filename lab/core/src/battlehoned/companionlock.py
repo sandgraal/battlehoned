@@ -147,13 +147,17 @@ def running() -> bool:
 def held(path: Path) -> bool:
     """Whether a companion holds the lock file at `path`, another folder's
     (the one of before the rename, M30-14). The file is only read: never made,
-    and False when it is not there or is not a plain file."""
+    and False when it is not there or is not a plain file, which no companion
+    locks. A file that cannot be looked at or opened counts as held: the
+    caller is about to change what a companion writes."""
     try:
         if not stat.S_ISREG(os.lstat(path).st_mode):
             return False
         fd = os.open(path, os.O_RDONLY | _O_BINARY | _O_NOFOLLOW)
-    except OSError:
+    except FileNotFoundError:
         return False
+    except OSError:
+        return True
     try:
         if not _try_lock(fd):
             return True

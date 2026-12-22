@@ -33,6 +33,7 @@ from battlehoned.cli._common import (
     _handled,
     _plural,
     _say,
+    _say_err,
     _say_prose,
     app,
 )
@@ -126,7 +127,8 @@ def _claude_entries() -> list[str]:
 
 
 def _by_hand() -> None:
-    """Name the old variables and Claude entries. Values are never shown: one of
+    """Name the old variables, a login entry that is not the old companion's,
+    and Claude entries. Values are never shown: one of
     them may be a key."""
     old = sorted(v for v in os.environ if v.upper().startswith(names.OLD_ENV_PREFIX))
     if old:
@@ -136,6 +138,11 @@ def _by_hand() -> None:
             new = install.ENV_ROOT.partition("_")[0] + "_" + name[len(names.OLD_ENV_PREFIX) :]
             _say(f"  {name}  is now  {new}")
     places = _claude_entries()
+    if loginitem.old_entry() == "other":
+        _say("")
+        _say("A start-at-login entry has the old companion's name but does not start it, or could")
+        _say("not be read, so it was left alone. Look at it, and remove it if you do not need it:")
+        _say(f"  {loginitem.old_entry_place()}")
     if places:
         _say("")
         _say(f"Claude still starts the old tool, as {names.OLD_MCP_SERVER}, in:")
@@ -151,6 +158,31 @@ def _by_hand() -> None:
 
 def _login_pending() -> bool:
     return (user_data_dir() / move.LOGIN_NOTE).is_file()
+
+
+def _holds_login(folder: move.FolderMove) -> bool:
+    device = sync.device_path()
+    if not device.is_relative_to(folder.target):
+        return False
+    return os.path.lexists(folder.source / device.relative_to(folder.target))
+
+
+def _tell_changed(folders: Sequence[move.FolderMove]) -> None:
+    """An old folder that was used again after it was moved: said, with the
+    way to copy it again, and never with the advice to delete it."""
+    for f in folders:
+        if not f.changed:
+            continue
+        aside = f.target.with_name(f.target.name + "-before")
+        _say("")
+        _say_prose(
+            f"The old folder ({f.source}) has changed since it was moved, so the old tool was "
+            "probably used again. What it wrote since is not in the new folder. Do not delete "
+            f"the old folder. To copy it again: rename {f.target} to {aside.name}, then run "
+            "`battlehoned move --data-only`. What battlehoned has kept in it since the move, "
+            "with the record `battlehoned undo` needs, is then only in the renamed folder.",
+            keep=[str(f.source), str(f.target)],
+        )
 
 
 def _show(folders: Sequence[move.FolderMove], games: Sequence[move.GameMove], login: bool) -> None:
@@ -195,18 +227,23 @@ def _show(folders: Sequence[move.FolderMove], games: Sequence[move.GameMove], lo
         )
     if stays:
         _say_prose(f"These stay as they are: {' and '.join(stays)}.", keep=stays)
+    for f in copies:
+        if _holds_login(f):
+            _say_prose(
+                f"The old folder ({f.source}) keeps a copy of your site login, so after this there "
+                "are two. The old copy goes on working until you delete that folder or "
+                "disconnect this computer on the site. Logging out of one copy does not end the "
+                "other.",
+                keep=[str(f.source)],
+            )
 
 
 def _stop_first(inst: install.Install, flavors: Sequence[install.Flavor]) -> None:
     """Refuse while something would write to what is being moved. Nothing is
     ever stopped for the player."""
-    if move.old_companion():
-        raise CliError(
-            "something still runs under the old name, most likely the companion. Quit it from "
-            "its icon in the menu bar or the tray (on Windows, also close Claude if it uses "
-            "the old tool), then run this again. Nothing was changed.",
-            EXIT_REFUSED,
-        )
+    old = move.old_companion()
+    if old is not None:
+        raise CliError(f"{old}, then run this again. Nothing was changed.", EXIT_REFUSED)
     if companionlock.running():
         raise CliError(
             "the companion is running. Quit it from its icon, then run this again. Nothing was "
@@ -219,6 +256,30 @@ def _stop_first(inst: install.Install, flavors: Sequence[install.Flavor]) -> Non
             "Nothing was changed.",
             EXIT_REFUSED,
         )
+
+
+def _plan_games(inst: install.Install) -> list[move.GameMove]:
+    """What changes in each flavor. Every file that stops the move, in every
+    flavor, is said in one run."""
+    games: list[move.GameMove] = []
+    stops: list[str] = []
+    for flavor in inst.flavors:
+        try:
+            game = move.plan_game(flavor, inst.root)
+        except move.MoveStoppedError as exc:
+            stops += [f"{flavor.folder}: {p}" for p in exc.problems]
+            continue
+        if not game.empty:
+            games.append(game)
+    if stops:
+        for stop in stops:
+            _say_err(f"- {stop}")
+        raise CliError(
+            f"the move stops at {_plural(len(stops), 'place')} in the game folder, listed above "
+            "with what to do. Close the game, put each one right, then run this again. Nothing "
+            "was changed."
+        )
+    return games
 
 
 # ─── the command ─────────────────────────────────────────────────────────────
@@ -257,6 +318,14 @@ def move_command(
             "the start at login.",
         ),
     ] = False,
+    data_only: Annotated[
+        bool,
+        typer.Option(
+            "--data-only",
+            help="Copy the data and settings folders and nothing else, to copy them again after "
+            "the old tool was used once more.",
+        ),
+    ] = False,
     root: RootOpt = None,
 ) -> None:
     """Bring over what battlehoned kept under its old name, up to v0.7.0. Run it
@@ -274,16 +343,19 @@ def move_command(
     If it is interrupted, run it again: it goes on from there. Once all is
     moved, running it again changes nothing.
     """
+    if game_only and data_only:
+        raise CliError("give --game-only or --data-only, not both", EXIT_USAGE)
     inst = _find_game(root)
     folders = [] if game_only else move.plan_folders()
-    games = [g for f in inst.flavors if not (g := move.plan_game(f, inst.root)).empty]
-    login = loginitem.old_entry() or _login_pending()
+    games = [] if data_only else _plan_games(inst)
+    login = not data_only and (loginitem.old_entry() == "companion" or _login_pending())
     copies = [f for f in folders if f.state == "copy"]
     if not copies and not games and not login:
         if any(f.state == "done" for f in folders):
             _say("Everything is moved already. Nothing was changed.")
         else:
             _say("There is nothing under the old name to move. Nothing was changed.")
+        _tell_changed(folders)
         _by_hand()
         return
     flavors = [g.flavor for g in games] or list(inst.flavors)
@@ -292,6 +364,7 @@ def move_command(
         move.game_dry_run(game)
     _show(folders, games, login)
     if dry_run:
+        _tell_changed(folders)
         _by_hand()
         _say("")
         _say("Dry run: nothing was changed.")
@@ -313,7 +386,8 @@ def move_command(
     if games:
         times = f", once for each of the {len(games)} game versions" if len(games) > 1 else ""
         _say_prose(
-            f"`battlehoned undo` puts the game folder back as it was{times}. Next, start the "
+            f"`battlehoned undo` puts the game folder back as it was{times}; that also removes "
+            "what the new addon has recorded since. Next, start the "
             f"game and check that {names.LAB.addon} is ticked in the AddOns list at character "
             "select."
         )
@@ -325,4 +399,5 @@ def move_command(
             "once everything works.",
             keep=kept,
         )
+    _tell_changed(folders)
     _by_hand()

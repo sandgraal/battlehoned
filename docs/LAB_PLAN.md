@@ -2458,7 +2458,11 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
   the login entry. The game folder changes in one `guard` transaction for each
   flavor. The steps, and why each cut-off point is safe, are in `move.py`.
   While the old addon is in the game, `addon install lab` refuses and `doctor`
-  names the move.
+  names the move. A `snap restore` that would bring the old addon back beside
+  the new one says so in its plan. Whatever cannot be told (a lock file or a
+  process that cannot be read) stops the move, and every file that stops it
+  is listed in one run. `--data-only` copies the folders again after the old
+  tool was used once more.
 - **Addon** `lab/addon/Battlehoned/`: a TOC template and Lua sources. It gathers
   each section during the session (at entering the world and on that
   section's change events) and writes the tables at `PLAYER_LOGOUT`

@@ -58,7 +58,7 @@ import unicodedata
 from collections.abc import Callable, Iterable, Sequence
 from enum import StrEnum
 from pathlib import Path, PurePath
-from typing import Literal, Protocol
+from typing import Literal, NamedTuple, Protocol
 
 import psutil
 from pydantic import BaseModel, ConfigDict
@@ -69,6 +69,7 @@ __all__ = [
     "ClientState",
     "ProcessIter",
     "ProcessLike",
+    "ToolProcesses",
     "client_state",
     "running_clients",
     "running_tools",
@@ -460,28 +461,64 @@ def _runs_tool(tool: str, name: str | None, exe: Path | None, argv: Sequence[str
     return first.startswith("python") and len(argv) > 1 and _fold(PurePath(argv[1]).name) in own
 
 
-def running_tools(tool: str, *, process_iter: ProcessIter | None = None) -> list[list[str]]:
+class ToolProcesses(NamedTuple):
+    """What `running_tools` found."""
+
+    # Each one's command line, empty where only its name or program could be
+    # read (on Windows always, `_cmdline_is_a_listing_call`).
+    running: list[list[str]]
+    # Processes that may be the tool and could not be read, for a message.
+    unknown: list[str]
+
+
+def _may_be_a_tool(name: str | None) -> bool:
+    """Whether a process known by its name alone could be a Python tool: it
+    has no readable name, or it is a Python, which runs the tool."""
+    return name is None or _fold(name).startswith("python")
+
+
+def running_tools(tool: str, *, process_iter: ProcessIter | None = None) -> ToolProcesses:
     """The running processes of a command-line tool installed under the name
-    `tool` (M30-14: the tool of before the rename): each one's command line,
-    empty where only its name or program could be read (on Windows always,
-    `_cmdline_is_a_listing_call`). A process that cannot be read is not
-    reported: this is for telling the player what to stop, not a gate. Lists
-    processes and nothing else (L7)."""
-    found: list[list[str]] = []
+    `tool` (M30-14: the tool of before the rename), and those that could be it
+    and could not be read. Lists processes and nothing else (L7).
+
+    A process nobody may read is common (the system's, another account's), so
+    only two kinds count as unknown: one with no readable name, as
+    `running_clients` judges it, and a Python of which neither the program nor
+    a command line could be read. A Python whose program was read is not one:
+    the tool's own program is known by its folder, and a command line the
+    system denies there is another account's, with its own data folder."""
+    running: list[list[str]] = []
+    unknown: list[str] = []
     with _SHADOW_LOCK:
         for proc in (process_iter or _system_processes)():
+            name: str | None = None
+            exe: Path | None = None
+            argv: list[str] = []
             try:
                 name = _read_name(proc)
                 located = _read_path(proc)
                 exe = located[0] if located is not None and located[1] == "exe" else None
-                argv: list[str] = []
                 if _cmdline_is_a_listing_call():
                     try:
-                        argv = proc.cmdline()
+                        argv = list(proc.cmdline())
                     except psutil.AccessDenied:
                         argv = []
-                if _runs_tool(tool, name, exe, argv) and _read_status(proc) not in _GONE_STATUSES:
-                    found.append(list(argv))
-            except (_GoneError, OSError, psutil.Error):
+                known = exe is not None or bool(argv)
+                matched = _runs_tool(tool, name, exe, argv)
+                if not matched and (known or not _may_be_a_tool(name)):
+                    continue
+                if _read_status(proc) in _GONE_STATUSES:
+                    continue
+            except (_GoneError, psutil.NoSuchProcess):
                 continue
-    return found
+            except (OSError, psutil.Error):
+                # Something psutil did not classify: judged by what was read.
+                matched = _runs_tool(tool, name, exe, argv)
+                if not matched and not _may_be_a_tool(name):
+                    continue
+            if matched:
+                running.append(argv)
+            else:
+                unknown.append(f"{name or 'no name'}, process {proc.pid}")
+    return ToolProcesses(running, unknown)

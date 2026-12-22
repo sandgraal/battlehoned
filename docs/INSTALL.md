@@ -77,7 +77,9 @@ platform. There is no Mac app and no Windows app.
 
 Up to v0.7.0 this project was called wowlab, and so was its command. Until the first release under the name battlehoned is out, install v0.7.0 by its own file, as the README shows, and type `wowlab` where this page says `battlehoned`. What the addon saved before the rename stays on disk, and battlehoned still reads it.
 
-**If you used v0.7.0**, bring your data over once, before you use battlehoned for
+**If you used v0.7.0**, first install the first release under the name
+battlehoned: `battlehoned move` exists only once that is installed. Then bring your
+data over once, before you use battlehoned for
 anything else and before you start the game with the new addon: quit the old
 companion, close the game, and run `battlehoned move`.
 It copies your site login, crew book, snapshots and settings to battlehoned's own
