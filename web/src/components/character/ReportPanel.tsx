@@ -3,13 +3,9 @@ import type { ReactNode } from "react";
 import { formatDate } from "@/lib/format";
 import { LabAddonLink } from "@/components/ui/LabAddonLink";
 import { SyncSteps } from "@/components/ui/SyncSteps";
+import { kindCommand } from "@/lib/command";
 import { needsAddon, needsTables } from "@/lib/syncwords";
 import { kindSlug, type PageKind } from "@/lib/reports";
-
-/** The command a kind is the `--json` report of: the kind is the command's words. */
-export function reportCommand(kind: PageKind): string {
-  return `battlehoned ${kind}`;
-}
 
 /** When a report was synced, or that it was not. */
 export function SyncedLine({ synced, kind }: { synced: string | null; kind: PageKind }) {
@@ -37,14 +33,14 @@ export function NotSynced({
       {unreadable ? (
         <p>
           <strong>This report could not be read.</strong> The companion sent a{" "}
-          <code>{reportCommand(kind)}</code> report in a shape this page does not know. It shows
+          <code>{kindCommand(kind)}</code> report in a shape this page does not know. It shows
           again after the next sync with a current companion.
         </p>
       ) : (
         <>
           <p>
             <strong>Not synced yet.</strong> This panel shows this character&apos;s{" "}
-            <code>{reportCommand(kind)}</code> report. It fills in after the next send once the
+            <code>{kindCommand(kind)}</code> report. It fills in after the next send once the
             reports scope is on for the character, and after a logout or /reload so the game saves
             what it reads.
           </p>

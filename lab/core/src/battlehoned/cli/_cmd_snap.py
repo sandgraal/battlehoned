@@ -556,7 +556,7 @@ def snap_gc(
     hour (in case a snapshot is being written); it says how many younger ones
     it kept, which a run after that hour removes. Kept: every
     object a snapshot refers to, and what each committed write left in a
-    character's WowLab.lua (the lab-addon's per-character file, in any
+    character's Battlehoned.lua (the lab-addon's per-character file, in any
     install), which the SavedVariables loader check of `sv merge` compares
     from. Anything else a write left, such as what a `snap restore` or
     profile apply wrote from a snapshot since deleted, is collected. Holds
@@ -576,7 +576,7 @@ def snap_gc(
             _say(f"No snapshot store at {store.path} yet; nothing to collect.")
         return
     with guard.store_lock(store.path):
-        # What committed writes left in a character's WowLab.lua, the only
+        # What committed writes left in a character's Battlehoned.lua, the only
         # journal-named objects the loader check reads (M11-24, narrowed in
         # M11-31): every such write, not only the latest, since the check
         # walks back over older spans. Read under the store lock, so no
@@ -624,7 +624,7 @@ def snap_gc(
     if not report.unreferenced:
         _say(
             "Nothing to collect: every stored object is referred to by a snapshot, or is "
-            "what a committed write left in a character's WowLab.lua (the loader check of "
+            "what a committed write left in a character's Battlehoned.lua (the loader check of "
             "`sv merge` compares from it), or is younger than an hour (kept in case a "
             "snapshot is being written)."
         )

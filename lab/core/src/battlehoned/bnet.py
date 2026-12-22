@@ -68,7 +68,7 @@ import platformdirs
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pydantic_core import PydanticSerializationError
 
-from battlehoned import __version__, httpsget
+from battlehoned import __version__, httpsget, names
 from battlehoned.errors import BattlehonedError
 from battlehoned.lookstore import LookLocationError, refuse_install
 from battlehoned.region import REGIONS, Region
@@ -175,13 +175,13 @@ KEEP_FETCHES = 20
 def blizzard_dir() -> Path:
     """`<user data dir>/battlehoned/blizzard`, read at call time: the saved
     profiles' folder."""
-    return platformdirs.user_data_path("battlehoned") / _FOLDER
+    return platformdirs.user_data_path(names.USER_FOLDER) / _FOLDER
 
 
 def config_dir() -> Path:
     """`<user config dir>/battlehoned/blizzard`, read at call time: the API
     client's folder (ADR-0040 (2): the user config directory)."""
-    return platformdirs.user_config_path("battlehoned") / _FOLDER
+    return platformdirs.user_config_path(names.USER_FOLDER) / _FOLDER
 
 
 def credentials_path() -> Path:

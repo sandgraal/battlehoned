@@ -86,6 +86,7 @@ from typing import TYPE_CHECKING, BinaryIO, Final, Literal, NamedTuple, cast
 import platformdirs
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from battlehoned import names
 from battlehoned.gamedata import GameData, MalformedTable
 from battlehoned.install import BUILD_INFO, FLAVOR_INFO
 from battlehoned.snapshot import make_private_dirs
@@ -286,7 +287,7 @@ class TableSchema(BaseModel):
 
 def default_lake_dir() -> Path:
     """``<user data dir>/battlehoned/db2lake``."""
-    return platformdirs.user_data_path("battlehoned") / "db2lake"
+    return platformdirs.user_data_path(names.USER_FOLDER) / "db2lake"
 
 
 def _refuse_install(path: Path) -> Path:

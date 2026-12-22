@@ -131,6 +131,9 @@ export function plainTitle(text: string): string {
  * Names are matched with ASCII letters folded and nothing else touched:
  * battlehoned's own rule (`wtfconfig.fold_name`).
  */
+/** The lab-addon's folder now and before the rename, as `fold` writes them. */
+const LAB_ADDON: ReadonlySet<string> = new Set(["battlehoned", "wowlab"]);
+
 export function fold(name: string): string {
   return name.replace(/[A-Z]/g, (ch) => ch.toLowerCase());
 }
@@ -1059,7 +1062,7 @@ function errorItem(error: KeptError): ErrorItem {
     count: num(error.count) ?? 0,
     where,
     message: visible(message.split("\n")[0] ?? ""),
-    seen: `last seen ${fromSeconds(error.last_seen)}${chars.length ? `, on ${chars.join(", ")}` : ""}${error.clipped === true ? "; cut to WowLab's limit" : ""}`,
+    seen: `last seen ${fromSeconds(error.last_seen)}${chars.length ? `, on ${chars.join(", ")}` : ""}${error.clipped === true ? "; cut to Battlehoned's limit" : ""}`,
     stack: str(error.stack) ? String(error.stack).split("\n").map(visible).join("\n") : null,
   };
 }
@@ -1089,7 +1092,7 @@ export function runtimeView(r: FlavorReports): RuntimeView {
   if (errorsOk && !groups.length) {
     errorsSaid = records.some((x) => x.state === "kept")
       ? "No addon errors kept."
-      : "No character's saved data holds addon errors yet. battlehoned addon install lab updates the WowLab addon; then play, and log out or type /reload.";
+      : "No character's saved data holds addon errors yet. battlehoned addon install lab updates the Battlehoned addon; then play, and log out or type /reload.";
   }
   const handlerNotes: string[] = [];
   for (const rec of records) {
@@ -1098,8 +1101,8 @@ export function runtimeView(r: FlavorReports): RuntimeView {
       handlerNotes.push(
         `${visible(txt(rec.character))}: ${
           handler === "refused"
-            ? "another addon (BugGrabber, if installed) keeps the error handler; WowLab records no errors this session; that addon still shows them."
-            : `WowLab's error handler was ${HANDLER_WORDS[handler] ?? "not set"}.`
+            ? "another addon (BugGrabber, if installed) keeps the error handler; Battlehoned records no errors this session; that addon still shows them."
+            : `Battlehoned's error handler was ${HANDLER_WORDS[handler] ?? "not set"}.`
         }`,
       );
     }
@@ -1112,7 +1115,7 @@ export function runtimeView(r: FlavorReports): RuntimeView {
   } else if (!rows.length) {
     usageSaid = usage.on
       ? "Sampling is on; the game writes the samples at the next logout or /reload."
-      : "No samples kept. Type /wowlab resources on in the game, play a few minutes out of combat, and log out or type /reload.";
+      : "No samples kept. Type /battlehoned resources on in the game, play a few minutes out of combat, and log out or type /reload.";
   } else {
     const cpu =
       usage.cpu === "on"
@@ -1255,7 +1258,7 @@ export function flavorView(r: FlavorReports, now: Date = new Date()): FlavorView
     addons?.map((addon): AddonRow => {
       const name = String(addon.name);
       const { source, lab: labSource } = sourceOf(r, name);
-      const lab = labSource || fold(name) === "battlehoned";
+      const lab = labSource || LAB_ADDON.has(fold(name));
       const chips = checkChips(addon, clientInterface);
       const health = scanned?.find((a) => a.name === name) ?? scanned?.find((a) => fold(String(a.name)) === fold(name));
       const scanned1 = health ? scanView(health, apiRead, notes.limits) : null;

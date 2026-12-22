@@ -56,7 +56,7 @@ describe("pages' empty states", () => {
 
   it("a table-built report adds the one download before the send; others do not", () => {
     const twink = renderToStaticMarkup(<NotSynced kind="char twink" unreadable={false} character="A-B" />);
-    expect(twink).toContain("battlehoned char twink --character A-B");
+    expect(twink).toContain("battlehoned char upgrades --character A-B");
     expect(twink.indexOf("char twink")).toBeLessThan(twink.indexOf("sync --show"));
     expect(twink).not.toContain("names fetch");
     expect(text(twink)).toContain("no personal data is sent");

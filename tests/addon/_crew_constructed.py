@@ -10,7 +10,7 @@ the book itself.
 from __future__ import annotations
 
 # The crew book's saved variable (docs/LAB_PLAN.md §20.1), written whole.
-BOOK = "WowLabCrewDB"
+BOOK = "BattlehonedCrewDB"
 
 # Pinned helper texts that name the book (rendered tokens).
 # Follow-up (M19-10 security review): a book whose schema is not this file's
@@ -19,24 +19,24 @@ BOOK = "WowLabCrewDB"
 # 1`, in the grader).
 CREW_ON = (
     "local function crewOn ( ) "
-    'return type ( WowLabCrewDB ) == "table" and WowLabCrewDB . schema == CREW_SCHEMA '
-    "and WowLabCrewDB . on == true end"
+    'return type ( BattlehonedCrewDB ) == "table" and BattlehonedCrewDB . schema == CREW_SCHEMA '
+    "and BattlehonedCrewDB . on == true end"
 )
 CREW_BOOK_SCHEMA_TEST = (
-    'if type ( WowLabCrewDB ) == "table" and WowLabCrewDB . schema ~= CREW_SCHEMA then'
+    'if type ( BattlehonedCrewDB ) == "table" and BattlehonedCrewDB . schema ~= CREW_SCHEMA then'
 )
 CREW_PROBE_1 = (
     "local function crewLoaded ( _ , name ) "
-    'if name ~= "WowLab" or type ( WowLabCrewDB ) ~= "table" '
-    "or WowLabCrewDB . schema ~= CREW_SCHEMA then return end "
+    'if name ~= "Battlehoned" or type ( BattlehonedCrewDB ) ~= "table" '
+    "or BattlehonedCrewDB . schema ~= CREW_SCHEMA then return end "
     # Fix round 5: the shape of Core.lua's loadProbe (§13.1), so the
     # unrelaxed M11-13 stored-value check accepts it.
     "local probe = { loads = 1 } "
-    "local prior = WowLabCrewDB . probe "
+    "local prior = BattlehonedCrewDB . probe "
     'if type ( prior ) == "table" and type ( prior . loads ) == "number" then '
     "probe . loads = ns . Number ( prior . loads + 1 ) "
     "else probe . lost = true end "
-    "WowLabCrewDB . probe = probe end"
+    "BattlehonedCrewDB . probe = probe end"
 )
 
 # M20-04 (docs/LAB_PLAN.md §21.2, "Migration"; amends #631's pins). Schema 2:
@@ -48,9 +48,9 @@ CREW_PROBE_1 = (
 # before the schema refusal is tested. A book that is off is not touched.
 CREW_MIGRATE = (
     "local function crewMigrate ( ) "
-    'if type ( WowLabCrewDB ) ~= "table" or WowLabCrewDB . schema ~= 1 then return end '
-    "WowLabCrewDB . schema = CREW_SCHEMA "
-    "WowLabCrewDB . matches = { } end"
+    'if type ( BattlehonedCrewDB ) ~= "table" or BattlehonedCrewDB . schema ~= 1 then return end '
+    "BattlehonedCrewDB . schema = CREW_SCHEMA "
+    "BattlehonedCrewDB . matches = { } end"
 )
 # M21-12 (schema 3): the migration the real file holds from schema 3 on. A
 # schema 1 book gains the empty `matches` schema 2 added, and a schema 1 or 2
@@ -58,10 +58,10 @@ CREW_MIGRATE = (
 # read, so nothing else is stored. Called from the same two pinned places.
 CREW_MIGRATE_3 = (
     "local function crewMigrate ( ) "
-    'if type ( WowLabCrewDB ) ~= "table" then return end '
-    "if WowLabCrewDB . schema ~= 1 and WowLabCrewDB . schema ~= 2 then return end "
-    "if WowLabCrewDB . schema == 1 then WowLabCrewDB . matches = { } end "
-    "WowLabCrewDB . schema = CREW_SCHEMA end"
+    'if type ( BattlehonedCrewDB ) ~= "table" then return end '
+    "if BattlehonedCrewDB . schema ~= 1 and BattlehonedCrewDB . schema ~= 2 then return end "
+    "if BattlehonedCrewDB . schema == 1 then BattlehonedCrewDB . matches = { } end "
+    "BattlehonedCrewDB . schema = CREW_SCHEMA end"
 )
 # M22-12 (schema 4): the migration the real file holds from schema 4 on. A
 # schema 1, 2 or 3 book takes the new number (a schema 1 book also the empty
@@ -69,30 +69,30 @@ CREW_MIGRATE_3 = (
 # chat switches and lists), so nothing else is stored.
 CREW_MIGRATE_4 = (
     "local function crewMigrate ( ) "
-    'if type ( WowLabCrewDB ) ~= "table" then return end '
-    "if WowLabCrewDB . schema ~= 1 and WowLabCrewDB . schema ~= 2 "
-    "and WowLabCrewDB . schema ~= 3 then return end "
-    "if WowLabCrewDB . schema == 1 then WowLabCrewDB . matches = { } end "
-    "WowLabCrewDB . schema = CREW_SCHEMA end"
+    'if type ( BattlehonedCrewDB ) ~= "table" then return end '
+    "if BattlehonedCrewDB . schema ~= 1 and BattlehonedCrewDB . schema ~= 2 "
+    "and BattlehonedCrewDB . schema ~= 3 then return end "
+    "if BattlehonedCrewDB . schema == 1 then BattlehonedCrewDB . matches = { } end "
+    "BattlehonedCrewDB . schema = CREW_SCHEMA end"
 )
 # The probe handler at schema 2: it migrates a book that is on, then raises
 # `probe.loads` in place (so `probe.pvp` survives a load) for a book of this
 # schema only.
 CREW_PROBE_2 = (
     "local function crewLoaded ( _ , name ) "
-    'if name ~= "WowLab" or type ( WowLabCrewDB ) ~= "table" then return end '
-    "if WowLabCrewDB . on == true then crewMigrate ( ) end "
-    "if WowLabCrewDB . schema ~= CREW_SCHEMA then return end "
-    "local prior = WowLabCrewDB . probe "
+    'if name ~= "Battlehoned" or type ( BattlehonedCrewDB ) ~= "table" then return end '
+    "if BattlehonedCrewDB . on == true then crewMigrate ( ) end "
+    "if BattlehonedCrewDB . schema ~= CREW_SCHEMA then return end "
+    "local prior = BattlehonedCrewDB . probe "
     'if type ( prior ) == "table" and type ( prior . loads ) == "number" then '
     "prior . loads = ns . Number ( prior . loads + 1 ) "
     "prior . lost = nil "
-    "else WowLabCrewDB . probe = { loads = 1 , lost = true } end end"
+    "else BattlehonedCrewDB . probe = { loads = 1 , lost = true } end end"
 )
 # The scoreboard probe's only two stores (§21.2, `probe.pvp`): a list of the
 # snapshot taken after entry and, once a winner is reported, the second.
-CREW_PVP_ENTRY_STORE = "WowLabCrewDB . probe . pvp = { pvpSnapshot ( ) }"
-CREW_PVP_WINNER_STORE = "WowLabCrewDB . probe . pvp [ 2 ] = pvpSnapshot ( )"
+CREW_PVP_ENTRY_STORE = "BattlehonedCrewDB . probe . pvp = { pvpSnapshot ( ) }"
+CREW_PVP_WINNER_STORE = "BattlehonedCrewDB . probe . pvp [ 2 ] = pvpSnapshot ( )"
 
 
 # Constructed (M19-01): a Crew.lua at schema 1 that uses every relaxation and
@@ -116,8 +116,8 @@ _CREW_SOURCE_1 = (
 local CREW_SCHEMA = 1
 
 local function crewOn()
-    return type(WowLabCrewDB) == "table" and WowLabCrewDB.schema == CREW_SCHEMA
-        and WowLabCrewDB.on == true
+    return type(BattlehonedCrewDB) == "table" and BattlehonedCrewDB.schema == CREW_SCHEMA
+        and BattlehonedCrewDB.on == true
 end
 
 local function crewBlocked()
@@ -163,7 +163,7 @@ local function makeRoom()
         return
     end
     local kept = 0
-    for _ in pairs(WowLabCrewDB.players) do
+    for _ in pairs(BattlehonedCrewDB.players) do
         kept = kept + 1
     end
     return kept < 5000
@@ -178,14 +178,14 @@ local function levelOf(member)
     end
     local level = UnitLevel(member)
     if not secret(level) then
-        WowLabCrewDB.lastLevel = ns.Number(level)
+        BattlehonedCrewDB.lastLevel = ns.Number(level)
     end
 end
 
 """
     + _CREW_READ
     + """    local home = GetNormalizedRealmName()
-    local book = WowLabCrewDB.players
+    local book = BattlehonedCrewDB.players
     for i = 1, count do
 """
     + _CREW_MEMBER
@@ -238,25 +238,25 @@ end
             entry.last = ns.Number(time())
             entry.day = ns.String(date("%Y-%m-%d", entry.last))
             book[name .. "-" .. realm].seen = true
-            WowLabCrewDB.current[key] = true
+            BattlehonedCrewDB.current[key] = true
         end
     end
     if not secret(home) then
-        WowLabCrewDB.home = ns.String(home)
+        BattlehonedCrewDB.home = ns.String(home)
     end
     local first = "raid" .. 1
     local level = UnitLevel(first)
     local target = "target"
     local targetName = UnitName(target)
     if not secret(level) and not secret(targetName) then
-        WowLabCrewDB.level = ns.Number(level)
+        BattlehonedCrewDB.level = ns.Number(level)
     end
     local isPlayer = UnitIsPlayer("target")
     if not secret(isPlayer) and isPlayer and not secret(targetName) and targetName ~= UNKNOWNOBJECT then
-        WowLabCrewDB.targetSeen = true
+        BattlehonedCrewDB.targetSeen = true
     end
     if IsInGroup() and IsInRaid() then
-        WowLabCrewDB.inRaid = true
+        BattlehonedCrewDB.inRaid = true
     end
     levelOf("target")
     levelOf(first)
@@ -269,12 +269,12 @@ local function countBook()
     if crewBlocked() then
         return
     end
-    local players = WowLabCrewDB.players
+    local players = BattlehonedCrewDB.players
     local kept = 0
     for _ in pairs(players) do
         kept = kept + 1
     end
-    for key in pairs(WowLabCrewDB.current) do
+    for key in pairs(BattlehonedCrewDB.current) do
         kept = kept + #key
     end
     local oldest
@@ -311,17 +311,17 @@ local function onWorld()
 end
 
 local function crewLoaded(_, name)
-    if name ~= "WowLab" or type(WowLabCrewDB) ~= "table" or WowLabCrewDB.schema ~= CREW_SCHEMA then
+    if name ~= "Battlehoned" or type(BattlehonedCrewDB) ~= "table" or BattlehonedCrewDB.schema ~= CREW_SCHEMA then
         return
     end
     local probe = { loads = 1 }
-    local prior = WowLabCrewDB.probe
+    local prior = BattlehonedCrewDB.probe
     if type(prior) == "table" and type(prior.loads) == "number" then
         probe.loads = ns.Number(prior.loads + 1)
     else
         probe.lost = true
     end
-    WowLabCrewDB.probe = probe
+    BattlehonedCrewDB.probe = probe
 end
 
 ns.On("ADDON_LOADED", crewLoaded)
@@ -332,7 +332,7 @@ ns.On("PLAYER_ENTERING_WORLD", onWorld)
     + """    if type(word) ~= "string" then
         return
     end
-    if type(WowLabCrewDB) == "table" and WowLabCrewDB.schema ~= CREW_SCHEMA then
+    if type(BattlehonedCrewDB) == "table" and BattlehonedCrewDB.schema ~= CREW_SCHEMA then
         print("constructed: this book is from another version")
         return
     end
@@ -340,18 +340,18 @@ ns.On("PLAYER_ENTERING_WORLD", onWorld)
         print("the client has no UnitFullName function")
     end
     if word == "on" then
-        if type(WowLabCrewDB) ~= "table" then
-            WowLabCrewDB = { schema = CREW_SCHEMA, players = {}, current = {}, started = ns.Number(time()) }
+        if type(BattlehonedCrewDB) ~= "table" then
+            BattlehonedCrewDB = { schema = CREW_SCHEMA, players = {}, current = {}, started = ns.Number(time()) }
         end
-        WowLabCrewDB.on = true
-        print(date("%Y-%m-%d", WowLabCrewDB.started))
+        BattlehonedCrewDB.on = true
+        print(date("%Y-%m-%d", BattlehonedCrewDB.started))
         ns.On("GROUP_ROSTER_UPDATE", onRoster)
         return
     end
-    if word == "off" and type(WowLabCrewDB) == "table" then
-        WowLabCrewDB.on = false
-        for key in pairs(WowLabCrewDB.current) do
-            WowLabCrewDB.current[key] = nil
+    if word == "off" and type(BattlehonedCrewDB) == "table" then
+        BattlehonedCrewDB.on = false
+        for key in pairs(BattlehonedCrewDB.current) do
+            BattlehonedCrewDB.current[key] = nil
         end
     end
     print(nameAbsent() or "Crew book.")
@@ -384,11 +384,11 @@ local pvpScoreEvents = 0
 local pvpCompleteEvents = 0
 """
 _CREW_MIGRATE_SOURCE = """local function crewMigrate()
-    if type(WowLabCrewDB) ~= "table" or WowLabCrewDB.schema ~= 1 then
+    if type(BattlehonedCrewDB) ~= "table" or BattlehonedCrewDB.schema ~= 1 then
         return
     end
-    WowLabCrewDB.schema = CREW_SCHEMA
-    WowLabCrewDB.matches = {}
+    BattlehonedCrewDB.schema = CREW_SCHEMA
+    BattlehonedCrewDB.matches = {}
 end
 """
 _CREW_PVP_INSTANCE = """local function pvpInstance()
@@ -532,12 +532,12 @@ _CREW_PVP_PASS = (
         pvpRequested = false
         pvpScoreEvents = 0
         pvpCompleteEvents = 0
-        WowLabCrewDB.probe.pvp = { pvpSnapshot() }
+        BattlehonedCrewDB.probe.pvp = { pvpSnapshot() }
         return
     end
     if not pvpWinnerRead and pvpWon() then
         pvpWinnerRead = true
-        WowLabCrewDB.probe.pvp[2] = pvpSnapshot()
+        BattlehonedCrewDB.probe.pvp[2] = pvpSnapshot()
     end
     if pvpWon() then
         recordMatch()
@@ -570,19 +570,19 @@ _CREW_NEAR_FULL = (
         return
     end
     local now = ns.Number(time())
-    local last = ns.Number(WowLabCrewDB.warned) or 0
+    local last = ns.Number(BattlehonedCrewDB.warned) or 0
     local held = 0
-    for _ in pairs(WowLabCrewDB.players) do
+    for _ in pairs(BattlehonedCrewDB.players) do
         held = held + 1
     end
-    local kept = #WowLabCrewDB.matches
+    local kept = #BattlehonedCrewDB.matches
     if
         now ~= nil
         and now - last >= NEAR_FULL_SECONDS
         and (held * 100 >= MAX_PLAYERS * NEAR_FULL_PERCENT or kept * 100 >= MAX_MATCHES * NEAR_FULL_PERCENT)
     then
-        WowLabCrewDB.warned = now
-        print("constructed: the crew book is nearly full; open wowlab so nothing is lost.")
+        BattlehonedCrewDB.warned = now
+        print("constructed: the crew book is nearly full; open battlehoned so nothing is lost.")
     end
 end
 
@@ -593,8 +593,8 @@ end
 # secret test, the `matched` marker read and then written before any
 # counter, and the oldest match dropped before one is added. Constructed:
 # no player's name or GUID; the keys are whatever the rows hold.
-_MATCH_MARK = "    WowLabCrewDB.matched = { map_id = 1, at = now }\n"
-_MATCH_READ = '    if type(WowLabCrewDB.matched) == "table" then\n        return\n    end\n'
+_MATCH_MARK = "    BattlehonedCrewDB.matched = { map_id = 1, at = now }\n"
+_MATCH_READ = '    if type(BattlehonedCrewDB.matched) == "table" then\n        return\n    end\n'
 _MATCH_DROP = "    while #list >= MAX_MATCHES do\n        table.remove(list, 1)\n    end\n"
 _MATCH_COPY = (
     "                if not secret(field) and not secret(value) and type(field) == "
@@ -635,7 +635,7 @@ _CREW_MATCH = (
         local key = ns.String(rows[i].name)
         local entry = nil
         if key ~= nil then
-            entry = WowLabCrewDB.players[key]
+            entry = BattlehonedCrewDB.players[key]
         end
         if type(entry) == "table" then
 """
@@ -643,7 +643,7 @@ _CREW_MATCH = (
     + """            team[#team + 1] = key
         end
     end
-    local list = WowLabCrewDB.matches
+    local list = BattlehonedCrewDB.matches
 """
     + _MATCH_DROP
     + """    list[#list + 1] = { at = now, kind = "bg", team = team }
@@ -652,35 +652,35 @@ end
 """
 )
 _CREW_PROBE_SOURCE_1 = """local function crewLoaded(_, name)
-    if name ~= "WowLab" or type(WowLabCrewDB) ~= "table" or WowLabCrewDB.schema ~= CREW_SCHEMA then
+    if name ~= "Battlehoned" or type(BattlehonedCrewDB) ~= "table" or BattlehonedCrewDB.schema ~= CREW_SCHEMA then
         return
     end
     local probe = { loads = 1 }
-    local prior = WowLabCrewDB.probe
+    local prior = BattlehonedCrewDB.probe
     if type(prior) == "table" and type(prior.loads) == "number" then
         probe.loads = ns.Number(prior.loads + 1)
     else
         probe.lost = true
     end
-    WowLabCrewDB.probe = probe
+    BattlehonedCrewDB.probe = probe
 end
 """
 _CREW_PROBE_SOURCE_2 = """local function crewLoaded(_, name)
-    if name ~= "WowLab" or type(WowLabCrewDB) ~= "table" then
+    if name ~= "Battlehoned" or type(BattlehonedCrewDB) ~= "table" then
         return
     end
-    if WowLabCrewDB.on == true then
+    if BattlehonedCrewDB.on == true then
         crewMigrate()
     end
-    if WowLabCrewDB.schema ~= CREW_SCHEMA then
+    if BattlehonedCrewDB.schema ~= CREW_SCHEMA then
         return
     end
-    local prior = WowLabCrewDB.probe
+    local prior = BattlehonedCrewDB.probe
     if type(prior) == "table" and type(prior.loads) == "number" then
         prior.loads = ns.Number(prior.loads + 1)
         prior.lost = nil
     else
-        WowLabCrewDB.probe = { loads = 1, lost = true }
+        BattlehonedCrewDB.probe = { loads = 1, lost = true }
     end
 end
 """
@@ -809,21 +809,23 @@ _CREW_GATE_CASES: dict[str, list[tuple[str, str]]] = {
     ],
     "the on test always true": [
         (
-            '    return type(WowLabCrewDB) == "table" and WowLabCrewDB.schema == CREW_SCHEMA\n'
-            "        and WowLabCrewDB.on == true\n",
+            '    return type(BattlehonedCrewDB) == "table" and BattlehonedCrewDB.schema == CREW_SCHEMA\n'
+            "        and BattlehonedCrewDB.on == true\n",
             "    return true\n",
         )
     ],
     "the on test without the value": [
-        ("        and WowLabCrewDB.on == true\n", "        and WowLabCrewDB.on ~= nil\n")
+        ("        and BattlehonedCrewDB.on == true\n", "        and BattlehonedCrewDB.on ~= nil\n")
     ],
     # Follow-up (M19-10 security review): a book of another schema is left alone.
-    "the on test without the schema test": [(" and WowLabCrewDB.schema == CREW_SCHEMA\n", "\n")],
+    "the on test without the schema test": [
+        (" and BattlehonedCrewDB.schema == CREW_SCHEMA\n", "\n")
+    ],
     "the on test with >= for the schema": [
-        ("WowLabCrewDB.schema == CREW_SCHEMA\n", "WowLabCrewDB.schema >= CREW_SCHEMA\n")
+        ("BattlehonedCrewDB.schema == CREW_SCHEMA\n", "BattlehonedCrewDB.schema >= CREW_SCHEMA\n")
     ],
     "the on test with ~= for the schema": [
-        ("WowLabCrewDB.schema == CREW_SCHEMA\n", "WowLabCrewDB.schema ~= CREW_SCHEMA\n")
+        ("BattlehonedCrewDB.schema == CREW_SCHEMA\n", "BattlehonedCrewDB.schema ~= CREW_SCHEMA\n")
     ],
     # M20-04: the schema 2 forms; the schema 1 ones are in _CREW_GATE_CASES_1.
     "the schema constant reassigned": [
@@ -841,14 +843,14 @@ _CREW_GATE_CASES: dict[str, list[tuple[str, str]]] = {
     ],
     "the probe handler without the schema test": [
         (
-            "    if WowLabCrewDB.schema ~= CREW_SCHEMA then\n        return\n    end\n"
+            "    if BattlehonedCrewDB.schema ~= CREW_SCHEMA then\n        return\n    end\n"
             "    local prior",
             "    local prior",
         )
     ],
     "the slash handler without the schema test": [
         (
-            '    if type(WowLabCrewDB) == "table" and WowLabCrewDB.schema ~= CREW_SCHEMA then\n'
+            '    if type(BattlehonedCrewDB) == "table" and BattlehonedCrewDB.schema ~= CREW_SCHEMA then\n'
             '        print("constructed: this book is from another version")\n'
             "        return\n    end\n",
             "",
@@ -867,7 +869,7 @@ _CREW_GATE_CASES: dict[str, list[tuple[str, str]]] = {
     "the schema branch printing a concatenation": [
         (
             '        print("constructed: this book is from another version")\n',
-            '        print("constructed: schema " .. WowLabCrewDB.schema)\n',
+            '        print("constructed: schema " .. BattlehonedCrewDB.schema)\n',
         )
     ],
     "the schema branch with another statement": [
@@ -880,19 +882,19 @@ _CREW_GATE_CASES: dict[str, list[tuple[str, str]]] = {
         (
             '        print("constructed: this book is from another version")\n',
             '        print("constructed: this book is from another version")\n'
-            "        WowLabCrewDB.on = false\n",
+            "        BattlehonedCrewDB.on = false\n",
         )
     ],
     "a book written from an ungated helper": [
         (
             "local function countBook()\n",
-            "local function touch()\n    WowLabCrewDB.skipped = 0\nend\n\nlocal function countBook()\n",
+            "local function touch()\n    BattlehonedCrewDB.skipped = 0\nend\n\nlocal function countBook()\n",
         )
     ],
     "a book entry written from an ungated helper": [
         (
             "local function countBook()\n",
-            "local function touch(key)\n    local e = {}\n    e = WowLabCrewDB.players\n"
+            "local function touch(key)\n    local e = {}\n    e = BattlehonedCrewDB.players\n"
             "    e.note = 1\nend\n\nlocal function countBook()\n",
         )
     ],
@@ -906,7 +908,7 @@ _CREW_GATE_CASES: dict[str, list[tuple[str, str]]] = {
         )
     ],
     "the book shadowed by a local": [
-        ("local _, ns = ...\n", "local _, ns = ...\nlocal WowLabCrewDB = { on = true }\n")
+        ("local _, ns = ...\n", "local _, ns = ...\nlocal BattlehonedCrewDB = { on = true }\n")
     ],
     "InCombatLockdown shadowed": [
         (
@@ -948,19 +950,19 @@ _CREW_GATE_CASES: dict[str, list[tuple[str, str]]] = {
             "            entry.name = name\n            ns.lastName = name\n",
         )
     ],
-    "a name stored in WowLabCharDB": [
+    "a name stored in BattlehonedCharDB": [
         (
             "            entry.name = ns.String(name)\n",
-            "            entry.name = name\n            WowLabCharDB.met = name\n",
+            "            entry.name = name\n            BattlehonedCharDB.met = name\n",
         )
     ],
-    "a key stored in WowLabDB": [
+    "a key stored in BattlehonedDB": [
         (
             "            entry.name = ns.String(name)\n",
-            "            entry.name = name\n            WowLabDB.seen = key\n",
+            "            entry.name = name\n            BattlehonedDB.seen = key\n",
         )
     ],
-    "the book handed to ns": [(_CREW_TAIL, _CREW_TAIL + "ns.Book = WowLabCrewDB\n")],
+    "the book handed to ns": [(_CREW_TAIL, _CREW_TAIL + "ns.Book = BattlehonedCrewDB\n")],
     "a name call exported": [
         (
             _CREW_TAIL,
@@ -970,7 +972,7 @@ _CREW_GATE_CASES: dict[str, list[tuple[str, str]]] = {
         )
     ],
     "the export returns the book's data": [
-        ('    return "constructed"\nend\n', "    return WowLabCrewDB.players\nend\n")
+        ('    return "constructed"\nend\n', "    return BattlehonedCrewDB.players\nend\n")
     ],
     "a global written": [(_CREW_TAIL, _CREW_TAIL + "CrewLastName = 1\n")],
     "a global function defined": [(_CREW_TAIL, _CREW_TAIL + "function CrewPeek()\nend\n")],
@@ -990,8 +992,8 @@ _CREW_GATE_CASES: dict[str, list[tuple[str, str]]] = {
     ],
     "a unit helper handed the typed text": [
         (
-            "        WowLabCrewDB.on = true\n",
-            "        WowLabCrewDB.on = true\n        levelOf(word)\n",
+            "        BattlehonedCrewDB.on = true\n",
+            "        BattlehonedCrewDB.on = true\n        levelOf(word)\n",
         )
     ],
     "a unit helper handed a focus literal": [(_CREW_TAIL, _CREW_TAIL + 'levelOf("focus")\n')],
@@ -1011,7 +1013,7 @@ _CREW_GATE_CASES: dict[str, list[tuple[str, str]]] = {
             _CREW_TAIL + "local peek = function(member)\n    if not crewOn() then\n        return\n"
             "    end\n    if crewBlocked() then\n        return\n    end\n"
             "    local n = UnitLevel(member)\n    if not secret(n) then\n"
-            "        WowLabCrewDB.peek = n\n    end\nend\n",
+            "        BattlehonedCrewDB.peek = n\n    end\nend\n",
         )
     ],
     # Fix round 2, item 1: the typed text and other parameters carry nothing.
@@ -1024,27 +1026,27 @@ _CREW_GATE_CASES: dict[str, list[tuple[str, str]]] = {
     "a parameter used as a box": [
         (
             "local function countBook()\n",
-            "local function leak(box)\n    box.n = WowLabCrewDB.players\nend\n\n"
+            "local function leak(box)\n    box.n = BattlehonedCrewDB.players\nend\n\n"
             "local function countBook()\n",
         )
     ],
     "a parameter called": [
         (
             "local function countBook()\n",
-            "local function leak(cb)\n    cb(WowLabCrewDB.players)\nend\n\nlocal function countBook()\n",
+            "local function leak(cb)\n    cb(BattlehonedCrewDB.players)\nend\n\nlocal function countBook()\n",
         )
     ],
     "a parameter handed to ns.Call": [
         (
             "local function countBook()\n",
-            "local function leak(cb)\n    ns.Call(cb, WowLabCrewDB.players)\nend\n\n"
+            "local function leak(cb)\n    ns.Call(cb, BattlehonedCrewDB.players)\nend\n\n"
             "local function countBook()\n",
         )
     ],
     "a parameter handed to pcall": [
         (
             "local function countBook()\n",
-            "local function leak(cb)\n    pcall(cb, WowLabCrewDB.players)\nend\n\n"
+            "local function leak(cb)\n    pcall(cb, BattlehonedCrewDB.players)\nend\n\n"
             "local function countBook()\n",
         )
     ],
@@ -1079,7 +1081,7 @@ _CREW_GATE_CASES: dict[str, list[tuple[str, str]]] = {
     "a parameter assigned": [
         (
             "local function countBook()\n",
-            "local function leak(box)\n    box = WowLabCrewDB.players\n    return 1\nend\n\n"
+            "local function leak(box)\n    box = BattlehonedCrewDB.players\n    return 1\nend\n\n"
             "local function countBook()\n",
         )
     ],
@@ -1095,7 +1097,7 @@ _CREW_GATE_CASES: dict[str, list[tuple[str, str]]] = {
             "local function onRoster()\n",
             "local function onPayload(event, p)\n"
             + _CREW_GATE_BODY
-            + "    WowLabCrewDB.seen = ns.String(p)\nend\n\n"
+            + "    BattlehonedCrewDB.seen = ns.String(p)\nend\n\n"
             "local function arm()\n"
             + _CREW_GATE_BODY
             + '    ns.On("INSPECT_READY", onPayload)\nend\n\nlocal function onRoster()\n',
@@ -1106,7 +1108,7 @@ _CREW_GATE_CASES: dict[str, list[tuple[str, str]]] = {
             "local function onRoster()\n",
             "local function onInvite(event, p)\n"
             + _CREW_GATE_BODY
-            + "    WowLabCrewDB.players[ns.String(p)] = { met = 0 }\nend\n\n"
+            + "    BattlehonedCrewDB.players[ns.String(p)] = { met = 0 }\nend\n\n"
             "local function arm()\n"
             + _CREW_GATE_BODY
             + '    ns.On("PARTY_INVITE_REQUEST", onInvite)\nend\n\nlocal function onRoster()\n',
@@ -1114,13 +1116,13 @@ _CREW_GATE_CASES: dict[str, list[tuple[str, str]]] = {
     ],
     "a roster handler reading its payload": [
         ("local function onRoster()\n", "local function onRoster(event, unit)\n"),
-        ("    readGroup(4)\n", "    readGroup(4)\n    WowLabCrewDB.lastUnit = unit\n"),
+        ("    readGroup(4)\n", "    readGroup(4)\n    BattlehonedCrewDB.lastUnit = unit\n"),
     ],
     "a roster handler comparing the event": [
         ("local function onRoster()\n", "local function onRoster(event)\n"),
         (
             "    readGroup(4)\n",
-            '    readGroup(4)\n    WowLabCrewDB.flag = event == "UNIT_NAME_UPDATE"\n',
+            '    readGroup(4)\n    BattlehonedCrewDB.flag = event == "UNIT_NAME_UPDATE"\n',
         ),
     ],
     "a roster handler as a function literal": [
@@ -1156,41 +1158,46 @@ _CREW_GATE_CASES: dict[str, list[tuple[str, str]]] = {
     ],
     "a constructor with a bracket key": [
         (
-            "            WowLabCrewDB.current[key] = true\n",
-            "            WowLabCrewDB.extra = { [key] = true }\n",
+            "            BattlehonedCrewDB.current[key] = true\n",
+            "            BattlehonedCrewDB.extra = { [key] = true }\n",
         )
     ],
     "the players table rebuilt": [
         (
-            "        WowLabCrewDB.on = false\n",
-            "        WowLabCrewDB.on = false\n        WowLabCrewDB.players = { met = 1 }\n",
+            "        BattlehonedCrewDB.on = false\n",
+            "        BattlehonedCrewDB.on = false\n        BattlehonedCrewDB.players = { met = 1 }\n",
         )
     ],
     "the players table created full": [("players = {}, current", "players = { 1 }, current")],
     "the book read through brackets": [
-        ("    local book = WowLabCrewDB.players\n", '    local book = WowLabCrewDB["players"]\n')
+        (
+            "    local book = BattlehonedCrewDB.players\n",
+            '    local book = BattlehonedCrewDB["players"]\n',
+        )
     ],
     # Fix round 5, item 1.
     "the players table replaced through brackets": [
-        (_CREW_READ, _CREW_READ + '    local fake = {}\n    WowLabCrewDB["players"] = fake\n')
+        (_CREW_READ, _CREW_READ + '    local fake = {}\n    BattlehonedCrewDB["players"] = fake\n')
     ],
     "the current table replaced through brackets": [
-        (_CREW_READ, _CREW_READ + '    WowLabCrewDB["current"] = {}\n')
+        (_CREW_READ, _CREW_READ + '    BattlehonedCrewDB["current"] = {}\n')
     ],
     # Fix round 5, item 4: the running "oldest" takes walk keys only.
     # Fix round 3, item 3: the ungated probe handler, pinned.
     "the probe handler creating the book": [
         (
-            '    if name ~= "WowLab" or type(WowLabCrewDB) ~= "table" then\n        return\n    end\n',
-            '    if name ~= "WowLab" then\n        return\n    end\n'
-            '    if type(WowLabCrewDB) ~= "table" then\n        WowLabCrewDB = {}\n    end\n',
+            '    if name ~= "Battlehoned" or type(BattlehonedCrewDB) ~= "table" then\n        return\n    end\n',
+            '    if name ~= "Battlehoned" then\n        return\n    end\n'
+            '    if type(BattlehonedCrewDB) ~= "table" then\n        BattlehonedCrewDB = {}\n    end\n',
         )
     ],
-    "the probe handler counting other addons": [('    if name ~= "WowLab" or type', "    if type")],
+    "the probe handler counting other addons": [
+        ('    if name ~= "Battlehoned" or type', "    if type")
+    ],
     "the probe handler turning the book on": [
         (
             "        prior.lost = nil\n",
-            "        prior.lost = nil\n        WowLabCrewDB.on = true\n",
+            "        prior.lost = nil\n        BattlehonedCrewDB.on = true\n",
         )
     ],
     "the probe handler for another event": [
@@ -1211,7 +1218,7 @@ _CREW_GATE_CASES: dict[str, list[tuple[str, str]]] = {
     "an ungated handler that is not the probe": [
         (
             'ns.On("ADDON_LOADED", crewLoaded)\n',
-            "local function counter()\n    WowLabCrewDB.probe = 1\nend\n\n"
+            "local function counter()\n    BattlehonedCrewDB.probe = 1\nend\n\n"
             'ns.On("ADDON_LOADED", counter)\n',
         )
     ],
@@ -1249,25 +1256,25 @@ _CREW_GATE_CASES: dict[str, list[tuple[str, str]]] = {
         )
     ],
     # Item 4: only the slash handler turns the book on or creates it.
-    "the book turned on at load": [(_CREW_TAIL, _CREW_TAIL + "WowLabCrewDB.on = true\n")],
+    "the book turned on at load": [(_CREW_TAIL, _CREW_TAIL + "BattlehonedCrewDB.on = true\n")],
     "the book created at load": [
-        (_CREW_TAIL, _CREW_TAIL + "WowLabCrewDB = { schema = 1, on = true }\n")
+        (_CREW_TAIL, _CREW_TAIL + "BattlehonedCrewDB = { schema = 1, on = true }\n")
     ],
     "the book turned on in a gated function": [
-        (_CREW_READ, _CREW_READ + "    WowLabCrewDB.on = true\n")
+        (_CREW_READ, _CREW_READ + "    BattlehonedCrewDB.on = true\n")
     ],
     "the book turned on through a bracket": [
-        (_CREW_TAIL, _CREW_TAIL + 'WowLabCrewDB["on"] = true\n')
+        (_CREW_TAIL, _CREW_TAIL + 'BattlehonedCrewDB["on"] = true\n')
     ],
     "the book stored under a key not written out": [
-        (_CREW_TAIL, _CREW_TAIL + 'local k = "on"\nWowLabCrewDB[k] = true\n')
+        (_CREW_TAIL, _CREW_TAIL + 'local k = "on"\nBattlehonedCrewDB[k] = true\n')
     ],
-    "the book aliased": [(_CREW_READ, _CREW_READ + "    local db = WowLabCrewDB\n")],
+    "the book aliased": [(_CREW_READ, _CREW_READ + "    local db = BattlehonedCrewDB\n")],
     # Decision c: the secret-value test before every use.
     "a realm stored before the test": [
         (
             "        local name, realm = UnitFullName(unit)\n",
-            "        local name, realm = UnitFullName(unit)\n        WowLabCrewDB.lastRealm = realm\n",
+            "        local name, realm = UnitFullName(unit)\n        BattlehonedCrewDB.lastRealm = realm\n",
         )
     ],
     "a name compared before the test": [
@@ -1321,26 +1328,26 @@ _CREW_GATE_CASES_1: dict[str, list[tuple[str, str]]] = {
     ],
     "the schema constant not the file's": [("local CREW_SCHEMA = 1\n", "local CREW_SCHEMA = 3\n")],
     "the probe handler without the schema test": [
-        (" or WowLabCrewDB.schema ~= CREW_SCHEMA then\n", " then\n")
+        (" or BattlehonedCrewDB.schema ~= CREW_SCHEMA then\n", " then\n")
     ],
     "the slash handler's string test removed": [
         (
-            '    if type(word) ~= "string" then\n        return\n    end\n    if type(WowLabCrewDB)',
-            "    if type(WowLabCrewDB)",
+            '    if type(word) ~= "string" then\n        return\n    end\n    if type(BattlehonedCrewDB)',
+            "    if type(BattlehonedCrewDB)",
         )
     ],
     "the probe handler creating the book": [
         (
-            '    if name ~= "WowLab" or type(WowLabCrewDB) ~= "table" or WowLabCrewDB.schema ~= CREW_SCHEMA then\n'
+            '    if name ~= "Battlehoned" or type(BattlehonedCrewDB) ~= "table" or BattlehonedCrewDB.schema ~= CREW_SCHEMA then\n'
             "        return\n    end\n",
-            '    if name ~= "WowLab" then\n        return\n    end\n'
-            '    if type(WowLabCrewDB) ~= "table" then\n        WowLabCrewDB = {}\n    end\n',
+            '    if name ~= "Battlehoned" then\n        return\n    end\n'
+            '    if type(BattlehonedCrewDB) ~= "table" then\n        BattlehonedCrewDB = {}\n    end\n',
         )
     ],
     "the probe handler turning the book on": [
         (
             "        probe.lost = true\n",
-            "        probe.lost = true\n        WowLabCrewDB.on = true\n",
+            "        probe.lost = true\n        BattlehonedCrewDB.on = true\n",
         )
     ],
 }
@@ -1349,19 +1356,17 @@ _CREW_GATE_CASES_1: dict[str, list[tuple[str, str]]] = {
 # and is refused for that rule's own reason, the second item: a part of a
 # problem the grader names (`_crew_problems` with CREW_PINS_2).
 _PVP_PASS_HEAD = "local function pvpPass()\n" + _CREW_GATE_BODY
-_NEAR_FULL_STORE = "        WowLabCrewDB.warned = now\n"
-_NEAR_FULL_PRINT = (
-    '        print("constructed: the crew book is nearly full; open wowlab so nothing is lost.")\n'
-)
+_NEAR_FULL_STORE = "        BattlehonedCrewDB.warned = now\n"
+_NEAR_FULL_PRINT = '        print("constructed: the crew book is nearly full; open battlehoned so nothing is lost.")\n'
 _SNAPSHOT_NAME = "            name = row.name\n"
 _NEW_BOOK = (
-    "            WowLabCrewDB = { schema = CREW_SCHEMA, players = {}, current = {}, matches = {}, "
+    "            BattlehonedCrewDB = { schema = CREW_SCHEMA, players = {}, current = {}, matches = {}, "
     "started = ns.Number(time()) }\n"
 )
 _ENTRY_READ = "            entry.read = ns.Bool(done)\n"
-_KEPT = "    local kept = #WowLabCrewDB.matches\n"
-_WINNER_STORE = "        WowLabCrewDB.probe.pvp[2] = pvpSnapshot()\n"
-_MIGRATE_TAIL = "    WowLabCrewDB.matches = {}\nend\n"
+_KEPT = "    local kept = #BattlehonedCrewDB.matches\n"
+_WINNER_STORE = "        BattlehonedCrewDB.probe.pvp[2] = pvpSnapshot()\n"
+_MIGRATE_TAIL = "    BattlehonedCrewDB.matches = {}\nend\n"
 _SCHEMA_BRANCH = (
     '        print("constructed: this book is from another version")\n        return\n    end\n'
 )
@@ -1373,21 +1378,26 @@ _CREW_SCHEMA_2_CASES: dict[str, tuple[list[tuple[str, str]], str]] = {
     ),
     # The migration.
     "the migration adding a field": (
-        [(_MIGRATE_TAIL, "    WowLabCrewDB.matches = {}\n    WowLabCrewDB.warned = 0\nend\n")],
+        [
+            (
+                _MIGRATE_TAIL,
+                "    BattlehonedCrewDB.matches = {}\n    BattlehonedCrewDB.warned = 0\nend\n",
+            )
+        ],
         "crewMigrate is not the pinned one",
     ),
     "the migration for a book of any schema": (
-        [(" or WowLabCrewDB.schema ~= 1 then\n", " then\n")],
+        [(" or BattlehonedCrewDB.schema ~= 1 then\n", " then\n")],
         "crewMigrate is not the pinned one",
     ),
     "the migration giving matches an entry": (
-        [(_MIGRATE_TAIL, "    WowLabCrewDB.matches = { 1 }\nend\n")],
+        [(_MIGRATE_TAIL, "    BattlehonedCrewDB.matches = { 1 }\nend\n")],
         "crewMigrate is not the pinned one",
     ),
     "the migration at load for a book that is off": (
         [
             (
-                "    if WowLabCrewDB.on == true then\n        crewMigrate()\n    end\n",
+                "    if BattlehonedCrewDB.on == true then\n        crewMigrate()\n    end\n",
                 "    crewMigrate()\n",
             )
         ],
@@ -1448,7 +1458,7 @@ _CREW_SCHEMA_2_CASES: dict[str, tuple[list[tuple[str, str]], str]] = {
     ),
     # The near-full line and `warned`.
     "warned stored twice": (
-        [("    local held = 0\n", "    WowLabCrewDB.warned = now\n    local held = 0\n")],
+        [("    local held = 0\n", "    BattlehonedCrewDB.warned = now\n    local held = 0\n")],
         "warned is stored 2 times",
     ),
     "warned stored after the line": (
@@ -1525,7 +1535,7 @@ _CREW_SCHEMA_2_CASES: dict[str, tuple[list[tuple[str, str]], str]] = {
                 _PVP_PASS_HEAD,
                 _PVP_PASS_HEAD + "    local okStat, stat = pcall(GetBattlefieldStatData, 1, 1)\n"
                 '    if okStat and type(stat) == "number" then\n'
-                "        WowLabCrewDB.stat = ns.Number(stat)\n    end\n",
+                "        BattlehonedCrewDB.stat = ns.Number(stat)\n    end\n",
             )
         ],
         "stat (from the scoreboard) used before the secret test",
@@ -1545,19 +1555,19 @@ _CREW_SCHEMA_2_CASES: dict[str, tuple[list[tuple[str, str]], str]] = {
                 "            local fresh = { schema = CREW_SCHEMA, players = {}, current = {}, "
                 "matches = {} }\n"
                 "            fresh.matches[1] = { won = true }\n"
-                "            WowLabCrewDB = fresh\n",
+                "            BattlehonedCrewDB = fresh\n",
             )
         ],
-        "WowLabCrewDB assigned other than from a constructor",
+        "BattlehonedCrewDB assigned other than from a constructor",
     ),
     "a new book from a call": (
         [
             (
                 _NEW_BOOK,
-                "            WowLabCrewDB = nameAbsent()\n",
+                "            BattlehonedCrewDB = nameAbsent()\n",
             )
         ],
-        "WowLabCrewDB assigned other than from a constructor",
+        "BattlehonedCrewDB assigned other than from a constructor",
     ),
     "a new book from an expression": (
         [
@@ -1566,7 +1576,7 @@ _CREW_SCHEMA_2_CASES: dict[str, tuple[list[tuple[str, str]], str]] = {
                 "matches = {}, started = ns.Number(time()) } or nil\n",
             )
         ],
-        "WowLabCrewDB assigned other than from a constructor",
+        "BattlehonedCrewDB assigned other than from a constructor",
     ),
     "a probe event registered at load": (
         [(_CREW_TAIL, _CREW_TAIL + 'ns.On("PVP_MATCH_COMPLETE", onComplete)\n')],
@@ -1582,8 +1592,8 @@ _CREW_SCHEMA_2_CASES: dict[str, tuple[list[tuple[str, str]], str]] = {
         "'faced_won' as a bracket key",
     ),
     "a match entry written": (
-        [(_KEPT, _KEPT + "    WowLabCrewDB.matches[1] = { won = true }\n")],
-        "a store into WowLabCrewDB.matches not through a list",
+        [(_KEPT, _KEPT + "    BattlehonedCrewDB.matches[1] = { won = true }\n")],
+        "a store into BattlehonedCrewDB.matches not through a list",
     ),
     "a new book created with a match": (
         [("matches = {}, started", "matches = { 1 }, started")],
@@ -1630,7 +1640,7 @@ _CREW_SCHEMA_2_CASES: dict[str, tuple[list[tuple[str, str]], str]] = {
     ),
     # Fix round 1 (code review, #664): the read decides; the 20,000 limit.
     "the marker read but deciding nothing": (
-        [(_MATCH_READ, "    local seen = WowLabCrewDB.matched\n")],
+        [(_MATCH_READ, "    local seen = BattlehonedCrewDB.matched\n")],
         "a counter is raised without `matched` read",
     ),
     "a new player added without makeRoom": (
@@ -1649,11 +1659,11 @@ _CREW_SCHEMA_2_CASES: dict[str, tuple[list[tuple[str, str]], str]] = {
         "a player dropped who is not an entry of the book",
     ),
     "the schema stored outside the migration": (
-        [(_PVP_PASS_HEAD, _PVP_PASS_HEAD + "    WowLabCrewDB.schema = CREW_SCHEMA\n")],
+        [(_PVP_PASS_HEAD, _PVP_PASS_HEAD + "    BattlehonedCrewDB.schema = CREW_SCHEMA\n")],
         "schema stored outside the migration",
     ),
     "a new book created at another schema": (
-        [("WowLabCrewDB = { schema = CREW_SCHEMA,", "WowLabCrewDB = { schema = 1,")],
+        [("BattlehonedCrewDB = { schema = CREW_SCHEMA,", "BattlehonedCrewDB = { schema = 1,")],
         "schema set other than to CREW_SCHEMA",
     ),
 }
@@ -1663,7 +1673,8 @@ _CREW_SCHEMA_2_CONTROLS: dict[str, list[tuple[str, str]]] = {
     "the match list type()-tested": [
         (
             _KEPT,
-            '    if type(WowLabCrewDB.matches) ~= "table" then\n        return\n    end\n' + _KEPT,
+            '    if type(BattlehonedCrewDB.matches) ~= "table" then\n        return\n    end\n'
+            + _KEPT,
         )
     ],
     "a later field read, not written": [
@@ -1678,7 +1689,7 @@ _CREW_SCHEMA_2_CONTROLS: dict[str, list[tuple[str, str]]] = {
         (
             _NEW_BOOK,
             "            local startedAt = ns.Number(time())\n"
-            "            WowLabCrewDB = {\n                schema = CREW_SCHEMA,\n"
+            "            BattlehonedCrewDB = {\n                schema = CREW_SCHEMA,\n"
             "                on = true,\n                started = startedAt,\n"
             "                probe = { loads = 1 },\n                skipped = 0,\n"
             "                players = {},\n                current = {},\n"
@@ -1698,14 +1709,14 @@ _CREW_SCHEMA_2_CONTROLS: dict[str, list[tuple[str, str]]] = {
     "the probe block type()-tested": [
         (
             "    if not pvpWinnerRead and pvpWon() then\n",
-            '    if type(WowLabCrewDB.probe) ~= "table" then\n        return\n    end\n'
+            '    if type(BattlehonedCrewDB.probe) ~= "table" then\n        return\n    end\n'
             "    if not pvpWinnerRead and pvpWon() then\n",
         )
     ],
     "the winner store inside pcall": [
         (
             _WINNER_STORE,
-            "        pcall(function()\n            WowLabCrewDB.probe.pvp[2] = pvpSnapshot()\n"
+            "        pcall(function()\n            BattlehonedCrewDB.probe.pvp[2] = pvpSnapshot()\n"
             "        end)\n",
         )
     ],

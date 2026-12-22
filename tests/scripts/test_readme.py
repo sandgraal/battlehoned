@@ -74,7 +74,10 @@ INSTALL_PYPI = "uv tool install --python 3.12 battlehoned"
 
 def test_one_wheel_install_line_and_it_is_the_v070_line() -> None:
     release = rc.parse_version("0.7.0")
-    assert rc.install_line("sandgraal/wowlab", release, WHEEL_V070_SHA256) == INSTALL_V070
+    assert rc.install_line("sandgraal/wowlab", release, WHEEL_V070_SHA256) == (
+        # The wheel of v0.7.0 has the project's name of then (M30-14).
+        INSTALL_V070.replace("/wowlab-0.7.0-", "/battlehoned-0.7.0-")
+    )
     assert _install_lines(_readme()) == [INSTALL_PYPI, INSTALL_V070], (
         "two install lines: PyPI's, then the v0.7.0 wheel's"
     )
@@ -94,7 +97,7 @@ def test_the_pypi_lines_come_first() -> None:
         assert f"\n{line}\n" in screen, f"{line} on the first screen, on a line of its own"
     assert screen.index(TRY_PYPI) < screen.index(INSTALL_PYPI) < screen.index(INSTALL_V070)
     assert "uv tool uninstall" not in readme, "no upgrade notes: nobody has an older install"
-    # The distribution is `battlehoned` since M16-32: no `--from wowlab-core` workaround is left.
+    # The distribution is `battlehoned` since M30-14: no `--from wowlab-core` workaround is left.
     assert "--from wowlab-core" not in readme
 
 

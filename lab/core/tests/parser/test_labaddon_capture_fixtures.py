@@ -1,7 +1,7 @@
 """The M11-03 lab-addon capture: facts the M11-04 reader and sv-merge rely on.
 
 Three real files from the owner's Forever beta install (1.60.1.70009, macOS),
-written by the Lab's own addon (`lab/addon/WowLab/`) and captured with
+written by the Lab's own addon (`lab/addon/Battlehoned/`) and captured with
 `scripts/lab_capture.py`: the account `WowLab.lua` (`WowLabDB`) and two
 characters' `WowLab.lua` (`WowLabCharDB`), one capture run re-run with
 `--reuse-out`, so the two pseudonymised folders are two characters. All three

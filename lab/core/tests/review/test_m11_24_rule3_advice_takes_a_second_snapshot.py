@@ -1,6 +1,6 @@
 # Probe from review of m11/24-sv-merge-loader; reproduces a rule-3 refusal whose advice (one snapshot, one login) does not clear it: the snapshot pair still spans the Lab write, so a second snapshot is needed.
 """Constructed (L8: boundary case; edited copies of the real M11-03
-`WowLab.lua` stand for each session after the merge, and the object the merge
+`Battlehoned.lua` stand for each session after the merge, and the object the merge
 kept is deleted in the temporary user data, as the rule-3 graders do).
 
 docs/LAB_PLAN.md §13.4, the 2026-09-29 amendment, rule 3: when W's result

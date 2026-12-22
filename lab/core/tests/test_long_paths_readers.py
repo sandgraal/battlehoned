@@ -88,7 +88,7 @@ PG_A = f"{ACCT}/1/{CHAR_A}/SavedVariables/{PG}"
 PG_B = f"{ACCT}/1/{CHAR_B}/SavedVariables/{PG}"
 OURS = b'LabLongPathMergeDB = {\n["kept"] = 1,\n}\n'  # constructed: the target
 THEIRS = b'LabLongPathMergeDB = {\n["kept"] = 1,\n["added"] = 2,\n}\n'  # constructed: the source
-SOURCE = Path(__file__).resolve().parents[3] / "lab" / "addon" / "WowLab"
+SOURCE = Path(__file__).resolve().parents[3] / "lab" / "addon" / "Battlehoned"
 
 MAX_PATH = 260  # UTF-16 units, the terminator included
 EXPECT_OFF = "BATTLEHONED_EXPECT_LONG_PATHS_OFF"

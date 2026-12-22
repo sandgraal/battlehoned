@@ -1280,7 +1280,7 @@ def _report_argv(kind: str, row: sync.CharacterScopes, name: str, install_root: 
         args = [*args, "--character-only"]  # nothing of the crew book (ADR-0036)
     if kind in _REPORT_NO_SAVE:
         args = [*args, "--no-save"]  # building a report writes no file (M26-45)
-    return [*kind.split(), *args, "--json"]
+    return [*syncpacket.report_command(kind).split(), *args, "--json"]
 
 
 # `subprocess.CREATE_NO_WINDOW` on Windows: a child of the companion, which has
@@ -1501,7 +1501,11 @@ def _start_reports(
 def _kind_words(kind: str) -> str:
     """A report kind as the player reads it in a note. The stored kind
     (`char twink`) is unchanged; only what is printed is in plain words."""
-    return "the gear upgrades still missing" if kind == "char twink" else kind
+    return (
+        "the gear upgrades still missing"
+        if kind == "char twink"
+        else syncpacket.report_command(kind)
+    )
 
 
 def _finish_reports(run: _ReportsRun) -> tuple[list[syncpacket.SyncItem], list[str]]:
@@ -1541,7 +1545,7 @@ def _finish_reports(run: _ReportsRun) -> tuple[list[syncpacket.SyncItem], list[s
         if kind == "char twink" and code == EXIT_REFUSED:
             left.append(
                 "the gear upgrades still missing (the game's item data is not downloaded yet; "
-                "run `battlehoned char twink` once, then sync again)"
+                "run `battlehoned char upgrades` once, then sync again)"
             )
             continue
         if not isinstance(body, dict):
@@ -3820,7 +3824,7 @@ def _sync_setup_run(
 def _setup_tables_wanted() -> tuple[str, ...]:
     """The game tables a report a sync builds needs and a sync never
     downloads: `char twink`'s (the only report run with `--cached-only`),
-    the ones `battlehoned char twink` itself downloads."""
+    the ones `battlehoned char upgrades` itself downloads."""
     from battlehoned import twink
 
     return tuple(twink.TABLES)
@@ -3884,7 +3888,7 @@ def _setup_game_tables(root: Path | None, flavor: str | None) -> None:
     )
     if not _setup_ask("Download it now?", default=True):
         _say_prose(
-            "Skipped. The gear upgrades you still miss stay empty on the site. `battlehoned char twink --character NAME` "
+            "Skipped. The gear upgrades you still miss stay empty on the site. `battlehoned char upgrades --character NAME` "
             "downloads the item data later; then run `battlehoned sync`."
         )
         return
@@ -3893,7 +3897,7 @@ def _setup_game_tables(root: Path | None, flavor: str | None) -> None:
         _say_prose(
             "Some of it could not be downloaded: "
             + ", ".join(failed)
-            + ". It goes on without it; `battlehoned char twink --character NAME` tries again later."
+            + ". It goes on without it; `battlehoned char upgrades --character NAME` tries again later."
         )
     else:
         _say("Downloaded.")

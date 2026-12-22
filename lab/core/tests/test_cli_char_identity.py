@@ -4,7 +4,7 @@ The install is the M13-05 capture (`macos-70425/`, schema 3) copied into
 `tmp_path`, inside the install root borrowed from `macos/` as its fixture
 row says. The schema-4 file is that real record with its `schema` line
 changed to 4 and an `identity` table added in the shape
-`lab/addon/WowLab/Identity.lua` writes, as text (labelled `constructed`,
+`lab/addon/Battlehoned/Identity.lua` writes, as text (labelled `constructed`,
 L8): no real schema-4 capture exists until the owner runs
 `docs/handoffs/M15-01.md`. Nothing here reads or writes a real install.
 """

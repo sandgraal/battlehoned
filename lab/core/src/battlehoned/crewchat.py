@@ -1,6 +1,6 @@
 """crewchat: the chat the lab-addon's crew book keeps (schema 4, M22-12).
 
-From schema 4 the crew book (`WowLabCrewDB`, `crewbook`) may hold three
+From schema 4 the crew book (`BattlehonedCrewDB`, `crewbook`) may hold three
 more lists, each behind its own in-game switch in `reads`, every one off
 until the player turns it on (ADR-0036 term 2, ADR-0040 (3)):
 
@@ -315,7 +315,7 @@ def _reads(value: object) -> CrewReads:
 
 
 def read_chat(book: dict[Any, Any]) -> CrewChat:
-    """The chat a schema 4 book (`WowLabCrewDB` as loaded) keeps. Never
+    """The chat a schema 4 book (`BattlehonedCrewDB` as loaded) keeps. Never
     refuses the book: a list that is not a list, and an entry out of
     bounds, are counted in `unread`; at most the addon's limit of each list
     is read (the newest)."""

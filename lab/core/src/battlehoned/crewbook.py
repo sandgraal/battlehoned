@@ -1,8 +1,8 @@
 """crewbook: read the lab-addon's crew book (docs/LAB_PLAN.md §20.2, M19-02).
 
-The crew book is the account-wide table `WowLabCrewDB` that the lab-addon
+The crew book is the account-wide table `BattlehonedCrewDB` that the lab-addon
 keeps, when the player turns it on in game, in the account's
-`SavedVariables/WowLab.lua` beside `WowLabDB` (§20.1, ADR-0036). This module
+`SavedVariables/Battlehoned.lua` beside `BattlehonedDB` (§20.1, ADR-0036). This module
 reads it into `CrewBook` and `CrewPlayer`: read-only (L1), through the same
 root-anchored read `labaddon` uses for that file, parsed by `luadata` as data
 (no Lua is run, L3). It writes nothing and imports no network module
@@ -10,7 +10,7 @@ root-anchored read `labaddon` uses for that file, parsed by `luadata` as data
 
 The four outcomes §20.2 states:
 
-- No `WowLabCrewDB` in the file (or it is nil): the book was never turned
+- No `BattlehonedCrewDB` in the file (or it is nil): the book was never turned
   on; `state` is `not_turned_on`.
 - `on` absent or false: the book is turned off; what it holds is still read
   and kept (`state` is `off`).
@@ -66,10 +66,10 @@ from typing import Any, Final, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from battlehoned import crewchat, labaddon, luadata
+from battlehoned import crewchat, labaddon, luadata, names
 from battlehoned.errors import BattlehonedError
 
-CREW_VARIABLE = "WowLabCrewDB"
+CREW_VARIABLE = names.LAB.crew
 # The `schema` numbers this reader knows (§20.1: the book has its own,
 # separate from the per-character record's). Schema 2 (§21.2) adds the
 # per-player match counters, `matches`, `matched`, `warned` and the
@@ -270,7 +270,7 @@ class ProbeItem(_Model):
 
 
 class CrewBook(_Model):
-    """`WowLabCrewDB` as read (§20.2; schema 2, §21.2)."""
+    """`BattlehonedCrewDB` as read (§20.2; schema 2, §21.2)."""
 
     state: State
     schema_number: int | None = None
@@ -589,7 +589,7 @@ def _keyed(value: object, name: str) -> list[tuple[object, object]]:
 
 
 def load_book(value: object) -> CrewBook:
-    """`WowLabCrewDB` as `luadata.LuaDocument.to_python` gives it (None when
+    """`BattlehonedCrewDB` as `luadata.LuaDocument.to_python` gives it (None when
     the file does not assign it)."""
     if value is None:
         return CrewBook(state="not_turned_on")
@@ -867,13 +867,18 @@ def probe_runs(value: object) -> list[list[ProbeItem]]:
 
 
 def parse_book(data: bytes) -> CrewBook:
-    """The crew book in an account `WowLab.lua`, from its bytes."""
+    """The crew book in an account `Battlehoned.lua`, from its bytes."""
     values = luadata.parse(data).to_python()
-    return load_book(values.get(CREW_VARIABLE))
+    try:
+        return load_book(names.value_of(values, CREW_VARIABLE))
+    except CrewBookError as exc:
+        # The detail names the variable as this file does.
+        own = names.saved_names(values).crew
+        raise CrewBookError(str(exc), exc.detail.replace(CREW_VARIABLE, own)) from None
 
 
 def read_book(path: Path, *, root: Path | None = None) -> CrewBook:
-    """Read the crew book from the account's `WowLab.lua` (read-only; writes
+    """Read the crew book from the account's `Battlehoned.lua` (read-only; writes
     nothing, L1), from the install root one folder at a time as `labaddon`
     reads the same file (M16-65)."""
     return parse_book(labaddon.read_file_bytes(path, root=root))

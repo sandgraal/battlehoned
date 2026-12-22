@@ -51,7 +51,7 @@ from test_cli import (
 
 from battlehoned import addoninstall, guard, install
 
-LAB = "Interface/AddOns/WowLab"
+LAB = "Interface/AddOns/Battlehoned"
 PLANTED = ("helper.dll", "tool.exe")
 HOSTILE = "evil\nbattlehoned: nothing was refused.dll"
 

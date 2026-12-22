@@ -504,7 +504,7 @@ def test_constructed_a_refused_handler_is_said(flavor: Path) -> None:
     out = run("addons", "errors").stdout
     assert (
         "1/Sandgraal-Rizzen: another addon (BugGrabber, if installed) keeps the error handler; "
-        "WowLab records no errors this session; that addon still shows them." in out
+        "Battlehoned records no errors this session; that addon still shows them." in out
     )
 
 
@@ -521,7 +521,7 @@ def test_addons_usage_with_no_samples_says_how_to_turn_it_on(flavor: Path) -> No
     put(flavor, REAL_FILE.read_bytes())
     out = run("addons", "usage").stdout
     assert "No addon samples kept." in out
-    assert "/wowlab resources on" in out
+    assert "/battlehoned resources on" in out
 
 
 # ─── the owner's install (M25-O1) ────────────────────────────────────────────
@@ -529,7 +529,7 @@ def test_addons_usage_with_no_samples_says_how_to_turn_it_on(flavor: Path) -> No
 
 @pytest.mark.live
 def test_live_the_owner_s_records_read_and_group() -> None:
-    """After the owner's session with errors on and `/wowlab resources on`,
+    """After the owner's session with errors on and `/battlehoned resources on`,
     logged out: every character file reads, and at least one holds the
     sections. Run by hand: `uv run pytest -m live <this file> -q -s`."""
     value = os.environ.get(install.ENV_ROOT, "")

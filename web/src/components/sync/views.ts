@@ -85,7 +85,8 @@ export function doctorFits(body: Record<string, unknown>): boolean {
 
 export function doctorView(body: unknown): DoctorView {
   const b = rec(body);
-  const version = visible(rec(b.battlehoned).version);
+  // `wowlab`: a report from a release before the rename.
+  const version = visible(rec(b.battlehoned ?? b.wowlab).version);
   const state = rec(b.client).state;
   const snapshots = rec(b.store).snapshots;
   return {

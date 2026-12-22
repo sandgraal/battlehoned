@@ -1001,7 +1001,7 @@ def item_sources(
 ) -> dict[int, ItemSources]:
     """Where each of `item_ids` comes from, for one flavor folder and its
     game version, opening an index for the call. An item neither source
-    knows is left out of the result. (`char twink` opens the index itself,
+    knows is left out of the result. (`char upgrades` opens the index itself,
     since it also needs `LookupIndex.questie` to say why nothing is known.)"""
     index = LookupIndex.for_flavor(flavor_path, version, cache_dir=cache_dir)
     out: dict[int, ItemSources] = {}

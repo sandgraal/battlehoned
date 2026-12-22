@@ -158,7 +158,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         required=True,
         action="append",
         type=facts._char,
-        help="LABEL=WowLab.lua (repeat)",
+        help="LABEL=Battlehoned.lua (repeat)",
     )
     parser.add_argument("--out", required=True, type=Path, help="the JSON file to write")
     parser.add_argument("--root", default=None, help="the install (default: discovery)")

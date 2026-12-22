@@ -50,47 +50,47 @@ export type ReportKind = (typeof REPORT_KINDS)[number];
 
 /** The report shape these types were generated for (ReportItem.schema_version). */
 export const REPORT_SCHEMA_VERSIONS = {
-  "char show": "1aac9387ac0297cd",
-  "char gear": "b0c880557b675893",
-  "char spells": "6c791b1f0c1e237c",
-  "char simc": "4a13af1fdef613fd",
-  "char pvp": "00501619a44e1021",
-  "char history": "7c0591cb26ba1304",
-  "char twink": "2e0e2654ad9755d0",
-  "char binds": "0c05ca14600d74fb",
-  "char macros": "3c14fae819887763",
-  "talents char": "2f2ad3e802be2a8a",
-  "binds list": "a38fc490fc1274cc",
-  "binds coach": "92cd0e4dbad43651",
-  "macros list": "387d48df94bc7e47",
-  "macros check": "2471290e7addce1c",
-  "addons list": "ba9f5072f0c851a2",
-  "addons check": "11521adc3e7d2854",
-  "addons scan": "114989166da77fec",
-  "addons crashes": "8a4380df36dfbba9",
-  "addons errors": "544a872222bdd7b8",
-  "addons usage": "49a95c5d04a16b11",
-  "addons updates": "0b12c6a6bd7f9b33",
-  "sv list": "c277a92f37de6fe4",
-  "sv list --orphans": "c277a92f37de6fe4",
-  "sv list --unreadable": "c277a92f37de6fe4",
-  "log practice-trends": "cd5aa03e2922c2ef",
-  "market history": "83cc3c9a1ca97ecd",
-  "state plan": "45190d8ca9676194",
-  "snap list": "45a75eb058298d95",
-  "doctor": "9984ec128fdd3158",
-  "char kept": "56a5e085605a2f5c",
-  "char sim-export": "f9030bb0136b9a8e",
-  "char advise": "04f532656234cb18",
-  "live recap": "43a4f38741a2bc0f",
-  "mcp log": "dbc0dce23465787f",
+  "char show": "3c30267e7e97a1be",
+  "char gear": "496d960af6cb4389",
+  "char spells": "7c80dbd6675b932e",
+  "char simc": "a91e2a3b14dc0497",
+  "char pvp": "7142e7b049a43687",
+  "char history": "342e630e9b7cbd4c",
+  "char twink": "aa4db17fa39ae3cc",
+  "char binds": "6726b0a225b1c75f",
+  "char macros": "62a59154767ff207",
+  "talents char": "14349c49ebd4337b",
+  "binds list": "7612d523a17dd30e",
+  "binds coach": "366e180ae6e83fa6",
+  "macros list": "287900355b1c577b",
+  "macros check": "f6454f0485d25bf3",
+  "addons list": "0ff21b9c0cf5fe8f",
+  "addons check": "34103d8c059246b3",
+  "addons scan": "69cfb6b65b985025",
+  "addons crashes": "9c6f66283f2139a6",
+  "addons errors": "c3e3ab0de446f3f2",
+  "addons usage": "dd6a55ff902b37c5",
+  "addons updates": "50feb4d1fd75b188",
+  "sv list": "12c85bf87691d344",
+  "sv list --orphans": "12c85bf87691d344",
+  "sv list --unreadable": "12c85bf87691d344",
+  "log practice-trends": "4b5383b5df450b54",
+  "market history": "59b05eed66594803",
+  "state plan": "8e5854a50f819fa6",
+  "snap list": "127df9b095719ff9",
+  "doctor": "efcb91b9468321eb",
+  "char kept": "03115f4424d9708c",
+  "char sim-export": "af0f8ed4130de3ff",
+  "char advise": "9ef1903fba2b2694",
+  "live recap": "79c0b810c9092a00",
+  "mcp log": "62a4c7057c9b6f89",
   "snap verify": "39b06f507425817e",
-  "profile list": "956ca8305e5a0e7b",
-  "filemap gaps": "1e89821d1867822d",
+  "profile list": "a6b4a30cfd9d9a64",
+  "filemap gaps": "c12dec2e46caf704",
   "install show": "fb438c06c431380e",
-  "log practice": "4aadc7c4aa9a754a",
-  "talents list": "80d0f1239d757eb9",
-  "looks list": "d5fce854e5de8723",
+  "log practice": "ca5d0cb3fc0da278",
+  "talents list": "150a006cf1c7a66a",
+  "looks list": "c479186b7bb5aedf",
 } as const;
 
 export type AbsentConfig = unknown;
@@ -569,7 +569,7 @@ export interface CharHistoryItemIcon {
 
 /**
  * `battlehoned char history --json`: one character over time, one row per
- * distinct save of its WowLab.lua (by the file's modification time), oldest
+ * distinct save of its Battlehoned.lua (by the file's modification time), oldest
  * first, from every snapshot in the store and the file in the install;
  * each row with what changed from the row before. Copies that could not be
  * read, and snapshots whose manifest does not load, are listed with the
@@ -895,8 +895,8 @@ export interface CharPvpReport {
 }
 
 /**
- * `battlehoned char show --json`: the character's `WowLabCharDB` as the model
- * for its schema reads it (unknown keys kept), and the account `WowLabDB`.
+ * `battlehoned char show --json`: the character's `BattlehonedCharDB` as the model
+ * for its schema reads it (unknown keys kept), and the account `BattlehonedDB`.
  */
 export interface CharShowReport {
   flavor_folder: string;
@@ -1078,7 +1078,7 @@ export interface CharSummaryProfession {
 
 /**
  * The strip under the character's banner (M25-15): what the files said
- * at the last logout or /reload, `saved_ns` (the character's WowLab.lua
+ * at the last logout or /reload, `saved_ns` (the character's Battlehoned.lua
  * modification time, which the game sets when it saves). Rested XP only
  * where a file records it (none does yet: `rested_absent` says so); the
  * bags as Syndicator last saved them, or why there are none; each
@@ -1142,7 +1142,7 @@ export interface CharTodayBags {
 
 /**
  * One profession as the lab-addon recorded it at the save
- * (`professions` in WowLab.lua, the client's `GetProfessions` and
+ * (`professions` in Battlehoned.lua, the client's `GetProfessions` and
  * `GetProfessionInfo` as of that logout or /reload): the skill line, its
  * name from the `SkillLine` table cached for the installed version (None
  * when none is cached), the skill (`rank`) and the cap of the rank the
@@ -1159,10 +1159,10 @@ export interface CharTodayProfession {
 }
 
 /**
- * `battlehoned char twink --json` (M22-06): for one character and one
+ * `battlehoned char upgrades --json` (M22-06): for one character and one
  * battleground level bracket, each equipment slot's worn item, the best
  * items the character could wear there at the bracket's top level, scored
- * with a weight set of `twink.toml`, and the gap between the two; the
+ * with a weight set of `upgrades.toml`, and the gap between the two; the
  * game tables are those of the installed client's version (`tables_build`
  * in `twink`).
  */
@@ -1459,7 +1459,7 @@ export interface CrashText {
  * read. Never a key, a name, a guild, a note or any other text of the
  * file: `reason` is in battlehoned's words and quotes nothing from it (a token
  * the parser refused may itself be a name). Only accounts whose
- * `WowLab.lua` holds a book, or could not be read, are listed.
+ * `Battlehoned.lua` holds a book, or could not be read, are listed.
  */
 export interface CrewBookSummary {
   account: string;
@@ -2466,7 +2466,7 @@ export type Kind = "share" | "rate" | "seconds";
 /**
  * The installed lab-addon's TOC against the client (M16-06).
  *
- * `status`: `not_installed` when the flavor has no `WowLab.toc` in the
+ * `status`: `not_installed` when the flavor has no `Battlehoned.toc` in the
  * addon folder; `current` when its `## Interface:` lists the interface
  * version the flavor's discovered version gives; `stale` when it does not
  * (another client version's, or no usable value), which a reinstall
@@ -3445,7 +3445,7 @@ export interface RecordMatch {
 
 /**
  * What one character's record says about the switch: `state` is
- * `kept` (the record is there), `off` (switched off with /wowlab skip),
+ * `kept` (the record is there), `off` (switched off with /battlehoned skip),
  * `absent` (another reason) or `none` (a lab-addon from before M25-23);
  * `handler` and `paused` as the record holds them.
  */

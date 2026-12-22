@@ -210,7 +210,7 @@ EDITS: dict[str, tuple[Path, list[tuple[str, str]], Callable[[Path], list[str]],
         CORE,
         [("        debugCommand(key)\n", "        gatherAtLogout()\n        debugCommand(key)\n")],
         g._m20_13_core_combat,
-        "gatherAtLogout() in WOWLAB with no combat guard pinned",
+        "gatherAtLogout() in BATTLEHONED with no combat guard pinned",
     ),
     "nothing in combat: the logout pass gathers in combat": (
         CORE,
@@ -303,7 +303,7 @@ def test_m20_17_the_crew_home_realm_is_one_rule_for_every_key() -> None:
     assert text.count("GetNormalizedRealmName ( )") == 1
     assert "UnitFullName" not in text
     assert text.count('string . gsub ( normalized , "[%s%-]" , "" )') == 1
-    # The definition and four uses (fix round 1 of M21-11: `/wowlab crew`
+    # The definition and four uses (fix round 1 of M21-11: `/battlehoned crew`
     # no longer asks it; its line counts the members skipped instead), and
     # M22-12's fifth: a chat line's name with no "-" (chatKey).
     assert text.count("homeRealm ( )") == 6
@@ -314,7 +314,7 @@ def test_m20_17_the_crew_home_realm_is_one_rule_for_every_key() -> None:
     assert text.count("homeFound =") == 2  # and its declaration, `= nil`
     assert "local homeFound = nil" in text
     assert text.count('if bare ~= "" then homeFound = bare return homeFound , false end') == 1
-    # `/wowlab crew` says how many members were skipped for want of one.
+    # `/battlehoned crew` says how many members were skipped for want of one.
     assert "if noSecond > 0 then missing = missing .." in text
 
 

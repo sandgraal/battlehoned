@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 from _cpu_clock import cpu_clock
 from _crew_build import (
+    CREW_VARIABLE,
     GUILD,
     KEY_A,
     KEY_B,
@@ -56,7 +57,7 @@ def test_constructed_a_file_with_no_crew_table_is_not_turned_on() -> None:
 
 
 def test_constructed_a_nil_crew_table_is_not_turned_on() -> None:
-    nil = crewbook.CREW_VARIABLE.encode("ascii") + b" = nil\r\n"
+    nil = CREW_VARIABLE.encode("ascii") + b" = nil\r\n"
     assert crewbook.parse_book(account_file(nil)).state == "not_turned_on"
 
 

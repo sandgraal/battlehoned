@@ -546,7 +546,7 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
         # M22-06: the sandbox's versions have no recorded item tables, or its
         # records no class, so it ends in its one error line, which is player
         # copy too; its full text is linted in test_cli_char_twink.py.
-        ["char", "twink"],
+        ["char", "upgrades"],
         # M19-02: the captures hold no crew book, so both say it is not
         # turned on; test_cli_crew.py runs them on constructed books.
         ["crew", "list"],

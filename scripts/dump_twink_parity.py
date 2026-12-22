@@ -1,4 +1,4 @@
-"""Dump what `battlehoned char twink` computes for three constructed characters, for the site's parity test (M26-31).
+"""Dump what `battlehoned char upgrades` computes for three constructed characters, for the site's parity test (M26-31).
 
 The site's best-item files come from `scripts/gen_web_twink.py`, which reads
 the recorded fixtures and calls `twink.build_panel` itself, so a test of the

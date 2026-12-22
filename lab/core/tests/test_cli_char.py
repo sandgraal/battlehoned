@@ -93,7 +93,7 @@ def test_char_show_renders_each_capture(flavor: Path, character: str) -> None:
     assert "Client: version 1.60.1, build 70009, interface 16001" in out
     assert "Legacy candidates: present, nothing spent, 0 points available" in out
     assert "Customization: absent (no barber-shop visit recorded with the addon enabled)" in out
-    assert "Account WowLabDB: schema 1, nothing else" in out
+    assert "Account BattlehonedDB: schema 1, nothing else" in out
     assert "sheet" not in out.casefold()
 
 
@@ -126,7 +126,7 @@ def test_char_show_without_character_picks_the_latest_capture(flavor: Path) -> N
     os.utime(_lab_file(flavor, SECOND), ns=(2_000_000_000_000_000_000, 2_000_000_000_000_000_000))
     out = ok("char", "show").stdout
     assert (
-        f"Character: {SECOND} in account {ACCOUNT} (the WowLab.lua with the newest modification "
+        f"Character: {SECOND} in account {ACCOUNT} (the Battlehoned.lua with the newest modification "
         "time; a battlehoned restore also sets it; choose another with --character)\n"
     ) in out
     report = cli.CharShowReport.model_validate_json(ok("char", "show", "--json").stdout)
@@ -147,10 +147,10 @@ def test_constructed_character_without_lab_file_exits_1(flavor: Path) -> None:
     result = run("char", "show", "--character", NO_ADDON)
     assert result.exit_code == 1
     assert (
-        f"no WowLab.lua in 1/{NO_ADDON}. Character folders in account {ACCOUNT} that have one: "
+        f"no Battlehoned.lua in 1/{NO_ADDON}. Character folders in account {ACCOUNT} that have one: "
         f"{SECOND}, {FIRST}."
         in " ".join(result.stderr.split())
-        or f"no WowLab.lua in 1/{NO_ADDON}. Character folders in account {ACCOUNT} that have "
+        or f"no Battlehoned.lua in 1/{NO_ADDON}. Character folders in account {ACCOUNT} that have "
         f"one: {FIRST}, {SECOND}."
         in " ".join(result.stderr.split())
     )
@@ -166,7 +166,7 @@ def test_constructed_first_name_alone_matches_the_realm_name_twin(flavor: Path) 
     result = run("char", "show", "--character", "Labchard")
     assert result.exit_code == 1
     message = " ".join(result.stderr.split())
-    assert "no WowLab.lua in Labrealmb Partb Partc Partd/Labchard." in message
+    assert "no Battlehoned.lua in Labrealmb Partb Partc Partd/Labchard." in message
     assert FIRST in message and SECOND in message
     assert "has not written" not in message
 
@@ -324,7 +324,7 @@ def test_constructed_tampered_text_is_refused_without_echo(flavor: Path) -> None
 def test_constructed_no_account_file_is_reported(flavor: Path) -> None:
     (flavor / ACCOUNT_DIR / "SavedVariables" / "WowLab.lua").unlink()
     out = ok("char", "show", "--character", FIRST).stdout
-    assert "Account WowLabDB: no account WowLab.lua" in out
+    assert "Account BattlehonedDB: no account Battlehoned.lua" in out
     report = cli.CharShowReport.model_validate_json(
         ok("char", "show", "--character", FIRST, "--json").stdout
     )

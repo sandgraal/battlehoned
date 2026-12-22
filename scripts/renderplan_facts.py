@@ -8,7 +8,7 @@ install (M15-09, ADR-0033).
 
 Builds `battlehoned.renderplan`'s plan for each character's lab-addon
 record (`--char`: a label for the fixture and the per-character
-`WowLab.lua`) from the recorded tables in `--tables` (files named
+`Battlehoned.lua`) from the recorded tables in `--tables` (files named
 `<Table>.<version>.csv` or `<Table>.<version>.subset.csv`, as under
 `lab/core/tests/fixtures/wago/`; the version is the flavor's own, from the
 install), then asks `casc.open_source` (read-only: every file read into
@@ -177,7 +177,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--flavor", required=True, help="the flavor folder, as on disk")
     parser.add_argument("--tables", required=True, type=Path, help="the recorded tables' folder")
     parser.add_argument(
-        "--char", required=True, action="append", type=_char, help="LABEL=WowLab.lua (repeat)"
+        "--char", required=True, action="append", type=_char, help="LABEL=Battlehoned.lua (repeat)"
     )
     parser.add_argument("--out", required=True, type=Path, help="the JSON file to write")
     parser.add_argument("--root", default=None, help="the install (default: discovery)")

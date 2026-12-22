@@ -33,8 +33,8 @@ from test_cli import (
 
 from battlehoned import addoninstall, install
 
-LAB = "Interface/AddOns/WowLab"
-SOURCE = Path(__file__).resolve().parents[4] / "lab" / "addon" / "WowLab"
+LAB = "Interface/AddOns/Battlehoned"
+SOURCE = Path(__file__).resolve().parents[4] / "lab" / "addon" / "Battlehoned"
 
 
 def _flavor(root: Path) -> install.Flavor:
@@ -52,7 +52,7 @@ def test_positive_control_a_planned_file_changed_after_the_plan_rolls_back_const
     with pytest.raises(addoninstall.AddonChangedError):
         addoninstall.install(plan, chosen)
     assert target.read_bytes() == b"-- written after the plan\n"
-    assert not (flavor / LAB / "WowLab.toc").exists()
+    assert not (flavor / LAB / "Battlehoned.toc").exists()
 
 
 def test_an_unchanged_file_changed_after_the_plan_is_not_left_behind_constructed(

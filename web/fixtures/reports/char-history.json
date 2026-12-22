@@ -6,7 +6,7 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "7c0591cb26ba1304",
+  "schema_version": "342e630e9b7cbd4c",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "flavor_folder": "_forever_",
@@ -55,7 +55,7 @@
     "snapshots_searched": 1,
     "snapshots_holding": 1,
     "notes": [
-      "WowLab.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
+      "Battlehoned.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
       "The addon records no time; the time shown is the file's modification time.",
       "One row per save: copies with the same save time are one record, however many snapshots hold it. A restore gives the file a new time, so a restored record shows again as a later row, marked with the save whose contents it has.",
       "Item names are each link's bracketed text, and item levels and the average are the client's figures as recorded; nothing is fetched.",

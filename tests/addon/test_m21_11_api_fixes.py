@@ -118,14 +118,14 @@ HOME_REALM = (
 ADD_NO_SECOND = (
     "function addNoSecond ( ) if not crewOn ( ) then return end "
     "if crewBlocked ( ) then return end "
-    "WowLabCrewDB . no_second = ( ns . Number ( WowLabCrewDB . no_second ) or 0 ) + 1 end"
+    "BattlehonedCrewDB . no_second = ( ns . Number ( BattlehonedCrewDB . no_second ) or 0 ) + 1 end"
 )
 MEMBER_NO_SECOND = (
     "local home , hidden = homeRealm ( ) if home == nil and hidden then addSkipped ( ) "
     "return end if home == nil then addNoSecond ( ) end"
 )
 NO_SECOND_LINE = (
-    "local noSecond = ns . Number ( WowLabCrewDB . no_second ) or 0 if noSecond > 0 then "
+    "local noSecond = ns . Number ( BattlehonedCrewDB . no_second ) or 0 if noSecond > 0 then "
     'missing = missing .. " " .. noSecond .. " reads of a group member came back with no '
     'second name or realm and were skipped," .. " since the book was started (not yet '
     'confirmed)." end'
@@ -297,7 +297,7 @@ def test_m21_11_constructed_edits_fail_the_pins(tag: str, tmp_path: Path) -> Non
 def test_m21_11_customization_no_longer_registers_barber_shop_success() -> None:
     assert "BARBER_SHOP_SUCCESS" not in _text(CUSTOMIZATION)
     # The control stays: whether it gets an entry still shows a refusal.
-    assert '"WOWLAB_CONTROL_NOT_A_REAL_EVENT"' in _text(CUSTOMIZATION)
+    assert '"BATTLEHONED_CONTROL_NOT_A_REAL_EVENT"' in _text(CUSTOMIZATION)
 
 
 def test_m21_11_the_one_chat_info_read_is_the_only_one() -> None:
@@ -843,7 +843,7 @@ def test_m21_11_the_second_name_is_never_a_realm(
 
 @dataclass
 class Book:
-    """WowLabCrewDB's counters and keys, as readMember, fieldsMissing and
+    """BattlehonedCrewDB's counters and keys, as readMember, fieldsMissing and
     the match pass touch them."""
 
     skipped: int = 0

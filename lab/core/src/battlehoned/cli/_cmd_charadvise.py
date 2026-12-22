@@ -15,7 +15,7 @@ is escaped, and once more over the whole text (ADR-0032 as amended
 `char proposal` reads a proposal the player brought back, as text
 (an argument, `-` for standard input, or `--file`), and checks it with
 `proposal.validate` against the character's own data: the bindings record
-and spellbook of its WowLab.lua, the account and character macros, and for
+and spellbook of its Battlehoned.lua, the account and character macros, and for
 a patch the flavor's `Interface/AddOns` folder (read only). It plans and
 writes nothing; a refused proposal exits 1 after its report.
 """
@@ -388,7 +388,7 @@ def char_advise(
     to write a proposal, with three examples. Give the packet to the assistant
     you use, by hand; check the proposal it writes with char proposal.
     battlehoned sends nothing anywhere. Without --character, the character whose
-    WowLab.lua was written last. Writes only the packet, in battlehoned's data folder.
+    Battlehoned.lua was written last. Writes only the packet, in battlehoned's data folder.
 
     \f
     JSON: CharAdviseReport."""
@@ -631,7 +631,7 @@ def char_proposal(
     packet) against one character's key bindings, spellbook and macros, and
     for a patch the installed addon's file. Says every reason a proposal is
     refused, or the changes it holds. Plans and writes nothing; a refused
-    proposal exits 1. Without --character, the character whose WowLab.lua was
+    proposal exits 1. Without --character, the character whose Battlehoned.lua was
     written last.
 
     \f

@@ -50,7 +50,7 @@ from pydantic import (
     field_validator,
 )
 
-from battlehoned import snapshot, wtfconfig
+from battlehoned import names, snapshot, wtfconfig
 from battlehoned.errors import BattlehonedError
 from battlehoned.lookstore import refuse_install
 from battlehoned.snapshot import make_private_dirs
@@ -83,7 +83,7 @@ __all__ = [
     "write",
 ]
 
-STATE_FORMAT: Literal["wowlab-desired-state"] = "wowlab-desired-state"
+STATE_FORMAT: Literal["battlehoned-desired-state"] = "battlehoned-desired-state"
 STATE_VERSION: Literal[1] = 1
 #: The largest desired-state file read or written. A real character's is a
 #: few tens of kilobytes (the 70888 capture's: about 10 KB).
@@ -180,7 +180,7 @@ class DesiredState(_Model):
     file parsers compare them (`wtfconfig.fold_name`), so two names that
     fold alike are refused. Keys and macro ids compare exactly."""
 
-    format: Literal["wowlab-desired-state"] = STATE_FORMAT
+    format: Literal["battlehoned-desired-state"] = STATE_FORMAT
     version: Literal[1] = STATE_VERSION
     flavor: str = Field(min_length=1)  # the flavor folder, as discovered (L6)
     account: str = Field(min_length=1)  # the account folder under WTF/Account/
@@ -543,14 +543,14 @@ def from_toml(text: str, where: str = "the text") -> DesiredState:
         raise StateFileError(
             f"{where} is not TOML battlehoned reads: it nests too deeply"
         ) from None
-    if data.get("format") != STATE_FORMAT:
+    if data.get("format") not in (STATE_FORMAT, names.OLD_STATE_FORMAT):
         raise StateFileError(f'{where} is not a desired-state file (no format = "{STATE_FORMAT}")')
     if data.get("version") != STATE_VERSION:
         raise StateFileError(
             f"{where} is version {data.get('version')!r}; this battlehoned reads version {STATE_VERSION}"
         )
     try:
-        return DesiredState.model_validate(data)
+        return DesiredState.model_validate(data | {"format": STATE_FORMAT})
     except ValidationError as exc:
         raise StateFileError(f"{where} is not a desired-state file ({_problem(exc)})") from None
 
@@ -681,7 +681,7 @@ def drift(want: DesiredState, have: DesiredState, *, skip: Iterable[Section] = (
 
 def default_dir() -> Path:
     """``<user data dir>/battlehoned/state``."""
-    return platformdirs.user_data_path("battlehoned") / "state"
+    return platformdirs.user_data_path(names.USER_FOLDER) / "state"
 
 
 def _component(name: str) -> str:

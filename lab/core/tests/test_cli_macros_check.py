@@ -521,8 +521,8 @@ def test_ambiguous_record_is_cannot_judge_not_an_error_constructed(
     rep = report("--character", CHARACTER)
     assert rep.record_error is not None and "no single choice" in rep.record_error
     assert [c.reason for c in rep.cannot_judge] == [
-        "no spellbook record: the WowLab.lua was not read",
-        "no spellbook record: the WowLab.lua was not read",
+        "no spellbook record: the Battlehoned.lua was not read",
+        "no spellbook record: the Battlehoned.lua was not read",
     ]
     assert _ids(rep, "length") == [_id(1)]  # the other rules still run
 
@@ -540,8 +540,8 @@ def test_ambiguous_record_on_a_case_sensitive_volume_constructed(flavor: Path) -
     rep = report("--character", CHARACTER)
     assert rep.record_error is not None and "none spelled exactly" in rep.record_error
     assert [c.reason for c in rep.cannot_judge] == [
-        "no spellbook record: the WowLab.lua was not read",
-        "no spellbook record: the WowLab.lua was not read",
+        "no spellbook record: the Battlehoned.lua was not read",
+        "no spellbook record: the Battlehoned.lua was not read",
     ]
     assert _ids(rep, "length") == [_id(1)]  # the other rules still run
 

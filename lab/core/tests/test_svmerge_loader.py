@@ -98,7 +98,7 @@ from test_svmerge import (
 
 from battlehoned import guard, luadata
 
-LAB_NOTE = "the Lab wrote WowLab.lua after that snapshot; the loader was not re-checked"
+LAB_NOTE = "the Lab wrote Battlehoned.lua after that snapshot; the loader was not re-checked"
 PROBE_A = b'\r\n["probe"] = {\r\n["loads"] = 4,\r\n},\r\n'  # the first character's, as written
 
 _LOADS_1 = (b'["loads"] = 4,', b'["loads"] = 1,')
@@ -167,7 +167,11 @@ def test_key_copy_of_the_whole_variable_keeps_the_targets_probe(flavor: Path) ->
 
 @pytest.mark.parametrize(
     "key",
-    ["WowLabCharDB.probe", "WowLabCharDB.probe.loads", 'WowLabCharDB["probe"]["loads"]'],
+    [
+        "WowLabCharDB.probe",
+        "WowLabCharDB.probe.loads",
+        'WowLabCharDB["probe"]["loads"]',
+    ],
     ids=["probe", "probe.loads", "probe-loads-bracketed"],
 )
 def test_key_naming_the_probe_changes_nothing(root: Path, flavor: Path, key: str) -> None:

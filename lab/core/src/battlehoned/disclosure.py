@@ -39,7 +39,7 @@ ROWS: tuple[str, ...] = (
     "fetch` downloads the tables that name races, classes, specs and professions the same "
     "way, for each version you have installed, and only the ones not already downloaded. "
     "`battlehoned char model` downloads the tables it needs for your installed version, once, and "
-    "`battlehoned char twink` the item tables it scores with and the item icon tables, once. "
+    "`battlehoned char upgrades` the item tables it scores with and the item icon tables, once. "
     "`battlehoned talents` downloads the talent tables for the version it reads, your installed "
     "one or the one you give with `--build`, once; `battlehoned talents char` only with `--fetch`. "
     "`battlehoned lookup --fetch` downloads the item and zone tables (ItemSparse and AreaTable) "
@@ -58,7 +58,7 @@ ROWS: tuple[str, ...] = (
     "and gave to `battlehoned blizzard login`: the request names your region, the game and the "
     "character's names; the client ID and secret go only to Blizzard's sign-in address; "
     "nothing else from your install is sent. Without an API client nothing is asked.",
-    "The picture addresses in battlehoned's reports, item icons on the gear and Twink rows, "
+    "The picture addresses in battlehoned's reports, item icons on the gear and upgrades rows, "
     "profession icons and a character's portrait, point at two sites only, and battlehoned never "
     "opens them: whatever shows a report, such as the companion site's pages, loads them in "
     "your browser from Wowhead's icon site "

@@ -55,7 +55,7 @@ from typing import Any, Final, Literal, override
 import platformdirs
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from battlehoned import __version__, httpsget, redact, syncpacket
+from battlehoned import __version__, httpsget, names, redact, syncpacket
 from battlehoned.errors import BattlehonedError
 from battlehoned.lookstore import LookLocationError, refuse_install
 from battlehoned.snapshot import make_private_dirs
@@ -211,17 +211,17 @@ _DEADLINE_S = 60.0
 
 def site_path() -> Path:
     """`<user config dir>/battlehoned/sync/site.json`: the site's address and key."""
-    return platformdirs.user_config_path("battlehoned") / _FOLDER / _SITE
+    return platformdirs.user_config_path(names.USER_FOLDER) / _FOLDER / _SITE
 
 
 def device_path() -> Path:
     """`<user data dir>/battlehoned/sync/device.json`: the device token."""
-    return platformdirs.user_data_path("battlehoned") / _FOLDER / _DEVICE
+    return platformdirs.user_data_path(names.USER_FOLDER) / _FOLDER / _DEVICE
 
 
 def state_path() -> Path:
     """`<user data dir>/battlehoned/sync/state.json`: scopes, pause, sent items, log."""
-    return platformdirs.user_data_path("battlehoned") / _FOLDER / _STATE
+    return platformdirs.user_data_path(names.USER_FOLDER) / _FOLDER / _STATE
 
 
 # ─── checks ──────────────────────────────────────────────────────────────────
@@ -1532,7 +1532,7 @@ def release_plan(site: Site, token: DeviceToken, plan_id: str, *, send: Send | N
 
 def plans_lock_path() -> Path:
     """`<user data dir>/battlehoned/sync/plans.lock`: held while plans are taken."""
-    return platformdirs.user_data_path("battlehoned") / _FOLDER / _PLANS_LOCK
+    return platformdirs.user_data_path(names.USER_FOLDER) / _FOLDER / _PLANS_LOCK
 
 
 @contextlib.contextmanager

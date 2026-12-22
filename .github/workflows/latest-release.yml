@@ -77,16 +77,18 @@ jobs:
           cd "$RUNNER_TEMP/release"
           wheel="$(find . -maxdepth 1 -name '*.whl' -printf '%f\n')"
           test "$(printf '%s\n' "$wheel" | wc -l)" -eq 1
-          # The wheel is `battlehoned-<version>-...`; a release built before the
-          # distribution was renamed (2026-11-13, M16-32) has `wowlab_core-`.
-          version="${wheel#wowlab_core-}"
-          version="${version#battlehoned-}"
+          # The wheel and its command are `battlehoned`; both were `wowlab` up to
+          # v0.7.0 (M30-14).
+          command="${wheel%%-*}"
+          case "$command" in battlehoned|wowlab) ;; *) exit 1 ;; esac
+          version="${wheel#"$command"-}"
           version="${version%-py3-none-any.whl}"
           test "$tag" = "v$version"
           {
             echo "tag=$tag"
             echo "version=$version"
             echo "wheel=$wheel"
+            echo "command=$command"
           } >> "$GITHUB_OUTPUT"
           echo "$tag: $wheel"
       - name: The wheel is the one SHA256SUMS names
@@ -105,7 +107,8 @@ jobs:
       - name: battlehoned --version
         env:
           VERSION: ${{ steps.release.outputs.version }}
-        run: test "$("$UV_TOOL_BIN_DIR/battlehoned" --version)" = "battlehoned $VERSION"
+          COMMAND: ${{ steps.release.outputs.command }}
+        run: test "$("$UV_TOOL_BIN_DIR/$COMMAND" --version)" = "$COMMAND $VERSION"
       # The captured tree with its flavor folder named as its provenance row
       # says (lab/core/tests/fixtures/README.md), as lab/core/tests/test_cli.py
       # builds it: discovery reports only `_*_` folders.
@@ -117,14 +120,18 @@ jobs:
           cd "$WOW_ROOT"
           find . -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/before"
       - name: battlehoned doctor --offline
+        env:
+          COMMAND: ${{ steps.release.outputs.command }}
         run: |
-          "$UV_TOOL_BIN_DIR/battlehoned" doctor --offline --root "$WOW_ROOT" < /dev/null
-          "$UV_TOOL_BIN_DIR/battlehoned" doctor --offline --json --root "$WOW_ROOT" < /dev/null > "$RUNNER_TEMP/doctor.json"
+          "$UV_TOOL_BIN_DIR/$COMMAND" doctor --offline --root "$WOW_ROOT" < /dev/null
+          "$UV_TOOL_BIN_DIR/$COMMAND" doctor --offline --json --root "$WOW_ROOT" < /dev/null > "$RUNNER_TEMP/doctor.json"
           python3 -I -c 'import json, sys; r = json.load(open(sys.argv[1])); assert r["install_root"] == sys.argv[2] and not r["problems"], r' "$RUNNER_TEMP/doctor.json" "$WOW_ROOT"
       - name: battlehoned tree
+        env:
+          COMMAND: ${{ steps.release.outputs.command }}
         run: |
-          "$UV_TOOL_BIN_DIR/battlehoned" tree --root "$WOW_ROOT" < /dev/null
-          "$UV_TOOL_BIN_DIR/battlehoned" tree --json --root "$WOW_ROOT" < /dev/null > "$RUNNER_TEMP/tree.json"
+          "$UV_TOOL_BIN_DIR/$COMMAND" tree --root "$WOW_ROOT" < /dev/null
+          "$UV_TOOL_BIN_DIR/$COMMAND" tree --json --root "$WOW_ROOT" < /dev/null > "$RUNNER_TEMP/tree.json"
           python3 -I -c 'import json, sys; r = json.load(open(sys.argv[1])); assert r["flavor_folder"] == "_classic_beta_" and r["items"] and not r["errors"], r' "$RUNNER_TEMP/tree.json"
       - name: Nothing was written into the fixture install
         run: |

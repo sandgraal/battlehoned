@@ -32,6 +32,7 @@ from battlehoned import (
     lastbackup,
     layout,
     longpath,
+    names,
     process,
     snapshot,
     wtfconfig,
@@ -152,10 +153,10 @@ class CrewBookSummary(_Out):
     read. Never a key, a name, a guild, a note or any other text of the
     file: `reason` is in battlehoned's words and quotes nothing from it (a token
     the parser refused may itself be a name). Only accounts whose
-    `WowLab.lua` holds a book, or could not be read, are listed."""
+    `Battlehoned.lua` holds a book, or could not be read, are listed."""
 
     account: str
-    file: str  # the account `WowLab.lua`, relative to the flavor folder
+    file: str  # the account `Battlehoned.lua`, relative to the flavor folder
     state: Literal["on", "off", "unreadable"]
     # The players the book keeps, read and unread; None when unreadable.
     players: int | None
@@ -563,7 +564,7 @@ def _sync_cvars(lay: layout.Layout) -> list[SyncCVar]:
 
 
 def _crew_unreadable_reason(exc: BaseException) -> str:
-    """Why an account `WowLab.lua`'s crew book could not be read, in
+    """Why an account `Battlehoned.lua`'s crew book could not be read, in
     battlehoned's words and quoting nothing from the file (M19-05): the parser's
     message and the token it refused are left out, since the token may be a
     name; only the place is given. A crew-book refusal is already in the
@@ -574,18 +575,18 @@ def _crew_unreadable_reason(exc: BaseException) -> str:
         return str(exc)
     if isinstance(exc, luadata.LuaDataError):
         return (
-            f"WowLab.lua is not readable as saved variables (at line {exc.line}, "
+            f"Battlehoned.lua is not readable as saved variables (at line {exc.line}, "
             f"column {exc.column})."
         )
     if isinstance(exc, OSError):
-        return f"battlehoned could not open WowLab.lua ({exc.strerror or type(exc).__name__})."
-    return "battlehoned could not read WowLab.lua."
+        return f"battlehoned could not open Battlehoned.lua ({exc.strerror or type(exc).__name__})."
+    return "battlehoned could not read Battlehoned.lua."
 
 
 def _crew_books(lay: layout.Layout) -> list[CrewBookSummary]:
     """Each game account's crew book in this flavor folder that is there or
     could not be read (M19-05, ADR-0036 term 4): its state and a count,
-    never a record. A `WowLab.lua` that holds no book is left out. Read
+    never a record. A `Battlehoned.lua` that holds no book is left out. Read
     through `crewbook`, the one reader of the book, read-only (L1)."""
     from battlehoned import crewbook, luadata
     from battlehoned.errors import BattlehonedError
@@ -1133,17 +1134,16 @@ def _addon_key_line(report: AddonKeyReport) -> str:
 
 _DIST = "battlehoned"
 # The project names a source checkout's lab/core/pyproject.toml may give: the
-# distribution was `wowlab-core` until 2026-11-13 (M16-32), and a checkout
-# made before the rename is still a checkout.
-_CHECKOUT_NAMES = (_DIST, "wowlab-core")
+# distribution was `wowlab-core` until 2026-11-13 (M16-32) and `wowlab` until
+# 2026-12-22 (M30-14), and a checkout made before a rename is still a checkout.
+_CHECKOUT_NAMES = (_DIST, *names.OLD_DISTRIBUTIONS)
 _CHECKOUT_PROJECT = ("lab", "core", "pyproject.toml")
 
 
 def _checkout_version(folder: Path) -> str | None:
     """The version `folder`'s lab/core/pyproject.toml gives, when `folder` is
     a battlehoned source checkout (that file names the project battlehoned, or
-    wowlab-core before the rename); None
-    otherwise, and when it cannot be read."""
+    one of its earlier names); None otherwise, and when it cannot be read."""
     try:
         data = tomllib.loads(folder.joinpath(*_CHECKOUT_PROJECT).read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):

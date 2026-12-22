@@ -238,7 +238,9 @@ def test_char_gear_without_character_takes_the_latest_and_says_so(
     later = MTIME_NS + 10**9
     os.utime(_lab_file(flavor, "1/Labcharb-Labrealmf"), ns=(later, later))
     out = ok("char", "gear").stdout
-    assert out.startswith("Character: 1/Labcharb-Labrealmf in account 90000001#6 (the WowLab.lua")
+    assert out.startswith(
+        "Character: 1/Labcharb-Labrealmf in account 90000001#6 (the Battlehoned.lua"
+    )
     report = cli.CharGearReport.model_validate_json(ok("char", "gear", "--json").stdout)
     assert report.character == "1/Labcharb-Labrealmf"
     assert any("newest modification time" in n for n in report.notes)
@@ -254,7 +256,7 @@ def _write_record(flavor: Path, character: str, body: str) -> None:
     [
         (
             '["schema"] = 1,\n["gear"] = {\n["absent"] = "switched off by the owner",\n},\n',
-            "the lab-addon recorded it as absent (switched off by the owner; type /wowlab unskip gear",
+            "the lab-addon recorded it as absent (switched off by the owner; type /battlehoned unskip gear",
         ),
         ('["schema"] = 1,\n', f"no gear in {ACCOUNT_DIR}/1/Labchard-Labrealmg/"),
         ('["schema"] = 99,\n', "is schema 99, and this reader knows schema"),

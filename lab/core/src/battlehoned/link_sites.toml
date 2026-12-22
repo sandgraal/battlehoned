@@ -30,7 +30,7 @@
 
 [limits]
 id = 2147483647  # item and spell ids are 32-bit in the client
-level = 1000  # a level bracket's top level: twink.toml's highest allowed
+level = 1000  # a level bracket's top level: upgrades.toml's highest allowed
 
 # ─── the sites: key, name shown to the player, origin ───────────────────────
 
@@ -209,8 +209,8 @@ hyphens = "refuse"
 accents = "percent"
 max_length = 49
 
-# The twink planner's class and race words (M22-28): `twink.toml`'s
-# [planner.classes] and [planner.races], which a player's own twink.toml may
+# The twink planner's class and race words (M22-28): `upgrades.toml`'s
+# [planner.classes] and [planner.races], which a player's own upgrades.toml may
 # change, so each is checked here as a name is: letters (ASCII only) and
 # hyphens, so a word cannot put `&`, `=`, `/`, `#` or `%` into the address.
 [slugs.planner_word]
@@ -288,9 +288,9 @@ rooms = { forever = "/talents/{class}?b={ranks}&race={race}" }
 
 # ForeverTwinking's twink planner for a class, a race and a level bracket
 # (M22-06; built here since M22-28): the "Plan on ForeverTwinking" link of
-# `battlehoned char twink` and the Twink panel. The address's shape is from the
+# `battlehoned char upgrades` and the Twink panel. The address's shape is from the
 # owner's browser history (`?class=warlock&race=undead&bracket=l29`); the
-# class and race words are twink.toml's [planner] tables, `{level}` the
+# class and race words are upgrades.toml's [planner] tables, `{level}` the
 # bracket's top level.
 [links.twink_planner]
 site = "forevertwinking"

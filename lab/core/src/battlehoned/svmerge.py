@@ -56,7 +56,7 @@ so `luadata.serialize` lays it out in the target document's own style (line
 endings, indentation, spacing, `-- [n]` comments); an added key goes after
 the table's last entry.
 
-Paths are spelled as `battlehoned sv dump` prints them: `WowLabCharDB["probe"]
+Paths are spelled as `battlehoned sv dump` prints them: `BattlehonedCharDB["probe"]
 ["loads"]`, `[n]` for a number key (its text) or a positional entry, `.name`
 for a bare-name key, and a string key as a double-quoted Lua 5.1 literal with
 escapes for quotes, backslashes, control characters and bytes that are not
@@ -65,7 +65,7 @@ sv dump --path` uses the same two, so every printed path reads back to the
 key it was printed for (M11-25).
 
 The loader check's reading of the lab-addon's probe (§13.1:
-`WowLabCharDB.probe.loads` and `.lost`) is `read_probe`, also pure.
+`BattlehonedCharDB.probe.loads` and `.lost`) is `read_probe`, also pure.
 `keep_probe` puts the target's probe back into a merge result: `battlehoned sv
 merge` applies it to the lab-addon's own per-character file (§13.4, owner
 ruling for M11-24), and `merge` never does.
@@ -80,7 +80,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from battlehoned import luadata
+from battlehoned import luadata, names
 from battlehoned.luadata import (
     Assignment,
     Entry,
@@ -120,8 +120,8 @@ Side = Literal["ours", "theirs"]
 
 #: The lab-addon's SavedVariables file and its per-character variable (§13.1).
 #: The Lab's own addon, not a flavor fact (L6).
-LAB_ADDON_FILE = "WowLab.lua"
-LAB_ADDON_CHARACTER_VARIABLE = "WowLabCharDB"
+LAB_ADDON_FILE = names.LAB.file
+LAB_ADDON_CHARACTER_VARIABLE = names.LAB.character
 
 # Lua 5.1 stores positional fields 50 at a time (LFIELDS_PER_FLUSH), which
 # decides which of two equal keys it loads; `luadata.to_python` follows it.
@@ -195,7 +195,7 @@ class MergeResult(BaseModel):
 
 
 class Probe(_Frozen):
-    """The lab-addon's probe as a `WowLab.lua` holds it (§13.1). `loads` is
+    """The lab-addon's probe as a `Battlehoned.lua` holds it (§13.1). `loads` is
     None when the file has no readable `probe.loads`."""
 
     loads: int | None
@@ -1428,12 +1428,17 @@ def merge(
 # ─── the lab-addon's probe (§13.1, for the loader check) ─────────────────────
 
 
+def _lab_variable(document: LuaDocument) -> str:
+    """The lab-addon's per-character variable as this file names it."""
+    return names.saved_names(a.name for a in document.assignments).character
+
+
 def read_probe(document: LuaDocument) -> Probe:
-    """`WowLabCharDB.probe` of a character's `WowLab.lua`: `loads` (None
+    """`BattlehonedCharDB.probe` of a character's `Battlehoned.lua`: `loads` (None
     when it is missing or not a whole number) and `lost` (true only when the
     file holds `lost = true`)."""
     top = _top(document)
-    db = _top_value(document, top, LAB_ADDON_CHARACTER_VARIABLE)
+    db = _top_value(document, top, _lab_variable(document))
     probe = _field(db, "probe")
     loads = _field(probe, "loads")
     lost = _field(probe, "lost")
@@ -1456,10 +1461,10 @@ _PROBE_KEY: _KeyId = ("s", b"probe")
 
 
 def _probe_entry(document: LuaDocument | None) -> Entry | None:
-    """The `WowLabCharDB.probe` entry Lua loads, or None."""
+    """The `BattlehonedCharDB.probe` entry Lua loads, or None."""
     if document is None:
         return None
-    db = _top_value(document, _top(document), LAB_ADDON_CHARACTER_VARIABLE)
+    db = _top_value(document, _top(document), _lab_variable(document))
     if not isinstance(db, LuaTable):
         return None
     index = _Keys(db).loaded.get(_PROBE_KEY)
@@ -1468,33 +1473,33 @@ def _probe_entry(document: LuaDocument | None) -> Entry | None:
 
 def _under_probe(path: str) -> bool:
     """Whether a report path (printed canonically, M11-25) names
-    `WowLabCharDB.probe` or anything under it."""
+    `BattlehonedCharDB.probe` or anything under it."""
     try:
         parsed = parse_path(path)
     except MergeError:
         return False
     return (
-        parsed.head == LAB_ADDON_CHARACTER_VARIABLE
+        parsed.head in {n.character for n in names.ADDONS}
         and bool(parsed.steps)
         and parsed.steps[0].key_id == _PROBE_KEY
     )
 
 
 def keep_probe(ours: LuaDocument, result: MergeResult) -> tuple[MergeResult, bool]:
-    """`result` with ours' `WowLabCharDB.probe` put back, for a merge of the
+    """`result` with ours' `BattlehonedCharDB.probe` put back, for a merge of the
     lab-addon's own per-character file (§13.4, owner ruling for M11-24): the
     probe counts that character's logins, so it is never taken, whatever
     `take` or `keys` said. Its paths leave `conflicts`, `taken` and
     `absent`. Returns the result and whether the probe needed keeping (a
     probe path was listed, or the merged probe was not ours). `merge`
     itself knows no file names and is unchanged; `battlehoned sv merge` calls
-    this for the `--into` character's `WowLab.lua`. Pure, like `merge`.
-    `MergeError` when the merged `WowLabCharDB` is no longer a table, so
+    this for the `--into` character's `Battlehoned.lua`. Pure, like `merge`.
+    `MergeError` when the merged `BattlehonedCharDB` is no longer a table, so
     ours' probe has nowhere to go."""
     kept = _probe_entry(ours)
     merged = result.document
     document = merged
-    name = LAB_ADDON_CHARACTER_VARIABLE
+    name = _lab_variable(ours)
     top = _top(merged)
     if name in top:
         at = top[name]

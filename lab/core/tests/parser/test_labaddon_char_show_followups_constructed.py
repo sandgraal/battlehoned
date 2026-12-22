@@ -377,13 +377,15 @@ def test_constructed_truncation_never_splits_an_escape() -> None:
 
 
 def test_constructed_backslash_is_doubled_only_when_the_reason_is_escaped() -> None:
-    plain = "Interface\\AddOns\\WowLab\\Core.lua:12: attempt to index nil"
+    plain = "Interface\\AddOns\\Battlehoned\\Core.lua:12: attempt to index nil"
     assert labaddon.clip_reason(plain) == (plain, None)
     long_plain = plain + "x" * 2000  # only cut: backslashes stay single
     text, clip = labaddon.clip_reason(long_plain)
     assert text == long_plain[:1024] and clip is not None and not clip.escaped
     text, clip = labaddon.clip_reason(plain + E_ACUTE)
-    assert text == "Interface\\\\AddOns\\\\WowLab\\\\Core.lua:12: attempt to index nil\\xc3\\xa9"
+    assert (
+        text == "Interface\\\\AddOns\\\\Battlehoned\\\\Core.lua:12: attempt to index nil\\xc3\\xa9"
+    )
     assert clip is not None and clip.escaped and not clip.truncated
     # a literal backslash-x in an escaped reason is told apart from an escape
     literal, _ = labaddon.clip_reason("\\xe9" + E_ACUTE)
@@ -402,7 +404,7 @@ def test_constructed_reason_at_the_cap_is_untouched() -> None:
 def test_constructed_empty_reason_is_still_refused() -> None:
     raw = _base()
     raw["customization"] = {"absent": ""}
-    _refused(raw, "WowLabCharDB.customization")
+    _refused(raw, "BattlehonedCharDB.customization")
 
 
 def test_constructed_surrogate_from_another_caller_does_not_raise() -> None:

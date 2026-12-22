@@ -56,7 +56,7 @@ export function SetupSteps({
       <li data-testid="connect-combatlog">
         Get your character into the combat log, which is where battlehoned reads its realm. Start the game and log in on
         your character. In the open world the lab-addon turns combat logging on by itself after a few seconds; wait
-        for its chat line, <code>WowLab: combat log on (open world).</code>, or one saying the log was already on. With
+        for its chat line, <code>Battlehoned: combat log on (open world).</code>, or one saying the log was already on. With
         either, do not type <code>/combatlog</code>: it is a toggle and would turn the log off. If neither appears,
         type <code>/combatlog</code> and check that the game answers that combat is being logged. Then fight something
         (any creature will do), and after the fight log out and close the game.

@@ -291,12 +291,12 @@ describe("the table", () => {
     expect(view.scanSaid).toMatch(/^Scanned: 4 addons, 4 with flags\. Calls were not checked/);
   });
 
-  it("gives the lab-addon no backup or update", () => {
+  it.each(["Battlehoned", "WowLab", "wowlab"])("gives the lab-addon (%s) no backup or update", (name) => {
     const lab = flavorView({
       ...empty("_x_"),
       check: {
         flavor_folder: "_x_",
-        check: { client_interface: 1, addons: [{ name: "WowLab", path: "Interface/AddOns/WowLab" }] },
+        check: { client_interface: 1, addons: [{ name, path: `Interface/AddOns/${name}` }] },
       },
     });
     expect(lab.rows?.[0]?.lab).toBe(true);
@@ -469,7 +469,7 @@ describe("errors, resource use and crashes", () => {
     ]);
     expect(view.groups[0]?.errors[0]).toMatchObject({ count: 5, where: "WeakAuras.lua:123" });
     expect(view.groups[0]?.errors[0]?.stack).toContain("[C]: ?");
-    expect(view.groups[1]?.errors[0]?.seen).toContain("cut to WowLab's limit");
+    expect(view.groups[1]?.errors[0]?.seen).toContain("cut to Battlehoned's limit");
   });
 
   it("rank the heaviest addons with their share for the bar", () => {

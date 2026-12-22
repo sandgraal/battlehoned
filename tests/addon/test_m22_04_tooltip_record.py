@@ -1,15 +1,15 @@
-"""M22-04: the record on the in-game tooltip (`lab/addon/WowLab/Crew.lua`).
+"""M22-04: the record on the in-game tooltip (`lab/addon/Battlehoned/Crew.lua`).
 
 Hovering a player adds one line: how often you fought them, the killing
 blows each way, the matches your side won, and the Nemesis, Rival team and
 kill-on-sight marks. Two sources: the crew book's own match counters, live,
-and the table wowlab writes into `WowLabDeskDB` (`wowlab crew send`,
-`wowlab_core.desktable`), which the game loads at login or `/reload`.
+and the table battlehoned writes into `BattlehonedDeskDB` (`battlehoned crew send`,
+`battlehoned.desktable`), which the game loads at login or `/reload`.
 
 Nothing here runs Lua (L3). Three parts, as in test_m21_12_full_names.py:
 
 1. Source pins. `recordText`, its helpers and `tipShow` are pinned token for
-   token, with the constants they use; `WowLabDeskDB` is named only in
+   token, with the constants they use; `BattlehonedDeskDB` is named only in
    Crew.lua, declared on the TOC's account line, and never written by the
    addon (the game saves it back as it loaded it); nothing the record line
    does asks the client anything (every value comes from a saved table), so
@@ -41,7 +41,8 @@ from typing import Any
 
 import pytest
 import test_lab_addon as g
-from wowlab_core import desktable, luadata
+
+from battlehoned import desktable, luadata
 
 CREW = g.ADDON / "Crew.lua"
 DESK = g.DESK_DB
@@ -120,7 +121,7 @@ RECORD_TEXT = (
     'if row ~= nil and row . kos == true then text = text .. sep .. "on a Spy KOS list" end '
     'if text == "" then return nil end '
     "local day = deskDay ( ) "
-    'if row ~= nil and day ~= nil then text = text .. " (wowlab, " .. shown ( day ) .. ")" end '
+    'if row ~= nil and day ~= nil then text = text .. " (battlehoned, " .. shown ( day ) .. ")" end '
     "local danger = false "
     "if row ~= nil and row . nemesis == true then danger = true end "
     "if row ~= nil and row . kos == true then danger = true end "
@@ -233,11 +234,11 @@ def test_m22_04_the_readme_says_what_the_line_shows() -> None:
     readme = " ".join(g.README.read_text(encoding="utf-8").split())
     for phrase in (
         "The record line",
-        "WowLabDeskDB",
-        "wowlab crew send",
+        "BattlehonedDeskDB",
+        "battlehoned crew send",
         "Fought 7× · your kills 1, theirs 3 · matches won 1 of 4 · Nemesis · Rival team",
-        "on a Spy KOS list (wowlab, 2026-11-24)",
-        "wowlab addon install lab",
+        "on a Spy KOS list (battlehoned, 2026-11-24)",
+        "battlehoned addon install lab",
     ):
         assert phrase in readme, phrase
 
@@ -369,7 +370,7 @@ def record_parts(c: Client, key: str) -> tuple[str | None, bool]:
         return None, False
     day = desk_day(c)
     if row is not None and day is not None:
-        text = text + " (wowlab, " + day + ")"
+        text = text + " (battlehoned, " + day + ")"
     danger = row is not None and (row.get("nemesis") is True or row.get("kos") is True)
     return text, danger
 
@@ -406,13 +407,13 @@ def test_m22_04_the_desk_table_alone() -> None:
     c = Client(desk=_desk({KEY: row, OTHER: {"kos": True}}))
     assert record_text(c, KEY) == (
         "Fought 7× · your kills 1, theirs 3 · matches won 1 of 4 · Nemesis · Rival team · on a Spy KOS list "
-        "(wowlab, 2026-11-24)"
+        "(battlehoned, 2026-11-24)"
     )
-    assert record_text(c, OTHER) == "on a Spy KOS list (wowlab, 2026-11-24)"
+    assert record_text(c, OTHER) == "on a Spy KOS list (battlehoned, 2026-11-24)"
 
 
 def test_m22_04_both_add_only_the_matches_recorded_since_the_write() -> None:
-    """The book's counters as wowlab wrote them are in the row: only the
+    """The book's counters as battlehoned wrote them are in the row: only the
     matches recorded since are added, so nothing is counted twice."""
     row = {"fights": 7, "kills": 1, "deaths": 3, "matches": 4, "won": 1, "nemesis": True}
     row |= {"book_faced": 4, "book_won": 1}
@@ -421,17 +422,17 @@ def test_m22_04_both_add_only_the_matches_recorded_since_the_write() -> None:
         desk=_desk({KEY: row}),
     )
     assert record_text(c, KEY) == (
-        "Fought 9× · your kills 1, theirs 3 · matches won 2 of 6 · Nemesis (wowlab, 2026-11-24)"
+        "Fought 9× · your kills 1, theirs 3 · matches won 2 of 6 · Nemesis (battlehoned, 2026-11-24)"
     )
     # Nothing new since the write: the desk's numbers as they are.
     c.book = {"players": {KEY: {"faced": 4, "faced_won": 1}}}
     assert record_text(c, KEY) == (
-        "Fought 7× · your kills 1, theirs 3 · matches won 1 of 4 · Nemesis (wowlab, 2026-11-24)"
+        "Fought 7× · your kills 1, theirs 3 · matches won 1 of 4 · Nemesis (battlehoned, 2026-11-24)"
     )
     # The book dropped the player and met them again: the whole new counter.
     c.book = {"players": {KEY: {"faced": 1}}}
     assert record_text(c, KEY) == (
-        "Fought 8× · your kills 1, theirs 3 · matches won 1 of 5 · Nemesis (wowlab, 2026-11-24)"
+        "Fought 8× · your kills 1, theirs 3 · matches won 1 of 5 · Nemesis (battlehoned, 2026-11-24)"
     )
 
 
@@ -488,8 +489,8 @@ def test_m22_04_a_count_that_is_not_a_whole_number_counts_its_floor_or_nothing(
     assert got == (1 if value == 1.5 else 0)
     c = Client(desk=_desk({KEY: {"fights": value, "kos": True}}))
     assert record_text(c, KEY) in (
-        "Fought 1× · on a Spy KOS list (wowlab, 2026-11-24)",
-        "on a Spy KOS list (wowlab, 2026-11-24)",
+        "Fought 1× · on a Spy KOS list (battlehoned, 2026-11-24)",
+        "on a Spy KOS list (battlehoned, 2026-11-24)",
     )
 
 
@@ -520,12 +521,12 @@ def test_m22_04_a_table_desktable_writes_reads_back_as_the_line() -> None:
         ),
         desktable.DeskRow(key=OTHER, kos=True),
     ]
-    data = desktable.with_table(b"\r\nWowLabDB = {\r\n}\r\n", rows, "2026-11-24")
+    data = desktable.with_table(b"\r\nBattlehonedDB = {\r\n}\r\n", rows, "2026-11-24")
     loaded = luadata.parse(data).to_python()
     c = Client(book={"players": {KEY: {"faced": 4, "faced_won": 1}}}, desk=loaded[DESK])
     assert record_text(c, KEY) == (
         "Fought 7× · your kills 1, theirs 3 · matches won 1 of 4 · Nemesis · Rival team · on a Spy KOS list "
-        "(wowlab, 2026-11-24)"
+        "(battlehoned, 2026-11-24)"
     )
-    assert record_text(c, OTHER) == "on a Spy KOS list (wowlab, 2026-11-24)"
+    assert record_text(c, OTHER) == "on a Spy KOS list (battlehoned, 2026-11-24)"
     assert desktable.DESK_VARIABLE == DESK and desktable.DESK_SCHEMA == 1

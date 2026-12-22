@@ -1,4 +1,4 @@
-"""`battlehoned char twink` with the game's hotfix cache (M22-23), through Typer's
+"""`battlehoned char upgrades` with the game's hotfix cache (M22-23), through Typer's
 runner, on the `test_cli_char_twink.py` setup: the `macos-70888` capture
 copied into `tmp_path`, the recorded 70888 tables served by a stand-in
 source, the user folders redirected, and the copy checked unchanged after

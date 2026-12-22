@@ -13,7 +13,7 @@ and the printed JSON is refused by `CharListReport.model_validate`.
 The schema-4 file is constructed (labelled): the real M13-05 record
 (`macos-70425/`, schema 3, index row in `fixtures/README.md`) with its
 `schema` line set to 4 and an `identity` table in the shape
-`lab/addon/WowLab/Identity.lua` writes. The schema-3 case is the positive
+`lab/addon/Battlehoned/Identity.lua` writes. The schema-3 case is the positive
 control: the same real file, unchanged, warns nothing and re-validates.
 Nothing here reads or writes a real install.
 """

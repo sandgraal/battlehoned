@@ -27,9 +27,12 @@ from typing import Any
 
 import pytest
 
-from battlehoned import crewbook, luadata
+from battlehoned import luadata, names
 
-assert crewbook.CREW_VARIABLE == "WowLabCrewDB"
+# The book goes into a file the addon saved before its rename (M30-14), so it
+# has the name the addon gave it then; `test_names.py` grades both names.
+CREW_VARIABLE = names.OLD_LAB.crew
+assert CREW_VARIABLE == "WowLabCrewDB"
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 CAPTURE = FIXTURES / "macos-70888"  # a whole captured flavor, with its .build.info
@@ -241,10 +244,10 @@ def book(
     table.update(more)
     # A field given as None is left out (`warned=None`: never warned yet).
     table = {k: v for k, v in table.items() if v is not None}
-    return crewbook.CREW_VARIABLE.encode("ascii") + b" = " + _table(table) + NL
+    return CREW_VARIABLE.encode("ascii") + b" = " + _table(table) + NL
 
 
-_HEAD_1 = crewbook.CREW_VARIABLE.encode("ascii") + b" = {" + NL + b'["schema"] = 1,' + NL
+_HEAD_1 = CREW_VARIABLE.encode("ascii") + b" = {" + NL + b'["schema"] = 1,' + NL
 _TAIL = NL + b"}" + NL
 
 
@@ -262,7 +265,7 @@ def at_schema(crew: bytes | None) -> bytes | None:
     ):
         return crew
     # The keys only, to name them in the match; the bytes are this module's.
-    loaded = luadata.parse(crew).to_python()[crewbook.CREW_VARIABLE]
+    loaded = luadata.parse(crew).to_python()[CREW_VARIABLE]
     held = loaded.get("players") if isinstance(loaded, dict) else None
     keys = [k for k in held if isinstance(k, str)] if isinstance(held, dict) else []
     extra = b"".join(

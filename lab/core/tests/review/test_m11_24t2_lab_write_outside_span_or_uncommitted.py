@@ -1,9 +1,9 @@
 # Probe from review of m11/24-sv-merge-loader-tests-2; reproduces ungraded holes: a Lab write outside the comparison's span, or one that did not commit, taken as W
 """Constructed (L8: boundary cases; edited copies of the real M11-03
-`WowLab.lua`, one journal record's state edited in the temporary user data).
+`Battlehoned.lua`, one journal record's state edited in the temporary user data).
 
 docs/LAB_PLAN.md §13.4, the 2026-09-29 amendment: W is the latest
-*committed* guard write to that `WowLab.lua` *in the span* of a comparison.
+*committed* guard write to that `Battlehoned.lua` *in the span* of a comparison.
 A write before the older side, or a record that did not commit, is not W.
 
 Each case here is green on main (the M11-09 rules refuse the drop) and on a

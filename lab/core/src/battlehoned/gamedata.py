@@ -78,7 +78,7 @@ import httpx
 import platformdirs
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
-from battlehoned import __version__, hotfix
+from battlehoned import __version__, hotfix, names
 from battlehoned.errors import BattlehonedError
 from battlehoned.snapshot import make_private_dirs
 
@@ -658,7 +658,7 @@ def _check_key(table: str, build: str) -> None:
 
 def default_cache_dir() -> Path:
     """``<user data dir>/battlehoned/gamedata`` (docs/SETUP.md)."""
-    return platformdirs.user_data_path("battlehoned") / "gamedata"
+    return platformdirs.user_data_path(names.USER_FOLDER) / "gamedata"
 
 
 def _refuse_install(path: Path) -> None:

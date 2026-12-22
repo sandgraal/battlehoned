@@ -1,8 +1,8 @@
 """labaddon: read what the lab-addon wrote (docs/LAB_PLAN.md §13.1, M11-04).
 
-The lab-addon (`lab/addon/WowLab/`, ADR-0026) writes `WowLab.lua` into the
-account's `SavedVariables/` (`WowLabDB`) and each character's
-(`WowLabCharDB`), as a versioned table. This module reads those files through
+The lab-addon (`lab/addon/Battlehoned/`, ADR-0026) writes `Battlehoned.lua` into the
+account's `SavedVariables/` (`BattlehonedDB`) and each character's
+(`BattlehonedCharDB`), as a versioned table. This module reads those files through
 `luadata` (data only, no Lua is run, L3) into Pydantic models, one per
 section, keyed by schema version (`CHAR_SCHEMAS`, `ACCOUNT_SCHEMAS`). A
 document whose `schema` this reader does not know is refused with a message
@@ -78,10 +78,10 @@ What the models accept (M11-03 capture, `docs/LAB_FORMATS.md` amendment of
   idle time), never anything the log holds. A schema-5 file without it is
   read as before; `char show` prints it only when the file holds it.
 - A section the owner switched off (M11-21) is an absent record with the
-  addon's reason; `WowLabCharDB.skip` is kept as a list of section keys, and
+  addon's reason; `BattlehonedCharDB.skip` is kept as a list of section keys, and
   a key this reader does not know is kept but ignored (`skip_known`).
 
-`survey` (§14.4, M12-09) reads every character's `WowLab.lua` that `layout`
+`survey` (§14.4, M12-09) reads every character's `Battlehoned.lua` that `layout`
 finds, in both folder shapes, into `CharacterFile` entries: the character
 folder's name and shape, the file's modification time, and the record (or
 only its summary) or the reason it could not be read, so one unreadable file
@@ -132,7 +132,7 @@ from pydantic import (
     model_validator,
 )
 
-from battlehoned import filemap, layout, longpath, luadata, snapshot, wtfconfig
+from battlehoned import filemap, layout, longpath, luadata, names, snapshot, wtfconfig
 from battlehoned.errors import BattlehonedError
 from battlehoned.layout import FsText
 
@@ -251,9 +251,9 @@ __all__ = [
     "unknown_keys",
 ]
 
-ADDON_NAME = "WowLab"  # the addon folder and its SavedVariables file stem
-CHAR_VARIABLE = "WowLabCharDB"
-ACCOUNT_VARIABLE = "WowLabDB"
+ADDON_NAME = names.LAB.addon  # the addon folder and its SavedVariables file stem
+CHAR_VARIABLE = names.LAB.character
+ACCOUNT_VARIABLE = names.LAB.account
 
 # The addon's section keys (§13.1, M11-21), in the order §13.1 lists them.
 SECTION_KEYS: tuple[str, ...] = (
@@ -298,7 +298,7 @@ PAID_CHANGE_NOTE = (
 
 
 class LabAddonError(BattlehonedError, ValueError):
-    """A `WowLab.lua` this reader refuses: not the addon's variable, a schema
+    """A `Battlehoned.lua` this reader refuses: not the addon's variable, a schema
     it does not know, or a value that does not fit the schema's model."""
 
 
@@ -433,7 +433,7 @@ def _check_unknown(path: str, value: object) -> None:
 # ─── reasons the reader had to clip (M11-27) ─────────────────────────────────
 
 # The validation context key `load_char` and `load_account` set: the data came
-# from a `WowLab.lua`, so a `<reason>_clipped` key in it is refused (only this
+# from a `Battlehoned.lua`, so a `<reason>_clipped` key in it is refused (only this
 # reader writes one, into the model and the --json output).
 _FROM_FILE = "battlehoned_from_file"
 CLIPPED_SUFFIX = "_clipped"
@@ -659,7 +659,7 @@ class Client(_Record):
 
 class Probe(_Record):
     """`probe`: the addon's load counter (§13.1). `lost`: this load found a
-    `WowLabCharDB` without a probe."""
+    `BattlehonedCharDB` without a probe."""
 
     loads: Int
     lost: bool | None = None
@@ -1003,7 +1003,7 @@ class Professions(_Section):
 
 
 class _CharDB(_Record):
-    """What every schema of `WowLabCharDB` shares; never validated itself. A
+    """What every schema of `BattlehonedCharDB` shares; never validated itself. A
     schema narrows `schema_` to its number and may narrow a section to a
     subclass of schema 1's model (a narrowed field keeps its place, so the
     JSON key order is the same for every schema)."""
@@ -1036,7 +1036,7 @@ class _CharDB(_Record):
 
 
 class CharDBV1(_CharDB):
-    """`WowLabCharDB`, schema 1. A section the file does not hold is `None`
+    """`BattlehonedCharDB`, schema 1. A section the file does not hold is `None`
     (the addon wrote no record for it, as when a session ended before the
     addon's write); a section it holds is present or absent with a reason."""
 
@@ -1044,7 +1044,7 @@ class CharDBV1(_CharDB):
 
 
 class CharDBV2(_CharDB):
-    """`WowLabCharDB`, schema 2 (M11-29): schema 1 with two more keys on
+    """`BattlehonedCharDB`, schema 2 (M11-29): schema 1 with two more keys on
     `customization` (`CustomizationV2`, `AbsentCustomizationV2`). Every other
     section is read exactly as in schema 1."""
 
@@ -1345,7 +1345,7 @@ class Bindings(_Section):
 
 
 class CharDBV3(_CharDB):
-    """`WowLabCharDB`, schema 3 (M13-05): schema 2 plus `left_out_config`
+    """`BattlehonedCharDB`, schema 3 (M13-05): schema 2 plus `left_out_config`
     or `left_out_config_absent` on `talents.legacy` (`LegacyTalentsV3`) and
     three sections, `spellbook`, `actionbars` and `bindings`. Every other
     section is read exactly as in schema 2."""
@@ -1374,21 +1374,21 @@ class CharDBV3(_CharDB):
 
 
 class AccountDBV1(_Record):
-    """`WowLabDB`, schema 1: holds only `schema` (every section is per
+    """`BattlehonedDB`, schema 1: holds only `schema` (every section is per
     character in schema 1); anything else is kept as an unknown key."""
 
     schema_: Literal[1] = Field(alias="schema")
 
 
 class AccountDBV2(_Record):
-    """`WowLabDB`, schema 2: as schema 1, only the number differs (the addon
+    """`BattlehonedDB`, schema 2: as schema 1, only the number differs (the addon
     writes one schema number into both variables)."""
 
     schema_: Literal[2] = Field(alias="schema")
 
 
 class AccountDBV3(_Record):
-    """`WowLabDB`, schema 3: as schema 1, only the number differs."""
+    """`BattlehonedDB`, schema 3: as schema 1, only the number differs."""
 
     schema_: Literal[3] = Field(alias="schema")
 
@@ -1453,7 +1453,7 @@ MacroBody = Annotated[str, AfterValidator(_macro_body)]
 # ─── schema 4 (M15-01) ───────────────────────────────────────────────────────
 
 # The values of `identity`, each written as exactly one of `<field>` and
-# `<field>_absent` (lab/addon/WowLab/Identity.lua).
+# `<field>_absent` (lab/addon/Battlehoned/Identity.lua).
 IDENTITY_FIELDS: tuple[str, ...] = ("race_id", "sex_raw", "class_id", "class_file")
 # A race or class id is a DB2 row id: a whole number from 1 to the largest
 # 32-bit signed integer (the id column's width, not a count of races or
@@ -1562,13 +1562,13 @@ class Identity(_Section):
 
 
 class AccountDBV4(_Record):
-    """`WowLabDB`, schema 4: as schema 1, only the number differs."""
+    """`BattlehonedDB`, schema 4: as schema 1, only the number differs."""
 
     schema_: Literal[4] = Field(alias="schema")
 
 
 class CharDBV4(CharDBV3):
-    """`WowLabCharDB`, schema 4 (M15-01): schema 3 plus one section,
+    """`BattlehonedCharDB`, schema 4 (M15-01): schema 3 plus one section,
     `identity` (`Identity`, or absent with the addon's reason). Every other
     section is read exactly as in schema 3, and a schema-4 record is a
     `CharDBV3` to every reader of the schema-3 sections."""
@@ -1827,7 +1827,7 @@ class CombatLog(_Section):
     `switches` counts every switch it made, kept across sessions; `last_at`
     (`time()`), `last_to` and `last_why` are the last one; `mine`: the log
     was on because the addon turned it on; `paused`: switched off with
-    `/wowlab combatlog off`; `log_on`: the log's state at the switch's last
+    `/battlehoned combatlog off`; `log_on`: the log's state at the switch's last
     check; `hands_off`: a log the addon had turned on was turned off outside
     it, so it was left off for that session; `advanced`: the Advanced Combat
     Logging setting at the last switch on; `dormant`: why the switch did
@@ -1968,11 +1968,11 @@ class Errors(_Section):
     handler did this session: `chained` (set; the one it replaced is still
     called), `refused` (another addon keeps the handler to itself),
     `replaced` (another addon set its own later), `missing` (the client
-    gave none), `not set` (paused). `paused`: `/wowlab errors off`. `seen`
+    gave none), `not set` (paused). `paused`: `/battlehoned errors off`. `seen`
     counts every error that reached it, `dropped` the distinct ones dropped
     at the cap (the one seen longest ago first), `missed` those not queued
     because its queue was full, `secret` those not kept because the error
-    was a secret value; each kept across sessions until `/wowlab errors
+    was a secret value; each kept across sessions until `/battlehoned errors
     clear`."""
 
     handler: Literal["chained", "refused", "replaced", "missing", "not set"] | None = None
@@ -2054,13 +2054,13 @@ class Gathered(_Record):
 
 
 class AccountDBV5(_Record):
-    """`WowLabDB`, schema 5: as schema 1, only the number differs."""
+    """`BattlehonedDB`, schema 5: as schema 1, only the number differs."""
 
     schema_: Literal[5] = Field(alias="schema")
 
 
 class CharDBV5(CharDBV4):
-    """`WowLabCharDB`, schema 5 (M20-13; ADR-0026, note of 2026-11-20):
+    """`BattlehonedCharDB`, schema 5 (M20-13; ADR-0026, note of 2026-11-20):
     schema 4 plus what the owner's own account shows, as the client returns
     it (`macros`, every binding command, the character's GUID, name, realm
     and guild, links with a crafter's GUID) and the quieter addon's keys
@@ -2203,41 +2203,46 @@ def _schema_model[M: BaseModel](variable: str, value: object, schemas: Mapping[i
         ) from None
 
 
-def load_char(value: object) -> CharDB:
-    """`WowLabCharDB` as `luadata.LuaDocument.to_python` gives it."""
-    return _schema_model(CHAR_VARIABLE, value, CHAR_SCHEMAS)
+def load_char(value: object, variable: str = CHAR_VARIABLE) -> CharDB:
+    """`BattlehonedCharDB` as `luadata.LuaDocument.to_python` gives it.
+    `variable`: what the file calls it, for the words of an error."""
+    return _schema_model(variable, value, CHAR_SCHEMAS)
 
 
-def load_account(value: object) -> AccountDB:
-    """`WowLabDB` as `luadata.LuaDocument.to_python` gives it."""
-    return _schema_model(ACCOUNT_VARIABLE, value, ACCOUNT_SCHEMAS)
+def load_account(value: object, variable: str = ACCOUNT_VARIABLE) -> AccountDB:
+    """`BattlehonedDB` as `luadata.LuaDocument.to_python` gives it. `variable`
+    as in `load_char`."""
+    return _schema_model(variable, value, ACCOUNT_SCHEMAS)
 
 
-def _variable(data: bytes, variable: str) -> object:
+def _variable(data: bytes, new: str, old: str) -> tuple[object, str]:
+    """The value of the addon's variable `new`, or of `old`, its name before
+    the rename (`names`), in a file that holds only that; and which it was."""
     values = luadata.parse(data).to_python()
+    variable = old if new not in values and old in values else new
     if variable not in values:
-        names = sorted(values)
-        shown = [name if len(name) <= 64 else name[:64] + "..." for name in names[:10]]
+        held = sorted(values)
+        shown = [name if len(name) <= 64 else name[:64] + "..." for name in held[:10]]
         found = ", ".join(shown) or "nothing"
-        if len(names) > 10:
-            found += f" and {len(names) - 10} more"
+        if len(held) > 10:
+            found += f" and {len(held) - 10} more"
         raise LabAddonError(
-            f"the file assigns no {variable} (it assigns {len(names)} names: {found})"
+            f"the file assigns no {variable} (it assigns {len(held)} names: {found})"
         )
     value = values[variable]
     if value is None:
         raise LabAddonError(f"the file sets {variable} to nil")
-    return value
+    return value, variable
 
 
 def parse_char(data: bytes) -> CharDB:
-    """A character's `WowLab.lua`, from its bytes."""
-    return load_char(_variable(data, CHAR_VARIABLE))
+    """A character's `Battlehoned.lua`, from its bytes."""
+    return load_char(*_variable(data, CHAR_VARIABLE, names.OLD_LAB.character))
 
 
 def parse_account(data: bytes) -> AccountDB:
-    """The account's `WowLab.lua`, from its bytes."""
-    return load_account(_variable(data, ACCOUNT_VARIABLE))
+    """The account's `Battlehoned.lua`, from its bytes."""
+    return load_account(*_variable(data, ACCOUNT_VARIABLE, names.OLD_LAB.account))
 
 
 def _install_root_of(path: Path) -> Path | None:
@@ -2274,7 +2279,7 @@ def _read(path: Path, root: Path | None = None) -> bytes:
 
 
 def read_file_bytes(path: Path, *, root: Path | None = None) -> bytes:
-    """A `WowLab.lua`'s bytes, read as `read_char` and `read_account` read
+    """A `Battlehoned.lua`'s bytes, read as `read_char` and `read_account` read
     them (read-only, L1): from the install root one folder at a time, within
     `luadata.MAX_FILE_BYTES`. For another reader of the same file (the crew
     book, `crewbook`, M19-02)."""
@@ -2282,14 +2287,14 @@ def read_file_bytes(path: Path, *, root: Path | None = None) -> bytes:
 
 
 def read_char(path: Path, *, root: Path | None = None) -> CharDB:
-    """Read a character's `WowLab.lua` (read-only; writes nothing, L1), from
+    """Read a character's `Battlehoned.lua` (read-only; writes nothing, L1), from
     the install root (`root`, else the one the path spells) one folder at a
     time, so a linked folder on the way is refused (M16-65)."""
     return parse_char(_read(path, root))
 
 
 def read_account(path: Path, *, root: Path | None = None) -> AccountDB:
-    """Read the account's `WowLab.lua` (read-only; writes nothing, L1), from
+    """Read the account's `Battlehoned.lua` (read-only; writes nothing, L1), from
     the install root as `read_char` reads one (M16-65)."""
     return parse_account(_read(path, root))
 
@@ -2297,7 +2302,7 @@ def read_account(path: Path, *, root: Path | None = None) -> AccountDB:
 # ─── every character (§14.4, M12-09) ─────────────────────────────────────────
 
 
-LAB_FILE_NAME = f"{ADDON_NAME}.lua"  # a character's file in its SavedVariables/
+LAB_FILE_NAME = names.LAB.file  # a character's file in its SavedVariables/
 
 _WTF = "WTF"
 _ACCOUNT = "Account"
@@ -2306,7 +2311,7 @@ _SAVED_VARIABLES = "SavedVariables"
 # it is not a file the map names: a realm-name folder or a digits folder.
 _REALM_ENTRIES = frozenset({"realm-folder", "numeric-folder"})
 # The most `survey` reads in one run, all files together (M12-09). A real
-# `WowLab.lua` is tens of KB to a few MB, so a real install stays far below
+# `Battlehoned.lua` is tens of KB to a few MB, so a real install stays far below
 # it; it bounds what a folder of large or hard-linked copies can cost. It
 # counts bytes, not parse cost: dense files take longer and keep more memory
 # per byte than real ones. Each file is also bounded on its own
@@ -2321,11 +2326,11 @@ A_FOLDER = "a folder, not a file"
 
 # What `CharacterFile.file` names: the file read, or the folder battlehoned could
 # not look inside (the character folder or its SavedVariables/), or, with
-# `no_lab_file`, a character folder that holds no `WowLab.lua` (M16-35).
+# `no_lab_file`, a character folder that holds no `Battlehoned.lua` (M16-35).
 Place = Literal["file", "saved_variables_folder", "character_folder", "no_lab_file"]
 
 # The character's own CVar file and macro file, which a folder without a
-# `WowLab.lua` is described by (M16-35), as the file map names them.
+# `Battlehoned.lua` is described by (M16-35), as the file map names them.
 CONFIG_FILE_NAME = "config-cache.wtf"
 MACROS_FILE_NAME = "macros-cache.txt"
 # The most `survey` reads of one of those two files to count what it holds
@@ -2337,7 +2342,7 @@ _COUNTED_FILE_WORDS = "256 KiB"
 
 
 class FolderFacts(BaseModel):
-    """What a character folder without a `WowLab.lua` shows from its other
+    """What a character folder without a `Battlehoned.lua` shows from its other
     files (M16-35, `survey(every_folder=True)`): "no lab record" and three
     counts. Each of the two file counts is exactly one of the value and
     `<count>_absent`, a reason.
@@ -2381,7 +2386,7 @@ class FolderFacts(BaseModel):
 
 
 class CharacterFile(BaseModel):
-    """One character folder's `WowLab.lua` as `survey` found it: its
+    """One character folder's `Battlehoned.lua` as `survey` found it: its
     `summary` (and, unless the caller asked not to keep it, the parsed
     `record`), or the reason it could not be read (`error`), never both.
 
@@ -2404,7 +2409,7 @@ class CharacterFile(BaseModel):
     holds an absolute path.
 
     With `survey(every_folder=True)` a character folder that holds no
-    `WowLab.lua` gets a row too (M16-35): `place` `no_lab_file`, `file` the
+    `Battlehoned.lua` gets a row too (M16-35): `place` `no_lab_file`, `file` the
     folder, `mtime_ns` None, no `summary`, `record` or `error`, and
     `no_lab_record` saying what its other files hold. That row is not an
     error. Every other row has `no_lab_record` None. `same_as` is set when the file is a hard link to
@@ -2456,7 +2461,7 @@ class CharacterFile(BaseModel):
                 or self.mtime_ns is not None
             ):
                 raise ValueError(
-                    "a CharacterFile for a folder without a WowLab.lua holds no summary, "
+                    "a CharacterFile for a folder without a Battlehoned.lua holds no summary, "
                     "record, error or time"
                 )
             return self
@@ -2507,8 +2512,9 @@ class AllCharacters(BaseModel):
 
 
 def is_lab_file_name(name: str) -> bool:
-    """`WowLab.lua` in any spelling of its case (never `WowLab.lua.bak`)."""
-    return name.casefold() == LAB_FILE_NAME.casefold()
+    """`Battlehoned.lua`, or the `WowLab.lua` of before the rename, in any
+    spelling of its case (never its `.bak`)."""
+    return names.is_saved_file(name)
 
 
 def _name(path: str) -> str:
@@ -2516,9 +2522,11 @@ def _name(path: str) -> str:
 
 
 def choose_lab_file(paths: list[str]) -> str | None:
-    """The one character `WowLab.lua` among `paths` (`/`-separated, all in
-    one character folder): the file named exactly `WowLab.lua`, else the one
-    file whose name differs from it only in case; None when there is none.
+    """The one character `Battlehoned.lua` among `paths` (`/`-separated, all in
+    one character folder): the file named exactly `Battlehoned.lua`, else the
+    one file whose name differs from it only in case; where there is neither,
+    the `WowLab.lua` of before the rename by the same rule; None when there is
+    none.
     Names are compared whole, extension included. Two with the exact name,
     or none with it and several case variants, raise `LabAddonError`: which
     one the client reads is not known, so none is read. `survey`, `battlehoned
@@ -2529,16 +2537,17 @@ def choose_lab_file(paths: list[str]) -> str | None:
     client opens the exact name and follows links; on a case-sensitive
     volume (under Wine, say) `char show` can read a case variant the client
     does not; and where SavedVariables/ cannot be listed, `char show` says
-    the character has no `WowLab.lua` (with install advice) and `looks
+    the character has no `Battlehoned.lua` (with install advice) and `looks
     import-char` exits 2, while `char list` says it could not look."""
-    named = [p for p in paths if is_lab_file_name(_name(p))]
-    exact = [p for p in named if _name(p) == LAB_FILE_NAME]
+    wanted = names.newest_saved(_name(p) for p in paths).file
+    named = [p for p in paths if _name(p).casefold() == wanted.casefold()]
+    exact = [p for p in named if _name(p) == wanted]
     match = sorted(exact or named)
     if len(match) > 1:
         shown = ", ".join("/".join(p.split("/")[-2:]) for p in match)
-        spelled = "" if exact else f", none spelled exactly {LAB_FILE_NAME}"
+        spelled = "" if exact else f", none spelled exactly {wanted}"
         raise LabAddonError(
-            f"the character folder holds {len(match)} files named like {LAB_FILE_NAME} "
+            f"the character folder holds {len(match)} files named like {wanted} "
             f"({shown}{spelled}); which one the client reads is not known, so none was read"
         )
     return match[0] if match else None
@@ -2603,7 +2612,7 @@ class _Reader:
         self.full = False
         # (device, inode) of each file read and parsed -> (its account, its character)
         self.seen: dict[tuple[int, int], tuple[str, str]] = {}
-        # The counts of folders without a WowLab.lua (M16-35), on their own bounds.
+        # The counts of folders without a Battlehoned.lua (M16-35), on their own bounds.
         self.counter = _Counter(flavor_path, self.install_root)
 
     def _on_its_own(self, account: str, who: str) -> str:
@@ -2642,7 +2651,7 @@ class _Reader:
         )
 
     def read(self, rel: str, account: str, who: str) -> _Read:
-        """The file `rel`, the `WowLab.lua` of character `who` in `account`.
+        """The file `rel`, the `Battlehoned.lua` of character `who` in `account`.
         A file the reader cannot read is an error, never an exception (any
         other exception is a bug)."""
         path = self.flavor_path / rel
@@ -2718,7 +2727,7 @@ _Place = Literal["above", "character", "saved_variables", "file"]
 
 def _place(path: str, entry_id: str | None, *, is_link: bool) -> tuple[_Place, list[str]] | None:
     """Whether `path` (a link, a read error, a FIFO or a folder the walk met)
-    can hide a character's `WowLab.lua`, and where: above every character
+    can hide a character's `Battlehoned.lua`, and where: above every character
     folder (`WTF/`, `WTF/Account/`, an account folder, a realm or digits
     folder), at a character folder, at its SavedVariables/, or at the file.
     None for anything else (another addon's file, a character's other files,
@@ -2756,7 +2765,7 @@ def _place(path: str, entry_id: str | None, *, is_link: bool) -> tuple[_Place, l
 
 
 class _Counter:
-    """Counts what a folder without a `WowLab.lua` holds (M16-35), within
+    """Counts what a folder without a `Battlehoned.lua` holds (M16-35), within
     `MAX_COUNTED_FILE_BYTES` per file and `MAX_COUNTED_TOTAL_BYTES` for all
     of one `survey` together. The counts take one pass over the bytes
     (`wtfconfig.count_cvar_names`, `count_macro_records`) and build no
@@ -2866,7 +2875,7 @@ class _Folder:
         )
 
     def bare(self, counter: _Counter) -> CharacterFile:
-        """The row of a folder that holds no `WowLab.lua` (M16-35)."""
+        """The row of a folder that holds no `Battlehoned.lua` (M16-35)."""
         cvars, cvars_absent = counter.count(self.wtf[CONFIG_FILE_NAME], CONFIG_FILE_NAME)
         macros, macros_absent = counter.count(self.wtf[MACROS_FILE_NAME], MACROS_FILE_NAME)
         path = (
@@ -2891,7 +2900,7 @@ class _Folder:
         )
 
     def read(self, reader: _Reader, *, every_folder: bool = False) -> CharacterFile | None:
-        """The folder's entry, or None when it holds no `WowLab.lua` (its
+        """The folder's entry, or None when it holds no `Battlehoned.lua` (its
         bare row instead with `every_folder`)."""
         if self.blocked:
             path, place, reason = min(self.blocked)
@@ -2934,7 +2943,7 @@ def _order_key(account: str, realm_folder: str, label: str) -> tuple[str, ...]:
 
 def read_all(lay: layout.Layout, *, account: str | None = None) -> list[CharacterFile]:
     """`survey(lay, account=account).characters`: one entry per character
-    folder with a `WowLab.lua`, readable or not. It leaves out the places
+    folder with a `Battlehoned.lua`, readable or not. It leaves out the places
     above the character folders that could not be looked inside; anything
     that shows the owner a list of characters uses `survey`, which has them."""
     return survey(lay, account=account).characters
@@ -2950,13 +2959,13 @@ def survey(
     every_folder: bool = False,
     installed_version: str | None = None,
 ) -> AllCharacters:
-    """Every character `WowLab.lua` in the flavor (§14.4, M12-09), from one
+    """Every character `Battlehoned.lua` in the flavor (§14.4, M12-09), from one
     walk of `WTF/` (`Layout.wtf_walk`).
 
     Covers every character folder under each account folder (`account`: that
     folder only, as the layout spells it), of both shapes: `<Realm>/<Name>/`
     and Forever's `<digits>/<First>-<Second>/`. A folder whose SavedVariables/
-    holds a `WowLab.lua` (chosen by `choose_lab_file`) gives one entry; a
+    holds a `Battlehoned.lua` (chosen by `choose_lab_file`) gives one entry; a
     folder without one gives none, so Forever's retail-style `<Realm>/<First>/`
     twin, which holds only `AddOns.txt`, is not listed. `.lua.bak` siblings
     are never read.
@@ -2964,7 +2973,7 @@ def survey(
     Whatever battlehoned could not look at is named, never passed over: a file it
     cannot read (not the addon's variable, a schema this reader does not
     know, a value that does not fit the model, not data the parser accepts,
-    an error opening it), a `WowLab.lua` that is a link, a FIFO or other
+    an error opening it), a `Battlehoned.lua` that is a link, a FIFO or other
     non-regular entry, or a folder, and a character folder or SavedVariables/
     that is a link or could not be listed, each give that character an entry
     with the reason. A place above the character folders that could not be
@@ -3002,7 +3011,7 @@ def survey(
     independent of modification times.
 
     With `every_folder` (M16-35, `char list`) a character folder whose
-    SavedVariables/ holds no `WowLab.lua` gets a row too, in the same order:
+    SavedVariables/ holds no `Battlehoned.lua` gets a row too, in the same order:
     `place` `no_lab_file` and `no_lab_record`, which counts the CVars in its
     `config-cache.wtf`, the macros in its `macros-cache.txt` (each read on
     its own bound, `MAX_COUNTED_FILE_BYTES`, and all of them within
@@ -4206,7 +4215,7 @@ def _record_probes(record: Any) -> list[str]:
     if dropped is not None and not record.probes:
         return [
             f"  dropped: {_count(dropped, 'value')} (calls that raised and values dropped as "
-            "secret; the per-call counts are written with /wowlab debug on)"
+            "secret; the per-call counts are written with /battlehoned debug on)"
         ]
     return _probe_lines(record.probes)
 
@@ -4238,7 +4247,7 @@ def _combatlog(record: CombatLog) -> list[str]:
     made = "1 switch" if switches == 1 else f"{switches} switches"
     head = f"Combat-log switch: {made} made, idle time {idle}"
     if record.paused:
-        head = f"Combat-log switch: off (/wowlab combatlog off); {made} made, idle time {idle}"
+        head = f"Combat-log switch: off (/battlehoned combatlog off); {made} made, idle time {idle}"
     if record.last_to is not None and record.last_at is not None:
         why = f" ({record.last_why})" if record.last_why else ""
         head += f"; the last turned the log {record.last_to} at {_utc_minute(record.last_at)}{why}"
@@ -4249,11 +4258,11 @@ def _combatlog(record: CombatLog) -> list[str]:
     if record.log_on is not None:
         state.append(f"the log was {'on' if record.log_on else 'off'} at its last check")
         if record.log_on and record.mine:
-            state.append("turned on by WowLab")
+            state.append("turned on by Battlehoned")
         elif record.log_on:
-            state.append("not turned on by WowLab, so WowLab leaves it on")
+            state.append("not turned on by Battlehoned, so Battlehoned leaves it on")
     if record.hands_off:
-        state.append("turned off outside WowLab, so WowLab left it off that session")
+        state.append("turned off outside Battlehoned, so Battlehoned left it off that session")
     if record.refused_in_combat:
         n = record.refused_in_combat
         state.append(
@@ -4358,7 +4367,7 @@ def _own_lines(char: CharDBV5, render: Callable[[str], str] = str) -> list[str]:
         lines.append(f"Character: {', '.join(parts)}; {guid} (in --json)")
     if char.written_at is not None:
         when = _utc_minute(char.written_at)
-        by = {"logout": "at logout", "save": "by /wowlab save"}.get(char.written_by or "", "")
+        by = {"logout": "at logout", "save": "by /battlehoned save"}.get(char.written_by or "", "")
         lines.append(f"Written: {when}{' ' + by if by else ''} (a crash keeps the write before it)")
     lines += _gathered_lines(char)
     return lines
@@ -4527,7 +4536,7 @@ def describe(char: CharDB, render: Callable[[str], str] = str) -> list[str]:
         lines.append("Probe: not in the file")
     else:
         lost = (
-            "; lost: WowLabCharDB loaded without a probe count, so the count restarted at 1 "
+            "; lost: BattlehonedCharDB loaded without a probe count, so the count restarted at 1 "
             "on this load"
             if char.probe.lost
             else ""
@@ -4589,7 +4598,7 @@ def describe(char: CharDB, render: Callable[[str], str] = str) -> list[str]:
 
 
 def describe_account(account: AccountDB) -> list[str]:
-    """The text lines for the account's `WowLabDB`."""
+    """The text lines for the account's `BattlehonedDB`."""
     extra = unknown_keys(account)
     if not extra:
         return [

@@ -23,6 +23,7 @@ from battlehoned import (
     layout,
     longpath,
     luadata,
+    names,
     snapshot,
     svmerge,
     wtfconfig,
@@ -173,7 +174,7 @@ _UNREADABLE_WITH_ORPHANS = "--unreadable and --orphans are separate lists: give 
 
 def _lab_records_caveat(n: int) -> str:
     return (
-        f"Not listed: {_plural(n, 'WowLab.lua file')}, the lab-addon's records, which battlehoned "
+        f"Not listed: {_plural(n, 'Battlehoned.lua file')}, the lab-addon's records, which battlehoned "
         "reads whether or not the lab-addon is installed."
     )
 
@@ -1267,6 +1268,18 @@ def _character_sv(
     return match[0] if match else None
 
 
+def _character_lab_sv(
+    files: Sequence[layout.SavedVariablesFile], account: layout.Account, char: layout.Character
+) -> layout.SavedVariablesFile | None:
+    """The lab-addon's file for `char`: `Battlehoned.lua`, or the `WowLab.lua`
+    of before the rename where there is none."""
+    for lab in names.ADDONS:
+        found = _character_sv(files, account, char, lab.file)
+        if found is not None:
+            return found
+    return None
+
+
 # The parts of a character's SavedVariables path that `layout` and
 # `_character_sv` match case-folded: WTF/Account/<account>/<realm or
 # digits>/<character>/SavedVariables/<file> (M11-31).
@@ -1281,12 +1294,12 @@ def _is_character_lab_file(rel: str) -> bool:
     it, can be a file the loader check reads: a character's own lab-addon
     file, which `_character_sv` returns for any `--into` character (§13.4;
     M11-31, conductor ruling on M11-31T). That is
-    `WTF/Account/<account>/<realm or digits>/<character>/SavedVariables/WowLab.lua`,
+    `WTF/Account/<account>/<realm or digits>/<character>/SavedVariables/Battlehoned.lua`,
     seven parts, with `WTF`, `Account`, `SavedVariables` and the file name
     compared case-folded: `layout` finds each folder by its case-folded name,
     and `_character_sv` falls back to a case-folded file name when none is
     spelled exactly, while the journal records the spelling on disk. The
-    account-wide `WowLab.lua`, a `WowLab.lua.bak` beside the character's file
+    account-wide `Battlehoned.lua`, a `Battlehoned.lua.bak` beside the character's file
     and every other file are not it. Decided from the path alone: `snap gc`
     takes no install and reads none. The split stops after seven separators,
     so a longer path yields eight parts and fails the length test without
@@ -1297,7 +1310,7 @@ def _is_character_lab_file(rel: str) -> bool:
         and parts[0].casefold() == _FOLDED_WTF
         and parts[1].casefold() == _FOLDED_ACCOUNT
         and parts[5].casefold() == _FOLDED_SAVED_VARIABLES
-        and parts[6].casefold() == svmerge.LAB_ADDON_FILE.casefold()
+        and names.is_saved_file(parts[6])
     )
 
 
@@ -1387,7 +1400,7 @@ def _same_root(a: str, b: Path) -> bool:
         return False
 
 
-_LAB_WROTE = "the Lab wrote WowLab.lua after that snapshot; the loader was not re-checked"
+_LAB_WROTE = "the Lab wrote Battlehoned.lua after that snapshot; the loader was not re-checked"
 _CLOCK_AHEAD = (
     "later than now, so the loader check ignored it (a clock that ran ahead must not "
     "turn the check off)"
@@ -1472,7 +1485,7 @@ def _loader_check(
     char: layout.Character,
 ) -> tuple[str | None, list[str]]:
     """(the reason to refuse, or None; notes) from the --into character's
-    `WowLab.lua` on disk, the newest snapshot of it, and the newest snapshot
+    `Battlehoned.lua` on disk, the newest snapshot of it, and the newest snapshot
     together with the newest older one whose bytes differ from it (§13.4 as
     ruled on 2026-09-29, and the owner rulings for M11-24). A comparison
     that spans a committed guard write W to that file is made from the state
@@ -1482,7 +1495,7 @@ def _loader_check(
     Snapshots and journal records dated in the future are ignored with a
     note. The notes are returned with a refusal too. Reads only."""
     name = svmerge.LAB_ADDON_FILE
-    found = _character_sv(files, account, char, name)
+    found = _character_lab_sv(files, account, char)
     who = f"{char.realm_folder}/{char.folder}"
     if found is None:
         return None, [
@@ -1497,7 +1510,7 @@ def _loader_check(
         return f"{rel} is not data the parser accepts ({exc}), so its probe cannot be read", []
     if probe.lost:
         return (
-            f"{rel}: probe.lost is true. At its last load the lab-addon found WowLabCharDB "
+            f"{rel}: probe.lost is true. At its last load the lab-addon found BattlehonedCharDB "
             f"without its probe, which is what a SavedVariables loader failure leaves: "
             f"{_LOADER_BUG}.",
             [],
@@ -1712,7 +1725,7 @@ def sv_merge(
     file: Annotated[
         str,
         typer.Argument(
-            help="A SavedVariables file: a name (WowLab.lua), looked up in the --into "
+            help="A SavedVariables file: a name (Battlehoned.lua), looked up in the --into "
             "character's SavedVariables/ and then the account's; or a path as `sv dump` takes it."
         ),
     ],
@@ -1721,7 +1734,7 @@ def sv_merge(
         typer.Option(
             "--into",
             help="The target character folder (<digits>/<First>-<Second> on Forever); its "
-            "WowLab.lua is read for the loader check.",
+            "Battlehoned.lua is read for the loader check.",
         ),
     ],
     from_: Annotated[
@@ -1807,7 +1820,7 @@ def sv_merge(
     replaces, and the keys --replace drops. An account-wide file is shared by every
     character, so merging it from another character is refused (exit 2); use --from
     SNAPSHOT, or --key SRC=DST to merge between the per-character keys an addon
-    keeps inside it. Before writing, the --into character's WowLab.lua is checked
+    keeps inside it. Before writing, the --into character's Battlehoned.lua is checked
     for a SavedVariables loader failure (exit 3).
 
     \f
@@ -1919,10 +1932,9 @@ def sv_merge(
         result = svmerge.merge(ours, theirs, base=base_doc, keys=keys, take=take, replace=replace)
     except svmerge.MergeError as exc:
         raise CliError(str(exc), EXIT_USAGE) from exc
-    lab_file = _character_sv(files, acct, char, svmerge.LAB_ADDON_FILE)
-    is_lab_file = lab_file is not None and lab_file.path == target.path
+    is_lab_file = target.scope == "character" and names.is_saved_file(_sv_name(target))
     if is_lab_file:
-        # The --into character's own WowLab.lua: its probe counts that
+        # The --into character's own Battlehoned.lua: its probe counts that
         # character's logins, and the next loader check reads it (§13.4,
         # owner ruling for M11-24).
         try:

@@ -157,7 +157,7 @@ def test_char_macros_on_the_fixture_install_with_no_record_places_nothing(root: 
         "--character",
     )
     assert rep.record_file is None and rep.record_schema is None
-    assert rep.record_error is not None and "no WowLab.lua" in rep.record_error
+    assert rep.record_error is not None and "no Battlehoned.lua" in rep.record_error
     assert [(f.scope, f.path, f.macros, f.unknown_lines) for f in rep.files] == [
         ("account", f"{ACCOUNT_DIR}/macros-cache.txt", 0, 0),
         ("character", f"{CHAR_DIR}/macros-cache.txt", 1, 0),
@@ -185,11 +185,11 @@ def test_char_macros_on_the_fixture_install_with_no_record_places_nothing(root: 
     assert [c.rule for c in rep.cannot_judge] == ["spell-not-in-spellbook", "not-on-action-bar"]
     assert cli.CharMacrosReport.model_validate_json(rep.model_dump_json()) == rep
     lines = ok("char", "macros", "--character", CHARACTER).stdout.splitlines()
-    assert lines[1].startswith("Record: none (no WowLab.lua in 1/Labcharb-Labrealmd.")
+    assert lines[1].startswith("Record: none (no Battlehoned.lua in 1/Labcharb-Labrealmd.")
     assert "Macros: 1 (0 with a candidate slot, 1 with none; 0 findings)" in lines
     assert (
         "    placement: none: cannot place: no action-bar record: no lab-addon record: no "
-        "WowLab.lua in 1/Labcharb-Labrealmd."
+        "Battlehoned.lua in 1/Labcharb-Labrealmd."
     ) in "\n".join(lines)
     assert _state(root) == before
 
@@ -517,8 +517,8 @@ def test_case_variant_records_read_nothing_as_macros_check_says_constructed(
         assert [(c.rule, c.reason) for c in rep.cannot_judge] == [
             (c.rule, c.reason) for c in checked.cannot_judge if c.macro is None
         ]
-        assert rep.cannot_judge[0].reason == "no spellbook record: the WowLab.lua was not read"
-        assert "has a WowLab.lua" not in ok("char", "macros", *args).stdout.splitlines()[0]
+        assert rep.cannot_judge[0].reason == "no spellbook record: the Battlehoned.lua was not read"
+        assert "has a Battlehoned.lua" not in ok("char", "macros", *args).stdout.splitlines()[0]
 
 
 def test_no_record_reasons_match_macros_check_on_the_fixture_install(root: Path) -> None:

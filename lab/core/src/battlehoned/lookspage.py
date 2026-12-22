@@ -32,6 +32,7 @@ from pathlib import Path
 
 import platformdirs
 
+from battlehoned import names
 from battlehoned.gamedata import default_cache_dir
 from battlehoned.lookstore import default_looks_dir, refuse_install
 from battlehoned.snapshot import default_store_path, make_private_dirs
@@ -66,7 +67,7 @@ class PageError(Exception):
 
 def default_page_path() -> Path:
     """``<user data dir>/battlehoned/pages/looks.html``."""
-    return platformdirs.user_data_path("battlehoned") / "pages" / "looks.html"
+    return platformdirs.user_data_path(names.USER_FOLDER) / "pages" / "looks.html"
 
 
 # ─── template ────────────────────────────────────────────────────────────────
@@ -601,7 +602,7 @@ def check_target(out: Path) -> Path:
     target = Path(out).absolute()
     refuse_install(target, _WHAT)
     final = _resolved(target)
-    data = _resolved(platformdirs.user_data_path("battlehoned"))
+    data = _resolved(platformdirs.user_data_path(names.USER_FOLDER))
     named_pages = default_page_path().parent
     pages = _resolved(named_pages)
     if _within(final, data) and not _within(final, pages):

@@ -41,6 +41,7 @@ from battlehoned.syncpacket import (
     SyncPacket,
     holds_path,
     make_report_item,
+    report_command,
     report_model,
     report_schema_version,
 )
@@ -124,8 +125,8 @@ def _help_model(command: Any) -> str:
 
 
 def _command(kind: str) -> str:
-    """`sv list --orphans` -> `sv list`."""
-    return kind.split(" --", 1)[0]
+    """`sv list --orphans` -> `sv list`; `char twink` -> `char upgrades`."""
+    return report_command(kind).split(" --", 1)[0]
 
 
 # --- the allowlist ---
@@ -600,7 +601,7 @@ def _clean(text: str) -> str:
         ("constructed-data-in-text", f"kept in {DATA}/store today", "kept in <path> today"),
         (
             "constructed-data-as-tilde-in-text",
-            "put it in ~/Library/Application Support/battlehoned/twink.toml (create it)",
+            "put it in ~/Library/Application Support/battlehoned/upgrades.toml (create it)",
             "put it in <path> (create it)",
         ),
         # Unknown paths run to the end of the line or their closing quote (H1).
@@ -775,13 +776,13 @@ def test_constructed_unrewritten_path_is_refused_without_quoting_it(text: str) -
 
 
 def test_char_twink_config_file_is_no_path(player: Player) -> None:
-    # The committed fixture: where the player's own twink.toml goes is a
+    # The committed fixture: where the player's own upgrades.toml goes is a
     # path under the user config folder, so it is `<path>`, in the field and
     # in the note that names it.
     body = fixture("char twink")
     assert body["twink"]["config_file"] == "<path>"
     assert any("<path> (create the folder" in note for note in body["twink"]["notes"])
-    body["twink"]["config_file"] = f"{player.data}/twink.toml"
+    body["twink"]["config_file"] = f"{player.data}/upgrades.toml"
     with pytest.raises(ValidationError, match="absolute path"):
         validate("char twink", body)
     item = make_report_item("char twink", ME, body, install_root=player.root)

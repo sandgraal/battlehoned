@@ -35,7 +35,7 @@
 --   Retail names. BARBER_SHOP_SUCCESS, the pre-9.0 name, was counted until
 --   M21-11; it is not in the client's event list (70938) and never got an
 --   entry (70425 capture), so it is no longer registered.
---   WOWLAB_CONTROL_NOT_A_REAL_EVENT is made up on purpose: whether it gets an
+--   BATTLEHONED_CONTROL_NOT_A_REAL_EVENT is made up on purpose: whether it gets an
 --   entry shows whether this client refuses a name it does not know.
 -- - chr_model_id_absent: which outcome the GetViewingChrModel call had when
 --   the section gathered (missing, an error, nil, or not a number), from a
@@ -87,7 +87,7 @@ ns.Section({
         "BARBER_SHOP_CLOSE",
         "BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE",
         "BARBER_SHOP_COST_UPDATE",
-        "WOWLAB_CONTROL_NOT_A_REAL_EVENT",
+        "BATTLEHONED_CONTROL_NOT_A_REAL_EVENT",
     },
     immediate = true,
     not_gathered = "no barber-shop visit recorded with the addon enabled",

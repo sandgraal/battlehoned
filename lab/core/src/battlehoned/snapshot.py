@@ -51,7 +51,7 @@ from pydantic import (
     model_validator,
 )
 
-from battlehoned import longpath
+from battlehoned import longpath, names
 from battlehoned.errors import BattlehonedError
 
 __all__ = [
@@ -668,7 +668,7 @@ CPython 3.12.4, a mode of 0700 there sets a protected access list)."""
 
 def user_data_dir() -> Path:
     """`<platform data dir>/battlehoned`, read at call time (§6.9)."""
-    return platformdirs.user_data_path("battlehoned")
+    return platformdirs.user_data_path(names.USER_FOLDER)
 
 
 def _within_dir(path: Path, folder: Path) -> bool:
@@ -1239,7 +1239,7 @@ class GcReport(_Frozen):
 
 def default_store_path() -> Path:
     """`<user data dir>/battlehoned/store` (docs/LAB_PLAN.md §6.9)."""
-    return platformdirs.user_data_path("battlehoned") / "store"
+    return platformdirs.user_data_path(names.USER_FOLDER) / "store"
 
 
 def kind_of(
@@ -2583,12 +2583,12 @@ class SnapshotStore:
     def put_object(self, data: bytes) -> str:
         """Store `data` as an object, as `create` stores a file's bytes, and
         return its SHA-256 (M11-24: the bytes a Lab write left in the
-        lab-addon's `WowLab.lua`, which the loader check compares from). A
+        lab-addon's `Battlehoned.lua`, which the loader check compares from). A
         sound object already stored under that hash is reused; a damaged
         one is rewritten. No manifest refers to it: `gc` keeps it only when
         its caller names it in `keep`, as `battlehoned snap gc` does for the
         `after` of every committed guard journal record's write to a
-        character's `WowLab.lua` (M11-31).
+        character's `Battlehoned.lua` (M11-31).
 
         Any `OSError` on the way (M11-31), such as a directory planted at the
         object's path, is raised as `SnapshotError` naming that path; the
@@ -3286,7 +3286,7 @@ class SnapshotStore:
 
         `keep` names more live objects by SHA-256 (M11-24, narrowed in
         M11-31: `battlehoned snap gc` passes the `after` of every committed guard
-        journal record's write to a character's `WowLab.lua`, so the bytes
+        journal record's write to a character's `Battlehoned.lua`, so the bytes
         an `sv merge` of that file kept with `put_object`, or a `snap
         restore` of it wrote, stay for the loader check; any other `after`
         is collected like every object no manifest refers to). A name that

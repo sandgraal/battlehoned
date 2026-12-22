@@ -50,7 +50,7 @@ from typing import Final, Literal
 import platformdirs
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from battlehoned import auctionator
+from battlehoned import auctionator, names
 from battlehoned.errors import BattlehonedError
 from battlehoned.lookstore import LookLocationError, refuse_install
 from battlehoned.snapshot import make_private_dirs
@@ -139,7 +139,7 @@ class Merged(_Model):
 
 def default_path() -> Path:
     """``<user data dir>/battlehoned/market/prices.json``."""
-    return platformdirs.user_data_path("battlehoned") / "market" / "prices.json"
+    return platformdirs.user_data_path(names.USER_FOLDER) / "market" / "prices.json"
 
 
 def _refuse(folder: Path) -> None:

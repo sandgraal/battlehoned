@@ -7,13 +7,13 @@ kill-on-sight marks. The addon counts the matches its own crew book records,
 live; what only battlehoned knows (the open-world fights read from combat logs,
 the history its crew database kept after the game's list dropped it, the
 two marks, whose rules live in `nemesis`, and Spy's kill-on-sight lists) it
-reads from `WowLabDeskDB`, a table this module builds and the CLI writes
-into the account's `WowLab.lua` through the write gate (L2). The game loads
+reads from `BattlehonedDeskDB`, a table this module builds and the CLI writes
+into the account's `Battlehoned.lua` through the write gate (L2). The game loads
 that table at login or `/reload`; the addon only reads it.
 
-The table (schema 1; `docs/LAB_FORMATS.md`, "WowLabDeskDB"):
+The table (schema 1; `docs/LAB_FORMATS.md`, "BattlehonedDeskDB"):
 
-    WowLabDeskDB = {
+    BattlehonedDeskDB = {
       ["schema"] = 1,
       ["day"] = "2026-11-24",    -- the day battlehoned wrote it, the computer's date
       ["count"] = 2,             -- players in `players`
@@ -55,7 +55,7 @@ from typing import Final
 
 from pydantic import BaseModel, ConfigDict
 
-from battlehoned import crewbook, luadata, nemesis
+from battlehoned import crewbook, luadata, names, nemesis
 from battlehoned.errors import BattlehonedError
 from battlehoned.luadata import (
     Assignment,
@@ -70,7 +70,7 @@ from battlehoned.luadata import (
 )
 from battlehoned.luaquote import lua_quote
 
-DESK_VARIABLE: Final = "WowLabDeskDB"
+DESK_VARIABLE: Final = names.LAB.desk
 DESK_SCHEMA: Final = 1
 # The most players the table holds. A row is about 90 bytes with a few
 # fields and about 160 with every one (measured on constructed rows), so
@@ -113,7 +113,7 @@ class DeskRow(_Model):
 
 
 class DeskTableRead(_Model):
-    """A `WowLabDeskDB` as a file holds it now: its schema, the day it was
+    """A `BattlehonedDeskDB` as a file holds it now: its schema, the day it was
     written and how many players it holds (None for a field it does not
     hold as this module writes it)."""
 
@@ -241,7 +241,7 @@ def _check_day(day: str) -> None:
 
 
 def table_value(rows: Iterable[DeskRow], day: str) -> LuaTable:
-    """`WowLabDeskDB`'s table for these rows, written on `day`."""
+    """`BattlehonedDeskDB`'s table for these rows, written on `day`."""
     _check_day(day)
     listed = list(rows)
     players = _table(_string_key_entry(r.key, _row_value(r)) for r in listed)
@@ -266,8 +266,14 @@ def table_python(rows: Iterable[DeskRow], day: str) -> dict[str, object]:
     }
 
 
+def _name_in(document: LuaDocument) -> str:
+    """The table's variable as this file names it (`names.saved_names`)."""
+    return names.saved_names(a.name for a in document.assignments).desk
+
+
 def _desk_index(document: LuaDocument) -> int | None:
-    found = [i for i, a in enumerate(document.assignments) if a.name == DESK_VARIABLE]
+    wanted = _name_in(document)
+    found = [i for i, a in enumerate(document.assignments) if a.name == wanted]
     if len(found) > 1:
         raise DeskTableError(
             "This file sets the records for the game more than once, which the game is not "
@@ -277,7 +283,7 @@ def _desk_index(document: LuaDocument) -> int | None:
 
 
 def with_table(data: bytes, rows: Iterable[DeskRow], day: str) -> bytes:
-    """The bytes of `data` (an account's `WowLab.lua`) with `WowLabDeskDB`
+    """The bytes of `data` (an account's `Battlehoned.lua`) with `BattlehonedDeskDB`
     set to these rows: the old table's value replaced where the file has
     one (its leading bytes kept), else the table added after the last
     variable. Every other variable keeps its bytes. The same bytes when the
@@ -286,17 +292,18 @@ def with_table(data: bytes, rows: Iterable[DeskRow], day: str) -> bytes:
     document = luadata.parse(data)
     loaded = document.to_python()
     index = _desk_index(document)
+    variable = _name_in(document)
     value = table_value(listed, day)
     assignments = list(document.assignments)
     if index is None:
-        assignments.append(Assignment(lead=None, name=DESK_VARIABLE, eq_lead=None, value=value))
+        assignments.append(Assignment(lead=None, name=variable, eq_lead=None, value=value))
     else:
         assignments[index] = assignments[index]._replace(value=value)
     want = table_python(listed, day)
-    if index is not None and loaded.get(DESK_VARIABLE) == want:
+    if index is not None and loaded.get(variable) == want:
         return data
     alone = luadata.serialize(
-        LuaDocument((Assignment(lead=None, name=DESK_VARIABLE, eq_lead=None, value=value),), None)
+        LuaDocument((Assignment(lead=None, name=variable, eq_lead=None, value=value),), None)
     )
     if len(alone) > MAX_TABLE_BYTES:
         raise DeskTableError(
@@ -305,8 +312,8 @@ def with_table(data: bytes, rows: Iterable[DeskRow], day: str) -> bytes:
             "nothing was changed."
         )
     out = luadata.serialize(document._replace(assignments=tuple(assignments)))
-    expected = {k: v for k, v in loaded.items() if k != DESK_VARIABLE}
-    expected[DESK_VARIABLE] = want
+    expected = {k: v for k, v in loaded.items() if k != variable}
+    expected[variable] = want
     return _checked(out, expected)
 
 
@@ -369,7 +376,7 @@ def _dropped(table: LuaTable, drop: Collection[int]) -> LuaTable:
 def keys_held(data: bytes) -> list[str]:
     """Every player key the table in `data` holds, in file order; empty
     when the file holds no table, or one whose players are not a table."""
-    value = luadata.parse(data).to_python().get(DESK_VARIABLE)
+    value = names.value_of(luadata.parse(data).to_python(), DESK_VARIABLE)
     players = value.get("players") if isinstance(value, dict) else None
     return [k for k in players if isinstance(k, str)] if isinstance(players, dict) else []
 
@@ -406,7 +413,8 @@ def without(data: bytes, keys: Collection[str] | None) -> bytes:
     # it. Anything else (a hand-edited list) is refused in the player's
     # words, never with an assert (review of M22-04, round 2).
     loaded = document.to_python()
-    whole = loaded.get(DESK_VARIABLE)
+    variable = _name_in(document)
+    whole = loaded.get(variable)
     held = whole.get("players") if isinstance(whole, dict) else None
     if not isinstance(whole, dict) or not isinstance(held, dict):
         raise DeskTableError(
@@ -434,13 +442,13 @@ def without(data: bytes, keys: Collection[str] | None) -> bytes:
     }
     if count_at is not None:
         desk["count"] = len(kept.entries)
-    expected[DESK_VARIABLE] = desk
+    expected[variable] = desk
     return _checked(out, expected)
 
 
 def read_table(data: bytes) -> DeskTableRead | None:
-    """The `WowLabDeskDB` the file holds, None when it holds none."""
-    value = luadata.parse(data).to_python().get(DESK_VARIABLE)
+    """The `BattlehonedDeskDB` the file holds, None when it holds none."""
+    value = names.value_of(luadata.parse(data).to_python(), DESK_VARIABLE)
     if value is None:
         return None
     if not isinstance(value, dict):

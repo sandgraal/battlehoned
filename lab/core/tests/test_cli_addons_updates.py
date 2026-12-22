@@ -260,5 +260,5 @@ def test_the_help_states_the_trigger() -> None:
     for args in (("addons", "updates"), ("addons", "key", "set")):
         out = ok(*args, "--help")
         assert hits(out) == []
-    out = ok("addons", "updates", "--help")
+    out = " ".join(ok("addons", "updates", "--help").split())
     assert "only time" in out and "never at start" in out

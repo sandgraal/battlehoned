@@ -1,7 +1,7 @@
 """Grades for `scripts/gen_web_twink.py` and the files it writes (M26-22, M26-31).
 
 The committed `web/src/generated/twink-best/` must be what the generator
-writes from `twink.toml` and the recorded wago.tools tables today (the
+writes from `upgrades.toml` and the recorded wago.tools tables today (the
 `--check` test is the drift gate CI runs). Beyond that:
 
 - the 70888 table's scores agree with real `char twink --json` output on the

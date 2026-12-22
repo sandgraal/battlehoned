@@ -2,7 +2,7 @@
 
 - The loader check and the `--from CHARACTER` lookup read only the selected
   account's files: another account folder holding a character folder of
-  the same name neither hides the target's `WowLab.lua` nor stands in for it.
+  the same name neither hides the target's `Battlehoned.lua` nor stands in for it.
 - One leaf is one conflict, however many overlapping `--key` passes meet it.
 - A same-path `--key` with no `--from` can change nothing: usage, exit 2.
 

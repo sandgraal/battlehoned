@@ -19,7 +19,7 @@ OLDER_FILES = [
     f"macos-70425/forever/{ACCOUNT}/Labchard-Labrealme/SavedVariables/WowLab.lua",  # 3
     "macos-70888/forever/WTF/Account/LABACCOUNTA/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
 ]
-ADDON_SOURCE = Path(__file__).resolve().parents[2] / "addon" / "WowLab" / "Collections.lua"
+ADDON_SOURCE = Path(__file__).resolve().parents[2] / "addon" / "Battlehoned" / "Collections.lua"
 
 
 @pytest.mark.parametrize("name", OLDER_FILES, ids=["schema1", "schema3", "schema4"])

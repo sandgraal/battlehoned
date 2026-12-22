@@ -44,7 +44,7 @@ from typing import Literal
 import platformdirs
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from battlehoned import practice
+from battlehoned import names, practice
 from battlehoned.errors import BattlehonedError
 from battlehoned.lookstore import LookLocationError, refuse_install
 from battlehoned.snapshot import make_private_dirs
@@ -310,7 +310,7 @@ class GoalGrade(_Model):
 
 def default_path() -> Path:
     """``<user data dir>/battlehoned/practice.json``."""
-    return platformdirs.user_data_path("battlehoned") / "practice.json"
+    return platformdirs.user_data_path(names.USER_FOLDER) / "practice.json"
 
 
 def _now(now: datetime | None) -> str:

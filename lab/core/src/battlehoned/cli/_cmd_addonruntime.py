@@ -31,15 +31,15 @@ class AddonsErrorsReport(_Out):
 
 
 ERRORS_WHAT = (
-    "WowLab, the Lab's own addon, keeps the Lua errors the game's error handler sees, in each "
+    "Battlehoned, the Lab's own addon, keeps the Lua errors the game's error handler sees, in each "
     "character's saved data, which the game writes when you log out or type /reload. Each "
     "error is kept once with how many times it was seen, at most 200 of them; the one seen "
-    "longest ago is dropped first. The handler WowLab sets passes every error on to the one "
+    "longest ago is dropped first. The handler Battlehoned sets passes every error on to the one "
     "it replaced, so BugSack or the game's own error window still sees it."
 )
 ERRORS_SWITCH = (
-    "In the game, /wowlab errors off stops keeping them, /wowlab errors on starts again and "
-    "/wowlab errors clear forgets them; /wowlab errors says what it holds."
+    "In the game, /battlehoned errors off stops keeping them, /battlehoned errors on starts again and "
+    "/battlehoned errors clear forgets them; /battlehoned errors says what it holds."
 )
 ERRORS_WHERE = (
     "The addon is the folder under Interface/AddOns the error's message, or else its stack, "
@@ -49,7 +49,7 @@ ERRORS_NOTES = [ERRORS_WHAT, ERRORS_SWITCH, ERRORS_WHERE]
 
 NO_FOLDER = "No addon folder named in the message or stack"
 REFUSED = (
-    "another addon (BugGrabber, if installed) keeps the error handler; WowLab records no "
+    "another addon (BugGrabber, if installed) keeps the error handler; Battlehoned records no "
     "errors this session; that addon still shows them"
 )
 
@@ -73,7 +73,7 @@ def _first_line(text: str) -> str:
     return line if len(line) <= 200 else line[:199] + "…"
 
 
-@addons_app.command("errors", short_help="Lua errors addons raised, as WowLab kept them.")
+@addons_app.command("errors", short_help="Lua errors addons raised, as Battlehoned kept them.")
 @_handled
 def addons_errors(
     root: RootOpt = None,
@@ -81,7 +81,7 @@ def addons_errors(
     json_out: JsonOpt = False,
     notes_out: NotesOpt = False,
 ) -> None:
-    """The Lua errors WowLab, the Lab's own addon, kept on every character of
+    """The Lua errors Battlehoned, the Lab's own addon, kept on every character of
     this game version, grouped by the addon that raised them, the most seen
     first, with the file and line. Reads only.
 
@@ -126,12 +126,12 @@ def addons_errors(
 def _errors_caveat(summary: addonruntime.ErrorsSummary) -> str | None:
     if summary.files_read == 0:
         return (
-            "No character's WowLab saved data was read. Install the Lab's addon with battlehoned "
+            "No character's Battlehoned saved data was read. Install the Lab's addon with battlehoned "
             "addon install lab, play, and log out or type /reload."
         )
     if not any(r.state == "kept" for r in summary.records):
         return (
-            "No character's saved data holds addon errors yet: the WowLab addon there is "
+            "No character's saved data holds addon errors yet: the Battlehoned addon there is "
             "older, or the errors are switched off. battlehoned addon install lab updates it."
         )
     dropped = sum(r.dropped + r.missed for r in summary.records)
@@ -152,14 +152,14 @@ class AddonsUsageReport(_Out):
 
 
 USAGE_WHAT = (
-    "WowLab, the Lab's own addon, samples each loaded addon's memory once a minute out of "
-    "combat while you have it on (/wowlab resources on in the game; off by default), and "
+    "Battlehoned, the Lab's own addon, samples each loaded addon's memory once a minute out of "
+    "combat while you have it on (/battlehoned resources on in the game; off by default), and "
     "keeps the last 60 samples of the session in the character's saved data. Addons are "
     "ranked by memory at the last sample."
 )
 USAGE_CPU = (
-    "CPU time is sampled only when the game's scriptProfile setting is on, which WowLab never "
-    "turns on: type /console scriptProfile 1 and then /reload. WowLab reads the setting once a "
+    "CPU time is sampled only when the game's scriptProfile setting is on, which Battlehoned never "
+    "turns on: type /console scriptProfile 1 and then /reload. Battlehoned reads the setting once a "
     "session, at its first sample. scriptProfile costs frame rate while on; turn it off with "
     "/console scriptProfile 0 and a /reload. Each memory sample may cause a brief stutter "
     "(not yet confirmed)."
@@ -171,7 +171,7 @@ def _kib(n: int) -> str:
     return f"{n / 1024:.1f} MiB" if n >= 1024 else f"{n} KiB"
 
 
-@addons_app.command("usage", short_help="Each addon's memory and CPU, as WowLab sampled them.")
+@addons_app.command("usage", short_help="Each addon's memory and CPU, as Battlehoned sampled them.")
 @_handled
 def addons_usage(
     root: RootOpt = None,
@@ -180,7 +180,7 @@ def addons_usage(
     notes_out: NotesOpt = False,
 ) -> None:
     """Each addon's memory, and CPU where the game's scriptProfile setting
-    was on, from the newest samples WowLab, the Lab's own addon, took on any
+    was on, from the newest samples Battlehoned, the Lab's own addon, took on any
     character of this game version, heaviest first. Reads only.
 
     \f
@@ -194,7 +194,7 @@ def addons_usage(
     if not usage.addons:
         _say("No addon samples kept.")
         caveat = (
-            "Type /wowlab resources on in the game, play a few minutes out of combat, and log "
+            "Type /battlehoned resources on in the game, play a few minutes out of combat, and log "
             "out or type /reload."
             if not usage.on
             else "The sampling is on; the game writes the samples at the next logout or /reload."

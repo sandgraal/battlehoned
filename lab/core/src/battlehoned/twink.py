@@ -5,14 +5,14 @@ Reads nothing from an install itself. It takes the `gear` section of a
 record `labaddon.read_char` already parsed (through `gear.rows`), the
 character's class, race and level, and the game tables of one build, read
 through `gamedata` (ADR-0022: keyed by the full build string, which the
-caller gives; L6). What `battlehoned char twink` prints and its `--json`
+caller gives; L6). What `battlehoned char upgrades` prints and its `--json`
 (`cli.CharTwinkReport`) are built from these models.
 
 The rules, each **[verify]** on Forever:
 
 - **Candidates.** An item of `Item` with an `ItemSparse` row, armour
   (ClassID 4) or a weapon (ClassID 2) of a type the class can use
-  (`twink.toml`, `[classes]`), whose `AllowableClass` and `AllowableRace`
+  (`upgrades.toml`, `[classes]`), whose `AllowableClass` and `AllowableRace`
   masks admit the character (bit `id - 1`; -1 and 0 admit everyone), with a
   `RequiredLevel` at or below the bracket's cap, uncommon, rare or epic
   (`OverallQualityID` 2 to 4: only those have a stat budget), and with a
@@ -60,7 +60,7 @@ The rules, each **[verify]** on Forever:
 - **Worn items.** Each filled slot's item is scored the same way, with the
   link's bonus id that is a suffix list as its suffix. An item without an
   `ItemSparse` row is listed unscored.
-- **Score.** The sum of each stat's amount times its weight (`twink.toml`,
+- **Score.** The sum of each stat's amount times its weight (`upgrades.toml`,
   `[weights.<class>.<set>]`; a stat without a weight counts 0). Weapon
   damage and armour are not scored.
 - **Sources.** Where an item comes from is `lookup`'s index (M22-08) over
@@ -70,7 +70,7 @@ The rules, each **[verify]** on Forever:
   every worn and listed item (M22-30); an item QuestieDB lists nothing for,
   or a folder without QuestieDB, says so in words.
 
-The configuration is overridable as `gear_slots.toml` is: a `twink.toml` in
+The configuration is overridable as `gear_slots.toml` is: a `upgrades.toml` in
 battlehoned's user config folder, read through `snapshot.read_regular_file`,
 replaces each value it sets.
 """
@@ -89,7 +89,7 @@ from typing import Any, Literal
 import platformdirs
 from pydantic import BaseModel, ConfigDict
 
-from battlehoned import gear, hotfix, links, lookup, snapshot
+from battlehoned import gear, hotfix, links, lookup, names, snapshot
 
 __all__ = [
     "CONFIG_FILE",
@@ -128,7 +128,7 @@ __all__ = [
     "wowhead_link",
 ]
 
-CONFIG_FILE = "twink.toml"
+CONFIG_FILE = "upgrades.toml"
 CONFIG_LIMIT = 1024 * 1024  # the shipped file is about 8 KiB; a bigger one is refused unread
 TABLES: tuple[str, ...] = (
     "Item",
@@ -203,7 +203,7 @@ class TwinkError(ValueError):
 
 
 class TwinkConfigError(ValueError):
-    """A `twink.toml` that cannot be used, with the file it came from."""
+    """A `upgrades.toml` that cannot be used, with the file it came from."""
 
 
 # ─── the configuration ───────────────────────────────────────────────────────
@@ -224,7 +224,7 @@ def _level(where: str, value: object) -> int:
 
 class Planner(_Model):
     """The planner's words. Its address is `link_sites.toml`'s
-    `twink_planner` (M22-28), which no `twink.toml` changes."""
+    `twink_planner` (M22-28), which no `upgrades.toml` changes."""
 
     classes: dict[str, str]  # class token: the planner's word
     races: dict[int, str]  # race id: the planner's word
@@ -264,7 +264,13 @@ def shipped_config_path() -> str:
 
 
 def user_config_path() -> Path:
-    return platformdirs.user_config_path("battlehoned") / CONFIG_FILE
+    """Where the player's own file goes; the file named as before the rename
+    (`names.OLD_UPGRADES_FILE`) while it is the only one there."""
+    folder = platformdirs.user_config_path(names.USER_FOLDER)
+    new, old = folder / CONFIG_FILE, folder / names.OLD_UPGRADES_FILE
+    if not (new.exists() or new.is_symlink()) and (old.exists() or old.is_symlink()):
+        return old
+    return new
 
 
 def _table(where: str, value: object) -> dict[str, Any]:
@@ -346,7 +352,7 @@ def _filters(data: dict[str, Any], base: Filters | None) -> Filters:
 def _planner(data: dict[str, Any], base: Planner | None) -> tuple[Planner, list[str]]:
     """The planner's words, and the keys `[planner]` held up to M22-28 that
     `data` still sets: read and ignored (owner ruling, 2026-11-30: a
-    twink.toml copied from an older release keeps working)."""
+    upgrades.toml copied from an older release keeps working)."""
     classes = dict(base.classes) if base is not None else {}
     races = dict(base.races) if base is not None else {}
     ignored = sorted(_PLANNER_MOVED & set(data))
@@ -668,7 +674,7 @@ def _stats_from(item: _Item) -> StatsFrom:
 
 class TwinkStat(_Model):
     stat: int  # the client's stat number
-    name: str  # its name in twink.toml, else "stat <n>"
+    name: str  # its name in upgrades.toml, else "stat <n>"
     amount: int
 
 
@@ -806,7 +812,7 @@ class TwinkPanel(_Model):
     gear_in_item: int
     no_level_left_out: int  # items with no required level, too far above the cap
     by_name_left_out: int  # test, placeholder or retired items, by name
-    config_file: str | None  # where your own twink.toml goes, as the caller words it
+    config_file: str | None  # where your own upgrades.toml goes, as the caller words it
     other_side_left_out: int  # items needing standing the character's race cannot earn
     # What the game's hotfix cache added to the tables (M22-23), or why it
     # was not read; None when the caller did not look for one.

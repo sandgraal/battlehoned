@@ -50,6 +50,7 @@ from battlehoned import (
     layout,
     longpath,
     luadata,
+    names,
     process,
     profiles,
     region,
@@ -426,8 +427,8 @@ addons_app = typer.Typer(
     no_args_is_help=True,
 )
 addon_app = typer.Typer(
-    help="Install or remove the lab-addon (Interface/AddOns/WowLab/) through the write gate. "
-    "Its SavedVariables (WowLab.lua) are never touched.",
+    help="Install or remove the lab-addon (Interface/AddOns/Battlehoned/) through the write gate. "
+    "Its SavedVariables (Battlehoned.lua) are never touched.",
     no_args_is_help=True,
 )
 db2_app = typer.Typer(
@@ -495,7 +496,7 @@ app.add_typer(
     looks_app, name="looks", short_help="Character customization: races, options and saved looks."
 )
 char_app = typer.Typer(
-    help="Characters as the lab-addon recorded them in WowLab.lua, and a 3D model of one. "
+    help="Characters as the lab-addon recorded them in Battlehoned.lua, and a 3D model of one. "
     "Nothing in the game folder changes: a model goes into battlehoned's own data folder.",
     no_args_is_help=True,
 )
@@ -521,23 +522,24 @@ CREW_BOOK_SENTENCE = (
     "faction, spec, level, role, honor level and the game's ID for the character, when you "
     "first and last grouped, how many times and in which instance, how many matches with and "
     "against you and how they ended, their scoreboard line from the latest match, the teams of "
-    "each match, and your own rating and note. It keeps them in WowLab.lua (and "
-    "probably the game's backup of it, WowLab.lua.bak) in this game account's SavedVariables "
+    "each match, and your own rating and note. It keeps them in Battlehoned.lua (and "
+    "probably the game's backup of it, Battlehoned.lua.bak) in this game account's SavedVariables "
     "folder, in battlehoned's snapshots of it, and in battlehoned's own crew database on this computer, "
     "which keeps them after the game's list drops them. While the book is on, that database "
     "also keeps what the Spy addon saved for your characters: each player Spy saw, when and "
     "where, its kill-on-sight list, its counts and its list of fights. With its chat switches "
-    "on in game, each off until you turn it on (/wowlab crew whispers on, invites on, trade "
+    "on in game, each off until you turn it on (/battlehoned crew whispers on, invites on, trade "
     "on), it also keeps the whispers you get and send, the group invites you get and the "
     "Trade-channel lines that link an item, each with the time, the other player's name and "
-    "the game's ID for the character, and what was said. WowLab and battlehoned send nothing; "
+    "the game's ID for the character, and what was said. The addon and battlehoned send nothing; "
     "an app that backs up SavedVariables (the CurseForge app's addon sync, if it is on) "
     "copies this file with the rest. The book knows names, not people: a player who renames "
     "or moves realm appears as a new entry, and someone else may later take a name you rated."
 )
 crew_app = typer.Typer(
     help="The lab-addon's crew book: the players you grouped with, as of your last logout or "
-    "/reload. It is off until you turn it on in game with /wowlab crew on. " + CREW_BOOK_SENTENCE,
+    "/reload. It is off until you turn it on in game with /battlehoned crew on. "
+    + CREW_BOOK_SENTENCE,
     no_args_is_help=True,
 )
 app.add_typer(crew_app, name="crew", short_help="The players you grouped with (the crew book).")
@@ -1636,7 +1638,7 @@ EXPECT_FIELDS: dict[tuple[str, ...], tuple[str, ...]] = {
     ),
     ("crew", "rate"): ("target_sha256", "written_sha256", "row_sha256"),
     ("crew", "note"): ("target_sha256", "written_sha256", "row_sha256"),
-    # M22-04: the records for the in-game tooltip, in WowLab.lua.
+    # M22-04: the records for the in-game tooltip, in Battlehoned.lua.
     ("crew", "send"): ("target_sha256", "written_sha256"),
     # M22-07: a held crew sync; the saved file as read, and its plan's counts.
     ("crew", "sync"): ("target_sha256", "plan_sha256"),
@@ -2458,6 +2460,20 @@ def _is_lab_file(f: layout.SavedVariablesFile) -> bool:
     return not f.backup and labaddon.is_lab_file_name(_sv_name(f))
 
 
+def _newest_lab_files(
+    files: Iterable[layout.SavedVariablesFile],
+) -> list[layout.SavedVariablesFile]:
+    """The lab-addon's files among `files`, without a `WowLab.lua` of before the
+    rename where `Battlehoned.lua` is in the same folder: the game writes only
+    the new one, and the old one stays where it was."""
+    lab = [f for f in files if _is_lab_file(f)]
+    new = names.LAB.file.casefold()
+    has_new = {f.path.rpartition("/")[0] for f in lab if _sv_name(f).casefold() == new}
+    return [
+        f for f in lab if _sv_name(f).casefold() == new or f.path.rpartition("/")[0] not in has_new
+    ]
+
+
 def _local_time(mtime_ns: int) -> str:
     return time.strftime("%Y-%m-%d %H:%M:%S %z", time.localtime(mtime_ns // 1_000_000_000))
 
@@ -2467,7 +2483,7 @@ def _lab_char_file(
     files: Sequence[layout.SavedVariablesFile],
     character: str | None,
 ) -> tuple[layout.SavedVariablesFile, Literal["--character", "latest"], str]:
-    """The character `WowLab.lua` to read: in the folder `--character` names,
+    """The character `Battlehoned.lua` to read: in the folder `--character` names,
     else in the folder holding the newest file by modification time (ties by
     path, said in the third value). Within the folder the file is the one
     `labaddon.choose_lab_file` chooses (M12-09), the rule `char list` uses;
@@ -2523,7 +2539,7 @@ def _chosen_lab_file(
     mine: Sequence[layout.SavedVariablesFile],
 ) -> layout.SavedVariablesFile:
     """The file `labaddon.choose_lab_file` chooses among one character
-    folder's `WowLab.lua` files (at least one); several with no single
+    folder's `Battlehoned.lua` files (at least one); several with no single
     choice is an error naming the folder."""
     by_path = {f.path: f for f in mine}
     who = f"{mine[0].realm_folder}/{mine[0].character_folder}"
@@ -2531,7 +2547,7 @@ def _chosen_lab_file(
         path = labaddon.choose_lab_file(list(by_path))
     except labaddon.LabAddonError as exc:
         raise CliError(f"{who}: {exc}") from exc
-    if path is None:  # every file given is named like WowLab.lua (`_is_lab_file`)
+    if path is None:  # every file given is named like Battlehoned.lua (`_is_lab_file`)
         raise CliError(f"{who}: no {labaddon.LAB_FILE_NAME}")
     return by_path[path]
 

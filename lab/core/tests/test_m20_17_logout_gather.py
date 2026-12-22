@@ -6,7 +6,7 @@ time of its own.
 
 CONSTRUCTED INPUT: each record is the M20-16 test's constructed schema-5
 record (the real 70450 schema-4 record with the schema-5 keys added the way
-`lab/addon/WowLab/` writes them). Every name, realm and GUID is invented.
+`lab/addon/Battlehoned/` writes them). Every name, realm and GUID is invented.
 """
 
 from __future__ import annotations

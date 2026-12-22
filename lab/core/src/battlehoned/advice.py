@@ -39,7 +39,7 @@ from pathlib import Path
 
 import platformdirs
 
-from battlehoned import doctorredact, labaddon, macrocheck, proposal, redact
+from battlehoned import doctorredact, labaddon, macrocheck, names, proposal, redact
 from battlehoned.lookstore import LookLocationError, refuse_install
 from battlehoned.snapshot import make_private_dirs
 
@@ -396,7 +396,7 @@ def character_for(
 
 def default_folder() -> Path:
     """`<user data>/advice`, where `save` writes packets."""
-    return platformdirs.user_data_path("battlehoned") / "advice"
+    return platformdirs.user_data_path(names.USER_FOLDER) / "advice"
 
 
 def _component(part: str) -> str:

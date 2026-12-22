@@ -298,7 +298,7 @@ def test_constructed_a_planted_rollback_journal_fails(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "name", ["docs/notes.txt", "lab/core/tests/fixtures/README.md", "a/b/WowLab.lua"]
+    "name", ["docs/notes.txt", "lab/core/tests/fixtures/README.md", "a/b/Battlehoned.lua"]
 )
 def test_constructed_a_renamed_copy_fails(tmp_path: Path, name: str) -> None:
     data = _database(tmp_path).read_bytes()

@@ -137,7 +137,7 @@ def test_the_block_has_the_seven_rows() -> None:
         "battlehoned itself sends nothing to either site",
     ):
         assert said in pictures, said
-    assert "`battlehoned char twink`" in tables and "item icon tables" in tables
+    assert "`battlehoned char upgrades`" in tables and "item icon tables" in tables
     # ADR-0055: the art tools, their SteamGridDB requests and `battlehoned ui` are gone.
     block = "\n".join(disclosure.ROWS)
     assert "SteamGridDB" not in block and "steamgriddb" not in block
@@ -181,7 +181,7 @@ def test_the_table_row_names_the_downloads_it_used_to_leave_out() -> None:
     from battlehoned import gamedata, practice, simexport, talentlink, worldpvp
 
     tables = disclosure.ROWS[1]
-    assert "`battlehoned char twink` the item tables it scores with" in tables
+    assert "`battlehoned char upgrades` the item tables it scores with" in tables
     # Each download in plain words, and the table names it stands for, as
     # the library names them today.
     plain = {

@@ -52,6 +52,7 @@ from battlehoned.cli._common import (
     _local_time,
     _map_table,
     _map_table_line,
+    _newest_lab_files,
     _open_char,
     _Out,
     _plural,
@@ -166,7 +167,7 @@ class _LiveBook:
 
 def _live_book(lay: layout.Layout, account: str) -> _LiveBook:
     """The crew book of the account."""
-    files = [f for f in lay.saved_variables("account") if f.account == account and _is_lab_file(f)]
+    files = _newest_lab_files(f for f in lay.saved_variables("account") if f.account == account)
     if not files:
         return _LiveBook([])
     try:
@@ -276,7 +277,7 @@ def _live_result_words(m: live.MatchRecap, book: _LiveBook, *, only: bool = Fals
     if not book.on:
         return (
             "  Result: not in the combat log, and the crew book is not on (turn it on in game "
-            "with /wowlab crew on)."
+            "with /battlehoned crew on)."
         )
     if m.ended_by is None:
         return (

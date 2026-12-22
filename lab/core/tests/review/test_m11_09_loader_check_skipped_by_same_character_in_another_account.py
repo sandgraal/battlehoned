@@ -6,11 +6,11 @@ folder but not by account, and returns None unless exactly one file matches.
 So when a second account folder holds a `1/<First>-<Second>/` folder of the
 same name (a character moved between two WoW licences on one Battle.net
 account leaves its old WTF folder behind; the client never cleans it up),
-the loader check finds two `WowLab.lua` files, treats that as "no capture",
-prints "No WowLab.lua ... the SavedVariables loader was not checked", and
+the loader check finds two `Battlehoned.lua` files, treats that as "no capture",
+prints "No Battlehoned.lua ... the SavedVariables loader was not checked", and
 writes, although the two newest snapshots of the target account's file show
 `probe.loads` going down (docs/LAB_PLAN.md §13.4, M11-09T rulings: refused,
-exit 3). `--from` the same way reports "has no WowLab.lua" for a file that
+exit 3). `--from` the same way reports "has no Battlehoned.lua" for a file that
 is there. `_merge_target` already filters by account (`usable`); the other
 two call sites do not.
 
@@ -18,7 +18,7 @@ Positive control: the same sequence without the second account folder is
 refused with exit 3.
 
 Constructed: the captured tree copied into `tmp_path`, with a copy of one
-character's real `WowLab.lua` placed under a second, invented account
+character's real `Battlehoned.lua` placed under a second, invented account
 folder. Nothing reads or writes a real install.
 """
 

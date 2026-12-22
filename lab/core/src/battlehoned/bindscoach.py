@@ -86,7 +86,7 @@ from typing import Any, Literal
 import platformdirs
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from battlehoned import combatlog, labaddon, snapshot
+from battlehoned import combatlog, labaddon, names, snapshot
 from battlehoned.keymap import (
     BAR_PAGES,
     GET_RECORD,
@@ -229,7 +229,7 @@ def shipped_costs_path() -> str:
 
 
 def user_costs_path() -> Path:
-    return platformdirs.user_config_path("battlehoned") / COSTS_FILE
+    return platformdirs.user_config_path(names.USER_FOLDER) / COSTS_FILE
 
 
 _SECTIONS = {"coach", "modifiers", "keys"}

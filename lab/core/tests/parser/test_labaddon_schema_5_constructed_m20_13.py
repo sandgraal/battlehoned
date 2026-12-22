@@ -6,7 +6,7 @@ row) the schema-5 reader is graded on these files and on the real schema 1
 to 4 fixtures, which keep reading as before. Each constructed record starts
 from the real 70450 schema-4 record (`macos-70450/`, index row in
 `lab/core/tests/fixtures/README.md`), with its schema bumped and the schema-5
-keys added the way `lab/addon/WowLab/` writes them (`lab/addon/README.md`,
+keys added the way `lab/addon/Battlehoned/` writes them (`lab/addon/README.md`,
 "Schema 5"). Every macro, name, realm, guild and GUID below is invented.
 """
 
@@ -213,7 +213,7 @@ def _macro(**changes: Any) -> dict[str, Any]:
 def test_constructed_hostile_macros_are_refused(macros: dict[str, Any], words: str) -> None:
     with pytest.raises(labaddon.LabAddonError) as info:
         labaddon.load_char(_v5(macros=macros))
-    assert "WowLabCharDB.macros" in str(info.value)
+    assert "BattlehonedCharDB.macros" in str(info.value)
     assert words in str(info.value)
 
 

@@ -17,20 +17,20 @@ base: lua51
 name: wow_client
 globals:
   # --- Saved variables and slash command (written by the addon) -----------
-  WowLabCharDB:
+  BattlehonedCharDB:
     property: full-write
-  WowLabDB:
+  BattlehonedDB:
     property: full-write
   # The crew book (Crew.lua, docs/LAB_PLAN.md §20.1): account-wide, created
-  # only by `/wowlab crew on`.
-  WowLabCrewDB:
+  # only by `/battlehoned crew on`.
+  BattlehonedCrewDB:
     property: full-write
-  # The records wowlab writes for the tooltip's record line (Crew.lua,
-  # M22-04): account-wide, written only by `wowlab crew send` while
+  # The records battlehoned writes for the tooltip's record line (Crew.lua,
+  # M22-04): account-wide, written only by `battlehoned crew send` while
   # the game is closed; the addon only reads it.
-  WowLabDeskDB:
+  BattlehonedDeskDB:
     property: full-write
-  SLASH_WOWLAB1:
+  SLASH_BATTLEHONED1:
     property: full-write
   SlashCmdList:
     property: new-fields

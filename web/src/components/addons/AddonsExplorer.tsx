@@ -429,7 +429,7 @@ export function AddonsExplorer({
       {section("updates", "updates", "Updates", "The latest GitHub release of each addon whose repository is known, compared with the version its TOC file gives. A version that differs may be newer or older.", (f) => (
         <UpdatesBlock updates={f.updates} />
       ))}
-      {section("runtime", "runtime", "Errors and resource use", "What WowLab, the Lab's own addon, kept on your characters: the Lua errors the game's error handler saw, grouped by addon, and memory (and CPU, when the game allows it) sampled out of combat.", (f) => (
+      {section("runtime", "runtime", "Errors and resource use", "What Battlehoned, the Lab's own addon, kept on your characters: the Lua errors the game's error handler saw, grouped by addon, and memory (and CPU, when the game allows it) sampled out of combat.", (f) => (
         <RuntimeBlock runtime={f.runtime} />
       ))}
       {section("crashes", "crashes", "Crashes", "The crash reports the game left in its Errors folder.", (f) => (

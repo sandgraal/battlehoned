@@ -38,7 +38,7 @@ from typing import Any, Literal
 import platformdirs
 from pydantic import AwareDatetime, BaseModel, ConfigDict, ValidationError
 
-from battlehoned import addonfetch, addongithub, addonsource, httpsget, layout
+from battlehoned import addonfetch, addongithub, addonsource, httpsget, layout, names
 from battlehoned.addongithub import GithubRelease, RepoFound
 from battlehoned.lookstore import refuse_install
 from battlehoned.snapshot import make_private_dirs
@@ -347,7 +347,9 @@ def kept_path(flavor_folder: str) -> Path:
     """`<user data>/addon-updates/<flavor folder>.json`."""
     if flavor_folder in {"", ".", ".."} or any(c in flavor_folder for c in "/\\\x00"):
         raise ValueError(f"{flavor_folder!r} cannot name a file of battlehoned's data folder")
-    return platformdirs.user_data_path("battlehoned") / "addon-updates" / f"{flavor_folder}.json"
+    return (
+        platformdirs.user_data_path(names.USER_FOLDER) / "addon-updates" / f"{flavor_folder}.json"
+    )
 
 
 def keep_run(flavor_folder: str, root: Path, report: Mapping[str, Any], at: AwareDatetime) -> None:

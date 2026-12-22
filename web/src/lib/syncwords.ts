@@ -4,7 +4,7 @@
  * words it differently (M27-33).
  */
 
-import { BATTLEHONED } from "./command";
+import { BATTLEHONED, afterCommand } from "./command";
 
 export type SyncScope = "reports" | "matches" | "gear_talents" | "crew";
 
@@ -28,7 +28,7 @@ export const TABLES_WHAT =
 /** The report kinds a sync builds only from game tables already downloaded (`--cached-only`). */
 const NEEDS_TABLES: ReadonlySet<string> = new Set(["char twink"]);
 
-/** Whether a sync leaves this report out until `battlehoned char twink` has run once. */
+/** Whether a sync leaves this report out until `battlehoned char upgrades` has run once. */
 export function needsTables(kind: string): boolean {
   return NEEDS_TABLES.has(kind);
 }
@@ -49,9 +49,9 @@ export function sendWords(): string[] {
   return [...BATTLEHONED, "sync", "--show"];
 }
 
-/** `battlehoned char twink --character <folder>`, as words: it downloads its own game tables. */
+/** `battlehoned char upgrades --character <folder>`, as words: it downloads its own game tables. */
 export function tablesWords(character: string | null | undefined): string[] {
-  return [...BATTLEHONED, "char", "twink", "--character", characterArg(character)];
+  return [...BATTLEHONED, "char", "upgrades", "--character", characterArg(character)];
 }
 
 /** The one sentence saying which scope a panel needs. */
@@ -71,12 +71,12 @@ const NEEDS_ADDON: ReadonlySet<string> = new Set([
   "char simc",
   "char spells",
   "char twink",
+  "char upgrades",
   "talents char",
 ]);
 
 /** Whether a command (`[...BATTLEHONED, "char", "gear"]`, or `"char gear"`) reads the lab-addon's record. */
 export function needsAddon(command: string | readonly string[]): boolean {
   const words = typeof command === "string" ? command.split(" ") : command;
-  const at = words.indexOf("battlehoned");
-  return NEEDS_ADDON.has(words.slice(at + 1, at + 3).join(" "));
+  return NEEDS_ADDON.has((afterCommand(words) ?? words).slice(0, 2).join(" "));
 }

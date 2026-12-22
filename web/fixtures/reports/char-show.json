@@ -6,7 +6,7 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "1aac9387ac0297cd",
+  "schema_version": "3c30267e7e97a1be",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "flavor_folder": "_forever_",
@@ -2926,7 +2926,7 @@
     "customization_loads_ago": 19,
     "unknown_keys": [],
     "notes": [
-      "WowLab.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
+      "Battlehoned.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
       "The addon records no time; the time shown is the file's modification time."
     ],
     "installed_version": "1.60.1.70888",

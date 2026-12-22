@@ -391,7 +391,7 @@ def test_bidi_check_constructed_controls(tmp_path: Path) -> None:
         "wago/x.csv",
         "wago/x.json.gz",
         "wago/x.csv.xz",
-        "SavedVariables/WowLab.lua.bak",
+        "SavedVariables/Battlehoned.lua.bak",
         "a.WTF",
     ):
         assert not _scanned(FIXTURES + capture), capture
@@ -477,7 +477,7 @@ def test_constructed_doctest_file_under_the_fixtures_fails() -> None:
     `test*.txt` as doctests, so none may sit among the captures."""
     for name in ("test_x.txt", "wago/test.txt", "TEST_Notes.TXT", "Test_x.txt"):
         assert _misplaced(FIXTURES + name), name
-    for name in ("SavedVariables/WowLab.txt", "wago/latest.txt", "contest.txt"):
+    for name in ("SavedVariables/Battlehoned.txt", "wago/latest.txt", "contest.txt"):
         assert not _misplaced(FIXTURES + name), name
     assert not _misplaced("docs/test_x.txt")
 

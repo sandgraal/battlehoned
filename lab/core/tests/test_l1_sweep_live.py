@@ -1004,13 +1004,13 @@ def run_characters(inst: install.Install, sweep: Sweep) -> None:
         # saved it says so (`absent`) and writes nothing; asks Blizzard nothing.
         label = str(row["label"])
         sweep.cli("blizzard", "compare", *fl, "--json", "--", label, label)
-        # M22-06: `char twink` downloads its game tables on a first run, so it
+        # M22-06: `char upgrades` downloads its game tables on a first run, so it
         # runs only when every one is already cached for this version.
         if _cached(twink.TABLES, f.version):
-            sweep.cli("char", "twink", *ch, "--json")
+            sweep.cli("char", "upgrades", *ch, "--json")
         else:
             sweep.skipped.append(
-                f"char twink: {f.folder}'s item tables are not cached, so it would go online"
+                f"char upgrades: {f.folder}'s item tables are not cached, so it would go online"
             )
         if _has_combat_log(f.path):
             sweep.cli("binds", "coach", *ch, "--json")
@@ -1583,7 +1583,7 @@ GROUP_LEAVES = {
         "live recap",
         "blizzard show",
         "blizzard compare",
-        "char twink",
+        "char upgrades",
     },
 }
 
@@ -1645,7 +1645,7 @@ def test_sweep_group_changes_nothing_constructed(
     assert "excluded db2 builds: " in summary
 
     # Only these leaves are expected to skip on a fully populated capture.
-    assert skipped <= {"looks compare", "char twink"}
+    assert skipped <= {"looks compare", "char upgrades"}
     if group == "install":
         (dry,) = [r for w, r in ran.items() if w.startswith("battlehoned sync --dry-run")]
         assert json.loads(dry.stdout)["packets"], dry.stdout[:3000]

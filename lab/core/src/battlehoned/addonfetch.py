@@ -46,7 +46,7 @@ from typing import Any, Literal, override
 import platformdirs
 from pydantic import BaseModel, ConfigDict, Field
 
-from battlehoned import __version__, httpsget
+from battlehoned import __version__, httpsget, names
 from battlehoned.errors import BattlehonedError
 from battlehoned.lookstore import LookLocationError, refuse_install
 from battlehoned.snapshot import make_private_dirs
@@ -228,7 +228,7 @@ class SourceKey:
 
 def key_dir() -> Path:
     """`<user config dir>/battlehoned/addon-keys`, read at call time."""
-    return platformdirs.user_config_path("battlehoned") / KEY_FOLDER
+    return platformdirs.user_config_path(names.USER_FOLDER) / KEY_FOLDER
 
 
 def key_path(source_id: str) -> Path:

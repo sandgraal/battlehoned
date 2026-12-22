@@ -2,31 +2,31 @@
 
 The Lab's own addons: Lua that runs inside the game client, never in the Lab
 (ADR-0026, `docs/LAB_PLAN.md` §13.1). One folder per addon; the first is
-`WowLab/`. Nothing in the Lab loads, runs or evaluates these files (L3): they
+`Battlehoned/`. Nothing in the Lab loads, runs or evaluates these files (L3): they
 are checked by a static linter, by Python tests that read their tokens, by
 review, and later by the Python reader graded on the SavedVariables the addon
 wrote (M11-04).
 
-## WowLab
+## Battlehoned
 
 Records this character's equipped gear, spec, class talents, Legacy-tree candidates,
 barber-shop choices, collections, currencies, professions, spellbook, action
 bars, key bindings, macros, and the character's GUID, name, realm, guild,
 race, body type and class into
-`WowLabCharDB` (`## SavedVariablesPerCharacter`) as a versioned table
+`BattlehonedCharDB` (`## SavedVariablesPerCharacter`) as a versioned table
 (`schema = 5` since M20-13; 4 since M15-01; 3 since M13-05; 2 since M11-29), written by the client at logout, `/reload` or a
-clean exit. `/wowlab save` refreshes the tables in memory only; a crash
+clean exit. `/battlehoned save` refreshes the tables in memory only; a crash
 writes nothing.
-`/wowlab skip <section>` and `/wowlab unskip <section>` switch one section
-off and on ("Switching a section off" below). `/wowlab debug on|off`
+`/battlehoned skip <section>` and `/battlehoned unskip <section>` switch one section
+off and on ("Switching a section off" below). `/battlehoned debug on|off`
 switches the research probes on and off from the next `/reload` ("Debug"
 below).
-`WowLabDB` (`## SavedVariables`) holds only `{ schema = 5 }` until a capture
+`BattlehonedDB` (`## SavedVariables`) holds only `{ schema = 5 }` until a capture
 shows which data is account-wide. The addon writes one schema number into
 both variables.
 
-- `WowLab.toc` is a **template**: `## Interface: @WOWLAB_INTERFACE@` is
-  replaced at install time (`wowlab addon install lab`, M11-02) with the
+- `Battlehoned.toc` is a **template**: `## Interface: @BATTLEHONED_INTERFACE@` is
+  replaced at install time (`battlehoned addon install lab`, M11-02) with the
   interface version discovered from the install (L6). The repository never
   holds a number.
 - What the owner's own account shows is kept as the client gives it
@@ -53,11 +53,11 @@ both variables.
 ### Table layout (schema 5)
 
 ```
-WowLabCharDB = {
+BattlehonedCharDB = {
   schema = 5,
   probe = { loads = <n>, lost = true? },      -- carried across sessions, with customization; lost: this load only
   skip = { "<section key>", ... },            -- sections the owner switched off; left out when none (M11-21)
-  debug = true,                               -- schema 5: /wowlab debug on; left out when off
+  debug = true,                               -- schema 5: /battlehoned debug on; left out when off
   announced = <schema>,                       -- schema 5: the schema whose first-pass line was last printed in a session the addon wrote
   gathered = { { section = "<key>", at = <time()>, at_logout = true?, again_at_logout = "realm"?, kept = true?, build = "<version>.<build>"? } },  -- schema 5: each section's last gather this session; at_logout (M20-17): gathered by the pass at logout; again_at_logout: only that field's keys came from a read at logout; kept (M25-72): no normal pass gathered it this session, so the record is the one the file held, `at` is its original time, `build` the client build the earlier file named, spelled as `GetBuildInfo` version and build joined by a dot (the top-level `client` is the writing session's, not the kept section's)
   written_at = <time()>, written_by = "logout"|"save",  -- schema 5: this write, and what made it
@@ -99,7 +99,7 @@ WowLabCharDB = {
                 state_from = "IsLoggingCombat"|"LoggingCombat", advanced_from = "IsLoggingCombat"|"setting",  -- M21-11
                 dormant?, refused_in_combat?,
                 bosses? = { { id, name?, difficulty?, size?, started_at?, ended_at?, success?, killed? }, ... } -- M30-08: at most 40, oldest first; absent from an earlier file and while none was seen
-              } | { absent },  -- absent only when switched off with /wowlab skip
+              } | { absent },  -- absent only when switched off with /battlehoned skip
   -- schema 5 (M25-23, ADR-0047), addon errors (on by default) and resource use (off by default):
   errors = { handler = "chained"|"refused"|"replaced"|"missing"|"not set", paused?, seen, dropped, missed?, secret?,
              list = { { message, stack?, addon?, count, first_seen, last_seen, clipped? } } } | { absent },
@@ -135,7 +135,7 @@ Schema 4 (M15-01) is schema 3 with one new section, `identity`; nothing
 else changed. The Lab reads schema 1, 2 and 3 files exactly as before and
 reports every `identity` value as absent with the reason "this record
 predates the identity section; log in and out on this character with a
-current lab-addon (wowlab addon install lab updates it)" (worded so since
+current lab-addon (battlehoned addon install lab updates it)" (worded so since
 M16-31), and refuses a schema it does not know. The first
 logout with the M15-01 addon rewrites the file as schema 4, and
 `probe.loads` keeps rising across that write.
@@ -209,11 +209,11 @@ owner's own account shows, kept as the client gives it, and a quieter addon:
   and no longer writes `crafter_removed`.
 - `gathered` lists `time()` at each section's last gather this session, and
   `written_at` and `written_by` say when the addon wrote the tables and
-  whether a logout or `/wowlab save` did.
+  whether a logout or `/battlehoned save` did.
 - Quieter: the chat line "recording in 15 s" prints once per schema, after
   a session the client saved without the addon's own write (`announced`
   missing), or when the probe was lost. Once per schema, by choice, not
-  per addon version: `wowlab addon install` writes `## Version` into the
+  per addon version: `battlehoned addon install` writes `## Version` into the
   installed TOC, but the addon does not read it at run time (whether
   `C_AddOns.GetAddOnMetadata` works on this client is **[verify]**), and
   each change to what it writes bumps the schema. A crash is not seen: it writes nothing, so the file
@@ -222,7 +222,7 @@ owner's own account shows, kept as the client gives it, and a quieter addon:
   30 s, out of combat (a pass whose timer ends in combat waits for
   `PLAYER_REGEN_ENABLED`), and at logout. Nothing is gathered in combat: a
   logout or `/reload` in combat writes what earlier passes gathered, and
-  `/wowlab save` in combat says so and gathers nothing. A section no normal pass
+  `/battlehoned save` in combat says so and gathers nothing. A section no normal pass
   gathered this session (a session that ended before the first pass, or a
   logout in combat before it) keeps the record the saved file held, with its
   original time, and `kept = true` in its `gathered` entry (M25-72); see
@@ -241,9 +241,9 @@ across that write.
 
 ### Debug
 
-`/wowlab debug on` and `/wowlab debug off` take effect from the next
+`/battlehoned debug on` and `/battlehoned debug off` take effect from the next
 `/reload` or login, and are saved per character as `debug = true` (left out
-when off). `/wowlab debug` alone says whether it is on this session and
+when off). `/battlehoned debug` alone says whether it is on this session and
 from the next one. In a debug session the four sections of `Actions.lua`
 write their `probes`, and `customization` registers its count-only events
 (the control event among them) and writes `events_received`.
@@ -332,7 +332,7 @@ Notes on the fields:
   - `"the third return of UnitClass was not a number"`
   - `"the second return of UnitClass was not a non-empty string"`
 
-  The Lab's reader (`wowlab_core.labaddon.identity_of`) derives `sex`, the
+  The Lab's reader (`battlehoned.labaddon.identity_of`) derives `sex`, the
   barber shop's `Enum.UnitSex` convention (0 male, 1 female, as
   `customization.sex` holds it), from `sex_raw` by one mapping: 2 to 0, 3
   to 1, and anything else absent with the reason `"UnitSex returned <n>"`.
@@ -396,7 +396,7 @@ Notes on the fields:
       and the Accept.
     - `BARBER_SHOP_SUCCESS`: the name before 9.0; unlikely to exist, cheap to
       count.
-    - `WOWLAB_CONTROL_NOT_A_REAL_EVENT`: made up on purpose, a control. If
+    - `BATTLEHONED_CONTROL_NOT_A_REAL_EVENT`: made up on purpose, a control. If
       it has no entry, this client refuses a name it does not know, so every
       other entry, 0 included, is a name this client knows (0 means it did
       not reach the section in that session), and a missing entry means a
@@ -407,9 +407,9 @@ Notes on the fields:
       `RegisterEvent`). Registering a name the client does not know is not
       known to be safe on Forever: the empty `events_unregistered` lists
       (every one on 70058 is `{}`) show only that no refusal was seen. It
-      happens at `ADDON_LOADED`, before `/wowlab skip` can be typed, so if
-      it ever crashed the client, untick WowLab at character select
-      ("Switching a section off" above), or with the client closed `wowlab
+      happens at `ADDON_LOADED`, before `/battlehoned skip` can be typed, so if
+      it ever crashed the client, untick Battlehoned at character select
+      ("Switching a section off" above), or with the client closed `battlehoned
       undo` the install.
 - `customization`, settled by the M11-29 capture (1.60.1.70425, 2026-10-16;
   `docs/LAB_FORMATS.md`, amendment of that date). One sit and one applied
@@ -596,7 +596,7 @@ Notes on the fields:
   command was counted in `commands_left_out`; whether it is the dragged
   spell stays **[verify]**. A gather walks at most
   4096 commands.
-- `probe.lost` is set when `WowLabCharDB` loaded as a table without a probe,
+- `probe.lost` is set when `BattlehonedCharDB` loaded as a table without a probe,
   for that load only; a later load that finds the probe clears it. A first
   load and a file that failed to load both show `loads = 1`.
 
@@ -611,7 +611,7 @@ list is the answer; a record with no key at all was written before M11-22
 says nothing about the client's events. On a carried customization record
 the list is this session's, not the recorded visit's: `carry` drops the
 saved list. `customization` also gets `events_received` the same way
-(schema 2). A section switched off (at load, or by `/wowlab skip` this
+(schema 2). A section switched off (at load, or by `/battlehoned skip` this
 session) is written with its plain "switched off by the owner" reason and
 nothing else. `collections.appearances` has no events, so its reason gets
 nothing added. After M11-04, any change to the format is a new schema:
@@ -624,19 +624,19 @@ A client assertion inside a section crashes the client, `pcall` cannot catch
 it, and a crash writes nothing, so the addon cannot mark the culprit itself
 (M11-20). The owner can (M11-21):
 
-- `/wowlab skip <section>` switches the section off at once: its event
+- `/battlehoned skip <section>` switches the section off at once: its event
   handler is removed (an event no other section uses is unregistered), a
   pending gather is dropped, and what it gathered this session is forgotten.
   `/reload` or log out to save the switch; a crash writes nothing, so a
   switch typed just before a crash is lost.
-- `/wowlab unskip <section>` switches it back on from the next `/reload` or
+- `/battlehoned unskip <section>` switches it back on from the next `/reload` or
   login (never in the same session: the section may be the one that
   crashes). `/reload` or log out to save that too.
-- `/wowlab skip` with no section lists the sections switched off, then every
+- `/battlehoned skip` with no section lists the sections switched off, then every
   section key.
 - A key that is not a section is refused, and the chat line lists the valid
   keys. The typed text is compared, never stored or printed.
-- It is per character (`WowLabCharDB`): switching a section off on one
+- It is per character (`BattlehonedCharDB`): switching a section off on one
   character leaves it on for every other character.
 
 Section keys (as in `docs/LAB_PLAN.md` §13.1), by the file that registers
@@ -654,14 +654,14 @@ hold several sections:
 - `CombatLog.lua`: `combatlog`
 - `Diagnostics.lua`: `errors`, `resources`
 - `Core.lua` holds no section: events, tables and the slash command.
-- `Crew.lua` holds no section: the crew book, switched by `/wowlab crew on`
+- `Crew.lua` holds no section: the crew book, switched by `/battlehoned crew on`
   and `off` ("The crew book" below).
 
-The list is saved as `WowLabCharDB.skip = { "<section key>", ... }` (section
+The list is saved as `BattlehonedCharDB.skip = { "<section key>", ... }` (section
 order, left out when empty) and read at `ADDON_LOADED`, before any section is
 carried, registers an event or is gathered. A section in it registers no
 event and is never gathered, not on its events, not on entering the world,
-not by `/wowlab save`, not at `PLAYER_LOGOUT`; it is written as
+not by `/battlehoned save`, not at `PLAYER_LOGOUT`; it is written as
 `{ absent = "switched off by the owner" }`. `collections.appearances` has no
 gather at all (M11-20): it can be switched off, but it keeps its own absent
 reason. A string in the saved list that is not a section key (for example
@@ -673,15 +673,15 @@ The 15 s window. The first on-world pass after each `ADDON_LOADED` (login or
 the addon says so in chat at that moment. That event fires just before the
 loading screen clears (**[verify]**), so a little less than 15 s is left
 once the world is visible, less on a slow first login. The chat line is
-`WowLab: recording in 15 s. To switch a section off first: /wowlab skip <section>  (/wowlab skip lists them)`.
+`Battlehoned: recording in 15 s. To switch a section off first: /battlehoned skip <section>  (/battlehoned skip lists them)`.
 Until that pass has run, change events gather nothing (what they would have
 gathered is taken by the pass); after it, change events mark their
 section dirty and one pass gathers every dirty section at most once every
-30 s, out of combat (2 s before schema 5). A `/wowlab skip` typed inside the 15 s takes effect for that pass.
+30 s, out of combat (2 s before schema 5). A `/battlehoned skip` typed inside the 15 s takes effect for that pass.
 A logout or `/reload` inside the 15 s still records. M25-72: `PLAYER_LOGOUT`
 no longer reads a section that has a usable record in the saved file (see
 below); it gathers, as a last resort, only a section with nothing to keep, the
-crashing one included unless it was switched off first. `/wowlab save` inside the 15 s gathers at once, as
+crashing one included unless it was switched off first. `/battlehoned save` inside the 15 s gathers at once, as
 always. If the client has no `C_Timer`, there is no window: the pass runs at
 once, as before. After the first pass, a section that crashes on a later
 change event (a pass at most every 30 s) gives no window; switch it off at the next
@@ -714,10 +714,10 @@ so world PvP can be read from the log at the desk:
   raid group outside an instance turns it off (the owner's rule of
   2026-11-22, kept in M30-08).
 - **On in every instance** too: a battleground or an arena (M22-15), so
-  `wowlab crew scan-log` reads your killing blows and deaths in the match,
+  `battlehoned crew scan-log` reads your killing blows and deaths in the match,
   and, since M30-08 (owner request, 2026-12-21: a 22-minute visit to a
   dungeon left no boss fight in any log), a dungeon, a raid and any other
-  kind the client names: `WowLab: combat log on (entered a dungeon).`,
+  kind the client names: `Battlehoned: combat log on (entered a dungeon).`,
   `(entered a raid).`, `(entered a battleground).`, `(entered an arena).` or
   `(entered an instance).` Whatever the raid group is, and the idle time does not
   turn it off there. Every
@@ -746,7 +746,7 @@ so world PvP can be read from the log at the desk:
   switch-off only the next fight turns it back on in the open world; a
   zone change does not. The log comes back once the fight has started, so
   the hit that started it is not in the log: a longer idle time
-  (`/wowlab combatlog idle 60`) avoids that.
+  (`/battlehoned combatlog idle 60`) avoids that.
 - **Boss fights** (M30-08), independent of the log: the section also keeps
   the client's own `ENCOUNTER_START`, `ENCOUNTER_END` and `BOSS_KILL` events
   in `bosses`, at most 40, oldest first: the encounter's `id` and `name`, the
@@ -758,8 +758,8 @@ so world PvP can be read from the log at the desk:
   are kept also when the switch is dormant (no `LoggingCombat`). The events
   may fire where the log writes no encounter marker, but that is not
   confirmed, and both probably come from the same client system, so one
-  dungeon check answers both. `/wowlab combatlog off`
-  pauses them with the rest, and `/wowlab skip combatlog` drops them. An
+  dungeon check answers both. `/battlehoned combatlog off`
+  pauses them with the rest, and `/battlehoned skip combatlog` drops them. An
   `ENCOUNTER_END` or `BOSS_KILL` joins its boss's entry only when that entry
   is open and started at most 30 minutes ago (`BOSS_OPEN_SECONDS`), or
   ended at most 60 seconds ago (`BOSS_KILL_END_SECONDS`; for a kill, and
@@ -780,50 +780,50 @@ so world PvP can be read from the log at the desk:
 - Nothing else decides it: not the PvP flag, not who is near.
 - **Only its own log.** It reads the log's state first. A log it finds on
   that it did not turn on is left on, never turned off, and it says so once
-  ("not turned on by WowLab"). A log it turned on that is turned off outside
-  WowLab (`/combatlog`, or another addon) stays off until the next `/reload`
+  ("not turned on by Battlehoned"). A log it turned on that is turned off outside
+  Battlehoned (`/combatlog`, or another addon) stays off until the next `/reload`
   or login, said once. Which log is "its own" is kept per character, while
   the log is the game's, for every character. A log turned off and on again
   by hand within the 15 s after a loading screen cannot be told apart from
-  WowLab's: do not toggle it by hand then. Another addon that switches the
+  Battlehoned's: do not toggle it by hand then. Another addon that switches the
   combat log by itself will fight this one; use one of them.
 - **In combat** it does one thing: turn back on a log it turned off for
   idling. A zone or group change in combat is checked when the fight ends. A
   switch the game refuses in combat is counted (`refused_in_combat`) and
   tried again when the fight ends, after the owed place check; refused out
   of combat, the switch stops switching for the session.
-- **Chat:** one line per switch, with the reason (`WowLab: combat log on
+- **Chat:** one line per switch, with the reason (`Battlehoned: combat log on
   (open world).`); one line once a session when Advanced Combat Logging is
   off (it never changes that setting).
-- `/wowlab combatlog` says whether the switch is on, the idle time, how many
-  switches it has made and the last one. `/wowlab combatlog off` and `on`
+- `/battlehoned combatlog` says whether the switch is on, the idle time, how many
+  switches it has made and the last one. `/battlehoned combatlog off` and `on`
   pause and resume it at once, kept in its record, so the count and whether
-  the log is WowLab's are kept. Paused, the log is left as it is; `on`
-  checks it at once (in combat, when the fight ends). A log WowLab had on
+  the log is Battlehoned's are kept. Paused, the log is left as it is; `on`
+  checks it at once (in combat, when the fight ends). A log Battlehoned had on
   that is turned off and on again by hand while paused is taken as
-  WowLab's after `on`; one turned off by hand while paused stays off for
+  Battlehoned's after `on`; one turned off by hand while paused stays off for
   the session.
-  `/wowlab combatlog idle <minutes>` sets the idle time, 1 to 120. Both are
-  saved at the next `/reload` or logout. `/wowlab skip combatlog` stops it as
+  `/battlehoned combatlog idle <minutes>` sets the idle time, 1 to 120. Both are
+  saved at the next `/reload` or logout. `/battlehoned skip combatlog` stops it as
   it stops any section, and drops its record.
 - **Stopped for the session** where the game gives addons no
   `LoggingCombat`, or the log does not change when asked out of combat: one
   line, no error; the record keeps its count and says why (`dormant`), and
-  `/wowlab combatlog` says "stopped switching this session".
+  `/battlehoned combatlog` says "stopped switching this session".
 - **Log files.** A switch-on within one session adds to the log file
   already there: a new header and zone lines at its end (seen in the
   owner's log of 2026-11-23, which holds three). Whether a logout or another
   character starts a new `WoWCombatLog-*.txt` in `Logs/` is not yet
   confirmed [verify]; the files pile up there, and deleting old ones is
-  yours to do. `wowlab crew scan-log` with no file reads every log not read before
+  yours to do. `battlehoned crew scan-log` with no file reads every log not read before
   (the newest 1,000), oldest first; one it cannot open is skipped and named,
   and the others are read.
-- The record, `WowLabCharDB.combatlog`: `idle_minutes`, `switches` (a count
+- The record, `BattlehonedCharDB.combatlog`: `idle_minutes`, `switches` (a count
   kept across sessions), `last_at` (`time()` of the last switch), `last_to`
-  (`"on"` or `"off"`), `last_why`, `mine` (the log is on because WowLab
+  (`"on"` or `"off"`), `last_why`, `mine` (the log is on because Battlehoned
   turned it on), `paused`, `log_on`, `hands_off`, `advanced` (the setting at
   the last switch on), `dormant` and `refused_in_combat`; nothing the log
-  holds. `wowlab char show` prints it.
+  holds. `battlehoned char show` prints it.
 
 **Not yet confirmed [verify]:** that the owner's client gives addons
 `LoggingCombat` and lets a call switch the log, out of combat and in combat;
@@ -846,24 +846,24 @@ at login, an instance and an idle; a switch in combat; and how many files
 ### Addon errors and resource use
 
 `Diagnostics.lua` (M25-23; ADR-0047) holds two sections, each its own
-switch, both in `WowLabCharDB` and still schema 5 (an older file simply has
+switch, both in `BattlehonedCharDB` and still schema 5 (an older file simply has
 neither; the Lab reads it as before):
 
-- **`errors`, on by default.** At WowLab's own `ADDON_LOADED` the
+- **`errors`, on by default.** At Battlehoned's own `ADDON_LOADED` the
   section's carry reads the saved record and, unless it is paused, reads
   the client's error handler (`geterrorhandler`) and sets its own
   (`seterrorhandler`), once a session. So errors raised while addons that
-  load after WowLab are loading are seen; those raised while addons that
+  load after Battlehoned are loading are seen; those raised while addons that
   load before it are loading are not. Its handler takes the stack
   (`debugstack(2)`), queues the error through `pcall`, and then always
   calls the handler it replaced with the same arguments, so BugSack or the
-  game's own error window still sees every error and nothing in wowlab can
+  game's own error window still sees every error and nothing in battlehoned can
   stop that call. The queue tests the message and the stack with
   `issecretvalue` before anything else touches them; a secret or
   untestable one is queued as a marker and counted in `secret`, never kept.
   The queue (at most 100 entries, a repeat of the last one only counted;
   more are counted in `missed`) is read at each loading screen, at the end
-  of each fight, on the first recording pass, on `/wowlab save` and at
+  of each fight, on the first recording pass, on `/battlehoned save` and at
   logout (the section's own `PLAYER_LOGOUT` handler, after Core.lua's
   write, into the same table). Then each error is kept once per distinct
   message and stack, with a `count`, `first_seen` and `last_seen`
@@ -879,17 +879,17 @@ neither; the Lab reads it as before):
   `issecretvalue`, the stack and `time()`, and no game state. The list is
   kept across sessions. `handler` says what setting it did this session:
   `chained`, `refused`, `replaced` (another addon set its own later),
-  `missing`, or `not set` (paused). When refused, WowLab says in chat, in
-  `/wowlab errors` and on the Addons page: "another addon (BugGrabber, if
-  installed) keeps the error handler; WowLab records no errors this
-  session; that addon still shows them". `/wowlab errors off` stops keeping
-  errors at once (`paused`, saved), `/wowlab errors on` starts again (the
+  `missing`, or `not set` (paused). When refused, Battlehoned says in chat, in
+  `/battlehoned errors` and on the Addons page: "another addon (BugGrabber, if
+  installed) keeps the error handler; Battlehoned records no errors this
+  session; that addon still shows them". `/battlehoned errors off` stops keeping
+  errors at once (`paused`, saved), `/battlehoned errors on` starts again (the
   handler is set at the next loading screen or end of a fight if it was
-  not), `/wowlab errors clear` forgets them, `/wowlab errors` says what it
-  holds. `/wowlab skip errors` drops the record; a handler already set then
+  not), `/battlehoned errors clear` forgets them, `/battlehoned errors` says what it
+  holds. `/battlehoned skip errors` drops the record; a handler already set then
   only hands each error on, since one another addon chained after it
   cannot be taken back.
-- **`resources`, off by default.** `/wowlab resources on` turns it on
+- **`resources`, off by default.** `/battlehoned resources on` turns it on
   (saved); then, at most once every 60 s and out of combat only, the addon
   calls `UpdateAddOnMemoryUsage` and records each loaded addon's
   `GetAddOnMemoryUsage` (KiB, rounded), and where the `scriptProfile`
@@ -907,15 +907,15 @@ neither; the Lab reads it as before):
   A session's first sample replaces what the last session kept (`carried`
   until then). A sample timer that ends in combat is dropped; the next end
   of combat or loading screen asks for a new one once its time has passed,
-  and an older timer that ends early is ignored. `/wowlab resources off`
-  stops sampling; `/wowlab resources` says its state.
+  and an older timer that ends early is ignored. `/battlehoned resources off`
+  stops sampling; `/battlehoned resources` says its state.
 - Nothing else is read: no chat, no other player (an addon's own error
   text can hold whatever that addon put in it). **[verify]** until the
   owner's run (M25-O1): that `debugstack(2)` is the erroring code's frame;
-  that the handler before wowlab's, called from it, sees a stack and locals
+  that the handler before battlehoned's, called from it, sees a stack and locals
   one frame off (BugSack's locals view, the default error window's
   stack); that BugGrabber refuses `seterrorhandler` (if so, its callback
-  `BugGrabber_BugGrabbed` could feed WowLab in a later ticket); that
+  `BugGrabber_BugGrabbed` could feed Battlehoned in a later ticket); that
   `GetAddOnCPUUsage` answers with profiling on; and the two costs above.
 
 ### The crew book
@@ -926,54 +926,54 @@ read other players' names and realms, and only while the book is on.
 
 What changed in this version (schema 2): the book keeps up to 20,000
 players (it was 5,000), and says once a week at most, at a loading screen
-or when you type `/wowlab crew on`,
-"the crew book is nearly full ...: open wowlab so nothing is lost" when it
+or when you type `/battlehoned crew on`,
+"the crew book is nearly full ...: open battlehoned so nothing is lost" when it
 holds 90% of that (or of its 500 matches). A book
 that is on is moved to schema 2 when the game loads it, and a book that is
-off is moved when you type `/wowlab crew on` (even when the book cannot be
+off is moved when you type `/battlehoned crew on` (even when the book cannot be
 read and so stays off: then only its version number changes, and the reply
-says so); a book that stays off with no `/wowlab crew on` is not
+says so); a book that stays off with no `/battlehoned crew on` is not
 touched. In a battleground or arena it takes a small probe of the
 scoreboard for the owner's check of what the game gives, and keeps no name
-from it (below). Matches are recorded (below). An older WowLab that
+from it (below). Matches are recorded (below). An older Battlehoned that
 meets a schema 2 book leaves it alone, prints its one line ("this crew book
-was written by another version of WowLab, so it has been left alone") and
+was written by another version of Battlehoned, so it has been left alone") and
 records nothing.
 
-- `/wowlab crew on` turns it on. With no book yet it starts a new, empty
+- `/battlehoned crew on` turns it on. With no book yet it starts a new, empty
   one and says so; a schema 1 book is moved to schema 2 first; either way it prints what the book keeps: "The crew book keeps, for each player in your party or raid and on either
   team in a battleground or arena, what the game shows of them: name,
   realm, guild, class, race, faction, spec, level, role, honor level and
   the game's ID for the character, when you first and last grouped, how
   many times and in which instance, how many matches with and against you
   and how they ended, their scoreboard line from the latest match, the
-  teams of each match, and your own rating and note. It keeps them in WowLab.lua (and probably the game's
-  backup of it, WowLab.lua.bak) in this game account's
-  SavedVariables folder, in wowlab's snapshots of it, and in wowlab's own
+  teams of each match, and your own rating and note. It keeps them in Battlehoned.lua (and probably the game's
+  backup of it, Battlehoned.lua.bak) in this game account's
+  SavedVariables folder, in battlehoned's snapshots of it, and in battlehoned's own
   crew database on this computer, which keeps them after the game's list
   drops them. While the book is on, that database also keeps what the Spy
   addon saved for your characters: each player Spy saw, when and where, its
-  kill-on-sight list, its counts and its list of fights. With its chat switches on in game, each off until you turn it on (/wowlab crew whispers on, invites on, trade on), it also keeps the whispers you get and send, the group invites you get and the Trade-channel lines that link an item, each with the time, the other player's name and the game's ID for the character, and what was said. WowLab and wowlab send nothing; an app that backs up SavedVariables (the CurseForge app's addon sync, if it is on) copies this file with the rest. The book knows names, not people: a player who renames or moves
+  kill-on-sight list, its counts and its list of fights. With its chat switches on in game, each off until you turn it on (/battlehoned crew whispers on, invites on, trade on), it also keeps the whispers you get and send, the group invites you get and the Trade-channel lines that link an item, each with the time, the other player's name and the game's ID for the character, and what was said. The addon and battlehoned send nothing; an app that backs up SavedVariables (the CurseForge app's addon sync, if it is on) copies this file with the rest. The book knows names, not people: a player who renames or moves
   realm appears as a new entry, and someone else may later take a name you
   rated."
-- `/wowlab crew off` stops recording and keeps what is stored. `/wowlab
+- `/battlehoned crew off` stops recording and keeps what is stored. `/battlehoned
   crew` alone says whether it is on, how many players it keeps, when it was
   started, and what this client cannot give it.
-- `/wowlab crew good`, `bad`, `clear` (drops the rating) and `note <text>`
+- `/battlehoned crew good`, `bad`, `clear` (drops the rating) and `note <text>`
   (empty text drops the note) take a `name-realm` as their first word (a
   word holding `-`), or else use your target when it is another player.
   `good`, `bad` and `clear` with a word that has no `-` are refused, so a
   mistyped name never lands on your target; a note given to your target
   names it in the reply. A name not in the book and not in your group is
-  refused. `/wowlab crew who`
+  refused. `/battlehoned crew who`
   prints the warning line for everyone in your group the book knows. Every
   change is kept at the next `/reload` or logout; a crash loses it.
-- While it is on, the addon prints "Crew book on: N players. /wowlab crew
+- While it is on, the addon prints "Crew book on: N players. /battlehoned crew
   off to stop." after the first pass of each login or `/reload`, so a book
   brought back by a snapshot restore, an undo or an `sv merge` is seen.
 - When either list holds 90% of its limit (18,000 players, or 450
-  matches), one line at a loading screen or at `/wowlab crew on` says "the crew book is nearly full
-  (it keeps at most 20,000 players and 500 matches): open wowlab so nothing
+  matches), one line at a loading screen or at `/battlehoned crew on` says "the crew book is nearly full
+  (it keeps at most 20,000 players and 500 matches): open battlehoned so nothing
   is lost.", not more than once in seven days. The time of that line is kept
   in the book as `warned`.
 - When a player you rated or noted is first counted in a group, one line in
@@ -993,7 +993,7 @@ records nothing.
   in bright cyan, "Your note: ..."; no block when the book holds none of
   the three and there is no record line. The colours are one table at the
   top of `Crew.lua` (`TIP_COLORS`), chosen only by your own rating and
-  wowlab's own marks (saved tables), never from a value the client gave.
+  battlehoned's own marks (saved tables), never from a value the client gave.
   The note shows its first 60 characters, cut before a
   character, never inside one, with `...` after; the stored note is not
   shortened. The player is the unit under the mouse (`mouseover`), found by
@@ -1003,9 +1003,9 @@ records nothing.
   once per session, at the first loading screen or end of combat the book
   is on, and never while it is off; once installed it stays for the
   session, so it starts with the on and combat tests and does nothing after
-  `/wowlab crew off` or in combat. It adds its line only to the game's own
+  `/battlehoned crew off` or in combat. It adds its line only to the game's own
   tooltip, and runs inside `pcall`. A client without the hook gets no line,
-  and `/wowlab crew` says so. **[verify]** in game: that the Forever client
+  and `/battlehoned crew` says so. **[verify]** in game: that the Forever client
   has the hook, that the tooltip's unit is `mouseover` (in the world and on
   unit frames), that adding a line taints nothing and needs no redraw, and
   whether a name is a secret value in an instance.
@@ -1013,58 +1013,58 @@ records nothing.
   Nemesis or a kill-on-sight mark (M30-08). Under the book's line, the same
   hook adds one more: your record against the player, for example "Fought 7× · your
   kills 1, theirs 3 · matches won 1 of 4 · Nemesis · Rival team · on a Spy
-  KOS list (wowlab, 2026-11-24)". Each part shows only when there is one:
+  KOS list (battlehoned, 2026-11-24)". Each part shows only when there is one:
   how often you fought them (every fight, matches included, so "Fought 7×"
   and "matches won 1 of 4" are 7 fights, not 11); the killing blows between
   you that a combat log recorded while it was on, yours first; the matches
   against them and how many your side won; and three marks, Nemesis and
-  Rival team (by the rules `wowlab crew list --notes` prints) and "on a Spy
+  Rival team (by the rules `battlehoned crew list --notes` prints) and "on a Spy
   KOS list" (the Spy kill-on-sight list of any character of the game
   account, not only the one you play). It has two sources. The book's own
-  match counters (`faced`, `faced_won`), live. And `WowLabDeskDB`, a table
-  wowlab writes into the same `WowLab.lua` (`## SavedVariables: WowLabDB,
-  WowLabCrewDB, WowLabDeskDB`) with `wowlab crew send` or the Crew tab's
+  match counters (`faced`, `faced_won`), live. And `BattlehonedDeskDB`, a table
+  battlehoned writes into the same `Battlehoned.lua` (`## SavedVariables: BattlehonedDB,
+  BattlehonedCrewDB, BattlehonedDeskDB`) with `battlehoned crew send` or the Crew tab's
   "Send records to the game", through its write gate while the game is
-  closed: the open-world fights of the combat logs `wowlab crew scan-log`
-  had read, the matches wowlab's crew database keeps (synced from the book
+  closed: the open-world fights of the combat logs `battlehoned crew scan-log`
+  had read, the matches battlehoned's crew database keeps (synced from the book
   just before, and kept after the game's list dropped them), the marks,
   Spy's kill-on-sight lists as each character last saved them, and the
   book's counters as they were when it wrote them (`book_faced`,
   `book_won`), so the line adds only the matches the book records since.
-  The day at the end is the day wowlab wrote the table, not how fresh each
+  The day at the end is the day battlehoned wrote the table, not how fresh each
   part is. The book's line and this one count differently: "Battlegrounds:
   2 with you, 4 against" is the matches the game's list holds now, while
-  "matches won 1 of 6" also counts arenas and the matches wowlab's database
+  "matches won 1 of 6" also counts arenas and the matches battlehoned's database
   kept after the list dropped them. The game loads the table when you log
   in (a `/reload` in a session that began before the send first saves that
   session's copy over it); the addon only reads it, never writes it, and
   asks the client nothing for the line: every value comes from the two
   saved tables. The game is believed to save the table back as it loaded
   it, since the addon never touches it **[verify]**: send, log in, log
-  out, and check that `WowLabDeskDB` is unchanged. The game is believed to
+  out, and check that `BattlehonedDeskDB` is unchanged. The game is believed to
   keep only the saved variables the installed addon declares **[verify]**
   (with an older addon: send, log in and out, and see whether the table is
-  gone), so after updating wowlab
-  run `wowlab addon install lab` (game closed); `wowlab crew send` refuses
+  gone), so after updating battlehoned
+  run `battlehoned addon install lab` (game closed); `battlehoned crew send` refuses
   while the installed addon is missing or older and does not declare
-  `WowLabDeskDB`. Spy is assumed to name a player as the crew book does
+  `BattlehonedDeskDB`. Spy is assumed to name a player as the crew book does
   (`<First>-<Second>` on Forever) **[verify]** on other game versions.
   Like the book's line, it shows only while the book is on and out of
-  combat. `/wowlab crew` says how many players the table holds and its
-  day. A table of another schema is left out. A `wowlab crew forget` takes
-  the player out of the table too, in `WowLab.lua` and its backup. Its
-  layout is in `docs/LAB_FORMATS.md` ("WowLabDeskDB"). **[verify]** in
+  combat. `/battlehoned crew` says how many players the table holds and its
+  day. A table of another schema is left out. A `battlehoned crew forget` takes
+  the player out of the table too, in `Battlehoned.lua` and its backup. Its
+  layout is in `docs/LAB_FORMATS.md` ("BattlehonedDeskDB"). **[verify]** in
   game: that the tooltip's font shows `·` and `×`, and that a second added
   line needs no redraw.
 
-What it keeps: the account-wide `WowLabCrewDB` in the account's
-`WowLab.lua` (`## SavedVariables: WowLabDB, WowLabCrewDB, WowLabDeskDB`), with its own
+What it keeps: the account-wide `BattlehonedCrewDB` in the account's
+`Battlehoned.lua` (`## SavedVariables: BattlehonedDB, BattlehonedCrewDB, BattlehonedDeskDB`), with its own
 `schema = 4` (3 from M21-12, 2 from M20, 1 before); the per-character schema does not change. "Account-wide" is
 narrower than it sounds: one book per game account folder in one flavor
 folder, and a renamed flavor folder leaves the book where it was. The
 record's layout is in `docs/LAB_PLAN.md` §20.1 and `docs/LAB_FORMATS.md`
 (amendment of 2026-11-19). In short: `on`, `started`, `probe = { loads }`
-(raised at every load while a book exists, as `WowLabCharDB.probe` is),
+(raised at every load while a book exists, as `BattlehonedCharDB.probe` is),
 `skipped` (reads skipped as secret, or a member whose read failed),
 `current` (the keys counted in the group you are in now, saved so a
 `/reload` does not count or warn again) and `players`, keyed by
@@ -1121,11 +1121,11 @@ it goes to the back of the queue; a name clears it. So players the client
 cannot name never keep it from naming a player met now, and a full book is
 asked a little at a time. The migration
 gives a schema 2 book only the new number (a schema 1 book also its empty
-`matches`), for a book that is on, as before; an older WowLab leaves a
+`matches`), for a book that is on, as before; an older Battlehoned leaves a
 schema 3 book alone. **[verify]** in game: whether the client answers for
 a player met in an earlier session (after a cold start, not a `/reload`),
 whether a second ask a few seconds later collects an answer the first did
-not give, and the eighth value. `/wowlab crew` says "No names by character
+not give, and the eighth value. `/battlehoned crew` says "No names by character
 id" when the client has no `GetPlayerInfoByGUID`. The desk fills each crew
 row's first and second name and region from these, and a player only a
 combat log named borrows them from the book's row with the same GUID
@@ -1135,7 +1135,7 @@ launch client their names and region come from the combat log's four-part
 unit name, not from this lookup.
 
 How it records: on `GROUP_ROSTER_UPDATE` and `UNIT_NAME_UPDATE`, debounced
-by 2 s, and once 15 s after entering the world (so `/wowlab crew off` can be
+by 2 s, and once 15 s after entering the world (so `/battlehoned crew off` can be
 typed first); never in combat or when that cannot be asked, and again at
 `PLAYER_REGEN_ENABLED`. `raid1` to `raid40` in a raid, `party1` to `party4`
 otherwise; you are skipped with `UnitIsUnit`. A realm that comes back nil
@@ -1144,13 +1144,13 @@ Forever that second value is the member's second name, and when
 `GetNormalizedRealmName` gives nothing a member whose second value is nil
 or empty is skipped and counted in the book's `no_second`, one per read
 (each roster pass, never reset while the book lasts, so reads, not
-players); `/wowlab crew` then says how many reads [verify]. A name that is nil or the
+players); `/battlehoned crew` then says how many reads [verify]. A name that is nil or the
 client's "unknown" text is tried again later. Every value read goes
 through `issecretvalue` where the client has it: a secret name or realm
 skips the member, any other secret value leaves its field as it was, and
 each adds one to `skipped`; each member is read inside its own `pcall`.
 A member's GUID (`UnitGUID`), race, faction and honor level are kept too.
-`/wowlab skip` does not reach this file: its switch is `on`.
+`/battlehoned skip` does not reach this file: its switch is `on`.
 Your own side in a battleground or arena counts as a group.
 
 Matches. When a battleground or arena reports a winner and you are out of
@@ -1171,16 +1171,16 @@ winner numbers mean what they are taken to, are not yet confirmed.
 
 If you are in combat when the
 world loads, the book waits, silently, for the next loading screen or the
-next `/wowlab crew` command; `/wowlab crew` then says it was waiting.
+next `/battlehoned crew` command; `/battlehoned crew` then says it was waiting.
 
 Known limits. The group count is kept for the account, but a group belongs
 to one character: logging out to an alt and back while still in a group
 counts that group again. A player from a realm whose name has a space may
 appear twice, once with the space and once without, and you cannot type
-their name after `/wowlab crew good`; target them and type the command with
-nothing after it (not yet confirmed). A book written by another version of WowLab (another
+their name after `/battlehoned crew good`; target them and type the command with
+nothing after it (not yet confirmed). A book written by another version of Battlehoned (another
 `schema`) is left wholly alone: nothing is recorded into it and
-`/wowlab crew` does nothing with it.
+`/battlehoned crew` does nothing with it.
 
 Limits, held in named constants and short functions of `Crew.lua` that
 `tests/addon/test_crew_book.py` reads: at most `MAX_PLAYERS` (20,000;
@@ -1191,7 +1191,7 @@ control characters and `|` removed byte by byte and spaces trimmed
 (`cleanNote`); over `NOTE_MAX_BYTES` (2,000 bytes since M20-14; 200 before)
 after that it is refused, never cut (`noteFits`). The chat box is believed
 to cap a typed command near 255 bytes, so a note typed in game stays far
-below the limit; a longer one comes from `wowlab crew note` or the Crew tab.
+below the limit; a longer one comes from `battlehoned crew note` or the Crew tab.
 What this does to the saved file: about 280 bytes a player (5,000 players
 was about 1.4 MB when measured), so 20,000 players is about 5.6 MB, as the
 limit was set. Notes come on top, and only on noted players: 20,000 players
@@ -1211,7 +1211,7 @@ check (M19-07): the roster and name events; `IsInGroup`, `IsInRaid`;
 `GetNormalizedRealmName`; what `GetInstanceInfo` gives in the open world
 and in an instance; `UNKNOWNOBJECT`; `time` and `date`; the realm a same-realm
 and a cross-realm member come back with; whether anything read is secret in
-an instance; whether `WowLab.lua.bak` holds the book; whether a printed line
+an instance; whether `Battlehoned.lua.bak` holds the book; whether a printed line
 reaches `WoWChatLog.txt` with `/chatlog` on (believed not); and the drop
 order and the near-full line, which no in-game check can reach (the 20,000
 limit is not tested at full size, nor how long a login takes with a full
@@ -1260,13 +1260,13 @@ switch off until you turn it on, and each in a list with a limit, the
 oldest dropped first. `who` is the book's player key, as the roster keys a
 player: `Name-Realm`, or `<First>-<Second>` on Forever (M21-11).
 
-- `/wowlab crew whispers on`: each character whisper (/w) you get
+- `/battlehoned crew whispers on`: each character whisper (/w) you get
   (`CHAT_MSG_WHISPER`) and send (`CHAT_MSG_WHISPER_INFORM`), with the time,
   the other player's key, the game's ID for the character and what was
-  said, at most 1,000 (`MAX_WHISPERS`), in `WowLabCrewDB.whispers` (`at`,
+  said, at most 1,000 (`MAX_WHISPERS`), in `BattlehonedCrewDB.whispers` (`at`,
   `dir` `in` or `out`, `who`, `text`, and `guid` when the event gives one).
   Battle.net whispers are a separate event and are not kept.
-- `/wowlab crew invites on`: each invite to a group you get from a player
+- `/battlehoned crew invites on`: each invite to a group you get from a player
   (`PARTY_INVITE_REQUEST`, the direct invite popup), with the time, the
   inviter and the game's ID for the character, at most 200
   (`MAX_INVITES`), in `invites` (`at`, `who`, `guid`). Invites from a group
@@ -1274,7 +1274,7 @@ player: `Name-Realm`, or `<First>-<Second>` on Forever (M21-11).
   [verify]. Group invites you send are not kept: they have no event of
   their own, and the client only prints a translated system line, which
   the addon does not read [verify].
-- `/wowlab crew trade on`: each line in the Trade channel
+- `/battlehoned crew trade on`: each line in the Trade channel
   (`CHAT_MSG_CHANNEL`) that links an item (a shift-clicked link; a typed
   item name is not kept), at most 1,000 (`MAX_TRADES`), in `trades` (`at`,
   the last time it was said; `first`; `times`; `who`; `text`, each link
@@ -1286,19 +1286,19 @@ player: `Name-Realm`, or `<First>-<Second>` on Forever (M21-11).
   name starts with "Trade" taken for it (English clients only; a channel a
   player made gives 0 and is never Trade). The same line from the same
   player among the last 50 counts once more instead of being kept twice.
-- `/wowlab crew combat on`: kept in `reads.combat` and shown by `/wowlab
+- `/battlehoned crew combat on`: kept in `reads.combat` and shown by `/battlehoned
   crew`, and reads nothing: which reads in combat touch no secret value is
   not yet confirmed, so nothing new is read in combat in this version.
-- `/wowlab crew whispers off` (and the others) stops that kind at once and
-  keeps what it holds. `/wowlab crew` says which are on and how many each
+- `/battlehoned crew whispers off` (and the others) stops that kind at once and
+  keeps what it holds. `/battlehoned crew` says which are on and how many each
   keeps, and how many chat lines were not kept and why. The switches are
   kept in the book's `reads` (`whispers`, `invites`, `trade`, `combat`,
-  each `true` or left out); `/wowlab crew off` stops all of them with the
+  each `true` or left out); `/battlehoned crew off` stops all of them with the
   book, and turning the book back on does not turn a switch on.
 
 Turning a switch on prints what it keeps (the game's ID for the character
-among it) and where: WowLab.lua (and probably its backup), wowlab's
-snapshots of it and wowlab's crew database. WowLab and wowlab send
+among it) and where: Battlehoned.lua (and probably its backup), battlehoned's
+snapshots of it and battlehoned's crew database. The addon and battlehoned send
 nothing; an app that backs up SavedVariables (the CurseForge app's addon
 sync, if it is on) copies this file with the rest. A line that arrives in
 combat, or that the game marks secret, is not kept.
@@ -1329,23 +1329,23 @@ combat tests, so a whisper, an invite or a Trade line that arrives in
 combat is not kept, and is not counted either. The chat events are
 registered once per session for each switch that is on, out of combat (at
 a loading screen, at the end of combat, or when you turn the switch on);
-an event the client does not know is said by `/wowlab crew`.
+an event the client does not know is said by `/battlehoned crew`.
 
-`wowlab crew sync` (and every crew command) takes the three lists into
-wowlab's crew database (schema 10), which keeps them after the book drops
-them; `wowlab crew show` and a player's page on the Crew tab ("Messages")
-show a player's, `wowlab crew prices` and the Crew tab's "Show the
+`battlehoned crew sync` (and every crew command) takes the three lists into
+battlehoned's crew database (schema 10), which keeps them after the book drops
+them; `battlehoned crew show` and a player's page on the Crew tab ("Messages")
+show a player's, `battlehoned crew prices` and the Crew tab's "Show the
 Trade-channel prices" the prices Trade lines asked (or, for a line that
-buys, offered), the newest 500 lines. `wowlab crew forget` takes a
+buys, offered), the newest 500 lines. `battlehoned crew forget` takes a
 player's whispers, invites and Trade lines out of the book, its backup,
 the database and its copies, and any other kept whisper or Trade line
 whose text names them (in any spelling that folds the same, an invisible
 or look-alike character included).
 
 A book of schema 3 is moved to schema 4 as before (only the number
-changes, for a book that is on); an older WowLab leaves a schema 4 book
-alone. Run `wowlab addon install lab` (game closed) for the new lab-addon.
-`scripts/lab_capture.py` refuses a `WowLab.lua` whose book holds whispers
+changes, for a book that is on); an older Battlehoned leaves a schema 4 book
+alone. Run `battlehoned addon install lab` (game closed) for the new lab-addon.
+`scripts/lab_capture.py` refuses a `Battlehoned.lua` whose book holds whispers
 or Trade lines unless `--sv` and `--confirm-free-text` both name it.
 
 **[verify]** in the owner's batched check (M22-O1): that the Forever client
@@ -1357,21 +1357,21 @@ number seventh and base name ninth); in which form the sender's name comes
 on Forever (`First-Second`, `First-Second-Realm-Region`, `First Second` or
 a bare first name): `/etrace`, filtered to these four events, shows the
 second value as the client gives it (a Blizzard tool on retail; whether
-Forever has it is not yet confirmed), and `/dump WowLabCrewDB.chat_names`
+Forever has it is not yet confirmed), and `/dump BattlehonedCrewDB.chat_names`
 gives the shapes of the names not kept; that the event's channel number for
 Trade is 2; whether any of these values is a secret value (`/dump
-WowLabCrewDB.chat_skipped`); and which reads in combat are safe (the combat
+BattlehonedCrewDB.chat_skipped`); and which reads in combat are safe (the combat
 switch). Check: turn the book and each switch on, get and send a whisper,
 get an invite, see a Trade line with an item link, `/reload`, then `/dump
-WowLabCrewDB.whispers`, `/dump WowLabCrewDB.invites`, `/dump
-WowLabCrewDB.trades`, `/dump WowLabCrewDB.chat_unkeyed` and `/dump
-WowLabCrewDB.chat_names`.
+BattlehonedCrewDB.whispers`, `/dump BattlehonedCrewDB.invites`, `/dump
+BattlehonedCrewDB.trades`, `/dump BattlehonedCrewDB.chat_unkeyed` and `/dump
+BattlehonedCrewDB.chat_names`.
 
 ## Lint
 
 ```bash
 make selene     # once per checkout: fetch the pinned selene into .tools/ (make setup does this)
-make lint-lua   # selene on lab/addon/WowLab, offline
+make lint-lua   # selene on lab/addon/Battlehoned, offline
 ```
 
 [selene](https://github.com/Kampfkarren/selene) 0.31.0, the `selene-light`
@@ -1433,15 +1433,15 @@ the six files do not list that table.
 catches Lua errors, not client assertions: `C_TransmogCollection.GetCategoryAppearances`
 passed review and crashed the Forever client on its first login (M11-20). Any
 API added later is listed here as **[verify]**, lives in a section
-`/wowlab skip` can switch off, and is trusted only after an owner capture in
+`/battlehoned skip` can switch off, and is trusted only after an owner capture in
 which it ran; `docs/AGENT_WORKFLOW.md` has the rule.
 
-Where a call may sit (M11-37). A call is *switchable* when a `/wowlab skip`
+Where a call may sit (M11-37). A call is *switchable* when a `/battlehoned skip`
 typed in the session stops it: it sits in a section's `gather`, or in a
 function that only gathers call, and call at once (directly, through `pcall`,
 `xpcall` or `ns.Call`, or as a `table.sort` comparator). A gather runs on the
 first on-world pass (15 s after entering the world), on its section's change
-events, on `/wowlab save` and at logout, and never for a switched-off
+events, on `/battlehoned save` and at logout, and never for a switched-off
 section. A `carry` is not switchable: it runs at `ADDON_LOADED`, before the
 world is visible, so only a skip saved in an earlier session stops it. Nor is
 anything run at load or from an event handler outside a section.
@@ -1458,13 +1458,13 @@ anything run at load or from an event handler outside a section.
   `Core.lua` the list holds the event frame (`CreateFrame`, `RegisterEvent`,
   `UnregisterEvent`, `SetScript`), the timer (`C_Timer.After`),
   `C_EventUtils.IsEventValid`, `GetBuildInfo` for the `client` block and the
-  `/wowlab` registration (`SlashCmdList`).
+  `/battlehoned` registration (`SlashCmdList`).
 - A gather hands no function on. Nothing that may be a function goes to
   `ns.On`, a timer, `SetScript`, a hook or any other call that could keep it,
   into a table, a field, a global or a local declared outside the gather's
   own code, or out as a return value; a function statement such as
   `function ns.later()` written in a gather counts too. Such a function would
-  keep running after `/wowlab skip`. "May be a function" covers a function
+  keep running after `/battlehoned skip`. "May be a function" covers a function
   literal, an addon function, a client global, `ns.Fn(...)`, what `next`,
   `pairs`, `ipairs`, `select` or `unpack` return from one, a loop variable
   over one, and any local or helper parameter ever given one. The exceptions
@@ -1529,7 +1529,7 @@ on from one, fails the test until someone lists it on purpose.
 | `CreateFrame` | event frame | [verify] | yes |
 | `C_EventUtils.IsEventValid` | skip events the client does not know | [verify] | yes |
 | `GetBuildInfo` | client version, build, interface | [verify] | yes |
-| `SlashCmdList` | `/wowlab` | [verify] | no: a FrameXML table these six files do not list; created in `Blizzard_ChatFrameBase` at 71037 |
+| `SlashCmdList` | `/battlehoned` | [verify] | no: a FrameXML table these six files do not list; created in `Blizzard_ChatFrameBase` at 71037 |
 | `INVSLOT_FIRST_EQUIPPED` | gear: first slot (client constant) | [verify] | no: a FrameXML constant these six files do not list; 1 (head) in `Blizzard_FrameXMLBase`'s `Constants.lua` at 71037 |
 | `INVSLOT_LAST_EQUIPPED` | gear: last slot (ranged slot on Forever: [verify]) | [verify] | no: a FrameXML constant these six files do not list; 19 (tabard) in the same file at 71037, after `INVSLOT_RANGED` 18 |
 | `GetInventoryItemLink` | gear: item link per slot, as the client gives it (schema 5: a crafter GUID is kept; before, blanked; whether Forever fills it: [verify]) | [verify] | yes |
@@ -1586,7 +1586,7 @@ on from one, fails the test until someone lists it on purpose.
 | `IsInGroup` | crew book: whether a pass reads the group at all (not in a group: `current` is emptied) | [verify] | yes |
 | `IsInRaid` | crew book: `raidN` units in a raid, `partyN` otherwise; combatlog: a raid group outside an instance turns the log off (inside an instance it decides nothing, M30-08) | [verify] | yes |
 | `UnitIsUnit` | crew book: the owner skipped (`raidN` includes the owner), never by comparing names; the target is not the owner | [verify] | yes |
-| `UnitIsPlayer` | crew book: `/wowlab crew good`, `bad`, `clear` and `note` use the target only when it is a player; the tooltip line is shown only for a player (`mouseover`) | [verify] | yes |
+| `UnitIsPlayer` | crew book: `/battlehoned crew good`, `bad`, `clear` and `note` use the target only when it is a player; the tooltip line is shown only for a player (`mouseover`) | [verify] | yes |
 | `UnitName` | crew book: a member's or the target's name and realm (nil or empty realm: the owner's own when `GetNormalizedRealmName` gives one, else the read is skipped and counted in `no_second`, M21-11); identity (schema 5): the character's `name`. *2026-11-23 (M21-11):* on Forever the second value is the second name, not a realm (the owner's `UnitName("target")` gave `"Tay", "Soulrend"`), so a key there is `<First>-<Second>` | [verify] | yes |
 | `GetRealmName` | identity (schema 5): the character's `realm`, as its display name; gave nothing usable at the first pass on the owner's run on 71037 (2026-11-20), so two fallbacks follow it (M20-16) | [verify] | yes |
 | `GetNormalizedRealmName` | crew book: the owner's realm, for a member whose realm comes back nil or empty (since M21-11 the only source: with none, such a member is skipped); identity (M20-16): the character's `realm` when `GetRealmName` gives none (`realm_from = "normalized_realm_name"`) | [verify] | yes |
@@ -1604,7 +1604,7 @@ on from one, fails the test until someone lists it on purpose.
 | `GameTooltip` | crew book: the game's tooltip, the only one the line is added to (`AddLine`) | [verify] | yes (a frame) |
 | `UNKNOWNOBJECT` | crew book: a member whose name is still the client's "unknown" text is skipped without counting and read again later | [verify] | no: a GlobalString (`"Unknown"` in enUS at 70938), not in these six files |
 | `time` | crew book: `started`, `first`, `last`; schema 5: `gathered` and `written_at` | [verify] | yes |
-| `date` | crew book: the date printed in the warning and by `/wowlab crew` | [verify] | yes |
+| `date` | crew book: the date printed in the warning and by `/battlehoned crew` | [verify] | yes |
 | `C_PvP.GetScoreInfo` | crew book: each scoreboard row once the match has a winner, every field whose value is a number, text or true/false copied as it is (the row's `name`, `guid`, `faction` as the side, `raceName`, `classToken`, `talentSpec`, `honorLevel` and the totals among them); the probe: whether it exists, the first row's field names and type names | [verify] | yes |
 | `C_PvP.IsSoloShuffle` | crew book: a solo shuffle is kept as `kind = "shuffle"`, with no sides, result or counts | [verify] | yes |
 | `GetNumBattlefieldScores` | crew book: how many rows to read (at most 80); the probe: the row count | [verify] | yes |
@@ -1617,9 +1617,9 @@ on from one, fails the test until someone lists it on purpose.
 | `IsInInstance` | combatlog: its first return, `true` in an instance, `false` in the open world; its second, the instance's kind: `pvp` (a battleground), `arena` (an arena), `party` (a dungeon), `raid` (a raid) and any other answer all turn the log on (M22-15, M30-08); the second return is not confirmed on this client either | [verify] | yes |
 | `C_CVar.GetCVar` | combatlog: `advancedCombatLogging`, `"1"` or `"0"`, read after a switch on when `C_ChatInfo.IsLoggingCombat` gives no advanced flag (M21-11; `advanced_from = "setting"`); resources (M25-23): `scriptProfile`, `"1"` or `"0"`, at a session's first sample; never set | [verify] | yes |
 | `C_ChatInfo.IsLoggingCombat` | combatlog (M21-11): its first return, whether the combat log is on, read before `LoggingCombat()` (`state_from = "IsLoggingCombat"`); its second, Advanced Combat Logging, read after a switch on before the setting (`advanced_from = "IsLoggingCombat"`); the documented way to read both (71037 API documentation) | [verify] | yes |
-| `geterrorhandler` | errors: the handler in place, read once a session at WowLab's `ADDON_LOADED` before wowlab's is set (and called after it), and read again at each gather to see whether wowlab's is still the one set (`handler`) | [verify] | yes |
-| `seterrorhandler` | errors: sets wowlab's handler once a session, at WowLab's `ADDON_LOADED` (the section's carry), unless the record is paused (then at the next gather after `/wowlab errors on`); the handler it replaced is always called after it with the same arguments | [verify] | yes |
-| `debugstack` | errors: called from wowlab's handler as `debugstack(2)`, the stack where the error was raised; cut at 4096 bytes. That level 2 is the erroring code's frame is [verify] | [verify] | yes |
+| `geterrorhandler` | errors: the handler in place, read once a session at Battlehoned's `ADDON_LOADED` before battlehoned's is set (and called after it), and read again at each gather to see whether battlehoned's is still the one set (`handler`) | [verify] | yes |
+| `seterrorhandler` | errors: sets battlehoned's handler once a session, at Battlehoned's `ADDON_LOADED` (the section's carry), unless the record is paused (then at the next gather after `/battlehoned errors on`); the handler it replaced is always called after it with the same arguments | [verify] | yes |
+| `debugstack` | errors: called from battlehoned's handler as `debugstack(2)`, the stack where the error was raised; cut at 4096 bytes. That level 2 is the erroring code's frame is [verify] | [verify] | yes |
 | `C_AddOns.GetNumAddOns` | resources: how many addons to walk (at most 400) | [verify] | yes |
 | `C_AddOns.GetAddOnInfo` | resources: its first return, the addon's folder name | [verify] | yes |
 | `C_AddOns.IsAddOnLoaded` | resources: only a loaded addon is sampled | [verify] | yes |
@@ -1628,7 +1628,7 @@ on from one, fails the test until someone lists it on purpose.
 | `GetAddOnCPUUsage` | resources: an addon's CPU time in milliseconds since the UI loaded, rounded; asked only when `scriptProfile` is `"1"` | [verify] | yes |
 | `UpdateAddOnCPUUsage` | resources: refreshes the CPU figures once per sample, only when `scriptProfile` is `"1"` | [verify] | yes |
 
-Addon-defined globals: `WowLabCharDB`, `WowLabDB`, `WowLabCrewDB` (the crew book), `WowLabDeskDB` (the records wowlab writes for the tooltip, read only), `SLASH_WOWLAB1`.
+Addon-defined globals: `BattlehonedCharDB`, `BattlehonedDB`, `BattlehonedCrewDB` (the crew book), `BattlehonedDeskDB` (the records battlehoned writes for the tooltip, read only), `SLASH_BATTLEHONED1`.
 
 Events. `TRAIT_CONFIG_UPDATED`, `TRAIT_CONFIG_LIST_UPDATED`,
 `TRAIT_TREE_CURRENCY_INFO_UPDATED`, `PLAYER_TALENT_UPDATE` and
@@ -1673,7 +1673,7 @@ limits on reading "not refused":
 The six count-only events of M11-29 (`BARBER_SHOP_RESULT`,
 `BARBER_SHOP_CLOSE`, `BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE`,
 `BARBER_SHOP_COST_UPDATE`, `BARBER_SHOP_SUCCESS` and the made-up control
-`WOWLAB_CONTROL_NOT_A_REAL_EVENT`) are **[verify]**: they are registered by
+`BATTLEHONED_CONTROL_NOT_A_REAL_EVENT`) are **[verify]**: they are registered by
 `customization`, only counted, and a refused one is left out of
 `events_received` rather than listed in `events_unregistered`.
 
@@ -1785,19 +1785,19 @@ which the call ran.
   reach 8; the 70888 record shows only that no load failed between loads 6
   and 25 of that character, not that a launch fell in that stretch; and
   both are per-character. The account-wide half is untested by any
-  capture: `WowLabDB` holds no counter, and no crew record is in the
-  repository. If the account-wide file failed to load, `WowLabCrewDB`
+  capture: `BattlehonedDB` holds no counter, and no crew record is in the
+  repository. If the account-wide file failed to load, `BattlehonedCrewDB`
   would read as a book never turned on, and the client's next write would
   save the file without it (the field guide: a failed load is followed by
   a save that overwrites the good file). The addon does not guard against
-  that. What is left is wowlab's snapshots, and the game's
-  `WowLab.lua.bak`, believed to be the previous write ([verify],
+  that. What is left is battlehoned's snapshots, and the game's
+  `Battlehoned.lua.bak`, believed to be the previous write ([verify],
   `docs/LAB_FILE_MAP.md`), which holds that copy only until the next save
   replaces it. The owner's check, [verify], in this order: if you already
-  have a real book, take a snapshot first (`wowlab snap create`); turn the
+  have a real book, take a snapshot first (`battlehoned snap create`); turn the
   book on and let it record; exit the game, so the client writes the file;
-  take `wowlab snap create` with the client closed; then launch, type
-  `/reload` and see that `/wowlab crew` still shows the book (the
+  take `battlehoned snap create` with the client closed; then launch, type
+  `/reload` and see that `/battlehoned crew` still shows the book (the
   account-wide `/reload` case), and exit, launch again and check the same
   twice more.
 
@@ -1816,7 +1816,7 @@ Capture steps beyond §13.1's:
   visit, so the carried customization record (`carried = true`,
   `recorded_load`) is captured;
 - with the talent panel still open, stage a talent change without applying
-  it, type `/wowlab save`, then `/reload`; compare `ranks_purchased` /
+  it, type `/battlehoned save`, then `/reload`; compare `ranks_purchased` /
   `current_rank` / `active_rank` and the tree currencies with what the panel
   showed as applied;
 - optional, costs gold: apply one barber-shop change, then log out (needed
@@ -1916,13 +1916,13 @@ after each one you want to keep):
 - Then end combat, wait at least 35 s (a pass runs at most every 30 s
   since schema 5; it was 2 s), pull the dummy
   again and `/reload` in combat. Records present means the retry ran; the
-  combat reason means it did not. Don't use `/wowlab save` in between.
+  combat reason means it did not. Don't use `/battlehoned save` in between.
 - Separately: after a clean first pass out of combat, pull the dummy and
   `/reload` in combat: that file still holds the pre-fight records, not the
   reason.
 
 Restricted content (optional): in an instance, between pulls (out of
-combat), `/wowlab save` and `/reload`: whether any probe's `secret` count is
+combat), `/battlehoned save` and `/reload`: whether any probe's `secret` count is
 above 0 there.
 
 Items:
@@ -1976,7 +1976,7 @@ Items:
     wait at least 35 s (a pass runs at most every 30 s since schema 5; it
     was 2 s), pull the dummy again and
     `/reload` in combat. Records present means the retry ran; the combat
-    reason means it did not. Don't use `/wowlab save` in between. And the
+    reason means it did not. Don't use `/battlehoned save` in between. And the
     pre-fight records kept through a `/reload` in combat.
 12. Restricted content, if that step was done: any `secret` count above 0
     in an instance out of combat is a finding (which API, how many).
@@ -1987,8 +1987,8 @@ Items:
     fight does after a gather was blocked (only then does
     `PLAYER_REGEN_ENABLED` re-read anything).
 
-If the client crashes at login or within the first pass, untick WowLab or
-`/wowlab skip spellbook` (or `actionbars`, `bindings`) as in
+If the client crashes at login or within the first pass, untick Battlehoned or
+`/battlehoned skip spellbook` (or `actionbars`, `bindings`) as in
 "Switching a section off", and report the file and line.
 
 ## M11-29 capture step
@@ -1997,7 +1997,7 @@ One applied barber-shop change, for checklist items 11, 12 and 14: why, in
 the M11-23 capture, the record's last write came from an open after an
 applied change, and why it had no `chr_model_id`. The count-only events are
 new client events for the addon, so they are **[verify]** until this capture
-shows the addon ran with them; `/wowlab skip customization` switches them off
+shows the addon ran with them; `/battlehoned skip customization` switches them off
 with the rest of the section.
 
 Read on 2026-10-16 (capture on 1.60.1.70425; `docs/LAB_FORMATS.md`,
@@ -2019,7 +2019,7 @@ the client knows. `BARBER_SHOP_SUCCESS` and the control have no entry.
 Before you start:
 
 - It costs gold: have enough for the price the shop shows on Accept.
-- The new colour stays. It is a server-side change that `wowlab undo` cannot
+- The new colour stays. It is a server-side change that `battlehoned undo` cannot
   reverse (the undo in step 1 covers only the addon install). Changing it
   back is another paid visit, made only after the capture: a second sit in
   the same session spoils the counts. Beta characters are wiped anyway.
@@ -2029,20 +2029,20 @@ Before you start:
 
 Steps:
 
-1. Client closed: install the current addon, `uv run wowlab addon install
-   lab --root "$WOW"` (a `guard` transaction: snapshot first, and `wowlab
+1. Client closed: install the current addon, `uv run battlehoned addon install
+   lab --root "$WOW"` (a `guard` transaction: snapshot first, and `battlehoned
    undo` reverses the install). The copy installed before M11-29 writes
    schema 1 and neither new key.
 2. Log in on one character and wait for the "recording in 15 s" line to
-   pass. If the "recording in 15 s" line does not appear, WowLab is probably
-   not running (the line can be missed): type `/wowlab`; if the addon loaded,
-   it answers with two lines starting `WowLab:` (`/wowlab save ...` and
-   `/wowlab skip <section> ...`); then go on. If nothing answers, check it
+   pass. If the "recording in 15 s" line does not appear, Battlehoned is probably
+   not running (the line can be missed): type `/battlehoned`; if the addon loaded,
+   it answers with two lines starting `Battlehoned:` (`/battlehoned save ...` and
+   `/battlehoned skip <section> ...`); then go on. If nothing answers, check it
    is listed, ticked and not out of date at character select
    (`docs/handoffs/M11-03.md` §2); stop and report. If the client crashes at
-   login, untick WowLab (§2 step 4): the six new event names are registered
-   at `ADDON_LOADED`, before `/wowlab skip` can be typed in that session.
-   Then stop and report (the `Error:` line and the WowLab file and line,
+   login, untick Battlehoned (§2 step 4): the six new event names are registered
+   at `ADDON_LOADED`, before `/battlehoned skip` can be typed in that session.
+   Then stop and report (the `Error:` line and the Battlehoned file and line,
    M11-03 §2 step 4), and do not go on to step 3.
 3. Sit in a barber chair once and change one colour (hair colour is
    enough). Before changing it, note the position of the current swatch and
@@ -2061,10 +2061,10 @@ Steps:
    with the new session's counts, all 0). Do not log that character in again
    before capturing: a second login re-saves the file with a carried record
    and zero counts, the same as a `/reload`. Exiting from character select is
-   fine. `/wowlab save` first is harmless; the file is written at logout.
+   fine. `/battlehoned save` first is harmless; the file is written at logout.
    Exit the client.
-6. Capture that character's `WowLab.lua` with `scripts/lab_capture.py`
-   (`--sv WowLab.lua`, as in `docs/handoffs/M11-03.md` §4), and report the
+6. Capture that character's `Battlehoned.lua` with `scripts/lab_capture.py`
+   (`--sv Battlehoned.lua`, as in `docs/handoffs/M11-03.md` §4), and report the
    notes from steps 3 and 4 with it.
 
 How the capture reads. The rows are in order; the first one that fits
@@ -2079,7 +2079,7 @@ the client refused that name (a refused change event is also in
   with your notes; redo from step 1 only if step 1 was skipped.
 - **`customization = { absent = "switched off by the owner" }`**: nothing to
   read, unless you switched it off because the client crashed: then report
-  it. Otherwise type `/wowlab unskip customization`, `/reload`, and redo from
+  it. Otherwise type `/battlehoned unskip customization`, `/reload`, and redo from
   step 2.
 - **The shop did not open (step 3), or the colour did not change (step
   4)**: the Accept did not apply, or there was none (not enough money is one
@@ -2160,7 +2160,7 @@ the client refused that name (a refused change event is also in
 
 Read with every row that has `events_received`:
 
-- **`WOWLAB_CONTROL_NOT_A_REAL_EVENT`**, the made-up control. If the control
+- **`BATTLEHONED_CONTROL_NOT_A_REAL_EVENT`**, the made-up control. If the control
   has no entry, this client refuses a name it does not know, so every other
   entry, 0 included, is a name this client knows; 0 means it did not reach
   the section in that session, and a missing entry means a name the client
@@ -2181,9 +2181,9 @@ Registering a name the client does not know (the control, or any of the new
 names Forever lacks) is not known to be safe on Forever: the empty
 `events_unregistered` lists (every one on 70058 is `{}`) show only that no
 refusal was seen. It happens at `ADDON_LOADED`, before
-`/wowlab skip` can be typed, so if it ever crashed the client, untick WowLab
+`/battlehoned skip` can be typed, so if it ever crashed the client, untick Battlehoned
 at character select (`docs/handoffs/M11-03.md` §2 step 4), or with the
-client closed `wowlab undo` the step 1 install.
+client closed `battlehoned undo` the step 1 install.
 
 ## A short session keeps the last good record (M25-72)
 

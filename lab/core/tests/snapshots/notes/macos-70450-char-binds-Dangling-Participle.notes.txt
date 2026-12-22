@@ -168,6 +168,6 @@ Notes:
     GetBindingKey returned at the lab-addon's last save. Neither is taken as the
     truth: each row names the sources that have that key on that command, and
     says where they disagree.
-  - WowLab.lua is written at logout, /reload or a clean exit (a crash writes
-    nothing): this is the character as of that save, not the session in
+  - Battlehoned.lua is written at logout, /reload or a clean exit (a crash
+    writes nothing): this is the character as of that save, not the session in
     progress.

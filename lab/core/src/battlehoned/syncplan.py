@@ -865,7 +865,7 @@ DATA_KINDS: Final[tuple[str, ...]] = KINDS[3:13]
 INSTALL_KINDS: Final[tuple[str, ...]] = KINDS[13:22]
 """The kinds added to change the install, each through its command (M27-18)."""
 CREW_KINDS: Final[tuple[str, ...]] = KINDS[22:]
-"""The crew book's kinds (M27-27): all but `crew_sync` write the game's `WowLab.lua`
+"""The crew book's kinds (M27-27): all but `crew_sync` write the game's `Battlehoned.lua`
 through its command and so through `guard`; `crew_sync` writes only battlehoned's own
 crew database."""
 

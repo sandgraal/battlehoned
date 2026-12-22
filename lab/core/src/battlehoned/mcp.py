@@ -61,7 +61,7 @@ from typing import IO, Any, Literal
 import platformdirs
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from battlehoned import proposal
+from battlehoned import names, proposal
 from battlehoned.errors import BattlehonedError
 from battlehoned.lookstore import LookLocationError, refuse_install
 from battlehoned.snapshot import make_private_dirs
@@ -657,7 +657,7 @@ class Switches(BaseModel):
 
 
 def switches_path() -> Path:
-    return platformdirs.user_config_path("battlehoned") / _FOLDER / _SWITCH_FILE
+    return platformdirs.user_config_path(names.USER_FOLDER) / _FOLDER / _SWITCH_FILE
 
 
 def _switches() -> Switches:
@@ -709,7 +709,7 @@ class LogEntry(BaseModel):
 
 
 def log_path() -> Path:
-    return platformdirs.user_data_path("battlehoned") / _FOLDER / _LOG_FILE
+    return platformdirs.user_data_path(names.USER_FOLDER) / _FOLDER / _LOG_FILE
 
 
 def logged_arguments(arguments: Mapping[str, object]) -> dict[str, Any]:
@@ -787,7 +787,7 @@ def read_log(path: Path | None = None) -> tuple[list[LogEntry], int]:
 
 
 def proposals_folder() -> Path:
-    return platformdirs.user_data_path("battlehoned") / _PROPOSALS
+    return platformdirs.user_data_path(names.USER_FOLDER) / _PROPOSALS
 
 
 def save_proposal(data: bytes, *, folder: Path | None = None, now: datetime | None = None) -> Path:

@@ -256,7 +256,10 @@ def test_constructed_unknown_schema_gives_the_readers_reason(flavor: Path) -> No
 def test_constructed_another_variable_gives_the_readers_reason(flavor: Path) -> None:
     _lab_file(flavor, FIRST).write_bytes(b"\r\nSomethingElse = {\r\n}\r\n")
     by = _by(flavor)
-    assert by[FIRST].error == "the file assigns no WowLabCharDB (it assigns 1 names: SomethingElse)"
+    assert (
+        by[FIRST].error
+        == "the file assigns no BattlehonedCharDB (it assigns 1 names: SomethingElse)"
+    )
     assert by[SECOND].record is not None
 
 
@@ -558,7 +561,7 @@ def _on_its_own(who: str, account: str = ACCOUNT) -> str:
 def _bound(budget_words: str, who: str, account: str = ACCOUNT) -> str:
     return (
         "the listing's total size bound was reached (battlehoned reads at most "
-        f"{budget_words} of WowLab.lua files in one listing, and the files before this one "
+        f"{budget_words} of Battlehoned.lua files in one listing, and the files before this one "
         f"used it up); {_on_its_own(who, account)}"
     )
 
@@ -665,7 +668,7 @@ def test_constructed_a_file_over_the_whole_total_bound_between_two_is_refused_al
             big,
             False,
             f"the file holds {size} bytes, more than the listing's total size bound "
-            f"(battlehoned reads at most {budget:,} bytes of WowLab.lua files in one listing); "
+            f"(battlehoned reads at most {budget:,} bytes of Battlehoned.lua files in one listing); "
             f"{_on_its_own(big)}",
         ),
         (FIRST, True, None),

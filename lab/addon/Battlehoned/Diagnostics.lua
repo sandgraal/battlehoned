@@ -1,19 +1,19 @@
 -- Addon errors and resource use (ADR-0047, M25-23): two sections, each its
 -- own switch.
 --
--- `errors` (on by default; `/wowlab errors off` pauses it, `/wowlab skip
+-- `errors` (on by default; `/battlehoned errors off` pauses it, `/battlehoned skip
 -- errors` drops it): every Lua error the client's error handler sees, kept as
 -- its message, its stack, the addon folder the message (or else the stack)
 -- names, a count, and the time() it was first and last seen. The handler is
--- set at WowLab's own ADDON_LOADED (from the section's carry, unless the
+-- set at Battlehoned's own ADDON_LOADED (from the section's carry, unless the
 -- saved record is paused), so errors raised while addons that load after
--- WowLab are loading are seen; those raised while addons that load before it
+-- Battlehoned are loading are seen; those raised while addons that load before it
 -- are loading are not. It is chained: the handler it replaced (the default
 -- UI's, or another addon's) is always called after it with the same
--- arguments, and what wowlab does with an error runs through pcall, so a
+-- arguments, and what battlehoned does with an error runs through pcall, so a
 -- failure in it never hides the original error. An addon that keeps the
 -- handler to itself (BugGrabber, BugSack's half, is believed to replace
--- seterrorhandler [verify]) leaves `handler = "refused"`: WowLab then says in
+-- seterrorhandler [verify]) leaves `handler = "refused"`: Battlehoned then says in
 -- chat that it records no errors this session and that addon still shows
 -- them. One that sets its own later leaves "replaced" at the next gather.
 -- Bounded so the file cannot balloon: one entry per distinct message and
@@ -21,12 +21,12 @@
 -- longest ago is dropped first, counted in `dropped`), a message cut at
 -- MAX_MESSAGE bytes, a stack at MAX_STACK and an addon folder name at
 -- MAX_ADDON_NAME, each on a UTF-8 character boundary. Kept across sessions
--- until `/wowlab errors clear`. An error is queued in combat too: the handler
+-- until `/battlehoned errors clear`. An error is queued in combat too: the handler
 -- reads only the error itself, issecretvalue, debugstack and time(), and no
 -- game state. An error value that is secret, or that cannot be tested, is
 -- counted in `secret` and not kept; an empty one is kept as EMPTY_MESSAGE.
 --
--- `resources` (off by default; `/wowlab resources on`): per-addon memory
+-- `resources` (off by default; `/battlehoned resources on`): per-addon memory
 -- (GetAddOnMemoryUsage, KiB) and, only where the scriptProfile setting is
 -- already "1", CPU (GetAddOnCPUUsage, milliseconds since the UI loaded),
 -- sampled at most once every SAMPLE_SECONDS seconds, out of combat only, for
@@ -40,7 +40,7 @@
 -- the last session kept.
 --
 -- What stays out: no chat, no other player's data, nothing sent. The record
--- is in WowLabCharDB, read by the Lab as data (L3).
+-- is in BattlehonedCharDB, read by the Lab as data (L3).
 
 local _, ns = ...
 
@@ -59,19 +59,19 @@ local EMPTY_MESSAGE = "(empty message)"
 local SAMPLE_SECONDS = 60
 local MAX_SAMPLES = 60
 local MAX_ADDONS = 200
-local SAMPLE_EVENT = "WOWLAB_RESOURCES_SAMPLE"
+local SAMPLE_EVENT = "BATTLEHONED_RESOURCES_SAMPLE"
 
 -- Errors -----------------------------------------------------------------------
 
 -- The live record: Core.lua's ns.state.errors is this table from the first
--- gather on, and ns.Write puts this same table into WowLabCharDB, so what the
+-- gather on, and ns.Write puts this same table into BattlehonedCharDB, so what the
 -- PLAYER_LOGOUT gather (after Core.lua's write) adds is saved too.
 local store = { handler = "not set", seen = 0, dropped = 0, list = {} }
 -- Each entry by its message, then by its stack ("" for none); never saved.
 local byMessage = {}
 -- The handler this one replaced, called after it with the same arguments.
 local previous = nil
--- wowlab's handler as the client gave it back, to tell whether it is still set.
+-- battlehoned's handler as the client gave it back, to tell whether it is still set.
 local mine = nil
 local installed = false
 -- What the handler caught since the last gather, each { message, stack,
@@ -328,8 +328,8 @@ local function queue(message, stack)
     end
 end
 
--- What WowLab says when another addon keeps the error handler to itself.
-local REFUSED = "another addon (BugGrabber, if installed) keeps the error handler; WowLab records no "
+-- What Battlehoned says when another addon keeps the error handler to itself.
+local REFUSED = "another addon (BugGrabber, if installed) keeps the error handler; Battlehoned records no "
     .. "errors this session; that addon still shows them."
 
 -- Sets the handler once a session, chained to the one in place. The handler
@@ -337,8 +337,8 @@ local REFUSED = "another addon (BugGrabber, if installed) keeps the error handle
 -- section, so it does as little as it can: it takes the stack, queues the
 -- error through pcall, and always hands it, unchanged, to the handler it
 -- replaced. The queue is read by the section's gather. Called from the
--- section's carry, at WowLab's ADDON_LOADED, and from its gather, after
--- `/wowlab errors on`.
+-- section's carry, at Battlehoned's ADDON_LOADED, and from its gather, after
+-- `/battlehoned errors on`.
 local function install()
     if installed or store.paused then
         return
@@ -378,7 +378,7 @@ local function install()
     end
 end
 
--- Whether wowlab's handler is still the one the client calls.
+-- Whether battlehoned's handler is still the one the client calls.
 local function stillSet()
     if store.handler ~= "chained" then
         return
@@ -429,9 +429,9 @@ end
 ns.Section({
     key = ERRORS,
     path = { ERRORS },
-    -- The handler is set by the carry, at WowLab's ADDON_LOADED; the queue is
+    -- The handler is set by the carry, at Battlehoned's ADDON_LOADED; the queue is
     -- read at each loading screen, at the end of each fight, on the first
-    -- pass, on `/wowlab save`, and at logout (after Core.lua's own logout
+    -- pass, on `/battlehoned save`, and at logout (after Core.lua's own logout
     -- write, into the same table).
     events = { "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT" },
     immediate = true,
@@ -484,15 +484,15 @@ ns.Section({
     end,
 })
 
--- `/wowlab errors [on|off|clear]`. The typed word is only compared.
+-- `/battlehoned errors [on|off|clear]`. The typed word is only compared.
 function ns.ErrorsCommand(word)
     if ns.state[ERRORS] ~= store then
-        ns.Say("addon errors are switched off with /wowlab skip; /wowlab unskip errors  turns them back on.")
+        ns.Say("addon errors are switched off with /battlehoned skip; /battlehoned unskip errors  turns them back on.")
         return
     end
     if word == "off" then
         store.paused = true
-        ns.Say("addon errors: off; nothing more is kept (/wowlab errors on  turns them on).")
+        ns.Say("addon errors: off; nothing more is kept (/battlehoned errors on  turns them on).")
     elseif word == "on" then
         store.paused = nil
         ns.Say("addon errors: on (the handler is set at the next loading screen or fight's end if it was not).")
@@ -526,7 +526,7 @@ function ns.ErrorsCommand(word)
             ns.Say(REFUSED)
         end
     else
-        ns.Say("/wowlab errors on  or  /wowlab errors off  or  /wowlab errors clear")
+        ns.Say("/battlehoned errors on  or  /battlehoned errors off  or  /battlehoned errors clear")
     end
 end
 
@@ -731,11 +731,11 @@ ns.Section({
 local COST = "each memory sample may cause a brief stutter; CPU is sampled only with scriptProfile on, which "
     .. "costs frame rate while on; turn it off with /console scriptProfile 0 and a /reload."
 
--- `/wowlab resources [on|off]`. The typed word is only compared. True when
+-- `/battlehoned resources [on|off]`. The typed word is only compared. True when
 -- it turned the switch on, so Core.lua asks for the first timer.
 function ns.ResourcesCommand(word)
     if ns.state[RESOURCES] ~= usage then
-        ns.Say("addon resource use is switched off with /wowlab skip; /wowlab unskip resources  turns it back on.")
+        ns.Say("addon resource use is switched off with /battlehoned skip; /battlehoned unskip resources  turns it back on.")
         return
     end
     if word == "on" then
@@ -760,7 +760,7 @@ function ns.ResourcesCommand(word)
         local samples = type(usage.sampled_at) == "table" and #usage.sampled_at or 0
         ns.Say("addon resource use: " .. (usage.on and "on" or "off") .. ", " .. samples .. " samples, " .. cpu .. ".")
     else
-        ns.Say("/wowlab resources on  or  /wowlab resources off")
+        ns.Say("/battlehoned resources on  or  /battlehoned resources off")
     end
     return false
 end

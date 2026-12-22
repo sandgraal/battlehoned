@@ -36,7 +36,7 @@ from typing import Literal
 import platformdirs
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from battlehoned import links
+from battlehoned import links, names
 from battlehoned.errors import BattlehonedError
 from battlehoned.lookstore import LookLocationError, refuse_install
 from battlehoned.snapshot import make_private_dirs
@@ -127,7 +127,7 @@ class Stored(_Model):
 
 def default_path() -> Path:
     """``<user data dir>/battlehoned/links.json``."""
-    return platformdirs.user_data_path("battlehoned") / "links.json"
+    return platformdirs.user_data_path(names.USER_FOLDER) / "links.json"
 
 
 def _read_bytes(path: Path) -> bytes | None:

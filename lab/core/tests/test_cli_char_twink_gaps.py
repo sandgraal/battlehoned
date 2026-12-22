@@ -3,7 +3,7 @@
 `stat_changes` against the worn item, and the worn item's `item_level` (the
 client's figure as the record holds it).
 
-The CLI cases run `battlehoned char twink` on the `macos-70888` capture with the
+The CLI cases run `battlehoned char upgrades` on the `macos-70888` capture with the
 recorded tables of 1.60.1.70888, through the fixtures of
 `test_cli_char_twink.py` (nothing fetched, nothing written in the copy).
 Sandgraal wears nothing that is the best for a bracket, so the case of a
@@ -115,7 +115,7 @@ def test_every_slot_has_a_verdict_that_matches_its_gap(served: Tables, root: Pat
 
 def test_the_new_fields_round_trip_in_the_json(served: Tables, root: Path) -> None:
     result = CliRunner().invoke(
-        cli.app, ["char", "twink", "--character", "1/Sandgraal-Rizzen", "--json"]
+        cli.app, ["char", "upgrades", "--character", "1/Sandgraal-Rizzen", "--json"]
     )
     assert result.exit_code == 0, result.stdout
     data = json.loads(result.stdout)

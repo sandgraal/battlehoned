@@ -38,6 +38,7 @@ from typing import Literal
 import platformdirs
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from battlehoned import names
 from battlehoned.errors import BattlehonedError
 from battlehoned.lookstore import VersionText, refuse_install
 from battlehoned.snapshot import make_private_dirs
@@ -113,7 +114,7 @@ class DamagedPlan(BaseModel):
 
 def default_talents_dir() -> Path:
     """``<user data dir>/battlehoned/talents``."""
-    return platformdirs.user_data_path("battlehoned") / "talents"
+    return platformdirs.user_data_path(names.USER_FOLDER) / "talents"
 
 
 def check_name(name: str) -> str:

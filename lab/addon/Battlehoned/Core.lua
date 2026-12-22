@@ -1,16 +1,16 @@
--- WowLab: the Lab's data-broker addon (docs/LAB_PLAN.md §13.1, ADR-0026).
+-- Battlehoned: the Lab's data-broker addon (docs/LAB_PLAN.md §13.1, ADR-0026).
 --
 -- Runs in the game client only; the Lab never loads or runs this file. It
 -- gathers each section during the session (on entering the world and on the
 -- section's change events) and writes the versioned tables (schema 5) into
--- its SavedVariables at PLAYER_LOGOUT. `/wowlab save` refreshes the tables in
+-- its SavedVariables at PLAYER_LOGOUT. `/battlehoned save` refreshes the tables in
 -- memory; the client writes the file at the next /reload, logout or clean
 -- exit, and a crash writes nothing. Only five things are carried from one
 -- session to the next: the probe count, the last barber-shop record
 -- (Customization.lua), the skip list, and (schema 5) the debug switch and the
 -- announced schema, all read back from the file at ADDON_LOADED.
 --
--- The owner can switch a section off (`/wowlab skip <section>`, M11-21): a
+-- The owner can switch a section off (`/battlehoned skip <section>`, M11-21): a
 -- client assertion inside a section crashes the client, `pcall` cannot catch
 -- it, and a crash writes nothing, so the addon cannot mark the culprit
 -- itself. The skip list is read at ADDON_LOADED, before any section registers
@@ -58,7 +58,7 @@ local ADDON_NAME, ns = ...
 -- older file moves to schema 5 the same way.
 ns.SCHEMA = 5
 
--- Sections, in the order they register (the file order in WowLab.toc).
+-- Sections, in the order they register (the file order in Battlehoned.toc).
 ns.sections = {}
 -- Last gathered record per section key.
 ns.state = {}
@@ -67,7 +67,7 @@ ns.probe = nil
 -- Section keys the owner switched off, as saved in the file (`skip`). A key
 -- switched back on stays off for the rest of the session (section.off).
 ns.skip = {}
--- Debug (`/wowlab debug on|off`, schema 5): off by default. When on, the
+-- Debug (`/battlehoned debug on|off`, schema 5): off by default. When on, the
 -- research scaffolding is written this session: the `probes` on Actions.lua's
 -- records and the count-only events (the control event and the barber-shop
 -- names counted without gathering, Customization.lua) with their
@@ -75,7 +75,7 @@ ns.skip = {}
 -- out when off); the slash command changes it from the next /reload or
 -- login, never in the same session, because events register at ADDON_LOADED.
 ns.debug = false
--- What `/wowlab debug on|off` asked for, saved for the next load.
+-- What `/battlehoned debug on|off` asked for, saved for the next load.
 local debugNext = false
 -- `announced` (schema 5): the schema of the addon whose own write of the
 -- tables last ran after a first pass. The chat line prints when it differs
@@ -85,7 +85,7 @@ local debugNext = false
 -- write prints the line again next time. A crash is not seen: it writes
 -- nothing, so the file still holds the last clean write and its
 -- `announced`. Once per schema, by choice, not per addon version: the
--- installed TOC carries `## Version` (`wowlab addon install` writes it), but
+-- installed TOC carries `## Version` (`battlehoned addon install` writes it), but
 -- the addon does not read its version at run time (whether
 -- C_AddOns.GetAddOnMetadata works on this client is [verify]), and the
 -- schema is bumped with every change to what the addon writes.
@@ -192,7 +192,7 @@ function ns.Numbers(list)
 end
 
 local function say(message)
-    print("|cff33ff99WowLab|r: " .. message)
+    print("|cff33ff99Battlehoned|r: " .. message)
 end
 
 -- One chat line for a section's own news (the combat-log switch, M20-19).
@@ -258,7 +258,7 @@ end)
 
 -- spec = {
 --   key = "gear",                  -- unique; state key
---   path = { "gear" },             -- where it goes in WowLabCharDB
+--   path = { "gear" },             -- where it goes in BattlehonedCharDB
 --   events = { "EVENT", ... },     -- change events
 --   count_only = { "EVENT", ... }, -- events only counted, never gathered on (M11-29);
 --                                  -- a section with this list writes events_received
@@ -276,20 +276,20 @@ end)
 --                                     -- supplies; the rest stays the session's
 --   not_gathered = "reason",       -- absent reason if never gathered this session
 --   carry = function(saved) ... end,   -- at ADDON_LOADED: a record to keep from
---                                      -- the loaded WowLabCharDB, or nil
+--                                      -- the loaded BattlehonedCharDB, or nil
 -- }
 --
 -- A section registers its events at ADDON_LOADED, after the saved skip list
 -- is read, so a switched-off section (section.off) never registers one, is
 -- never carried and never gathered: not on an event, not on entering the
--- world, not by `/wowlab save`, not at PLAYER_LOGOUT. It is written as
+-- world, not by `/battlehoned save`, not at PLAYER_LOGOUT. It is written as
 -- absent with SWITCHED_OFF (a section with no gather keeps its not_gathered
 -- reason).
 local pending = false
 
 -- The first on-world pass after ADDON_LOADED (login or /reload) runs
 -- FIRST_PASS_DELAY seconds after PLAYER_ENTERING_WORLD, on its own timer, and
--- is announced in chat, so the owner can `/wowlab skip` a section that
+-- is announced in chat, so the owner can `/battlehoned skip` a section that
 -- crashes the client before it runs. Until it has run, the change-event
 -- debounce gathers nothing: whatever it would have gathered is still dirty
 -- and the first pass takes it. Without C_Timer there is no window: the pass
@@ -379,7 +379,7 @@ end
 -- the field (`again_at_logout` in `gathered`). Every
 -- other section is written as this session's passes gathered it, with its
 -- own time in `gathered`; a change in the last GATHER_INTERVAL seconds
--- before logout is not recorded (`/wowlab save` before logging out takes it).
+-- before logout is not recorded (`/battlehoned save` before logging out takes it).
 --
 -- M25-72: a section with a usable record in the saved file (keptRecords) is
 -- not read at logout at all. On the owner's run on 71542 (2026-12-21) a
@@ -476,7 +476,7 @@ local function startFirstPass()
         say(
             "recording in "
                 .. FIRST_PASS_DELAY
-                .. " s. To switch a section off first: /wowlab skip <section>  (/wowlab skip lists them)"
+                .. " s. To switch a section off first: /battlehoned skip <section>  (/battlehoned skip lists them)"
         )
     end
     timerAfter(FIRST_PASS_DELAY, function()
@@ -744,7 +744,7 @@ local function copyChecked(value, depth)
     return out
 end
 
--- The value at `path` (a section's place in WowLabCharDB), or nil.
+-- The value at `path` (a section's place in BattlehonedCharDB), or nil.
 local function savedAt(db, path)
     local node = db
     for _, key in ipairs(path) do
@@ -892,8 +892,8 @@ local function copyProbe()
     return probe
 end
 
--- Builds WowLabCharDB from what was gathered this session. `by` is what
--- made the write: "logout" (PLAYER_LOGOUT) or "save" (`/wowlab save`).
+-- Builds BattlehonedCharDB from what was gathered this session. `by` is what
+-- made the write: "logout" (PLAYER_LOGOUT) or "save" (`/battlehoned save`).
 function ns.Write(by)
     local db = { schema = ns.SCHEMA, probe = copyProbe(), client = clientInfo() }
     for _, section in ipairs(ns.sections) do
@@ -947,15 +947,15 @@ function ns.Write(by)
     else
         db.announced = ns.Number(ns.announced)
     end
-    WowLabCharDB = db
+    BattlehonedCharDB = db
     -- Account-wide table: empty until M11-03 shows which data reads the same
     -- from every character (docs/LAB_PLAN.md §13.1).
-    WowLabDB = { schema = ns.SCHEMA }
+    BattlehonedDB = { schema = ns.SCHEMA }
 end
 
 -- Probe -----------------------------------------------------------------------
 
--- At ADDON_LOADED: the value the file held, plus one. A WowLabCharDB that
+-- At ADDON_LOADED: the value the file held, plus one. A BattlehonedCharDB that
 -- loaded as a table without a probe count sets `lost` for this load only; a
 -- later load that finds the probe clears it (docs/LAB_PLAN.md §13.1). A file
 -- that did not load at all looks like a first run (loads = 1); §13.4's
@@ -977,15 +977,15 @@ ns.On("ADDON_LOADED", function(_, name)
     if name ~= ADDON_NAME or ns.probe then
         return
     end
-    ns.probe = loadProbe(WowLabCharDB)
-    loadQuiet(WowLabCharDB)
+    ns.probe = loadProbe(BattlehonedCharDB)
+    loadQuiet(BattlehonedCharDB)
     -- The skip list first: a switched-off section is not carried and
     -- registers no event.
-    loadSkip(WowLabCharDB)
-    loadKept(WowLabCharDB)
+    loadSkip(BattlehonedCharDB)
+    loadKept(BattlehonedCharDB)
     for _, section in ipairs(ns.sections) do
         if section.carry and not section.off then
-            local ok, record = pcall(section.carry, WowLabCharDB)
+            local ok, record = pcall(section.carry, BattlehonedCharDB)
             if ok and type(record) == "table" then
                 ns.state[section.key] = record
             end
@@ -998,13 +998,13 @@ ns.On("ADDON_LOADED", function(_, name)
     end
     -- Keep the count and the skip list in the live table at once, so they
     -- are saved even if a later step fails before PLAYER_LOGOUT.
-    if type(WowLabCharDB) ~= "table" then
-        WowLabCharDB = { schema = ns.SCHEMA }
+    if type(BattlehonedCharDB) ~= "table" then
+        BattlehonedCharDB = { schema = ns.SCHEMA }
     end
-    WowLabCharDB.probe = copyProbe()
-    putSkip(WowLabCharDB)
+    BattlehonedCharDB.probe = copyProbe()
+    putSkip(BattlehonedCharDB)
     -- Until this session's own write puts it back (see ns.announced).
-    WowLabCharDB.announced = nil
+    BattlehonedCharDB.announced = nil
 end)
 
 -- Combat, from the client's events: a pass that waited for combat to end
@@ -1066,7 +1066,7 @@ ns.On("PLAYER_LOGOUT", function()
     -- not, reading no game state. Its logout drain is the errors section's
     -- own PLAYER_LOGOUT handler, which runs after this one (this one is
     -- registered when Core.lua loads, the section's at ADDON_LOADED) and
-    -- adds to the same table this write put into WowLabCharDB.
+    -- adds to the same table this write put into BattlehonedCharDB.
     if not inCombat then
         gatherAtLogout()
     end
@@ -1075,7 +1075,7 @@ end)
 
 -- Slash command ---------------------------------------------------------------
 
--- `/wowlab save`: false, and nothing gathered or written, in combat.
+-- `/battlehoned save`: false, and nothing gathered or written, in combat.
 function ns.Refresh()
     if inCombat then
         return false
@@ -1101,12 +1101,12 @@ local function isBackOnAtReload(section)
     return section.off and not ns.skip[section.key]
 end
 
--- `/wowlab skip [section]` and `/wowlab unskip <section>`. The typed key is
+-- `/battlehoned skip [section]` and `/battlehoned unskip <section>`. The typed key is
 -- only compared with the section keys; it is never stored or printed.
 local function skipCommand(command, key)
     if key == "" then
         if command == "unskip" then
-            say("/wowlab unskip <section>  sections: " .. keyList(isSection))
+            say("/battlehoned unskip <section>  sections: " .. keyList(isSection))
             return
         end
         local skipped = keyList(isSkipped)
@@ -1136,20 +1136,20 @@ local function skipCommand(command, key)
         say(section.key .. " is not switched off.")
         return
     end
-    if type(WowLabCharDB) == "table" then
-        putSkip(WowLabCharDB)
+    if type(BattlehonedCharDB) == "table" then
+        putSkip(BattlehonedCharDB)
     end
 end
 
--- `/wowlab debug [on|off]` (schema 5). The typed word is only compared.
+-- `/battlehoned debug [on|off]` (schema 5). The typed word is only compared.
 local function debugCommand(word)
     if word == "on" or word == "off" then
         debugNext = word == "on"
-        if type(WowLabCharDB) == "table" then
-            putDebug(WowLabCharDB)
+        if type(BattlehonedCharDB) == "table" then
+            putDebug(BattlehonedCharDB)
         end
     elseif word ~= "" then
-        say("/wowlab debug on  or  /wowlab debug off")
+        say("/battlehoned debug on  or  /battlehoned debug off")
         return
     end
     say(
@@ -1161,10 +1161,10 @@ local function debugCommand(word)
     )
 end
 
--- `/wowlab combatlog [on|off|idle <minutes>]` (M20-19): handed to
+-- `/battlehoned combatlog [on|off|idle <minutes>]` (M20-19): handed to
 -- CombatLog.lua, which pauses and resumes the switch in its own record. A
--- switch turned off with `/wowlab skip combatlog` is turned back on only by
--- `/wowlab unskip combatlog`. The typed words are only compared; the minutes
+-- switch turned off with `/battlehoned skip combatlog` is turned back on only by
+-- `/battlehoned unskip combatlog`. The typed words are only compared; the minutes
 -- are read as a number.
 local function combatLogCommand(word, minutes)
     local section = sectionByKey("combatlog")
@@ -1172,25 +1172,25 @@ local function combatLogCommand(word, minutes)
         return
     end
     if section.off and word ~= "" then
-        say("the combat-log switch is switched off with /wowlab skip; /wowlab unskip combatlog  turns it back on.")
+        say("the combat-log switch is switched off with /battlehoned skip; /battlehoned unskip combatlog  turns it back on.")
     elseif word == "on" or word == "off" then
         ns.CombatLogSwitch(word == "on")
         -- Resumed: its check now, out of combat only (wake's guard); in
         -- combat it runs when the fight ends.
         if word == "on" then
-            wake("combatlog", "WOWLAB_COMBATLOG_ENTER")
+            wake("combatlog", "BATTLEHONED_COMBATLOG_ENTER")
         end
     elseif word == "idle" then
         ns.CombatLogIdle(minutes)
     elseif word == "" then
         ns.CombatLogStatus(section.off)
     else
-        say("/wowlab combatlog on  or  /wowlab combatlog off  or  /wowlab combatlog idle <minutes>")
+        say("/battlehoned combatlog on  or  /battlehoned combatlog off  or  /battlehoned combatlog idle <minutes>")
     end
 end
 
-SLASH_WOWLAB1 = "/wowlab"
-SlashCmdList.WOWLAB = function(message)
+SLASH_BATTLEHONED1 = "/battlehoned"
+SlashCmdList.BATTLEHONED = function(message)
     -- The typed text is compared, never stored.
     local command, key, extra = string.match(message or "", "^%s*(%S*)%s*(%S*)%s*(%S*)")
     command = string.lower(command or "")
@@ -1241,20 +1241,20 @@ SlashCmdList.WOWLAB = function(message)
         -- note are not lowercased.
         ns.CrewCommand(message)
     else
-        say("/wowlab save  refreshes the tables in memory (written at the next /reload or logout).")
-        say("/wowlab skip <section>  switches a section off; /wowlab unskip <section>  back on; /wowlab skip  lists.")
-        say("/wowlab debug on|off  records the research probes from the next /reload or login (off by default).")
+        say("/battlehoned save  refreshes the tables in memory (written at the next /reload or logout).")
+        say("/battlehoned skip <section>  switches a section off; /battlehoned unskip <section>  back on; /battlehoned skip  lists.")
+        say("/battlehoned debug on|off  records the research probes from the next /reload or login (off by default).")
         say(
-            "/wowlab combatlog on|off  switches WowLab's automatic combat log (on in the open world and in every "
+            "/battlehoned combatlog on|off  switches Battlehoned's automatic combat log (on in the open world and in every "
                 .. "instance: battlegrounds, arenas, dungeons, raids; off in a raid group outside an instance and when idle "
                 .. "in the open world), "
-                .. "at once; /wowlab combatlog  its state."
+                .. "at once; /battlehoned combatlog  its state."
         )
-        say("/wowlab errors on|off|clear  keeps the Lua errors addons raise (on by default); /wowlab errors  its state.")
+        say("/battlehoned errors on|off|clear  keeps the Lua errors addons raise (on by default); /battlehoned errors  its state.")
         say(
-            "/wowlab resources on|off  samples each addon's memory, and CPU where scriptProfile is 1, once a minute "
-                .. "out of combat (off by default); /wowlab resources  its state."
+            "/battlehoned resources on|off  samples each addon's memory, and CPU where scriptProfile is 1, once a minute "
+                .. "out of combat (off by default); /battlehoned resources  its state."
         )
-        say("/wowlab crew  the crew book of players you group with: off until you turn it on.")
+        say("/battlehoned crew  the crew book of players you group with: off until you turn it on.")
     end
 end

@@ -1,5 +1,5 @@
 """`battlehoned crew send` (M22-04): each player's record, written into
-the game account's `WowLab.lua` as `WowLabDeskDB` for the line the
+the game account's `Battlehoned.lua` as `BattlehonedDeskDB` for the line the
 lab-addon adds to a player's tooltip in game.
 
 The records are what battlehoned's crew database adds up (`nemesis`), synced
@@ -13,6 +13,7 @@ player. Nothing leaves the computer.
 """
 
 import time
+from pathlib import PurePosixPath
 from typing import Annotated
 
 import pydantic
@@ -89,21 +90,21 @@ _SEND_NOTES = [
 # domain review): the game saves back only the variables an installed
 # addon's TOC declares.
 _ADDON_MISSING = (
-    "The WowLab addon is not installed in this game folder, so the game would not keep these "
+    "The Battlehoned addon is not installed in this game folder, so the game would not keep these "
     "records. Close the game, run `battlehoned addon install lab`, then send them. Nothing was "
     "changed."
 )
 _ADDON_OLD = (
-    "The WowLab addon installed in this game folder is an older one that does not keep these "
+    "The Battlehoned addon installed in this game folder is an older one that does not keep these "
     "records: the game would likely drop them when you next log out. Close the game, run "
     "`battlehoned addon install lab` to update it, then send them. Nothing was changed."
 )
-_BOOK_OFF = "The line shows only while the crew book is on in game: type /wowlab crew on."
+_BOOK_OFF = "The line shows only while the crew book is on in game: type /battlehoned crew on."
 
 
 class CrewSendReport(_Out):
     """`battlehoned crew send --json`: the records written, or that
-    would be written, into one game account's `WowLab.lua` for the in-game
+    would be written, into one game account's `Battlehoned.lua` for the in-game
     tooltip line.
 
     `day` is the day the table says it was written (this computer's date).
@@ -112,7 +113,7 @@ class CrewSendReport(_Out):
     list). `left_out` counts the players left out: past the table's limit
     (`limit`), and Spy keys that are not a crew key (`<Name>-<Second>`
     within the crew database's byte limit; `spy_keys_left_out` counts
-    those alone). `addon` says whether the installed WowLab addon declares
+    those alone). `addon` says whether the installed Battlehoned addon declares
     the table (`declared`; `unknown` with `addon_detail` saying why: a
     send then still writes; it is refused when the addon is not installed
     or does not declare it). `before` is the table the file holds now
@@ -222,7 +223,7 @@ def crew_send(
         typer.Option(
             "--expect",
             metavar="PIN",
-            help="Write only if WowLab.lua is still as an earlier run's --json read it and the "
+            help="Write only if Battlehoned.lua is still as an earlier run's --json read it and the "
             "records would be the same bytes (its target_sha256 and written_sha256, joined by "
             "':'): else refused, exit 3, nothing written. For a plan shown by one run and "
             "confirmed by another.",
@@ -235,12 +236,12 @@ def crew_send(
     json_out: JsonOpt = False,
     notes: NotesOpt = False,
 ) -> None:
-    """Write each player's record into this game account's WowLab.lua, for
-    the line the WowLab addon adds when you hover a player in game: how
+    """Write each player's record into this game account's Battlehoned.lua, for
+    the line the Battlehoned addon adds when you hover a player in game: how
     often you fought them, the killing blows each way, the matches your side
     won, and the Nemesis, Rival team and kill-on-sight marks. The game reads
     them when you next log in; until you send them again, the line adds
-    only the matches the crew book records in game. The WowLab addon must
+    only the matches the crew book records in game. The Battlehoned addon must
     be the one this battlehoned installs (`battlehoned addon install lab`), or the
     send is refused.
 
@@ -259,8 +260,8 @@ def crew_send(
     if place is None or place.file is None or opened.where is None:
         where = _place_words(place) if place is not None else "any game account battlehoned read"
         raise CliError(
-            f"There is no WowLab.lua for {where} yet, so there is nowhere to write the records: "
-            "log in once with the WowLab addon on, then log out. Nothing was changed."
+            f"There is no Battlehoned.lua for {where} yet, so there is nowhere to write the records: "
+            "log in once with the Battlehoned addon on, then log out. Nothing was changed."
         )
     flavor_found, lay = opened.where
     rel = place.file
@@ -345,8 +346,8 @@ def crew_send(
 
     def lines() -> list[str]:
         out = [
-            f"Write the records of {_plural(count, 'player')} into WowLab.lua of {words} "
-            f"({_AS_OF}), for the line WowLab adds to a player's tooltip in game:",
+            f"Write the records of {_plural(count, 'player')} into {PurePosixPath(rel).name} of {words} "
+            f"({_AS_OF}), for the line Battlehoned adds to a player's tooltip in game:",
             f"  {nemeses} Nemesis, {rivals} Rival team, {marked} on a Spy kill-on-sight list",
         ]
         if before is not None:
@@ -365,7 +366,7 @@ def crew_send(
             )
         if keeps == "unknown":
             out.append(
-                f"  battlehoned cannot tell whether the installed WowLab addon keeps these records "
+                f"  battlehoned cannot tell whether the installed Battlehoned addon keeps these records "
                 f"({keeps_why}); if it does not, the game drops them when you next log out, "
                 "and `battlehoned addon install lab` updates it"
             )

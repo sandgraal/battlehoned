@@ -122,7 +122,7 @@ def test_constructed_python_name_with_a_number_is_only_an_unknown_key(
 def test_constructed_python_name_alone_does_not_stand_in_for_the_field() -> None:
     raw = _base()
     raw["currencies"]["list_"] = raw["currencies"].pop("list")
-    _refused(raw, "WowLabCharDB.currencies.list")
+    _refused(raw, "BattlehonedCharDB.currencies.list")
 
 
 def test_constructed_account_python_name_is_checked() -> None:
@@ -153,7 +153,7 @@ def test_constructed_int_bound_is_inclusive() -> None:
     raw["spec"]["id"] = 2**53
     assert _load(raw)
     raw["spec"]["id"] = -(2**53) - 1
-    _refused(raw, "WowLabCharDB.spec.id")
+    _refused(raw, "BattlehonedCharDB.spec.id")
 
 
 def test_constructed_huge_int_in_an_unknown_key_is_refused_cleanly() -> None:
@@ -169,7 +169,7 @@ def test_constructed_huge_int_in_an_unknown_key_is_refused_cleanly() -> None:
 def test_constructed_schema_out_of_range_is_refused_before_formatting(schema: int) -> None:
     raw = _base()
     raw["schema"] = schema
-    _refused(raw, "WowLabCharDB.schema is out of range")
+    _refused(raw, "BattlehonedCharDB.schema is out of range")
 
 
 def test_constructed_huge_hex_int_in_lua_text_is_refused_cleanly() -> None:
@@ -187,7 +187,7 @@ def test_constructed_huge_hex_int_in_lua_text_is_refused_cleanly() -> None:
 def test_constructed_infinite_float_is_refused() -> None:
     raw = _base()
     raw["gear"]["average"]["equipped"] = float("inf")
-    _refused(raw, "WowLabCharDB.gear.average.equipped")
+    _refused(raw, "BattlehonedCharDB.gear.average.equipped")
 
 
 # ─── S3: no format or separator characters in reasons or item names ──────────
@@ -230,7 +230,7 @@ def test_constructed_reason_at_the_length_cap_reads() -> None:
 def test_constructed_item_name_refuses_format_and_separator_characters(char: str) -> None:
     raw = _base()
     raw["gear"]["slots"][0]["link"] = f"|cnIQ2:|Hitem:9749::|h[Blouse{char}CANARY]|h|r"
-    assert "CANARY" not in _refused(raw, "WowLabCharDB.gear.slots[0].link")
+    assert "CANARY" not in _refused(raw, "BattlehonedCharDB.gear.slots[0].link")
 
 
 def test_constructed_item_name_keeps_other_letters() -> None:
@@ -335,7 +335,7 @@ def test_constructed_field_the_addon_always_writes_is_required(path: str) -> Non
 def test_constructed_customization_as_of_and_absent_config_found_by_are_required() -> None:
     raw = _base()
     raw["customization"] = {"recorded_load": 1, "choices": []}
-    _refused(raw, "WowLabCharDB.customization.as_of: Field required")
+    _refused(raw, "BattlehonedCharDB.customization.as_of: Field required")
     raw = _base()
     raw["talents"]["legacy"]["configs"].append({"id": 7, "absent": "reason"})
     _refused(raw, "found_by: Field required")

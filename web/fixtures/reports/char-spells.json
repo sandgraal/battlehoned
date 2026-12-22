@@ -6,7 +6,7 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "6c791b1f0c1e237c",
+  "schema_version": "7c80dbd6675b932e",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "flavor_folder": "_forever_",
@@ -788,7 +788,7 @@
       "Under each spell is the client's subtext (a rank such as Rank 2, or a label such as Racial or Passive), as recorded; a spell the character learned after the save is not listed.",
       "A key reaches a spell when its binding presses an action slot holding the spell or a macro showing it (on the main bar's first page or another bar, as char binds places keys), when it is bound straight to the spell, or, as may be cast by a macro, when it reaches a macro whose /cast, /castsequence or /use lines name the spell.",
       "Icons come from the game tables already downloaded for this game version; nothing is fetched to find them.",
-      "WowLab.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress."
+      "Battlehoned.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress."
     ]
   }
 }

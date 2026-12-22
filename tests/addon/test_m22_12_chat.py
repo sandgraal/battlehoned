@@ -1,6 +1,6 @@
-"""M22-12: the addon reads more (`lab/addon/WowLab/Crew.lua`, book schema 4).
+"""M22-12: the addon reads more (`lab/addon/Battlehoned/Crew.lua`, book schema 4).
 
-Each new read sits behind its own `/wowlab crew` switch, every one off
+Each new read sits behind its own `/battlehoned crew` switch, every one off
 until the owner turns it on, and only while the crew book is on (ADR-0036
 term 2, ADR-0040 (3)): whispers in and out (`whispers`), group invites
 (`invites`) and Trade-channel lines that name an item link (`trades`). The
@@ -36,7 +36,8 @@ from typing import Any
 
 import pytest
 import test_lab_addon as g
-from wowlab_core import crewbook, crewchat
+
+from battlehoned import crewbook, crewchat
 
 sys.path.insert(0, str(g.ROOT / "lab" / "core" / "tests" / "parser"))
 from _crew_build import book as build_book
@@ -129,16 +130,16 @@ CHAT_PINS = {
     ),
     "chatOn": (
         "function chatOn ( kind ) if not crewOn ( ) then return end if crewBlocked ( ) then "
-        'return end if type ( WowLabCrewDB . reads ) ~= "table" then return false end if kind'
-        ' == "whispers" then return WowLabCrewDB . reads . whispers == true elseif kind == '
-        '"invites" then return WowLabCrewDB . reads . invites == true elseif kind == "trade" '
-        "then return WowLabCrewDB . reads . trade == true end return false end"
+        'return end if type ( BattlehonedCrewDB . reads ) ~= "table" then return false end if kind'
+        ' == "whispers" then return BattlehonedCrewDB . reads . whispers == true elseif kind == '
+        '"invites" then return BattlehonedCrewDB . reads . invites == true elseif kind == "trade" '
+        "then return BattlehonedCrewDB . reads . trade == true end return false end"
     ),
     "addUnkeyed": (
         "function addUnkeyed ( shape ) if not crewOn ( ) then return end if crewBlocked ( ) "
-        "then return end WowLabCrewDB . chat_unkeyed = ( ns . Number ( WowLabCrewDB . "
-        'chat_unkeyed ) or 0 ) + 1 if type ( WowLabCrewDB . chat_names ) ~= "table" then '
-        "WowLabCrewDB . chat_names = { } end local names = WowLabCrewDB . chat_names if shape"
+        "then return end BattlehonedCrewDB . chat_unkeyed = ( ns . Number ( BattlehonedCrewDB . "
+        'chat_unkeyed ) or 0 ) + 1 if type ( BattlehonedCrewDB . chat_names ) ~= "table" then '
+        "BattlehonedCrewDB . chat_names = { } end local names = BattlehonedCrewDB . chat_names if shape"
         ' == "bare" then names . bare = ( ns . Number ( names . bare ) or 0 ) + 1 elseif '
         'shape == "space" then names . space = ( ns . Number ( names . space ) or 0 ) + 1 '
         'elseif shape == "dashes" then names . dashes = ( ns . Number ( names . dashes ) or 0'
@@ -147,7 +148,7 @@ CHAT_PINS = {
     ),
     "addChatSkipped": (
         "function addChatSkipped ( ) if not crewOn ( ) then return end if crewBlocked ( ) "
-        "then return end WowLabCrewDB . chat_skipped = ( ns . Number ( WowLabCrewDB . "
+        "then return end BattlehonedCrewDB . chat_skipped = ( ns . Number ( BattlehonedCrewDB . "
         "chat_skipped ) or 0 ) + 1 end"
     ),
     "keepWhisper": (
@@ -160,9 +161,9 @@ CHAT_PINS = {
         "addUnkeyed ( shape ) return end local entry = { at = ns . Number ( time ( ) ) , dir "
         '= "in" , who = ns . String ( key ) , text = ns . String ( body ) } if outgoing == '
         'true then entry . dir = "out" end local id = chatGuid ( guid ) if type ( id ) == '
-        '"string" then entry . guid = ns . String ( id ) end if type ( WowLabCrewDB . '
-        'whispers ) ~= "table" then WowLabCrewDB . whispers = { } end local list = '
-        "WowLabCrewDB . whispers while # list >= MAX_WHISPERS do table . remove ( list , 1 ) "
+        '"string" then entry . guid = ns . String ( id ) end if type ( BattlehonedCrewDB . '
+        'whispers ) ~= "table" then BattlehonedCrewDB . whispers = { } end local list = '
+        "BattlehonedCrewDB . whispers while # list >= MAX_WHISPERS do table . remove ( list , 1 ) "
         "end list [ # list + 1 ] = entry end"
     ),
     "keepInvite": (
@@ -173,8 +174,8 @@ CHAT_PINS = {
         '( key ) ~= "string" then addUnkeyed ( shape ) return end local entry = { at = ns . '
         "Number ( time ( ) ) , who = ns . String ( key ) } local id = chatGuid ( guid ) if "
         'type ( id ) == "string" then entry . guid = ns . String ( id ) end if type ( '
-        'WowLabCrewDB . invites ) ~= "table" then WowLabCrewDB . invites = { } end local list'
-        " = WowLabCrewDB . invites while # list >= MAX_INVITES do table . remove ( list , 1 )"
+        'BattlehonedCrewDB . invites ) ~= "table" then BattlehonedCrewDB . invites = { } end local list'
+        " = BattlehonedCrewDB . invites while # list >= MAX_INVITES do table . remove ( list , 1 )"
         " end list [ # list + 1 ] = entry end"
     ),
     "keepTrade": (
@@ -189,8 +190,8 @@ CHAT_PINS = {
         "return end local body = tradeText ( said ) local items = tradeItems ( said ) if type"
         ' ( body ) ~= "string" or body == "" or # items == 0 then return end local key , '
         'shape = chatKey ( sender ) if type ( key ) ~= "string" then addUnkeyed ( shape ) '
-        "return end local now = ns . Number ( time ( ) ) if type ( WowLabCrewDB . trades ) ~="
-        ' "table" then WowLabCrewDB . trades = { } end local list = WowLabCrewDB . trades '
+        "return end local now = ns . Number ( time ( ) ) if type ( BattlehonedCrewDB . trades ) ~="
+        ' "table" then BattlehonedCrewDB . trades = { } end local list = BattlehonedCrewDB . trades '
         "local first = # list - TRADE_SAME_LOOK + 1 if first < 1 then first = 1 end for i = #"
         ' list , first , - 1 do local held = list [ i ] if type ( held ) == "table" and held '
         ". who == key and held . text == body then local times = ns . Number ( held . times )"
@@ -221,19 +222,19 @@ CHAT_PINS = {
         "function chatSaid ( ) if not crewOn ( ) then return end if crewBlocked ( ) then "
         'return end local whispers = "whispers off" local invites = "invites off" local trade'
         ' = "Trade lines off" local combat = "combat reads off" if chatOn ( "whispers" ) then'
-        " local held = ns . Number ( heldIn ( WowLabCrewDB . whispers ) ) or 0 whispers = "
+        " local held = ns . Number ( heldIn ( BattlehonedCrewDB . whispers ) ) or 0 whispers = "
         '"whispers on (" .. plural ( held , "line" , "lines" ) .. " kept)" end if chatOn ( '
-        '"invites" ) then local held = ns . Number ( heldIn ( WowLabCrewDB . invites ) ) or 0'
+        '"invites" ) then local held = ns . Number ( heldIn ( BattlehonedCrewDB . invites ) ) or 0'
         ' invites = "invites on (" .. plural ( held , "invite" , "invites" ) .. " kept)" end '
-        'if chatOn ( "trade" ) then local held = ns . Number ( heldIn ( WowLabCrewDB . trades'
+        'if chatOn ( "trade" ) then local held = ns . Number ( heldIn ( BattlehonedCrewDB . trades'
         ' ) ) or 0 trade = "Trade lines on (" .. plural ( held , "line" , "lines" ) .. " '
-        'kept)" end if type ( WowLabCrewDB . reads ) == "table" and WowLabCrewDB . reads . '
+        'kept)" end if type ( BattlehonedCrewDB . reads ) == "table" and BattlehonedCrewDB . reads . '
         'combat == true then combat = "combat reads on (nothing is read in combat yet)" end '
         'say ( "chat: " .. whispers .. ", " .. invites .. ", " .. trade .. ", " .. combat .. '
-        '"." ) local unkeyed = ns . Number ( WowLabCrewDB . chat_unkeyed ) or 0 if unkeyed > '
+        '"." ) local unkeyed = ns . Number ( BattlehonedCrewDB . chat_unkeyed ) or 0 if unkeyed > '
         '0 then say ( plural ( unkeyed , "chat line was" , "chat lines were" ) .. " not kept:'
         " the sender's name gave no key (not yet confirmed).\" ) end local hidden = ns . "
-        "Number ( WowLabCrewDB . chat_skipped ) or 0 if hidden > 0 then say ( plural ( hidden"
+        "Number ( BattlehonedCrewDB . chat_skipped ) or 0 if hidden > 0 then say ( plural ( hidden"
         ' , "chat line was" , "chat lines were" ) .. " not kept: the game marked a value '
         'secret." ) end if chatAbsent ~= nil then say ( "not recording chat: " .. chatAbsent '
         '.. "." ) end end'
@@ -241,9 +242,9 @@ CHAT_PINS = {
     "chatCommand": (
         "function chatCommand ( kind , word ) if not crewOn ( ) then return end if "
         'crewBlocked ( ) then return end if word ~= "on" and word ~= "off" then chatSaid ( ) '
-        'say ( "/wowlab crew whispers | invites | trade | combat  on | off  (each off until '
-        'you turn it on)" ) return true end if type ( WowLabCrewDB . reads ) ~= "table" then '
-        "WowLabCrewDB . reads = { } end local reads = WowLabCrewDB . reads local value = nil "
+        'say ( "/battlehoned crew whispers | invites | trade | combat  on | off  (each off until '
+        'you turn it on)" ) return true end if type ( BattlehonedCrewDB . reads ) ~= "table" then '
+        "BattlehonedCrewDB . reads = { } end local reads = BattlehonedCrewDB . reads local value = nil "
         'if word == "on" then value = true end if kind == "whispers" then reads . whispers = '
         'value elseif kind == "invites" then reads . invites = value elseif kind == "trade" '
         'then reads . trade = value elseif kind == "combat" then reads . combat = value end '
@@ -252,7 +253,7 @@ CHAT_PINS = {
         'word == "off" then say ( label .. " off: nothing more of it is kept; what the book '
         'holds is kept. " .. KEPT ) return true end if kind == "whispers" then say ( '
         'WHISPERS_TERMS ) elseif kind == "invites" then say ( INVITES_TERMS ) elseif kind == '
-        '"trade" then say ( TRADE_TERMS ) else say ( COMBAT_TERMS ) end say ( "/wowlab crew "'
+        '"trade" then say ( TRADE_TERMS ) else say ( COMBAT_TERMS ) end say ( "/battlehoned crew "'
         ' .. label .. " off stops it. " .. KEPT ) armChat ( ) return true end'
     ),
 }
@@ -363,7 +364,7 @@ def test_m22_12_every_chat_function_reads_nothing_in_combat() -> None:
 def test_m22_12_every_switch_is_off_until_turned_on() -> None:
     """Labelled source scan (ADR-0036 term 2): `reads` is created and set
     only by the switch command, each switch only to `true` (on) or nil
-    (off); the book `/wowlab crew on` creates holds no `reads`; every test
+    (off); the book `/battlehoned crew on` creates holds no `reads`; every test
     of a switch is `== true`, so a missing table or a missing field is off;
     and the combat switch is only shown, never tested before a read."""
     flow = _flow()
@@ -410,10 +411,10 @@ def test_m22_12_the_notices_say_what_is_kept_and_where() -> None:
     assert where is not None
     words = " ".join(re.findall(r'"([^"]*)"', where.group(1)))
     for phrase in (
-        "WowLab.lua",
+        "Battlehoned.lua",
         "snapshots",
         "crew database",
-        "WowLab and wowlab send nothing",
+        "The addon and battlehoned send nothing",
         "CurseForge",
         "combat",
         "marks secret",
@@ -433,10 +434,10 @@ def test_m22_12_the_notices_say_what_is_kept_and_where() -> None:
 def test_m22_12_the_readme_names_the_switches_and_the_events() -> None:
     readme = " ".join(g.README.read_text(encoding="utf-8").split())
     for phrase in (
-        "/wowlab crew whispers on",
-        "/wowlab crew invites on",
-        "/wowlab crew trade on",
-        "/wowlab crew combat on",
+        "/battlehoned crew whispers on",
+        "/battlehoned crew invites on",
+        "/battlehoned crew trade on",
+        "/battlehoned crew combat on",
         "CHAT_MSG_WHISPER",
         "CHAT_MSG_WHISPER_INFORM",
         "PARTY_INVITE_REQUEST",
@@ -470,7 +471,7 @@ class Secret:
 
 @dataclass
 class Client:
-    """What the chat code reads: the book (WowLabCrewDB as loaded; None:
+    """What the chat code reads: the book (BattlehonedCrewDB as loaded; None:
     never turned on), combat, the clock, the home realm `homeRealm` finds,
     and which events are registered."""
 

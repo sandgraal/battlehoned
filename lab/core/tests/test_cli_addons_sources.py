@@ -353,12 +353,12 @@ def test_an_unknown_provider_is_not_called_a_source_constructed(forever: Path, h
 def test_the_lab_addon_is_not_called_unclaimed_constructed(forever: Path, home: Path) -> None:
     _wowup()
     _settings(forever / FOREVER)
-    lab = forever / FOREVER / "Interface" / "AddOns" / "WowLab"
+    lab = forever / FOREVER / "Interface" / "AddOns" / "Battlehoned"
     lab.mkdir()
-    (lab / "WowLab.toc").write_bytes(b"## Interface: 16001\n## Title: WowLab\n")
-    [folder] = [f for f in _report().sources.folders if f.folder == "WowLab"]
+    (lab / "Battlehoned.toc").write_bytes(b"## Interface: 16001\n## Title: Battlehoned\n")
+    [folder] = [f for f in _report().sources.folders if f.folder == "Battlehoned"]
     assert folder.lab_addon and folder.unclaimed is False
-    assert "WowUp" not in _line(ok("addons", "list"), "WowLab")
+    assert "WowUp" not in _line(ok("addons", "list"), "Battlehoned")
 
 
 # ─── reads only (L1), and the words a player reads ───────────────────────────

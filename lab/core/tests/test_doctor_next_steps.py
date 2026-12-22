@@ -191,18 +191,18 @@ def test_lab_addon_for_another_client_names_the_reinstall_constructed(
 
 
 def test_lab_addon_with_no_usable_interface_says_so_constructed(flavor: Path) -> None:
-    lab = flavor / "Interface" / "AddOns" / "WowLab"
+    lab = flavor / "Interface" / "AddOns" / "Battlehoned"
     lab.mkdir(parents=True)
-    (lab / "WowLab.toc").write_bytes(b"## Title: WowLab\n")
+    (lab / "Battlehoned.toc").write_bytes(b"## Title: Battlehoned\n")
     step = _steps()["lab_addon"]
     assert (step.state, step.detail) == ("stale", "its ## Interface: line is missing or unusable")
     _agrees(_text(), _report())
 
 
 def test_lab_addon_unknown_prints_its_detail_constructed(flavor: Path) -> None:
-    lab = flavor / "Interface" / "AddOns" / "WowLab"
+    lab = flavor / "Interface" / "AddOns" / "Battlehoned"
     lab.mkdir(parents=True)
-    (lab / "WowLab_Mainline.toc").write_bytes(b"## Interface: 1\n")
+    (lab / "Battlehoned_Mainline.toc").write_bytes(b"## Interface: 1\n")
     step = _steps()["lab_addon"]
     assert step.state == "unknown" and step.detail and step.fix is None
     text = _text()

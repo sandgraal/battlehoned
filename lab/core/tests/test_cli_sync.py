@@ -1029,7 +1029,11 @@ REPORTS = Path(__file__).resolve().parents[3] / "web" / "fixtures" / "reports"
 
 def _kind_of(argv: list[str]) -> str:
     """The allowlisted kind an argv runs (the longest that starts it)."""
-    found = [k for k in syncpacket.REPORT_KINDS if argv[: len(k.split())] == k.split()]
+    found = [
+        k
+        for k in syncpacket.REPORT_KINDS
+        if argv[: len((c := syncpacket.report_command(k)).split())] == c.split()
+    ]
     return max(found, key=len)
 
 

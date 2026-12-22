@@ -1,23 +1,23 @@
--- WowLab: the crew book (docs/LAB_PLAN.md §20.1, ADR-0036, ADR-0026).
+-- Battlehoned: the crew book (docs/LAB_PLAN.md §20.1, ADR-0036, ADR-0026).
 --
 -- Runs in the game client only; the Lab never loads or runs this file (L3).
 -- It remembers the players the owner groups with, in the account-wide saved
--- variable WowLabCrewDB (its own schema, 4; the per-character schema does not
+-- variable BattlehonedCrewDB (its own schema, 4; the per-character schema does not
 -- change), and says so in the owner's own chat frame when a rated or noted
 -- player joins the group again. Nothing is sent anywhere: no chat message,
 -- whisper or addon message (tests/addon/test_lab_addon.py refuses the calls).
 --
 -- Off until turned on (ADR-0036 term 2). While `on` is absent or false no
 -- roster event is registered, no unit is read and nothing is created; a book
--- that loaded as nil stays nil. Only `/wowlab crew on` creates the book or
+-- that loaded as nil stays nil. Only `/battlehoned crew on` creates the book or
 -- sets `on`. Every function that reads the client starts with the on test
 -- and then the combat test (crewOn, crewBlocked): nothing is read while
 -- InCombatLockdown() is true or cannot be asked, and the pass runs again at
 -- PLAYER_REGEN_ENABLED.
 --
--- Not section code: `/wowlab skip` does not reach this file; its switch is
+-- Not section code: `/battlehoned skip` does not reach this file; its switch is
 -- `on`. Like Core.lua's sections, the first pass after entering the world
--- waits FIRST_PASS_DELAY seconds, so `/wowlab crew off` can stop it first.
+-- waits FIRST_PASS_DELAY seconds, so `/battlehoned crew off` can stop it first.
 --
 -- Every value read (name, realm, class, level, role, guild, the instance's
 -- name, type and id) goes through `secret` before it is used: a secret name
@@ -52,7 +52,7 @@
 --
 -- Schema 4 (M22-12, ADR-0040 (3)): chat the client hands to addons, each
 -- kind behind its own switch in `reads`, every one off until the owner turns
--- it on (`/wowlab crew whispers on`, `invites on`, `trade on`), and only
+-- it on (`/battlehoned crew whispers on`, `invites on`, `trade on`), and only
 -- while the book is on: whispers in and out (`whispers`), group invites
 -- (`invites`) and Trade-channel lines that name an item link (`trades`).
 -- Each event's values reach only the pinned handlers, which hand them to the
@@ -73,7 +73,7 @@ local _, ns = ...
 -- The book's own version number (§20.1, §21.2; 3 since M21-12, 4 since
 -- M22-12). A book of schema 1, 2 or 3 that is on is migrated (crewMigrate);
 -- a book of any other
--- schema (a newer WowLab, a restored snapshot) is left wholly alone: crewOn,
+-- schema (a newer Battlehoned, a restored snapshot) is left wholly alone: crewOn,
 -- crewLoaded and the slash handler's first lines test it.
 local CREW_SCHEMA = 4
 -- The drop order (§20.1 "Limits", §21.2): at most MAX_PLAYERS players. When
@@ -101,20 +101,20 @@ local NOTE_MAX_BYTES = 2000
 -- cut before a character's first byte (noteStart), never inside one. Only the
 -- line is cut; the stored note is not.
 local TIP_NOTE_CHARS = 60
--- M22-04: the records wowlab writes for the tooltip's record line, in the
--- account-wide saved variable WowLabDeskDB (its own schema, DESK_SCHEMA).
+-- M22-04: the records battlehoned writes for the tooltip's record line, in the
+-- account-wide saved variable BattlehonedDeskDB (its own schema, DESK_SCHEMA).
 -- The game loads the table at login or /reload; nothing here writes it, so
 -- the game is believed to save it back as it loaded it ([verify]: send, log
 -- in, log out, and the table is unchanged). The line's parts are joined by
 -- TIP_SEP (" · ") and the fight count ends in TIP_TIMES ("×"), both written
--- as UTF-8 escapes. A day wowlab wrote is shown only in its own form,
+-- as UTF-8 escapes. A day battlehoned wrote is shown only in its own form,
 -- DESK_DAY (YYYY-MM-DD).
 local DESK_SCHEMA = 1
 local TIP_SEP = " \194\183 "
 local TIP_TIMES = "\195\151"
 -- M30-08 (owner request, 2026-12-21): the tooltip's colours, in one table, as
 -- red, green and blue from 0 to 1. A line is coloured from this table by the
--- book's own rating and wowlab's own marks (a saved table), never from a value
+-- book's own rating and battlehoned's own marks (a saved table), never from a value
 -- the client gave. `marker` heads the block; `crew` is the book's line unless
 -- the player is rated (`good`, `bad`); `note` is the owner's own note;
 -- `record` is the record line, `danger` when it holds a Nemesis or a kill-on-
@@ -186,16 +186,16 @@ local TERMS = "The crew book keeps, for each player in your party or raid and on
     .. "level, role, honor level and the game's ID for the character, when you first and last grouped, "
     .. "how many times and in which instance, how many matches with and against you and how they ended, "
     .. "their scoreboard line from the latest match, the teams of each match, and your own rating and note. "
-    .. "It keeps them in WowLab.lua (and probably the game's backup of it, WowLab.lua.bak) in this game account's "
-    .. "SavedVariables folder, in wowlab's snapshots of it, and in wowlab's own crew database on this computer, "
+    .. "It keeps them in Battlehoned.lua (and probably the game's backup of it, Battlehoned.lua.bak) in this game account's "
+    .. "SavedVariables folder, in battlehoned's snapshots of it, and in battlehoned's own crew database on this computer, "
     .. "which keeps them after the game's list drops them. While the book is on, that database also "
     .. "keeps what the Spy addon saved for your characters: each player Spy saw, when and where, its "
     .. "kill-on-sight list, its counts and its list of fights. "
-    .. "With its chat switches on in game, each off until you turn it on (/wowlab crew whispers on, "
+    .. "With its chat switches on in game, each off until you turn it on (/battlehoned crew whispers on, "
     .. "invites on, trade on), it also keeps the whispers you get and send, the group invites you "
     .. "get and the Trade-channel lines that link an item, each with the time, the other player's "
     .. "name and the game's ID for the character, and what was said. "
-    .. "WowLab and wowlab send nothing; an app that backs up SavedVariables (the CurseForge "
+    .. "The addon and battlehoned send nothing; an app that backs up SavedVariables (the CurseForge "
     .. "app's addon sync, if it is on) copies this file with the rest. "
     .. "The book knows names, not people: a player who renames or moves realm appears as a new entry, "
     .. "and someone else may later take a name you rated."
@@ -245,8 +245,8 @@ local tradeArmed = false
 local chatAbsent = nil
 
 local function crewOn()
-    return type(WowLabCrewDB) == "table" and WowLabCrewDB.schema == CREW_SCHEMA
-        and WowLabCrewDB.on == true
+    return type(BattlehonedCrewDB) == "table" and BattlehonedCrewDB.schema == CREW_SCHEMA
+        and BattlehonedCrewDB.on == true
 end
 
 local function crewBlocked()
@@ -269,7 +269,7 @@ local function secret(value)
 end
 
 local function say(text)
-    print("|cff33ff99WowLab|r: " .. text)
+    print("|cff33ff99Battlehoned|r: " .. text)
 end
 
 -- The migration (§21.2), pinned whole: a schema 1 book gains an empty
@@ -280,16 +280,16 @@ end
 -- turned on (the slash handler's head). A book that is off keeps its schema;
 -- any other schema is left alone.
 local function crewMigrate()
-    if type(WowLabCrewDB) ~= "table" then
+    if type(BattlehonedCrewDB) ~= "table" then
         return
     end
-    if WowLabCrewDB.schema ~= 1 and WowLabCrewDB.schema ~= 2 and WowLabCrewDB.schema ~= 3 then
+    if BattlehonedCrewDB.schema ~= 1 and BattlehonedCrewDB.schema ~= 2 and BattlehonedCrewDB.schema ~= 3 then
         return
     end
-    if WowLabCrewDB.schema == 1 then
-        WowLabCrewDB.matches = {}
+    if BattlehonedCrewDB.schema == 1 then
+        BattlehonedCrewDB.matches = {}
     end
-    WowLabCrewDB.schema = CREW_SCHEMA
+    BattlehonedCrewDB.schema = CREW_SCHEMA
 end
 
 -- The probe's helpers (§21.2), pinned whole. True only in an instance whose
@@ -472,7 +472,7 @@ end
 -- How many players the book keeps.
 local function countPlayers()
     local kept = 0
-    for _ in pairs(WowLabCrewDB.players) do
+    for _ in pairs(BattlehonedCrewDB.players) do
         kept = kept + 1
     end
     return kept
@@ -481,10 +481,10 @@ end
 -- Both tables can be walked (a desk edit could have left something else).
 local function bookIntact()
     local kept = 0
-    for _ in pairs(WowLabCrewDB.players) do
+    for _ in pairs(BattlehonedCrewDB.players) do
         kept = kept + 1
     end
-    for _ in pairs(WowLabCrewDB.current) do
+    for _ in pairs(BattlehonedCrewDB.current) do
         kept = kept + 1
     end
     return kept >= 0
@@ -497,7 +497,7 @@ local function addSkipped()
     if crewBlocked() then
         return
     end
-    WowLabCrewDB.skipped = (ns.Number(WowLabCrewDB.skipped) or 0) + 1
+    BattlehonedCrewDB.skipped = (ns.Number(BattlehonedCrewDB.skipped) or 0) + 1
 end
 
 -- M21-11: a read of a member the game named with no second part (no second
@@ -512,7 +512,7 @@ local function addNoSecond()
     if crewBlocked() then
         return
     end
-    WowLabCrewDB.no_second = (ns.Number(WowLabCrewDB.no_second) or 0) + 1
+    BattlehonedCrewDB.no_second = (ns.Number(BattlehonedCrewDB.no_second) or 0) + 1
 end
 
 -- Why the book cannot record at all, or nil.
@@ -589,7 +589,7 @@ local function fieldsMissing()
     end
     local missing = ""
     -- M21-11: said only when a member was skipped that way (addNoSecond).
-    local noSecond = ns.Number(WowLabCrewDB.no_second) or 0
+    local noSecond = ns.Number(BattlehonedCrewDB.no_second) or 0
     if noSecond > 0 then
         missing = missing
             .. " "
@@ -653,7 +653,7 @@ local function makeRoom()
     local kept = 0
     local oldest
     local oldestLast = 0
-    for key, entry in pairs(WowLabCrewDB.players) do
+    for key, entry in pairs(BattlehonedCrewDB.players) do
         kept = kept + 1
         local held = type(roomKeep) == "table" and roomKeep[key] == true
         if type(entry) == "table" and entry.rating == nil and entry.note == nil and not held then
@@ -678,8 +678,8 @@ local function makeRoom()
         end
         return false
     end
-    local players = WowLabCrewDB.players
-    local current = WowLabCrewDB.current
+    local players = BattlehonedCrewDB.players
+    local current = BattlehonedCrewDB.current
     players[oldest] = nil
     current[oldest] = nil
     return true
@@ -694,7 +694,7 @@ local function admit(key)
     if crewBlocked() then
         return
     end
-    local players = WowLabCrewDB.players
+    local players = BattlehonedCrewDB.players
     if players[key] == nil and makeRoom() then
         players[key] = { met = 0 }
     end
@@ -709,7 +709,7 @@ local function lineFor(label)
     if crewBlocked() then
         return
     end
-    local entry = WowLabCrewDB.players[label]
+    local entry = BattlehonedCrewDB.players[label]
     if type(entry) ~= "table" then
         return "a player named " .. shown(label) .. " is no longer in the crew book."
     end
@@ -776,7 +776,7 @@ local function tipText(key)
     if crewBlocked() then
         return
     end
-    local entry = WowLabCrewDB.players[key]
+    local entry = BattlehonedCrewDB.players[key]
     if type(entry) ~= "table" then
         return nil
     end
@@ -809,7 +809,7 @@ local function tipText(key)
     return line, rating, note
 end
 
--- A count from a saved table (the book's or wowlab's): a whole number from 0
+-- A count from a saved table (the book's or battlehoned's): a whole number from 0
 -- to below a billion; anything else (another type, NaN, a negative or a
 -- larger number) counts as 0.
 local function wholeCount(value)
@@ -819,7 +819,7 @@ local function wholeCount(value)
     return value - value % 1
 end
 
--- The players table wowlab wrote (M22-04), when the game loaded one of the
+-- The players table battlehoned wrote (M22-04), when the game loaded one of the
 -- schema this file reads; nil otherwise, and while the book is off or in
 -- combat.
 local function deskPlayers()
@@ -829,16 +829,16 @@ local function deskPlayers()
     if crewBlocked() then
         return
     end
-    if type(WowLabDeskDB) ~= "table" or WowLabDeskDB.schema ~= DESK_SCHEMA then
+    if type(BattlehonedDeskDB) ~= "table" or BattlehonedDeskDB.schema ~= DESK_SCHEMA then
         return nil
     end
-    if type(WowLabDeskDB.players) ~= "table" then
+    if type(BattlehonedDeskDB.players) ~= "table" then
         return nil
     end
-    return WowLabDeskDB.players
+    return BattlehonedDeskDB.players
 end
 
--- The day wowlab wrote the table, when it is in DESK_DAY's form; nil
+-- The day battlehoned wrote the table, when it is in DESK_DAY's form; nil
 -- otherwise (so nothing else from the file reaches the line).
 local function deskDay()
     if not crewOn() then
@@ -847,26 +847,26 @@ local function deskDay()
     if crewBlocked() then
         return
     end
-    if deskPlayers() == nil or type(WowLabDeskDB.day) ~= "string" then
+    if deskPlayers() == nil or type(BattlehonedDeskDB.day) ~= "string" then
         return nil
     end
-    if string.find(WowLabDeskDB.day, DESK_DAY) == nil then
+    if string.find(BattlehonedDeskDB.day, DESK_DAY) == nil then
         return nil
     end
-    return WowLabDeskDB.day
+    return BattlehonedDeskDB.day
 end
 
 -- The record line (M22-04): how often you fought the player, the killing
 -- blows each way (yours first), the matches your side won against theirs,
 -- and the Nemesis, Rival team and kill-on-sight marks; nil when there is
 -- none of them. Two sources, one lookup each. The book's own counters of
--- matches against the player, live. And the row wowlab wrote, which holds
--- the record as wowlab added it up (the open-world fights from combat logs,
+-- matches against the player, live. And the row battlehoned wrote, which holds
+-- the record as battlehoned added it up (the open-world fights from combat logs,
 -- the matches its database kept) and the book's counters as they were when
 -- it wrote them (`book_faced`, `book_won`), so only the matches recorded
 -- since are added: the difference, or the whole counter when it is lower
--- (the book dropped the player and started again), as wowlab adds them up.
--- The marks are wowlab's (their rules live there), and the line ends with
+-- (the book dropped the player and started again), as battlehoned adds them up.
+-- The marks are battlehoned's (their rules live there), and the line ends with
 -- the day it wrote them. Every value comes from a saved table, none from the
 -- client.
 local function recordText(key)
@@ -876,7 +876,7 @@ local function recordText(key)
     if crewBlocked() then
         return
     end
-    local kept = WowLabCrewDB.players[key]
+    local kept = BattlehonedCrewDB.players[key]
     local row = nil
     local desk = deskPlayers()
     if desk ~= nil and type(desk[key]) == "table" then
@@ -944,7 +944,7 @@ local function recordText(key)
     end
     local day = deskDay()
     if row ~= nil and day ~= nil then
-        text = text .. " (wowlab, " .. shown(day) .. ")"
+        text = text .. " (battlehoned, " .. shown(day) .. ")"
     end
     -- The second answer is for the colour: a Nemesis or a kill-on-sight mark.
     local danger = false
@@ -1002,7 +1002,7 @@ end
 -- line when the book holds the rating or matches (coloured by the rating),
 -- the owner's note on its own line, then the record line (M22-04) when there
 -- is a record, in `danger` for a Nemesis or a kill-on-sight mark. Each colour
--- is one of TIP_COLORS, picked by the book's own rating and wowlab's marks.
+-- is one of TIP_COLORS, picked by the book's own rating and battlehoned's marks.
 local function tipShow()
     if not crewOn() then
         return
@@ -1065,7 +1065,7 @@ end
 
 -- Installs the tooltip hook, once per session, only while the book is on and
 -- out of combat, the modern way (TooltipDataProcessor), tested for first. A
--- client without it gets no tooltip line, and `/wowlab crew` says why.
+-- client without it gets no tooltip line, and `/battlehoned crew` says why.
 local function hookTooltip()
     if not crewOn() then
         return
@@ -1150,7 +1150,7 @@ local function readMember(unit)
         addSkipped()
         return
     end
-    local current = WowLabCrewDB.current
+    local current = BattlehonedCrewDB.current
     local entry
     local counted = false
     local label
@@ -1305,7 +1305,7 @@ local function readRegion()
     if crewBlocked() then
         return
     end
-    if WowLabCrewDB.region ~= nil then
+    if BattlehonedCrewDB.region ~= nil then
         return
     end
     if type(GetCurrentRegionName) ~= "function" then
@@ -1316,10 +1316,10 @@ local function readRegion()
         addSkipped()
     end
     if not secret(region) and type(region) == "string" and region ~= "" then
-        WowLabCrewDB.region = ns.String(region)
+        BattlehonedCrewDB.region = ns.String(region)
         -- Fix round 1: when it was recorded, so the desk can date it.
         if type(time) == "function" then
-            WowLabCrewDB.region_at = ns.Number(time())
+            BattlehonedCrewDB.region_at = ns.Number(time())
         end
     end
 end
@@ -1355,7 +1355,7 @@ local function resolveNames()
     -- Each list holds keys (type-checked text), never the entries.
     local seen, fresh, again, older, olderAt = {}, {}, {}, {}, {}
     local olderRoom = MAX_RESOLVES - backlogAsked
-    for key, entry in pairs(WowLabCrewDB.players) do
+    for key, entry in pairs(BattlehonedCrewDB.players) do
         local guid = nil
         if type(entry) == "table" and entry.resolved_name == nil then
             guid = ns.String(entry.guid)
@@ -1413,7 +1413,7 @@ local function resolveNames()
     end
     local passRoom = MAX_RESOLVES
     for i = 1, #queue do
-        local entry = WowLabCrewDB.players[queue[i]]
+        local entry = BattlehonedCrewDB.players[queue[i]]
         local kind = kinds[i]
         local guid = nil
         if type(entry) == "table" then
@@ -1470,9 +1470,9 @@ local function pass()
         if not greeted then
             greeted = true
             if not intact then
-                say("Crew book on, but it cannot be read, so nothing is recorded. /wowlab crew off to stop.")
+                say("Crew book on, but it cannot be read, so nothing is recorded. /battlehoned crew off to stop.")
             else
-                say("Crew book on, but nothing is recorded: " .. missing .. ". /wowlab crew off to stop.")
+                say("Crew book on, but nothing is recorded: " .. missing .. ". /battlehoned crew off to stop.")
             end
         end
         return
@@ -1484,8 +1484,8 @@ local function pass()
         return
     end
     if not inGroup then
-        local current = WowLabCrewDB.current
-        for key in pairs(WowLabCrewDB.current) do
+        local current = BattlehonedCrewDB.current
+        for key in pairs(BattlehonedCrewDB.current) do
             current[key] = nil
         end
     else
@@ -1514,7 +1514,7 @@ local function pass()
     end
     if not greeted then
         greeted = true
-        say("Crew book on: " .. plural(ns.Number(countPlayers()) or 0, "player", "players") .. ". /wowlab crew off to stop.")
+        say("Crew book on: " .. plural(ns.Number(countPlayers()) or 0, "player", "players") .. ". /battlehoned crew off to stop.")
     end
     -- M21-12: the region once, then the names the game gives by GUID.
     pcall(readRegion)
@@ -1635,7 +1635,7 @@ local function keysByGuid()
         return
     end
     local byGuid = {}
-    for key, entry in pairs(WowLabCrewDB.players) do
+    for key, entry in pairs(BattlehonedCrewDB.players) do
         if type(key) == "string" and type(entry) == "table" and type(entry.guid) == "string" then
             if byGuid[entry.guid] == nil then
                 byGuid[entry.guid] = ns.String(key)
@@ -1789,7 +1789,7 @@ local function recordMatch()
         return
     end
     local mapId = ns.Number(whereId)
-    local marker = WowLabCrewDB.matched
+    local marker = BattlehonedCrewDB.matched
     if type(marker) == "table" and marker.map_id == mapId then
         return
     end
@@ -1923,8 +1923,8 @@ local function recordMatch()
     local free = MAX_PLAYERS - (ns.Number(countPlayers()) or 0)
     -- From here nothing reads the client: the marker first, then the
     -- players and their counters, then the entry.
-    WowLabCrewDB.matched = { map_id = mapId, at = now }
-    local players = WowLabCrewDB.players
+    BattlehonedCrewDB.matched = { map_id = mapId, at = now }
+    local players = BattlehonedCrewDB.players
     roomKeep = inMatch
     for i = 1, #rows do
         local key = keys[i]
@@ -1973,10 +1973,10 @@ local function recordMatch()
     if unkeyed > 0 then
         record.rows_unkeyed = unkeyed
     end
-    if type(WowLabCrewDB.matches) ~= "table" then
-        WowLabCrewDB.matches = {}
+    if type(BattlehonedCrewDB.matches) ~= "table" then
+        BattlehonedCrewDB.matches = {}
     end
-    local list = WowLabCrewDB.matches
+    local list = BattlehonedCrewDB.matches
     while #list >= MAX_MATCHES do
         table.remove(list, 1)
     end
@@ -1999,11 +1999,11 @@ local function pvpPass()
         pvpWinnerRead = false
         -- Outside a battleground or arena: the next match is a new one.
         if pvpInstance() == false then
-            WowLabCrewDB.matched = nil
+            BattlehonedCrewDB.matched = nil
         end
         return
     end
-    if type(WowLabCrewDB.probe) ~= "table" then
+    if type(BattlehonedCrewDB.probe) ~= "table" then
         return
     end
     if not pvpEntered then
@@ -2012,7 +2012,7 @@ local function pvpPass()
         pvpReasked = false
         pvpScoreEvents = 0
         pvpCompleteEvents = 0
-        WowLabCrewDB.probe.pvp = { pvpSnapshot() }
+        BattlehonedCrewDB.probe.pvp = { pvpSnapshot() }
         -- Set only once the store is made, so a snapshot that failed never
         -- lets this match's second one land beside another match's first.
         pvpEntered = true
@@ -2020,7 +2020,7 @@ local function pvpPass()
     end
     if not pvpWinnerRead and pvpWon() then
         pvpWinnerRead = true
-        WowLabCrewDB.probe.pvp[2] = pvpSnapshot()
+        BattlehonedCrewDB.probe.pvp[2] = pvpSnapshot()
     end
     -- The match, once a winner is reported: tried at each pass until the
     -- scoreboard has rows, then held off by the `matched` marker.
@@ -2206,15 +2206,15 @@ local function chatOn(kind)
     if crewBlocked() then
         return
     end
-    if type(WowLabCrewDB.reads) ~= "table" then
+    if type(BattlehonedCrewDB.reads) ~= "table" then
         return false
     end
     if kind == "whispers" then
-        return WowLabCrewDB.reads.whispers == true
+        return BattlehonedCrewDB.reads.whispers == true
     elseif kind == "invites" then
-        return WowLabCrewDB.reads.invites == true
+        return BattlehonedCrewDB.reads.invites == true
     elseif kind == "trade" then
-        return WowLabCrewDB.reads.trade == true
+        return BattlehonedCrewDB.reads.trade == true
     end
     return false
 end
@@ -2228,11 +2228,11 @@ local function addUnkeyed(shape)
     if crewBlocked() then
         return
     end
-    WowLabCrewDB.chat_unkeyed = (ns.Number(WowLabCrewDB.chat_unkeyed) or 0) + 1
-    if type(WowLabCrewDB.chat_names) ~= "table" then
-        WowLabCrewDB.chat_names = {}
+    BattlehonedCrewDB.chat_unkeyed = (ns.Number(BattlehonedCrewDB.chat_unkeyed) or 0) + 1
+    if type(BattlehonedCrewDB.chat_names) ~= "table" then
+        BattlehonedCrewDB.chat_names = {}
     end
-    local names = WowLabCrewDB.chat_names
+    local names = BattlehonedCrewDB.chat_names
     if shape == "bare" then
         names.bare = (ns.Number(names.bare) or 0) + 1
     elseif shape == "space" then
@@ -2255,7 +2255,7 @@ local function addChatSkipped()
     if crewBlocked() then
         return
     end
-    WowLabCrewDB.chat_skipped = (ns.Number(WowLabCrewDB.chat_skipped) or 0) + 1
+    BattlehonedCrewDB.chat_skipped = (ns.Number(BattlehonedCrewDB.chat_skipped) or 0) + 1
 end
 
 -- A whisper in (`outgoing` false) or out, kept in `whispers`.
@@ -2293,10 +2293,10 @@ local function keepWhisper(outgoing, said, sender, guid)
     if type(id) == "string" then
         entry.guid = ns.String(id)
     end
-    if type(WowLabCrewDB.whispers) ~= "table" then
-        WowLabCrewDB.whispers = {}
+    if type(BattlehonedCrewDB.whispers) ~= "table" then
+        BattlehonedCrewDB.whispers = {}
     end
-    local list = WowLabCrewDB.whispers
+    local list = BattlehonedCrewDB.whispers
     while #list >= MAX_WHISPERS do
         table.remove(list, 1)
     end
@@ -2331,10 +2331,10 @@ local function keepInvite(sender, guid)
     if type(id) == "string" then
         entry.guid = ns.String(id)
     end
-    if type(WowLabCrewDB.invites) ~= "table" then
-        WowLabCrewDB.invites = {}
+    if type(BattlehonedCrewDB.invites) ~= "table" then
+        BattlehonedCrewDB.invites = {}
     end
-    local list = WowLabCrewDB.invites
+    local list = BattlehonedCrewDB.invites
     while #list >= MAX_INVITES do
         table.remove(list, 1)
     end
@@ -2382,10 +2382,10 @@ local function keepTrade(said, sender, zone, base, guid)
         return
     end
     local now = ns.Number(time())
-    if type(WowLabCrewDB.trades) ~= "table" then
-        WowLabCrewDB.trades = {}
+    if type(BattlehonedCrewDB.trades) ~= "table" then
+        BattlehonedCrewDB.trades = {}
     end
-    local list = WowLabCrewDB.trades
+    local list = BattlehonedCrewDB.trades
     local first = #list - TRADE_SAME_LOOK + 1
     if first < 1 then
         first = 1
@@ -2501,7 +2501,7 @@ local function heldIn(list)
     return #list
 end
 
--- `/wowlab crew`'s line about the chat switches.
+-- `/battlehoned crew`'s line about the chat switches.
 local function chatSaid()
     if not crewOn() then
         return
@@ -2514,29 +2514,29 @@ local function chatSaid()
     local trade = "Trade lines off"
     local combat = "combat reads off"
     if chatOn("whispers") then
-        local held = ns.Number(heldIn(WowLabCrewDB.whispers)) or 0
+        local held = ns.Number(heldIn(BattlehonedCrewDB.whispers)) or 0
         whispers = "whispers on (" .. plural(held, "line", "lines") .. " kept)"
     end
     if chatOn("invites") then
-        local held = ns.Number(heldIn(WowLabCrewDB.invites)) or 0
+        local held = ns.Number(heldIn(BattlehonedCrewDB.invites)) or 0
         invites = "invites on (" .. plural(held, "invite", "invites") .. " kept)"
     end
     if chatOn("trade") then
-        local held = ns.Number(heldIn(WowLabCrewDB.trades)) or 0
+        local held = ns.Number(heldIn(BattlehonedCrewDB.trades)) or 0
         trade = "Trade lines on (" .. plural(held, "line", "lines") .. " kept)"
     end
-    if type(WowLabCrewDB.reads) == "table" and WowLabCrewDB.reads.combat == true then
+    if type(BattlehonedCrewDB.reads) == "table" and BattlehonedCrewDB.reads.combat == true then
         combat = "combat reads on (nothing is read in combat yet)"
     end
     say("chat: " .. whispers .. ", " .. invites .. ", " .. trade .. ", " .. combat .. ".")
-    local unkeyed = ns.Number(WowLabCrewDB.chat_unkeyed) or 0
+    local unkeyed = ns.Number(BattlehonedCrewDB.chat_unkeyed) or 0
     if unkeyed > 0 then
         say(
             plural(unkeyed, "chat line was", "chat lines were")
                 .. " not kept: the sender's name gave no key (not yet confirmed)."
         )
     end
-    local hidden = ns.Number(WowLabCrewDB.chat_skipped) or 0
+    local hidden = ns.Number(BattlehonedCrewDB.chat_skipped) or 0
     if hidden > 0 then
         say(plural(hidden, "chat line was", "chat lines were") .. " not kept: the game marked a value secret.")
     end
@@ -2586,24 +2586,24 @@ local function nearFull()
         return
     end
     local now = ns.Number(time())
-    local last = ns.Number(WowLabCrewDB.warned) or 0
+    local last = ns.Number(BattlehonedCrewDB.warned) or 0
     local held = 0
-    for _ in pairs(WowLabCrewDB.players) do
+    for _ in pairs(BattlehonedCrewDB.players) do
         held = held + 1
     end
     local kept = 0
-    if type(WowLabCrewDB.matches) == "table" then
-        kept = #WowLabCrewDB.matches
+    if type(BattlehonedCrewDB.matches) == "table" then
+        kept = #BattlehonedCrewDB.matches
     end
     if
         now ~= nil
         and now - last >= NEAR_FULL_SECONDS
         and (held * 100 >= MAX_PLAYERS * NEAR_FULL_PERCENT or kept * 100 >= MAX_MATCHES * NEAR_FULL_PERCENT)
     then
-        WowLabCrewDB.warned = now
+        BattlehonedCrewDB.warned = now
         say(
             "the crew book is nearly full (it keeps at most 20,000 players and 500 matches): "
-                .. "open wowlab so nothing is lost."
+                .. "open battlehoned so nothing is lost."
         )
     end
 end
@@ -2637,21 +2637,21 @@ end
 -- `probe.loads` is raised in place (so `probe.pvp` survives a load) for a
 -- book of this schema only. A book that is off is not touched beyond that.
 local function crewLoaded(_, name)
-    if name ~= "WowLab" or type(WowLabCrewDB) ~= "table" then
+    if name ~= "Battlehoned" or type(BattlehonedCrewDB) ~= "table" then
         return
     end
-    if WowLabCrewDB.on == true then
+    if BattlehonedCrewDB.on == true then
         crewMigrate()
     end
-    if WowLabCrewDB.schema ~= CREW_SCHEMA then
+    if BattlehonedCrewDB.schema ~= CREW_SCHEMA then
         return
     end
-    local prior = WowLabCrewDB.probe
+    local prior = BattlehonedCrewDB.probe
     if type(prior) == "table" and type(prior.loads) == "number" then
         prior.loads = ns.Number(prior.loads + 1)
         prior.lost = nil
     else
-        WowLabCrewDB.probe = { loads = 1, lost = true }
+        BattlehonedCrewDB.probe = { loads = 1, lost = true }
     end
 end
 
@@ -2710,7 +2710,7 @@ local function targetKey(create)
     return false
 end
 
--- `/wowlab crew who`: the warning line for every kept member of the group.
+-- `/battlehoned crew who`: the warning line for every kept member of the group.
 local function whoLines()
     if not crewOn() then
         return
@@ -2732,8 +2732,8 @@ local function whoLines()
         end
     end
     local any = false
-    for key in pairs(WowLabCrewDB.current) do
-        if WowLabCrewDB.players[key] ~= nil then
+    for key in pairs(BattlehonedCrewDB.current) do
+        if BattlehonedCrewDB.players[key] ~= nil then
             any = true
             say(lineFor(key))
         end
@@ -2744,7 +2744,7 @@ local function whoLines()
     return true
 end
 
--- The `/wowlab crew` status line's reasons, when the book can be asked.
+-- The `/battlehoned crew` status line's reasons, when the book can be asked.
 local function reasons()
     if not crewOn() then
         return
@@ -2762,7 +2762,7 @@ local function reasons()
     end
 end
 
--- `/wowlab crew`'s line about the records wowlab wrote (M22-04), as the game
+-- `/battlehoned crew`'s line about the records battlehoned wrote (M22-04), as the game
 -- loaded them at login or /reload.
 local function deskSaid()
     if not crewOn() then
@@ -2771,21 +2771,21 @@ local function deskSaid()
     if crewBlocked() then
         return
     end
-    if type(WowLabDeskDB) ~= "table" then
+    if type(BattlehonedDeskDB) ~= "table" then
         return
     end
     if deskPlayers() == nil then
-        say("the records from wowlab were written by another version of wowlab, so the tooltip does not show them.")
+        say("the records from battlehoned were written by another version of battlehoned, so the tooltip does not show them.")
         return
     end
     local day = deskDay()
-    local held = ns.Number(wholeCount(WowLabDeskDB.count)) or 0
+    local held = ns.Number(wholeCount(BattlehonedDeskDB.count)) or 0
     if day == nil then
-        say("records from wowlab: " .. plural(held, "player", "players") .. "; the tooltip adds the matches recorded since.")
+        say("records from battlehoned: " .. plural(held, "player", "players") .. "; the tooltip adds the matches recorded since.")
         return
     end
     say(
-        "records from wowlab: "
+        "records from battlehoned: "
             .. plural(held, "player", "players")
             .. ", written "
             .. shown(day)
@@ -2795,9 +2795,9 @@ end
 
 -- What each chat switch keeps and where (ADR-0036 term 2), said when it is
 -- turned on.
-local CHAT_WHERE = "It keeps them in WowLab.lua (and probably the game's backup of it, WowLab.lua.bak) in this "
-    .. "game account's SavedVariables folder, in wowlab's snapshots of it, and in wowlab's own crew database "
-    .. "on this computer. WowLab and wowlab send nothing; an app that backs up SavedVariables (the CurseForge "
+local CHAT_WHERE = "It keeps them in Battlehoned.lua (and probably the game's backup of it, Battlehoned.lua.bak) in this "
+    .. "game account's SavedVariables folder, in battlehoned's snapshots of it, and in battlehoned's own crew database "
+    .. "on this computer. The addon and battlehoned send nothing; an app that backs up SavedVariables (the CurseForge "
     .. "app's addon sync, if it is on) copies this file with the rest. A line that arrives while you are in "
     .. "combat, or that the game marks secret, is not kept."
 local WHISPERS_TERMS = "Whispers on: the crew book keeps each character whisper (/w) you get and send, with the "
@@ -2815,7 +2815,7 @@ local TRADE_TERMS = "Trade lines on: the crew book keeps each Trade-channel line
 local COMBAT_TERMS = "Combat reads on: this version reads nothing new in combat yet; the switch is kept for "
     .. "when the game's safe reads there are confirmed."
 
--- `/wowlab crew whispers | invites | trade | combat  on | off`: one switch,
+-- `/battlehoned crew whispers | invites | trade | combat  on | off`: one switch,
 -- kept in the book's `reads`; true when done. Each is off until turned on.
 local function chatCommand(kind, word)
     if not crewOn() then
@@ -2826,13 +2826,13 @@ local function chatCommand(kind, word)
     end
     if word ~= "on" and word ~= "off" then
         chatSaid()
-        say("/wowlab crew whispers | invites | trade | combat  on | off  (each off until you turn it on)")
+        say("/battlehoned crew whispers | invites | trade | combat  on | off  (each off until you turn it on)")
         return true
     end
-    if type(WowLabCrewDB.reads) ~= "table" then
-        WowLabCrewDB.reads = {}
+    if type(BattlehonedCrewDB.reads) ~= "table" then
+        BattlehonedCrewDB.reads = {}
     end
-    local reads = WowLabCrewDB.reads
+    local reads = BattlehonedCrewDB.reads
     local value = nil
     if word == "on" then
         value = true
@@ -2867,7 +2867,7 @@ local function chatCommand(kind, word)
     else
         say(COMBAT_TERMS)
     end
-    say("/wowlab crew " .. label .. " off stops it. " .. KEPT)
+    say("/battlehoned crew " .. label .. " off stops it. " .. KEPT)
     armChat()
     return true
 end
@@ -2875,7 +2875,7 @@ end
 ns.On("ADDON_LOADED", crewLoaded)
 ns.On("PLAYER_ENTERING_WORLD", onWorld)
 
--- `/wowlab crew ...`, called by Core.lua's slash handler with the whole typed
+-- `/battlehoned crew ...`, called by Core.lua's slash handler with the whole typed
 -- text. The name and the note are not lowercased; the typed text is only
 -- compared, measured and, for a note, stored after cleanNote. A book of
 -- another schema is left wholly alone (the pinned second test).
@@ -2886,8 +2886,8 @@ function ns.CrewCommand(word)
     if string.match(string.lower(word), "^%s*%S+%s+on%s*$") ~= nil then
         crewMigrate()
     end
-    if type(WowLabCrewDB) == "table" and WowLabCrewDB.schema ~= CREW_SCHEMA then
-        print("|cff33ff99WowLab|r: this crew book was written by another version of WowLab, so it has been left alone.")
+    if type(BattlehonedCrewDB) == "table" and BattlehonedCrewDB.schema ~= CREW_SCHEMA then
+        print("|cff33ff99Battlehoned|r: this crew book was written by another version of Battlehoned, so it has been left alone.")
         return
     end
     local rest = string.match(word, "^%s*%S+%s*(.-)%s*$") or ""
@@ -2895,13 +2895,13 @@ function ns.CrewCommand(word)
     verb = string.lower(verb or "")
     tail = tail or ""
     if verb == "on" then
-        if type(WowLabCrewDB) ~= "table" then
+        if type(BattlehonedCrewDB) ~= "table" then
             -- Without the client's time function the book starts with no date.
             local startedAt = nil
             if type(time) == "function" then
                 startedAt = ns.Number(time())
             end
-            WowLabCrewDB = {
+            BattlehonedCrewDB = {
                 schema = CREW_SCHEMA,
                 on = true,
                 started = startedAt,
@@ -2913,7 +2913,7 @@ function ns.CrewCommand(word)
             }
             say("a new, empty crew book was started.")
         elseif not pcall(bookIntact) then
-            if WowLabCrewDB.on == true then
+            if BattlehonedCrewDB.on == true then
                 say("the crew book cannot be read; nothing is recorded.")
             else
                 -- An off schema 1 book was given the new version number by the
@@ -2924,32 +2924,32 @@ function ns.CrewCommand(word)
                 )
             end
             return
-        elseif WowLabCrewDB.on ~= true then
+        elseif BattlehonedCrewDB.on ~= true then
             -- Nothing was counted while it was off: the group the player is
             -- in now is counted afresh.
-            local current = WowLabCrewDB.current
-            for key in pairs(WowLabCrewDB.current) do
+            local current = BattlehonedCrewDB.current
+            for key in pairs(BattlehonedCrewDB.current) do
                 current[key] = nil
             end
-            WowLabCrewDB.on = true
+            BattlehonedCrewDB.on = true
         end
         -- This notice stands for the login line in this session.
         greeted = true
         say("Crew book on. " .. TERMS)
         say(
             "Recording starts out of combat. The book keeps up to 20,000 players and says when it is nearly full. "
-                .. "/wowlab crew off stops it and keeps what is stored. "
+                .. "/battlehoned crew off stops it and keeps what is stored. "
                 .. KEPT
         )
     end
-    if type(WowLabCrewDB) ~= "table" then
-        say("the crew book is off and holds no one. /wowlab crew on starts it.")
+    if type(BattlehonedCrewDB) ~= "table" then
+        say("the crew book is off and holds no one. /battlehoned crew on starts it.")
         return
     end
     -- The roster events are registered once per session, only while the
     -- book is on: here, or at a loading screen out of combat (onWorld).
-    local waiting = WowLabCrewDB.on == true and not armed and verb ~= "on"
-    if WowLabCrewDB.on == true and not armed then
+    local waiting = BattlehonedCrewDB.on == true and not armed and verb ~= "on"
+    if BattlehonedCrewDB.on == true and not armed then
         armed = true
         if not ns.On("GROUP_ROSTER_UPDATE", onRoster) then
             rosterAbsent = "the client does not know the GROUP_ROSTER_UPDATE event, so no one is recorded"
@@ -2964,19 +2964,19 @@ function ns.CrewCommand(word)
         return
     end
     if verb == "off" then
-        WowLabCrewDB.on = false
+        BattlehonedCrewDB.on = false
         local ok, kept = pcall(countPlayers)
         if ok then
             -- The group counted so far is forgotten: a later group is counted
             -- afresh once the book is on again.
-            local current = WowLabCrewDB.current
-            for key in pairs(WowLabCrewDB.current) do
+            local current = BattlehonedCrewDB.current
+            for key in pairs(BattlehonedCrewDB.current) do
                 current[key] = nil
             end
             say(
                 "Crew book off: nothing more is recorded; the "
                     .. plural(ns.Number(kept) or 0, "player", "players")
-                    .. " in it are kept. /wowlab crew on starts it again. "
+                    .. " in it are kept. /battlehoned crew on starts it again. "
                     .. KEPT
             )
         else
@@ -2991,26 +2991,26 @@ function ns.CrewCommand(word)
             count = plural(ns.Number(kept) or 0, "player", "players")
         end
         local since = ", start date unknown"
-        local started = ns.Number(WowLabCrewDB.started)
+        local started = ns.Number(BattlehonedCrewDB.started)
         if type(date) == "function" and printable(started) then
             since = ", started " .. date("%Y-%m-%d", started)
         end
-        if WowLabCrewDB.on == true then
+        if BattlehonedCrewDB.on == true then
             say("Crew book on: " .. count .. since .. ".")
         else
             say("Crew book off: " .. count .. " kept" .. since .. ".")
         end
         if waiting then
             say(
-                "it was waiting for the next loading screen or a /wowlab crew command: you were in combat "
+                "it was waiting for the next loading screen or a /battlehoned crew command: you were in combat "
                     .. "when the world loaded. It records from now on, out of combat."
             )
         end
         reasons()
         deskSaid()
         chatSaid()
-        say("/wowlab crew on | off | who | good | bad | clear | note  (a name-realm, or your target)")
-        say("/wowlab crew whispers | invites | trade | combat  on | off  (each off until you turn it on)")
+        say("/battlehoned crew on | off | who | good | bad | clear | note  (a name-realm, or your target)")
+        say("/battlehoned crew whispers | invites | trade | combat  on | off  (each off until you turn it on)")
         return
     end
     if verb == "who" then
@@ -3020,19 +3020,19 @@ function ns.CrewCommand(word)
         return
     end
     if verb == "whispers" or verb == "invites" or verb == "trade" or verb == "combat" then
-        if WowLabCrewDB.on ~= true then
-            say("the crew book is off, and these switches work only while it is on. /wowlab crew on starts it.")
+        if BattlehonedCrewDB.on ~= true then
+            say("the crew book is off, and these switches work only while it is on. /battlehoned crew on starts it.")
         elseif not chatCommand(verb, string.lower(tail)) then
             say("nothing is changed while you are in combat. Type it again after the fight.")
         end
         return
     end
     if verb ~= "good" and verb ~= "bad" and verb ~= "clear" and verb ~= "note" then
-        say("/wowlab crew on | off | who | good | bad | clear | note  (a name-realm, or your target)")
+        say("/battlehoned crew on | off | who | good | bad | clear | note  (a name-realm, or your target)")
         return
     end
-    if WowLabCrewDB.on ~= true then
-        say("the crew book is off. /wowlab crew on starts it.")
+    if BattlehonedCrewDB.on ~= true then
+        say("the crew book is off. /battlehoned crew on starts it.")
         return
     end
     -- A first word is a name only if it holds a "-"; otherwise the target.
@@ -3094,7 +3094,7 @@ function ns.CrewCommand(word)
     local exact = false
     local matches = 0
     local lowered = string.lower(wanted)
-    for key in pairs(WowLabCrewDB.players) do
+    for key in pairs(BattlehonedCrewDB.players) do
         if key == wanted then
             found = key
             exact = true
@@ -3124,7 +3124,7 @@ function ns.CrewCommand(word)
         end
         return
     end
-    local entry = WowLabCrewDB.players[found]
+    local entry = BattlehonedCrewDB.players[found]
     if type(entry) ~= "table" then
         say(shown(found) .. " cannot be read in the crew book. Nothing was changed.")
         return

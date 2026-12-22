@@ -78,7 +78,7 @@ def quiet(monkeypatch: pytest.MonkeyPatch) -> Companion:
 
 
 def addon_dir(root: Path) -> Path:
-    return root / FOREVER / "Interface" / "AddOns" / "WowLab"
+    return root / FOREVER / "Interface" / "AddOns" / "Battlehoned"
 
 
 def test_a_first_run_does_every_step_constructed(
@@ -87,7 +87,7 @@ def test_a_first_run_does_every_step_constructed(
     done = run(LINE, stdin=ALL_YES)
     print(done.output)
     assert done.exit_code == 0, done.output
-    assert addon_dir(root).is_dir() and (addon_dir(root) / "WowLab.toc").is_file()
+    assert addon_dir(root).is_dir() and (addon_dir(root) / "Battlehoned.toc").is_file()
     assert len(ingests(site)) == 1
     assert sync.read_state().shown is True
     assert quiet.login_on and quiet.started == [["/x/battlehoned", "companion"]]
@@ -231,7 +231,7 @@ def test_a_game_under_program_files_x86_with_spaces_is_found_constructed(
     monkeypatch.setattr(install, "default_roots", lambda *a, **k: [spaced])
     done = run(LINE, stdin=ALL_YES)
     assert done.exit_code == 0, done.output
-    assert (addon_dir(spaced) / "WowLab.toc").is_file()
+    assert (addon_dir(spaced) / "Battlehoned.toc").is_file()
     assert "only in the usual places" not in " ".join(done.output.split())
 
 
@@ -410,7 +410,7 @@ def test_the_addon_step_lists_the_files_as_addon_install_does_constructed(
 ) -> None:
     done = run(LINE, stdin=ALL_YES)
     assert "Install the lab-addon into" in done.output
-    assert "create   " in done.output and "WowLab.toc" in done.output
+    assert "create   " in done.output and "Battlehoned.toc" in done.output
     assert "  from " in done.output
 
 

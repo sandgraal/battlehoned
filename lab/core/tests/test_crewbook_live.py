@@ -4,7 +4,7 @@
 
     BATTLEHONED_WOW_ROOT="/path/to/World of Warcraft" uv run pytest -m live lab/core/tests/test_crewbook_live.py -s -p no:cacheprovider
 
-It reads every account `WowLab.lua` of every flavor with `crewbook`
+It reads every account `Battlehoned.lua` of every flavor with `crewbook`
 (read-only) and prints counts and key shapes only: never a key, a name, a
 guild, a note, an instance name, an account folder, a flavor folder or a
 path. A read that fails prints the error's class, never its message, which
@@ -99,7 +99,7 @@ def test_live_crew_books_read_and_print_only_counts_and_shapes() -> None:
                 and labaddon.is_lab_file_name(sv.path.rsplit("/", 1)[-1])
             ]
             if not files:
-                lines.append(f"{label}: no account WowLab.lua")
+                lines.append(f"{label}: no account Battlehoned.lua")
                 continue
             try:
                 book = crewbook.read_book(lay.flavor_path / files[0].path, root=inst.root)

@@ -13,7 +13,7 @@ constructed (L8: boundary and hostile cases, `constructed` in the test id). Each
 the real M11-23 record (1.60.1.70058, index row in `fixtures/README.md`),
 with `schema` set to 3 and keys added in the shape the addon's own source
 writes. The reasons and the probed API names are read from
-`lab/addon/WowLab/Actions.lua` and `Talents.lua`, not typed here, so the
+`lab/addon/Battlehoned/Actions.lua` and `Talents.lua`, not typed here, so the
 reader and the addon cannot drift apart. Hostile characters are built with
 `chr()`, so this file holds none of them raw.
 """
@@ -42,7 +42,7 @@ REAL_CHARACTERS = [
     "macos/forever/WTF/Account/90000001#6/1/Labcharb-Labrealmf/SavedVariables/WowLab.lua",
     RECORD_70058,
 ]
-ADDON = ROOT / "lab" / "addon" / "WowLab"
+ADDON = ROOT / "lab" / "addon" / "Battlehoned"
 ACTIONS = (ADDON / "Actions.lua").read_text(encoding="utf-8")
 TALENTS = (ADDON / "Talents.lua").read_text(encoding="utf-8")
 
@@ -631,7 +631,7 @@ def test_constructed_action_slot_listed_twice_is_refused() -> None:
     pick which entry counts."""
     message = _refused(
         _bars_with(1, 180, [1, 2, 2]),
-        "WowLabCharDB.actionbars",
+        "BattlehonedCharDB.actionbars",
         "slot 2 is listed more than once",
     )
     assert "schema-3" in message
@@ -642,7 +642,7 @@ def test_constructed_action_slot_outside_the_walk_is_refused(slot: int) -> None:
     """M13-70: every listed slot lies in `first_slot`..`last_slot`."""
     _refused(
         _bars_with(1, 180, [1, slot]),
-        "WowLabCharDB.actionbars",
+        "BattlehonedCharDB.actionbars",
         f"slot {slot} is outside the slots walked (1 to 180)",
     )
 
@@ -650,7 +650,9 @@ def test_constructed_action_slot_outside_the_walk_is_refused(slot: int) -> None:
 def test_constructed_action_range_that_runs_backwards_is_refused() -> None:
     """M13-70: `first_slot` after `last_slot` is refused, with or without
     slots listed."""
-    _refused(_bars_with(180, 1, []), "WowLabCharDB.actionbars", "first_slot is after last_slot")
+    _refused(
+        _bars_with(180, 1, []), "BattlehonedCharDB.actionbars", "first_slot is after last_slot"
+    )
     _refused(_bars_with(180, 1, [5]), "first_slot is after last_slot")
 
 

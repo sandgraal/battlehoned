@@ -1,6 +1,6 @@
 """The lab-addon's staleness is visible (M16-06).
 
-- `doctor` compares the installed `WowLab.toc`'s `## Interface:` with the
+- `doctor` compares the installed `Battlehoned.toc`'s `## Interface:` with the
   one the flavor's discovered version gives, and names
   `battlehoned addon install lab` when they differ;
 - `char list` and `char show` flag a record saved by an older client than
@@ -42,8 +42,8 @@ from battlehoned import addoninstall, cli, install, labaddon, longpath
 from battlehoned.toc import parse_toc
 
 REPO = Path(__file__).resolve().parents[3]
-SOURCE = REPO / "lab" / "addon" / "WowLab"
-LAB = "Interface/AddOns/WowLab"
+SOURCE = REPO / "lab" / "addon" / "Battlehoned"
+LAB = "Interface/AddOns/Battlehoned"
 INTERFACE = 16001  # 1.60.1 by the patch-number rule; tests may name it (L6)
 SAVED_BY = "1.60.1.70009"  # the client block of both captured records
 FIRST = "1/Labchard-Labrealmg"
@@ -81,33 +81,35 @@ def _doctor_text() -> str:
 
 
 def test_installed_toc_adds_version_after_interface_and_drops_the_comment() -> None:
-    template = (SOURCE / "WowLab.toc").read_bytes()
+    template = (SOURCE / "Battlehoned.toc").read_bytes()
     assert b"\n# " in template  # the template comment the installed copy drops
     out = addoninstall.installed_toc(template, INTERFACE, "0.1.0")
     lines = out.split(b"\n")
     assert lines[0] == b"## Interface: 16001"
     assert lines[1] == b"## Version: 0.1.0"
     assert not [ln for ln in lines if ln.startswith(b"#") and not ln.startswith(b"##")]
-    assert b"@WOWLAB_" not in out and b"\n\n\n" not in out
+    assert b"@BATTLEHONED_" not in out and b"\n\n\n" not in out
     doc = parse_toc(out)
     assert doc.get("Version") == "0.1.0"
     assert doc.interface is not None and doc.interface.versions == (INTERFACE,)
     # Everything else is the template's, in its order: every directive and file line.
     kept = [ln for ln in template.split(b"\n") if not ln.startswith(b"# ")]
     assert [ln for ln in lines if ln and not ln.startswith(b"## Version")] == [
-        ln.replace(b"@WOWLAB_INTERFACE@", b"16001") for ln in kept if ln
+        ln.replace(b"@BATTLEHONED_INTERFACE@", b"16001") for ln in kept if ln
     ]
 
 
 def test_installed_toc_keeps_crlf_constructed() -> None:
-    template = b"## Interface: @WOWLAB_INTERFACE@\r\n# a comment\r\n\r\n## Title: x\r\nCore.lua\r\n"
+    template = (
+        b"## Interface: @BATTLEHONED_INTERFACE@\r\n# a comment\r\n\r\n## Title: x\r\nCore.lua\r\n"
+    )
     assert addoninstall.installed_toc(template, 120105, "1.2.3") == (
         b"## Interface: 120105\r\n## Version: 1.2.3\r\n\r\n## Title: x\r\nCore.lua\r\n"
     )
 
 
 def test_installed_toc_drops_only_a_doubled_blank_line_constructed() -> None:
-    template = b"## Interface: @WOWLAB_INTERFACE@\n\n# one\n# two\n\nCore.lua\n"
+    template = b"## Interface: @BATTLEHONED_INTERFACE@\n\n# one\n# two\n\nCore.lua\n"
     assert addoninstall.installed_toc(template, 1, "v") == (
         b"## Interface: 1\n## Version: v\n\nCore.lua\n"
     )
@@ -119,13 +121,13 @@ def test_installed_toc_drops_only_a_doubled_blank_line_constructed() -> None:
     ids=["empty", "leading-space", "newline", "non-ascii", "too-long"],
 )
 def test_installed_toc_refuses_a_version_a_toc_cannot_hold_constructed(version: str) -> None:
-    template = (SOURCE / "WowLab.toc").read_bytes()
+    template = (SOURCE / "Battlehoned.toc").read_bytes()
     with pytest.raises(addoninstall.AddonSourceError):
         addoninstall.installed_toc(template, INTERFACE, version)
 
 
 def test_installed_toc_refuses_a_template_with_its_own_version_constructed() -> None:
-    template = b"## Interface: @WOWLAB_INTERFACE@\n## Version: 9\nCore.lua\n"
+    template = b"## Interface: @BATTLEHONED_INTERFACE@\n## Version: 9\nCore.lua\n"
     with pytest.raises(addoninstall.AddonSourceError, match="Version"):
         addoninstall.installed_toc(template, INTERFACE, "0.1.0")
 
@@ -133,7 +135,7 @@ def test_installed_toc_refuses_a_template_with_its_own_version_constructed() -> 
 def test_addon_install_writes_this_battlehoned_version(flavor: Path) -> None:
     result = ok("addon", "install", "lab", "--yes")
     assert f"## Version: {battlehoned.__version__}" in result.stdout
-    toc = (flavor / LAB / "WowLab.toc").read_bytes()
+    toc = (flavor / LAB / "Battlehoned.toc").read_bytes()
     assert parse_toc(toc).get("Version") == battlehoned.__version__
     assert b"Template (ADR-0026)" not in toc
     assert not [ln for ln in toc.split(b"\n") if ln.startswith(b"#") and not ln.startswith(b"##")]
@@ -153,12 +155,12 @@ def test_a_copy_with_the_template_comment_is_replaced_on_reinstall_constructed(
     differs from what install writes now, so a reinstall rewrites the TOC."""
     folder = flavor / LAB
     ok("addon", "install", "lab", "--yes")
-    old = addoninstall.fill_toc((SOURCE / "WowLab.toc").read_bytes(), INTERFACE)
-    (folder / "WowLab.toc").write_bytes(old)
+    old = addoninstall.fill_toc((SOURCE / "Battlehoned.toc").read_bytes(), INTERFACE)
+    (folder / "Battlehoned.toc").write_bytes(old)
     report = cli.AddonInstallReport.model_validate_json(
         ok("addon", "install", "lab", "--dry-run", "--json").stdout
     )
-    assert [i.path for i in report.plan] == [f"{LAB}/WowLab.toc"]
+    assert [i.path for i in report.plan] == [f"{LAB}/Battlehoned.toc"]
 
 
 # ─── doctor ──────────────────────────────────────────────────────────────────
@@ -217,61 +219,61 @@ def test_doctor_a_build_only_update_needs_no_reinstall_constructed(
 
 def test_doctor_an_unfilled_toc_is_stale_constructed(flavor: Path) -> None:
     (flavor / LAB).mkdir(parents=True)
-    (flavor / LAB / "WowLab.toc").write_bytes((SOURCE / "WowLab.toc").read_bytes())
+    (flavor / LAB / "Battlehoned.toc").write_bytes((SOURCE / "Battlehoned.toc").read_bytes())
     state = _lab_state()
     assert state.status == "stale" and state.installed == ()
     text = _doctor_text()
     assert "made for another client version" not in text
     assert (
-        "Lab-addon: its WowLab.toc has no usable ## Interface: value, so the game may treat "
+        "Lab-addon: its Battlehoned.toc has no usable ## Interface: value, so the game may treat "
         "it as out of date and not load it (unless 'Load out of date AddOns' is ticked), and "
         f"then no new records are saved. Close the game and run `{REINSTALL}`."
     ) in text
 
 
-@pytest.mark.parametrize("with_main", [True, False], ids=["beside-WowLab.toc", "alone"])
+@pytest.mark.parametrize("with_main", [True, False], ids=["beside-Battlehoned.toc", "alone"])
 def test_doctor_a_suffixed_toc_makes_it_unknown_constructed(flavor: Path, with_main: bool) -> None:
-    """The client may load a suffixed `WowLab_<x>.toc` instead of
-    `WowLab.toc`, so doctor does not judge `WowLab.toc` alone."""
+    """The client may load a suffixed `Battlehoned_<x>.toc` instead of
+    `Battlehoned.toc`, so doctor does not judge `Battlehoned.toc` alone."""
     if with_main:
         ok("addon", "install", "lab", "--yes")
     else:
         (flavor / LAB).mkdir(parents=True)
-    (flavor / LAB / "WowLab_Mainline.toc").write_bytes(b"## Interface: 1\n")
+    (flavor / LAB / "Battlehoned_Mainline.toc").write_bytes(b"## Interface: 1\n")
     state = _lab_state()
     assert state.status == "unknown"
     assert state.installed == ((INTERFACE,) if with_main else ())
     assert state.detail == (
-        f"{LAB}/ also holds WowLab_Mainline.toc, which the client may load instead of WowLab.toc"
+        f"{LAB}/ also holds Battlehoned_Mainline.toc, which the client may load instead of Battlehoned.toc"
     )
-    assert "WowLab_Mainline.toc, which the client may load instead" in _doctor_text()
+    assert "Battlehoned_Mainline.toc, which the client may load instead" in _doctor_text()
 
 
 def test_doctor_a_toc_that_is_not_battlehoneds_is_named_neutrally_constructed(
     flavor: Path,
 ) -> None:
-    """Any other `*.toc` keeps the state unknown, but only a `WowLab_<x>.toc`
+    """Any other `*.toc` keeps the state unknown, but only a `Battlehoned_<x>.toc`
     is said to be one the client may load instead."""
     ok("addon", "install", "lab", "--yes")
     (flavor / LAB / "Other.toc").write_bytes(b"## Interface: 1\n")
-    (flavor / LAB / "wowlab-Classic.TOC").write_bytes(b"## Interface: 1\n")
+    (flavor / LAB / "battlehoned-Classic.TOC").write_bytes(b"## Interface: 1\n")
     state = _lab_state()
     assert state.status == "unknown"
     assert state.detail == (
-        f"{LAB}/ also holds wowlab-Classic.TOC, which the client may load instead of "
-        "WowLab.toc; and Other.toc, which is not battlehoned's"
+        f"{LAB}/ also holds battlehoned-Classic.TOC, which the client may load instead of "
+        "Battlehoned.toc; and Other.toc, which is not battlehoned's"
     )
 
 
 def test_other_tocs_skip_battlehoned_toc_in_any_case_constructed(tmp_path: Path) -> None:
-    """On a case-insensitive file system a lone `wowlab.toc` is WowLab.toc,
+    """On a case-insensitive file system a lone `battlehoned.toc` is Battlehoned.toc,
     not another TOC (constructed: the listing is checked directly, as this
     file system may be case-sensitive)."""
-    (tmp_path / "wowlab.toc").write_bytes(b"## Interface: 1\n")
-    (tmp_path / "WOWLAB.TOC.bak").write_bytes(b"")
+    (tmp_path / "battlehoned.toc").write_bytes(b"## Interface: 1\n")
+    (tmp_path / "BATTLEHONED.TOC.bak").write_bytes(b"")
     assert addoninstall._other_tocs(tmp_path) == []
-    (tmp_path / "WowLab_Mainline.toc").write_bytes(b"")
-    assert addoninstall._other_tocs(tmp_path) == ["WowLab_Mainline.toc"]
+    (tmp_path / "Battlehoned_Mainline.toc").write_bytes(b"")
+    assert addoninstall._other_tocs(tmp_path) == ["Battlehoned_Mainline.toc"]
 
 
 def test_doctor_names_the_real_reason_it_could_not_look_constructed(
@@ -293,7 +295,7 @@ def test_doctor_names_the_real_reason_it_could_not_look_constructed(
     assert state.status == "unknown"
     assert (
         state.detail
-        == f"battlehoned could not look at the way to {LAB}/WowLab.toc: Permission denied"
+        == f"battlehoned could not look at the way to {LAB}/Battlehoned.toc: Permission denied"
     )
 
 
@@ -315,7 +317,7 @@ def test_doctor_never_reads_through_a_linked_toc_constructed(tmp_path: Path, fla
     outside.write_bytes(b"## Interface: 16001\n")
     (flavor / LAB).mkdir(parents=True)
     try:
-        (flavor / LAB / "WowLab.toc").symlink_to(outside)
+        (flavor / LAB / "Battlehoned.toc").symlink_to(outside)
     except OSError:
         pytest.skip("symlinks not permitted here")
     state = _lab_state()

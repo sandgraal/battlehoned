@@ -279,7 +279,7 @@ export function BracketChoice({
   character: string | null;
 }) {
   if (view.brackets.length === 0) return null;
-  const words = [...BATTLEHONED, "char", "twink", "--bracket", String(picked)];
+  const words = [...BATTLEHONED, "char", "upgrades", "--bracket", String(picked)];
   return (
     <fieldset className="twink-choices" data-testid="bracket-choice">
       <legend>Bracket</legend>
@@ -434,7 +434,7 @@ export function GearBoard({
             setOpen(!open);
           }}
         >
-          {open ? "Close twink gap planning" : "Plan twink gaps"}
+          {open ? "Close gear upgrades" : "Plan gear upgrades"}
         </a>
       </p>
       <div id="twink" className="twink-plan" data-testid="panel-char-twink" hidden={!open}>

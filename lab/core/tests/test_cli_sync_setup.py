@@ -204,7 +204,7 @@ def test_setup_declining_the_game_tables_downloads_nothing_and_says_what_stays_e
     done = run("setup", CODE, stdin="y\nn\nn\ny\n")
     assert done.exit_code == 0, done.output
     assert fake_data.asked == []
-    assert "battlehoned char twink" in " ".join(done.output.split())
+    assert "battlehoned char upgrades" in " ".join(done.output.split())
     assert "gear upgrades you still miss stay empty" in " ".join(done.output.split())
     assert len(ingests(site)) == 1
 

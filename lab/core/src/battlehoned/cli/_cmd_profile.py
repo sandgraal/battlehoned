@@ -218,7 +218,7 @@ def profile_save(
     not only the character you play, and applying the profile later deletes
     files created in those places since the save. An explicit --subtree is a
     whole file or folder: files added anywhere under it since are deleted by
-    an apply. The lab-addon (Interface/AddOns/WowLab/ and WowLab.lua) is never
+    an apply. The lab-addon (Interface/AddOns/Battlehoned/ and Battlehoned.lua) is never
     in a profile. A saved subtree that is itself a link (a symlinked
     Interface/AddOns, say) is held as the link, not what is behind it, and the
     output says so. Action-bar contents and talents are not in these files (the
@@ -406,7 +406,7 @@ def profile_apply(
     alone. Every *-cache* file is listed: the server may replace it at your
     next login, so the result is proven only by logging in.
 
-    The lab-addon (Interface/AddOns/WowLab/ and WowLab.lua) is always left
+    The lab-addon (Interface/AddOns/Battlehoned/ and Battlehoned.lua) is always left
     alone, and so is anything the write gate will not write or delete (an
     executable); both are listed. Action-bar contents and talents are not in
     these files (the server keeps them; not yet verified on this client), so no

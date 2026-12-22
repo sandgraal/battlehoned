@@ -33,8 +33,8 @@ Shape (docs/LAB_FORMATS.md §4.2 and its amendments, 2026-09-28 and
   is ever looked up (§14.4).
 
 The addon blanks every GUID-shaped run (`Player-<digits>-<hex>`) before it
-stores a link (`lab/addon/WowLab/Gear.lua`, ADR-0026), and the record
-reader refuses letters in the payload, so a link read from a `WowLab.lua`
+stores a link (`lab/addon/Battlehoned/Gear.lua`, ADR-0026), and the record
+reader refuses letters in the payload, so a link read from a `Battlehoned.lua`
 never carries one. A link from elsewhere might: `guid_shaped` says so, and
 `crafter` is the raw crafter field.
 

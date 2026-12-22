@@ -19,9 +19,9 @@ version names, the metadata inside each states that name and version, both
 carry the same non-empty LICENSE (the wheel's with a `License-File: LICENSE`
 line), and the sdist holds no test suite. Both also carry the lab-addon
 (M13-14) that `battlehoned addon install lab` uses outside a checkout: the wheel
-under `battlehoned/_addon/WowLab/`, the sdist under
-`battlehoned-<version>/src/battlehoned/_addon/WowLab/`, each holding exactly
-`WowLab.toc` (with the line `## Interface: @WOWLAB_INTERFACE@` exactly once)
+under `battlehoned/_addon/Battlehoned/`, the sdist under
+`battlehoned-<version>/src/battlehoned/_addon/Battlehoned/`, each holding exactly
+`Battlehoned.toc` (with the line `## Interface: @BATTLEHONED_INTERFACE@` exactly once)
 and the `.lua` files that TOC lists, as plain files with the same bytes in
 both: no other file, no link, no folder entry. Nothing is extracted; named
 members are read.
@@ -69,10 +69,10 @@ CANONICAL = re.compile(
 )
 """A PEP 440 public version in canonical form, without an epoch."""
 
-ADDON_DIR = "_addon/WowLab"
+ADDON_DIR = "_addon/Battlehoned"
 """The lab-addon inside the package (addoninstall.BUNDLE_PARTS)."""
-ADDON_TOC = "WowLab.toc"
-INTERFACE_LINE = b"## Interface: @WOWLAB_INTERFACE@"
+ADDON_TOC = "Battlehoned.toc"
+INTERFACE_LINE = b"## Interface: @BATTLEHONED_INTERFACE@"
 """The TOC line `battlehoned addon install lab` fills (ADR-0026)."""
 LUA_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\.lua")
 

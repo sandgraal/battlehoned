@@ -5706,7 +5706,7 @@
       "gear_in_item": 157,
       "no_level_left_out": 2,
       "by_name_left_out": 2,
-      "config_file": "<HOME>/config/twink.toml",
+      "config_file": "<HOME>/config/upgrades.toml",
       "other_side_left_out": 4,
       "hotfix_cache": {
         "file": null,
@@ -5724,7 +5724,7 @@
         "A two-handed weapon also takes the off hand: compare it with the main hand and off hand together.",
         "An armour type a class learns later (mail or plate at 40) is left out of a lower bracket, and a one-handed weapon fills the off hand only for a class that dual wields by then.",
         "Where each item comes from is not known: this game folder has no QuestieDB addon. battlehoned reads the quests, drops and vendors of each item from that addon when it is installed in this game folder. Items only the other side's quests or vendors give are not yet left out, and a bind-on-pickup item someone crafts needs that profession.",
-        "The weights, the brackets and each class's gear types can be edited: put the values to change in <HOME>/config/twink.toml (create the folder if it is missing); a value there replaces the shipped one, and a weight set replaces the whole set.",
+        "The weights, the brackets and each class's gear types can be edited: put the values to change in <HOME>/config/upgrades.toml (create the folder if it is missing); a value there replaces the shipped one, and a weight set replaces the whole set.",
         "4 items that need standing with the other side's factions (such as the other side's battleground rewards) were left out.",
         "2 items named as a test, placeholder or retired item were left out.",
         "5 of the 157 weapons and armour pieces the game tables list have no stats in the copy battlehoned downloads, so they are never candidates and a worn one is not scored. Most of those in this game's range are sent by the server as hotfixes; the rest are other games' items or removed. This game folder has no hotfix cache, which can hold such items.",

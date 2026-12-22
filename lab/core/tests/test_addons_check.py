@@ -249,7 +249,7 @@ def test_orphans_text_answers_first(root: Path, flavor: Path) -> None:
     ]
     assert "WowLab" not in "\n".join(rows)
     assert lines[first_row + 5].startswith(
-        "Not listed: 3 WowLab.lua files, the lab-addon's records"
+        "Not listed: 3 Battlehoned.lua files, the lab-addon's records"
     )
     assert lines[-1] == "3 notes: --notes shows them"
     noted = ok("sv", "list", "--orphans", "--notes")
@@ -282,11 +282,13 @@ def test_a_toc_that_declares_the_file_ends_the_orphan_constructed(flavor: Path) 
 
 
 def test_an_installed_lab_addon_leaves_no_caveat_constructed(flavor: Path) -> None:
-    lab = flavor / "Interface" / "AddOns" / "WowLab"
+    for name in LAB_RECORDS:  # the captured files, under the name the addon saves today
+        (flavor / name).rename((flavor / name).with_name("Battlehoned.lua"))
+    lab = flavor / "Interface" / "AddOns" / "Battlehoned"
     lab.mkdir()
-    (lab / "WowLab.toc").write_bytes(
-        b"## Interface: 16001\n## SavedVariables: WowLabDB\n"
-        b"## SavedVariablesPerCharacter: WowLabCharDB\n"
+    (lab / "Battlehoned.toc").write_bytes(
+        b"## Interface: 16001\n## SavedVariables: BattlehonedDB\n"
+        b"## SavedVariablesPerCharacter: BattlehonedCharDB\n"
     )
     report = _orphans()
     assert [f.path for f in report.files] == ORPHANS

@@ -1,7 +1,7 @@
 """crewdb: battlehoned's own database of the crew book (docs/LAB_PLAN.md §21.3,
 ADR-0039, M20-01).
 
-The crew book in the game's `WowLab.lua` is bounded and drops its oldest
+The crew book in the game's `Battlehoned.lua` is bounded and drops its oldest
 unrated players when full; this database keeps everything a sync has seen,
 for good. One SQLite file per book, at
 `<user data>/battlehoned/crew/<flavor folder>/<account folder>.sqlite`, made on
@@ -766,7 +766,7 @@ class _Model(BaseModel):
 class Target(_Model):
     """The book a sync reads and the database it fills: the install root
     (resolved), the flavor folder and its path, the game account folder, and
-    `WowLab.lua`'s path relative to the flavor folder."""
+    `Battlehoned.lua`'s path relative to the flavor folder."""
 
     install_root: str
     flavor_folder: str
@@ -2358,20 +2358,20 @@ def _usable(book: crewbook.CrewBook) -> tuple[crewbook.CrewBook, int, int, int]:
 
 _HOLD_WORDS: dict[HoldReason, str] = {
     "other_book": (
-        "the crew book in WowLab.lua is not the one battlehoned's crew database was filled from "
+        "the crew book in Battlehoned.lua is not the one battlehoned's crew database was filled from "
         "(it was started at another time, or is another game account's)"
     ),
     "put_back": (
-        "battlehoned put WowLab.lua back since the last sync (a snapshot restore, an undo or a "
+        "battlehoned put Battlehoned.lua back since the last sync (a snapshot restore, an undo or a "
         "merge), so the book may be older than the database"
     ),
     "journal_unreadable": (
-        "battlehoned cannot read its own record of changes, so it cannot tell whether WowLab.lua "
+        "battlehoned cannot read its own record of changes, so it cannot tell whether Battlehoned.lua "
         "was put back since the last sync"
     ),
     "journal_record_gone": (
         "battlehoned's record of changes no longer holds the change it saw at the last sync, so it "
-        "cannot tell whether WowLab.lua was put back since then"
+        "cannot tell whether Battlehoned.lua was put back since then"
     ),
 }
 
@@ -2393,7 +2393,7 @@ def _wrote_book(
     target: Target,
     by_id: Mapping[str, guard.HistoryRecord] | None = None,
 ) -> bool:
-    """Whether a journal record changed this account's `WowLab.lua` and is
+    """Whether a journal record changed this account's `Battlehoned.lua` and is
     not a crew write command's own. An undo counts whatever it undoes, but
     the undo of a `crew send` that found the file exactly as the send left
     it (its `before` for the file is the send's `after`): that undo only

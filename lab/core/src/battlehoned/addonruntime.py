@@ -1,6 +1,6 @@
 """addonruntime: addon errors and resource use, as the lab-addon kept them (M25-23).
 
-The lab-addon (ADR-0047) keeps, in each character's `WowLab.lua`, the Lua
+The lab-addon (ADR-0047) keeps, in each character's `Battlehoned.lua`, the Lua
 errors the client's error handler saw (`errors`) and, when the player turned
 it on, per-addon memory and CPU samples (`resources`). `labaddon` reads each
 file into its models; this module puts the characters together:
@@ -97,7 +97,7 @@ class ErrorGroup(_Model):
 
 class RecordState(_Model):
     """What one character's record says about the switch: `state` is
-    `kept` (the record is there), `off` (switched off with /wowlab skip),
+    `kept` (the record is there), `off` (switched off with /battlehoned skip),
     `absent` (another reason) or `none` (a lab-addon from before M25-23);
     `handler` and `paused` as the record holds them."""
 

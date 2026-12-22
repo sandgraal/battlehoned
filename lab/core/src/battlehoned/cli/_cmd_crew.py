@@ -4,7 +4,7 @@ and the match filters of `crew list` (§21.3, "Reading", M20-09); `crew
 scan-log`, `crew list --world` and `crew matches --world` (§21.3, M20-18).
 
 `list` and `show` read the crew book (`crewbook`) from a game account's
-`WowLab.lua` and write nothing anywhere. `forget`, `rate` and `note` change
+`Battlehoned.lua` and write nothing anywhere. `forget`, `rate` and `note` change
 it only through the write gate (`guard`): the bytes they write are a
 targeted edit of the parsed file (`crewedit`), shown as a plan, confirmed,
 and pinned with `--expect`. Each takes `--flavor` and `--account` as `char`
@@ -71,10 +71,10 @@ from battlehoned.cli._common import (
     _emit,
     _given_flavor,
     _handled,
-    _is_lab_file,
     _listed,
     _map_table,
     _map_table_line,
+    _newest_lab_files,
     _Out,
     _plural,
     _region_fields,
@@ -94,7 +94,7 @@ from battlehoned.region import Region
 
 _AS_OF = "as of your last logout or /reload"
 _NOT_LISTED = "not in the game's list"
-_TURN_ON = "Turn it on in game with /wowlab crew on."
+_TURN_ON = "Turn it on in game with /battlehoned crew on."
 _CREW_NOTES = [
     "The book knows names, not people: a player who renames or moves realm appears as a new "
     "entry, and someone else may later take a name you rated.",
@@ -156,7 +156,7 @@ CrewSort = Literal[
 
 class CrewPlace(_Out):
     """One game account folder a crew command looked in: its flavor folder,
-    the account folder, the account `WowLab.lua` (relative to the flavor
+    the account folder, the account `Battlehoned.lua` (relative to the flavor
     folder; None when there is none), and whether the file holds a crew
     book (True), holds none (False), or could not be read (None)."""
 
@@ -332,7 +332,7 @@ class _Opened:
         self.places = places
         # The flavor and its layout the chosen book is in, for a write.
         self.where = where
-        # The bytes of the chosen book's WowLab.lua, as read (None: no file).
+        # The bytes of the chosen book's Battlehoned.lua, as read (None: no file).
         self.data = data
         # What the sync of the Spy addon's data did (M22-02); None when it
         # did not run.
@@ -366,7 +366,7 @@ def _open_book(root: Path | None, flavor: str | None, account: str | None) -> _O
 
     Every account folder of every flavor in reach is looked in: the flavor
     named (else every one) and the account named (else every one). Only one
-    place: its book, whatever it holds. Several: the one whose `WowLab.lua`
+    place: its book, whatever it holds. Several: the one whose `Battlehoned.lua`
     holds a book or could not be read; with more than one, the candidates
     are listed and the command exits 2; with none, the never-turned-on
     answer for every place looked in."""
@@ -380,7 +380,7 @@ def _open_book(root: Path | None, flavor: str | None, account: str | None) -> _O
         accounts = _accounts(lay, account, alone=len(flavors) == 1)
         if not accounts and account is None and len(flavors) == 1:
             raise CliError(f"no account folders under WTF/Account/ in {lay.flavor_path}")
-        files = [sv for sv in lay.saved_variables("account") if _is_lab_file(sv)]
+        files = _newest_lab_files(lay.saved_variables("account"))
         for acct in accounts:
             mine = [sv for sv in files if sv.account == acct.folder]
             rel = mine[0].path if mine else None
@@ -702,7 +702,7 @@ def _linked(
 
 
 def _rereader(opened: _Opened) -> Callable[[], bytes] | None:
-    """Read the chosen book's WowLab.lua again, as it was first read."""
+    """Read the chosen book's Battlehoned.lua again, as it was first read."""
     place = opened.place
     if place is None or place.file is None or opened.where is None:
         return None
@@ -1368,7 +1368,7 @@ def _message_lines(messages: crewdb.CrewChatRows) -> list[str]:
     if not (messages.whispers_total or messages.invites_total or messages.trades_total):
         return [
             "  Messages: none kept. The crew book keeps them only while its chat switches were "
-            "on in game (/wowlab crew whispers on, invites on, trade on)."
+            "on in game (/battlehoned crew whispers on, invites on, trade on)."
         ]
     if messages.whispers_total:
         lines.append(f"  Whispers: {messages.whispers_total:,} kept")
@@ -1598,7 +1598,7 @@ def crew_show(
 ) -> None:
     """Everything the crew book keeps about one player, as of your last
     logout or /reload, with their whispers, group invites and Trade-channel
-    lines when those switches are on in the game (/wowlab crew whispers on,
+    lines when those switches are on in the game (/battlehoned crew whispers on,
     invites on, trade on). Nothing is changed.
 
     \f
@@ -2003,7 +2003,7 @@ _PRICE_NOTES = [
     "line that names no amount after an item shows no price for it. A line that says WTB, "
     "buying or LF offers its amount; one that says WTS or selling asks it.",
     "The crew book keeps Trade-channel lines only while its Trade switch is on in the game "
-    "(/wowlab crew trade on, with the crew book on), and only out of combat; battlehoned's crew "
+    "(/battlehoned crew trade on, with the crew book on), and only out of combat; battlehoned's crew "
     "database keeps them after the game's list drops them.",
 ]
 
@@ -2148,7 +2148,7 @@ def crew_prices(
     items they linked, the newest 500 lines: the item, the price, who wrote
     it and when. These are what players typed, not an auction-house price.
     The crew book keeps Trade lines only while its Trade switch is on in the
-    game (/wowlab crew trade on). Nothing is changed.
+    game (/battlehoned crew trade on). Nothing is changed.
 
     \f
     JSON: CrewPricesReport."""
@@ -2286,7 +2286,7 @@ def crew_sync(
         typer.Option(
             "--expect",
             metavar="PIN",
-            help="Sync a held book only if WowLab.lua is still as an earlier run's --json read "
+            help="Sync a held book only if Battlehoned.lua is still as an earlier run's --json read "
             "it and the sync would change the same counts (its target_sha256 and plan_sha256, "
             "joined by ':'): else refused, exit 3, nothing synced. For a plan shown by one run "
             "and confirmed by another.",
@@ -2300,7 +2300,7 @@ def crew_sync(
     flavor: FlavorOpt = None,
     json_out: JsonOpt = False,
 ) -> None:
-    """Copy what is new in the crew book (WowLab.lua, as of your last logout
+    """Copy what is new in the crew book (Battlehoned.lua, as of your last logout
     or /reload) into battlehoned's own crew database, which keeps every player
     for good, even once the game's list has dropped them, and with it what
     the Spy addon saved for each of the account's characters: each sighting
@@ -2309,7 +2309,7 @@ def crew_sync(
     changed, Spy's files included. crew list and crew show do this first.
 
     When the book is not the one the database was filled from, or battlehoned put
-    WowLab.lua back since the last sync (a snapshot restore, an undo or a
+    Battlehoned.lua back since the last sync (a snapshot restore, an undo or a
     merge), the sync shows what it would change and asks first (type y to
     sync, or give --yes), and it never lowers a count. A book that is not
     held syncs as crew list's does, --yes or not.
@@ -2366,7 +2366,7 @@ def crew_sync(
     outcome = crewdb.sync(target, data, book, by_hand=True, confirm=ask, reread=_rereader(opened))
     if stale:
         raise CliError(
-            "WowLab.lua is not as the plan read it, or the sync would now change other counts: "
+            "Battlehoned.lua is not as the plan read it, or the sync would now change other counts: "
             "it changed after the plan was made, so nothing was synced; run crew sync again "
             "to see the new plan",
             EXIT_REFUSED,
@@ -3116,7 +3116,6 @@ def _world_lines(p: crewdb.CrewRow) -> list[str]:
 _SHA256_TEXT = re.compile(r"[0-9a-f]{64}")
 # The pin part that stands for a backup file there is none of.
 ABSENT = "absent"
-_BACKUP_NAME = labaddon.LAB_FILE_NAME + ".bak"
 
 CrewCommand = Literal["forget", "rate", "note"]
 BackupOutcome = Literal["absent", "left_alone", "changed"]
@@ -3129,11 +3128,11 @@ class CrewEditReport(_Out):
     `players` are the stored keys the change acts on. For `rate` and `note`,
     `field` is `rating` or `note`, with its value as stored (`before`) and as
     it would be (`after`; None: taken out). For `forget`, `backup` says what
-    happens to the game's backup `WowLab.lua.bak` (`absent`; `left_alone`:
+    happens to the game's backup `Battlehoned.lua.bak` (`absent`; `left_alone`:
     it does not hold them; `changed`), and `not_reached` says what a forget
     does not reach. `changed` is false when there is nothing to change.
 
-    The pin `--expect` takes: `target_sha256` (WowLab.lua as read) and
+    The pin `--expect` takes: `target_sha256` (Battlehoned.lua as read) and
     `written_sha256` (the bytes it would write; None with nothing to
     change), and for `forget` also `backup_sha256` and
     `backup_written_sha256` (the backup as read and as it would be: the same
@@ -3275,15 +3274,25 @@ class _Edit:
             except (BattlehonedError, OSError) as exc:
                 self.backup_error = f"it cannot be read ({exc})"
 
+    @property
+    def file_name(self) -> str:
+        """The book's file as the game folder names it."""
+        return self.rel.rsplit("/", 1)[-1]
+
+    @property
+    def backup_name(self) -> str:
+        return self.file_name + ".bak"
+
     def _backup(self) -> str | None:
-        """The game's `WowLab.lua.bak` beside the file, as the listing found
+        """The game's `Battlehoned.lua.bak` beside the file, as the listing found
         it; None when there is none."""
+        wanted = self.backup_name
         mine = [
             sv
             for sv in self.lay.saved_variables("account")
             if sv.backup
             and sv.account == self.place.account
-            and sv.path.rsplit("/", 1)[-1].casefold() == _BACKUP_NAME.casefold()
+            and sv.path.rsplit("/", 1)[-1].casefold() == wanted.casefold()
         ]
         # The listing takes regular files only: anything else there under the
         # backup's name (a link, a folder) could still lead to an old book,
@@ -3295,7 +3304,7 @@ class _Edit:
                 odd = [
                     e.name
                     for e in entries
-                    if e.name.casefold() == _BACKUP_NAME.casefold()
+                    if e.name.casefold() == wanted.casefold()
                     and not e.is_file(follow_symlinks=False)
                 ]
         except OSError:
@@ -3309,7 +3318,7 @@ class _Edit:
             return exact[0].path
         if len(mine) > 1:
             raise CliError(
-                f"{len(mine)} files named like {_BACKUP_NAME} sit beside {self.rel}, so battlehoned "
+                f"{len(mine)} files named like {wanted} sit beside {self.rel}, so battlehoned "
                 "cannot tell which one is the game's backup. Nothing was changed."
             )
         return mine[0].path if mine else None
@@ -3397,7 +3406,7 @@ def _not_reached(store: snapshot.SnapshotStore, n: int, *, done: bool, one: bool
     saves = "saved" if done else "saves"
     return (
         f"This command first {saves} a copy that still holds {them}, so `battlehoned undo` can "
-        "bring them back into WowLab.lua, and a sync by hand would add them to battlehoned's crew "
+        "bring them back into Battlehoned.lua, and a sync by hand would add them to battlehoned's crew "
         "database again; the history the database held (counts from before the game's list "
         "dropped them) is gone for good. That copy and every earlier snapshot stay in "
         f"battlehoned's snapshot folder ({store.path}) until you remove them with `battlehoned snap rm` "
@@ -3609,7 +3618,7 @@ def crew_forget(
     json_out: JsonOpt = False,
 ) -> None:
     """Remove a player (or every player, with --all) from the crew book: from
-    WowLab.lua and from the game's backup of it, WowLab.lua.bak, and from the
+    Battlehoned.lua and from the game's backup of it, Battlehoned.lua.bak, and from the
     records crew send wrote there for the in-game tooltip, so the name is in
     neither file afterwards. It also removes their whispers, group invites
     and Trade-channel lines, and any kept whisper or Trade line of another
@@ -3641,7 +3650,7 @@ def crew_forget(
     backup_keys = crewedit.keys_held(edit.backup_data) if edit.backup_data is not None else []
     in_db = crewdb.holds(edit.place.flavor_folder, edit.place.account)
     # M22-04: and the players `crew send` wrote beside the book for the
-    # in-game tooltip (`WowLabDeskDB`), in either file: a forget takes them
+    # in-game tooltip (`BattlehonedDeskDB`), in either file: a forget takes them
     # out of that table too, in the same change.
     sent = [
         *desktable.keys_held(edit.data),
@@ -3745,7 +3754,7 @@ def crew_forget(
         who = named if name is not None else "every player"
         show(
             f"Forget {who} from battlehoned's crew database for {edit.words()}: neither "
-            f"{labaddon.LAB_FILE_NAME} nor {_BACKUP_NAME} holds them. The database and every "
+            f"{edit.file_name} nor {edit.backup_name} holds them. The database and every "
             "copy battlehoned keeps of it are rewritten, and this cannot be undone; backups your "
             "system made of battlehoned's folder (Time Machine, File History, a cloud-synced "
             "folder) keep theirs."
@@ -3793,7 +3802,7 @@ def crew_forget(
         elif outcome == "left_alone":
             show(f"  {edit.backup_rel}, the game's backup, does not hold {them}: left alone")
         else:
-            show(f"  There is no {_BACKUP_NAME} beside it.")
+            show(f"  There is no {edit.backup_name} beside it.")
         if db_has:
             show("  remove them from battlehoned's crew database and every copy it keeps")
         if sent_left:
@@ -3809,7 +3818,7 @@ def crew_forget(
         names = "the name" if name is not None else "their names"
         also = ", nor battlehoned's crew database or its copies," if db_has else ""
         _say(
-            f"Forgot {who}: neither {labaddon.LAB_FILE_NAME} nor {_BACKUP_NAME}{also} holds "
+            f"Forgot {who}: neither {edit.file_name} nor {edit.backup_name}{also} holds "
             f"{names} now."
         )
         if also_seen is not None:
@@ -4134,7 +4143,7 @@ def crew_rate(
     json_out: JsonOpt = False,
 ) -> None:
     """Rate a player in the crew book good or bad, or take the rating away
-    with none: the same change /wowlab crew good, bad and clear make in
+    with none: the same change /battlehoned crew good, bad and clear make in
     game. Nothing else in the file changes.
 
     Shows the plan and asks first, then writes through the write gate: the
@@ -4181,7 +4190,7 @@ def crew_note(
     json_out: JsonOpt = False,
 ) -> None:
     """Write your note about a player in the crew book, or take it away with
-    empty text: the same change /wowlab crew note makes in game. A note over
+    empty text: the same change /battlehoned crew note makes in game. A note over
     2,000 bytes, or holding a control character or |, is refused rather than
     cut. Nothing else in the file changes.
 

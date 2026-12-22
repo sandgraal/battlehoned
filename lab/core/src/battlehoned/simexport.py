@@ -86,7 +86,7 @@ from typing import Any
 import platformdirs
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from battlehoned import gear, labaddon
+from battlehoned import gear, labaddon, names
 from battlehoned.errors import BattlehonedError
 from battlehoned.lookstore import LookLocationError, refuse_install
 from battlehoned.snapshot import make_private_dirs
@@ -628,7 +628,7 @@ _WHAT = "sim exports"
 
 def exports_dir() -> Path:
     """`<user data dir>/battlehoned/sim-exports`, read at call time."""
-    return platformdirs.user_data_path("battlehoned") / EXPORTS_DIR
+    return platformdirs.user_data_path(names.USER_FOLDER) / EXPORTS_DIR
 
 
 def out_path(out: str) -> Path:

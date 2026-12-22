@@ -43,6 +43,7 @@ from battlehoned.snapshot import Manifest, SnapshotStore
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 
 from _crew_build import (
+    CREW_VARIABLE,
     GUILD,
     KEY_A,
     KEY_B,
@@ -215,7 +216,7 @@ def test_code_that_names_the_book_is_not_a_book_constructed(tmp_path: Path, flav
     """An addon's code (not data) naming the variable carries no book."""
     addon = flavor / "Interface" / "AddOns" / "Constructed"
     addon.mkdir(parents=True)
-    name = crewcount._NAME
+    name = CREW_VARIABLE
     (addon / "Constructed.lua").write_text(
         f"local book = {name} or {{}}\nif not {name} then {name} = {{}} end\n", encoding="utf-8"
     )
@@ -465,7 +466,7 @@ def _merge_plan(
     _private(
         *_sentence(out.splitlines(), "This brings back"),
         json.dumps(report["crew_book"]),
-        *(line for line in out.splitlines() if crewcount._NAME not in line),
+        *(line for line in out.splitlines() if CREW_VARIABLE not in line),
     )
     return out, report
 
@@ -484,7 +485,7 @@ def test_merge_plan_says_it_brings_back_the_crew_book(
     """The book copied whole from the snapshot, as a player bringing back
     forgotten players would (a two-way merge without it adds no player:
     a key on one side only is never taken)."""
-    text, report = _merge_plan(flavor, then, ONE_ON, b"", "--key", crewcount._NAME, "--replace")
+    text, report = _merge_plan(flavor, then, ONE_ON, b"", "--key", CREW_VARIABLE, "--replace")
     assert _sentence(text.splitlines(), "This brings back") == [sentence]
     assert report["crew_book"]["on"] is on and report["crew_book"]["players"] == players
 

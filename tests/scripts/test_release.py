@@ -58,9 +58,10 @@ INSTALL_V010 = (
 )
 
 # The distribution was `wowlab-core` when v0.1.0 was built, so that release's
-# wheel is `wowlab_core-0.1.0-...`. It is `battlehoned` since 2026-11-13 (M16-32):
+# wheel is `wowlab_core-0.1.0-...`. It was `wowlab` from 2026-11-13 (M16-32)
+# and is `battlehoned` since 2026-12-22 (M30-14):
 # the line the script prints for a version names `battlehoned-<version>-...`.
-INSTALL_V010_RENAMED = INSTALL_V010.replace("/wowlab_core-0.1.0-", "/wowlab-0.1.0-")
+INSTALL_V010_RENAMED = INSTALL_V010.replace("/wowlab_core-0.1.0-", "/battlehoned-0.1.0-")
 
 # The SHA-256 of the v0.2.1 wheel as published: the wheel's line in the
 # release's own SHA256SUMS, downloaded on 2026-11-13 (M16-32). It is also the
@@ -476,7 +477,7 @@ def test_the_smoke_job_checks_the_download_then_installs_and_runs_it() -> None:
     # M13-14: the installed wheel finds its bundled lab-addon, read-only.
     bundle = next(s for s in smoke["steps"] if "find_source()" in s.get("run", ""))
     assert smoke["steps"].index(bundle) == len(smoke["steps"]) - 1
-    assert "*/site-packages/battlehoned/_addon/WowLab) ;;" in bundle["run"]
+    assert "*/site-packages/battlehoned/_addon/Battlehoned) ;;" in bundle["run"]
     assert not re.search(r"\binstall\(|\bremove\(|guard|addon install", bundle["run"])
 
 
@@ -785,8 +786,8 @@ def _metadata(name: str, version: str, license_file: str | None = "LICENSE") -> 
 # A stand-in lab-addon (constructed): the TOC's contract line, a comment, a
 # directive, a blank line and two listed files, CRLF on one line.
 ADDON: dict[str, bytes | None] = {
-    "WowLab.toc": (
-        b"## Interface: @WOWLAB_INTERFACE@\n## Title: WowLab\n\n# constructed\n"
+    "Battlehoned.toc": (
+        b"## Interface: @BATTLEHONED_INTERFACE@\n## Title: Battlehoned\n\n# constructed\n"
         b"Core.lua\r\nGear.lua\n"
     ),
     "Core.lua": b"-- constructed\n",
@@ -823,7 +824,7 @@ def _dist(
         if wheel_license is not None:
             whl.writestr(f"{info}/licenses/LICENSE", wheel_license)
         for name, data in wheel_addon.items():
-            entry = zipfile.ZipInfo(f"battlehoned/_addon/WowLab/{name}")
+            entry = zipfile.ZipInfo(f"battlehoned/_addon/Battlehoned/{name}")
             if data is None:  # a symlink entry, as zip records one
                 entry.external_attr = (stat.S_IFLNK | 0o777) << 16
                 whl.writestr(entry, b"Core.lua")
@@ -836,10 +837,10 @@ def _dist(
     if sdist_license is not None:
         members["LICENSE"] = sdist_license
     members.update(dict.fromkeys(sdist_extra, b""))
-    members.update({f"src/battlehoned/_addon/WowLab/{n}": d for n, d in sdist_addon.items()})
+    members.update({f"src/battlehoned/_addon/Battlehoned/{n}": d for n, d in sdist_addon.items()})
     with tarfile.open(dist / f"battlehoned-{version}.tar.gz", "w:gz") as sdist:
         if sdist_addon_dir:
-            folder = tarfile.TarInfo(f"battlehoned-{version}/src/battlehoned/_addon/WowLab")
+            folder = tarfile.TarInfo(f"battlehoned-{version}/src/battlehoned/_addon/Battlehoned")
             folder.type = tarfile.DIRTYPE
             sdist.addfile(folder)
         for name, data in members.items():
@@ -901,17 +902,20 @@ def test_constructed_a_missing_or_different_license_or_a_test_suite_fails(
         rc.check_dist(dist, "0.1.0")
 
 
-_TOC = ADDON["WowLab.toc"]
+_TOC = ADDON["Battlehoned.toc"]
 assert _TOC is not None
 
 
 @pytest.mark.parametrize(
     ("kwargs", "match"),
     [
-        ({"wheel_addon": _without("WowLab.toc")}, "has no battlehoned/_addon/WowLab/WowLab.toc"),
         (
-            {"sdist_addon": _without("WowLab.toc")},
-            "has no battlehoned-0.1.0/src/battlehoned/_addon/WowLab/WowLab.toc",
+            {"wheel_addon": _without("Battlehoned.toc")},
+            "has no battlehoned/_addon/Battlehoned/Battlehoned.toc",
+        ),
+        (
+            {"sdist_addon": _without("Battlehoned.toc")},
+            "has no battlehoned-0.1.0/src/battlehoned/_addon/Battlehoned/Battlehoned.toc",
         ),
         ({"wheel_addon": _without("Gear.lua")}, r"py3-none-any\.whl holds .* not "),
         ({"sdist_addon": _without("Gear.lua")}, r"tar\.gz holds .* not "),
@@ -919,21 +923,31 @@ assert _TOC is not None
         ({"sdist_addon": {**ADDON, "README.md": b""}}, r"tar\.gz holds .* not "),
         ({"wheel_addon": {**ADDON, "Core.lua": None}}, "Core.lua is not a plain file"),
         ({"sdist_addon": {**ADDON, "Core.lua": None}}, "Core.lua is not a plain file"),
-        ({"sdist_addon_dir": True}, "_addon/WowLab is not a plain file"),
+        ({"sdist_addon_dir": True}, "_addon/Battlehoned is not a plain file"),
         (
-            {"wheel_addon": {**ADDON, "WowLab.toc": _TOC.replace(b"@WOWLAB_INTERFACE@", b"1")}},
-            "holds the line '## Interface: @WOWLAB_INTERFACE@' 0 times",
+            {
+                "wheel_addon": {
+                    **ADDON,
+                    "Battlehoned.toc": _TOC.replace(b"@BATTLEHONED_INTERFACE@", b"1"),
+                }
+            },
+            "holds the line '## Interface: @BATTLEHONED_INTERFACE@' 0 times",
         ),
         (
-            {"sdist_addon": {**ADDON, "WowLab.toc": _TOC + b"## Interface: @WOWLAB_INTERFACE@\n"}},
+            {
+                "sdist_addon": {
+                    **ADDON,
+                    "Battlehoned.toc": _TOC + b"## Interface: @BATTLEHONED_INTERFACE@\n",
+                }
+            },
             "2 times, not once",
         ),
         (
-            {"wheel_addon": {**ADDON, "WowLab.toc": _TOC + b"sub/Extra.lua\n"}},
+            {"wheel_addon": {**ADDON, "Battlehoned.toc": _TOC + b"sub/Extra.lua\n"}},
             "lists 'sub/Extra.lua', not a .lua file in its own folder",
         ),
         (
-            {"wheel_addon": {"WowLab.toc": b"## Interface: @WOWLAB_INTERFACE@\n"}},
+            {"wheel_addon": {"Battlehoned.toc": b"## Interface: @BATTLEHONED_INTERFACE@\n"}},
             r"lists \[\], not one or more",
         ),
         (
@@ -972,8 +986,8 @@ def test_constructed_a_lab_addon_that_is_not_exactly_the_toc_and_its_lua_fails(
 
 def test_the_lab_addon_toc_lists_what_the_repository_ships() -> None:
     """The check's TOC reading agrees with the real lab-addon folder."""
-    folder = ROOT / "lab" / "addon" / "WowLab"
-    listed = rc.addon_listed((folder / "WowLab.toc").read_bytes(), "WowLab.toc")
+    folder = ROOT / "lab" / "addon" / "Battlehoned"
+    listed = rc.addon_listed((folder / "Battlehoned.toc").read_bytes(), "Battlehoned.toc")
     assert sorted(listed) == sorted(p.name for p in folder.glob("*.lua"))
 
 
@@ -984,7 +998,7 @@ def test_the_sdist_takes_the_repository_license_and_leaves_the_tests_out() -> No
     assert sdist["only-include"] == ["src", "pyproject.toml", "build-constraints.txt"]
     assert sdist["force-include"] == {
         "../../LICENSE": "LICENSE",
-        "../addon/WowLab": "src/battlehoned/_addon/WowLab",
+        "../addon/Battlehoned": "src/battlehoned/_addon/Battlehoned",
     }
     assert (ROOT / "LICENSE").read_text("utf-8").lstrip().startswith("Apache License")
 

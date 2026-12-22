@@ -3,7 +3,7 @@
 CONSTRUCTED INPUT, every byte: the crew book from `parser/_crew_build.py`
 with its invented keys, synced into a crew database built at run time under
 a user data directory redirected into `tmp_path` (`test_crewdb.make`), and
-for `char pvp` the install and real schema-5 WowLab.lua that
+for `char pvp` the install and real schema-5 Battlehoned.lua that
 `test_cli_char_pvp.py` puts together. An older schema is made by dropping
 what the later ones added, as the migration tests do; an empty file is a
 zero-byte file. Nothing here reads a real install or the real data

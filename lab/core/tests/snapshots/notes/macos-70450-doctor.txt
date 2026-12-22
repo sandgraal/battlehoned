@@ -2,25 +2,28 @@ exit 0
 Install: <tmp>/World of Warcraft (found by $BATTLEHONED_WOW_ROOT)
 Flavor _classic_beta_: product wow_classic_beta, version 1.60.1.69913
   Game data: not checked (--check-builds asks wago.tools)
-  Names: battlehoned shows ids for races, classes, specs and professions until you
-    download their names once per game version: run `battlehoned names fetch`.
+  Names: battlehoned shows ids for races, classes, specs and professions until
+    you download their names once per game version: run
+    `battlehoned names fetch`.
   Server sync: the three sync settings battlehoned reads are not set in
     WTF/Config.wtf or WTF/Account/90000001#6/config-cache.wtf (when on, the
     server can replace your bindings, macros or settings at login; with no line,
-    the client may treat a setting as on or may not have it at all, and battlehoned
-    cannot tell which)
+    the client may treat a setting as on or may not have it at all, and
+    battlehoned cannot tell which)
 Client: not running
 battlehoned: version 0.1.0, installed in <tmp>/env
 Snapshot store: <tmp>/userdata/battlehoned/store
   1 snapshot(s) that load; none damaged
   no transactions in the journal
 Addon updates: no GitHub key is kept, which is optional
-  (`battlehoned addons key set github` keeps one in ~/userconfig/battlehoned/addon-keys)
+  (`battlehoned addons key set github` keeps one in
+  ~/userconfig/battlehoned/addon-keys)
 Next steps:
-  Lab-addon: not installed. Close the game, then run `battlehoned addon install lab`.
+  Lab-addon: not installed. Close the game, then run
+    `battlehoned addon install lab`.
   Character folders with a lab-addon record: 4 (each as of that character's last
-    logout or /reload with the lab-addon on; `battlehoned char list` reads them);
-    they are not updated until the lab-addon above is fixed.
+    logout or /reload with the lab-addon on; `battlehoned char list` reads
+    them); they are not updated until the lab-addon above is fixed.
   Combat log: present (1 under Logs/, the newest written
     <local time>).
 2 notes: --notes shows them

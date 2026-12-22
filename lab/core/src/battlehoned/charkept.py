@@ -3,7 +3,7 @@
 A character whose lab-addon record is no longer in the install (a closed
 beta's flavor folder deleted, a character folder removed) may still be held
 by a snapshot in battlehoned's store. `find` names each such character once: the
-newest copy of its `WowLab.lua` that a snapshot of this install holds, with
+newest copy of its `Battlehoned.lua` that a snapshot of this install holds, with
 that snapshot's id, time and recorded client version.
 
 Which snapshots count: every snapshot of the install at `root` (the same
@@ -41,7 +41,7 @@ __all__ = ["KeptCopy", "counts", "find", "in_install", "read_copy"]
 
 # A character's lab file as a manifest names it, relative to the install
 # root: `<flavor>/WTF/Account/<account>/<realm>/<character>/SavedVariables/
-# WowLab.lua`. The three fixed folder names are the client's, matched with
+# Battlehoned.lua`. The three fixed folder names are the client's, matched with
 # case folded as the layout's walk matches them; nothing about a flavor.
 _PARTS = 8
 _WTF = "wtf"
@@ -50,7 +50,7 @@ _SAVED_VARIABLES = "savedvariables"
 
 
 class KeptCopy(BaseModel):
-    """The newest copy of one character's `WowLab.lua` in the store, for a
+    """The newest copy of one character's `Battlehoned.lua` in the store, for a
     character the install no longer holds. `path` is relative to the install
     root (as the manifest names it), `file` relative to the flavor folder.
     `saved_at_ns` is the file's modification time at the snapshot: the

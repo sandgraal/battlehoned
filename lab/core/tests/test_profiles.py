@@ -45,7 +45,7 @@ ACCT = f"WTF/Account/{ACCOUNT}"
 CHAR = f"{ACCT}/1/Labcharb-Labsecondb"  # a <digits>/<First>-<Second> character folder
 TWIN = f"{ACCT}/Labrealmb Partb Partc Partd/Labcharb"  # its <Realm>/<First> twin (AddOns.txt)
 SV = f"{ACCT}/SavedVariables"
-LAB = "Interface/AddOns/WowLab"
+LAB = "Interface/AddOns/Battlehoned"
 PRESETS_TOML = Path(profiles.__file__).with_name(profiles.PRESETS_FILE)
 
 
@@ -77,7 +77,7 @@ def _append(path: Path, text: bytes) -> None:
 
 def _plant_lab_addon(flavor: Path) -> None:
     (flavor / LAB).mkdir(parents=True)
-    (flavor / LAB / "WowLab.toc").write_bytes(b"## Title: constructed\n")
+    (flavor / LAB / "Battlehoned.toc").write_bytes(b"## Title: constructed\n")
     (flavor / LAB / "WowLab.lua").write_bytes(b"-- constructed source\n")
     (flavor / SV / "WowLab.lua").write_bytes(b"WowLabDB = {}\n")
     (flavor / CHAR / "SavedVariables").mkdir()
@@ -108,7 +108,7 @@ def test_presets_are_the_four_of_13_3_and_name_no_flavor() -> None:
     assert found["addons"].summary == (
         "Interface/AddOns/ as saved (addons installed since are removed, updates since are "
         "undone), AddOns.txt, addon SavedVariables; never the lab-addon "
-        "(Interface/AddOns/WowLab/, WowLab.lua)"
+        "(Interface/AddOns/Battlehoned/, Battlehoned.lua)"
     )
     # L6: no flavor folder (`_x_`), product code or interface/build number in the data.
     data = "\n".join(
@@ -123,10 +123,14 @@ def test_presets_are_the_four_of_13_3_and_name_no_flavor() -> None:
 
 def test_the_lab_addon_is_excluded_from_every_profile_by_data() -> None:
     exclude = profiles.always_excluded()
-    assert exclude.flavor == (LAB,)
+    assert exclude.flavor == (LAB, "Interface/AddOns/WowLab")
     for scope in (exclude.account, exclude.character):
-        assert set(scope) == {"SavedVariables/WowLab.lua", "SavedVariables/WowLab.lua.bak"}
-    assert profiles.is_always_excluded(f"{LAB}/WowLab.toc")
+        assert set(scope) == {
+            f"SavedVariables/{addon}.lua{end}"
+            for addon in ("Battlehoned", "WowLab")
+            for end in ("", ".bak")
+        }
+    assert profiles.is_always_excluded(f"{LAB}/Battlehoned.toc")
     assert profiles.is_always_excluded(f"{SV}/WowLab.lua")
     assert profiles.is_always_excluded(f"{CHAR}/SavedVariables/WowLab.lua.bak")
     assert not profiles.is_always_excluded("Interface/AddOns/WowLabExtra/x.lua")

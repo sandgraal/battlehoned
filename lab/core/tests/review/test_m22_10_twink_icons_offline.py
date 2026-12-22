@@ -72,7 +72,7 @@ def offline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[float]:
 
 
 def _run() -> object:
-    return runner.invoke(cli.app, ["char", "twink", "--character", CHARACTER, "--json"])
+    return runner.invoke(cli.app, ["char", "upgrades", "--character", CHARACTER, "--json"])
 
 
 def test_positive_control_all_tables_cached_waits_for_nothing(

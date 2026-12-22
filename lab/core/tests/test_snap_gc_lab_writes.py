@@ -353,7 +353,7 @@ def test_gc_keeps_every_sv_merge_of_a_characters_battlehoned_lua_not_only_the_la
 
 def test_snap_gc_help_says_what_is_kept() -> None:
     text = " ".join(_plain(ok("snap", "gc", "--help").stdout).split())
-    assert "WowLab.lua" in text, text
+    assert "Battlehoned.lua" in text, text
     assert "character" in text, text
     assert "snapshot" in text, text  # an object a snapshot refers to
     assert "hour" in text, text  # the grace period

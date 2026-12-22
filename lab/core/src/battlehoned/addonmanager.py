@@ -79,7 +79,7 @@ from typing import Literal, Protocol
 import platformdirs
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from battlehoned import addonarchive, guard, longpath
+from battlehoned import addonarchive, guard, longpath, names
 from battlehoned.addonarchive import ArchiveFolder, DroppedEntry, Unpacked
 from battlehoned.errors import BattlehonedError
 from battlehoned.lookstore import LookLocationError, refuse_install
@@ -185,7 +185,7 @@ class StateFile(_Model):
 
 def state_path() -> Path:
     """`<user data dir>/battlehoned/addons-state.json`, read at call time."""
-    return platformdirs.user_data_path("battlehoned") / STATE_FILE
+    return platformdirs.user_data_path(names.USER_FOLDER) / STATE_FILE
 
 
 def _fold(name: str) -> str:

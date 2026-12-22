@@ -72,10 +72,10 @@ The best items come from `src/generated/twink-best/` (M26-31), which
 (`tests/scripts/test_gen_web_twink.py`). Never edit it by hand.
 
 - **Data source.** The generator runs the local `char twink`
-  (`battlehoned.twink`, with the shipped `twink.toml`) over the wago.tools
+  (`battlehoned.twink`, with the shipped `upgrades.toml`) over the wago.tools
   game tables recorded in `lab/core/tests/fixtures/wago/` (provenance in
   `lab/core/tests/fixtures/README.md`). Build 1.60.1.71542 is the whole
-  tables, so every class, race, weight set and bracket of `twink.toml` has
+  tables, so every class, race, weight set and bracket of `upgrades.toml` has
   lists. Build 1.60.1.70888 stays as recorded (L5): ID-filtered subsets that
   give the full lists for an Undead warlock (affliction) at 19 and 29 only.
   The newest build that has the class, race and bracket is used. Files hold
@@ -88,7 +88,7 @@ The best items come from `src/generated/twink-best/` (M26-31), which
   list per distinct race group). A request reads one bracket's file, the
   items file and one scores file, once per server process (`src/lib/twinkTable.ts`).
   Lookup uses a class's first weight set, as `char twink` does.
-- **Scope.** A class or race `twink.toml` has no weights or planner word for
+- **Scope.** A class or race `upgrades.toml` has no weights or planner word for
   (a death knight, a goblin) gets no lists, and the page says so plainly.
 - **Missing, never guessed.** A worn item the table does not hold, or a
   random-suffix item whose suffix Blizzard did not name (`bonus_list`), is

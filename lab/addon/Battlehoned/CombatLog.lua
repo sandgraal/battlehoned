@@ -32,11 +32,11 @@
 -- [verify]: the repository's event list (forever_api/event.txt) names the
 -- three events and gives no arguments.
 --
--- `/wowlab combatlog off` and `on` pause and resume the switch at once and
+-- `/battlehoned combatlog off` and `on` pause and resume the switch at once and
 -- are saved in its record, which keeps the count, the last switch and `mine`
--- through them. It is also a section (`combatlog`): `/wowlab skip combatlog`
+-- through them. It is also a section (`combatlog`): `/battlehoned skip combatlog`
 -- stops every call at once, as for any section, and drops the record. The
--- record in WowLabCharDB says what it last did: a count and the time and
+-- record in BattlehonedCharDB says what it last did: a count and the time and
 -- reason of the last switch, never anything the log holds. LoggingCombat is
 -- the only thing it changes; the client writes the log, not the addon.
 --
@@ -58,28 +58,28 @@ local _, ns = ...
 local KEY = "combatlog"
 
 -- The idle time with no combat before the addon turns its own log off, in
--- minutes: the default, and the bounds `/wowlab combatlog idle` accepts.
+-- minutes: the default, and the bounds `/battlehoned combatlog idle` accepts.
 local IDLE_MINUTES = 10
 local IDLE_LEAST = 1
 local IDLE_MOST = 120
 
 -- What each event the section listens to asks of the switch. The two
--- WOWLAB_ names are the addon's own timers (ns.Wake), never client events:
+-- BATTLEHONED_ names are the addon's own timers (ns.Wake), never client events:
 -- the check FIRST_DELAY seconds after a loading screen, and the idle check.
 -- PLAYER_ENTERING_WORLD itself only starts that timer, so a
--- `/wowlab skip combatlog` typed in the first 15 s after login stops the
+-- `/battlehoned skip combatlog` typed in the first 15 s after login stops the
 -- first call, as the first recording pass allows for every section.
 local FIRST_DELAY = 15
-local ENTER_EVENT = "WOWLAB_COMBATLOG_ENTER"
-local IDLE_EVENT = "WOWLAB_COMBATLOG_IDLE"
+local ENTER_EVENT = "BATTLEHONED_COMBATLOG_ENTER"
+local IDLE_EVENT = "BATTLEHONED_COMBATLOG_IDLE"
 local TRIGGERS = {
     PLAYER_ENTERING_WORLD = "arrive",
-    WOWLAB_COMBATLOG_ENTER = "start",
+    BATTLEHONED_COMBATLOG_ENTER = "start",
     ZONE_CHANGED_NEW_AREA = "enter",
     GROUP_ROSTER_UPDATE = "enter",
     PLAYER_REGEN_DISABLED = "combat",
     PLAYER_REGEN_ENABLED = "calm",
-    WOWLAB_COMBATLOG_IDLE = "idle",
+    BATTLEHONED_COMBATLOG_IDLE = "idle",
 }
 
 -- The reasons a switch is made, as the record and the chat line give them.
@@ -151,7 +151,7 @@ local bosses = {}
 -- The log is on because this addon turned it on (the log stays on across a
 -- /reload [verify], and stays the addon's to turn off).
 local mine = false
--- `/wowlab combatlog off`: the switch does nothing until `on`.
+-- `/battlehoned combatlog off`: the switch does nothing until `on`.
 local paused = false
 
 -- This session only.
@@ -346,7 +346,7 @@ local function noteBoss(isSecret, kind, id, name, difficulty, size, success)
 end
 
 -- Reads what the carried record kept, once; and the idle time and the pause,
--- at every gather (`/wowlab combatlog idle`, `off` and `on` change them in
+-- at every gather (`/battlehoned combatlog idle`, `off` and `on` change them in
 -- the record).
 local function readBack()
     local held = ns.state[KEY]
@@ -356,7 +356,7 @@ local function readBack()
     if type(held.idle_minutes) == "number" then
         idleMinutes = held.idle_minutes
     end
-    -- Turned back on with `/wowlab combatlog on`: the switch acts at once,
+    -- Turned back on with `/battlehoned combatlog on`: the switch acts at once,
     -- without waiting for a loading screen.
     local was = paused
     paused = held.paused == true
@@ -522,7 +522,7 @@ local function turn(on)
         return false
     end
     dormant = "the game did not switch the combat log when asked"
-    sayOnce("refused", "the game did not switch the combat log when asked, so WowLab leaves it alone this session.")
+    sayOnce("refused", "the game did not switch the combat log when asked, so Battlehoned leaves it alone this session.")
     return false
 end
 
@@ -542,7 +542,7 @@ local function turnOn(why)
     end
     advanced = advancedOn()
     if advanced == false then
-        sayOnce("advanced", "Advanced Combat Logging is off; wowlab reads more from the log with it on.")
+        sayOnce("advanced", "Advanced Combat Logging is off; battlehoned reads more from the log with it on.")
     end
 end
 
@@ -577,12 +577,12 @@ local function check(trigger)
     local on = logState()
     if on == nil then
         dormant = "LoggingCombat gave no state"
-        sayOnce("no state", "the game did not say whether the combat log is on, so WowLab leaves it alone this session.")
+        sayOnce("no state", "the game did not say whether the combat log is on, so Battlehoned leaves it alone this session.")
         return
     end
     logOn = on
     -- A log the addon turned on and finds off, after it was seen on this
-    -- session: turned off outside WowLab. Found off at the first check of a
+    -- session: turned off outside Battlehoned. Found off at the first check of a
     -- session, a client restart ended it; that is no one's hand.
     if mine and on then
         ownSeen = true
@@ -590,7 +590,7 @@ local function check(trigger)
         mine = false
         if ownSeen then
             handsOff = true
-            sayOnce("hands off", "the combat log was turned off outside WowLab; WowLab leaves it off until the next /reload or login.")
+            sayOnce("hands off", "the combat log was turned off outside Battlehoned; Battlehoned leaves it off until the next /reload or login.")
         end
     end
     local where = place()
@@ -613,7 +613,7 @@ local function check(trigger)
     elseif wanted == "on" and mine then
         armIdle()
     elseif wanted == "on" then
-        sayOnce("already on", "the combat log was already on, not turned on by WowLab; WowLab leaves it on and will not turn it off.")
+        sayOnce("already on", "the combat log was already on, not turned on by Battlehoned; Battlehoned leaves it on and will not turn it off.")
     elseif wanted == "off" and on and mine and turn(false) then
         mine = false
         idled = trigger == "idle"
@@ -635,7 +635,7 @@ local function resume()
     if on == false then
         turnOn(WHY_COMBAT)
     elseif on == true then
-        -- Turned on outside WowLab meanwhile: not the addon's.
+        -- Turned on outside Battlehoned meanwhile: not the addon's.
         idled = false
         logOn = true
     end
@@ -791,7 +791,7 @@ ns.Section({
     gather = function(event, ...)
         readBack()
         -- Boss fights: independent of the log, so also when the switch is
-        -- dormant; `/wowlab combatlog off` pauses them with the rest.
+        -- dormant; `/battlehoned combatlog off` pauses them with the rest.
         local boss = BOSS_EVENTS[event]
         if boss then
             if not paused then
@@ -805,7 +805,7 @@ ns.Section({
         end
         if type(LoggingCombat) ~= "function" then
             dormant = "LoggingCombat missing: the combat log is not switched"
-            sayOnce("missing", "this game gives addons no combat-log switch, so WowLab does not turn the combat log on or off.")
+            sayOnce("missing", "this game gives addons no combat-log switch, so Battlehoned does not turn the combat log on or off.")
             return record()
         end
         local trigger = TRIGGERS[event]
@@ -816,11 +816,11 @@ ns.Section({
     end,
 })
 
--- `/wowlab combatlog` with no word: the switch's state, in one line, from
--- its record. `off`: the section is switched off with `/wowlab skip`.
+-- `/battlehoned combatlog` with no word: the switch's state, in one line, from
+-- its record. `off`: the section is switched off with `/battlehoned skip`.
 function ns.CombatLogStatus(off)
     if off then
-        ns.Say("the combat-log switch is switched off with /wowlab skip; /wowlab unskip combatlog  turns it back on.")
+        ns.Say("the combat-log switch is switched off with /battlehoned skip; /battlehoned unskip combatlog  turns it back on.")
         return
     end
     local held = ns.state[KEY]
@@ -836,7 +836,7 @@ function ns.CombatLogStatus(off)
         .. count
         .. " switches"
     if held.paused == true then
-        text = "the combat-log switch is off (/wowlab combatlog on  turns it on); " .. count .. " switches"
+        text = "the combat-log switch is off (/battlehoned combatlog on  turns it on); " .. count .. " switches"
     elseif type(held.dormant) == "string" then
         text = "the combat-log switch stopped switching this session: " .. held.dormant .. "; " .. count .. " switches"
     end
@@ -849,11 +849,11 @@ function ns.CombatLogStatus(off)
     ns.Say(text .. ".")
 end
 
--- `/wowlab combatlog on|off`: resumes or pauses the switch at once, kept in
+-- `/battlehoned combatlog on|off`: resumes or pauses the switch at once, kept in
 -- the record (saved at the next /reload or logout). Paused, the log is left
--- as it is; the count, the last switch and whether the log is WowLab's are
--- kept (a log turned on by hand while paused is taken as WowLab's after
--- `on` if WowLab's was on before). On resume Core.lua asks for a check at
+-- as it is; the count, the last switch and whether the log is Battlehoned's are
+-- kept (a log turned on by hand while paused is taken as Battlehoned's after
+-- `on` if Battlehoned's was on before). On resume Core.lua asks for a check at
 -- once (out of combat; in combat, when the fight ends).
 function ns.CombatLogSwitch(on)
     local held = ns.state[KEY]
@@ -870,13 +870,13 @@ function ns.CombatLogSwitch(on)
     end
 end
 
--- `/wowlab combatlog idle <minutes>`: the idle time, IDLE_LEAST to IDLE_MOST
+-- `/battlehoned combatlog idle <minutes>`: the idle time, IDLE_LEAST to IDLE_MOST
 -- whole minutes, kept in the record (saved at the next /reload or logout).
 -- The typed text is read as a number only.
 function ns.CombatLogIdle(text)
     local minutes = tonumber(text)
     if type(minutes) ~= "number" or minutes ~= math.floor(minutes) or minutes < IDLE_LEAST or minutes > IDLE_MOST then
-        ns.Say("/wowlab combatlog idle <minutes>, " .. IDLE_LEAST .. " to " .. IDLE_MOST .. ".")
+        ns.Say("/battlehoned combatlog idle <minutes>, " .. IDLE_LEAST .. " to " .. IDLE_MOST .. ".")
         return
     end
     local held = ns.state[KEY]

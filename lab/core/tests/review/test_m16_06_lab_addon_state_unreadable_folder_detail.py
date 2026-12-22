@@ -18,9 +18,9 @@ from battlehoned import addoninstall, longpath
 
 
 def _flavor(tmp_path: Path) -> types.SimpleNamespace:
-    folder = tmp_path / "flavor" / "Interface" / "AddOns" / "WowLab"
+    folder = tmp_path / "flavor" / "Interface" / "AddOns" / "Battlehoned"
     folder.mkdir(parents=True)
-    (folder / "WowLab.toc").write_bytes(b"## Interface: 16001\n")
+    (folder / "Battlehoned.toc").write_bytes(b"## Interface: 16001\n")
     return types.SimpleNamespace(path=tmp_path / "flavor", version="1.60.1.69913")
 
 
@@ -28,8 +28,8 @@ def test_positive_control_a_linked_addon_folder_is_called_a_link_constructed(
     tmp_path: Path,
 ) -> None:
     flavor = _flavor(tmp_path)
-    folder = flavor.path / "Interface" / "AddOns" / "WowLab"
-    (folder / "WowLab.toc").unlink()
+    folder = flavor.path / "Interface" / "AddOns" / "Battlehoned"
+    (folder / "Battlehoned.toc").unlink()
     folder.rmdir()
     target = tmp_path / "elsewhere"
     target.mkdir()

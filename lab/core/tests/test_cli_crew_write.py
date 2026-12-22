@@ -36,6 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _crew_build import (
     ACCOUNT,
+    CREW_VARIABLE,
     FLAVOR,
     KEY_A,
     KEY_B,
@@ -280,7 +281,7 @@ def test_a_player_only_the_backup_holds_is_forgotten_there_constructed(make: Any
         pytest.param(lambda: account_file(None) + b"\r\nX = function() end\r\n", id="not-data"),
         pytest.param(lambda: account_file(book({KEY_A: player()}, schema=7)), id="schema-7"),
         pytest.param(
-            lambda: account_file(None) + crewbook.CREW_VARIABLE.encode() + b' = "x"\r\n',
+            lambda: account_file(None) + CREW_VARIABLE.encode() + b' = "x"\r\n',
             id="not-a-table",
         ),
     ],
@@ -744,7 +745,7 @@ def test_forget_takes_a_key_out_of_a_current_list_too_constructed() -> None:
     assert listed != data
     out = crewedit.forget(listed, [KEY_A])
     assert KEY_A.encode() not in out
-    loaded = luadata.parse(out).to_python()[crewbook.CREW_VARIABLE]
+    loaded = luadata.parse(out).to_python()[CREW_VARIABLE]
     assert isinstance(loaded, dict) and loaded["current"] == [KEY_B]
 
 

@@ -85,7 +85,7 @@ def test_the_printed_line_undoes_the_change_and_removes_its_temp_file_constructe
     flavor: Path,
 ) -> None:
     record_id = _interrupt(flavor)
-    added = flavor / "Interface" / "AddOns" / "WowLab"
+    added = flavor / "Interface" / "AddOns" / "Battlehoned"
     assert added.is_dir() and (flavor / TEMP).is_file()
     printed = next(p for p in json.loads(run("doctor", "--json").stdout)["problems"] if "undo" in p)
     argv = shlex.split(printed.rsplit("run: ", 1)[1])

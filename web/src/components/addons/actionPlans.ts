@@ -13,7 +13,7 @@
  * has no plan.
  */
 
-import { BATTLEHONED } from "@/lib/command";
+import { afterCommand } from "@/lib/command";
 import type { Plan } from "@/lib/plans";
 import { PROFILE_NAME, profilePlan } from "@/lib/plans";
 import { copySafe } from "@/lib/safetext";
@@ -247,13 +247,10 @@ export function splitCommand(command: string): string[] | null {
   return words;
 }
 
-const PREFIX = [...BATTLEHONED];
-
 /** An action's command, as it is written: the words after `battlehoned`, or null when it is not one the page made. */
 function wordsAfterPrefix(command: string): string[] | null {
   const words = splitCommand(command);
-  if (!words || PREFIX.some((p, i) => words[i] !== p)) return null;
-  return words.slice(PREFIX.length);
+  return words ? afterCommand(words) : null;
 }
 
 /** The words after the command, without its `--flavor=` option; words after `--` are positional and all kept. */

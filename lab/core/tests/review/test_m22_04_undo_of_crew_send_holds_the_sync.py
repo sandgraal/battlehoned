@@ -8,7 +8,7 @@ send's own journal record is exempt from the sync's put-back check
 (`crewdb._CREW_WRITE` now lists `send`), because the send leaves the crew
 book as it was. Its undo is not: `crewdb._wrote_book` counts every undo
 record (`record.undoes is not None`), so after the advertised undo, which
-only removes `WowLabDeskDB` and leaves the book byte for byte as the sync
+only removes `BattlehonedDeskDB` and leaves the book byte for byte as the sync
 last saw it, the next sync is held as `put_back` ("the book may be older
 than the database"), `crew list` reads a held book, and `crew send` itself
 refuses until the player runs `crew sync` by hand.

@@ -3,7 +3,7 @@
 The owner's session of 2026-11-30 on Forever 1.60.1.71139: two account and
 nine character macros, both kinds on bars, keys on action buttons with
 character-specific bindings on, no bar addon, in a guild, a crafted Brown
-Linen Shirt worn; `/wowlab debug on`, `/reload`, a macro changed, an Arathi
+Linen Shirt worn; `/battlehoned debug on`, `/reload`, a macro changed, an Arathi
 Basin fought, a normal logout, a login and a logout. The two `WowLab.lua`
 files the last logout wrote were captured through `scripts/lab_capture.py`
 (index rows in `lab/core/tests/fixtures/README.md`). Each test pins one fact

@@ -533,7 +533,7 @@ def test_crew_matches_with_the_book_never_turned_on_says_so_constructed(make: An
     assert result.exit_code == 0, result.output
     assert result.stdout.splitlines() == [
         f"The crew book is not turned on for game account {ACCOUNT} in {FLAVOR} (as of your "
-        "last logout or /reload). Turn it on in game with /wowlab crew on."
+        "last logout or /reload). Turn it on in game with /battlehoned crew on."
     ]
     assert env.json("crew", "matches")["matches"] == []
     named = env.run("crew", "matches", KEY_A)

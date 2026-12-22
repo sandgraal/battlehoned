@@ -71,7 +71,7 @@ from pydantic import (
     model_validator,
 )
 
-from battlehoned import redact
+from battlehoned import names, redact
 
 if TYPE_CHECKING:
     from battlehoned import doctorredact
@@ -114,6 +114,7 @@ __all__ = [
     "make_report_item",
     "private_fields",
     "redact_body",
+    "report_command",
     "report_model",
     "report_schema_version",
 ]
@@ -216,7 +217,8 @@ ReportKind = Literal[
     "looks list",
 ]
 """The read commands whose `--json` report may be synced (M26-11), as the
-command is typed after `battlehoned`. A closed list: anything else, every `crew`
+command is typed after `battlehoned` (`report_command` maps the one that
+differs). A closed list: anything else, every `crew`
 command first, is refused.
 
 `sv list` is three kinds, because its `--orphans` and `--unreadable` cannot
@@ -253,6 +255,18 @@ refuses a body that holds more:
 `char advise`'s `file`, where the packet was written, is `<path>`."""
 
 REPORT_KINDS: Final[tuple[str, ...]] = get_args(ReportKind)
+
+_COMMANDS: Final[Mapping[str, str]] = {"char twink": "char upgrades"}
+
+
+def report_command(kind: str) -> str:
+    """The command that prints a report of `kind`, as typed after
+    `battlehoned`, and what to call the kind wherever a player reads it. The
+    kind itself is stored by the site's database under its first name
+    (`char twink`), so it keeps that name in `--json` and in a packet
+    (M30-14)."""
+    return _COMMANDS.get(kind, kind)
+
 
 REPORT_MODELS: Final[Mapping[str, str]] = {
     "char show": "battlehoned.cli._cmd_char:CharShowReport",
@@ -1305,8 +1319,8 @@ def clean_body(
         install_root,
         flavor_folders=scan.flavors,
         others=[
-            platformdirs.user_data_path("battlehoned"),
-            platformdirs.user_config_path("battlehoned"),
+            platformdirs.user_data_path(names.USER_FOLDER),
+            platformdirs.user_config_path(names.USER_FOLDER),
             *doctorredact.home_folders(),
             *other_roots,
         ],

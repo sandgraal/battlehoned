@@ -1,7 +1,7 @@
 """A character over time, from the lab-addon records the snapshots hold
 (M17-02, `docs/LAB_PLAN.md` §19 CW-2).
 
-Every snapshot of a flavor's `WTF/` holds each character's `WowLab.lua` as
+Every snapshot of a flavor's `WTF/` holds each character's `Battlehoned.lua` as
 it was when the snapshot was taken. `collect` reads that file from every
 snapshot in the store, through the store's objects (never the install), plus
 the live file when the caller gives it, and returns one row per distinct
@@ -40,7 +40,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from battlehoned import dressing, gear, itemlink, labaddon, luadata, snapshot
+from battlehoned import dressing, gear, itemlink, labaddon, luadata, names, snapshot
 
 __all__ = [
     "CharHistory",
@@ -588,7 +588,7 @@ def collect(
     unreadable: list[UnreadableCopy] = []
     holding = 0
     for manifest in listing.manifests:
-        entry = manifest.entry(path)
+        entry = next((e for p in names.saved_paths(path) if (e := manifest.entry(p))), None)
         if entry is None:
             continue
         holding += 1

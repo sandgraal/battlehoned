@@ -2,7 +2,7 @@
 
 Schema 4 is schema 3 plus one section, `identity`: `race_id`, `sex_raw`
 (`UnitSex()`'s value, kept raw), `class_id` and `class_file`, each exactly
-one of the value and `<field>_absent` (`lab/addon/WowLab/Identity.lua`).
+one of the value and `<field>_absent` (`lab/addon/Battlehoned/Identity.lua`).
 `identity_of` gives the reports' `CharIdentity`, deriving `sex`
 (`Enum.UnitSex`) from `sex_raw`.
 
@@ -36,7 +36,7 @@ pytestmark = pytest.mark.parser
 
 ROOT = Path(__file__).resolve().parents[4]
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
-IDENTITY_LUA = ROOT / "lab" / "addon" / "WowLab" / "Identity.lua"
+IDENTITY_LUA = ROOT / "lab" / "addon" / "Battlehoned" / "Identity.lua"
 RECORD_70425 = (
     "macos-70425/forever/WTF/Account/90000001#6/1/Labchard-Labrealme/SavedVariables/WowLab.lua"
 )
@@ -61,7 +61,7 @@ REAL_4 = [
 
 def _raw(relative: str) -> dict[str, Any]:
     values = luadata.parse((FIXTURES / relative).read_bytes()).to_python()
-    record = values[labaddon.CHAR_VARIABLE]
+    record = values["WowLabCharDB"]
     assert isinstance(record, dict)
     return record
 

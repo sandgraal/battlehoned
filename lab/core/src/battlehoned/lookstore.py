@@ -37,6 +37,7 @@ from typing import Annotated, Literal
 import platformdirs
 from pydantic import BaseModel, ConfigDict, StringConstraints, ValidationError
 
+from battlehoned import names
 from battlehoned.errors import BattlehonedError
 from battlehoned.install import BUILD_INFO, FLAVOR_INFO
 from battlehoned.looks import Look
@@ -136,7 +137,7 @@ class DamagedLook(BaseModel):
 
 def default_looks_dir() -> Path:
     """``<user data dir>/battlehoned/looks``."""
-    return platformdirs.user_data_path("battlehoned") / "looks"
+    return platformdirs.user_data_path(names.USER_FOLDER) / "looks"
 
 
 def check_name(name: str) -> str:

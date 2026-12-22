@@ -13,7 +13,7 @@ constructed (L8: boundary and hostile cases, `constructed` in the test id).
 Each starts from the real M11-23 record (1.60.1.70058, index row in
 `fixtures/README.md`), with `schema` set to 2 and one key added or changed in
 the shape the addon's own source writes. The reasons and event names are read
-from `lab/addon/WowLab/Customization.lua`, not typed here, so the reader and
+from `lab/addon/Battlehoned/Customization.lua`, not typed here, so the reader and
 the addon cannot drift apart. Hostile characters are built with `chr()`, so
 this file holds none of them raw.
 """
@@ -43,7 +43,7 @@ REAL_CHARACTERS = [
     RECORD_70058,
 ]
 REAL_ACCOUNT = "macos/forever/WTF/Account/90000001#6/SavedVariables/WowLab.lua"
-CUSTOMIZATION_LUA = ROOT / "lab" / "addon" / "WowLab" / "Customization.lua"
+CUSTOMIZATION_LUA = ROOT / "lab" / "addon" / "Battlehoned" / "Customization.lua"
 
 _BASE: dict[str, Any] = luadata.parse((FIXTURES / RECORD_70058).read_bytes()).to_python()[  # type: ignore[assignment]
     "WowLabCharDB"
@@ -106,7 +106,7 @@ def test_the_addon_source_lists_what_these_tests_use() -> None:
     # Five since M21-11 dropped BARBER_SHOP_SUCCESS (not in the 70938 event list).
     assert len(COUNT_ONLY) == 5, COUNT_ONLY
     assert "BARBER_SHOP_SUCCESS" not in COUNT_ONLY
-    assert "WOWLAB_CONTROL_NOT_A_REAL_EVENT" in COUNT_ONLY
+    assert "BATTLEHONED_CONTROL_NOT_A_REAL_EVENT" in COUNT_ONLY
 
 
 # ─── schema 1 is read exactly as before ──────────────────────────────────────
@@ -166,7 +166,7 @@ def test_constructed_schema_1_file_with_the_model_reason_is_refused_as_today() -
     raw["customization"]["chr_model_id_absent"] = MODEL_REASONS[0]
     message = _refused(
         raw,
-        "WowLabCharDB does not fit the schema-1 model",
+        "BattlehonedCharDB does not fit the schema-1 model",
         "the unknown key chr_model_id_absent holds text; text is accepted only in the fields "
         "the addon writes as text",
     )
@@ -206,7 +206,7 @@ def test_constructed_schema_6_is_refused_as_another_version() -> None:
     raw["schema"] = 6  # schema 5 is known since M20-13
     _refused(
         raw,
-        "WowLabCharDB is schema 6, and this reader knows schema 1, 2, 3, 4, 5 only: it was written by "
+        "BattlehonedCharDB is schema 6, and this reader knows schema 1, 2, 3, 4, 5 only: it was written by "
         "another version of the lab-addon; nothing was read",
     )
 
@@ -215,7 +215,7 @@ def test_constructed_account_schema_2_reads_and_6_is_refused() -> None:
     assert type(labaddon.load_account({"schema": 2})) is labaddon.AccountDBV2
     with pytest.raises(labaddon.LabAddonError) as info:
         labaddon.load_account({"schema": 6})
-    assert "WowLabDB is schema 6, and this reader knows schema 1, 2, 3, 4, 5 only" in str(
+    assert "BattlehonedDB is schema 6, and this reader knows schema 1, 2, 3, 4, 5 only" in str(
         info.value
     )
 
@@ -369,7 +369,7 @@ def test_constructed_events_received_empty_table_reads_none_recorded() -> None:
 def test_constructed_events_received_takes_whole_counts_from_zero(value: object) -> None:
     raw = _base_v2()
     raw["customization"]["events_received"] = value
-    _refused(raw, "WowLabCharDB.customization.events_received")
+    _refused(raw, "BattlehonedCharDB.customization.events_received")
 
 
 # Hostile keys: each is refused, and the message never carries the key (a
@@ -394,7 +394,7 @@ def test_constructed_events_received_key_that_is_not_an_event_name_is_never_echo
     raw["customization"]["events_received"] = {"BARBER_SHOP_OPEN": 1, key: 1}
     message = _refused(
         raw,
-        "WowLabCharDB.customization.events_received",
+        "BattlehonedCharDB.customization.events_received",
         f"a key of {len(key)} characters that is not an event name",
     )
     assert key not in message
@@ -459,7 +459,7 @@ def test_constructed_schema_2_absent_customization_refuses_those_shapes(value: o
         char = labaddon.load_char(raw)
         assert "PLAYER_NAME 1" in _text(char)
         return
-    _refused(raw, "WowLabCharDB.customization.events_received")
+    _refused(raw, "BattlehonedCharDB.customization.events_received")
 
 
 def test_constructed_unknown_events_unregistered_on_an_absent_client_is_kept_not_shown() -> None:

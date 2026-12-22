@@ -83,11 +83,11 @@ one file is hashed), the read commands that decode it (`views`, argv from
 that it never runs. A link, or a path inside one, gets no stat, no snapshot
 facts, no views and no restore hint; a folder gets no restore hint.
 
-`char show` (§13.1, M11-04) reads one character's `WowLab.lua`, written by
+`char show` (§13.1, M11-04) reads one character's `Battlehoned.lua`, written by
 the lab-addon, through `battlehoned.labaddon`, and the account's
-`WowLab.lua` beside it; read only. Without `--character` it takes the
-character whose `WowLab.lua` has the newest modification time. `char list`
-(§14.4, M12-09) lists every character folder's `WowLab.lua` through
+`Battlehoned.lua` beside it; read only. Without `--character` it takes the
+character whose `Battlehoned.lua` has the newest modification time. `char list`
+(§14.4, M12-09) lists every character folder's `Battlehoned.lua` through
 `labaddon.survey`, in every account unless `--account` names one; a file it
 cannot read, and a file or folder it could not look at (a link, a FIFO, a
 folder it cannot list), is listed or noted with the reason, named on stderr,
@@ -97,7 +97,7 @@ choose a character's file by `labaddon.choose_lab_file`, but `char show`
 (and `looks import-char`) give it regular files only, so for a link, FIFO or
 folder named like the file, or a SavedVariables/ folder that cannot be
 listed, they can still answer differently: there `char list` says it could
-not look, and `char show` answers as if the character had no `WowLab.lua`.
+not look, and `char show` answers as if the character had no `Battlehoned.lua`.
 
 The package (M16-111): `_common` holds the app, its command groups and root
 callback, options, output, error handling and the helpers more than one
@@ -1344,7 +1344,7 @@ if TYPE_CHECKING:
         char_simc as char_simc,
     )
     from battlehoned.cli._cmd_char import (
-        char_twink as char_twink,
+        char_upgrades as char_upgrades,
     )
     from battlehoned.cli._cmd_charadvise import (
         _ADVISE_NOTES as _ADVISE_NOTES,
@@ -4169,9 +4169,7 @@ if TYPE_CHECKING:
     from battlehoned.cli._common import (
         _install_words as _install_words,
     )
-    from battlehoned.cli._common import (
-        _is_lab_file as _is_lab_file,
-    )
+    from battlehoned.cli._common import _is_lab_file as _is_lab_file
     from battlehoned.cli._common import (
         _json_text as _json_text,
     )
@@ -4208,6 +4206,7 @@ if TYPE_CHECKING:
     from battlehoned.cli._common import (
         _new_report as _new_report,
     )
+    from battlehoned.cli._common import _newest_lab_files as _newest_lab_files
     from battlehoned.cli._common import (
         _no_flavors as _no_flavors,
     )

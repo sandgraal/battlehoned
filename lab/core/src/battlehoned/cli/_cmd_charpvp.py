@@ -246,7 +246,7 @@ def char_pvp(
     account's battleground and arena results, and this character's
     open-world fights and battleground killing blows from the combat logs
     `crew scan-log` read, with its notable fights, newest first. Without
-    --character, the character whose WowLab.lua was written last. It never
+    --character, the character whose Battlehoned.lua was written last. It never
     syncs the book and opens the database read-only; when the database is
     older than this version of battlehoned, or empty, it says so and asks you to
     run battlehoned crew sync, which brings it up to date (a copy is kept first).

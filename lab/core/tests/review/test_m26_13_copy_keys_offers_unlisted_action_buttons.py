@@ -2,7 +2,7 @@
 """`canCopyCommand` in `web/src/lib/proposal.ts` (M26-13 fix round) lets a
 copy bind any ACTIONBUTTON1-12 or MULTIACTIONBAR1-4BUTTON1-12, calling them
 "a game command every character's record lists". The lab-addon records only
-commands that hold a key (`lab/addon/WowLab/Actions.lua`: `if #kept > 0`), and
+commands that hold a key (`lab/addon/Battlehoned/Actions.lua`: `if #kept > 0`), and
 `proposal.validate` refuses a bind to any command outside that list (rule
 `command`). So copying a layout that uses a bar button this character has no
 key for builds a proposal the local check refuses whole.

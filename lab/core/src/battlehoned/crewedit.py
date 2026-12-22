@@ -1,8 +1,8 @@
 """crewedit: the bytes of a crew book after a forget, a rating or a note
 (docs/LAB_PLAN.md §20.3, M19-03).
 
-Each function takes the bytes of an account `WowLab.lua` (or of the game's
-`WowLab.lua.bak` beside it) and returns the bytes the file would hold after
+Each function takes the bytes of an account `Battlehoned.lua` (or of the game's
+`Battlehoned.lua.bak` beside it) and returns the bytes the file would hold after
 the change: a targeted edit of the parsed `luadata` document, serialized
 again, so every node the change does not touch keeps its bytes (L4). Nothing
 here reads or writes a file (L1, L2: the CLI hands the bytes to `guard`) and
@@ -35,7 +35,7 @@ import unicodedata
 from collections.abc import Callable, Collection
 from typing import Literal
 
-from battlehoned import crewbook, crewchat, luadata
+from battlehoned import crewbook, crewchat, luadata, names
 from battlehoned.errors import BattlehonedError
 from battlehoned.luadata import Entry, KeyStyle, LuaDocument, LuaString, LuaTable
 from battlehoned.luaquote import lua_quote
@@ -105,6 +105,9 @@ def check_note(text: str) -> str | None:
     return trimmed or None
 
 
+# The book under either name (`names`), wherever a check looks for a player.
+_CREW_NAMES = frozenset(n.crew for n in names.ADDONS)
+
 # ─── finding the book in a document ──────────────────────────────────────────
 
 
@@ -119,7 +122,8 @@ def _key_text(entry: Entry) -> str | None:
 
 def _book_index(document: LuaDocument) -> int | None:
     """The index of the one assignment of the book, None when there is none."""
-    found = [i for i, a in enumerate(document.assignments) if a.name == crewbook.CREW_VARIABLE]
+    wanted = names.saved_names(a.name for a in document.assignments).crew
+    found = [i for i, a in enumerate(document.assignments) if a.name == wanted]
     if len(found) > 1:
         raise CrewEditError(
             "This file sets the crew book more than once, which the game is not known to "
@@ -203,7 +207,7 @@ class _Book:
         self.loaded = self.document.to_python()
         # Refuses an unknown schema and a book whose top level is unreadable
         # (`crewbook.CrewBookError`) before anything is planned.
-        self.read = crewbook.load_book(self.loaded.get(crewbook.CREW_VARIABLE))
+        self.read = crewbook.load_book(names.value_of(self.loaded, crewbook.CREW_VARIABLE))
         self.index = _book_index(self.document)
 
     @property
@@ -253,7 +257,7 @@ def guids_held(data: bytes) -> dict[str, str]:
     book = _Book(data)
     if book.index is None:
         return {}
-    value = book.loaded.get(crewbook.CREW_VARIABLE)
+    value = names.value_of(book.loaded, crewbook.CREW_VARIABLE)
     players = value.get(_PLAYERS) if isinstance(value, dict) else None
     if not isinstance(players, dict):
         return {}
@@ -326,7 +330,7 @@ def _checked(
     other part of the book, as it was. Anything else is refused: battlehoned
     would rather change nothing than change something it did not mean to."""
     want = before
-    book = want.get(crewbook.CREW_VARIABLE)
+    book = names.value_of(want, crewbook.CREW_VARIABLE)
     assert isinstance(book, dict)
     change(book)
     got = luadata.parse(after).to_python()
@@ -423,7 +427,7 @@ def _chat_without(book: _Book, keys: Collection[str]) -> dict[str, LuaTable]:
     lab-addon writes is refused, so nothing of the player can stay in it."""
     if book.read.schema_number is None or book.read.schema_number < 4:
         return {}
-    loaded = book.loaded.get(crewbook.CREW_VARIABLE)
+    loaded = names.value_of(book.loaded, crewbook.CREW_VARIABLE)
     out: dict[str, LuaTable] = {}
     for name in _CHAT_LISTS:
         table = book.field(name)
@@ -649,7 +653,7 @@ def _book_key(path: tuple[object, ...]) -> bool:
     `current`)."""
     return (
         len(path) == 4
-        and path[0] == crewbook.CREW_VARIABLE
+        and path[0] in _CREW_NAMES
         and path[1] in (_PLAYERS, _CURRENT)
         and path[3] is None
     )
@@ -692,7 +696,7 @@ def _spot(path: tuple[object, ...]) -> NameSpot:
     the book's player list."""
     if (
         len(path) >= 4
-        and path[0] == crewbook.CREW_VARIABLE
+        and path[0] in _CREW_NAMES
         and path[1] == _PLAYERS
         and isinstance(path[2], str)
     ):

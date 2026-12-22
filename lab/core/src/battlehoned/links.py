@@ -28,7 +28,7 @@ not known. The code itself is `talentlink`'s.
 
 M22-28 moves the twink panel's "Plan on ForeverTwinking" address (M22-06)
 here as the `twink_planner` template: its class and race words are
-`twink.toml`'s, given as names and checked by a slug rule like any name,
+`upgrades.toml`'s, given as names and checked by a slug rule like any name,
 and `{level}` is the bracket's top level, so `twink` formats no address.
 
 Every builder is a pure function: no network, no file but the shipped one.
@@ -833,7 +833,7 @@ def twink_planner(
     class_word: str | None, race_word: str | None, bracket: int | None, *, version: str | None
 ) -> Link | NoLink:
     """ForeverTwinking's twink planner for a class, a race and a level
-    bracket (M22-06, M22-28): the class and race words are `twink.toml`'s
+    bracket (M22-06, M22-28): the class and race words are `upgrades.toml`'s
     `[planner]` tables', checked as names; `bracket` the bracket's top
     level."""
     return build(

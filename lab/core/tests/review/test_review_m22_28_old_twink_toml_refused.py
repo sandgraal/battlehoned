@@ -1,6 +1,6 @@
-# Probe from review of m22/28-twink-link-builder; reproduces a player's twink.toml copied from v0.4.0 (with [planner] origin and path) being refused, which breaks the whole Twink panel.
+# Probe from review of m22/28-twink-link-builder; reproduces a player's upgrades.toml copied from v0.4.0 (with [planner] origin and path) being refused, which breaks the whole Twink panel.
 """Owner ruling (2026-11-30, relayed by the conductor during the M22-28
-review): a `twink.toml` that still sets `[planner] origin` or `path`, as
+review): a `upgrades.toml` that still sets `[planner] origin` or `path`, as
 the file shipped in v0.4.0 did, is read with those two keys ignored and one
 note that they no longer apply; it is not refused.
 

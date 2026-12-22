@@ -8,7 +8,7 @@ selene):
   `=`, so the saved table (and whatever else it holds) is carried forward;
 - a `local d =` line break before `ns.Call(...GetCurrentCharacterData...)`, then
   `for k, v in pairs(d)` copying every field (the character's name included)
-  into WowLabDB: `_binding_rhs` sees an empty right-hand side and allows it.
+  into BattlehonedDB: `_binding_rhs` sees an empty right-hand side and allows it.
 
 Controls: the same code with the call on one line, and a direct `out.x = r.x`
 copy, are rejected. Each case checks that at least one test in the grader
@@ -41,7 +41,7 @@ CHOICE_BODY = """                local entry = {
 """
 CARRY_RETURN = "        return out\n    end,\n    gather"
 CHARACTER_DATA = 'ns.Call(ns.Fn(C_BarberShop, "GetCurrentCharacterData"))'
-WALK = "for k, v in pairs(d) do\n    WowLabDB[k] = v\nend\n"
+WALK = "for k, v in pairs(d) do\n    BattlehonedDB[k] = v\nend\n"
 
 Edit = tuple[str, Callable[[str], str]]
 
@@ -75,8 +75,8 @@ def _grader(root: Path, tag: str) -> ModuleType:
     spec.loader.exec_module(module)
     module.ROOT = root
     module.ADDON_ROOT = root / "lab" / "addon"
-    module.ADDON = module.ADDON_ROOT / "WowLab"
-    module.TOC = module.ADDON / "WowLab.toc"
+    module.ADDON = module.ADDON_ROOT / "Battlehoned"
+    module.TOC = module.ADDON / "Battlehoned.toc"
     module.STD = module.ADDON_ROOT / "wow_client.yml"
     module.README = module.ADDON_ROOT / "README.md"
     module.SOURCES = sorted(module.ADDON.glob("*.lua"))
@@ -98,7 +98,7 @@ GRADER_SELF_TESTS = frozenset(
 def _failing_tests(tmp_path: Path, tag: str, edit: Edit) -> list[str]:
     shutil.copytree(REPO / "lab" / "addon", tmp_path / "lab" / "addon")
     name, change = edit
-    target = tmp_path / "lab" / "addon" / "WowLab" / name
+    target = tmp_path / "lab" / "addon" / "Battlehoned" / name
     before = target.read_text(encoding="utf-8")
     after = change(before)
     assert after != before, "the edit did not apply; the addon source moved"

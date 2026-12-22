@@ -41,7 +41,8 @@ installed TOC declares: the file's addon has no folder, or none of that
 folder's TOCs declares `## SavedVariables:` (an account file) or
 `## SavedVariablesPerCharacter:` (a character file). A `.lua.bak` follows its
 addon. Blizzard's files (`SavedVariables.lua`, `Blizzard_*.lua`) are never
-orphans, and neither are the lab-addon's own records (`WowLab.lua`), which
+orphans, and neither are the lab-addon's own records (`Battlehoned.lua`, or the
+`WowLab.lua` of before the rename), which
 battlehoned reads whether or not the lab-addon is installed: they are counted
 apart. A folder whose TOCs could not all be read is not judged, nor is
 one whose TOCs were read in part and declare nothing in their headers
@@ -58,9 +59,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from battlehoned import layout, snapshot, wtfconfig
+from battlehoned import layout, names, snapshot, wtfconfig
 from battlehoned.addoninstall import AddonVersionError, interface_version
-from battlehoned.labaddon import ADDON_NAME as LAB_ADDON_NAME
 from battlehoned.layout import FsText
 from battlehoned.toc import TocDocument
 
@@ -425,7 +425,7 @@ def orphan_saved_variables(
             for a in folders:
                 not_judged[a.name] = None
             continue
-        if _fold(f.addon) == _fold(LAB_ADDON_NAME):
+        if names.is_addon(f.addon):
             lab.append(f)
         else:
             orphans.append(f)

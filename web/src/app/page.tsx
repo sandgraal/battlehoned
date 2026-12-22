@@ -59,7 +59,7 @@ export default function HomePage() {
           height={894}
         />
         <div className="hero-band">
-          <p className="eyebrow">For twinks and battleground players</p>
+          <p className="eyebrow">For battleground players</p>
           <h1>See how your gear compares with the best for your bracket.</h1>
           <p className="lead">{SITE_NAME} also helps with your keys and macros, and backs up your game settings.</p>
           <div className="cta-row">

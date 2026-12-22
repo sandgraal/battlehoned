@@ -1,10 +1,10 @@
 """addoninstall: put the lab-addon into a flavor and take it out again (§13.1, M11-02).
 
-`battlehoned addon install lab` copies the repository's `lab/addon/WowLab/` into
-`<flavor>/Interface/AddOns/WowLab/` in one `guard` transaction (L2,
+`battlehoned addon install lab` copies the repository's `lab/addon/Battlehoned/` into
+`<flavor>/Interface/AddOns/Battlehoned/` in one `guard` transaction (L2,
 ADR-0021, ADR-0026): the client must be closed, a pre-write snapshot is
 taken first, the change is journaled and `battlehoned undo` reverses it. The
-TOC's `## Interface: @WOWLAB_INTERFACE@` line is filled with the interface
+TOC's `## Interface: @BATTLEHONED_INTERFACE@` line is filled with the interface
 version derived from the flavor's discovered version by the patch-number
 rule (GLOSSARY, "Interface version"): `major * 10000 + minor * 100 + patch`.
 The rule gave 16001 for 1.60.1, confirmed in game on 2026-09-22
@@ -21,20 +21,20 @@ a link, and compares its `## Interface:` with the one the flavor's
 discovered version gives: that is how `battlehoned doctor` says the installed
 copy is out of date for the client (M16-06).
 
-What is copied: `WowLab.toc` and every `*.lua` file directly in the source
+What is copied: `Battlehoned.toc` and every `*.lua` file directly in the source
 folder, nothing else (the README, the linter's configuration and its client
 definitions stay in the repository). The TOC must list exactly those `.lua`
 files, so what is copied is what the client loads.
 
 Re-installing over a copy plans only the files whose bytes differ, and
-deletes files under `Interface/AddOns/WowLab/` that are not part of the
+deletes files under `Interface/AddOns/Battlehoned/` that are not part of the
 sources. `battlehoned addon remove lab` deletes
 every file under that folder through the gate, and a delete the gate
 refuses refuses the whole removal. The folder itself stays: the gate
 deletes files, not folders. Neither ever touches the addon's SavedVariables
-(`WowLab.lua` under `WTF/`, which holds `WowLabDB` and each character's
-`WowLabCharDB`): those are the captures. Profiles (§13.3) never touch the
-folder or `WowLab.lua` either.
+(`Battlehoned.lua` under `WTF/`, which holds `BattlehonedDB` and each character's
+`BattlehonedCharDB`): those are the captures. Profiles (§13.3) never touch the
+folder or `Battlehoned.lua` either.
 
 Reads of the install are listings, and reads of the files install left
 alone as up to date, made without following any link, junction or reparse
@@ -49,18 +49,18 @@ The sources are found from this package, in this order and nowhere else
 1. a checkout: only when this package's resolved folder is exactly
    `<root>/lab/core/src/battlehoned` and `<root>` is the workspace root
    (it holds `.git` or a `pyproject.toml` that declares the uv workspace),
-   `<root>/lab/addon/WowLab/WowLab.toc`;
+   `<root>/lab/addon/Battlehoned/Battlehoned.toc`;
 2. otherwise the copy bundled in the installed package,
-   `battlehoned/_addon/WowLab/WowLab.toc` (the sdist copies
-   `lab/addon/WowLab/` there, and the wheel is built from the sdist), used
+   `battlehoned/_addon/Battlehoned/Battlehoned.toc` (the sdist copies
+   `lab/addon/Battlehoned/` there, and the wheel is built from the sdist), used
    only when the package is a real folder on disk, never a zip import or
    another non-filesystem loader.
 
 Nothing above the package is searched: an installed battlehoned under some other
-git repository or uv workspace, even one holding a `lab/addon/WowLab/`,
+git repository or uv workspace, even one holding a `lab/addon/Battlehoned/`,
 uses its own bundled copy.
 
-A link in `lab`, `addon`, `WowLab` or `_addon` is refused, and each source
+A link in `lab`, `addon`, `Battlehoned` or `_addon` is refused, and each source
 file is opened without following a link and checked to be the regular file
 its `lstat` saw. Anywhere else `AddonSourceError` says so.
 """
@@ -78,7 +78,7 @@ from typing import Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict
 
-from battlehoned import __version__, guard, longpath
+from battlehoned import __version__, guard, longpath, names
 from battlehoned.errors import BattlehonedError
 from battlehoned.toc import parse_toc
 
@@ -129,7 +129,7 @@ __all__ = [
 
 LAB_ADDON = "lab"
 """The name `battlehoned addon install|remove` takes for the lab-addon."""
-ADDON_NAME = "WowLab"
+ADDON_NAME = names.LAB.addon
 ADDON_FOLDER = f"Interface/AddOns/{ADDON_NAME}"
 """Where the addon goes, relative to the flavor folder."""
 TOC_NAME = f"{ADDON_NAME}.toc"
@@ -139,7 +139,7 @@ CHECKOUT_PACKAGE_PARTS = ("lab", "core", "src", "battlehoned")
 """This package's folder in a checkout, relative to the repository root."""
 BUNDLE_PARTS = ("_addon", ADDON_NAME)
 """The copy bundled in an installed package, relative to the `battlehoned` folder."""
-INTERFACE_PLACEHOLDER = "@WOWLAB_INTERFACE@"
+INTERFACE_PLACEHOLDER = "@BATTLEHONED_INTERFACE@"
 INTERFACE_LINE = f"## Interface: {INTERFACE_PLACEHOLDER}"
 """The one TOC line install fills (ADR-0026: the repository holds no number)."""
 VERSION_KEY = "Version"
@@ -155,9 +155,9 @@ MAX_VERSION_DIGITS = 9
 _MAX_PYPROJECT_BYTES = 1 << 20
 
 SAVED_VARIABLES_NOTE = (
-    "The addon's SavedVariables are left alone: WowLab.lua (and the client's WowLab.lua.bak) "
-    "in WTF/Account/<account>/SavedVariables/ (WowLabDB, and the crew book if you turned it "
-    "on) and in each character's SavedVariables/ folder (WowLabCharDB) hold its captures. "
+    "The addon's SavedVariables are left alone: Battlehoned.lua (and the client's Battlehoned.lua.bak) "
+    "in WTF/Account/<account>/SavedVariables/ (BattlehonedDB, and the crew book if you turned it "
+    "on) and in each character's SavedVariables/ folder (BattlehonedCharDB) hold its captures. "
     "`battlehoned addon install` and `remove` never touch them; delete them yourself if you no "
     "longer want them. `battlehoned crew forget --all` empties the crew book in both files."
 )
@@ -182,17 +182,17 @@ STILL_INSTALLED_NOTE = (
     "The lab-addon is still installed, so the client will load it at its next start; to stop "
     f"it loading, untick {ADDON_NAME} in the AddOns list at character select."
 )
-"""Follows `REMOVE_REFUSED_NOTE` when the refused removal found a `WowLab.toc`."""
+"""Follows `REMOVE_REFUSED_NOTE` when the refused removal found a `Battlehoned.toc`."""
 LOAD_NOTE = (
     "Start the client. At character select, open AddOns, choose each character you will play "
-    "(or all characters) in the drop-down, and check that WowLab is listed and ticked. If it "
+    "(or all characters) in the drop-down, and check that Battlehoned is listed and ticked. If it "
     "is marked out of date now, the ## Interface: value battlehoned derived does not match this "
-    "client: report it. WowLab.lua appears under WTF/ only after your first logout or /reload."
+    "client: report it. Battlehoned.lua appears under WTF/ only after your first logout or /reload."
 )
 PATCH_NOTE = (
     "The TOC says ## Interface: {interface}, derived from the client version {version} in "
     ".build.info (flavor folder {folder}). When a client update changes the first three "
-    "numbers of that version, the AddOns list may mark WowLab out of date: close the client "
+    "numbers of that version, the AddOns list may mark Battlehoned out of date: close the client "
     "and run `battlehoned addon install lab` again. An update that changes only the build number "
     "needs no reinstall."
 )
@@ -262,7 +262,7 @@ LAB_ADDON_STATUSES: tuple[LabAddonStatus, ...] = ("not_installed", "current", "s
 class LabAddonState(_Frozen):
     """The installed lab-addon's TOC against the client (M16-06).
 
-    `status`: `not_installed` when the flavor has no `WowLab.toc` in the
+    `status`: `not_installed` when the flavor has no `Battlehoned.toc` in the
     addon folder; `current` when its `## Interface:` lists the interface
     version the flavor's discovered version gives; `stale` when it does not
     (another client version's, or no usable value), which a reinstall
@@ -373,8 +373,8 @@ def _is_workspace_root(folder: Path) -> bool:
 
 
 def _candidate(folder: Path, parts: Sequence[str] = SOURCE_PARTS) -> Path | None:
-    """`folder/<parts>` (default `lab/addon/WowLab`) if it holds a
-    `WowLab.toc`, refusing a link in any of its components and a TOC that
+    """`folder/<parts>` (default `lab/addon/Battlehoned`) if it holds a
+    `Battlehoned.toc`, refusing a link in any of its components and a TOC that
     is not a regular file."""
     current = folder
     for part in parts:
@@ -427,11 +427,11 @@ def find_source(start: Path | None = None, *, package: Traversable | None = None
     It is a checkout only when, resolved, it is exactly
     `<root>/lab/core/src/battlehoned` and `<root>` holds `.git` or a
     `pyproject.toml` that declares the uv workspace; the sources are then
-    `<root>/lab/addon/WowLab/`. Nothing above the package is searched: a
-    `lab/addon/WowLab/` in any other folder is never used.
+    `<root>/lab/addon/Battlehoned/`. Nothing above the package is searched: a
+    `lab/addon/Battlehoned/` in any other folder is never used.
 
     Otherwise, or when that checkout holds no sources, the bundled copy is
-    `_addon/WowLab/` in `package` (default: the installed `battlehoned`,
+    `_addon/Battlehoned/` in `package` (default: the installed `battlehoned`,
     from `importlib.resources`), used only when `package` is a real folder
     on disk (a `pathlib.Path`): a zip import or any other loader is refused.
     The same no-link and regular-file checks apply to it.
@@ -526,8 +526,8 @@ def fill_toc(template: bytes, interface: int) -> bytes:
         INTERFACE_PLACEHOLDER.encode("ascii"), str(interface).encode("ascii")
     )
     filled = b"\n".join(lines)
-    if b"@WOWLAB_" in filled:
-        raise AddonSourceError(f"{TOC_NAME} holds another @WOWLAB_...@ placeholder")
+    if b"@BATTLEHONED_" in filled:
+        raise AddonSourceError(f"{TOC_NAME} holds another @BATTLEHONED_...@ placeholder")
     found = parse_toc(filled).interface
     if found is None or found.versions != (interface,) or not found.ok:
         raise AddonSourceError(f"{TOC_NAME} does not read back with ## Interface: {interface}")
@@ -860,7 +860,7 @@ def _remove_notes(left: Sequence[LeftPath], exists: bool) -> tuple[str, ...]:
 
 
 def _toc_found(present: Sequence[str], left: Sequence[LeftPath]) -> bool:
-    """Whether the listing found the addon's `WowLab.toc`, as a regular file
+    """Whether the listing found the addon's `Battlehoned.toc`, as a regular file
     or as an entry left alone (a link to a TOC still loads the addon),
     compared case-folded, as a case-insensitive volume would find it."""
     toc = f"{ADDON_FOLDER}/{TOC_NAME}".casefold()
@@ -872,7 +872,7 @@ def plan_remove(flavor: _FlavorLike, *, store: Path | None = None) -> RemovePlan
     from a dry run of the gate. SavedVariables are never part of it. When
     the gate refuses any delete, the removal is refused as a whole: a
     `guard.GuardError` (the CLI's exit 3) names every refused path with the
-    gate's reason, followed by `REMOVE_REFUSED_NOTE` and, when a `WowLab.toc`
+    gate's reason, followed by `REMOVE_REFUSED_NOTE` and, when a `Battlehoned.toc`
     was among the entries found (a regular file or one left alone, such as a
     link), `STILL_INSTALLED_NOTE`. The error's text is the first refused
     path; each further one, and then the notes, is a note on the exception
@@ -922,7 +922,7 @@ def remove(plan: RemovePlan, flavor: _FlavorLike, *, store: Path | None = None) 
 
 
 def _other_tocs(folder: Path) -> list[str]:
-    """Every `*.toc` in the addon folder other than `WowLab.toc` (compared
+    """Every `*.toc` in the addon folder other than `Battlehoned.toc` (compared
     with case folded, as a case-insensitive file system names it), by name,
     from a listing that follows no link. `OSError` when it cannot be listed."""
     return sorted(
@@ -933,8 +933,8 @@ def _other_tocs(folder: Path) -> list[str]:
 
 
 def _is_suffixed(name: str) -> bool:
-    """`WowLab_<suffix>.toc` or `WowLab-<suffix>.toc` (case folded): a TOC
-    the client may load instead of `WowLab.toc`, by game type."""
+    """`Battlehoned_<suffix>.toc` or `Battlehoned-<suffix>.toc` (case folded): a TOC
+    the client may load instead of `Battlehoned.toc`, by game type."""
     stem = name.casefold().removesuffix(".toc")
     head = ADDON_NAME.casefold()
     return len(stem) > len(head) + 1 and stem.startswith(head) and stem[len(head)] in "_-"
@@ -958,8 +958,8 @@ def lab_addon_state(flavor: _FlavorLike) -> LabAddonState:
     flavor's discovered version gives (`interface_version`). Read only (L1):
     the folder is listed and the TOC opened without following a link, and a
     link on the way to it makes the answer `unknown`. So does any other
-    `*.toc` in the folder (a suffixed `WowLab_<x>.toc`), which the client may
-    load instead of `WowLab.toc` (M16-06, domain review)."""
+    `*.toc` in the folder (a suffixed `Battlehoned_<x>.toc`), which the client may
+    load instead of `Battlehoned.toc` (M16-06, domain review)."""
     expected: int | None
     no_expected: str | None = None
     try:

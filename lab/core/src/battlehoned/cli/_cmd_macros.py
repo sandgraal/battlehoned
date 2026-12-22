@@ -186,9 +186,9 @@ class MacrosCheckReport(_Out):
     account: str
     character: str | None  # "<realm folder>/<character folder>"; None: account macros only
     files: list[MacrosFile]
-    record_file: str | None  # the character's WowLab.lua the spellbook and bars come from
+    record_file: str | None  # the character's Battlehoned.lua the spellbook and bars come from
     record_schema: int | None
-    record_error: str | None  # why the WowLab.lua could not be read
+    record_error: str | None  # why the Battlehoned.lua could not be read
     length_limit: int
     length_unit: str  # what the length rule counted
     macros: list[macrocheck.CheckedMacro]
@@ -206,7 +206,7 @@ class MacrosCheckReport(_Out):
 def _check_record(
     lay: layout.Layout, acct: layout.Account, character: str | None
 ) -> tuple[str | None, labaddon.CharDB | None, str | None]:
-    """The character's WowLab.lua: its path, its record, or why it could not
+    """The character's Battlehoned.lua: its path, its record, or why it could not
     be read (the other rules still run, so none of this is an error)."""
     if character is None:
         return None, None, None
@@ -283,7 +283,7 @@ def macros_check(
     record_file, record, record_error = _check_record(lay, acct, character)
     who = target.character if target is not None and character is not None else None
     if record_error is not None:
-        no_record = f"no spellbook record: {record_file or 'the WowLab.lua'} was not read"
+        no_record = f"no spellbook record: {record_file or 'the Battlehoned.lua'} was not read"
     elif character is None:
         no_record = "no spellbook record (no character chosen; use --character)"
     else:
@@ -324,7 +324,7 @@ def macros_check(
             )
     held = [*_account_words(acct), report.record_file]
     if report.record_error is not None:
-        place = report.record_file or "the WowLab.lua"
+        place = report.record_file or "the Battlehoned.lua"
         _say_prose(
             f"Spellbook and action bars: {place} not read ({report.record_error})", keep=held
         )

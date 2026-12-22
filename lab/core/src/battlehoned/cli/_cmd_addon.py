@@ -125,7 +125,7 @@ def addon_install(
     flavor: FlavorOpt = None,
     json_out: JsonOpt = False,
 ) -> None:
-    """Copy the lab-addon into the flavor's Interface/AddOns/WowLab/, through the
+    """Copy the lab-addon into the flavor's Interface/AddOns/Battlehoned/, through the
     write gate: the client must be closed, a pre-write snapshot is taken first, and
     `battlehoned undo` reverses it.
 
@@ -136,7 +136,7 @@ def addon_install(
     The TOC's ## Interface: is filled from the flavor's discovered version by the
     patch-number rule; after a client update that changes the first three parts of
     the version, run this again (`battlehoned doctor` says when). Its ## Version: is this
-    battlehoned's version. Only WowLab.toc and the .lua files it lists are
+    battlehoned's version. Only Battlehoned.toc and the .lua files it lists are
     copied. Over an existing copy only changed files are written, and files not in
     the sources are deleted.
 
@@ -215,13 +215,13 @@ def addon_remove(
     flavor: FlavorOpt = None,
     json_out: JsonOpt = False,
 ) -> None:
-    """Delete the lab-addon's files from the flavor's Interface/AddOns/WowLab/, through
+    """Delete the lab-addon's files from the flavor's Interface/AddOns/Battlehoned/, through
     the write gate: the client must be closed, a pre-write snapshot is taken first,
     and `battlehoned undo` puts them back. A file the gate will not delete refuses the
     whole removal (exit 3).
 
-    Its SavedVariables (WowLab.lua and WowLab.lua.bak under WTF/, holding WowLabDB,
-    the crew book if you turned it on, and each character's WowLabCharDB) are never
+    Its SavedVariables (Battlehoned.lua and Battlehoned.lua.bak under WTF/, holding BattlehonedDB,
+    the crew book if you turned it on, and each character's BattlehonedCharDB) are never
     touched: they are the captures. `battlehoned crew forget --all` empties the crew book.
     The folder stays; the gate deletes files, not folders.
 

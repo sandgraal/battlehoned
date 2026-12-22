@@ -18,6 +18,7 @@ from typing import Any
 
 import pytest
 from _crew_build import (
+    CREW_VARIABLE,
     KEY_A,
     KEY_B,
     KEY_C,
@@ -58,7 +59,7 @@ def _book2(players: dict[str, Any], **more: Any) -> bytes:
 
 def _crew(data: bytes) -> dict[str, Any]:
     """The book as loaded data."""
-    value = luadata.parse(data).to_python()[crewbook.CREW_VARIABLE]
+    value = luadata.parse(data).to_python()[CREW_VARIABLE]
     assert isinstance(value, dict)
     return value
 
@@ -302,7 +303,7 @@ def _full(**more: Any) -> bytes:
 
 
 def _without_book(data: bytes) -> bytes:
-    return data.split(crewbook.CREW_VARIABLE.encode("ascii"), 1)[0]
+    return data.split(CREW_VARIABLE.encode("ascii"), 1)[0]
 
 
 def test_constructed_forget_takes_the_key_out_of_every_match_and_keeps_the_rest() -> None:

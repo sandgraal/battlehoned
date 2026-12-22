@@ -50,7 +50,7 @@ packages = ["src/battlehoned"]
 # where hatchling's default license-files glob finds LICENSE, so the wheel
 # carries it as dist-info/licenses/LICENSE with a License-File line in
 # METADATA. The lab-addon ships inside the package: the sdist carries a copy of
-# lab/addon/WowLab/ under the package, and the wheel built from the sdist picks
+# lab/addon/Battlehoned/ under the package, and the wheel built from the sdist picks
 # it up through the `packages` rule above. addoninstall.find_source uses it
 # whenever battlehoned is not running from a checkout. scripts/release_check.py
 # `dist` checks that both hold exactly the TOC and the .lua files it lists.
@@ -60,4 +60,4 @@ exclude = ["/tests"]
 
 [tool.hatch.build.targets.sdist.force-include]
 "../../LICENSE" = "LICENSE"
-"../addon/WowLab" = "src/battlehoned/_addon/WowLab"
+"../addon/Battlehoned" = "src/battlehoned/_addon/Battlehoned"

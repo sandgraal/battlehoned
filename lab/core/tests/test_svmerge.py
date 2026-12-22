@@ -823,11 +823,11 @@ def test_cli_loader_check_warns_and_continues_without_a_capture_constructed(
     assert result.exit_code == 0, _out(result)
     report = _report(result)
     assert report["written"] is True
-    assert any(LAB in note for note in report["notes"])
+    assert any("Battlehoned.lua" in note for note in report["notes"])
     assert (flavor / DBM).read_bytes() != REAL_DBM
     text = run(
         "sv", "merge", DBM_NAME, "--into", CHAR_A,
         "--key", f'{DBM_VAR}["Labchard Labrealmg"]={DBM_VAR}["Labcharb Labrealmd"]', "--yes",
     )  # fmt: skip
     assert text.exit_code == 0, _out(text)
-    assert LAB in _out(text), "the text output carries the same warning"
+    assert "Battlehoned.lua" in _out(text), "the text output carries the same warning"

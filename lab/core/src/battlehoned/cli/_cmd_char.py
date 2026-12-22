@@ -1,5 +1,5 @@
 """`battlehoned char show`, `list`, `gear`, `binds` and `macros` (M16-111),
-`history` (M17-02) and `twink` (M22-06)."""
+`history` (M17-02) and `upgrades` (M22-06)."""
 
 import contextlib
 import os
@@ -97,6 +97,7 @@ from battlehoned.cli._common import (
     _lab_char_file,
     _listed,
     _local_time,
+    _newest_lab_files,
     _note,
     _open_char,
     _Out,
@@ -125,7 +126,7 @@ from battlehoned.region import Region
 
 
 _CHAR_NOTES = [
-    "WowLab.lua is written at logout, /reload or a clean exit (a crash writes nothing): "
+    "Battlehoned.lua is written at logout, /reload or a clean exit (a crash writes nothing): "
     "this is the character as of that save, not the session in progress.",
     "The addon records no time; the time shown is the file's modification time.",
 ]
@@ -152,8 +153,8 @@ def _char_notes(record: labaddon.CharDB) -> list[str]:
 
 
 class CharShowReport(_Out):
-    """`battlehoned char show --json`: the character's `WowLabCharDB` as the model
-    for its schema reads it (unknown keys kept), and the account `WowLabDB`."""
+    """`battlehoned char show --json`: the character's `BattlehonedCharDB` as the model
+    for its schema reads it (unknown keys kept), and the account `BattlehonedDB`."""
 
     flavor_folder: str
     account: str
@@ -203,8 +204,8 @@ def char_show(
     flavor: FlavorOpt = None,
     json_out: JsonOpt = False,
 ) -> None:
-    """What the lab-addon recorded for one character, from its WowLab.lua.
-    Without --character, the character whose WowLab.lua was written last.
+    """What the lab-addon recorded for one character, from its Battlehoned.lua.
+    Without --character, the character whose Battlehoned.lua was written last.
 
     \f
     JSON: CharShowReport."""
@@ -213,7 +214,7 @@ def char_show(
     files = [f for f in lay.saved_variables() if f.account == acct.folder and _is_lab_file(f)]
     target, how, tie = _lab_char_file(acct, files, character)
     record = _listed(labaddon.read_char, lay, target.path)
-    account_files = [f for f in files if f.scope == "account"]
+    account_files = _newest_lab_files(f for f in files if f.scope == "account")
     account_file = account_files[0] if account_files else None
     account_record = (
         _listed(labaddon.read_account, lay, account_file.path) if account_file else None
@@ -293,7 +294,7 @@ def _picked_words(how: Literal["--character", "latest"], tie: str) -> str:
     if how != "latest":
         return ""
     return (
-        " (the WowLab.lua with the newest modification time; a battlehoned restore also sets it"
+        " (the Battlehoned.lua with the newest modification time; a battlehoned restore also sets it"
         f"{tie}; choose another with --character)"
     )
 
@@ -316,7 +317,7 @@ class CharListFlavor(_Out):
 class CharListReport(_Out):
     """`battlehoned char list --json`: every character folder in the flavor (or
     in `--account`), as `labaddon.survey(every_folder=True)` gives them: one
-    with a `WowLab.lua` with its record and summary or the reason it could
+    with a `Battlehoned.lua` with its record and summary or the reason it could
     not be read, one without with `place` `no_lab_file` (M16-35), and
     every place where character folders can be that battlehoned could not look
     inside. With `--brief` every `record` is None and the rest is the same:
@@ -383,7 +384,7 @@ def _shows_counts(facts: labaddon.FolderFacts) -> bool:
 
 
 def _bare_words(facts: labaddon.FolderFacts) -> str:
-    """What a folder without a `WowLab.lua` holds, for its `char list` row:
+    """What a folder without a `Battlehoned.lua` holds, for its `char list` row:
     battlehoned's own words in player words (`_player_copy`), the twin folders'
     names (read from the install) put in as they are."""
     cvars = facts.cvars_absent if facts.cvars is None else _plural(facts.cvars, "CVar")
@@ -550,7 +551,7 @@ class CharSummaryProfession(_Out):
 class CharSummaryRow(_Out):
     """One character folder in `char list --summary --json` (M17-01), as the
     UI's Account tab draws it. `state` is `recorded` (the folder's
-    `WowLab.lua` was read), `no_lab_record` (the folder holds none: `advice`
+    `Battlehoned.lua` was read), `no_lab_record` (the folder holds none: `advice`
     and `fix_command` say what puts one there) or `not_read` (`error` says
     why). For a recorded row each value is either set or its `<value>_absent`
     says why the record leaves it out; for the other states every value and
@@ -1229,7 +1230,7 @@ def char_list(
 ) -> None:
     """Every character folder, in every account unless --account names one.
     With several flavors and no --flavor, every flavor's, under its name.
-    For a folder with a WowLab.lua: when the file was last written, and its
+    For a folder with a Battlehoned.lua: when the file was last written, and its
     schema, the client that saved it and the spec, or why it could not be
     read. For one without: "no lab record", and how many CVars, macros and
     SavedVariables files its other files hold. With --summary, what each
@@ -1594,7 +1595,7 @@ _RESTED_ABSENT = "no file battlehoned reads records rested XP"
 
 class CharTodayProfession(_Out):
     """One profession as the lab-addon recorded it at the save
-    (`professions` in WowLab.lua, the client's `GetProfessions` and
+    (`professions` in Battlehoned.lua, the client's `GetProfessions` and
     `GetProfessionInfo` as of that logout or /reload): the skill line, its
     name from the `SkillLine` table cached for the installed version (None
     when none is cached), the skill (`rank`) and the cap of the rank the
@@ -1658,7 +1659,7 @@ class CharTodayBackup(_Out):
 
 class CharToday(_Out):
     """The strip under the character's banner (M25-15): what the files said
-    at the last logout or /reload, `saved_ns` (the character's WowLab.lua
+    at the last logout or /reload, `saved_ns` (the character's Battlehoned.lua
     modification time, which the game sets when it saves). Rested XP only
     where a file records it (none does yet: `rested_absent` says so); the
     bags as Syndicator last saved them, or why there are none; each
@@ -2141,7 +2142,7 @@ def _no_gear(record: labaddon.CharDB, path: str) -> str | None:
         why = section.absent
         if why == labaddon.SWITCHED_OFF:
             why += (
-                "; type /wowlab unskip gear in the game on this character, then /reload; the "
+                "; type /battlehoned unskip gear in the game on this character, then /reload; the "
                 "gear is in the file from the save after that (the next /reload or logout)"
             )
         return f"no gear in {path}: the lab-addon recorded it as absent ({why})"
@@ -2182,7 +2183,7 @@ def _slot_table() -> gear.SlotTableSource:
 
 
 def _kept_gear_fields(record: labaddon.CharDB) -> tuple[bool | None, int | None]:
-    """`gear_kept` and `gear_gathered_at_ns` of the gear and twink reports
+    """`gear_kept` and `gear_gathered_at_ns` of the gear and upgrades reports
     (M25-73): (True, the section's own time) when the addon kept the gear
     section from an earlier session, else (None, None)."""
     at = labaddon.section_gathered_at(record, "gear")
@@ -2339,7 +2340,7 @@ def _char_gear_run(
     today: bool = False,
 ) -> _GearRun:
     """`char gear`'s report and what its text needs: the character's
-    WowLab.lua as `char show` chooses it. A record without gear is a
+    Battlehoned.lua as `char show` chooses it. A record without gear is a
     CliError (exit 1). With `today`, the report's Today strip too."""
     _, chosen, lay = _open_char(root, flavor, account)
     acct = _select_account(lay, account)
@@ -2353,7 +2354,7 @@ def _char_gear_run(
     notes = _char_notes(record)
     if how == "latest":
         notes.append(
-            "The character is the one whose WowLab.lua has the newest modification time; "
+            "The character is the one whose Battlehoned.lua has the newest modification time; "
             "choose another with --character."
         )
     report = _gear_report(
@@ -2399,7 +2400,7 @@ def char_gear(
 ) -> None:
     """The equipped gear the lab-addon recorded for one character, slot by slot
     in the client's order, with the item levels and averages the client gave.
-    Without --character, the character whose WowLab.lua was written last. Names
+    Without --character, the character whose Battlehoned.lua was written last. Names
     are the links' own text; nothing is fetched. Slot names and quality words
     come from a table you can override. A record without gear exits 1. Reads
     only.
@@ -2591,7 +2592,7 @@ def char_sim_export(
     """One character as the JSON WoWSims (wowsims/forever) reads in its Addon
     Import: class, race, level, talents, and each slot's item id, enchant
     and random suffix, from what the lab-addon recorded. Without --character,
-    the character whose WowLab.lua was written last. Printed on its own on
+    the character whose Battlehoned.lua was written last. Printed on its own on
     stdout, to paste or redirect; what the record holds that the export
     leaves out is listed on stderr. With --link, the WoWSims address that
     opens this character's gear and talents, as far as the export has them,
@@ -2654,7 +2655,7 @@ def char_sim_export(
     notes = _char_notes(record)
     if how == "latest":
         notes.append(
-            "The character is the one whose WowLab.lua has the newest modification time; "
+            "The character is the one whose Battlehoned.lua has the newest modification time; "
             "choose another with --character."
         )
     notes.append(sim.note)
@@ -2765,7 +2766,7 @@ def char_simc(
     each slot's item id, enchant, gems, bonus ids, drop level and content
     tuning, from what
     the lab-addon recorded. Without --character, the character whose
-    WowLab.lua was written last. Printed on its own on stdout, to paste
+    Battlehoned.lua was written last. Printed on its own on stdout, to paste
     into SimulationCraft or redirect to a .simc file; what the record holds
     that the profile leaves out is listed on stderr. battlehoned does not run
     simc: when its source was read (commit f5b1346), simc-forever published
@@ -2814,7 +2815,7 @@ def char_simc(
     notes = _char_notes(record)
     if how == "latest":
         notes.append(
-            "The character is the one whose WowLab.lua has the newest modification time; "
+            "The character is the one whose Battlehoned.lua has the newest modification time; "
             "choose another with --character."
         )
     notes.append(profile.note)
@@ -2864,10 +2865,10 @@ def char_simc(
 
 
 class CharTwinkReport(_Out):
-    """`battlehoned char twink --json` (M22-06): for one character and one
+    """`battlehoned char upgrades --json` (M22-06): for one character and one
     battleground level bracket, each equipment slot's worn item, the best
     items the character could wear there at the bracket's top level, scored
-    with a weight set of `twink.toml`, and the gap between the two; the
+    with a weight set of `upgrades.toml`, and the gap between the two; the
     game tables are those of the installed client's version (`tables_build`
     in `twink`)."""
 
@@ -2876,7 +2877,7 @@ class CharTwinkReport(_Out):
     mtime_ns: int
     flavor_folder: str
     twink: twink.TwinkPanel
-    config_source: Literal["default", "user"]  # "user": your twink.toml over the shipped one
+    config_source: Literal["default", "user"]  # "user": your upgrades.toml over the shipped one
     downloaded: list[str]  # the game tables this run downloaded (once per game version)
     # Why the items have no icons (M22-10): the item icon tables could not be
     # downloaded or read; None when they were read.
@@ -2903,7 +2904,7 @@ def _twink_config() -> twink.TwinkConfigSource:
     try:
         return twink.load_config()
     except twink.TwinkConfigError as exc:
-        raise CliError(f"the twink settings cannot be used: {exc}") from exc
+        raise CliError(f"the settings for gear upgrades cannot be used: {exc}") from exc
 
 
 class _NotCached(gamedata.GameDataError):
@@ -2941,7 +2942,7 @@ def _twink_tables(
     is named and the command is refused (exit 3)."""
     if version is None:
         raise CliError(
-            "the twink panel needs the game tables of your game version, and battlehoned cannot "
+            "the list of gear upgrades needs the game tables of your game version, and battlehoned cannot "
             "tell the version of this game folder"
         )
     with _open_cached_gamedata() if cached_only else _open_gamedata() as data:
@@ -2952,7 +2953,7 @@ def _twink_tables(
         if missing and cached_only:
             raise CliError(
                 f"the game tables of {version} are not cached ({', '.join(missing)}), and "
-                "--cached-only downloads nothing; run battlehoned char twink once without it",
+                "--cached-only downloads nothing; run battlehoned char upgrades once without it",
                 EXIT_REFUSED,
             )
         if missing:
@@ -2977,7 +2978,7 @@ def _twink_tables(
             raise CliError(str(exc)) from exc
         except _NotCached as exc:  # a table went missing after the check
             raise CliError(
-                f"{exc}, and --cached-only downloads nothing; run battlehoned char twink once "
+                f"{exc}, and --cached-only downloads nothing; run battlehoned char upgrades once "
                 "without it",
                 EXIT_REFUSED,
             ) from exc
@@ -3116,10 +3117,10 @@ def _twink_worn(w: twink.TwinkWorn | None) -> str:
 
 
 @char_app.command(
-    "twink", short_help="The gap between your gear and the best for a battleground bracket."
+    "upgrades", short_help="The gap between your gear and the best for a battleground bracket."
 )
 @_handled
-def char_twink(
+def char_upgrades(
     character: CharacterOpt = None,
     account: AccountOpt = None,
     root: RootOpt = None,
@@ -3128,7 +3129,7 @@ def char_twink(
         int | None,
         typer.Option(
             "--bracket",
-            help="The bracket's top level (19, 29, 39, 49 or 59 unless your twink.toml says "
+            help="The bracket's top level (19, 29, 39, 49 or 59 unless your upgrades.toml says "
             "otherwise); default: the first at or above the character's level.",
         ),
     ] = None,
@@ -3162,7 +3163,7 @@ def char_twink(
     """For one character, each equipment slot's worn item beside the best
     items it could wear in a battleground level bracket, scored with stat
     weights you can edit, and the gap between them. Without --character, the
-    character whose WowLab.lua was written last. The game tables of your game
+    character whose Battlehoned.lua was written last. The game tables of your game
     version are downloaded once from wago.tools; nothing else is fetched.
     Each item links to Wowhead, and the bracket to ForeverTwinking's planner.
     Reads only.
@@ -3188,7 +3189,7 @@ def char_twink(
     if identity.class_file is None:
         raise CliError(
             f"{target.path} has no class for this character ({identity.class_file_absent}); "
-            "the twink panel needs it"
+            "the list of gear upgrades needs it"
         )
     source = _twink_config()
     tables, downloaded, hotfixes = _twink_tables(chosen.version, lay, cached_only=cached_only)
@@ -3246,7 +3247,7 @@ def char_twink(
     _say_kept_sections(record, ("gear", "spec", "talents.class"))
     weights_from = "yours" if source.source == "user" else "shipped"
     _say(
-        f"Twink gaps for the level {panel.bracket} bracket{_TWINK_FROM[panel.bracket_from]}, "
+        f"Gear upgrades for the level {panel.bracket} bracket{_TWINK_FROM[panel.bracket_from]}, "
         f"scored with the {panel.weights_name} weights ({weights_from})"
     )
     # Where each item comes from (M22-30): a line under each item when the
@@ -3310,10 +3311,10 @@ class CharBindsReport(_Out):
     character: str | None  # "<realm folder>/<character folder>"; None: no character chosen
     chosen_by: Literal["--character", "latest"] | None
     files: list[CharBindsFile]
-    record_file: str | None  # the character's WowLab.lua: bindings, action bars, spellbook
+    record_file: str | None  # the character's Battlehoned.lua: bindings, action bars, spellbook
     record_mtime_ns: int | None
     record_schema: int | None
-    record_error: str | None  # why no WowLab.lua was read
+    record_error: str | None  # why no Battlehoned.lua was read
     # M25-19: the bindings file the game loads for this character, as the
     # record's binding set names it (what `binds coach --apply` writes);
     # None when the record cannot say, and nothing is guessed.
@@ -3458,7 +3459,7 @@ def char_binds(
     that slot holds, the game's own name for any other command (or that it
     is an addon's), where the files and the record
     disagree, and the filled slots no key reaches. Without --character, the
-    character whose WowLab.lua was written last. Reads only.
+    character whose Battlehoned.lua was written last. Reads only.
 
     \f
     JSON: CharBindsReport."""
@@ -3695,10 +3696,10 @@ class CharMacrosReport(_Out):
     chosen_by: Literal["--character", "latest"] | None
     files: list[CharMacrosFile]
     bindings_files: list[CharBindsFile]  # where the keys come from, with the record
-    record_file: str | None  # the character's WowLab.lua: action bars, bindings, spellbook
+    record_file: str | None  # the character's Battlehoned.lua: action bars, bindings, spellbook
     record_mtime_ns: int | None
     record_schema: int | None
-    record_error: str | None  # why no WowLab.lua was read
+    record_error: str | None  # why no Battlehoned.lua was read
     macros: list[CharMacro]
     cannot_judge: list[macrocheck.CannotJudge]
     # Why a key bound in the client may be missing from the placements' keys
@@ -3792,7 +3793,7 @@ def _char_macros_run(
         bars, no_bars = None, no_record
     if record is None and (target is not None or unread):
         # `macros check`'s words for a record it found and could not read.
-        place = target.path if target is not None else "the WowLab.lua"
+        place = target.path if target is not None else "the Battlehoned.lua"
         no_book = f"no spellbook record: {place} was not read"
     elif folder is None:
         no_book = "no spellbook record (no character chosen; use --character)"
@@ -3875,7 +3876,7 @@ def char_macros(
     what macros check finds in it. Which file macro a macro slot names is
     not known, so a slot is only ever "may sit at slot n (unconfirmed)".
     The slots and keys come from the lab-addon record. Without
-    --character, the character whose WowLab.lua was written last. Reads
+    --character, the character whose Battlehoned.lua was written last. Reads
     only.
 
     \f
@@ -3996,7 +3997,7 @@ class CharHistoryItemIcon(_Out):
 
 class CharHistoryReport(_Out):
     """`battlehoned char history --json`: one character over time, one row per
-    distinct save of its WowLab.lua (by the file's modification time), oldest
+    distinct save of its Battlehoned.lua (by the file's modification time), oldest
     first, from every snapshot in the store and the file in the install;
     each row with what changed from the row before. Copies that could not be
     read, and snapshots whose manifest does not load, are listed with the
@@ -4288,10 +4289,10 @@ def char_history(
     json_out: JsonOpt = False,
     notes_out: NotesOpt = False,
 ) -> None:
-    """One character over time: the WowLab.lua every snapshot holds, and the
+    """One character over time: the Battlehoned.lua every snapshot holds, and the
     one in the install, one row per save with its level, equipped item level
     and spec, and the gear and currencies that changed from the save before.
-    Without --character, the character whose WowLab.lua was written last.
+    Without --character, the character whose Battlehoned.lua was written last.
     A snapshot whose copy cannot be read is listed with the reason. Reads
     only; take snapshots with `battlehoned snap create` to build history.
 
@@ -4433,7 +4434,7 @@ class CharKeptReport(_Out):
 
 _KEPT_NOTES = [
     "A character is kept only in a backup when a snapshot battlehoned took of this game folder "
-    "holds its WowLab.lua and its character folder is no longer in the game folder: a closed "
+    "holds its Battlehoned.lua and its character folder is no longer in the game folder: a closed "
     "beta's folder deleted, or a character folder removed. The newest save the snapshots hold "
     "is shown.",
     "Nothing is restored. battlehoned snap restore puts a snapshot's files back, after its own "
@@ -4446,7 +4447,7 @@ _KEPT_NOTES = [
 # `char kept --character` on a folder still in the game folder that holds
 # no lab record (M18-11): its own first note, the others as above.
 _HELD_NOTES = [
-    "This character's folder is still in the game folder but holds no WowLab.lua, and a "
+    "This character's folder is still in the game folder but holds no Battlehoned.lua, and a "
     "snapshot battlehoned took of this game folder holds one. The newest save the snapshots hold "
     "is shown.",
     *_KEPT_NOTES[1:],

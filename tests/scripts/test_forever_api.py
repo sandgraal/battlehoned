@@ -352,7 +352,7 @@ def test_the_addon_s_own_globals_are_the_ones_it_writes_whole() -> None:
     std = fa.STD.read_text(encoding="utf-8")
     own = set(fa.std_globals(std)) - fa.client_globals(std)
     assert len(own) == 5
-    assert all(name.startswith(("WowLab", "SLASH_WOWLAB")) for name in own)
+    assert all(name.startswith(("Battlehoned", "SLASH_BATTLEHONED")) for name in own)
 
 
 def test_constructed_std_reads_each_name_s_property() -> None:

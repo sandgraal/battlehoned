@@ -119,7 +119,7 @@ def test_never_turned_on_is_one_sentence_and_exit_0_constructed(make: Any) -> No
     lines = result.stdout.splitlines()
     assert lines == [
         f"The crew book is not turned on for game account {ACCOUNT} in {FLAVOR} ({AS_OF}). "
-        "Turn it on in game with /wowlab crew on."
+        "Turn it on in game with /battlehoned crew on."
     ]
     report = cli.CrewReport.model_validate(env.json("crew", "list"))
     assert report.state == "not_turned_on" and report.account == ACCOUNT
@@ -415,7 +415,8 @@ def _flat(text: str) -> str:
 def test_crew_help_carries_the_sentence_of_term_2() -> None:
     result = runner.invoke(cli.app, ["crew", "--help"], terminal_width=80)
     assert result.exit_code == 0
-    assert _flat(cli.CREW_BOOK_SENTENCE) in _flat(result.stdout)
+    # A line may break after a hyphen (`kill-on-` / `sight`).
+    assert _flat(cli.CREW_BOOK_SENTENCE) in _flat(result.stdout).replace("- ", "-")
     assert _flat(cli.CREW_BOOK_SENTENCE).startswith(
         # M20-11: both teams, and what the game shows of each player.
         "The crew book keeps, for each player in your party or raid and on either team in a"

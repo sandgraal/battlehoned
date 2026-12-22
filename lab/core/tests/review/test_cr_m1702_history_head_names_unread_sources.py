@@ -30,7 +30,7 @@ def test_positive_control_live_copy_read_is_named(history: dict[str, Any]) -> No
 def test_constructed_unread_install_copy_is_not_named_as_a_source(
     history: dict[str, Any],  # noqa: F811
 ) -> None:
-    _put(history["root"], b"WowLabCharDB = {\n", T_LIVE)
+    _put(history["root"], b"BattlehonedCharDB = {\n", T_LIVE)
     result = _run()
     assert result.exit_code == 0, result.stdout
     out = result.stdout

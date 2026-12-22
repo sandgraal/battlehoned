@@ -173,13 +173,13 @@ def test_sv_remove_orphans_removes_only_the_named_file(site: Site, flavor: Path)
 def test_addon_lab_installs_then_removes_the_lab_addon(site: Site, flavor: Path) -> None:
     site.plans = [make_plan("addon_lab", {"action": "install"})]
     _ok(run("sync", "apply"))
-    folder = flavor / "Interface/AddOns/WowLab"
-    assert (folder / "WowLab.toc").is_file()
+    folder = flavor / "Interface/AddOns/Battlehoned"
+    assert (folder / "Battlehoned.toc").is_file()
     site.plans = [remove := make_plan("addon_lab", {"action": "remove"})]
     done = run("sync", "apply")
     _ok(done)
     assert "remove the lab-addon's files from the game" in done.stdout
-    assert not (folder / "WowLab.toc").exists()
+    assert not (folder / "Battlehoned.toc").exists()
     assert [r.state for r in guard.history()] == ["committed", "committed"]
     assert site.marks[-1] == (remove["id"], "applied")
 

@@ -1,4 +1,4 @@
-# twink.toml: what `battlehoned char twink` reads besides the game tables (M22-06).
+# upgrades.toml: what `battlehoned char upgrades` reads besides the game tables (M22-06).
 #
 # A file of the same name in battlehoned's user config folder replaces each value
 # it sets: a bracket list, a stat name, an inventory type's slots, a class's
@@ -14,7 +14,7 @@
 #   name them;
 # - which armour and weapon types each class can use is from Classic-era
 #   class rules, and a weapon type still needs its weapon skill trained;
-# - the weights are a starting point for a battleground twink, not a
+# - the weights are a starting point for a battleground character, not a
 #   simulation. Edit them.
 #
 # The WoWSims repository the stat numbers were read from is:
@@ -41,7 +41,7 @@
 #   USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 [brackets]
-# The battleground level brackets a twink stops at: each is its top level.
+# The battleground level brackets a character can stop at: each is its top level.
 caps = [19, 29, 39, 49, 59]
 
 [stats]
@@ -142,7 +142,7 @@ no_level_margin = 5
 [slots]
 # Item.InventoryType = the equipment slots (as `char gear` numbers them) an
 # item of that type can go in. The shirt (4) and tabard (19) carry no stats
-# a twink weighs and are left out.
+# a character in a bracket weighs and are left out.
 "1" = [1]  # head
 "2" = [2]  # neck
 "3" = [3]  # shoulders
@@ -178,7 +178,7 @@ no_level_margin = 5
 # `armor_from`: an armour type learned at a level, by its number: below that
 # level it is left out (Classic-era rules: hunters and shamans learn mail at
 # 40, warriors and paladins plate at 40; [verify] on Forever). The bracket's
-# top level is the level that counts, since a twink stays there.
+# top level is the level that counts, since the character stays there.
 # `dual_wield_from`: the level from which the class wields a one-handed
 # weapon in the off hand (Classic-era: rogues 10, warriors and hunters 20;
 # [verify]); a class without it never does.
@@ -409,7 +409,7 @@ melee_hit_rating = 0.8
 # ?class=<class word>&race=<race word>&bracket=l<cap> on the site's planner,
 # a shape from the owner's browser history
 # (?class=warlock&race=undead&bracket=l29); the words for the other classes
-# and races are [verify]. A player's own twink.toml may change the words
+# and races are [verify]. A player's own upgrades.toml may change the words
 # (1 to 32 lowercase letters, digits and hyphens; a word with a digit loads
 # but gets no link, since the planner's addresses take letters and hyphens
 # only), never the address: an origin or path it still sets, as older

@@ -7,8 +7,8 @@ Account bindings: WTF/Account/90000001#6/bindings-cache.wtf (3 bind lines), writ
 Character bindings: no bindings-cache.wtf
 Cannot place keys on action slots or compare the files with the record: schema 1
   has no action-bar or bindings record (install or update the lab-addon with the
-  client closed (battlehoned addon install lab), log in on this character, then log
-  out or /reload; schema 3 is needed)
+  client closed (battlehoned addon install lab), log in on this character, then
+  log out or /reload; schema 3 is needed)
 Keys: 3
   Q                MULTIACTIONBAR1BUTTON1       61  cannot place: no action-bar record  (account file)
   BUTTON3          MULTIACTIONBAR1BUTTON2       62  cannot place: no action-bar record  (account file)
@@ -29,6 +29,6 @@ Notes:
     pages shown by paging, a form, stance or stealth, or a possess, override or
     vehicle bar, the pet and stance bars and an addon's buttons are not
     followed.
-  - WowLab.lua is written at logout, /reload or a clean exit (a crash writes
-    nothing): this is the character as of that save, not the session in
+  - Battlehoned.lua is written at logout, /reload or a clean exit (a crash
+    writes nothing): this is the character as of that save, not the session in
     progress.

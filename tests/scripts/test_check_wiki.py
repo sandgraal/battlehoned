@@ -26,6 +26,7 @@ Two kinds of input:
 from __future__ import annotations
 
 import importlib.util
+import re
 import shutil
 import subprocess
 import sys
@@ -53,7 +54,18 @@ def _load(name: str) -> ModuleType:
 
 cw = _load("check_wiki")
 gen = _load("gen_command_reference")
-ERA = cw.read_commands(REAL_WIKI_COMMANDS)
+# The copy is of a wiki from before the project was renamed (M30-14), so its
+# commands start with the old word. The fixture stays as it was; what the
+# tests read of it has the command's new word, so the checker's own rule meets
+# every line of that real prose.
+_OLD_COMMAND = re.compile(r"(?<![\w/.-])wowlab(?= )|(?<=-)wowlab(?=-keeps)")
+
+
+def _renamed(text: str) -> str:
+    return _OLD_COMMAND.sub("battlehoned", text)
+
+
+ERA = {_renamed(name) for name in cw.read_commands(REAL_WIKI_COMMANDS)}
 
 
 # ─── a constructed wiki that passes ──────────────────────────────────────────
@@ -494,6 +506,8 @@ def test_script_runs_as_a_program(tmp_path: Path) -> None:
 def _real_copy(tmp_path: Path) -> Path:
     root = tmp_path / "wiki"
     shutil.copytree(REAL_WIKI, root)
+    for page in root.rglob("*.md"):
+        page.write_text(_renamed(page.read_text(encoding="utf-8")), encoding="utf-8")
     return root
 
 
@@ -514,7 +528,7 @@ def _first_run(root: Path, tree: object = None) -> None:
 def test_real_wiki_command_set_is_its_era() -> None:
     """real: the era file holds the 40 leaves of 90b50c4, one full name per line."""
     names = [
-        line
+        _renamed(line)
         for line in REAL_WIKI_COMMANDS.read_text(encoding="utf-8").splitlines()
         if line and not line.startswith("#")
     ]

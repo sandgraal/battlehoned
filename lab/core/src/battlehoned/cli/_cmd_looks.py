@@ -1307,7 +1307,7 @@ def looks_import_char(
 ) -> None:
     """Save a character's customization choices, as the lab-addon recorded
     them at its last barber-shop visit, as a look under the user data
-    directory (never in an install). Reads the character's WowLab.lua (read
+    directory (never in an install). Reads the character's Battlehoned.lua (read
     only); without --character, the one written last. A character with no
     recorded visit gets the addon's reason (exit 1). The look is checked like
     `looks save`: one the tables refuse is not saved (exit 1); an id the

@@ -215,9 +215,9 @@ class BindsCoachReport(_Out):
     # "newest schema": the record with the newest schema, then the one written last.
     chosen_by: Literal["--character", "newest schema"] | None
     chosen_because: str | None  # why that character, without --character
-    record_file: str | None  # the character's WowLab.lua: action bars, bindings, spellbook
+    record_file: str | None  # the character's Battlehoned.lua: action bars, bindings, spellbook
     record_schema: int | None
-    record_error: str | None  # why no WowLab.lua was read
+    record_error: str | None  # why no Battlehoned.lua was read
     log: CoachLog
     costs: bindscoach.Costs
     commands_unseen: int | None  # binding commands the record counts and leaves out
@@ -252,7 +252,7 @@ def _coach_record(
     labaddon.CharDB | None,
     str | None,
 ]:
-    """The character's WowLab.lua as `char show` chooses it, or why there is
+    """The character's Battlehoned.lua as `char show` chooses it, or why there is
     none to read. A --character naming no folder stays a usage error; a
     record that is missing or unreadable is reported, and the casts are still
     counted."""
@@ -293,7 +293,7 @@ def _coach_log(lay: layout.Layout, name: str | None) -> Path | None:
 Folder = tuple[str, str]  # (realm folder, character folder)
 _CoachRanked = tuple[
     int,  # the record's schema; -1 when it could not be read
-    int,  # the folder's newest WowLab.lua, by modification time
+    int,  # the folder's newest Battlehoned.lua, by modification time
     Folder,
     layout.SavedVariablesFile | None,
     labaddon.CharDB | None,
@@ -312,7 +312,7 @@ def _coach_default_record(
     Folder | None,
 ]:
     """Without --character, `binds coach` judges the character whose
-    WowLab.lua has the newest schema, then the one written last (ties: the
+    Battlehoned.lua has the newest schema, then the one written last (ties: the
     last by folder name), and says why (docs/LAB_PLAN.md §16.2, amended
     2026-11-04). Every character's record is read to learn its schema; one
     that cannot be read ranks below every one that can. The last value is the
@@ -1070,7 +1070,7 @@ class ProposalApplyReport(_Out):
     proposal_sha256: str
     ok: bool  # False: refused with every reason, nothing planned
     reasons: list[proposal.Reason]
-    record_file: str | None  # the character's WowLab.lua the proposal was checked against
+    record_file: str | None  # the character's Battlehoned.lua the proposal was checked against
     bindings_file: str | None  # the bindings file a bind or unbind writes
     bindings_file_because: str | None
     binds: list[proposalwrite.BindPlanned]

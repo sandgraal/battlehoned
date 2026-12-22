@@ -6,7 +6,7 @@ third-party text, and no real addon's Lua is a fixture in this repository.
 The run over real files uses what the repository has: the captured TOCs of
 `fixtures/macos-70888/` (rows in `fixtures/README.md`; their Lua files were
 never captured, so every file line is a missing file) and the lab-addon's
-own folder, `lab/addon/WowLab/`, as written. Every tree is built in
+own folder, `lab/addon/Battlehoned/`, as written. Every tree is built in
 `tmp_path`; nothing reads or writes a real install.
 """
 
@@ -23,7 +23,7 @@ from battlehoned.addonhealth import HealthFlag
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos-70888"
-LAB_ADDON = Path(__file__).resolve().parents[2] / "addon" / "WowLab"
+LAB_ADDON = Path(__file__).resolve().parents[2] / "addon" / "Battlehoned"
 FLAVOR = "_forever_"  # the capture's flavor folder; tests may name it (L6)
 DOCS = {"C_Foo": frozenset({"Bar", "Baz"}), "string": frozenset({"join"})}
 
@@ -441,10 +441,10 @@ def test_the_captured_addons_and_the_lab_addon_scan_without_a_crash(tmp_path: Pa
     root.mkdir()
     shutil.copy2(CAPTURE / ".build.info", root / ".build.info")
     shutil.copytree(CAPTURE / "forever", root / FLAVOR)
-    shutil.copytree(LAB_ADDON, root / FLAVOR / "Interface/AddOns/WowLab")
+    shutil.copytree(LAB_ADDON, root / FLAVOR / "Interface/AddOns/Battlehoned")
     lay = layout.Layout(root / FLAVOR)
     addons = lay.addons()
-    assert {a.name for a in addons} >= {"Auctionator", "Baganator", "BanterBlocker", "WowLab"}
+    assert {a.name for a in addons} >= {"Auctionator", "Baganator", "BanterBlocker", "Battlehoned"}
     api = addonhealth.ApiCheck(
         state="not_read",
         version=None,
@@ -467,7 +467,7 @@ def test_the_captured_addons_and_the_lab_addon_scan_without_a_crash(tmp_path: Pa
         )
         assert a.files_scanned == 0
         assert a.counts.get("toc_file_missing", 0) == toc_lines > 0
-    lab = by_name["WowLab"]
+    lab = by_name["Battlehoned"]
     assert lab.files_scanned == len(list(LAB_ADDON.glob("*.lua"))) > 0
     assert "toc_file_missing" not in lab.counts
     assert "runs_text_as_code" not in lab.counts

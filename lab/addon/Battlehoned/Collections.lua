@@ -126,7 +126,7 @@ ns.Section({
 })
 
 -- Appearances: not on entering the world, not on an event, not on
--- `/wowlab save`. The section has no events, no on_world and no gather, so
+-- `/battlehoned save`. The section has no events, no on_world and no gather, so
 -- nothing ever marks it for gathering; it calls nothing in the client and is
 -- always written as absent with this reason. A replacement needs its own
 -- ticket and a live check first.

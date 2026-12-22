@@ -105,8 +105,7 @@ from typing import Any, Literal
 import platformdirs
 from pydantic import BaseModel, ConfigDict
 
-from battlehoned import layout
-from battlehoned.labaddon import ADDON_NAME as LAB_ADDON_NAME
+from battlehoned import layout, names
 from battlehoned.layout import FsText
 from battlehoned.wtfconfig import fold_name
 
@@ -1019,12 +1018,11 @@ def match_sources(
                 claims.setdefault(fold_name(folder), []).append(claim)
             for folder in match.same_name_here:
                 hints.setdefault(fold_name(folder), []).append(claim)
-    lab = fold_name(LAB_ADDON_NAME)
     folders = []
     for addon in addons:
         key = fold_name(addon.name)
         held = tuple(claims.get(key, ()))
-        is_lab = key == lab
+        is_lab = names.is_addon(addon.name)
         unclaimed = None if not judged_by else (not held and not is_lab)
         managers = tuple(m for m in MANAGERS if any(c.manager == m for c in held))
         folders.append(

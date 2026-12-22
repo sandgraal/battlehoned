@@ -689,7 +689,7 @@ def char_spells(
     bars, bound straight to it, or through a macro that names it; then the
     learned spells no key reaches. Icons come from the game tables already
     downloaded for this game version; nothing is fetched. Without
-    --character, the character whose WowLab.lua was written last. Reads
+    --character, the character whose Battlehoned.lua was written last. Reads
     only.
 
     \f

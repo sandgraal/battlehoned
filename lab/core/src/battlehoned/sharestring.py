@@ -86,7 +86,7 @@ from typing import Literal
 import platformdirs
 from pydantic import BaseModel, ConfigDict
 
-from battlehoned import clientlists, wtfconfig
+from battlehoned import clientlists, names, wtfconfig
 from battlehoned.errors import BattlehonedError
 from battlehoned.lookstore import LookLocationError, refuse_install
 from battlehoned.questiedb import CborError, decode_cbor
@@ -1137,7 +1137,7 @@ def read_file(path: Path, limit: int = MAX_TEXT_CHARS) -> str:
 
 def default_folder() -> Path:
     """`<user data>/shares`, where `save` keeps its copies."""
-    return platformdirs.user_data_path("battlehoned") / "shares"
+    return platformdirs.user_data_path(names.USER_FOLDER) / "shares"
 
 
 def _slug(r: _Read) -> str:

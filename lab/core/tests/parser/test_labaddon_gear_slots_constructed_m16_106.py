@@ -73,7 +73,7 @@ def test_constructed_gear_slot_listed_twice_is_refused(record: str) -> None:
     dressing room two items for one slot; refused as the whole record."""
     _refused(
         _gear_with(record, 1, 19, [5, 6, 6]),
-        "WowLabCharDB.gear",
+        "BattlehonedCharDB.gear",
         "slot 6 is listed more than once",
     )
 
@@ -84,7 +84,7 @@ def test_constructed_gear_slot_outside_the_walk_is_refused(record: str, slot: in
     """Every listed slot lies in `first_slot`..`last_slot`."""
     _refused(
         _gear_with(record, 1, 19, [1, slot]),
-        "WowLabCharDB.gear",
+        "BattlehonedCharDB.gear",
         f"slot {slot} is outside the slots walked (1 to 19)",
     )
 
@@ -92,8 +92,12 @@ def test_constructed_gear_slot_outside_the_walk_is_refused(record: str, slot: in
 @pytest.mark.parametrize("record", _RECORDS)
 def test_constructed_gear_range_that_runs_backwards_is_refused(record: str) -> None:
     """`first_slot` after `last_slot` is refused, with or without slots."""
-    _refused(_gear_with(record, 19, 1, []), "WowLabCharDB.gear", "first_slot is after last_slot")
-    _refused(_gear_with(record, 19, 1, [5]), "WowLabCharDB.gear", "first_slot is after last_slot")
+    _refused(
+        _gear_with(record, 19, 1, []), "BattlehonedCharDB.gear", "first_slot is after last_slot"
+    )
+    _refused(
+        _gear_with(record, 19, 1, [5]), "BattlehonedCharDB.gear", "first_slot is after last_slot"
+    )
 
 
 def test_constructed_gear_slots_at_the_bounds_are_read() -> None:

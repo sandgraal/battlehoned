@@ -1826,12 +1826,18 @@ Dated entries, newest last. Each names the fixture that prompted it.
   1.60.1; **[verify]** on a committed fixture). The Lab keeps every number's
   text and never reformats a number it did not create; a number built from
   a Python float must not use `repr()`, which can give 17 digits.
+- **2026-12-22, the lab-addon's two names (M30-14).** Up to v0.7.0 the addon
+  was `WowLab`, so every capture below is a `WowLab.lua` that assigns
+  `WowLabDB`, `WowLabCrewDB`, `WowLabDeskDB` or `WowLabCharDB`. The addon is
+  now `Battlehoned`, with `Battlehoned.lua` and the same four endings; the
+  tables themselves did not change. Every reader takes both names, and where
+  one folder holds both files, the new one (`battlehoned/names.py`).
 - **2026-09-28, lab-addon output, Forever beta 1.60.1.70009 (interface
   16001), macOS (M11-03; fixtures
   `macos/forever/WTF/Account/90000001#6/SavedVariables/WowLab.lua`,
   `…/1/Labchard-Labrealmg/SavedVariables/WowLab.lua` and
   `…/1/Labcharb-Labrealmf/SavedVariables/WowLab.lua`).** Written by
-  `lab/addon/WowLab/` after M11-20 (the first install crashed the client in
+  `lab/addon/Battlehoned/` after M11-20 (the first install crashed the client in
   the appearance scan; that session wrote nothing). Two low-level characters
   of one account, one capture run: the first at level 13 with `probe.loads`
   = 4 (session notes expected 2; the file wins), the second at level 10
@@ -1845,13 +1851,13 @@ Dated entries, newest last. Each names the fixture that prompted it.
   event those sections asked for registered. The file cannot say the same
   of the barber-shop events: a section never gathered is written as the
   plain `not_gathered` reason, without `events_unregistered`
-  (`lab/addon/WowLab/Core.lua`). The account file is `WowLabDB = { ["schema"] = 1, }`:
+  (`lab/addon/Battlehoned/Core.lua`). The account file is `BattlehonedDB = { ["schema"] = 1, }`:
   schema 1 puts every section per character. Grammar: as §4.2 amended
   (CRLF, leading blank line, no indentation, no `-- [n]`, empty tables on
   two lines), nesting depth 10; `client.build` is written as a string
   (`"70009"`), `client.interface` as a number (16001). Keys are written in
   the client's table-iteration order, not insertion order: the addon puts
-  `schema` into `WowLabCharDB` first, and the client writes it ninth of ten
+  `schema` into `BattlehonedCharDB` first, and the client writes it ninth of ten
   top-level keys. Item-link field meanings used below (the level and
   specialization fields after the item id) come from community
   documentation **[verify]**.
@@ -1886,18 +1892,18 @@ Dated entries, newest last. Each names the fixture that prompted it.
   | Currencies: total cap, weekly cap, weekly earned, account-wide flag | still open | `list` empty, `headers_collapsed` 0 and `filter` 1 (meaning of 1 unknown) on both characters. The file does not record how many rows `GetCurrencyListSize` gave, so it cannot tell an empty panel from rows whose id could not be read; no currency field was seen. |
   | Forever's profession model | answered: Retail's five-position `GetProfessions` shape | positions 1 and 2 hold two primary skill lines (e.g. 182 and 393); First Aid (129 **[verify]**) in the position Retail gives archaeology (3); position 4 (Retail: fishing) empty; Cooking (185 **[verify]**) in position 5; caps 75/150 (Classic tiers, from memory); `modifier` 0 |
   | Which collections are account-wide (§13.1: "until the M11-03 capture shows") | still open | mounts, toys and pets: none collected among what the client listed (count not recorded), on both characters (mounts unfiltered; toys through the toy box filter with every switch shown; pets with default filters) |
-  | A later patch makes the installed TOC out of date | still open | no patch during the capture; the unsuffixed `WowLab.toc` with `## Interface: 16001` loaded |
+  | A later patch makes the installed TOC out of date | still open | no patch during the capture; the unsuffixed `Battlehoned.toc` with `## Interface: 16001` loaded |
   | Forever's preferred TOC suffix | still open | only an unsuffixed TOC was tried, and it loads |
-  | The client does not delete `WowLab.lua` on `remove` | still open | `remove` not exercised |
+  | The client does not delete `Battlehoned.lua` on `remove` | still open | `remove` not exercised |
 
   Not done in this session, still open for the owner: a barber-shop visit
   that opens the UI (without it the customization APIs and events stay
-  untested), a staged-talent `/wowlab save` test (whether `ranks_purchased`
+  untested), a staged-talent `/battlehoned save` test (whether `ranks_purchased`
   and `current_rank` include staged changes), a character at level 25 or
   above (Legacy cap and unlock), and the dungeon combat log. Seen in the
   staged capture but not committed (so **[verify]** against a committed
   fixture): on 70009 both characters' `<digits>/<First>-<Second>/` folders
-  hold an `AddOns.txt` (371 bytes, `WowLab: enabled`) as well as the
+  hold an `AddOns.txt` (371 bytes, `Battlehoned: enabled`) as well as the
   `<Realm>/<First>/` twin (`docs/LAB_FILE_MAP.md`, amended the same day).
 
   Follow-up, 2026-09-29 (M11-22; `docs/LAB_PLAN.md` §13.1 amended the same
@@ -1938,8 +1944,8 @@ Dated entries, newest last. Each names the fixture that prompted it.
   list. That is what the addon writes when a section is off this session and the
   owner unskipped it before the save (§13.1: an unskip takes effect from the
   next `/reload` or login, never in the same session); the skip may be from
-  this session or loaded from an earlier one. The owner reports `/wowlab
-  skip professions` then `/wowlab unskip professions` in this session. Not
+  this session or loaded from an earlier one. The owner reports `/battlehoned
+  skip professions` then `/battlehoned unskip professions` in this session. Not
   an addon defect.
 
   Follow-up, 2026-09-29 (M11-29, schema 2; `docs/LAB_PLAN.md` §13.1
@@ -1970,7 +1976,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   six count-only events, **[verify]**: `BARBER_SHOP_RESULT`,
   `BARBER_SHOP_CLOSE`, `BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE`,
   `BARBER_SHOP_COST_UPDATE`, `BARBER_SHOP_SUCCESS`, and the made-up control
-  `WOWLAB_CONTROL_NOT_A_REAL_EVENT`. The control is for this reading: if it
+  `BATTLEHONED_CONTROL_NOT_A_REAL_EVENT`. The control is for this reading: if it
   has no entry, every other entry, 0 included, is a name this client knows
   (0 means it did not reach the section in that session), and a missing
   entry means a name it does not know. If it has an entry at 0, the client
@@ -1979,8 +1985,8 @@ Dated entries, newest last. Each names the fixture that prompted it.
   tests the addon's whole gate (that check, then `RegisterEvent`).
   Registering a name the client does not know is not known to be safe on
   Forever: the empty `events_unregistered` lists show only that no refusal
-  was seen. It happens at `ADDON_LOADED`, before `/wowlab skip` can be
-  typed, so if it ever crashed the client, untick WowLab at character
+  was seen. It happens at `ADDON_LOADED`, before `/battlehoned skip` can be
+  typed, so if it ever crashed the client, untick Battlehoned at character
   select, or with the client closed `battlehoned undo` the install. Schema 1
   files, these fixtures included,
   are still read as before. The cause behind each of the two rows stays open
@@ -2006,7 +2012,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
     exit.
 
   Grammar as §4.2 amended (CRLF, leading blank line, no indentation, ASCII
-  only). The account file is `WowLabDB = { ["schema"] = 3, }`. The run's
+  only). The account file is `BattlehonedDB = { ["schema"] = 3, }`. The run's
   `macros-cache.txt` and `bindings-cache.wtf` were read for items 7 and 8
   but not committed. Items are those of `lab/addon/README.md`, "M13-05
   [verify] checklist":
@@ -2014,7 +2020,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   | Item | Result | What Forever 1.60.1.70425 returned |
   |---|---|---|
   | 1. `schema = 3`; `probe.loads` rising | schema **confirmed**; rising **still open** | both variables hold `schema = 3`. `probe.loads` is 1 with no `probe.lost`: a first load (or a file that failed to load). No earlier file of this character was seen, so the counter was not seen rising across the first schema-3 write |
-  | 2. `probes` | **confirmed**: every API present, no error, nothing secret | `present = true`, `errors` 0 and `secret` 0 on every probe of all three sections. A global `issecretvalue` function **was present** (forever-addon-kit's 69893 list lacks it) and answered a boolean on every call (spellbook 244 of 244, actionbars 76 of 76, bindings 432 of 432). The probe sees a global function, not where it came from: an addon could define one. `C_Secrets` and `canaccessvalue` are present too (looked up only), which makes an addon shim less likely. The run's character `AddOns.txt` lists 7 addons: 2 Blizzard modules enabled and 5 third-party addons disabled. An addon it does not list (WowLab among them) is at the client's default, so the file does not prove that no other addon ran. Where the client's function comes from stays **[verify]** |
+  | 2. `probes` | **confirmed**: every API present, no error, nothing secret | `present = true`, `errors` 0 and `secret` 0 on every probe of all three sections. A global `issecretvalue` function **was present** (forever-addon-kit's 69893 list lacks it) and answered a boolean on every call (spellbook 244 of 244, actionbars 76 of 76, bindings 432 of 432). The probe sees a global function, not where it came from: an addon could define one. `C_Secrets` and `canaccessvalue` are present too (looked up only), which makes an addon shim less likely. The run's character `AddOns.txt` lists 7 addons: 2 Blizzard modules enabled and 5 third-party addons disabled. An addon it does not list (Battlehoned among them) is at the client's default, so the file does not prove that no other addon ran. Where the client's function comes from stays **[verify]** |
   | 3. `spellbook` read; skill lines | **confirmed** in the file; on-screen counts not reported | not absent. Four skill lines, offsets 0, 9, 16, 23 and counts 9, 7, 7, 5, tiling items 1 to 28. No guild or hidden line, no spec ids. The owner did not report per-tab counts to compare |
   | 4. Subtexts and ranks | ranks as text **confirmed**; one item per rank; no toggle | subtexts seen: `Rank 1` to `Rank 3`, `Racial`, `Passive`, `Racial Passive`, `Summon`, and none (5 items). A spell with several ranks is **one item per rank**, each with its own spell id (Shadow Bolt 686, 695, 705 as `Rank 1`–`3`; Demon Skin, Curse of Weakness and Immolate as ranks 1–2). The spellbook has no "show all ranks" toggle, so there is no on/off pair. `item_types` is `None` 0, `Spell` 1, `FutureSpell` 2, `PetAction` 3, `Flyout` 4. Types seen: 1 (27 items) and 4 (1). The flyout (Summon Demon) has `action_id` 259 and **no `spell_id`**, so its action id is not a spell id. No `PetAction` item. The addon reads the player's bank only, never the pet spellbook, so that says nothing about pet spells |
   | 5. A future spell | **still open** | none visible in game and no type-2 item in the file. `FutureSpell` exists in the client's enum |
@@ -2022,7 +2028,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   | 7. Macro slots | type **confirmed**; `sub_type` **contradicted**; numbering **still open** | two slots with `type = "macro"`, ids 149 and 140, **neither with a `sub_type`**, the `#showtooltip <spell>` macro included, so on Forever a `#showtooltip` macro slot gives no spell id. `GetMacroInfo`: 2 calls, 2 answered, equal to the macro slots with no subtype, so both ids name a macro. The character `macros-cache.txt` lists 29 macros, `VER 3 0100000000000001` to `…1D`, each named a single space, each a `#showtooltip` line and a `/cast` line. The account `macros-cache.txt` is 0 bytes, and **no plain `/say` macro is in either file** although the owner put one on a bar. If character macro *n* were index 120 + *n* (Retail's numbering, from memory), the slots would be macros 20 and 29, both `#showtooltip` macros, and the plain macro's slot would not be identified. So how account and character indices are numbered, and whether `macros-cache.txt` is rewritten at logout on Forever, stay **[verify]**. No macro name or body is in the file (item 13) |
   | 8. `bindings` | the 8 cache lines **confirmed** against the live keys; the other bound commands **unexplained**; set names **contradicted**; a dragged spell **still open** | `binding_set` 2 with "Character Specific Key Bindings" ticked. `account_bindings` and `character_bindings` are **absent**: `ACCOUNT_BINDINGS` and `CHARACTER_BINDINGS` were not numbers at the last bindings gather, and the file cannot say whether they were nil or another type. So the file cannot name the set (2 is Retail's character set, from memory, **[verify]**). `Enum.BindingSet` (Account, Character; from memory) is a **[verify]** candidate for a later schema. The account and character `bindings-cache.wtf` are byte-identical: eight `bind` lines, CRLF. Each of its six bound commands has exactly that key in the live read, and its two `NONE` lines (`-`, `=`) match keys no command holds. That is all the comparison confirms. The other 118 commands with a key are not in either cache and stay unexplained: client defaults left out of a cache that holds only changes is one reading (from memory, **[verify]**). The owner's `/say` macro (item 7) and the spell dragged onto a key are missing from both caches too, so these caches may predate the session; whether and when the client rewrites them on Forever is **[verify]**. `GetBinding` listed 299 commands, 1 of them not a plain upper-case name (`commands_left_out` 1, never stored), and `GetBindingKey` was asked about the other 298, 124 with a key. `keys_left_out` 0; no `MACRO`, `SPELL`, `ITEM` or `CLICK` command stored. The dragged spell may be the one left-out command; the file cannot say. No action-bar addon was installed. *Amended 2026-11-23 (M21-09, M21-11):* `Enum.BindingSet` in the API list at 70938 has four members, `Default` 0, `Account` 1, `Character` 2 and `Current` 3, so `binding_set` 2 is `Character`; `ACCOUNT_BINDINGS` and `CHARACTER_BINDINGS` are defined by no file of the 71037 UI source. Since M21-11 the addon records the enum as `binding_sets` and no longer asks for the two globals; that it reads the same members on the client is **[verify]** |
   | 9. `left_out_config` | **confirmed** | `talents.legacy.left_out_config` 640511 equals `talents.class.config.id`; no `left_out_config_absent` |
-  | 10. `events_unregistered` on the new sections | **confirmed**: the four names are known | `[]` on `spellbook`, `actionbars` and `bindings`. On this build the barber-shop control `WOWLAB_CONTROL_NOT_A_REAL_EVENT` has no entry, so the addon's gate refuses a name the client does not know. An empty list therefore means `SPELLS_CHANGED`, `ACTIONBAR_SLOT_CHANGED`, `UPDATE_BINDINGS` and `PLAYER_REGEN_ENABLED` are names this client knows. That they fire is not shown: only `customization` counts events |
+  | 10. `events_unregistered` on the new sections | **confirmed**: the four names are known | `[]` on `spellbook`, `actionbars` and `bindings`. On this build the barber-shop control `BATTLEHONED_CONTROL_NOT_A_REAL_EVENT` has no entry, so the addon's gate refuses a name the client does not know. An empty list therefore means `SPELLS_CHANGED`, `ACTIONBAR_SLOT_CHANGED`, `UPDATE_BINDINGS` and `PLAYER_REGEN_ENABLED` are names this client knows. That they fire is not shown: only `customization` counts events |
   | 11. Combat | **still open** | the combat steps were not done |
   | 12. Restricted content | **still open** | not done; outside it, every `secret` count is 0 |
   | 13. Privacy | macro check **confirmed**; hunter pet **still open** | no line of either macro file's bodies, no `#showtooltip`, `/cast` or `/say`, and no macro name in the file. The capture tool noted 27 Name-Realm-shaped strings; every one is a modifier-key chord in `bindings` (`SHIFT-PAGEDOWN`, `CTRL-F1`, …). Every distinct string in the file is a game string (spell, item, binding command or key, API name) or a fixed reason of the addon. This is no evidence about pet names. The addon never reads the pet spellbook, and a warlock demon's name is generated by the game, not typed by the owner (from memory, **[verify]**). That is why the checklist asks for a hunter, and a hunter with a named pet was not tried |
@@ -2083,7 +2089,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   log holding more than one of the player's characters.
 - **2026-10-18, §4.2, the item link the lab-addon records in
   `gear.slots[].link` (M14-05; the four committed per-character
-  `WowLab.lua` files: `macos/` two characters, 70009; `macos-70058/`;
+  `Battlehoned.lua` files: `macos/` two characters, 70009; `macos-70058/`;
   `macos-70425/`).** 38 links, every one of the shape
   `|c<colour>|Hitem:<payload>|h[<name>]|h|r`, in the named colour form
   `|cnIQ0:`, `|cnIQ1:` or `|cnIQ2:`; the hex form `|cffRRGGBB` is
@@ -2227,11 +2233,11 @@ Dated entries, newest last. Each names the fixture that prompted it.
 - **2026-11-19, §4, the lab-addon's account file gains the crew book
   (M19-10; no fixture: ADR-0036 term 3 keeps every real crew record out of
   the repository, `docs/LAB_PLAN.md` §20.5).** From M19-10 the account
-  `WowLab.lua` may hold a second top-level table, `WowLabCrewDB`, beside
-  `WowLabDB` (the TOC's `## SavedVariables: WowLabDB, WowLabCrewDB`). It is
-  absent until the player types `/wowlab crew on`, and the addon never
+  `Battlehoned.lua` may hold a second top-level table, `BattlehonedCrewDB`, beside
+  `BattlehonedDB` (the TOC's `## SavedVariables: BattlehonedDB, BattlehonedCrewDB`). It is
+  absent until the player types `/battlehoned crew on`, and the addon never
   creates it at load. Its layout is `docs/LAB_PLAN.md` §20.1's: `schema`
-  (1, its own number; `WowLabDB`'s and the per-character schema do not
+  (1, its own number; `BattlehonedDB`'s and the per-character schema do not
   change), `on`, `started`, `probe = { loads, lost? }` (as §13.1's, raised
   at every load while a book exists), `skipped`, `current` (keys to `true`)
   and `players`, keyed by the player's `Name-Realm` string, each entry with
@@ -2241,11 +2247,11 @@ Dated entries, newest last. Each names the fixture that prompted it.
   arrives normalized, and whether a realm part can hold a space, are
   **[verify]** until the owner's in-game check (M19-07). How the client
   writes this table (key order, bracketed keys, CRLF) is expected to follow
-  §4.2 as amended, like `WowLabDB`; no capture shows it yet **[verify]**.
+  §4.2 as amended, like `BattlehonedDB`; no capture shows it yet **[verify]**.
   The empty shape the capture tool accepts is §20.5's "As built" note.
 - **2026-11-20, §4, schema 2 of the crew book (M20-03; no fixture, as
   above: the reader is graded on constructed books and the owner's `@live`
-  test).** `docs/LAB_PLAN.md` §21.2: `WowLabCrewDB.schema` 2 is the same
+  test).** `docs/LAB_PLAN.md` §21.2: `BattlehonedCrewDB.schema` 2 is the same
   table as schema 1 plus, at the top level, `matches` (a list, at most 500
   in game, oldest first; each entry a table of `at` and `map_id`, whole
   numbers, `map`, text, `kind`, `"bg"` or `"arena"`, `won`, true or false or
@@ -2270,7 +2276,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   `-- [n]` comments, §4.2) is expected and not yet seen in a capture
   **[verify]**, as is every field the addon of M20-05 and M20-08 writes.
 - **2026-11-24, §4, schema 3 of the crew book (M21-12; no fixture yet: the
-  reader is graded on constructed books).** `WowLabCrewDB.schema` 3 is
+  reader is graded on constructed books).** `BattlehonedCrewDB.schema` 3 is
   schema 2 plus, at the top level, `region` (text, as the client's
   `GetCurrentRegionName()` gave it, `"US"` on the owner's launch client;
   left out until read, never changed after) and `region_at` (a time, when
@@ -2286,7 +2292,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   and 2 the new fields are keys it does not know.
 - **2026-11-29, §4, schema 4 of the crew book (M22-12; no fixture yet: the
   reader is graded on constructed books, and chat is never captured from
-  a real client in this ticket).** `WowLabCrewDB.schema` 4 is schema 3 plus,
+  a real client in this ticket).** `BattlehonedCrewDB.schema` 4 is schema 3 plus,
   at the top level, each left out until written: `reads` (the chat
   switches: `whispers`, `invites`, `trade`, `combat`, each `true` or left
   out; a missing table or field is off), `whispers` (a list of tables:
@@ -2459,7 +2465,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
 - **2026-11-23, §6 and §7, the client's own commands (M22-18; the fixtures
   `macos-70425/…/Labchard-Labrealme/SavedVariables/WowLab.lua`,
   `macos-70888/…/Sandgraal-Rizzen/` (its `bindings-cache.wtf`,
-  `macros-cache.txt` and `WowLab.lua`) and the other real `macros-cache.txt`
+  `macros-cache.txt` and `Battlehoned.lua`) and the other real `macros-cache.txt`
   files).** The list of the client's key-binding commands and the list of
   its slash commands are now read from Blizzard's interface code at
   1.60.1.71037 (Gethe/wow-ui-source `forever`, commit `734f0653`) and, for
@@ -2572,11 +2578,11 @@ Dated entries, newest last. Each names the fixture that prompted it.
   WowUp's, its list names each game folder by the flavor folder itself
   (one game folder seen), not the client inside it, and records no
   version, only file names.
-- **2026-11-24, §4, `WowLabDeskDB` (M22-04; a table battlehoned writes, so no
+- **2026-11-24, §4, `BattlehonedDeskDB` (M22-04; a table battlehoned writes, so no
   capture: `battlehoned.desktable` builds it and the addon's reading of it
-  is graded on constructed tables).** The account `WowLab.lua` may hold a
-  third top-level table, `WowLabDeskDB` (the TOC's `## SavedVariables:
-  WowLabDB, WowLabCrewDB, WowLabDeskDB`), written only by `battlehoned crew
+  is graded on constructed tables).** The account `Battlehoned.lua` may hold a
+  third top-level table, `BattlehonedDeskDB` (the TOC's `## SavedVariables:
+  BattlehonedDB, BattlehonedCrewDB, BattlehonedDeskDB`), written only by `battlehoned crew
   send` through the write gate while the client is closed, and
   never by the addon. Its own `schema` is 1. Keys are written in the
   client's `["name"] = ` form, laid out as the file around it: `schema`
@@ -2592,13 +2598,13 @@ Dated entries, newest last. Each names the fixture that prompted it.
   it, so it saves what it loaded) is **[verify]** until a capture. The
   client is believed to keep only the saved variables an installed addon's
   TOC declares (from memory, **[verify]**: send with an older TOC, log in
-  and out, and see whether `WowLabDeskDB` is gone), so `crew send` refuses while the installed lab-addon does not declare
-  `WowLabDeskDB`. The kill-on-sight keys come from Spy's `KOSData` keys
+  and out, and see whether `BattlehonedDeskDB` is gone), so `crew send` refuses while the installed lab-addon does not declare
+  `BattlehonedDeskDB`. The kill-on-sight keys come from Spy's `KOSData` keys
   (§4.4), assumed to be the crew book's `<First>-<Second>` form on Forever
   **[verify]** on other game versions; a key that is not a crew key
   (`Name-Realm` within 256 bytes) is left out. `battlehoned crew forget` takes a
-  player's row out of the table, and `--all` empties it, in `WowLab.lua`
-  and `WowLab.lua.bak`, keeping `count` right. The table is refused over
+  player's row out of the table, and `--all` empties it, in `Battlehoned.lua`
+  and `Battlehoned.lua.bak`, keeping `count` right. The table is refused over
   4 MiB.
 - **2026-11-29, §9, `fixtures/wago/ManifestInterfaceData.1.60.1.70888.subset.csv` and its siblings (M22-10).** The icon chain is recorded: an item's icon is `Item.IconFileDataID` or its appearance's default, a spell's `SpellMisc.SpellIconFileDataID`, each named by `ManifestInterfaceData`; `ItemDisplayInfo`, which the ticket named, has no icon column. The ticket's deliverable is unchanged (the icons come from the game tables).
 - **2026-11-29, §8, the one-sided swing and battleground lines (M22-15;
@@ -2718,7 +2724,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   and `…/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua`, build
   1.60.1.71139).** Grammar as §4.2 amended (CRLF, leading blank line, no
   indentation); the account file, which holds the crew book after
-  `WowLabDB`, is UTF-8 with other players' non-ASCII names, the character
+  `BattlehonedDB`, is UTF-8 with other players' non-ASCII names, the character
   file ASCII only. Both read as schema 5 with no unknown key, and the
   book as book schema 4. What the capture settles is in `docs/LAB_PLAN.md`
   §13.1, note of 2026-11-30. One answer changes the 2026-10-16 entry

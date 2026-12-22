@@ -38,7 +38,7 @@ repository except the output folder:
   `--unreadable`), one kind each;
 - runs `addons errors` and `addons usage` on a second install
   (`_diagnostics_install`): `macos-71139`'s `.build.info` and the
-  character's schema-5 `WowLab.lua`, with M25-23's constructed `errors` and
+  character's schema-5 `Battlehoned.lua`, with M25-23's constructed `errors` and
   `resources` sections spliced in by `test_labaddon_errors_resources.py`'s
   own `spliced`;
 - so that M27-03's kinds have something to show, adds constructed data of
@@ -102,7 +102,7 @@ TWINK_TABLES = (
 )
 # `addons errors` and `addons usage` (M25-23) read the lab-addon's `errors`
 # and `resources` sections, which no capture holds yet: they run on a second
-# install, `macos-71139`'s schema-5 WowLab.lua with the constructed sections
+# install, `macos-71139`'s schema-5 Battlehoned.lua with the constructed sections
 # of `lab/core/tests/test_labaddon_errors_resources.py` spliced in, as that
 # test splices them (and as M26-14's `addons-errors.json` was made).
 DIAGNOSTICS_CAPTURE = FIXTURES / "macos-71139"
@@ -220,7 +220,7 @@ def _diagnostics_install(home: Path) -> Path:
     shutil.copy2(DIAGNOSTICS_CAPTURE / "forever" / ".flavor.info", root / FLAVOR / ".flavor.info")
     folder = root / FLAVOR / "WTF" / "Account" / ACCOUNT / "1" / CHARACTER / "SavedVariables"
     folder.mkdir(parents=True)
-    (folder / "WowLab.lua").write_bytes(data)
+    (folder / "Battlehoned.lua").write_bytes(data)
     shutil.copytree(LOG_CAPTURE, root / FLAVOR / "Logs")
     return root
 
@@ -371,7 +371,9 @@ def _one(kind: str, me: Any, env: dict[str, str], base: Path, root: Path, out_di
     """Run `kind` and write its fixture."""
     from battlehoned import syncpacket
 
-    done = _run(env, base, *kind.split(), *_arguments(kind, root), "--json")
+    done = _run(
+        env, base, *syncpacket.report_command(kind).split(), *_arguments(kind, root), "--json"
+    )
     if done.returncode != 0:
         raise SystemExit(f"{kind} exited {done.returncode}: {done.stderr[-2000:]}")
     body = json.loads(done.stdout)

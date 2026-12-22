@@ -110,7 +110,7 @@ as "cannot open", never as something it is not.
 2026-09-29). `pcall` catches Lua errors, not client assertions: one
 `C_TransmogCollection` call crashed the Forever client (M11-20). A ticket that
 adds a client API call to the lab-addon marks it **[verify]** in
-`lab/addon/README.md`, puts it on the section `/wowlab skip` can switch off,
+`lab/addon/README.md`, puts it on the section `/battlehoned skip` can switch off,
 and is not trusted until an owner capture shows it ran; that capture gets a
 runbook step, as M11-03 did.
 

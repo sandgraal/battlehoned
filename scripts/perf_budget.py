@@ -37,7 +37,7 @@ Run nightly by `.github/workflows/perf-nightly.yml` on GitHub's
 The `whole-restore` ratio row is the command (`snap restore ID --dry-run
 --json`): discovery, reading the manifest, the check and the printed plan.
 Its wall-clock time is printed for information and fails nothing; the
-absolute target is the gate's. `sv merge` merges one character's `WowLab.lua` into
+absolute target is the gate's. `sv merge` merges one character's `Battlehoned.lua` into
 another's; the two differ, so it lists conflicts and writes nothing (exit 1).
 
 POSIX only (`resource`). Standard library only, plus the `battlehoned` the
@@ -86,7 +86,7 @@ COMMANDS: dict[str, tuple[tuple[str, ...], frozenset[int]]] = {
         (
             "sv",
             "merge",
-            "WowLab.lua",
+            "Battlehoned.lua",
             "--into",
             "1/Labchard-Labrealmg",
             "--from",

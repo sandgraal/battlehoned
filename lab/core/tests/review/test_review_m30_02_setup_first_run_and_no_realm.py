@@ -8,7 +8,7 @@ On the capture-based Forever install, two runs of `battlehoned setup` with every
 answer yes:
 
 - a first-time player: the lab-addon was just installed, so no character has
-  a WowLab.lua yet (the usual first run);
+  a Battlehoned.lua yet (the usual first run);
 - a character whose record holds no realm (the real 71139 record:
   `realm_absent`) and no combat log naming it.
 

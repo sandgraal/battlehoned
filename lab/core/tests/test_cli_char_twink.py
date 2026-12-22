@@ -1,4 +1,4 @@
-"""`battlehoned char twink` (M22-06) through Typer's runner.
+"""`battlehoned char upgrades` (M22-06) through Typer's runner.
 
 The install is the `macos-70888` capture copied into `tmp_path` with its
 flavor folder named as its provenance row says (`_forever_`): Sandgraal, an
@@ -12,7 +12,7 @@ stand-in source in place of wago.tools: nothing is fetched. The expected
 lists below are what the full tables gave on 2026-11-23, which the subsets
 reproduce.
 
-Inputs labelled `constructed` are boundary cases (L8): a user twink.toml, a
+Inputs labelled `constructed` are boundary cases (L8): a user upgrades.toml, a
 damaged one, a source that is down. Nothing reads or writes a real install:
 `BATTLEHONED_WOW_ROOT` points at the copy, and the user data and config folders
 are redirected into `tmp_path`.
@@ -113,7 +113,7 @@ def _state(root: Path) -> dict[str, str]:
 
 
 def run(*args: str) -> Any:
-    return runner.invoke(cli.app, ["char", "twink", "--character", CHARACTER, *args])
+    return runner.invoke(cli.app, ["char", "upgrades", "--character", CHARACTER, *args])
 
 
 def report(*args: str) -> cli.CharTwinkReport:
@@ -448,7 +448,7 @@ def test_your_own_twink_toml_replaces_what_it_sets_constructed(
 ) -> None:
     config = tmp_path / "userconfig" / "battlehoned"
     config.mkdir(parents=True)
-    (config / "twink.toml").write_text(
+    (config / "upgrades.toml").write_text(
         "[brackets]\ncaps = [29]\n\n[weights.WARLOCK.affliction]\nstamina = 1.0\n",
         encoding="utf-8",
     )
@@ -462,9 +462,9 @@ def test_your_own_twink_toml_replaces_what_it_sets_constructed(
 
 _OLD_PLANNER = '[planner]\norigin = "https://evil.example"\npath = "/planner"\n'
 _IGNORED_NOTE = (
-    "The [planner] origin and path of a twink.toml no longer apply, so your [planner] origin "
+    "The [planner] origin and path of a upgrades.toml no longer apply, so your [planner] origin "
     "and [planner] path were ignored: the planner link's address is now battlehoned's own (its list "
-    "of sites, link_sites.toml), and your twink.toml changes only the planner's class and race "
+    "of sites, link_sites.toml), and your upgrades.toml changes only the planner's class and race "
     "words."
 )
 
@@ -472,12 +472,12 @@ _IGNORED_NOTE = (
 def test_an_old_planner_address_in_your_twink_toml_is_ignored_with_a_note_constructed(
     served: Tables, root: Path, tmp_path: Path
 ) -> None:
-    """Owner ruling, 2026-11-30 (M22-28): a twink.toml copied from an older
+    """Owner ruling, 2026-11-30 (M22-28): a upgrades.toml copied from an older
     release, with `[planner] origin` and `path`, still works; the keys are
     ignored and one note says so, in --json and in the text's notes."""
     config = tmp_path / "userconfig" / "battlehoned"
     config.mkdir(parents=True)
-    (config / "twink.toml").write_text(_OLD_PLANNER, encoding="utf-8")
+    (config / "upgrades.toml").write_text(_OLD_PLANNER, encoding="utf-8")
     r = report("--bracket", "29")
     assert r.config_source == "user"
     assert r.twink.planner == PLANNER and r.twink.planner_absent is None
@@ -501,10 +501,10 @@ def test_a_damaged_twink_toml_is_refused_by_name_constructed(
 ) -> None:
     config = tmp_path / "userconfig" / "battlehoned"
     config.mkdir(parents=True)
-    (config / "twink.toml").write_text("[weights.WARLOCK.x]\nluck = 1\n", encoding="utf-8")
+    (config / "upgrades.toml").write_text("[weights.WARLOCK.x]\nluck = 1\n", encoding="utf-8")
     result = run("--json")
     assert result.exit_code == 1
-    assert "the twink settings cannot be used" in result.stderr
+    assert "the settings for gear upgrades cannot be used" in result.stderr
     assert "'luck' is not a stat name" in result.stderr
     assert served.asked == []  # refused before any table is read
 
@@ -517,7 +517,8 @@ def test_the_text_answer(served: Tables, root: Path) -> None:
     assert result.exit_code == 0, result.stderr
     out = result.stdout
     assert (
-        "Twink gaps for the level 29 bracket, scored with the affliction weights (shipped)" in out
+        "Gear upgrades for the level 29 bracket, scored with the affliction weights (shipped)"
+        in out
     )
     assert "  slot  1 Head: empty" in out
     assert (
@@ -564,7 +565,7 @@ def test_the_notes(served: Tables, root: Path) -> None:
     assert "named as a test, placeholder or retired item were left out" in flat
     assert "A two-handed weapon also takes the off hand" in flat
     assert "a weight set replaces the whole set" in flat
-    assert os.sep + "twink.toml" in out or "/twink.toml" in out
+    assert os.sep + "upgrades.toml" in out or "/upgrades.toml" in out
 
 
 def test_a_level_above_the_bracket_says_so(
@@ -585,7 +586,7 @@ def test_a_level_above_the_bracket_says_so(
 
 
 def test_help_names_the_model() -> None:
-    out = runner.invoke(cli.app, ["char", "twink", "--help"], terminal_width=120).stdout
+    out = runner.invoke(cli.app, ["char", "upgrades", "--help"], terminal_width=120).stdout
     assert "--bracket" in out and "--weights" in out and "--top" in out
     assert "Reads only." in " ".join(out.split())
 

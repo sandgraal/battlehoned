@@ -1,4 +1,4 @@
-"""`battlehoned char twink` names where each item comes from (M22-30).
+"""`battlehoned char upgrades` names where each item comes from (M22-30).
 
 The install is the `macos-70888` capture copied into `tmp_path`, as in
 `test_cli_char_twink.py` (its served tables, its stand-in source: nothing

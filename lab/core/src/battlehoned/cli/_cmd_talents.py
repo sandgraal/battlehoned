@@ -1544,7 +1544,7 @@ def talents_import_char(
 ) -> None:
     """Save a character's class talents, as the lab-addon recorded them at
     its last logout or /reload, as a plan under the user data directory
-    (never in the game folder). Reads the character's WowLab.lua (read
+    (never in the game folder). Reads the character's Battlehoned.lua (read
     only); without --character, the one written last. A character with no
     recorded class talents gets the addon's reason (exit 1). The plan is
     checked like `talents save`: one the tables refuse is not saved (exit
@@ -2209,7 +2209,7 @@ def talents_char(
     last logout or /reload: the talent tree from the build's tables with
     each recorded rank, the loadout string the game exported then, checked
     against the recorded ranks, and the saved talent plans on the same
-    tree. Reads the character's WowLab.lua (read only); without
+    tree. Reads the character's Battlehoned.lua (read only); without
     --character, the one written last. Saves nothing and changes nothing in
     the game.
 

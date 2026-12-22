@@ -32,7 +32,7 @@ from typing import Literal
 import platformdirs
 from pydantic import BaseModel, ConfigDict
 
-from battlehoned import itemlink, labaddon, snapshot
+from battlehoned import itemlink, labaddon, names, snapshot
 
 __all__ = [
     "SLOTS_FILE",
@@ -95,7 +95,7 @@ def shipped_slots_path() -> str:
 
 
 def user_slots_path() -> Path:
-    return platformdirs.user_config_path("battlehoned") / SLOTS_FILE
+    return platformdirs.user_config_path(names.USER_FOLDER) / SLOTS_FILE
 
 
 def _text(where: str, value: object) -> str:

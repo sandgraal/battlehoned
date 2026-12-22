@@ -11,7 +11,7 @@ and the desk says what each record holds.
 
 CONSTRUCTED INPUT: each record starts from the real 70450 schema-4 record
 (`macos-70450/`, index row in `lab/core/tests/fixtures/README.md`) with the
-schema-5 keys added the way `lab/addon/WowLab/` writes them. Every macro,
+schema-5 keys added the way `lab/addon/Battlehoned/` writes them. Every macro,
 name, realm, guild and GUID below is invented.
 """
 

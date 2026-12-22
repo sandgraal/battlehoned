@@ -7,7 +7,7 @@ import type { LookupItem, LookupView } from "@/lib/blizzard";
 import { lookupReport } from "@/lib/lookupReadiness";
 import { loadTable } from "@/lib/twinkTable";
 
-// The site's tables against what the local `battlehoned char twink` computes, from
+// The site's tables against what the local `battlehoned char upgrades` computes, from
 // outside the generator (M26-31 review). Two kinds of evidence:
 //
 // 1. fixtures/twink-parity/*.json: the CLI's own path (scripts/dump_twink_parity.py:

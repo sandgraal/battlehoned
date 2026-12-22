@@ -1,4 +1,4 @@
-# Probe from review of m22/04-tooltip-record; reproduces `desktable.without` (crew forget --all) failing on an assert when WowLabDeskDB's players is a positional list
+# Probe from review of m22/04-tooltip-record; reproduces `desktable.without` (crew forget --all) failing on an assert when BattlehonedDeskDB's players is a positional list
 """Constructed (L8: a hostile, hand-edited table; battlehoned and the addon
 never write one like it).
 
@@ -23,10 +23,10 @@ from __future__ import annotations
 
 from battlehoned import desktable, luadata
 
-POSITIONAL = b'WowLabDB = {\n}\nWowLabDeskDB = {\n["schema"] = 1,\n["players"] = {1, 2},\n}\n'
-KEYED = (
-    b'WowLabDB = {\n}\nWowLabDeskDB = {\n["schema"] = 1,\n["players"] = {\n["A-B"] = {},\n},\n}\n'
+POSITIONAL = (
+    b'BattlehonedDB = {\n}\nBattlehonedDeskDB = {\n["schema"] = 1,\n["players"] = {1, 2},\n}\n'
 )
+KEYED = b'BattlehonedDB = {\n}\nBattlehonedDeskDB = {\n["schema"] = 1,\n["players"] = {\n["A-B"] = {},\n},\n}\n'
 
 
 def test_forget_all_of_positional_players_refuses_or_empties() -> None:
@@ -34,10 +34,10 @@ def test_forget_all_of_positional_players_refuses_or_empties() -> None:
         out = desktable.without(POSITIONAL, None)
     except desktable.DeskTableError:
         return
-    assert out.startswith(b"WowLabDB = {\n}\n")
+    assert out.startswith(b"BattlehonedDB = {\n}\n")
     assert desktable.DESK_VARIABLE in luadata.parse(out).to_python()
 
 
 def test_positive_control_keyed_players() -> None:
     out = desktable.without(KEYED, None)
-    assert b"A-B" not in out and out.startswith(b"WowLabDB = {\n}\n")
+    assert b"A-B" not in out and out.startswith(b"BattlehonedDB = {\n}\n")

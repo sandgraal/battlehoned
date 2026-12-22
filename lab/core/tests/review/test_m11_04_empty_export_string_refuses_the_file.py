@@ -1,5 +1,5 @@
 # Probe from review of m11/04-labaddon-reader; reproduces a schema-1 WowLab.lua refused whole when talents.class.export is "" (the addon on main writes that when GenerateImportString returns an empty string)
-"""The addon on main (`lab/addon/WowLab/Talents.lua`) writes
+"""The addon on main (`lab/addon/Battlehoned/Talents.lua`) writes
 `record.export = ns.String(ns.Call(export, configID))`. `ns.String("")` is
 `""`, so a client whose `C_Traits.GenerateImportString` returns an empty
 string produces `["export"] = ""` in a schema-1 file. M11-22 is being revised

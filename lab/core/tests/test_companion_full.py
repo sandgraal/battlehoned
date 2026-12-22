@@ -23,7 +23,7 @@ class Clock:
 class Rig:
     def __init__(self, **kw: Any) -> None:
         self.clock = Clock()
-        self.saved: companion.Fingerprint = (("WowLab.lua", 1, 1),)
+        self.saved: companion.Fingerprint = (("Battlehoned.lua", 1, 1),)
         self.open: bool | None = True
         self.paused = False
         self.calls: list[str] = []
@@ -82,12 +82,12 @@ def test_a_logout_that_changes_the_saved_data_is_sent_once_the_game_is_closed_co
     r.tick()
     assert r.fulls() == 1
     r.open = True
-    r.saved = (("WowLab.lua", 2, 2),)  # a /reload: written, the game still open
+    r.saved = (("Battlehoned.lua", 2, 2),)  # a /reload: written, the game still open
     r.tick(5)
     r.tick(600)
     assert r.fulls() == 1  # never while the game runs
     r.open = False  # logout: the game writes once more and closes
-    r.saved = (("WowLab.lua", 3, 3),)
+    r.saved = (("Battlehoned.lua", 3, 3),)
     r.tick(1)
     assert r.fulls() == 1  # settling: the file changed a moment ago
     r.tick(companion.SAVED_SETTLE)
@@ -127,7 +127,7 @@ def test_a_first_record_appearing_makes_the_data_due_constructed() -> None:
     r.saved = ()  # a character with no record yet
     r.tick()
     assert r.fulls() == 1
-    r.saved = (("Realm/Char/WowLab.lua", 9, 9),)  # the record appears after the first play
+    r.saved = (("Realm/Char/Battlehoned.lua", 9, 9),)  # the record appears after the first play
     r.tick(5)
     r.tick(companion.SAVED_SETTLE)
     assert r.fulls() == 2

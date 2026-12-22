@@ -1,4 +1,4 @@
-"""Static checks on the crew book's tooltip line (M20-14), `lab/addon/WowLab/Crew.lua`.
+"""Static checks on the crew book's tooltip line (M20-14), `lab/addon/Battlehoned/Crew.lua`.
 
 Owner decision, 2026-11-20 (ADR-0036's second note of that date; §20.8
 decisions 2 and 8 overturned): out of combat, a player's tooltip gains one

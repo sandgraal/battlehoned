@@ -1199,7 +1199,7 @@ to raw and it is evidence of what the disk said; the two printers that show
 a stored target (`snap show` and `profile save`/`profile show`) print it
 through `longpath.plain_text` on Windows, relative text as stored, and
 every `--json` keeps the raw string. The plain-path readers above also
-include `labaddon`'s `WowLab.lua` reads (`char list`, `char show`, the
+include `labaddon`'s `Battlehoned.lua` reads (`char list`, `char show`, the
 survey) and `tree PATH` / `tree --install PATH`, which take a `\\?\`
 argument with a plain spelling by that spelling.
 
@@ -1591,7 +1591,7 @@ battlehoned sv remove-orphans [--addon NAME] [--account A] [--character C] [--ex
   `CVarSetReport`; pin `target_sha256:edited_sha256`.
 - `sv remove-orphans` deletes exactly the files `sv list --orphans` lists
   (narrowed by `--addon`, `--account`, `--character`), `.lua.bak` siblings
-  included, in one transaction; the lab-addon's `WowLab.lua` and every file
+  included, in one transaction; the lab-addon's `Battlehoned.lua` and every file
   `sv list --orphans` leaves unjudged are never touched. It is refused (exit
   3, nothing removed) when `Interface/` or `Interface/AddOns/` is missing, a
   link or reparse point, unreadable, not a folder, or past the walk's bound
@@ -1936,8 +1936,8 @@ touches no real install or snapshot store.
 | Command | What is run | Baseline ratio |
 |---|---|---|
 | `whole-restore` | `snap restore ID --dry-run --json`, the 20,000-file tree, nothing to change | 13.0 |
-| `sv-dump-json` | `sv dump --json` of a captured character `WowLab.lua` (23 KB) | 1.9 |
-| `sv-merge` | `sv merge WowLab.lua --into` one captured character `--from` the other `--json` (conflicts listed, nothing written, exit 1) | 6.2 |
+| `sv-dump-json` | `sv dump --json` of a captured character `Battlehoned.lua` (23 KB) | 1.9 |
+| `sv-merge` | `sv merge Battlehoned.lua --into` one captured character `--from` the other `--json` (conflicts listed, nothing written, exit 1) | 6.2 |
 | `addons-list` | `addons list --json` | 2.0 |
 | `version` | `battlehoned --version` | 1.8 |
 
@@ -2019,7 +2019,9 @@ scripts/lab_capture.py            # M10-02: capture + scrub tool
 Later waves add siblings of `core/` under `lab/`. Apps depend on
 `battlehoned`; `battlehoned` depends on none of them.
 
-*Amended 2026-11-13 (owner decision, M16-32):* the distribution is `battlehoned`, renamed from `wowlab-core` so that `uvx battlehoned doctor` works as typed; the import package stays `battlehoned` and the command `battlehoned`.
+*Amended 2026-11-13 (owner decision, M16-32):* the distribution became `wowlab`, renamed from `wowlab-core` so that `uvx wowlab doctor` worked as typed.
+
+*Amended 2026-12-22 (ADR-0050, M30-14):* the project is Battlehoned: the distribution, the import package and the command are all `battlehoned`. Up to v0.7.0 they were `wowlab`, `wowlab_core` and `wowlab`. The old names that are still read are listed in `battlehoned/names.py`.
 
 ## 8. Fixtures and scrubbing
 
@@ -2448,10 +2450,10 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
 
 ### 13.1 lab-addon
 
-- **Addon** `lab/addon/WowLab/`: a TOC template and Lua sources. It gathers
+- **Addon** `lab/addon/Battlehoned/`: a TOC template and Lua sources. It gathers
   each section during the session (at entering the world and on that
   section's change events) and writes the tables at `PLAYER_LOGOUT`
-  (`/wowlab save` refreshes the tables in memory; the file on disk changes
+  (`/battlehoned save` refreshes the tables in memory; the file on disk changes
   only at the next `/reload`, logout or clean exit, and a crash writes
   nothing), as a versioned table (`schema = 1`; schema 2 since M11-29,
   below):
@@ -2529,9 +2531,9 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
   `GetBuildInfo()` and the active spec, since spec and loadout describe a
   moment (GLOSSARY). It records no wall-clock time; the reader uses the
   file's modification time (if a time is ever added, the scrub tool must
-  shift it like combat-log times). `WowLabCharDB` also holds
+  shift it like combat-log times). `BattlehonedCharDB` also holds
   `probe = { loads = <n> }`: at `ADDON_LOADED` the addon reads the value the
-  file held, adds 1 and keeps it; if `WowLabCharDB` loaded as a table
+  file held, adds 1 and keeps it; if `BattlehonedCharDB` loaded as a table
   without a probe, it sets `probe.lost = true` for that load only (a later
   load that finds the probe clears it). The addon cannot tell a first load
   from a whole file that failed to load: both show `loads = 1`, and §13.4's
@@ -2540,22 +2542,22 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
   (below) are the only state the addon carries from one session to the
   next; all three are lost if the SavedVariables loader fails (§13.4).
   Amended 2026-09-28 (M11-21): the owner can switch one section off.
-  `/wowlab skip <section>` takes it off at once (its event handler removed,
+  `/battlehoned skip <section>` takes it off at once (its event handler removed,
   a pending gather dropped, what it gathered this session forgotten);
-  `/wowlab unskip <section>` puts it back from the next `/reload` or login,
-  never in the same session; `/wowlab skip` with no section lists the
+  `/battlehoned unskip <section>` puts it back from the next `/reload` or login,
+  never in the same session; `/battlehoned skip` with no section lists the
   switched-off sections; a key that is not a section is refused with a
   chat line listing the valid keys. Section keys: `gear`, `spec`,
   `talents.class`, `talents.legacy`, `customization`,
   `collections.mounts`, `collections.toys`, `collections.pets`,
   `collections.appearances`, `currencies`, `professions` (and, since schema
   3, `spellbook`, `actionbars`, `bindings`; since schema 4, `identity`). The list is
-  saved in `WowLabCharDB`, per character, as `skip = { "<section key>", ... }` (strings in
+  saved in `BattlehonedCharDB`, per character, as `skip = { "<section key>", ... }` (strings in
   section order, left out when empty; the reader keeps it as a list of
   strings and ignores a key it does not know) and read at `ADDON_LOADED`,
   before any section is carried, registers an event or is gathered. A
   section in it registers no event, is never carried or gathered (not on
-  its events, not at entering the world, not by `/wowlab save`, not at
+  its events, not at entering the world, not by `/battlehoned save`, not at
   `PLAYER_LOGOUT`) and is written as
   `{ absent = "switched off by the owner" }` (`collections.appearances`,
   which has no gather, keeps its own reason). The switch exists because a
@@ -2576,8 +2578,8 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
   §13.4's loader check (the sv-health idea in `docs/LAB_IDEAS.md`, cut down
   to what sv-merge needs; the full `doctor` check stays an idea). All
   sections go in
-  `SavedVariablesPerCharacter` (`WowLabCharDB`) until the M11-03 capture
-  shows which collections are account-wide on Forever; `WowLabDB` then holds
+  `SavedVariablesPerCharacter` (`BattlehonedCharDB`) until the M11-03 capture
+  shows which collections are account-wide on Forever; `BattlehonedDB` then holds
   only data that reads the same from every character, and the reader says
   it reflects whichever character logged out last. Whether a section is
   available is decided by testing for the API function itself, never by
@@ -2601,7 +2603,7 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
   reinstalled) and says nothing about the client's events. On a carried
   customization record the list is this session's, not the recorded
   visit's: `carry` drops the saved list. A section switched off (at load,
-  or by `/wowlab skip` this session) is written with its plain "switched
+  or by `/battlehoned skip` this session) is written with its plain "switched
   off by the owner" reason and nothing else; `collections.appearances` has
   no events, so its reason gets nothing added. (2) `currencies` records
   `rows`, the count `GetCurrencyListSize` gave; it counts header rows and
@@ -2637,7 +2639,7 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
   proven). The addon changes only so that the next capture can say why, not
   on a guess at the cause, and nothing changes about when the record is
   made. This is the first change to the format after M11-04, so, by the rule
-  below, it is schema 2: `WowLabCharDB` and `WowLabDB` are written with
+  below, it is schema 2: `BattlehonedCharDB` and `BattlehonedDB` are written with
   `schema = 2`, and schema 2 is schema 1 plus two keys on `customization`.
   The reader reads schema 1 files (the M11-03 and M11-23 captures) exactly as
   before: it refuses `chr_model_id_absent` in them (text in an unknown key)
@@ -2645,7 +2647,7 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
   refuses a schema it does not know. The addon reads the probe, the skip list and the
   carried customization record back by key, never by schema, so a schema-1
   file's `probe.loads` keeps rising across the first schema-2 write, and
-  §13.4's loader check (which reads `WowLabCharDB.probe` by key) is
+  §13.4's loader check (which reads `BattlehonedCharDB.probe` by key) is
   unaffected. (1) The section writes `events_received`: every event it
   registered this session, with how many times it reached the section's
   handler (0 when it never did). With `recorded_at` it tells "the applied
@@ -2655,7 +2657,7 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
   count-only events, **[verify]** on Forever: `BARBER_SHOP_RESULT`,
   `BARBER_SHOP_CLOSE`, `BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE` and
   `BARBER_SHOP_COST_UPDATE` (Retail names), `BARBER_SHOP_SUCCESS` (the name
-  before 9.0), and `WOWLAB_CONTROL_NOT_A_REAL_EVENT`, a made-up control
+  before 9.0), and `BATTLEHONED_CONTROL_NOT_A_REAL_EVENT`, a made-up control
   whose entry, or its absence, shows whether this client refuses a name it
   does not know. They are counted and nothing else, and no event argument is
   read: the record still comes only from `BARBER_SHOP_OPEN` and
@@ -2683,7 +2685,7 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
   step").
 
   Amended 2026-10-14 (M13-05, with M11-35 folded in; §15.2): schema 3.
-  `WowLabCharDB` and `WowLabDB` are written with `schema = 3`, and schema 3
+  `BattlehonedCharDB` and `BattlehonedDB` are written with `schema = 3`, and schema 3
   is schema 2 plus one pair of keys on `talents.legacy` and three sections.
   The reader reads schema 1 and 2 files exactly as before and refuses a
   schema it does not know. (1) `talents.legacy` holds exactly one of
@@ -2742,7 +2744,7 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
   the function was there and how many calls were made, raised an error and
   answered, and how many of its values were dropped as secret (the way
   `spec.api` names the API that answered). Every new call sits in a section
-  `/wowlab skip` switches off (section keys `spellbook`, `actionbars`,
+  `/battlehoned skip` switches off (section keys `spellbook`, `actionbars`,
   `bindings`), and every new API is **[verify]** until the owner's schema-3
   capture (`docs/handoffs/M13-05.md`).
 
@@ -2802,8 +2804,8 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
   is M11-29's and schema 3 is M13-05's, above; the next change is schema 4).
 
   Amended 2026-10-19 (M15-01; §16.3's amendment of the same date): schema 4.
-  `WowLabCharDB` and `WowLabDB` are written with `schema = 4`, and schema 4
-  is schema 3 plus one section, `identity` (`lab/addon/WowLab/Identity.lua`):
+  `BattlehonedCharDB` and `BattlehonedDB` are written with `schema = 4`, and schema 4
+  is schema 3 plus one section, `identity` (`lab/addon/Battlehoned/Identity.lua`):
   `race_id` (the third return of `UnitRace("player")`), `sex_raw` (the first
   return of `UnitSex("player")` as the client gives it), `class_id` and
   `class_file` (the third and second returns of `UnitClass("player")`), each
@@ -2845,7 +2847,7 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
     section's last gather), `written_at` (`time()`) and `written_by` (`"logout"` or
     `"save"`), `announced` (the schema whose first-pass line was printed in
     a session the addon wrote) and `debug = true` (left out when off);
-  - `probes` and `events_received` only after `/wowlab debug on`; outside
+  - `probes` and `events_received` only after `/battlehoned debug on`; outside
     a debug session each `Actions.lua` record carries `dropped`, one whole
     number;
   - quieter: the chat line once per schema or after a session whose write
@@ -2926,7 +2928,7 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
     logout may be emptier in the guild, name or GUID). Every
     other section is written as the session's passes gathered it, with its
     own time in `gathered`. A change in the last 30 s before logout is
-    therefore not recorded; `/wowlab save` before logging out takes it.
+    therefore not recorded; `/battlehoned save` before logging out takes it.
     The crew book has no pass at logout: its passes run on a timer, which
     does not run after `PLAYER_LOGOUT`.
   - *Amended by M25-72 (2026-12-21; owner's run on 71542).* A session of
@@ -2955,7 +2957,7 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
     space and hyphen removed from whichever answered (the client's
     normalization as believed, not yet confirmed **[verify]**), so a key is
     the same whichever source answered. It is read when a key needs it and
-    kept for the session only once found; `/wowlab crew` says when no home
+    kept for the session only once found; `/battlehoned crew` says when no home
     realm could be found. Before, a client whose normalized-realm call gave
     nothing skipped every same-realm player without a word.
   - `identity.realm_tried` holds what each source asked before the one
@@ -3016,7 +3018,7 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
     rather than keyed with the owner's second name, and counted (the book's
     `no_second`, one per read since the book was started, so reads, not
     players; a match record's `rows_unkeyed` for scoreboard rows, the
-    player's own row left out), and `/wowlab crew` says how many reads only
+    player's own row left out), and `/battlehoned crew` says how many reads only
     when there were some (fix round 1).
     The desk no longer takes an older record's `realm_from = "full_name"`
     value as the home realm for `crew scan-log`. **[verify]** with the
@@ -3038,15 +3040,15 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
   captured (ADR-0026, correction of 2026-11-20).
 
   *The owner's schema-5 capture (2026-11-30, Forever 1.60.1.71139; M20-15,
-  M24-06).* The first real schema-5 files: the account `WowLab.lua`
-  (`WowLabDB` and the crew book) and Sandgraal's `WowLabCharDB`, under
+  M24-06).* The first real schema-5 files: the account `Battlehoned.lua`
+  (`BattlehonedDB` and the crew book) and Sandgraal's `BattlehonedCharDB`, under
   `lab/core/tests/fixtures/macos-71139/forever/WTF/Account/LABACCOUNTA/`,
   graded by `parser/test_labaddon_schema_5_capture_m24_06.py`. The owner's
   session: the setup asked for one `#showtooltip` macro; the capture holds
   two account macros and nine character macros, ten of them `#showtooltip`,
   one of 250 characters, both kinds on bars; keys bound with
   character-specific bindings on; no bar addon; in a guild; a crafted Brown
-  Linen Shirt worn; `/wowlab debug on`, `/reload`, a macro changed, an
+  Linen Shirt worn; `/battlehoned debug on`, `/reload`, a macro changed, an
   Arathi Basin fought (the crew book's last match, won), a normal logout,
   then a login and a normal logout, which wrote both files. Both read with
   no unknown key, and both round-trip byte for byte. Settled, on that build:
@@ -3134,22 +3136,22 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
     time to the minute. Whether it moves when the client is closed with
     Alt-F4 was not tried and stays **[verify]**.
 - **Install** `battlehoned addon install lab` / `battlehoned addon remove lab`: copies
-  the addon into `Interface/AddOns/WowLab/` through a `guard` transaction
+  the addon into `Interface/AddOns/Battlehoned/` through a `guard` transaction
   (client closed, snapshot first, undoable), filling the TOC's
   `## Interface:` from the discovered version by the patch-number rule
   (GLOSSARY, "Interface version"; L6). A later patch makes the installed TOC
   out of date and the client may stop loading it **[verify]**, so `battlehoned
   doctor` reports the mismatch and re-running install fixes it. The addon
-  ships one unsuffixed `WowLab.toc`, because Forever's preferred suffix is
+  ships one unsuffixed `Battlehoned.toc`, because Forever's preferred suffix is
   **[verify]** (`LAB_FORMATS.md` §3). `remove` deletes the code only;
-  `WowLab.lua` SavedVariables stay (they are the captures), and the client
+  `Battlehoned.lua` SavedVariables stay (they are the captures), and the client
   does not delete them either **[verify]**.
-- **Reader** `battlehoned.labaddon`: reads `WowLab.lua` through `luadata`
+- **Reader** `battlehoned.labaddon`: reads `Battlehoned.lua` through `luadata`
   into Pydantic models, one per section, keyed by schema version; unknown
   keys are kept, not dropped (L4 spirit). CLI `battlehoned char show [--json]`
   over the latest capture.
   Amended 2026-09-29 (M11-04), reader behaviour the bullets above left
-  open: "the latest capture" is the character `WowLab.lua` with the newest
+  open: "the latest capture" is the character `Battlehoned.lua` with the newest
   modification time in the account, unless `--character` names one (the
   whole folder name, or `<realm folder>/<folder>`, as every other command).
   An unknown key is kept only when its name is a plain name
@@ -3160,7 +3162,7 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
   that holds both a value and its `_absent` reason (`export`,
   `last_selected_config`) is refused. A section key missing from the file
   reads "not in the file": the addon's logout write did not run in a
-  session that started with no WowLabCharDB (it creates only schema, probe
+  session that started with no BattlehonedCharDB (it creates only schema, probe
   and skip at ADDON_LOADED). It is neither nil inside a section nor absent
   with a reason. When an earlier table existed, the same failure instead
   leaves that earlier session's sections under the newer probe count, which
@@ -3193,7 +3195,7 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
   never inside an escape. Lengths are counted in bytes. Beside the field,
   the model and `--json` carry `<field>_clipped` =
   `{original_length, escaped, truncated}`, left out when nothing was done.
-  A `_clipped` key inside a `WowLab.lua` is refused: only the reader writes
+  A `_clipped` key inside a `Battlehoned.lua` is refused: only the reader writes
   one. An empty reason is still refused, and every other string limit is
   unchanged. Printable ASCII is still the only text that reaches the
   terminal or the JSON unescaped, and the file itself is never changed.
@@ -3260,11 +3262,11 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
 - **Capture** (owner): install; on each character log in, then log out or
   `/reload` (a crash writes nothing); on at least one character open the
   barber shop and close it without changing anything, then log out. Capture
-  `WowLab.lua` in the account's `SavedVariables/` (holds `WowLabDB`) and in
-  each character's `SavedVariables/` (holds `WowLabCharDB`) with
+  `Battlehoned.lua` in the account's `SavedVariables/` (holds `BattlehonedDB`) and in
+  each character's `SavedVariables/` (holds `BattlehonedCharDB`) with
   `scripts/lab_capture.py`, plus, for sv-merge, a
   `## SavedVariablesPerCharacter` file from two characters that holds no
-  other player's names (or `WowLab.lua` itself).
+  other player's names (or `Battlehoned.lua` itself).
 - **Addon errors and resource use** (M25-23, ADR-0047; still schema 5, two
   new sections in `Diagnostics.lua`, so every older record reads as
   before): `errors` (on by default) keeps the Lua errors the client's error
@@ -3275,8 +3277,8 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
   and a stack at 4096. `resources` (off by default) samples each loaded
   addon's memory, and CPU only where the `scriptProfile` setting is already
   on, at most once a minute out of combat, the last 60 samples of the
-  session. `/wowlab errors on|off|clear` and `/wowlab resources on|off`
-  switch them; `/wowlab skip errors` and `/wowlab skip resources` drop the
+  session. `/battlehoned errors on|off|clear` and `/battlehoned resources on|off`
+  switch them; `/battlehoned skip errors` and `/battlehoned skip resources` drop the
   records like any section. `labaddon.Errors` and `labaddon.Resources` read
   them; `battlehoned addons errors` groups the errors per addon across the
   characters, with the file and line, and `battlehoned addons usage` ranks the
@@ -3398,7 +3400,7 @@ exits 1, as `show` does.
 
 *Amended 2026-09-29 (M11-23):* `import-char` as built. `battlehoned looks
 import-char <name> [--character C] [--account A] [--class C] [--replace]
-[--build V] [--json]` reads a character's `WowLab.lua` the same way as `char show`
+[--build V] [--json]` reads a character's `Battlehoned.lua` the same way as `char show`
 (the newest by modification time unless `--character` names one; read only)
 and turns its customization record into a look
 (`labaddon.customization_import`): `race_id` is the race, `sex` (0 or 1) the body type, read as `ChrRaceXChrModel.Sex` (0 confirmed by the M11-23 capture, 1 **[verify]**), each option with a choice id one mapping. An option recorded
@@ -3481,7 +3483,7 @@ one) and `click-bindings-cache.txt`. `macros`: account and character
 `macros-cache.txt` (action buttons may refer to macros by slot, so a restore
 can change what a button runs **[verify]**). `addons`: `Interface/AddOns/`,
 `AddOns.txt` (on Forever in the `<Realm>/<First>/` twin), and addon
-SavedVariables except the lab-addon's own `WowLab.lua`. `profile apply`
+SavedVariables except the lab-addon's own `Battlehoned.lua`. `profile apply`
 lists every `*-cache*` file it writes as "the server may replace this at
 your next login (synchronize* CVars; see `battlehoned doctor`) **[verify]**", and
 says the result is proven only by logging in.
@@ -3524,10 +3526,10 @@ after the PR #96 reviews:*
   1,570 s on the development container; an incremental journal is the
   follow-up).
 - **The lab-addon is always left alone** (owner decision c). The lab-addon's
-  code (`Interface/AddOns/WowLab/`) and its SavedVariables (`WowLab.lua`) are
+  code (`Interface/AddOns/Battlehoned/`) and its SavedVariables (`Battlehoned.lua`) are
   never saved, restored or deleted by a profile; only `battlehoned addon
   install|remove lab` changes them. This holds for presets and `--subtree`
-  alike (the `[exclude]` table of the presets file; `WowLab.lua.bak` too).
+  alike (the `[exclude]` table of the presets file; `Battlehoned.lua.bak` too).
 
 Also left alone, and listed: file-map Edit `no` files (never written or
 deleted, as in a whole `snap restore`), anything added that is not a regular
@@ -3612,10 +3614,10 @@ had a bug where SavedVariables were written but not loaded back
 (https://github.com/nobewayo/ForeverSVFix, now reported fixed); if it
 returns, the target addon loads defaults at the next login and saves them at
 logout, overwriting the merge, which would look like an sv-merge bug.
-`sv merge` reads the target character's `WowLab.lua` first and refuses with
+`sv merge` reads the target character's `Battlehoned.lua` first and refuses with
 exit 3 and a clear reason when `probe.lost` is true, or when two snapshots
 of that file show `loads` not going up. `--force-loader-check` overrides the
-refusal. With no capture of `WowLab.lua`, it warns and continues.
+refusal. With no capture of `Battlehoned.lua`, it warns and continues.
 
 Graders come first (`M11-09T`), since it rewrites user data.
 
@@ -3629,7 +3631,7 @@ them as follows, and M11-09 builds to them.
   target on disk. `--from` alone, whether it names a snapshot or a
   character, is the two-way merge. `--from` is either a snapshot id or a
   character folder; `--into <character>` is always required, because the
-  loader check reads that character's `WowLab.lua`.
+  loader check reads that character's `Battlehoned.lua`.
 - **A copy within one file is `--key SRC=DST` with no `--from`.** `SRC` and
   `DST` are paths in `sv dump --path` syntax. `--key PATH` means the same
   path on both sides. In the two-way merge a `--key` subtree is copied
@@ -3661,7 +3663,7 @@ them as follows, and M11-09 builds to them.
   `--take ours|theirs` resolves conflicts, and resolved conflicts are still
   listed.
 - **Paths are spelled as `battlehoned sv dump` prints them:**
-  `WowLabCharDB["probe"]["loads"]`, with `[n]` for a number key or a
+  `BattlehonedCharDB["probe"]["loads"]`, with `[n]` for a number key or a
   positional entry.
   *Amended 2026-09-29 (M11-25):* printed string keys are always
   double-quoted; `\a \b \t \n \v \f \r` are named escapes; other C0, DEL,
@@ -3675,7 +3677,7 @@ them as follows, and M11-09 builds to them.
   none). A taken number keeps its source text. Taken nodes are laid out in
   the target document's style (line endings, indentation, spacing).
 - **Loader check.** "Two snapshots" are the two newest snapshots in the
-  store that hold the `--into` character's `WowLab.lua`.
+  store that hold the `--into` character's `Battlehoned.lua`.
   - `loads` lower in the newer snapshot: refused.
   - `loads` equal: refused too, because a loader bug that persists makes
     every session write `loads = 1`, so snapshots read N, 1, 1, 1.
@@ -3685,7 +3687,7 @@ them as follows, and M11-09 builds to them.
     was not re-checked".
   - `loads` higher: passes.
   - `probe.lost = true`: refused.
-  - No `WowLab.lua`: a warning, and the merge goes ahead.
+  - No `Battlehoned.lua`: a warning, and the merge goes ahead.
   - *2026-09-29, M11-09 review ruling:* the file on disk is also compared
     with the newest snapshot that holds it. `loads` on disk strictly lower
     than that snapshot's: refused ("loads on disk (n) went down from the
@@ -3695,7 +3697,7 @@ them as follows, and M11-09 builds to them.
     catches a loader reset (N, then 1 on disk) whenever the newest snapshot
     holds N ≥ 2; a reset from a snapshot at 1 cannot be detected this way.
   - *2026-09-29, owner ruling for M11-24 (built in M11-24, as amended below):*
-    - **`probe` stays ours.** When `WowLab.lua` itself is merged, the
+    - **`probe` stays ours.** When `Battlehoned.lua` itself is merged, the
       `probe` table of the `--into` file is kept whatever `--take` or
       `--key` says. It counts that character's logins, and copying it
       would make the next loader check read a counter the client never
@@ -3707,9 +3709,9 @@ them as follows, and M11-09 builds to them.
       between the two snapshots" pass applies only when no older differing
       snapshot exists.
     - **A Lab write is not a loader failure.** A comparison that spans a
-      committed guard write to that `WowLab.lua` (a `snap restore`, a
+      committed guard write to that `Battlehoned.lua` (a `snap restore`, a
       profile apply, an earlier `sv merge`; the guard journal records each)
-      is skipped. The merge prints the note "the Lab wrote WowLab.lua after
+      is skipped. The merge prints the note "the Lab wrote Battlehoned.lua after
       that snapshot; the loader was not re-checked", instead of blaming the
       loader.
   - *2026-09-29, owner ruling amending "A Lab write is not a loader
@@ -3717,18 +3719,18 @@ them as follows, and M11-09 builds to them.
     snapshots before it writes, so the comparison after a Lab write
     usually spans the next login too, and a loader failure in that session,
     or one that persists, passed. So a comparison that spans a committed
-    guard write to that `WowLab.lua` is **compared from the state the write
+    guard write to that `Battlehoned.lua` is **compared from the state the write
     left**, never skipped. W is the latest such write in the span, and
     "after" is the hash the journal records for what W wrote.
     1. **No session since W.** If the newer side of the comparison (the
        disk, or a snapshot) is byte-identical to W's `after`, the client
        has not written since. The merge passes with the note "the Lab wrote
-       WowLab.lua after that snapshot; the loader was not re-checked".
+       Battlehoned.lua after that snapshot; the loader was not re-checked".
     2. **A session since W.** Otherwise the older side becomes W's result:
        the store object whose hash is W's `after`. Its `probe.loads` is
        compared with the newer side under the normal rules (lower: refused;
        equal: refused unless byte-identical; higher: passes). Every Lab
-       write to `WowLab.lua` (`snap restore`, profile apply, `sv merge`)
+       write to `Battlehoned.lua` (`snap restore`, profile apply, `sv merge`)
        keeps the bytes it wrote as a store object, so this object exists
        for any write made after M11-24.
     3. **W's result cannot be read** (the object is missing, damaged or
@@ -3741,7 +3743,7 @@ them as follows, and M11-09 builds to them.
       The M11-24 implementation is not merged until they pass.
     - *Conductor rulings within the amendment, 2026-09-29 (M11-24T2, as
       built in #136):*
-      - **Profile apply** never writes `WowLab.lua`: profiles leave out the
+      - **Profile apply** never writes `Battlehoned.lua`: profiles leave out the
         lab-addon's SavedVariables (§13.3), so the "profile apply" in the
         lists above names no real case.
       - **Rule 1 is checked first.** It wins over rule 3: identical bytes
@@ -3758,12 +3760,12 @@ them as follows, and M11-09 builds to them.
     - *Amended 2026-09-30 (M11-31, graded by M11-31T, with the conductor
       ruling on M11-31T of 2026-09-29):* `snap gc` keeps a journal-named
       object only when it is the `after` of a committed write to a
-      character's `WowLab.lua`: every such write, not only the latest,
+      character's `Battlehoned.lua`: every such write, not only the latest,
       since the check compares any character's file and walks back over
       older spans. The kept set is decided from the journal record's
       `path` alone (gc takes no install and reads none) by one rule: seven
-      parts, `WTF/Account/<account>/<realm or digits>/<character>/SavedVariables/WowLab.lua`,
-      with `WTF`, `Account`, `SavedVariables` and `WowLab.lua` compared
+      parts, `WTF/Account/<account>/<realm or digits>/<character>/SavedVariables/Battlehoned.lua`,
+      with `WTF`, `Account`, `SavedVariables` and `Battlehoned.lua` compared
       case-folded, since the journal records the spelling on disk, and the
       path split no further than seven separators. That set is a superset
       of what the check's `_character_sv` can return for a character's own
@@ -3772,7 +3774,7 @@ them as follows, and M11-09 builds to them.
       character folder is named `SavedVariables`, or that has an empty or
       `..` part, and a write whose `before` equals its `after`), which
       costs only space. Every
-      other `after` (the account-wide `WowLab.lua`, a `WowLab.lua.bak`,
+      other `after` (the account-wide `Battlehoned.lua`, a `Battlehoned.lua.bak`,
       any other file a `snap restore` or profile apply wrote from a
       snapshot since deleted) is collected like any object no snapshot
       refers to, through the same link-safe removal (§6.9, M11-15).
@@ -3872,7 +3874,7 @@ depend on M10-14.
 M11-01 and M11-05 are the only M11 tickets that may run in parallel with
 the end of Wave 1: once M10-15's handoff is written and this plan has
 merged, they can start while any remaining Wave 1 fix finishes. It is safe
-because they add new files only (`lab/addon/WowLab/`, and recorded wago
+because they add new files only (`lab/addon/Battlehoned/`, and recorded wago
 tables plus a new `battlehoned.looks` module) and touch no CLI command,
 `luadata`, `guard` or other Wave 1 module, so they cannot collide with a
 Wave 1 fix.
@@ -4255,11 +4257,11 @@ what the recorded tables of 1.60.1.70058 settled, and what stays **[verify]**.
 
 ### 14.4 alt-dashboard
 
-A static local page over every character's `WowLab.lua`.
+A static local page over every character's `Battlehoned.lua`.
 
 - **Reader.** `labaddon.read_all` (M12-09) walks every character folder the
   layout finds (the digits folder shape and the retail-style twin, both), reads
-  each `WowLab.lua`, and returns per character its label (the folder name),
+  each `Battlehoned.lua`, and returns per character its label (the folder name),
   the file's modification time, and either the parsed record or the reason
   it could not be read. One unreadable file names itself and exits 1 (as
   `looks show` does) and never blocks the others. `battlehoned char list` prints
@@ -4272,7 +4274,7 @@ A static local page over every character's `WowLab.lua`.
   `realm_folder`, `shape`, `file`, `place`, `mtime_ns`, and either
   `summary`, with `record` unless the caller asked not to keep it, or
   `error`) per character folder, of either shape, whose `SavedVariables/`
-  holds a `WowLab.lua`, and `not_looked_at` (`path`, `reason`, and the
+  holds a `Battlehoned.lua`, and `not_looked_at` (`path`, `reason`, and the
   `account` it is in). `read_all` is `survey(...).characters`. A row is a
   character folder, not proof of a character: a renamed or transferred
   character (and a deleted one **[verify]**, `docs/LAB_FILE_MAP.md`) keeps
@@ -4282,7 +4284,7 @@ A static local page over every character's `WowLab.lua`.
   without the file (the `<Realm>/<First>/` twin, a character never saved
   with the addon enabled; a crash writes nothing) is not listed, and
   `.lua.bak` siblings are never read. The rule for which file is the
-  character's is `labaddon.choose_lab_file`: the whole name `WowLab.lua`
+  character's is `labaddon.choose_lab_file`: the whole name `Battlehoned.lua`
   exactly, else its one case variant; two with the exact name, or several
   case variants and no exact one, are refused. `char show` and `looks
   import-char` choose by the same rule (they used to take the first such
@@ -4293,11 +4295,11 @@ A static local page over every character's `WowLab.lua`.
   opens the exact name and follows links; on a case-sensitive volume (under
   Wine, say) `char show` can read a case variant the client does not; and
   where a character's `SavedVariables/` cannot be listed, `char show
-  --character` says the character has no `WowLab.lua` and gives install
+  --character` says the character has no `Battlehoned.lua` and gives install
   advice (exit 1) and `looks import-char` exits 2, while `char list` says it
   could not look inside that folder (a follow-up makes `char show` take its
   entry from `survey`). **Whatever battlehoned could not look
-  at is named and makes `char list` exit 1:** a `WowLab.lua` it cannot read
+  at is named and makes `char list` exit 1:** a `Battlehoned.lua` it cannot read
   (the reader's, the parser's or the system's reason, never an absolute
   path), or that is a link (not followed, as battlehoned never follows links), a
   FIFO or other non-regular entry (never opened) or a folder; and a
@@ -4325,11 +4327,11 @@ A static local page over every character's `WowLab.lua`.
   per-file one) is likewise refused alone before a byte is read, never
   charged, and blocks nothing after it: ``not read: the file holds N bytes,
   more than the listing's total size bound (battlehoned reads at most 64 MiB of
-  WowLab.lua files in one listing); `<command>` reads this one on its
+  Battlehoned.lua files in one listing); `<command>` reads this one on its
   own`` (round 4 of the review, 2026-10-14). Once a file that fits the
   total would pass what is left, that file and every one after it in the
   order are ``not read: the listing's total size bound was reached (battlehoned
-  reads at most 64 MiB of WowLab.lua files in one listing, and the files
+  reads at most 64 MiB of Battlehoned.lua files in one listing, and the files
   before this one used it up); `<command>` reads this one on its own``. A
   file that grows past what is left as it is read stops the run the same
   way (its read may have cost what was left), its own row saying `and this
@@ -4366,7 +4368,7 @@ A static local page over every character's `WowLab.lua`.
   is `<realm or digits folder>/<character folder>`, the file's modification
   time (the client's last save, unless something wrote the file since: a
   battlehoned snap restore, undo or sv merge, or a copy; profiles never hold
-  `WowLab.lua`; "time unknown" when none was read), and the schema, the
+  `Battlehoned.lua`; "time unknown" when none was read), and the schema, the
   client that saved it as its full version (`saved by client
   1.60.1.70009`, which need not be the installed build) and the spec id
   (`labaddon.summary`), or `not read:` and the reason. On stderr, one line
@@ -4390,12 +4392,12 @@ A static local page over every character's `WowLab.lua`.
   (§16.3) asks for `--brief`, since its picker needs no record and a large
   roster's records could approach the UI's output cap.
   *Amended 2026-11-04 (M16-35):* `char list` lists every character folder,
-  not only those with a `WowLab.lua`; the sentences above that a folder
+  not only those with a `Battlehoned.lua`; the sentences above that a folder
   without the file "is not listed" no longer hold for `char list`. It calls
   `survey(..., every_folder=True)`; the default (`every_folder=False`) is
   unchanged, so `read_all`, `char show` and every other caller still get
   rows for the file only. A folder whose `SavedVariables/` holds no
-  `WowLab.lua` (Forever's `<Realm>/<First>/` twin among them) gets a row in
+  `Battlehoned.lua` (Forever's `<Realm>/<First>/` twin among them) gets a row in
   the same order, `place` `no_lab_file`, `file` the character folder,
   `mtime_ns`, `summary`, `record` and `error` all null, and `no_lab_record`
   (`labaddon.FolderFacts`): `cvars` (the number of distinct CVar names, case
@@ -4424,9 +4426,9 @@ A static local page over every character's `WowLab.lua`.
   full parse on every indexed capture) and build no document, so the cost
   is in proportion to the bytes (security review, 2026-11-04). A
   count that could not be made is shown on the row and is not an error: the
-  command's exit code still depends only on the `WowLab.lua` files and the
+  command's exit code still depends only on the `Battlehoned.lua` files and the
   places it could not look inside. Text: the heading is `Account <A>: N
-  character folder(s): W with a WowLab.lua[, X without][, K that battlehoned
+  character folder(s): W with a Battlehoned.lua[, X without][, K that battlehoned
   could not look inside][; and T <Realm>/<First> folder(s)]`, where W + X +
   K = N and the `<Realm>/<First>/` folders are counted apart from N. The
   row's time column reads `no lab record`, then `21 CVars, 1 macro, 0
@@ -4453,7 +4455,7 @@ A static local page over every character's `WowLab.lua`.
   set, disabled; it is never picked, so no read is run for it and it gets
   no record panels.
   *Amended 2026-11-10 (M16-31):* each `CharListReport` row gains
-  `record_schema`: the schema of its `WowLab.lua` record, or null when there
+  `record_schema`: the schema of its `Battlehoned.lua` record, or null when there
   is none or it could not be read. It is named `record_schema`, not `schema`,
   because `schema` shadows a pydantic attribute. `--brief` keeps it. The
   Character tab's picker uses it to break a tie between two records written
@@ -4719,7 +4721,7 @@ default on 2026-10-14.*
   named. Alternative: a separate `battlehoned report` command.
 - **E5. Version and tag.** Default: the tag equals the package version
   (`v0.1.0` for `wowlab-core` 0.1.0; the distribution is `battlehoned` since
-  2026-11-13), and the release job fails before
+  2026-12-22), and the release job fails before
   publishing when they differ.
 
 ### 15.4 The gate
@@ -4901,7 +4903,7 @@ source for gear, action bars and spellbook (§13.1, schema 3); the WTF text
 files are the source for the bindings and macros on disk (§6.5); the view
 is their join. Each command takes `--character`, `--account`, `--root` and
 `--flavor` exactly as `char show` does; without `--character` it picks the
-latest-written `WowLab.lua`, as `char show` does, and says so.
+latest-written `Battlehoned.lua`, as `char show` does, and says so.
 
 - **`battlehoned char gear` (M14-05).** The equipped gear of one character,
   slot by slot, from `gear` in the addon record. A new parser,
@@ -4911,7 +4913,7 @@ latest-written `WowLab.lua`, as `char show` does, and says so.
   item id, the enchant, the gem fields, the suffix, the specialization id,
   the bonus-id list and the upgrade fields as the `|Hitem:` payload orders
   them, and the bracketed name. Field meanings are **[verify]** and the
-  parser is graded on the links in the committed `WowLab.lua` fixtures
+  parser is graded on the links in the committed `Battlehoned.lua` fixtures
   (L8), with constructed links only for the hostile cases (no closing `|h`,
   a GUID-shaped run where the crafter field is). The name is the bracketed
   text and nothing else; no item name, icon or tooltip is ever fetched
@@ -4927,7 +4929,7 @@ latest-written `WowLab.lua`, as `char show` does, and says so.
   slots: [{slot, slot_name, raw_link, item_id, name, colour, quality,
   item_level, item_level_api, enchant_id, gem_ids, suffix_id, spec_id,
   bonus_ids, upgrade, crafter_removed}], empty_slots, notes}`. A record
-  without `gear` (switched off with `/wowlab skip gear`, or a schema the
+  without `gear` (switched off with `/battlehoned skip gear`, or a schema the
   reader does not know) says so and exits 1, as `char show` does for a
   missing file.
 - **`battlehoned char binds` (M14-06).** What each key does for one character:
@@ -4981,7 +4983,7 @@ new command and the wiki"). `char show` is unchanged.
 
 *Amended 2026-10-19 (M14-07, the final `CharMacrosReport`):* `flavor_folder`, `account` (the Battle.net account folder name; local output only, ADR-0019), `character`, `chosen_by`, `files[{scope, path, mtime_ns, macros, unknown_lines}]`, `bindings_files` (`CharBindsFile`), `record_file`, `record_mtime_ns`, `record_schema`, `record_error`, `macros[{scope, file, position (1-based, file order), line (the VER header), id (the hex macro id, not the index), name, icon, body_lines, complete, bytes, characters, placement{status ("unconfirmed" | "none" | "confirmed"; no rule in M14 emits "confirmed"), candidate_index (the index the candidate numbering gives the record, not the client's), slots[{slot, page_note, unfollowed_page}], keys (keymap.KeyRow), reason}, findings (macrocheck.Finding), cannot_judge (macrocheck.CannotJudge)}]`, `cannot_judge` (not tied to one macro), `keys_incomplete` (why a bound key may be missing from `keys`; null when the bindings record is complete), `notes`. The candidate numbering is `macroplace.CANDIDATE_RULE`: the 120 offset is Retail's, from memory **[verify]**; counting records in file order is this tool's assumption **[verify]**; a `macros-cache.txt` older than the record moves every candidate. `docs/handoffs/M14-macro-place.md` is the owner's capture step that settles it.
 
-*Amended 2026-11-04 (M16-36, `binds coach`'s inputs and defaults):* `binds coach` no longer picks its character as `char show` does. Without `--character` it judges the character whose `WowLab.lua` has the newest record schema, then, among those, the one written last (ties: the last by folder name, said); every character's record is read to learn its schema, and one that cannot be read ranks below any that can. The text names the reason on the record's line ("its record has the newest schema (4) of the 3 characters' records; 1/X was written later, at schema 3; choose another with --character"), and `BindsCoachReport` carries it as `chosen_because`, with `chosen_by` `"newest schema"` (was `"latest"`). The `char` commands (`char show`, `char gear`, `char binds`, `char macros`) keep the latest-written rule above. The combat log is chosen by the caster: without `--log`, the newest of the 10 newest logs under `Logs/` whose own casts have a source name with the character folder's first name (compared without case, after Unicode NFC; the log writes `<First>-<Realm>-`, a Forever folder `<First>-<Second>`, `docs/GLOSSARY.md` "Second name", so the first name is all the two share); when none has, the newest, with a warning naming whose casts it holds. Older logs are read up to 256 MiB in all: one larger than what is left of that is not read and the scan goes on to the smaller ones, and one that cannot be read is skipped; `scan_note` names those logs in one line and says that `--log FILE` reads one. When another character folder of the account has the same first name (a retail-style `<Realm>/<First>/` twin holding only `AddOns.txt` is the same character and does not count), a match is `"first name shared"` and a warning names the other folders. The character's folder is used even when it has no usable record. `--log` reads the log named and warns the same way on a mismatch. Your casts are still picked by the source flags alone (§15.2); the name only chooses the log. `CoachLog` gains `character_name`, `casters` (`CastCounts.source_names`, at most 16 kept), `caster_match` (`"matches"` | `"first name shared"` | `"does not match"` | `"no casts"` | `"no caster name"` | `"no character"`), `warning` and `scan_note`; its `chosen_by` gains `"caster name"`. Before any finding, the text says how many binding commands the record did not read (whether or not a key is bound to them) and how many keys whose name is not printable ASCII it left out (`commands_unseen`, `keys_unseen`, `unseen`), in `char binds`'s words and naming no addon, and always, also at 0 and 0, that a key bound straight to a spell or to an addon's button may be in neither count **[verify]**. "Bound, never cast" is withheld below a minimum sample of the player's casts in the log, `never_cast_min_casts` in the key-cost table, **200** in the shipped table (a short log leaves out spells cast once a fight or less): the report says "withheld" with the count and the minimum, `never_cast_withheld` is true, and its `cannot_judge` row gives the reason (text and JSON give the same "cannot judge" count). When the report is judged and lists a key, it adds the caveat that a spell cast rarely (a long buff, a resurrection, a long cooldown) can be missing from any log. A player can set it in their own table, from 1 to 100000.
+*Amended 2026-11-04 (M16-36, `binds coach`'s inputs and defaults):* `binds coach` no longer picks its character as `char show` does. Without `--character` it judges the character whose `Battlehoned.lua` has the newest record schema, then, among those, the one written last (ties: the last by folder name, said); every character's record is read to learn its schema, and one that cannot be read ranks below any that can. The text names the reason on the record's line ("its record has the newest schema (4) of the 3 characters' records; 1/X was written later, at schema 3; choose another with --character"), and `BindsCoachReport` carries it as `chosen_because`, with `chosen_by` `"newest schema"` (was `"latest"`). The `char` commands (`char show`, `char gear`, `char binds`, `char macros`) keep the latest-written rule above. The combat log is chosen by the caster: without `--log`, the newest of the 10 newest logs under `Logs/` whose own casts have a source name with the character folder's first name (compared without case, after Unicode NFC; the log writes `<First>-<Realm>-`, a Forever folder `<First>-<Second>`, `docs/GLOSSARY.md` "Second name", so the first name is all the two share); when none has, the newest, with a warning naming whose casts it holds. Older logs are read up to 256 MiB in all: one larger than what is left of that is not read and the scan goes on to the smaller ones, and one that cannot be read is skipped; `scan_note` names those logs in one line and says that `--log FILE` reads one. When another character folder of the account has the same first name (a retail-style `<Realm>/<First>/` twin holding only `AddOns.txt` is the same character and does not count), a match is `"first name shared"` and a warning names the other folders. The character's folder is used even when it has no usable record. `--log` reads the log named and warns the same way on a mismatch. Your casts are still picked by the source flags alone (§15.2); the name only chooses the log. `CoachLog` gains `character_name`, `casters` (`CastCounts.source_names`, at most 16 kept), `caster_match` (`"matches"` | `"first name shared"` | `"does not match"` | `"no casts"` | `"no caster name"` | `"no character"`), `warning` and `scan_note`; its `chosen_by` gains `"caster name"`. Before any finding, the text says how many binding commands the record did not read (whether or not a key is bound to them) and how many keys whose name is not printable ASCII it left out (`commands_unseen`, `keys_unseen`, `unseen`), in `char binds`'s words and naming no addon, and always, also at 0 and 0, that a key bound straight to a spell or to an addon's button may be in neither count **[verify]**. "Bound, never cast" is withheld below a minimum sample of the player's casts in the log, `never_cast_min_casts` in the key-cost table, **200** in the shipped table (a short log leaves out spells cast once a fight or less): the report says "withheld" with the count and the minimum, `never_cast_withheld` is true, and its `cannot_judge` row gives the reason (text and JSON give the same "cannot judge" count). When the report is judged and lists a key, it adds the caveat that a spell cast rarely (a long buff, a resurrection, a long cooldown) can be missing from any log. A player can set it in their own table, from 1 to 100000.
 
 *Amended 2026-11-10 (M16-31, `CharGearReport` in player terms):* `CharGearReport` gains three fields:
 - `level`: the character's level, from the record's talent block (`player_level`), the value the dressing address already reads. The schema-4 `identity` carries no level.
@@ -5056,7 +5058,7 @@ bodies and item names are player text and are never interpreted as markup.
 
 *Amended 2026-11-24 (M21-07, Open my talents):* `char gear --json` gains `talents` (`TalentsLink`, after `saved_links` and before `flavor_folder`; `dressing` stays last): the address of the character's talents in WoW Forever Builds' talent calculator, `https://wowforeverbuilds.com/talents/<class>?b=<code>&race=<race>`, or no link and why, with the talent code (`ranks`), the build whose tables placed the talents beside the record's, a note when they differ, and, when the tables are not cached, the tables to download (`download`, for `download_build`). The code is, per tree in the order the game draws them (left to right), one rank digit per talent with the talents by row and then column, trailing zeros cut, empty trailing trees dropped, joined with `-` (read from the site's script on 2026-11-24; `link_sites.toml` `[talents]` holds its class and race words and its own check of a code). The ranks are the record's class talent config (`talents.class`, the spec active at the save, as `char sim-export` reads them; `talents.legacy` holds the candidates for Forever's separate Legacy system, whose system id 45 is **[verify]**). Where each talent sits comes from the game tables `TraitNode` (`PosX`, `PosY`), `TraitNodeGroup` and `TraitNodeGroupXTraitNode` (`gamedata.TALENT_TABLES`): battlehoned takes the three groups of a class's trait tree that no other group contains as its three trees, an inference checked against the site's layout of all nine classes at 1.60.1.70888 (that these are the talent frame's display groups is **[verify]**). The ticket named `Talent` and `TalentTab`; on Forever those are still the classic tables and do not describe the layout the game draws (docs/DATA_SOURCES.md, 2026-11-24), so they are not read. The tables are read from the cache only, the record's build first, else the install's; `char gear` fetches nothing. A record without class talents, with no points spent, with a talent the tables do not hold or a rank over 9, a class the site does not name, or a client with no room in `dressing_sites.toml`'s band table gets no link and says why; a race the site does not name is left out of the address. The text output prints one line, `Talents on WoW Forever Builds: <address>` or `… no link: <why>`. The Character tab draws **Open my talents** as a static link of `page.html` beside Copy for WoWSims, given the address only when it passes the page's check for the `wowforeverbuilds` origin of `link_sites.toml`; when the tables are missing it shows the reason and a **Download the talent tables** button that runs `battlehoned db2 fetch <table> --build <build>` for each table the report names, then `char gear` again. The CSP is unchanged and nothing is fetched from the site. The site does not refuse an address it cannot place: on load it caps ranks, drops talents whose prerequisites or row gate fail and rewrites the address bar, so the owner's check (M21-O2) is that after the page loads the address still reads `b=022` and the panel shows 2/5 Suppression and 2/5 Improved Corruption; until then the address is **[verify]**.
 
-*Amended 2026-11-23 (M22-06, the Twink panel):* `battlehoned char twink [--bracket N] [--weights NAME] [--top N]` and the Character tab's **Twink** panel show, for one character and one battleground level bracket, each equipment slot (the shirt and tabard left out) with its worn item, the best items the character could wear there at the bracket's top level, and the gap between the two scores. The brackets (19, 29, 39, 49, 59), each class's armour and weapon types, the stat names, the weight sets (warlock first, affliction its first set; a set is named for a talent build, since Forever's client reports one spec per class), the planner's words and the filters are the shipped `twink.toml`, which a `twink.toml` in the user config folder overrides value by value (a weight set as a whole). The default bracket is the first at or above the record's level. Candidates are items of `Item` with an `ItemSparse` row, of a type the class can use, admitted by the item's class and race masks, with a required level at or below the bracket's top level, uncommon to epic, not a test or retired item by name, not needing standing with a faction the character's race starts at Hated with (`Faction`), and not an item with no required level (0 or 1) more than `no_level_margin` (5) item levels above the bracket (mostly quest rewards, whose quest's level is the real gate; M22-08 gives the quest). An armour type a class learns later (`armor_from`: mail for hunters and shamans and plate for warriors and paladins at 40, **[verify]**) is left out below that level, judged at the bracket's top level; a one-handed weapon also fills the off hand from a class's `dual_wield_from` (rogues 10, warriors and hunters 20, **[verify]**), and an off-hand weapon fills nothing for a class that does not dual wield. A candidate with `Bonding` 1 is marked "binds when picked up". The notes count each kind left out, name where the player's own `twink.toml` goes, and say that items only the other side's quests or vendors give are not yet left out and that a crafted bind-on-pickup item needs its profession (both wait for M22-08's sources). Stat amounts are each stat's budget share (`StatPercentEditor`) of `RandPropPoints` at the item's level, quality and slot type, rounded half away from zero, plus a caster weapon's spell power (`Flags_4`), WoWSims' Forever sim's rules, **[verify]** against tooltips. A random suffix is a bonus list of the item's bonus tree (GLOSSARY, "Random suffix"); an item is scored with each, the best shown and the others listed. A worn item is scored the same way, with the link's bonus id that is a suffix list; one without an `ItemSparse` row (11231 of 19079 at 70888, among them most of the owner's random-suffix items) is listed as not scored: the server sends these items as hotfixes, which wago.tools' copy lacks; battlehoned will read them from the client's hotfix cache (M22-23; GLOSSARY, "Hotfix cache"). Each item has a Wowhead address (the room of `dressing_sites.toml`, `/item=<id>`; `?bonus=<suffix>` only once `links.WOWHEAD_BONUS` is turned on after the owner's check, M21-O2; since M21-03 the address is built by `links.wowhead_item`), and the bracket has a planner address, `https://forevertwinking.com/planner?class=<class>&race=<race>&bracket=l<cap>` (the owner's history; the class and race words **[verify]**). Where an item comes from is M22-08's index; until then `twink.item_sources` knows none and the panel says "not known yet". The eight game tables are those of the installed client's version, downloaded once through `gamedata` (ADR-0022); nothing else is fetched. On the page the panel runs `char twink` only on **Show the gaps** or a change of either picker; the planner link and one Wowhead link (for the candidate the reader opens) are static links of `page.html`, given an address only when it parses, is https: and has exactly the origin of its site (since M21-03: the `link_origins` allowlist the server sends from `link_sites.toml`, `forevertwinking` and `wowhead`), through the page's one URL sink; a planner origin in the player's own `twink.toml` that is not `link_sites.toml`'s ForeverTwinking gets no link ("<origin> is not a site battlehoned links to"); the CSP is unchanged. A kept character has no Twink panel. Set bonuses, weapon damage and armour are not scored.
+*Amended 2026-11-23 (M22-06, the Twink panel):* `battlehoned char upgrades [--bracket N] [--weights NAME] [--top N]` and the Character tab's **Twink** panel show, for one character and one battleground level bracket, each equipment slot (the shirt and tabard left out) with its worn item, the best items the character could wear there at the bracket's top level, and the gap between the two scores. The brackets (19, 29, 39, 49, 59), each class's armour and weapon types, the stat names, the weight sets (warlock first, affliction its first set; a set is named for a talent build, since Forever's client reports one spec per class), the planner's words and the filters are the shipped `upgrades.toml`, which a `upgrades.toml` in the user config folder overrides value by value (a weight set as a whole). The default bracket is the first at or above the record's level. Candidates are items of `Item` with an `ItemSparse` row, of a type the class can use, admitted by the item's class and race masks, with a required level at or below the bracket's top level, uncommon to epic, not a test or retired item by name, not needing standing with a faction the character's race starts at Hated with (`Faction`), and not an item with no required level (0 or 1) more than `no_level_margin` (5) item levels above the bracket (mostly quest rewards, whose quest's level is the real gate; M22-08 gives the quest). An armour type a class learns later (`armor_from`: mail for hunters and shamans and plate for warriors and paladins at 40, **[verify]**) is left out below that level, judged at the bracket's top level; a one-handed weapon also fills the off hand from a class's `dual_wield_from` (rogues 10, warriors and hunters 20, **[verify]**), and an off-hand weapon fills nothing for a class that does not dual wield. A candidate with `Bonding` 1 is marked "binds when picked up". The notes count each kind left out, name where the player's own `upgrades.toml` goes, and say that items only the other side's quests or vendors give are not yet left out and that a crafted bind-on-pickup item needs its profession (both wait for M22-08's sources). Stat amounts are each stat's budget share (`StatPercentEditor`) of `RandPropPoints` at the item's level, quality and slot type, rounded half away from zero, plus a caster weapon's spell power (`Flags_4`), WoWSims' Forever sim's rules, **[verify]** against tooltips. A random suffix is a bonus list of the item's bonus tree (GLOSSARY, "Random suffix"); an item is scored with each, the best shown and the others listed. A worn item is scored the same way, with the link's bonus id that is a suffix list; one without an `ItemSparse` row (11231 of 19079 at 70888, among them most of the owner's random-suffix items) is listed as not scored: the server sends these items as hotfixes, which wago.tools' copy lacks; battlehoned will read them from the client's hotfix cache (M22-23; GLOSSARY, "Hotfix cache"). Each item has a Wowhead address (the room of `dressing_sites.toml`, `/item=<id>`; `?bonus=<suffix>` only once `links.WOWHEAD_BONUS` is turned on after the owner's check, M21-O2; since M21-03 the address is built by `links.wowhead_item`), and the bracket has a planner address, `https://forevertwinking.com/planner?class=<class>&race=<race>&bracket=l<cap>` (the owner's history; the class and race words **[verify]**). Where an item comes from is M22-08's index; until then `twink.item_sources` knows none and the panel says "not known yet". The eight game tables are those of the installed client's version, downloaded once through `gamedata` (ADR-0022); nothing else is fetched. On the page the panel runs `char twink` only on **Show the gaps** or a change of either picker; the planner link and one Wowhead link (for the candidate the reader opens) are static links of `page.html`, given an address only when it parses, is https: and has exactly the origin of its site (since M21-03: the `link_origins` allowlist the server sends from `link_sites.toml`, `forevertwinking` and `wowhead`), through the page's one URL sink; a planner origin in the player's own `upgrades.toml` that is not `link_sites.toml`'s ForeverTwinking gets no link ("<origin> is not a site battlehoned links to"); the CSP is unchanged. A kept character has no Twink panel. Set bonuses, weapon damage and armour are not scored.
 
 *Amended 2026-11-30 (M22-30, item sources):* the M22-06 sentence "until then `twink.item_sources` knows none and the panel says 'not known yet'" is superseded. `twink.item_sources` is gone; `char twink` opens `lookup`'s index over the flavor folder's QuestieDB addon (read-only; nothing fetched) after the panel is built, asks it about every worn and listed item (`twink.item_ids`), and `twink.with_sources` lays the answer over the panel. Each candidate and worn item has `source` (words: the quests that reward it or hand it over, the NPCs that drop it with Questie's chance, the objects and items that hold it, the NPCs that sell it, three named per kind and the rest counted; or "Not known: …" saying why: no QuestieDB addon, one battlehoned cannot read, the item not listed, or listed with no source) and `sources` (one `TwinkSource` per place: `kind`, `id`, `name`, `level`, `zone`, `chance`; at most `lookup.LIST_LIMIT`, 50, of each kind, with `source_counts` the true numbers); the panel has `sources_read`, `sources_absent` and `sources_detail`, and its sources note says where they were read or why not. `source` is null only on a panel built without the lookup. Text output puts a `from:` line under each item when QuestieDB was read, else one line for the panel; the page shows a candidate's source under "Where to get it" and a worn item's under its slot when QuestieDB was read. Zones are named only when `AreaTable` is cached for the version (`lookup --fetch`); `char twink` does not download it. From the review (security), `lookup.LookupIndex.item_sources` bounds what a crafted QuestieDB can cost: each source list keeps each id once and at most 50 entries (`ItemSources.totals`, the true numbers of a cut list), each NPC's and object's spawn table at most 20 zones (`places_total`), each NPC and object is built once per index, and the drops are ranked by chance before any NPC is built; `battlehoned lookup` counts what it does not show from the true numbers. The detail views (`npc`, `object`, `quest`) cut every id list the same way (`starts`, `ends`, `started_by_*`, `finished_by_*`, `rewards`) and carry `totals`; the text output formats only the lines it shows. The drop tables are sorted once per index and those holding an item found once per item, so an item's drops cost its NPCs times the tables holding it; `questiedb.read_drop_tables` keeps at most `DROP_TABLES_LIMIT` (8) tables, never parsing the rest, and lists them as left out in one line per file.
 
@@ -5068,8 +5070,8 @@ bodies and item names are player text and are never interpreted as markup.
 - The "Plan on ForeverTwinking" address comes from `link_sites.toml`'s `twink_planner` template (site `forevertwinking`, room `forever`, `/planner?class={class_word}&race={race_word}&bracket=l{level}`) and is built by `links.build`, so it gets the same final check as every outside link. `twink.py` formats no address.
 - `{level}` is the bracket's top level, from 1 to `[limits] level` (1000).
 - The template's one example, `https://forevertwinking.com/planner?class=warlock&race=undead&bracket=l29`, is **[verify]**. Its shape is from the owner's browser history, not one of the owner's two M21-O1 addresses, and battlehoned never opens the site: its terms bar automated agents.
-- `twink.toml`'s `[planner]` holds only the class and race words, as `[planner.classes]` and `[planner.races]`. At load, `parse_config` takes what v0.4.0 took: 1 to 32 lowercase letters, digits and hyphens, so an older `twink.toml` keeps loading (owner ruling, 2026-11-30). Any other word is refused. `link_sites.toml`'s `planner_word` slug rule is stricter: letters and hyphens only. A word it refuses, such as one with a digit, loads but gets no link, with the builder's reason ("the planner's word for the class holds a character a name never has").
-- A player's own `twink.toml` that still sets `[planner] origin` or `path`, as older releases' shipped copy did, is not refused (owner ruling, 2026-11-30). Those keys are ignored. One panel note, in the text's notes and in `--json`, names both keys and says the address is now battlehoned's own (`link_sites.toml`).
+- `upgrades.toml`'s `[planner]` holds only the class and race words, as `[planner.classes]` and `[planner.races]`. At load, `parse_config` takes what v0.4.0 took: 1 to 32 lowercase letters, digits and hyphens, so an older `upgrades.toml` keeps loading (owner ruling, 2026-11-30). Any other word is refused. `link_sites.toml`'s `planner_word` slug rule is stricter: letters and hyphens only. A word it refuses, such as one with a digit, loads but gets no link, with the builder's reason ("the planner's word for the class holds a character a name never has").
+- A player's own `upgrades.toml` that still sets `[planner] origin` or `path`, as older releases' shipped copy did, is not refused (owner ruling, 2026-11-30). Those keys are ignored. One panel note, in the text's notes and in `--json`, names both keys and says the address is now battlehoned's own (`link_sites.toml`).
 - The sentence above about a planner origin that is not ForeverTwinking's no longer applies.
 - A client with no `forever` room gets no planner link ("ForeverTwinking has no pages battlehoned knows for this game version").
 - The page's checks (`outsideAddress` against the `forevertwinking` origin, the one URL sink) and the link's text are unchanged.
@@ -5077,7 +5079,7 @@ bodies and item names are player text and are never interpreted as markup.
 ### 16.4 What is known, and what is [verify]
 
 - **Item links.** `docs/LAB_FORMATS.md` §4.2 and its amendments: the
-  committed `WowLab.lua` files carry 38 links in all (nine in each of the
+  committed `Battlehoned.lua` files carry 38 links in all (nine in each of the
   three 70009 and 70058 files, eleven in the 70425 capture), every one in the named
   colour form `|cnIQn:` and none with a crafter; the `|cffRRGGBB` form is
   unobserved and is covered by a labelled constructed boundary test only.
@@ -6335,20 +6337,20 @@ ADR-0032 of 2026-10-21, which the owner accepted the same day (M16-01).
      TOC named after it (often an addon unzipped one folder too deep) is
      left out and named apart. The answer line says that an addon installed
      again reads its file again, so deleting one loses those settings. The
-     lab-addon's `WowLab.lua` files
+     lab-addon's `Battlehoned.lua` files
      are left out even when the lab-addon is not installed, because battlehoned
      reads them; the caveat counts them. Both are read-only and offline,
      answer first, with one caveat at most and the standing notes behind
      `--notes`. JSON: `AddonsCheckReport`, and `SvListReport` gains
      `orphans` (false without the option), an additive change.
    - `char list` lists every character folder, with "no lab record" where
-     there is no `WowLab.lua`.
+     there is no `Battlehoned.lua`.
    - The keybind views see addon action bars through stored
      `CLICK <frame>:<button>` commands.
 9. **The lab-addon, schema 5 (ADR-0026, amended 2026-10-21).**
    - The chat line prints once per addon version, or after an unclean
      session.
-   - Probes sit behind `/wowlab debug`.
+   - Probes sit behind `/battlehoned debug`.
    - Gathering is marked dirty, and done out of combat at most once every
      30 to 60 s and at logout.
    - `CLICK` binding commands are stored. *Narrowed 2026-10-22 (ADR-0026 amendment of that date, Accepted 2026-11-11):* only those whose frame is an action-slot button. *Narrowed again 2026-11-11 (ADR-0026 amendment of that date):* the button part is kept only when it is a mouse-button name or a listed bar-addon name.
@@ -6753,10 +6755,10 @@ wave.
 
 ### 20.1 What the addon keeps
 
-A new file, `lab/addon/WowLab/Crew.lua`, and a new account-wide saved
-variable, `WowLabCrewDB`, declared on the TOC's `## SavedVariables:` line
-beside `WowLabDB`. It has its own version number
-(`WowLabCrewDB.schema = 1`) and does not change the per-character schema
+A new file, `lab/addon/Battlehoned/Crew.lua`, and a new account-wide saved
+variable, `BattlehonedCrewDB`, declared on the TOC's `## SavedVariables:` line
+beside `BattlehonedDB`. It has its own version number
+(`BattlehonedCrewDB.schema = 1`) and does not change the per-character schema
 (4 on `main`, 5 on the parked M16-45 branch), so this wave does not wait
 for M16-45.
 
@@ -6768,7 +6770,7 @@ flavor folder) the book stays where it was. The README and the empty-state
 sentence of `crew list` say so.
 
 ```
-WowLabCrewDB = {
+BattlehonedCrewDB = {
   schema = 1,
   on = true,                 -- absent or false: nothing is recorded
   started = 1794950000,      -- time() when the book was (last) started
@@ -6794,7 +6796,7 @@ WowLabCrewDB = {
 ```
 
 (Keys changed from a `Name-Realm` placeholder to a constructed name on
-2026-11-19, M19-04: in `docs/` a `WowLabCrewDB` assignment's player keys
+2026-11-19, M19-04: in `docs/` a `BattlehonedCrewDB` assignment's player keys
 must come from the repository test's fixed list of constructed names.)
 
 - **Nothing here is proven on the client.** The repository's captures
@@ -6808,22 +6810,22 @@ must come from the repository test's fixed list of constructed names.)
   `GetInstanceInfo`, `time`, `UNKNOWNOBJECT`. Each is tested for before it
   is called, and a missing one gives that field (or, for the name calls
   and the roster event, the whole feature) an `absent` reason that
-  `/wowlab crew` prints, as `Identity.lua` does.
+  `/battlehoned crew` prints, as `Identity.lua` does.
 - **Off until turned on (term 2).** With `on` absent the addon registers no
-  roster event and calls no unit-name API; if `WowLabCrewDB` loaded as
+  roster event and calls no unit-name API; if `BattlehonedCrewDB` loaded as
   nil it creates nothing, so a book is never replaced by an empty table
-  just by loading. `/wowlab crew on` turns it on, sets `started` if there
-  is no book, and prints the notice of §20.5; `/wowlab crew off` stops
-  recording and keeps what is stored; `/wowlab crew` alone says whether it
+  just by loading. `/battlehoned crew on` turns it on, sets `started` if there
+  is no book, and prints the notice of §20.5; `/battlehoned crew off` stops
+  recording and keeps what is stored; `/battlehoned crew` alone says whether it
   is on, how many players are kept, when the book was started, and any
   `absent` reason.
 - **Said at every login.** Whenever the book is on, the addon prints one
-  line after the first on-world pass: "Crew book on: N players. /wowlab
+  line after the first on-world pass: "Crew book on: N players. /battlehoned
   crew off to stop." A snapshot restore, an undo or an `sv merge` can
   bring `on = true` back (§20.3), and this line is how the player sees it.
 - **A failed load.** The Forever beta once wrote SavedVariables and did
   not load them back (§13.4). The account file has had no watcher, so
-  `WowLabCrewDB` carries its own `probe = { loads = n }`, raised at
+  `BattlehonedCrewDB` carries its own `probe = { loads = n }`, raised at
   `ADDON_LOADED` like §13.1's. The addon cannot tell a lost book from a
   first one. So whenever it starts a new book it prints one chat line
   saying so, and `started` lets the player (and `crew list`) see that a
@@ -6904,16 +6906,16 @@ must come from the repository test's fixed list of constructed names.)
   that date):* a note is at most 2,000 bytes, in game and at the desk, and
   still refused rather than cut. The chat box's cap (believed near 255
   bytes) keeps a note typed in game well below it.
-- **Rating and note in game.** `/wowlab crew good [Name-Realm]`,
-  `/wowlab crew bad [Name-Realm]`, `/wowlab crew clear [Name-Realm]` (drops
-  the rating), `/wowlab crew note [Name-Realm] <text>` (empty text drops
+- **Rating and note in game.** `/battlehoned crew good [Name-Realm]`,
+  `/battlehoned crew bad [Name-Realm]`, `/battlehoned crew clear [Name-Realm]` (drops
+  the rating), `/battlehoned crew note [Name-Realm] <text>` (empty text drops
   the note). A first word is a name only if it contains `-`; otherwise the
   current target is used when it is a player. Unlike the rest of
-  `/wowlab`, the name and the note are not lowercased. A name that is not
+  `/battlehoned`, the name and the note are not lowercased. A name that is not
   in the book and not in the group is refused with one chat line (the
   target is exempt); a rated or noted player need not have been grouped
   with (`met = 0`). Every reply ends by saying the change is kept at the
-  next `/reload` or logout and that a crash loses it, as `/wowlab save`
+  next `/reload` or logout and that a crash loses it, as `/battlehoned save`
   does.
 - **The warning.** When a member is first counted in a group and already
   has a rating or a note, one line in the player's own chat frame
@@ -6923,7 +6925,7 @@ must come from the repository test's fixed list of constructed names.)
   breaks removed at the moment it is printed, whatever was done when it
   was stored: a record can also come from a desk edit, a restored
   snapshot or a merge.
-  `/wowlab crew who` prints the same line for every known member of the
+  `/battlehoned crew who` prints the same line for every known member of the
   current group. The addon never sends a chat message, whisper or addon
   message: the static checks refuse, for the whole addon,
   `SendChatMessage`, `BNSendWhisper`, `ChatFrame_OpenChat`,
@@ -6943,7 +6945,7 @@ must come from the repository test's fixed list of constructed names.)
   concatenation, which `players[name .. "-" .. realm]` is
   (`test_sources_build_no_index_by_concatenation`,
   `test_no_concatenated_value_is_used_as_an_index`); and a TOC with any
-  saved variable but `WowLabDB` (`test_toc_saved_variables`). M19-01, a
+  saved variable but `BattlehonedDB` (`test_toc_saved_variables`). M19-01, a
   tests-only ticket that lands first, builds one per-file relaxation
   mechanism for `Crew.lua`, names each relaxation, adds the chat
   refusals above, and adds a test that every other file still refuses
@@ -6954,7 +6956,7 @@ must come from the repository test's fixed list of constructed names.)
   bytes since 2026-11-20, M20-14; 200 before) is mirrored in Python, where M19-03 tests it (the character rule differs
   on purpose: the game removes, the desk refuses).
   *Note (2026-11-19, M19-01, conductor decisions):* `Crew.lua` is not
-  section code, and `/wowlab skip` does not reach it; its switch is `on`.
+  section code, and `/battlehoned skip` does not reach it; its switch is `on`.
   The M11-37 scan accepts its client calls in functions behind the on and
   combat tests, in the pinned helpers, a `type()` test of a name call
   anywhere, and in `ns.CrewCommand` the typed text, `time` and `date`. It
@@ -6980,30 +6982,30 @@ must come from the repository test's fixed list of constructed names.)
   and no other function writes into any table it did not build.
 - **The TOC note** stops saying "No names, realms or GUIDs" without
   qualification: "No GUIDs. No names or realms unless you turn the crew
-  book on (`/wowlab crew on`), and then only on this computer."
-- *As built (2026-11-19, M19-10).* `lab/addon/WowLab/Crew.lua`, the TOC
-  lines above and `/wowlab crew` with `on`, `off`, `good`, `bad`, `clear`,
+  book on (`/battlehoned crew on`), and then only on this computer."
+- *As built (2026-11-19, M19-10).* `lab/addon/Battlehoned/Crew.lua`, the TOC
+  lines above and `/battlehoned crew` with `on`, `off`, `good`, `bad`, `clear`,
   `note` and `who`. **Confirmed** on the client only by earlier captures:
   `UnitClass("player")`, `UnitLevel("player")`, `C_Timer.After`,
   `InCombatLockdown` out of combat and that `issecretvalue` can be probed.
   Still **[verify]** until M19-07: every other call and event in the list
   above, plus `UnitIsPlayer` (the target is used only when it is a player);
   the realm parts; roles; `GetInstanceInfo` in the open world and in an
-  instance; secret values in instances; `WowLab.lua.bak`; the chat log; the
+  instance; secret values in instances; `Battlehoned.lua.bak`; the chat log; the
   account probe across a logout; the drop order. Choices made in building
   it: the name call is `UnitName` (not `UnitFullName`); the walk is
   `raid1`..`raid40` or `party1`..`party4`, a unit that does not exist giving
   a nil name; the first pass waits 15 s after entering the world, like
-  Core.lua's, so `/wowlab crew off` can be typed first, and a typed
-  `/wowlab crew` command runs a pass at once; `where` is set when a member
+  Core.lua's, so `/battlehoned crew off` can be typed first, and a typed
+  `/battlehoned crew` command runs a pass at once; `where` is set when a member
   is first counted (left out when that group is in the open world) and
   whenever a later pass finds the group in an instance; the warning gives
   the groups and the date as they stood before this group; a typed name is
   matched exactly, or case-blind when exactly one key matches; ratings and
   notes are refused while the book is off. The roster events are
   registered once per session, at the first `PLAYER_ENTERING_WORLD` the
-  book is on and out of combat, or by any `/wowlab crew` command while it
-  is on (`/wowlab crew` says when it was waiting). Lines are printed with
+  book is on and out of combat, or by any `/battlehoned crew` command while it
+  is on (`/battlehoned crew` says when it was waiting). Lines are printed with
   `print`, which writes to the default chat frame, not with
   `DEFAULT_CHAT_FRAME:AddMessage`.
   *Fix round 1 (2026-11-19, M19-10 reviews):* the file's schema is the
@@ -7018,7 +7020,7 @@ must come from the repository test's fixed list of constructed names.)
   cleared. The term-2 notice printed in game says "and probably the game's
   backup of it" (the backup is [verify]) and that battleground and arena
   teams count, as the sentence of §20.5 now does (changed the same day).
-  *Fix round 2 (2026-11-19, code review):* `/wowlab crew off`, and `on`
+  *Fix round 2 (2026-11-19, code review):* `/battlehoned crew off`, and `on`
   for a book that was off, empty `current`, so a group joined while the
   book was off is counted and warned about once it is on. Without the
   client's `time` a new book has no `started` and the status says the date
@@ -7027,7 +7029,7 @@ must come from the repository test's fixed list of constructed names.)
   said when the world loads in combat: every file-level handler of
   `Crew.lua` but the pinned probe must start with the on and combat tests
   (M19-01's `_crew_on_call_ok` and `_crew_handler_ok`), so nothing runs then;
-  the next loading screen or `/wowlab crew` command says it.
+  the next loading screen or `/battlehoned crew` command says it.
   *Not done (2026-11-19):* stripping spaces from a cross-realm member's
   realm (domain review): the key rule of M19-01 accepts only
   `<name> .. "-" .. <realm>` built straight from the name calls' locals, so a
@@ -7037,8 +7039,8 @@ must come from the repository test's fixed list of constructed names.)
 ### 20.2 What the Lab reads
 
 A new module `battlehoned.crewbook`: finds
-`WTF/Account/<account>/SavedVariables/WowLab.lua` through `layout`, parses
-it with `luadata` and reads `WowLabCrewDB` into Pydantic models
+`WTF/Account/<account>/SavedVariables/Battlehoned.lua` through `layout`, parses
+it with `luadata` and reads `BattlehonedCrewDB` into Pydantic models
 (`CrewBook`, `CrewPlayer`), through the root-anchored read `labaddon`
 already uses for the same file. An absent table, `on` absent or false, an
 unknown `schema` and a malformed entry each have a stated outcome (not
@@ -7073,11 +7075,11 @@ none named, it lists the candidates and exits 2.
 
 All through `guard` (L2): refused while the client runs or its state is
 unknown, a snapshot first, journaled, and `battlehoned undo` after. The `WTF`
-root of guard's allowlist covers `WowLab.lua` and `WowLab.lua.bak`.
+root of guard's allowlist covers `Battlehoned.lua` and `Battlehoned.lua.bak`.
 
 - `crew forget NAME-REALM` and `crew forget --all` (term 5). A forget
-  removes the player from `players` and from `current`, in `WowLab.lua`
-  and in the game's backup `WowLab.lua.bak` (the client keeps a `.lua.bak`
+  removes the player from `players` and from `current`, in `Battlehoned.lua`
+  and in the game's backup `Battlehoned.lua.bak` (the client keeps a `.lua.bak`
   beside every SavedVariables file, believed to be the previous save:
   `docs/LAB_FILE_MAP.md`; left alone, it would hold the forgotten player
   for as long as the addon is disabled or removed). After it the bytes of
@@ -7102,7 +7104,7 @@ root of guard's allowlist covers `WowLab.lua` and `WowLab.lua.bak`.
   (§6.9). *2026-11-19 (M19-09 security review):* the sentence
   adds, after `battlehoned snap gc`, "; files stored in the last hour stay
   until a `snap gc` run after that hour" (§6.9).
-- **The backup's cases.** `WowLab.lua.bak` absent: left absent. It does
+- **The backup's cases.** `Battlehoned.lua.bak` absent: left absent. It does
   not hold the player: left alone. It cannot be read, or holds a schema
   battlehoned does not know: the forget refuses, naming the file, and changes
   nothing.
@@ -7112,21 +7114,21 @@ root of guard's allowlist covers `WowLab.lua` and `WowLab.lua.bak`.
   2026-11-20, M20-14), or holding a control
   character or `|`, is refused. The edit is a targeted change to the one
   entry, its string written with `svmerge`'s quoting helper (private
-  on 2026-11-18; M19-03 makes it shared): every other byte of `WowLab.lua` is kept (L4).
+  on 2026-11-18; M19-03 makes it shared): every other byte of `Battlehoned.lua` is kept (L4).
 - **Which entry.** A write command acts only on an exact stored key or on
   the single key the matching rule of §20.2 finds; with more than one
   match it refuses and lists the stored keys. The plan shows the stored
   key. The crew write commands declare `--expect`, not `--dry-run`, as
   `sv merge` and `macros fix` do: the pin is each file's SHA-256 as read
-  and the SHA-256 of the bytes it would write (`WowLab.lua`, then
-  `WowLab.lua.bak` when it is written), joined by `:`, so a file that
+  and the SHA-256 of the bytes it would write (`Battlehoned.lua`, then
+  `Battlehoned.lua.bak` when it is written), joined by `:`, so a file that
   changed between plan and confirm cannot resolve to another entry.
   M19-03 registers them in `cli.EXPECT_FIELDS`; M19-06 adds the UI's
   pin-check sentence. `battlehoned ui` passes the exact key from
   `crew list --json`.
   *Amended 2026-11-19 (M19-03, as built):* `crew forget`'s pin always has
   four parts, `target_sha256:written_sha256:backup_sha256:backup_written_sha256`:
-  the backup pair is pinned even when `WowLab.lua.bak` is not written (its
+  the backup pair is pinned even when `Battlehoned.lua.bak` is not written (its
   SHA-256 as read, twice, when it is left alone; `absent:absent` when there
   is none), because the UI reads a pin from fixed report fields that must
   each hold a value. A backup that changed between plan and confirm is
@@ -7138,13 +7140,13 @@ root of guard's allowlist covers `WowLab.lua` and `WowLab.lua.bak`.
   before or after it. Not found, and accepted: a name inside a Lua comment
   in another spelling, or split across two notes; the client writes
   neither.
-- **What these commands never do.** They never create `WowLabCrewDB`,
+- **What these commands never do.** They never create `BattlehonedCrewDB`,
   never change `on`, and refuse a `schema` they do not know. Their guard
   label, which reaches the journal, the snapshot's message, `snap list`,
   `undo` and export archives, names no player and no note text
   ("crew forget (1 player)").
 - **Other routes that write the book.** `snap restore`, `undo` and `sv
-  merge` on the account `WowLab.lua` can bring back forgotten players and
+  merge` on the account `Battlehoned.lua` can bring back forgotten players and
   `on = true`, and an imported snapshot can bring in a book from another
   machine. Their plans say so when they do ("brings back the crew book:
   on, N players"), and the addon's login line (§20.1) shows the result.
@@ -7164,10 +7166,10 @@ Removed with the local page (ADR-0055). The crew pages are on the site (M27).
 
 | Term | In this wave | Proof |
 |---|---|---|
-| 1. Local only | Records live in `WowLab.lua`, in the game's own `WowLab.lua.bak` and, as copies, in the snapshot store. No network call is added anywhere | the existing no-network tests still pass; `crewbook` imports no network module |
+| 1. Local only | Records live in `Battlehoned.lua`, in the game's own `Battlehoned.lua.bak` and, as copies, in the snapshot store. No network call is added anywhere | the existing no-network tests still pass; `crewbook` imports no network module |
 | 2. Opt-in | `on` absent by default; the in-game notice and `battlehoned crew --help` both carry the sentence below | static scan: every name call behind `on`; a help-text test |
-| 3. Out of the repository | Tests use constructed records, labelled. `scripts/lab_capture.py` refuses, by content and whatever the file is called, any captured file whose bytes hold `WowLabCrewDB` (any casing), unless every occurrence is a top-level assignment whose whole table matches one strict empty shape (`schema`, `on`, `started`, `probe`, `skipped`, an empty `players`, an empty `current`, nothing else), matched as the client writes it: bracketed string keys in any order, and `{` and `}` on separate lines for an empty table. The refusal names the file and the reason, never a key. There is no emptying flag: the tool cannot empty a table safely without parsing | capture-tool tests on constructed files; a repository test over every tracked file, `.gz` and zip members included, that fails on `WowLabCrewDB` in any tracked file other than the addon and Lab sources, `docs/`, and a fixed list of labelled constructed test files, and on any key in those test files that is not from one fixed list of constructed names |
-| 4. Shared output | `doctor --redact` never prints a crew record, from the live file or its `.bak`; it may say on or off and a count, never a key, and an unreadable `WowLab.lua` is reported without quoting the token that failed. `snap export` says, when any object in the archive holds a non-empty crew book (decided from content, not the file name), that it includes it. Profiles never carry `WowLab.lua` (`profile_presets.toml` excludes it), which a test pins. The `char advise --send` packet of ADR-0032, when built, never reads `WowLabCrewDB` | tests of each on constructed records |
+| 3. Out of the repository | Tests use constructed records, labelled. `scripts/lab_capture.py` refuses, by content and whatever the file is called, any captured file whose bytes hold `BattlehonedCrewDB` (any casing), unless every occurrence is a top-level assignment whose whole table matches one strict empty shape (`schema`, `on`, `started`, `probe`, `skipped`, an empty `players`, an empty `current`, nothing else), matched as the client writes it: bracketed string keys in any order, and `{` and `}` on separate lines for an empty table. The refusal names the file and the reason, never a key. There is no emptying flag: the tool cannot empty a table safely without parsing | capture-tool tests on constructed files; a repository test over every tracked file, `.gz` and zip members included, that fails on `BattlehonedCrewDB` in any tracked file other than the addon and Lab sources, `docs/`, and a fixed list of labelled constructed test files, and on any key in those test files that is not from one fixed list of constructed names |
+| 4. Shared output | `doctor --redact` never prints a crew record, from the live file or its `.bak`; it may say on or off and a count, never a key, and an unreadable `Battlehoned.lua` is reported without quoting the token that failed. `snap export` says, when any object in the archive holds a non-empty crew book (decided from content, not the file name), that it includes it. Profiles never carry `Battlehoned.lua` (`profile_presets.toml` excludes it), which a test pins. The `char advise --send` packet of ADR-0032, when built, never reads `BattlehonedCrewDB` | tests of each on constructed records |
 | 5. Visible and deletable | `crew list`, `crew show`, `crew forget` (the live file and the game's backup), `snap rm` for the copies in snapshots (M19-09), and the sentence that says what a forget does not reach | §20.3's tests; M19-09's |
 
 The sentence of term 2: "The crew book keeps, for each player in your party or raid and on either
@@ -7176,14 +7178,14 @@ guild, class, race, faction, spec, level, role, honor level and the game's
 ID for the character, when you first and last grouped, how many times and
 in which instance, how many matches with and against you and how they
 ended, their scoreboard line from the latest match, the teams of each
-match, and your own rating and note. It keeps them in WowLab.lua
-(and probably the game's backup of it, WowLab.lua.bak) in this game
+match, and your own rating and note. It keeps them in Battlehoned.lua
+(and probably the game's backup of it, Battlehoned.lua.bak) in this game
 account's SavedVariables folder, in battlehoned's snapshots of it, and in
 battlehoned's own crew database on this computer, which keeps them after the
 game's list drops them. While the book is on, that database also keeps
 what the Spy addon saved for your characters: each player Spy saw, when
 and where, its kill-on-sight list, its counts and its list of fights.
-With its chat switches on in game, each off until you turn it on (/wowlab crew whispers on, invites on, trade on), it also keeps the whispers you get and send, the group invites you get and the Trade-channel lines that link an item, each with the time, the other player's name and the game's ID for the character, and what was said. WowLab and battlehoned send nothing; an app that backs up SavedVariables (the CurseForge app's addon sync, if it is on) copies this file with the rest. The book knows names, not people: a player who
+With its chat switches on in game, each off until you turn it on (/battlehoned crew whispers on, invites on, trade on), it also keeps the whispers you get and send, the group invites you get and the Trade-channel lines that link an item, each with the time, the other player's name and the game's ID for the character, and what was said. The addon and battlehoned send nothing; an app that backs up SavedVariables (the CurseForge app's addon sync, if it is on) copies this file with the rest. The book knows names, not people: a player who
 renames or moves realm appears as a new entry, and someone else may later
 take a name you rated."
 
@@ -7235,7 +7237,7 @@ real fixture for the empty-book case. AGENTS.md's L8 names this exception
 from 2026-11-18.
 
 **No real name through process.** No agent runs `crew list`, `crew show`,
-`sv dump` of the account `WowLab.lua`, `snap diff` or an undo, restore or
+`sv dump` of the account `Battlehoned.lua`, `snap diff` or an undo, restore or
 merge plan against the owner's install; proofs and probes use a
 constructed `--root`. The live L1 sweep is run by the owner; for the crew
 commands, and for `sv dump` and `snap diff`, a failure prints the exit
@@ -7244,18 +7246,18 @@ code only, never the command's output (M19-02 makes that change). The owner's ch
 
 *As built (2026-11-19, M19-04).* The capture tool accepts the name once, at
 column 0 and depth 0, as the empty shape (`probe` holding §13.1's `loads`,
-a number, and `lost`, a boolean) or one `WowLabCrewDB = nil` line. It
+a number, and `lost`, a boolean) or one `BattlehonedCrewDB = nil` line. It
 refuses the name twice, in another casing, in a string or comment, or below
 the top level; `CrewDB` elsewhere; UTF-16; `_G[`, `rawset`, `setglobal` in
 code. The repository test unpacks every tracked file (gzip, zip, bzip2, xz,
 at most 1000 members; zstd, 7z fail) and fails on the name in UTF-16 or a
-compressed member. In plain text the addon's `WowLab/*.lua` and `*.toc`, the
+compressed member. In plain text the addon's `Battlehoned/*.lua` and `*.toc`, the
 Lab's `src/**/*.py`, `docs/`, the rest of `lab/addon/`, the tool and the
 constructed tests may name it; an assignment there is the empty shape, the
 nil line, or a table whose every key is a constructed name or a §20.1 field
 (never in a `.toc`). Elsewhere only an indexed fixture the tool accepts may.
 Not caught: `getfenv()[…]`, a bare Markdown table row, a `["Name"]` key with
-a `realm` field, a file not naming the book, `WowLabCrewDB = f` then a table
+a `realm` field, a file not naming the book, `BattlehonedCrewDB = f` then a table
 on the next line, a table hand-written after an accepted empty book, a
 comment or line break between the name and a field path, a field
 assignment written behind `_G.` (found at the last security check of #624).
@@ -7277,7 +7279,7 @@ ones that could change the record or the wording:
   `UNIT_NAME_UPDATE` follows;
 - what roles come back on a client that may have no group finder;
 - what `GetInstanceInfo` gives in the open world and in an instance;
-- whether `WowLab.lua.bak` holds the records, and whether a printed line
+- whether `Battlehoned.lua.bak` holds the records, and whether a printed line
   reaches `WoWChatLog.txt`;
 - whether the account file's probe survives a logout (the §13.4 loader
   bug would wipe a book; a snapshot is the way back);
@@ -7286,7 +7288,7 @@ ones that could change the record or the wording:
   `GetNormalizedRealmName()` (believed to have its spaces removed), a
   cross-realm key from `UnitName`'s realm (believed to keep them, "Argent
   Dawn"), and a realm with a space cannot be typed as one word after
-  `/wowlab crew good` (2026-11-19, M19-10 domain review);
+  `/battlehoned crew good` (2026-11-19, M19-10 domain review);
 - whether `IsInGroup()` and `IsInRaid()` are true in a battleground and an
   arena, where the team counts as a group (owner decision, 2026-11-19).
 
@@ -7331,7 +7333,7 @@ Each is the smallest thing that does the job; say so and it changes.
 5. 5,000 players at most, rated and noted ones never dropped; at the cap
    new ratings are refused too.
 6. Guild names are kept (ADR-0036 allows them); chat text is never read.
-7. `crew forget` clears the game's `WowLab.lua.bak` too (the security
+7. `crew forget` clears the game's `Battlehoned.lua.bak` too (the security
    review's advice: left alone it keeps the record for as long as the
    addon is off).
 8. A note over 2,000 bytes is refused, not cut (200 before the 2026-11-20 amendment above).
@@ -7402,7 +7404,7 @@ better guess and the older ones are kept as candidates.
 
 | | In the game | At the desk |
 |---|---|---|
-| Where | the account's `WowLab.lua` (§20.1) | a SQLite file under the user data directory (§21.3) |
+| Where | the account's `Battlehoned.lua` (§20.1) | a SQLite file under the user data directory (§21.3) |
 | Holds | every rated or noted player, the most recent others, and the matches not yet copied | everything, for good |
 | Size | at most 20,000 players and 500 matches | unbounded |
 | Written by | the addon, at logout | `battlehoned`, on a sync |
@@ -7485,7 +7487,7 @@ The book's `schema` becomes 2. What changes from §20.1:
 - **Migration.** The addon of this wave turns a schema 1 book into schema 2
   in one pinned function that adds nothing but the new number and an empty
   `matches`. It runs only for a book that is on: at load when `on` is
-  true, and inside `/wowlab crew on` before the book is turned on. A book
+  true, and inside `/battlehoned crew on` before the book is turned on. A book
   that is off is not touched and stays at schema 1 (off means off, §20.1).
   A book of any other schema is left alone, as now (#631). This amends
   #631's pins, which M20-04 states: `crewLoaded` may call the migration;
@@ -7602,7 +7604,7 @@ no warning about an opponent at the start, and the README says so.
 
 *Seen 2026-11-30 (M20-06, the owner's Arathi Basin played to its end;
 written into the code by M24-02; read from the `probe.pvp` block of the
-owner's `WowLab.lua`).* The first row read after the winner
+owner's `Battlehoned.lua`).* The first row read after the winner
 held the 21 fields listed in the code (`crewbook.PROBE_SCORE_FIELDS`) and
 one more, `gender`, a number, so the list is now 22: `name`, `guid`,
 `raceName`, `className`, `classToken` and `talentSpec` are strings, `stats`
@@ -7757,7 +7759,7 @@ what a sync takes in stays. Two guards, both before the transaction:
   imported from someone else, §20.3 "Other routes"; or the player's own
   new book after the old one was lost, §13.4), or when `guard`'s journal
   shows a `snap restore`, `undo`, `sv merge` or import that wrote the
-  account's `WowLab.lua` since the last sync. A `crew` write does not
+  account's `Battlehoned.lua` since the last sync. A `crew` write does not
   count; an `undo` counts whatever it undoes, a `crew` write included,
   since undoing a forget brings a player back. A journal battlehoned cannot
   read, or that no longer holds `meta`'s record, holds the sync too: no
@@ -7795,7 +7797,7 @@ saved file keeps 0 as the value it last showed, so a return adds the whole
 new count. Confirmed by hand, another book adds by rule 2; a put-back one
 takes the larger of each count, never counting twice. Class, level, role,
 guild and instance come from the saved file only when its `last` is not
-older. A journal record that changed the account's `WowLab.lua`, not
+older. A journal record that changed the account's `Battlehoned.lua`, not
 rolled back, holds, unless labelled `crew forget`, `rate` or `note` and
 undoing nothing. Another flavor folder's database is offered to `--adopt`
 only when the install folder it was filled from is gone. Copies:
@@ -8060,7 +8062,7 @@ switches the combat log.* A new section, `combatlog` (`CombatLog.lua`),
 calls `LoggingCombat` by time and place only: **on** in the open world
 (`IsInInstance` false) and not in a raid group (`IsInRaid`), checked 15 s
 after each loading screen (the first after login waits as the first
-recording pass does, so `/wowlab skip combatlog` typed in that window stops
+recording pass does, so `/battlehoned skip combatlog` typed in that window stops
 the first call), on `ZONE_CHANGED_NEW_AREA` and `GROUP_ROSTER_UPDATE`;
 **off** in a raid group outside an instance and after the idle time with no
 combat in the open world; until M30-08 (2026-12-21) also off in any instance,
@@ -8077,9 +8079,9 @@ missing, gives no state or does not switch, the section is dormant for the
 session, one line, written absent with the reason. One chat line per switch
 ("combat log off (entered an instance)."), one line a session when
 `advancedCombatLogging` is off (read with `C_CVar.GetCVar`, never set).
-`/wowlab combatlog` gives its state; `on` and `off` are the section's
+`/battlehoned combatlog` gives its state; `on` and `off` are the section's
 `unskip` and `skip` (default on, saved per character); `idle <minutes>` sets
-the idle time. The record `WowLabCharDB.combatlog` (schema 5, no bump: a
+the idle time. The record `BattlehonedCharDB.combatlog` (schema 5, no bump: a
 file without it reads as before) holds `idle_minutes`, `switches` (kept
 across sessions), `last_at`, `last_to`, `last_why`, `mine`, `log_on`,
 `hands_off` and `advanced`, never what the log holds; `char show` prints it.
@@ -8099,19 +8101,19 @@ differ).* **Idle clock:** the idle timer is asked for whenever the addon's
 own log is on with no timer that ends in time, so after a `/reload` (the log
 still on, `mine` carried) the clock runs from the first check, and an idle
 check that finds the time not yet up (a longer `idle` set meanwhile) asks
-again; one timer at a time. **On and off:** `/wowlab combatlog off` and `on`
+again; one timer at a time. **On and off:** `/battlehoned combatlog off` and `on`
 pause and resume the switch at once (`paused` in the record), keeping
-`mine`, the count and the last switch; `/wowlab skip combatlog` still stops
+`mine`, the count and the last switch; `/battlehoned skip combatlog` still stops
 it as any section and drops the record. **Dormant:** the record keeps its
 shape and what was carried, with `dormant` (the reason); a switch refused in
 combat is counted (`refused_in_combat`) and tried again when the fight ends,
 and only a refusal out of combat makes the session dormant. **Words:** the
 log is the game's, for every character, and `mine` is per character, so the
-lines say "not turned on by WowLab" and "turned off outside WowLab", never
+lines say "not turned on by Battlehoned" and "turned off outside Battlehoned", never
 who did it. **Limits:** after an idle switch-off the log returns once the
 fight has started, so the opening hit is not in it (a longer idle time
 avoids that); a log turned off and on by hand within 15 s of a loading
-screen cannot be told from WowLab's (do not toggle it then); another addon
+screen cannot be told from Battlehoned's (do not toggle it then); another addon
 that switches the log by itself will fight this one. **Log files:** each
 switch-on may start a new `WoWCombatLog-*.txt` [verify], so `crew scan-log`
 with no PATH now reads every log in `Logs/` not read before, oldest first,
@@ -8146,7 +8148,7 @@ lose every real open-world fight for a player without the table. **[verify]**
 on a real dungeon log. Larger logs are the cost. A match recap
 (`live.match_recap`, `recap`) reads a log too large for its budget from the
 newest part of it, not past the budget, and counts only the stays that can be
-a match. `/wowlab combatlog off` pauses the switch and the boss list as before.
+a match. `/battlehoned combatlog off` pauses the switch and the boss list as before.
 The section also keeps `bosses`: the client's own `ENCOUNTER_START`,
 `ENCOUNTER_END` and `BOSS_KILL` events (id, name, difficulty, group size,
 `success`, `killed`, times; at most 40; each argument secret-tested first),
@@ -8157,10 +8159,10 @@ markers (L8).
 
 *Fix round 2 (2026-11-22, M20-19).* At the end of a fight the owed place
 check runs before a retry of a switch refused in combat, so a retry never
-turns the log on in an instance or a raid group. `/wowlab combatlog on`
+turns the log on in an instance or a raid group. `/battlehoned combatlog on`
 asks for a check at once through Core's `wake` (out of combat; in combat
-the end of the fight runs it). A log WowLab had on that is turned off and on
-by hand while paused is taken as WowLab's after `on`. The record's
+the end of the fight runs it). A log Battlehoned had on that is turned off and on
+by hand while paused is taken as Battlehoned's after `on`. The record's
 `dormant` is shown as "stopped switching that session", and
 `refused_in_combat` as "the game refused N switches in combat (each tried
 again after the fight)". `crew scan-log` with no PATH says it looks at the
@@ -8170,7 +8172,7 @@ reason (`logs[].unreadable`, `logs_unreadable`) and the newer logs are read;
 a PATH that cannot be read is still an error.
 
 *Fix round 3 (2026-11-22, M20-19).* A pause typed in a fight hides the
-fight's end from the switch, so `/wowlab combatlog on` asks the client
+fight's end from the switch, so `/battlehoned combatlog on` asks the client
 whether it is in combat (`InCombatLockdown`) before its check. The UI's
 Crew tab button now reads "Read the combat logs not read before"; a run
 stopped at the page's 120 s limit says that what was read is kept and that
@@ -8212,7 +8214,7 @@ line against the team on its start line, else the crew book's match on
 that map nearest the match's last line (nearest the upper bound when the
 log was off), from 120 s before its start to 900 s after the upper bound;
 the book is saved only at `/reload` or logout, and the view says so. **The
-session recap** compares the newest save of the character's `WowLab.lua`
+session recap** compares the newest save of the character's `Battlehoned.lua`
 with the one before it (`charhistory`: level, gear, currencies), the items
 Syndicator lists for the character (every table under its entry with an
 `itemID`, `itemCount` or 1) against the copy in the snapshot holding that
@@ -8230,7 +8232,7 @@ written since (256 MiB at most). Measured: a poll of the owner's install
 external test volume, 84 ms and 19 ms (Apple silicon, 2026-11-23). **The
 lab-addon switches the log off in an instance** (M20-19), so a battleground
 shows its fights only when the player logs it: `/combatlog` is a toggle,
-so the advice is to type it after WowLab's chat line says the log is off,
+so the advice is to type it after Battlehoned's chat line says the log is off,
 and the game then answers that combat is being logged. That advice changes
 when M22-15 lets the addon log battlegrounds itself. *Note (2026-11-30):*
 M22-15 has landed: the lab-addon now turns the log on in a battleground
@@ -8607,11 +8609,11 @@ the arena-named map 2999 makes `IsInInstance` answer `arena`.
 lab-addon's book is schema 4 (`docs/LAB_FORMATS.md`, amendment of
 2026-11-29; `lab/addon/README.md`, "Chat the crew book keeps"): with the
 book on, each of three switches, off until the owner turns it on in game
-(`/wowlab crew whispers on`, `invites on`, `trade on`; term 2 holds for
+(`/battlehoned crew whispers on`, `invites on`, `trade on`; term 2 holds for
 each), keeps a list with a limit: whispers in and out (1,000), group
 invites received (200), and Trade-channel lines that link an item (1,000;
 each link kept as its item number and name). A fourth switch,
-`/wowlab crew combat on`, is kept and shown and reads nothing until the
+`/battlehoned crew combat on`, is kept and shown and reads nothing until the
 owner's batched check (M22-O1) says which reads in combat touch no secret
 value. Each event value goes to `secret` before anything else, a secret one
 skips the line; nothing is read in combat; the text is held to 255 bytes
@@ -8644,7 +8646,7 @@ values is secret.
 - A sender name gives a key only with exactly one `-` (`Name-Realm`, or
   `<First>-<Second>` on Forever) or, with no `-` and no space, with the home
   realm; any other is counted with its shape, never the name
-  (`chat_names`), and said by `/wowlab crew`, `crew list` and `crew show`
+  (`chat_names`), and said by `/battlehoned crew`, `crew list` and `crew show`
   (`chat_not_kept`); a secret value is counted in `chat_skipped`.
 - Trade is the channel number 2 (`ChatChannels` at 71037,
   `docs/DATA_SOURCES.md`), the base name only when the event gives no
@@ -8736,7 +8738,7 @@ text is what M20-07 is built from.
 
 1. 500 matches at most in the game's list.
 2. The addon migrates a schema 1 book itself, at load or at
-   `/wowlab crew on`, and only a book that is on.
+   `/battlehoned crew on`, and only a book that is on.
 3. One database per game account and flavor folder, as the book is.
 4. Three daily copies of the database are kept; there is no `crew export`
    or `crew import`.

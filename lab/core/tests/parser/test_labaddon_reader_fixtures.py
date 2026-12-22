@@ -93,7 +93,7 @@ def test_account_file_holds_only_the_schema() -> None:
 
 
 def test_account_file_is_not_a_character_file() -> None:
-    with pytest.raises(labaddon.LabAddonError, match="assigns no WowLabCharDB"):
+    with pytest.raises(labaddon.LabAddonError, match="assigns no BattlehonedCharDB"):
         labaddon.parse_char(_bytes(ACCOUNT))
 
 

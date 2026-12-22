@@ -1,11 +1,11 @@
 # Probe from review of m11/24-sv-merge-loader-tests; reproduces an M11-24 Lab-write skip that ignores which file was written, or when, passing every M11-24T grader.
 """docs/LAB_PLAN.md §13.4, owner ruling for M11-24: "A comparison that spans a
-committed guard write to **that** `WowLab.lua` ... is skipped." Two bounds are
+committed guard write to **that** `Battlehoned.lua` ... is skipped." Two bounds are
 in that sentence and no M11-24T grader pins either:
 
-- *that* file: a guard write to another character's `WowLab.lua` must not
+- *that* file: a guard write to another character's `Battlehoned.lua` must not
   skip the `--into` character's check. An implementation that matches the
-  journal on the file name `WowLab.lua` passes all 21 M11-24T graders.
+  journal on the file name `Battlehoned.lua` passes all 21 M11-24T graders.
 - *spans*: the write must fall between the two states compared. A pair of
   snapshots that both predate the write (the guard's own pre-write snapshot
   is the newer one) does not span it. An implementation that skips any
@@ -19,7 +19,7 @@ after M11-24. Each has a positive control: the same sequence without the
 Lab write is refused too, so the write is the only variable.
 
 Constructed: the captured tree copied into `tmp_path`, with the first
-character's real `WowLab.lua` edited to `loads` 1 or 5 (another session).
+character's real `Battlehoned.lua` edited to `loads` 1 or 5 (another session).
 The user data directory is redirected into `tmp_path`. Nothing reads or
 writes a real install.
 """
@@ -65,7 +65,7 @@ def test_guard_write_to_another_characters_battlehoned_lua_does_not_skip_the_che
     flavor: Path, other_write: bool
 ) -> None:
     # Snapshot, then (probe) a `snap restore` of the SECOND character's
-    # WowLab.lua through guard, whose pre-write snapshot holds the first's at 4.
+    # Battlehoned.lua through guard, whose pre-write snapshot holds the first's at 4.
     # Then a session of the first character that loaded nothing: 1 on disk.
     first = _snap("loads 4")
     if other_write:

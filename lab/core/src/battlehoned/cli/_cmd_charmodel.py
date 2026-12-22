@@ -434,7 +434,7 @@ def char_model(
     lab-addon recorded and the game's own files on this computer: its body,
     its look from the barber shop, and its gear, with weapons and shields
     drawn sheathed on the back or hip. Without --character, the
-    character whose WowLab.lua was written last. The model and its textures
+    character whose Battlehoned.lua was written last. The model and its textures
     (PNG) go into battlehoned's data folder, never into the game folder, with
     <character>.json beside the model: the dates and notes that go
     with it. A re-run replaces them. The first run for a game version downloads the game

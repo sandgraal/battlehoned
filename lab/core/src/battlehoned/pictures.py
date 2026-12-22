@@ -32,7 +32,7 @@ and each single inner space made `-` (the CDN's form, checked by hand on
 character).
 
 The tables are read from the cache only; this module never downloads
-(`char twink` downloads them with its own, `battlehoned db2 fetch` does one by
+(`char upgrades` downloads them with its own, `battlehoned db2 fetch` does one by
 one). Nothing here names a flavor or a build (L6).
 """
 

@@ -1,12 +1,12 @@
 # Probe from review of m11/02-addon-install; reproduces `addon remove lab` exiting 0 with "Nothing to remove" when the gate refused every delete.
 """On a case-insensitive volume, an addon folder spelled `battlehoned` is found by
-`_installed()` under the name `WowLab`; every delete the dry run plans for
+`_installed()` under the name `Battlehoned`; every delete the dry run plans for
 its files is refused by the gate (a case collision), `_deletes` turns each
 refusal into a "left alone" row, and `remove` then prints "Nothing to
 remove: no lab-addon files" and exits 0. §6.11: exit 3 means refused by the
 gate, and `install` in the same tree does exit 3 (the positive control).
 
-Skipped on a case-sensitive volume, where `WowLab` and `battlehoned` are two
+Skipped on a case-sensitive volume, where `Battlehoned` and `battlehoned` are two
 folders and "nothing to remove" is true.
 
 Constructed: a `battlehoned` folder with one file in the captured tree copied
@@ -36,9 +36,9 @@ from test_cli import (
 def _case_variant(flavor: Path) -> Path:
     folder = flavor / "Interface" / "AddOns" / "battlehoned"
     folder.mkdir()
-    (folder / "WowLab.toc").write_bytes(b"## Interface: 16001\n")
-    if not (flavor / "Interface" / "AddOns" / "WowLab").exists():
-        pytest.skip("case-sensitive volume: WowLab and battlehoned are different folders")
+    (folder / "Battlehoned.toc").write_bytes(b"## Interface: 16001\n")
+    if not (flavor / "Interface" / "AddOns" / "Battlehoned").exists():
+        pytest.skip("case-sensitive volume: Battlehoned and battlehoned are different folders")
     return folder
 
 
@@ -55,5 +55,5 @@ def test_remove_of_a_case_variant_is_not_reported_as_nothing_to_remove_construct
 ) -> None:
     folder = _case_variant(flavor)
     result = run("addon", "remove", "lab", "--yes")
-    assert (folder / "WowLab.toc").exists()
+    assert (folder / "Battlehoned.toc").exists()
     assert result.exit_code == 3, (result.exit_code, result.stdout, result.stderr)

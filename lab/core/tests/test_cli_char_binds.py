@@ -241,11 +241,11 @@ def test_a_schema_1_record_gives_the_file_rows_cannot_place(root: Path) -> None:
 def test_a_character_without_a_record_gives_the_file_rows_exit_0(root: Path) -> None:
     rep = report("--character", CHARACTER)
     assert rep.record_file is None and rep.record_error is not None
-    assert f"no WowLab.lua in 1/{CHARACTER}" in rep.record_error
+    assert f"no Battlehoned.lua in 1/{CHARACTER}" in rep.record_error
     assert rep.character == f"1/{CHARACTER}"
     assert [k.does for k in rep.keys] == ["cannot place: no action-bar record"] * 3
     text = ok("char", "binds", "--character", CHARACTER).stdout
-    assert text.splitlines()[1].startswith(f"Record: none (no WowLab.lua in 1/{CHARACTER}.")
+    assert text.splitlines()[1].startswith(f"Record: none (no Battlehoned.lua in 1/{CHARACTER}.")
     assert "Cannot place keys" not in text  # the Record line already says why
 
 
@@ -287,7 +287,7 @@ def test_case_variant_records_keep_the_latest_folder_as_char_macros_does_constru
     assert latest.record_error == pinned.record_error
     assert latest.keys == pinned.keys
     lines = wide("char", "binds", notes=False).stdout.splitlines()
-    assert "has a WowLab.lua" not in lines[0]
+    assert "has a Battlehoned.lua" not in lines[0]
     assert lines[0] == (
         f"Character: 1/{CHARACTER} in account {ACCOUNT} "
         "(written last; choose another with --character)"
