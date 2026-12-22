@@ -58,6 +58,11 @@ RETRY_CAP = 900.0
 # small outgoing request each, so a plan applies within about this long of
 # the game closing.
 PLANS_EVERY = 30.0
+# Seconds a character's saved data must stay unchanged, with the game closed,
+# before everything the player opted into is sent (M30-10). The game writes its
+# SavedVariables at logout or /reload; building the reports is heavy, so it
+# never runs while the game does.
+SAVED_SETTLE = 20.0
 
 Fingerprint = tuple[tuple[str, int, int], ...]
 
@@ -119,6 +124,17 @@ class Companion:
     say: Callable[..., None] = lambda _line, *_values: None
     plans_pass: Callable[[], PassResult] | None = None
     plans_every: float = PLANS_EVERY
+    saved_watched: Callable[[], tuple[Fingerprint, bool | None]] | None = None
+    """The fingerprint of the saved data of the opted-in characters, and
+    whether the game runs (None: cannot be told, which counts as running)."""
+    full_pass: Callable[[], PassResult] | None = None
+    """Everything the player opted into (M30-10), run once the saved data has
+    changed and settled with the game closed, and once at the start."""
+    requests_pass: Callable[[], PassResult] | None = None
+    """The site's read requests, answered on the plans' timing."""
+    status: Callable[[], str] | None = None
+    """One line for the tray: what was last sent and when."""
+    saved_settle: float = SAVED_SETTLE
     open_site: Callable[[], None] | None = lambda: None
     clock: Callable[[], float] = time.monotonic
     sleep: Callable[[float], None] = time.sleep
@@ -134,6 +150,9 @@ class Companion:
     _retry_wait: float = field(default=RETRY_FIRST, init=False)
     _was_paused: bool = field(default=False, init=False)
     _plans_at: float = field(default=0.0, init=False)
+    _saved_last: Fingerprint | None = field(default=None, init=False)
+    _saved_dirty: bool = field(default=False, init=False)
+    _saved_changed_at: float = field(default=0.0, init=False)
     _now_wanted: threading.Event = field(default_factory=threading.Event, init=False)
     _quit: threading.Event = field(default_factory=threading.Event, init=False)
 
@@ -183,20 +202,78 @@ class Companion:
                 self.say("Sync now: done.")
 
     def _plans(self, now: float) -> None:
-        """Fetch and apply the site's plans, if it is time (or Sync now)."""
-        if self.plans_pass is None:
+        """Fetch and apply the site's plans and answer its read requests, if
+        it is time (or Sync now)."""
+        passes = [
+            (name, fn)
+            for name, fn in (
+                ("No plan was applied: {}", self.plans_pass),
+                ("No read request was answered: {}", self.requests_pass),
+            )
+            if fn is not None
+        ]
+        if not passes:
             return
         self._plans_at = now + self.plans_every
+        for failed, fn in passes:
+            try:
+                result = fn()
+            except Exception as exc:  # a long-lived loop: one bad pass is not the end
+                result = PassResult(message=failed, values=(exc,), retry=True)
+            if result.message:
+                self.say(result.message, *result.values)
+            if result.stop:
+                self._quit.set()
+                return
+            if result.retry:
+                self._plans_at = self.clock() + max(self.plans_every, RETRY_FIRST)
+
+    def _run_full(self) -> None:
+        """Send everything opted into (M30-10); a failure backs off as a
+        match pass does, and the saved data stays due."""
+        assert self.full_pass is not None
         try:
-            result = self.plans_pass()
+            result = self.full_pass()
         except Exception as exc:  # a long-lived loop: one bad pass is not the end
-            result = PassResult(message="No plan was applied: {}", values=(exc,), retry=True)
+            result = PassResult(message="Nothing was sent: {}", values=(exc,), retry=True)
+        end = self.clock()
         if result.message:
             self.say(result.message, *result.values)
         if result.stop:
             self._quit.set()
         elif result.retry:
-            self._plans_at = self.clock() + max(self.plans_every, RETRY_FIRST)
+            self._retry_at = end + self._retry_wait
+            self._retry_wait = min(self._retry_wait * 2, RETRY_CAP)
+        else:
+            self._saved_dirty = False
+            self._retry_wait = RETRY_FIRST
+
+    def _saved(self, now: float, wanted: bool) -> None:
+        """Run the full pass when the saved data changed (or at the start, or
+        on Sync now), has stayed unchanged for `saved_settle` seconds and the
+        game is closed."""
+        if self.full_pass is None or self.saved_watched is None:
+            return
+        current, running = self.saved_watched()
+        if self._saved_last is None:
+            # The first look is the baseline: what changed while the companion
+            # was off is sent at once, with no settling to wait for.
+            self._saved_last = current
+            self._saved_changed_at = now - self.saved_settle
+            self._saved_dirty = True
+        elif current != self._saved_last:
+            self._saved_last = current
+            self._saved_changed_at = now
+            self._saved_dirty = True
+        if wanted:
+            self._saved_dirty = True
+            self._saved_changed_at = min(self._saved_changed_at, now - self.saved_settle)
+        if (
+            self._saved_dirty
+            and running is False
+            and now - self._saved_changed_at >= self.saved_settle
+        ):
+            self._run_full()
 
     def tick(self) -> None:
         """One look at the logs and the clock: run a pass if one is due."""
@@ -228,6 +305,9 @@ class Companion:
             if self._quit.is_set():
                 return
         if now < self._retry_at and not wanted:
+            return
+        self._saved(now, wanted)
+        if self._quit.is_set():
             return
         if wanted:
             self._run(now, "sync now")

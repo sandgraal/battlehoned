@@ -122,12 +122,19 @@ def run(loop: Companion, libs: Libraries) -> None:
         # "Pause" never resumes after `wowlab sync pause` in a terminal.
         (controls.resume if shown == [True] else controls.pause)()
 
+    status_shown: list[str] = []
+
+    def status_label(_item: object) -> str:
+        status_shown[:] = [loop.status() if loop.status is not None else ""]
+        return status_shown[0]
+
     pystray = libs.pystray
     icon = pystray.Icon(
         "wowlab",
         _picture(libs),
         TITLE,
         pystray.Menu(
+            *([] if loop.status is None else [pystray.MenuItem(status_label, None, enabled=False)]),
             pystray.MenuItem(paused_label, does(pause_or_resume)),
             pystray.MenuItem("Sync now", does(controls.sync_now)),
             *(
@@ -144,7 +151,8 @@ def run(loop: Companion, libs: Libraries) -> None:
     def redraw_then_sleep(seconds: float) -> None:
         # Pause may have changed in a terminal; the menu is not rebuilt when
         # it is opened.
-        if shown != [loop.paused()]:
+        stale = loop.status is not None and status_shown != [loop.status()]
+        if shown != [loop.paused()] or stale:
             if libs.post is None:
                 icon.update_menu()
             else:

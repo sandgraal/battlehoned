@@ -256,9 +256,9 @@ def _setup_companion(result: SetupResult, inst: install.Install, usual: bool) ->
         )
         return
     _say_prose(
-        "The companion sends your match recaps by itself while you play. It runs in the menu bar "
-        "or the tray, and you can pause it there. Gear, talents and reports go when you run "
-        "`wowlab sync`."
+        "The companion sends your match recaps by itself while you play, and your gear, talents "
+        "and reports after you log out and close the game. It runs in the menu bar or the "
+        "tray, and you can pause it there."
     )
     if loginitem.current() is not None:
         _say("It already starts when you log in to this computer.")
@@ -288,8 +288,7 @@ def _setup_companion(result: SetupResult, inst: install.Install, usual: bool) ->
         _say_prose(
             "One thing is left: play each new character for a few minutes with the lab-addon on, "
             "fight something, then log out. wowlab then learns its realm, and the companion "
-            "sends your match recaps by itself; run `wowlab sync` after that to send gear and "
-            "talents."
+            "sends everything you chose by itself once the game is closed."
         )
 
 

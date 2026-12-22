@@ -2174,6 +2174,7 @@ def _sync_send(
     flavor: str | None,
     json_out: bool,
     matches_only: bool = False,
+    skip_unshown_crew: bool = False,
     require_shown: bool = False,
     on_report: Callable[[SyncReport], None] | None = None,
 ) -> None:
@@ -2275,6 +2276,17 @@ def _sync_send(
             )
     if matches_only:
         rows = [r.model_copy(update={"scopes": ["matches"]}) for r in rows if "matches" in r.scopes]
+    elif skip_unshown_crew:
+        books = {(f, a) for f, a in state.crew_shown}
+        rows = [
+            r.model_copy(
+                update={
+                    "scopes": [s for s in r.scopes if s != "crew" or (r.flavor, r.account) in books]
+                }
+            )
+            for r in rows
+        ]
+        rows = [r for r in rows if r.scopes]
     if not rows:
         finish(
             SyncReport.model_validate(
@@ -3956,7 +3968,7 @@ def _setup_consent_for_later(
     )
     _say_prose(
         "Match summaries go by themselves while the companion runs. Gear, talents and reports "
-        "go when you run `wowlab sync`."
+        "go by themselves too, once you have logged out and closed the game."
     )
     if _setup_ask("Look at an example of a packet first?", default=False):
         _say("An example with made-up values, one character's gear and talents:")

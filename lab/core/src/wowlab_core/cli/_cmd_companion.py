@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import os
 import webbrowser
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -41,7 +42,12 @@ import typer
 
 from wowlab_core import companion, companionlock, loginitem, sync, syncplan, tray
 from wowlab_core.cli._cmd_log import _logs_dir
-from wowlab_core.cli._cmd_sync import _plans_blocked, _sync_send, _take_plans
+from wowlab_core.cli._cmd_sync import (
+    _answer_requests,
+    _plans_blocked,
+    _sync_send,
+    _take_plans,
+)
 from wowlab_core.cli._common import (
     AccountOpt,
     CliError,
@@ -190,6 +196,132 @@ def _plan_gate(plan: syncplan.Plan) -> bool:
     )
 
 
+_SAVED_SCOPES = frozenset({"gear_talents", "binds_macros", "reports", "crew"})
+
+
+def _saved_watch(
+    root: Path | None, flavor: str | None
+) -> tuple[companion.Fingerprint, bool | None]:
+    """The lab-addon's SavedVariables of every character opted into a scope
+    beyond match summaries (name, size, modification time), and whether the
+    game runs: True if any of those flavors runs, None if that cannot be told,
+    else False. Metadata only (L1). A character whose record does not exist yet
+    adds its file to the fingerprint when it appears."""
+    seen: dict[str, bool | None] = {}
+    files: set[tuple[str, int, int]] = set()
+    for row in sync.read_state().characters:
+        if not _SAVED_SCOPES & set(row.scopes) or (flavor is not None and row.flavor != flavor):
+            continue
+        try:
+            inst, chosen, lay = _open(root, row.flavor)
+        except (WowlabError, OSError):
+            continue
+        if row.flavor not in seen:
+            seen[row.flavor] = _client_running(inst, chosen)
+        try:
+            for f in lay.saved_variables():
+                if f.account == row.account and _is_lab_file(f):
+                    files.add((str(f.path), f.size, f.mtime_ns))
+        except (WowlabError, OSError):
+            continue
+    running: bool | None = False
+    for value in seen.values():
+        if value is True:
+            running = True
+            break
+        if value is None:
+            running = None
+    return tuple(sorted(files)), running
+
+
+def _full_pass(root: Path | None, flavor: str | None) -> companion.PassResult:
+    """`wowlab sync`'s send for every scope the player opted into (M30-10),
+    through the same code: only opted-in scopes and characters, the sync log,
+    redaction, pause and the first-packet rule. The crew book goes only once
+    `wowlab sync` has shown it. A report that fails is a note, not an error,
+    and read requests are answered when the player turned them on."""
+    reports: list[object] = []
+    if not sync.read_state().shown:
+        return companion.PassResult(message=_NOT_SHOWN, stop=True)
+    try:
+        _sync_send(
+            show=False,
+            yes=True,
+            dry_run=False,
+            root=root,
+            flavor=flavor,
+            json_out=True,
+            skip_unshown_crew=True,
+            require_shown=True,
+            on_report=reports.append,
+        )
+    except sync.SyncNotShownError:
+        return companion.PassResult(message=_NOT_SHOWN, stop=True)
+    except (sync.SyncNotLoggedInError, sync.SyncAuthError) as exc:
+        return companion.PassResult(message="Stopped: {}", values=(exc,), stop=True)
+    except sync.SyncUnavailableError as exc:
+        return companion.PassResult(
+            message="The site could not be reached ({}).", values=(exc,), retry=True
+        )
+    except (sync.SyncError, WowlabError, OSError) as exc:
+        return companion.PassResult(message="Nothing was sent: {}", values=(exc,), retry=True)
+    report = reports[-1] if reports else None
+    if report is None or not bool(getattr(report, "sent", False)):
+        return companion.PassResult()
+    results = getattr(report, "results", [])
+    skipped = len(getattr(report, "skipped", []))
+    left = f" {skipped} could not be sent; `wowlab sync --dry-run` says why." if skipped else ""
+    return companion.PassResult(
+        sent=True,
+        message="Sent {} characters, {} reports and {} match summaries.{}",
+        values=(
+            sum(r.characters for r in results),
+            sum(r.reports for r in results),
+            sum(r.matches for r in results),
+            left,
+        ),
+    )
+
+
+def _requests_pass(root: Path | None) -> companion.PassResult:
+    """Answer the site's pending read requests, when the player turned them
+    on (`wowlab sync requests on`) and sending is not paused."""
+    state = sync.read_state()
+    if state.paused or not state.requests or not state.shown:
+        return companion.PassResult()
+    site = sync.load_site()
+    token = sync.read_device()
+    if site is None or token is None:
+        return companion.PassResult()
+    try:
+        answers, _ = _answer_requests(site, token, root)
+    except (sync.SyncError, WowlabError, OSError) as exc:
+        return companion.PassResult(
+            message="Read requests were not answered: {}", values=(exc,), retry=True
+        )
+    done = sum(a.outcome == "answered" for a in answers)
+    if done:
+        return companion.PassResult(
+            sent=True, message="Answered {} read requests from the site.", values=(done,)
+        )
+    return companion.PassResult()
+
+
+def _status_line() -> str:
+    """What the tray shows: when something was last sent."""
+    try:
+        sent = [e for e in sync.read_state().log if e.outcome == "sent"]
+    except sync.SyncError:
+        return "Nothing sent yet"
+    if not sent:
+        return "Nothing sent yet"
+    try:
+        when = datetime.fromisoformat(sent[-1].at).astimezone().strftime("%Y-%m-%d %H:%M")
+    except ValueError:
+        return "Last sent: earlier"
+    return f"Last sent: {when}"
+
+
 def _plans_pass(
     root: Path | None, flavor: str | None, seen: set[str], account: str | None = None
 ) -> companion.PassResult:
@@ -322,6 +454,10 @@ def _companion_loop(
         watched=lambda: _watch(root, flavor),
         sync_pass=lambda: _noted(_one_pass(root, flavor)),
         plans_pass=lambda: _noted(_plans_pass(root, flavor, seen, account)),
+        saved_watched=lambda: _saved_watch(root, flavor),
+        full_pass=lambda: _noted(_full_pass(root, flavor)),
+        requests_pass=lambda: _noted(_requests_pass(root)),
+        status=_status_line,
         paused=lambda: sync.read_state().paused,
         set_paused=set_paused,
         say=_note,
