@@ -191,6 +191,11 @@ main.wrap {
 
 /* the app's bar: the mark, the name, the sections. The sections are one row
    that scrolls sideways, so the header's height does not grow with them. */
+/* a jump to #something lands below the sticky header */
+html {
+  scroll-padding-top: calc(var(--header-h) + 8px);
+}
+
 .site-header {
   background: var(--scrim);
   border-bottom: 1px solid var(--line);
@@ -380,8 +385,13 @@ main.wrap {
 }
 
 @media (max-width: 760px) {
+  /* the header scrolls away with the page: it would cover most of a phone's height */
   :root {
-    --header-h: 191px;
+    --header-h: 0px;
+  }
+
+  .site-header {
+    position: static;
   }
 
   /* the name and the picker on one row, the sections on the next */

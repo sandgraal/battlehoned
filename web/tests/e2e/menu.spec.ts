@@ -5,8 +5,9 @@ import { POSIX_KEPT } from "./shell";
 // The menu leads with gear, keys and macros, and backups (M30-13), on the demo
 // (the stand-in for a player with characters): every old address opens, the
 // other tools sit under "More", and More works by mouse, touch and keyboard.
-// The menu of a visitor with no character is not drawn here, since the test
-// build has no database; tests/unit/shellmenu.test.tsx renders it. Run at
+// The menu and the keys and matches pages of a visitor with no character are
+// not drawn here, since the test build has no database;
+// tests/unit/shellmenu.test.tsx renders them. Run at
 // phone and desktop widths by the two projects.
 
 const ID = "sandgraal-rizzen";
@@ -21,8 +22,8 @@ test.beforeEach(async ({ page, baseURL }) => {
 });
 
 // No entry hidden or cut, whatever the width, and no sideways scroll.
-test("all five entries are fully in view from 360 px up", async ({ page }) => {
-  for (const width of [360, 412, 768, 1093, 1280, 1536]) {
+test("all five entries are fully in view from 320 px up", async ({ page }) => {
+  for (const width of [320, 360, 412, 768, 1093, 1280, 1536]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/characters");
     const entries = nav(page).locator("> a, > div > button");
@@ -30,11 +31,37 @@ test("all five entries are fully in view from 360 px up", async ({ page }) => {
     for (const entry of await entries.all()) await expect(entry, `${width}px`).toBeInViewport({ ratio: 1 });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, `${width}px`).toBeLessThanOrEqual(1);
-    const [drawn, said] = await page.evaluate(() => [
+    const [drawn, said, position] = await page.evaluate(() => [
       document.querySelector(".site-header")?.getBoundingClientRect().height ?? 0,
       parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")),
+      getComputedStyle(document.querySelector(".site-header") as Element).position,
     ]);
-    expect(Math.abs(drawn - said), `${width}px: header ${drawn} drawn, ${said} said`).toBeLessThanOrEqual(8);
+    if (width < 760) {
+      // On a phone the header scrolls away with the page, and says it covers nothing.
+      expect(position, `${width}px`).toBe("static");
+      expect(said, `${width}px`).toBe(0);
+    } else {
+      expect(position, `${width}px`).toBe("sticky");
+      expect(Math.abs(drawn - said), `${width}px: header ${drawn} drawn, ${said} said`).toBeLessThanOrEqual(8);
+    }
+  }
+});
+
+// A jump to #something lands below the sticky header. /me#setup needs a
+// database, so the nearest section the test build draws: the macros of a
+// character's keybinds page.
+test("a jump to a section lands its heading below the header", async ({ page }) => {
+  for (const width of [360, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/c/${ID}/keybinds#macros`);
+    const heading = page.locator("#macros h2").first();
+    await expect(heading).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    const [top, headerBottom] = await page.evaluate(() => [
+      document.querySelector("#macros h2")?.getBoundingClientRect().top ?? 0,
+      document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0,
+    ]);
+    expect(top, `${width}px`).toBeGreaterThanOrEqual(Math.max(0, headerBottom));
   }
 });
 
@@ -149,13 +176,11 @@ test("every old address still opens", async ({ page }) => {
   }
 });
 
-test("with no character, Keybinds & macros and Matches say what they give and need, with a button, and mark their own section", async ({ page }) => {
-  for (const [path, name] of [["/keybinds", "Keybinds & macros"], ["/matches", "Matches"]] as const) {
-    await page.goto(path);
-    await expect(page.getByTestId("page-says"), path).toContainText("needs the app on your computer");
-    await expect(page.getByTestId("setup-button"), path).toHaveAttribute("href", "/me#setup");
-    await expect(nav(page).locator('[aria-current="page"]'), path).toHaveText(name);
-  }
+test("Keybinds & macros and Matches send a visitor with a character to its pages", async ({ page }) => {
+  await page.goto("/keybinds");
+  await expect(page).toHaveURL(new RegExp(`/c/${ID}/keybinds$`));
+  await page.goto("/matches");
+  await expect(page).toHaveURL(new RegExp(`/c/${ID}/matches$`));
 });
 
 test("signed out, the home page leads with the three and says what needs the app", async ({ page }) => {

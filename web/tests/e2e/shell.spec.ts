@@ -77,15 +77,21 @@ test("the header marks the section and the tab the page is in", async ({ page })
   await expect(tabs.locator('[aria-current="page"]')).toHaveText("Privacy");
 });
 
-test("the header is as tall as --header-h says, also on the narrowest phone", async ({ page }) => {
-  for (const width of [360, 412, 1280]) {
+test("the header is as tall as --header-h says where it is sticky, and scrolls away on a phone", async ({ page }) => {
+  for (const width of [320, 360, 412, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(`/c/${ID}`);
-    const [drawn, said] = await page.evaluate(() => [
+    const [drawn, said, position] = await page.evaluate(() => [
       document.querySelector(".site-header")?.getBoundingClientRect().height ?? 0,
       parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")),
+      getComputedStyle(document.querySelector(".site-header") as Element).position,
     ]);
-    expect(Math.abs(drawn - said), `${width}px: ${drawn} drawn, ${said} said`).toBeLessThanOrEqual(8);
+    if (width < 760) {
+      expect(position, `${width}px`).toBe("static");
+      expect(said, `${width}px`).toBe(0);
+    } else {
+      expect(Math.abs(drawn - said), `${width}px: ${drawn} drawn, ${said} said`).toBeLessThanOrEqual(8);
+    }
   }
 });
 
