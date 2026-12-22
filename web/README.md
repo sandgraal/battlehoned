@@ -97,7 +97,9 @@ The best items come from `src/generated/twink-best/` (M26-31), which
   own game folder has: items only the hotfix cache knows are absent, and no
   item says where it comes from.
 - **Server only.** The files hold about 12 MB; only server components read
-  them, and `next.config.ts` traces them into the pages that need them.
+  them. Next's tracer finds the files by itself; `next.config.ts` also lists
+  them for each page that reads them, as a fallback, and
+  `tests/unit/nextTraceKeys.test.ts` fails if a page that reads them has no key.
 
 ## The shell (M27-02)
 

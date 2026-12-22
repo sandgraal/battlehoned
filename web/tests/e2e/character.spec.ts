@@ -126,15 +126,16 @@ test("talents, the timeline and SimulationCraft have pages of their own", async 
   expect(problems).toEqual([]);
 });
 
-test("another bracket is a command for the player's computer, and the plan can be left", async ({ page }) => {
+test("another bracket is the site's own list, and the plan can be left", async ({ page }) => {
   await stubIcons(page);
   await page.goto(`${FULL}#twink`);
   await expect(page.getByTestId("bracket-choice")).toBeVisible();
-  // 29 is in the site's own list; 49 is not.
-  await page.getByTestId("bracket-choice").getByLabel("29").check();
-  await expect(page.getByTestId("bracket-from-table")).toBeVisible();
-  await page.getByTestId("bracket-choice").getByLabel("49").check();
-  await expect(page.getByTestId("bracket-command")).toContainText(/wowlab char twink --bracket '?49'?/);
+  // Every bracket the report lists is in the site's own lists now (M26-31): none is a command.
+  for (const b of ["29", "49", "59"]) {
+    await page.getByTestId("bracket-choice").getByLabel(b).check();
+    await expect(page.getByTestId("bracket-from-table")).toBeVisible();
+    await expect(page.getByTestId("bracket-command")).toHaveCount(0);
+  }
   await page.getByTestId("plan-twink").click();
   await expect(page.getByTestId("bracket-choice")).toBeHidden();
   await expect(page.locator(".gap-chip:visible")).toHaveCount(0);

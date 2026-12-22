@@ -8,10 +8,13 @@ const nextConfig: NextConfig = {
   // lib/reportstore reads this folder in demo mode, so it ships with the server.
   outputFileTracingIncludes: {
     "/**": ["./fixtures/reports/*.json"],
-    // The best-item tables (M26-31) are read on the server, only by the pages that set gear against them.
+    // The best-item tables (M26-31) are read on the server by the pages that set gear against them.
+    // Next's tracer finds those files by itself; this list is the fallback, so a page that fails to
+    // trace still ships them. tests/unit/nextTraceKeys.test.ts keeps a key for every page that reads them.
     "/search": ["./src/generated/twink-best/**/*.json"],
     "/search/example": ["./src/generated/twink-best/**/*.json"],
     "/c/[id]": ["./src/generated/twink-best/**/*.json"],
+    "/characters/listed/[region]/[name]": ["./src/generated/twink-best/**/*.json"],
   },
   // Pages that moved: the 3D viewer is in the centre of the character page (M28-03),
   // the codex is the timeline's look back and Look up is Search (M28-12).
